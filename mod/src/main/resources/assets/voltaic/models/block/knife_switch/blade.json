@@ -1,0 +1,492 @@
+{
+	"textures": {
+		"particle": "voltaic:block/knife_switch_copper",
+		"copper": "voltaic:block/knife_switch_copper",
+		"handle": "voltaic:block/knife_switch_handle"
+	},
+	"elements": [
+		{
+			"name": "blade_0",
+			"from": [
+				4.5,
+				3,
+				2
+			],
+			"to": [
+				5.5,
+				5.5,
+				14
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						10.5,
+						10.5,
+						11.5,
+						13
+					],
+					"texture": "#copper"
+				},
+				"east": {
+					"uv": [
+						2,
+						10.5,
+						14,
+						13
+					],
+					"texture": "#copper"
+				},
+				"south": {
+					"uv": [
+						4.5,
+						10.5,
+						5.5,
+						13
+					],
+					"texture": "#copper"
+				},
+				"west": {
+					"uv": [
+						2,
+						10.5,
+						14,
+						13
+					],
+					"texture": "#copper"
+				},
+				"up": {
+					"uv": [
+						4.5,
+						2,
+						5.5,
+						14
+					],
+					"texture": "#copper"
+				},
+				"down": {
+					"uv": [
+						4.5,
+						2,
+						5.5,
+						14
+					],
+					"texture": "#copper"
+				}
+			}
+		},
+		{
+			"name": "pin_0",
+			"from": [
+				3.25,
+				4,
+				13
+			],
+			"to": [
+				6.75,
+				5,
+				14
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						12,
+						12,
+						15.5,
+						13
+					],
+					"texture": "#copper"
+				},
+				"east": {
+					"uv": [
+						12,
+						12,
+						13,
+						13
+					],
+					"texture": "#copper"
+				},
+				"south": {
+					"uv": [
+						12,
+						12,
+						15.5,
+						13
+					],
+					"texture": "#copper"
+				},
+				"west": {
+					"uv": [
+						12,
+						12,
+						13,
+						13
+					],
+					"texture": "#copper"
+				},
+				"up": {
+					"uv": [
+						12,
+						12,
+						15.5,
+						13
+					],
+					"texture": "#copper"
+				},
+				"down": {
+					"uv": [
+						12,
+						12,
+						15.5,
+						13
+					],
+					"texture": "#copper"
+				}
+			}
+		},
+		{
+			"name": "blade_1",
+			"from": [
+				10.5,
+				3,
+				2
+			],
+			"to": [
+				11.5,
+				5.5,
+				14
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						4.5,
+						10.5,
+						5.5,
+						13
+					],
+					"texture": "#copper"
+				},
+				"east": {
+					"uv": [
+						2,
+						10.5,
+						14,
+						13
+					],
+					"texture": "#copper"
+				},
+				"south": {
+					"uv": [
+						10.5,
+						10.5,
+						11.5,
+						13
+					],
+					"texture": "#copper"
+				},
+				"west": {
+					"uv": [
+						2,
+						10.5,
+						14,
+						13
+					],
+					"texture": "#copper"
+				},
+				"up": {
+					"uv": [
+						10.5,
+						2,
+						11.5,
+						14
+					],
+					"texture": "#copper"
+				},
+				"down": {
+					"uv": [
+						10.5,
+						2,
+						11.5,
+						14
+					],
+					"texture": "#copper"
+				}
+			}
+		},
+		{
+			"name": "pin_1",
+			"from": [
+				9.25,
+				4,
+				13
+			],
+			"to": [
+				12.75,
+				5,
+				14
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						12,
+						12,
+						15.5,
+						13
+					],
+					"texture": "#copper"
+				},
+				"east": {
+					"uv": [
+						12,
+						12,
+						13,
+						13
+					],
+					"texture": "#copper"
+				},
+				"south": {
+					"uv": [
+						12,
+						12,
+						15.5,
+						13
+					],
+					"texture": "#copper"
+				},
+				"west": {
+					"uv": [
+						12,
+						12,
+						13,
+						13
+					],
+					"texture": "#copper"
+				},
+				"up": {
+					"uv": [
+						12,
+						12,
+						15.5,
+						13
+					],
+					"texture": "#copper"
+				},
+				"down": {
+					"uv": [
+						12,
+						12,
+						15.5,
+						13
+					],
+					"texture": "#copper"
+				}
+			}
+		},
+		{
+			"name": "crossbar",
+			"from": [
+				4,
+				5.5,
+				4
+			],
+			"to": [
+				12,
+				6.5,
+				6
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						8,
+						0,
+						16,
+						1
+					],
+					"texture": "#handle"
+				},
+				"east": {
+					"uv": [
+						8,
+						0,
+						10,
+						1
+					],
+					"texture": "#handle"
+				},
+				"south": {
+					"uv": [
+						8,
+						0,
+						16,
+						1
+					],
+					"texture": "#handle"
+				},
+				"west": {
+					"uv": [
+						8,
+						0,
+						10,
+						1
+					],
+					"texture": "#handle"
+				},
+				"up": {
+					"uv": [
+						8,
+						2,
+						16,
+						4
+					],
+					"texture": "#handle"
+				},
+				"down": {
+					"uv": [
+						8,
+						12,
+						16,
+						14
+					],
+					"texture": "#handle"
+				}
+			}
+		},
+		{
+			"name": "handle_stem",
+			"from": [
+				7,
+				6.5,
+				4.25
+			],
+			"to": [
+				9,
+				9,
+				5.75
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						1,
+						4,
+						3,
+						6.5
+					],
+					"texture": "#handle"
+				},
+				"east": {
+					"uv": [
+						1,
+						4,
+						3,
+						6.5
+					],
+					"texture": "#handle"
+				},
+				"south": {
+					"uv": [
+						1,
+						4,
+						3,
+						6.5
+					],
+					"texture": "#handle"
+				},
+				"west": {
+					"uv": [
+						1,
+						4,
+						3,
+						6.5
+					],
+					"texture": "#handle"
+				},
+				"up": {
+					"uv": [
+						1,
+						4,
+						3,
+						5.5
+					],
+					"texture": "#handle"
+				},
+				"down": {
+					"uv": [
+						1,
+						4,
+						3,
+						5.5
+					],
+					"texture": "#handle"
+				}
+			}
+		},
+		{
+			"name": "handle_knob",
+			"from": [
+				6.5,
+				9,
+				3.5
+			],
+			"to": [
+				9.5,
+				11,
+				6.5
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						1,
+						0,
+						4,
+						2
+					],
+					"texture": "#handle"
+				},
+				"east": {
+					"uv": [
+						1,
+						0,
+						4,
+						2
+					],
+					"texture": "#handle"
+				},
+				"south": {
+					"uv": [
+						1,
+						0,
+						4,
+						2
+					],
+					"texture": "#handle"
+				},
+				"west": {
+					"uv": [
+						1,
+						0,
+						4,
+						2
+					],
+					"texture": "#handle"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						3,
+						3
+					],
+					"texture": "#handle"
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						3,
+						3
+					],
+					"texture": "#handle"
+				}
+			}
+		}
+	]
+}
