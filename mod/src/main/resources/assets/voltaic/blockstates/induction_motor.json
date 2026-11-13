@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "voltaic:block/induction_motor"
+    },
+    "facing=east": {
+      "model": "voltaic:block/induction_motor",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "voltaic:block/induction_motor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voltaic:block/induction_motor",
+      "y": 270
+    }
+  }
+}

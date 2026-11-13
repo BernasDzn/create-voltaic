@@ -27,6 +27,23 @@ public interface ElectricalBlock {
     /** Creates the grid device for a freshly placed block. {@code id} is {@code pos.asLong()}. */
     Device createDevice(long id, BlockState state);
 
+    /**
+     * For a block that joins two networks, such as a rectifier: ports from this
+     * index on belong to a second (auxiliary) device, numbered from 0 there.
+     * -1 (the default) means the block has one device.
+     */
+    default int auxPortStart(BlockState state) {
+        return -1;
+    }
+
+    /**
+     * Creates the main and the auxiliary device of a two-device block. Only
+     * called when {@link #auxPortStart} is not -1.
+     */
+    default Device[] createDevices(long id, long auxId, BlockState state) {
+        throw new UnsupportedOperationException();
+    }
+
     /** Which port a cable attaches to when the player clicks {@code hit} (in world coordinates). */
     default int portAt(BlockState state, BlockPos pos, Vec3 hit) {
         return 0;

@@ -1,0 +1,115 @@
+package io.github.bernasdzn.voltaic.content.acmachines;
+
+import com.simibubi.create.foundation.block.IBE;
+import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
+import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
+import io.github.bernasdzn.voltaic.solver.grid.Device;
+import io.github.bernasdzn.voltaic.solver.grid.device.RectifierLink;
+import io.github.bernasdzn.voltaic.util.Facing;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * A mercury-arc rectifier: turns 240 V AC into 120 V DC, up to 10 kW, so an AC
+ * grid can feed the refinery and charge battery banks. The anodes on top take
+ * the AC (port 0); the cathode bus at the back gives DC (port 1). The arc only
+ * conducts one way, so a battery on the DC side can't drive it backwards. The
+ * bulb glows violet while the arc is struck.
+ */
+public class RectifierBlock extends Block implements IBE<RectifierBlockEntity>, ElectricalBlock {
+    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    public static final double AC_VOLTAGE = 240;
+    public static final double DC_VOLTAGE = 120;
+    public static final double RATED_WATTS = 10_000;
+
+    private static final VoxelShape SHAPE = box(0.5, 0, 0.5, 15.5, 16, 15.5);
+
+    public RectifierBlock(Properties properties) {
+        super(properties);
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(LIT, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING, LIT);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPE;
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        IBE.onRemove(state, level, pos, newState);
+    }
+
+    @Override
+    public Device createDevice(long id, BlockState state) {
+        throw new UnsupportedOperationException("the rectifier has two devices");
+    }
+
+    @Override
+    public int auxPortStart(BlockState state) {
+        return 1;
+    }
+
+    @Override
+    public Device[] createDevices(long id, long auxId, BlockState state) {
+        RectifierLink link = new RectifierLink(id, auxId, AC_VOLTAGE, DC_VOLTAGE, RATED_WATTS);
+        return new Device[] {link.acSide(), link.dcSide()};
+    }
+
+    /** Port 0 (AC) at the anode terminals up top; port 1 (DC) at the cathode bus below. */
+    @Override
+    public int portAt(BlockState state, BlockPos pos, Vec3 hit) {
+        return hit.y - pos.getY() > 0.5 ? 0 : 1;
+    }
+
+    @Override
+    public Vec3 portAnchor(BlockState state, int port) {
+        Direction facing = state.getValue(FACING);
+        return port == 0 ? Facing.pixel(14.25, 14, 1.75, facing) : Facing.pixel(8, 1.75, 15, facing);
+    }
+
+    @Override
+    public Class<RectifierBlockEntity> getBlockEntityClass() {
+        return RectifierBlockEntity.class;
+    }
+
+    @Override
+    public BlockEntityType<? extends RectifierBlockEntity> getBlockEntityType() {
+        return VoltaicBlockEntityTypes.RECTIFIER.get();
+    }
+}

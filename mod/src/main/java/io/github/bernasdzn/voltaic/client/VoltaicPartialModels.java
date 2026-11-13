@@ -27,6 +27,11 @@ public final class VoltaicPartialModels {
     public static final PartialModel DC_MOTOR_ROTOR = block("dc_motor/rotor");
     public static final PartialModel KNIFE_SWITCH_BLADE = block("knife_switch/blade");
     public static final PartialModel GAUGE_NEEDLE = block("gauge/needle");
+    public static final PartialModel INDUCTION_MOTOR_ROTOR = block("induction_motor/rotor");
+    public static final PartialModel ALTERNATOR_ROTOR = block("alternator/rotor");
+    public static final PartialModel TRANSFORMER_TAP_HANDLE = block("power_transformer/tap_handle");
+    public static final PartialModel ARC_FURNACE_ELECTRODES = block("arc_furnace/electrodes");
+    public static final PartialModel ARC_FURNACE_GLOW = block("arc_furnace/glow");
     public static final PartialModel SYNCHROSCOPE_NEEDLE = block("synchroscope/needle");
     public static final PartialModel CIRCUIT_BREAKER_LEVER = block("circuit_breaker/lever");
     public static final PartialModel REFINERY_CATHODES = block("electrolytic_refinery/cathodes");

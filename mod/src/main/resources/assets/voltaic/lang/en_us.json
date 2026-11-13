@@ -84,5 +84,13 @@
   "voltaic.goggles.sync_voltages": "Bus %s, incoming %s",
   "voltaic.goggles.breaker_tripped": "Tripped on overcurrent",
   "voltaic.goggles.breaker_setting": "Trips at %s (thermal %s%%)",
-  "voltaic.breaker.setting": "Trip setting: %s"
+  "voltaic.breaker.setting": "Trip setting: %s",
+  "block.voltaic.induction_motor": "Induction Motor",
+  "block.voltaic.rectifier": "Mercury-Arc Rectifier",
+  "voltaic.goggles.slip": "Slip %s%%, power factor %s",
+  "voltaic.goggles.stalled": "Stalled: load too heavy",
+  "voltaic.goggles.starting": "Starting current",
+  "voltaic.goggles.rectifier_ac": "AC in: %s, %s",
+  "voltaic.goggles.rectifier_dc": "DC out: %s, %s",
+  "voltaic.goggles.load": "Load %s%%"
 }

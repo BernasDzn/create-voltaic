@@ -25,11 +25,14 @@ import io.github.bernasdzn.voltaic.network.CableSyncPayload;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.Cable;
 import io.github.bernasdzn.voltaic.solver.grid.Connection;
+import io.github.bernasdzn.voltaic.solver.grid.Terminal;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -67,6 +70,8 @@ public final class LevelGrid extends SavedData {
 
     private final ElectricalGrid grid = new ElectricalGrid();
     private final List<CableLink> cables = new ArrayList<>();
+    /** Auxiliary device ids of two-device blocks, by block position. */
+    private final Map<Long, Long> auxIds = new HashMap<>();
     @Nullable
     private ServerLevel level;
 
@@ -93,11 +98,55 @@ public final class LevelGrid extends SavedData {
     public Device ensureDevice(BlockPos pos, BlockState state) {
         Device d = device(pos);
         if (d == null && state.getBlock() instanceof ElectricalBlock eb) {
-            d = eb.createDevice(pos.asLong(), state);
-            grid.addDevice(d);
+            if (eb.auxPortStart(state) >= 0) {
+                long aux = allocateAuxId(pos);
+                Device[] both = eb.createDevices(pos.asLong(), aux, state);
+                d = both[0];
+                grid.addDevice(both[0]);
+                grid.addDevice(both[1]);
+                auxIds.put(pos.asLong(), aux);
+            } else {
+                d = eb.createDevice(pos.asLong(), state);
+                grid.addDevice(d);
+            }
             setDirty();
         }
         return d;
+    }
+
+    /** The auxiliary device of a two-device block (a rectifier's DC side), or null. */
+    @Nullable
+    public Device auxDevice(BlockPos pos) {
+        grid.beginTick();
+        Long aux = auxIds.get(pos.asLong());
+        return aux == null ? null : grid.device(aux);
+    }
+
+    /**
+     * Auxiliary devices need ids that no block can have. Valid block heights stop
+     * at |y| = 2032, so ids at y = -2048..-2033 in the block's own column are free.
+     */
+    private long allocateAuxId(BlockPos pos) {
+        for (int k = 0; k < 16; k++) {
+            long id = BlockPos.asLong(pos.getX(), -2048 + k, pos.getZ());
+            if (grid.device(id) == null && !auxIds.containsValue(id)) {
+                return id;
+            }
+        }
+        throw new IllegalStateException("too many two-device blocks in one column at " + pos);
+    }
+
+    /** Grid device and port behind a block's port: the auxiliary device for its upper ports. */
+    private long[] devicePort(BlockPos pos, int port) {
+        BlockState state = level == null ? null : level.getBlockState(pos);
+        if (state != null && state.getBlock() instanceof ElectricalBlock eb) {
+            int start = eb.auxPortStart(state);
+            Long aux = auxIds.get(pos.asLong());
+            if (start >= 0 && port >= start && aux != null) {
+                return new long[] {aux, port - start};
+            }
+        }
+        return new long[] {pos.asLong(), port};
     }
 
     /** Swaps the device at the same position for another with the same terminals, keeping its cables. */
@@ -110,6 +159,10 @@ public final class LevelGrid extends SavedData {
     /** Removes the device at {@code pos}; returns the cables that were attached (for drops). */
     public List<CableLink> removeDevice(BlockPos pos) {
         long id = pos.asLong();
+        Long aux = auxIds.remove(id);
+        if (aux != null) {
+            grid.removeDevice(aux);
+        }
         if (grid.removeDevice(id) == null) {
             return List.of();
         }
@@ -157,7 +210,9 @@ public final class LevelGrid extends SavedData {
 
     /** Joins two ports with a cable. Both blocks must already have devices. */
     public CableLink connect(BlockPos a, int portA, BlockPos b, int portB, Wire.Gauge gauge, double length) {
-        Cable cable = grid.connectPorts(a.asLong(), portA, b.asLong(), portB, gauge, length);
+        long[] da = devicePort(a, portA);
+        long[] db = devicePort(b, portB);
+        Cable cable = grid.connectPorts(da[0], (int) da[1], db[0], (int) db[1], gauge, length);
         CableLink link = new CableLink(a.asLong(), portA, b.asLong(), portB, gauge, length, cable, false);
         cables.add(link);
         setDirty();
@@ -330,14 +385,32 @@ public final class LevelGrid extends SavedData {
             ct.putBoolean("Busbar", c.busbar());
             ct.putDouble("TempPos", c.cable().positive().temperatureC());
             ct.putDouble("TempNeg", c.cable().negative().temperatureC());
+            // the grid ends, which differ from the block ends for two-device blocks
+            ct.putLong("DevA", c.cable().positive().a().device());
+            ct.putInt("TermA", c.cable().positive().a().index());
+            ct.putInt("TermNegA", c.cable().negative().a().index());
+            ct.putLong("DevB", c.cable().positive().b().device());
+            ct.putInt("TermB", c.cable().positive().b().index());
+            ct.putInt("TermNegB", c.cable().negative().b().index());
             cableTags.add(ct);
         }
         tag.put("Cables", cableTags);
+        ListTag auxTags = new ListTag();
+        for (Map.Entry<Long, Long> e : auxIds.entrySet()) {
+            CompoundTag at = new CompoundTag();
+            at.putLong("Pos", e.getKey());
+            at.putLong("Aux", e.getValue());
+            auxTags.add(at);
+        }
+        tag.put("AuxDevices", auxTags);
         return tag;
     }
 
     private static LevelGrid load(CompoundTag tag, HolderLookup.Provider registries) {
         LevelGrid lg = new LevelGrid();
+        for (Tag t : tag.getList("AuxDevices", Tag.TAG_COMPOUND)) {
+            lg.auxIds.put(((CompoundTag) t).getLong("Pos"), ((CompoundTag) t).getLong("Aux"));
+        }
         for (Tag t : tag.getList("Devices", Tag.TAG_COMPOUND)) {
             Device d = DeviceCodecs.load((CompoundTag) t);
             if (d != null) {
@@ -348,8 +421,19 @@ public final class LevelGrid extends SavedData {
             CompoundTag ct = (CompoundTag) t;
             try {
                 Wire.Gauge gauge = Wire.Gauge.valueOf(ct.getString("Gauge"));
-                Cable cable = lg.grid.connectPorts(ct.getLong("A"), ct.getInt("PortA"), ct.getLong("B"),
-                    ct.getInt("PortB"), gauge, ct.getDouble("Length"));
+                Cable cable;
+                if (ct.contains("DevA")) {
+                    double len = ct.getDouble("Length");
+                    long devA = ct.getLong("DevA"), devB = ct.getLong("DevB");
+                    cable = new Cable(
+                        lg.grid.connect(new Terminal(devA, ct.getInt("TermA")), new Terminal(devB, ct.getInt("TermB")),
+                            gauge, len),
+                        lg.grid.connect(new Terminal(devA, ct.getInt("TermNegA")),
+                            new Terminal(devB, ct.getInt("TermNegB")), gauge, len));
+                } else {
+                    cable = lg.grid.connectPorts(ct.getLong("A"), ct.getInt("PortA"), ct.getLong("B"),
+                        ct.getInt("PortB"), gauge, ct.getDouble("Length"));
+                }
                 restoreTemp(cable.positive(), ct.getDouble("TempPos"));
                 restoreTemp(cable.negative(), ct.getDouble("TempNeg"));
                 lg.cables.add(new CableLink(ct.getLong("A"), ct.getInt("PortA"), ct.getLong("B"),
