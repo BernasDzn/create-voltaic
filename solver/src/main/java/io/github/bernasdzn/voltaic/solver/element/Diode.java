@@ -88,6 +88,11 @@ public class Diode extends Element {
         return true;
     }
 
+    @Override
+    protected boolean bypassable() {
+        return true;
+    }
+
     private double limitStep(double vnew, double vold, Iteration it) {
         double arg;
         if (vnew > vcrit && Math.abs(vnew - vold) > (vscale + vscale)) {

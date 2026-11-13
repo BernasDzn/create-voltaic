@@ -35,6 +35,12 @@ final class SparseSystem {
     private int[] slotCol = new int[64];
     private double[] val = new double[64];
     private double[] base = new double[64];
+    /**
+     * Stamps of bypassed elements (see Circuit's bypass), kept across iterations and
+     * steps and changed only where an element is evaluated again; the matrix is
+     * {@code val + held}.
+     */
+    private double[] held = new double[64];
     private int baseCount;
     private boolean patternChanged = true;
 
@@ -44,14 +50,42 @@ final class SparseSystem {
     private int[] cscSlot;
     private double[] ax;
     private SparseLu lu;
+    // the same slots by row, for residuals: row r holds slots rowSlot[rp[r]..rp[r+1])
+    private int[] rp;
+    private int[] rowSlot;
+
+    // latency: unknowns frozen at known values and left out of the factorization
+    private boolean[] frozen = new boolean[0];
+    private int frozenCount;
+    private boolean frozenChanged;
+    private int m;            // unknowns still solved
+    private int[] subOf;      // full index -> solved index, or -1 when frozen
+    private int[] fullOf;     // solved index -> full index
+    private int[] sap;
+    private int[] sai;
+    private int[] sSlot;
+    private double[] sax;
+    private double[] sb;
+    private SparseLu subLu;
+
+    private int generation;
 
     void reset(int size) {
+        generation++;
         n = size;
         Arrays.fill(keys, -1L);
         slotCount = 0;
         baseCount = 0;
+        Arrays.fill(held, 0);
         patternChanged = true;
         lu = null;
+        if (frozen.length != size) {
+            frozen = new boolean[size];
+        } else {
+            Arrays.fill(frozen, false);
+        }
+        frozenCount = 0;
+        frozenChanged = true;
     }
 
     /** Zeroes every value but keeps the pattern, its layout and its column order. */
@@ -67,6 +101,24 @@ final class SparseSystem {
     void add(int row, int col, double x) {
         int s = slot(row, col);
         val[s] += x;
+    }
+
+    /** Finds (or makes) the slot at a position without adding to it. */
+    int slotAt(int row, int col) {
+        return slot(row, col);
+    }
+
+    void addHeld(int s, double x) {
+        held[s] += x;
+    }
+
+    void clearHeld() {
+        Arrays.fill(held, 0, slotCount, 0);
+    }
+
+    /** Bumped by every {@link #reset}, so slot numbers kept from before can be told stale. */
+    int generation() {
+        return generation;
     }
 
     private int slot(int row, int col) {
@@ -94,6 +146,7 @@ final class SparseSystem {
             slotCol = Arrays.copyOf(slotCol, cap);
             val = Arrays.copyOf(val, cap);
             base = Arrays.copyOf(base, cap);
+            held = Arrays.copyOf(held, cap);
         }
         keys[h] = key;
         slotOf[h] = s;
@@ -101,6 +154,7 @@ final class SparseSystem {
         slotCol[s] = col;
         val[s] = 0;
         base[s] = 0;
+        held[s] = 0;
         patternChanged = true;
         return s;
     }
@@ -141,13 +195,91 @@ final class SparseSystem {
         Arrays.fill(val, baseCount, slotCount, 0);
     }
 
+    // ---- latency ---------------------------------------------------------------
+
+    boolean isFrozen(int i) {
+        return frozen[i];
+    }
+
+    int frozenCount() {
+        return frozenCount;
+    }
+
+    /** Leaves unknown {@code i} out of the next factorizations, held at a value given to {@link #solve}. */
+    void freeze(int i) {
+        if (!frozen[i]) {
+            frozen[i] = true;
+            frozenCount++;
+            frozenChanged = true;
+        }
+    }
+
+    void thaw(int i) {
+        if (frozen[i]) {
+            frozen[i] = false;
+            frozenCount--;
+            frozenChanged = true;
+        }
+    }
+
+    void thawAll() {
+        if (frozenCount > 0) {
+            Arrays.fill(frozen, false);
+            frozenCount = 0;
+            frozenChanged = true;
+        }
+    }
+
+    /** Rows with a stamp in any column from {@code firstCol} on (the nodes an ideal source touches). */
+    boolean[] rowsTouchingColumnsFrom(int firstCol) {
+        boolean[] touched = new boolean[n];
+        for (int s = 0; s < slotCount; s++) {
+            if (slotCol[s] >= firstCol && val[s] + held[s] != 0) {
+                touched[slotRow[s]] = true;
+            }
+        }
+        return touched;
+    }
+
+    /**
+     * How far row {@code i}'s unknown would move for its equation to hold with the others
+     * at {@code x}: the residual {@code b[i] - (A x)[i]} over the diagonal. For a frozen
+     * unknown, this says whether the circuit around it has moved on.
+     */
+    double correction(int i, double[] x, double[] b) {
+        double r = b[i];
+        double diag = 0;
+        for (int p = rp[i]; p < rp[i + 1]; p++) {
+            int s = rowSlot[p];
+            int c = slotCol[s];
+            double a = val[s] + held[s];
+            r -= a * x[c];
+            if (c == i) {
+                diag = a;
+            }
+        }
+        return diag == 0 ? Double.POSITIVE_INFINITY : r / diag;
+    }
+
     /** Factors the matrix as it stands. Returns false if it is singular. */
     boolean factor() {
         if (patternChanged) {
             layout();
+            frozenChanged = true;
+        }
+        if (frozenCount > 0) {
+            if (frozenChanged) {
+                subLayout();
+            }
+            for (int e = 0; e < sax.length; e++) {
+                int sl = sSlot[e];
+                sax[e] = val[sl] + held[sl];
+            }
+            return subLu.refactor(sap, sai, sax) || subLu.factor(sap, sai, sax);
         }
         for (int e = 0; e < ax.length; e++) {
-            ax[e] = val[cscSlot[e]];
+            int sl = cscSlot[e];
+            ax[e] = val[sl] + held[sl];
         }
         // the pivots of the last factorization usually still serve: only redo the
         // search when one of them has become too small
@@ -156,6 +288,83 @@ final class SparseSystem {
 
     void solve(double[] b) {
         lu.solve(b);
+    }
+
+    /**
+     * Solves after {@link #factor}; frozen unknowns keep {@code fixedValues[i]}, and their
+     * columns move to the right-hand side. b is overwritten with the full solution.
+     */
+    void solve(double[] b, double[] fixedValues) {
+        if (frozenCount == 0) {
+            lu.solve(b);
+            return;
+        }
+        for (int k = 0; k < m; k++) {
+            sb[k] = b[fullOf[k]];
+        }
+        for (int j = 0; j < n; j++) {
+            if (!frozen[j] || fixedValues[j] == 0) {
+                continue;
+            }
+            double xj = fixedValues[j];
+            for (int e = ap[j]; e < ap[j + 1]; e++) {
+                int si = subOf[ai[e]];
+                if (si >= 0) {
+                    int sl = cscSlot[e];
+                    sb[si] -= (val[sl] + held[sl]) * xj;
+                }
+            }
+        }
+        subLu.solve(sb);
+        for (int i = 0; i < n; i++) {
+            int k = subOf[i];
+            b[i] = k >= 0 ? sb[k] : fixedValues[i];
+        }
+    }
+
+    private void subLayout() {
+        m = n - frozenCount;
+        subOf = new int[n];
+        fullOf = new int[m];
+        int k = 0;
+        for (int i = 0; i < n; i++) {
+            subOf[i] = frozen[i] ? -1 : k;
+            if (!frozen[i]) {
+                fullOf[k++] = i;
+            }
+        }
+        sap = new int[m + 1];
+        int count = 0;
+        for (int j = 0; j < n; j++) {
+            if (!frozen[j]) {
+                for (int e = ap[j]; e < ap[j + 1]; e++) {
+                    if (!frozen[ai[e]]) {
+                        count++;
+                    }
+                }
+            }
+        }
+        sai = new int[count];
+        sSlot = new int[count];
+        sax = new double[count];
+        sb = new double[m];
+        int q = 0;
+        for (int j = 0; j < n; j++) {
+            if (frozen[j]) {
+                continue;
+            }
+            for (int e = ap[j]; e < ap[j + 1]; e++) {
+                int si = subOf[ai[e]];
+                if (si >= 0) {
+                    sai[q] = si;
+                    sSlot[q] = cscSlot[e];
+                    q++;
+                }
+            }
+            sap[subOf[j] + 1] = q;
+        }
+        subLu = new SparseLu(m, SparseLu.minimumDegree(m, sap, sai));
+        frozenChanged = false;
     }
 
     /** Nonzeros in the factors, after the last {@link #factor}. */
@@ -185,6 +394,18 @@ final class SparseSystem {
             cscSlot[e] = s;
         }
         lu = new SparseLu(n, SparseLu.minimumDegree(n, ap, ai));
+        rp = new int[n + 1];
+        for (int s = 0; s < slotCount; s++) {
+            rp[slotRow[s] + 1]++;
+        }
+        for (int r = 0; r < n; r++) {
+            rp[r + 1] += rp[r];
+        }
+        int[] nextRow = Arrays.copyOf(rp, n);
+        rowSlot = new int[slotCount];
+        for (int s = 0; s < slotCount; s++) {
+            rowSlot[nextRow[slotRow[s]]++] = s;
+        }
         patternChanged = false;
     }
 }

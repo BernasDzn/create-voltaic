@@ -83,6 +83,11 @@ public class Mosfet extends Element {
     }
 
     @Override
+    protected boolean bypassable() {
+        return true;
+    }
+
+    @Override
     protected void doStep(Stamper s, Iteration it) {
         double polarity = pChannel ? -1 : 1;
         // voltages in the device's own sense (positive when it conducts), drain-referenced as wired

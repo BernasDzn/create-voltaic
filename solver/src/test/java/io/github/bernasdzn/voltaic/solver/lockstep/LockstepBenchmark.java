@@ -33,6 +33,9 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  */
 @EnabledIfSystemProperty(named = "voltaic.bench", matches = "true")
 class LockstepBenchmark {
+    /** {@code -Pvoltaic.bench.latency=false} solves every node every step, to compare. */
+    static final boolean LATENCY = !"false".equals(System.getProperty("voltaic.bench.latency"));
+
     @Test
     void counters() throws IOException {
         StringBuilder sb = new StringBuilder();
@@ -40,6 +43,7 @@ class LockstepBenchmark {
             "nodes", "ms/tick", "steps/tick", "iters/tick", "failures"));
         for (int bits : new int[] {1, 2, 4, 8, 16}) {
             Cmos cmos = LockstepTest.counter(bits, 100);
+            cmos.circuit.setLatencyEnabled(LATENCY);
             String tol = System.getProperty("voltaic.bench.tol");
             if (tol != null) {
                 String[] parts = tol.split(",");
@@ -87,6 +91,7 @@ class LockstepBenchmark {
         for (int bits : new int[] {1, 4, 16}) {
             for (double hz : freqs) {
                 Cmos cmos = LockstepTest.counter(bits, hz);
+                cmos.circuit.setLatencyEnabled(LATENCY);
                 LockstepSimulator sim = new LockstepSimulator();
                 sim.setBudgetNanos(Long.MAX_VALUE / 4);
                 LockstepSimulator.Board board = sim.add(cmos.circuit);
@@ -108,7 +113,8 @@ class LockstepBenchmark {
                 double ms = nanos / 1e6 / ticks;
                 csv.append(String.format(Locale.ROOT, "%d,%d,%.0f,%.3f,%.1f,%.1f,%b%n", bits, cmos.transistors, hz, ms,
                     (double) steps / ticks, (double) iters / ticks, correct));
-                Files.writeString(Path.of("build/frequency-sweep.csv"), csv.toString());
+                Files.writeString(Path.of(LATENCY ? "build/frequency-sweep.csv" : "build/frequency-sweep-nolatency.csv"),
+                    csv.toString());
                 if (ms > 2000) {
                     break; // the rest of this size would take minutes
                 }

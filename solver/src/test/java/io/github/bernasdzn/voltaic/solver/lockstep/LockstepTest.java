@@ -101,4 +101,25 @@ class LockstepTest {
         assertTrue(board.realtimeFactor() < 0.5, "factor " + board.realtimeFactor());
         assertTrue(cmos.circuit.time() < 10 * TICK);
     }
+
+    @Test
+    void restingPartsAreSkippedWithoutChangingTheResult() {
+        Cmos fast = counter(8, 100);
+        Cmos full = counter(8, 100);
+        full.circuit.setLatencyEnabled(false);
+        int maxResting = 0;
+        for (int t = 0; t < 6; t++) {
+            fast.circuit.advance(TICK, Long.MAX_VALUE);
+            full.circuit.advance(TICK, Long.MAX_VALUE);
+            maxResting = Math.max(maxResting, fast.circuit.restingNodes());
+            assertEquals(full.read(full.counterBits), fast.read(fast.counterBits), "tick " + t);
+            for (int b : fast.counterBits) {
+                assertEquals(full.circuit.nodeVoltage(b), fast.circuit.nodeVoltage(b), 0.05);
+            }
+        }
+        // between clock edges almost the whole board rests
+        assertTrue(maxResting > fast.circuit.nodeCount() / 2, "resting " + maxResting);
+        assertTrue(fast.circuit.bypassedEvaluations() > 0);
+        assertEquals(0, full.circuit.bypassedEvaluations());
+    }
 }

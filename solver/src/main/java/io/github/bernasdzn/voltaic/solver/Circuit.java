@@ -80,6 +80,32 @@ public final class Circuit {
     private double nextStep = Double.NaN;
     private double stepEndTime;
 
+    // latency (see advance): a node is frozen after QUIET_STEPS steps moving less than
+    // STILL tolerances, and wakes when holding it would be off by more than WAKE
+    private static final int QUIET_STEPS = 3;
+    private static final double STILL = 0.05;
+    private static final double WAKE = 0.2;
+    private boolean latencyEnabled = true;
+    private static final double BYPASS_VOLTS = 1e-6;
+    private boolean bypass;
+    private long bypassed;
+    private Element[] elementArray = new Element[0];
+    private Element[] sourceElements = new Element[0];
+    private boolean[] bypassFlags = new boolean[0];
+    private boolean[] stale = new boolean[0];
+    private double[] markedVolts = new double[0];
+    private double[] heldRhs = new double[0];
+    private int[] nodeElementStart = new int[1];
+    private int[] nodeElements = new int[0];
+    private int heldGeneration = -1;
+    /** A plain step ran since the held stamps were made, so they no longer describe the elements. */
+    private boolean heldStale = true;
+    private double[] held = new double[0];
+    private double[] rhsCopy = new double[0];
+    private int[] quiet = new int[0];
+    private boolean[] sourceRows = new boolean[0];
+    private int sourceRowsFor = -1;
+
     // matrix state
     private boolean dirty = true;
     /** Nodes or elements were added since the last build, so the sparsity pattern may differ. */
@@ -185,6 +211,9 @@ public final class Circuit {
 
     /** Advances the circuit by {@code dt} seconds. */
     public StepResult step(double dt) {
+        if (sparse && sparseSystem.frozenCount() > 0) {
+            sparseSystem.thawAll(); // only advance() leaves parts of the circuit at rest
+        }
         return step(dt, null);
     }
 
@@ -217,6 +246,8 @@ public final class Circuit {
         }
 
         boolean converged = false;
+        boolean latent = sparse && nonLinear && sparseSystem.frozenCount() > 0;
+        boolean woke = false;
         int iter;
         for (iter = 0; iter < maxIterations; iter++) {
             iteration.index = iter;
@@ -233,23 +264,42 @@ public final class Circuit {
             }
 
             stamper.matrixLocked = !nonLinear;
-            for (Element e : elements) {
-                e.doStep(stamper, iteration);
+            if (bypass && sparse && nonLinear) {
+                stepElementsWithBypass();
+            } else {
+                if (sparse && !heldStale) {
+                    sparseSystem.clearHeld();
+                    heldStale = true;
+                }
+                for (Element e : elements) {
+                    e.doStep(stamper, iteration);
+                }
             }
             stamper.matrixLocked = false;
 
             if (nonLinear) {
                 // elements check for convergence in doStep(), against the previous solution
-                if (iteration.converged && iter > 0) {
+                if (iteration.converged && iter > 0 && !woke) {
                     converged = true;
                     break;
                 }
-                if (!factor()) {
+                boolean factored = factor();
+                if (!factored && latent) {
+                    // leaving parts out made the rest singular: solve everything
+                    sparseSystem.thawAll();
+                    latent = false;
+                    factored = factor();
+                }
+                if (!factored) {
                     restoreLastGood();
                     return new StepResult(StepResult.Status.SINGULAR, iter + 1);
                 }
             }
-            if (sparse) {
+            woke = false;
+            if (latent) {
+                woke = solveLatent();
+                latent = sparseSystem.frozenCount() > 0;
+            } else if (sparse) {
                 sparseSystem.solve(rightSide);
             } else {
                 LuDecomposition.solve(matrix, matrixSize, permute, rightSide);
@@ -267,6 +317,9 @@ public final class Circuit {
         if (!converged) {
             restoreLastGood();
             return new StepResult(StepResult.Status.NOT_CONVERGED, iter);
+        }
+        for (Element e : elementArray) {
+            e.calculateCurrent();
         }
         if (acceptor != null && !acceptor.accept(nodeVoltages)) {
             restoreLastGood();
@@ -368,10 +421,12 @@ public final class Circuit {
                 maxIterations = Math.min(maxIterations, advanceIterations);
             }
             StepResult r;
+            bypass = latencyEnabled;
             try {
                 r = step(dt, control);
             } finally {
                 maxIterations = saved;
+                bypass = false;
             }
             iterations += r.iterations();
             if (r.status() == StepResult.Status.REJECTED) {
@@ -403,6 +458,7 @@ public final class Circuit {
                 // a step cut short to land on a target says nothing about the step size
                 next = Math.max(next, h);
             }
+            freezeQuietNodes(control.before);
             control.accept(dt);
             if (landing && target == breakpoint && breakpoint < end + minStep) {
                 // the waveform kinks here: history is no guide to what comes next
@@ -540,8 +596,187 @@ public final class Circuit {
         return next;
     }
 
+    /**
+     * Solves with the frozen unknowns held where they are, then wakes any of them whose
+     * equation the new solution no longer satisfies. Returns true if any woke, so
+     * Newton iteration goes round again with them included.
+     */
+    private boolean solveLatent() {
+        if (held.length != matrixSize) {
+            held = new double[matrixSize];
+            rhsCopy = new double[matrixSize];
+        }
+        int nodes = nodeCount - 1;
+        for (int i = 0; i < matrixSize; i++) {
+            held[i] = i < nodes ? nodeVoltages[i + 1] : 0;
+        }
+        System.arraycopy(rightSide, 0, rhsCopy, 0, matrixSize);
+        sparseSystem.solve(rightSide, held);
+        boolean woke = false;
+        double wake = WAKE * absTolerance;
+        for (int i = 0; i < nodes; i++) {
+            if (sparseSystem.isFrozen(i) && !(Math.abs(sparseSystem.correction(i, rightSide, rhsCopy)) <= wake)) {
+                sparseSystem.thaw(i);
+                quiet[i + 1] = 0;
+                woke = true;
+            }
+        }
+        return woke;
+    }
+
+    /** After an accepted sub-step: nodes that have barely moved for a few steps are frozen. */
+    private void freezeQuietNodes(double[] before) {
+        if (!latencyEnabled || !sparse || !nonLinear) {
+            return;
+        }
+        if (quiet.length != nodeCount || sourceRowsFor != sparseSystem.nonzeros()) {
+            quiet = new int[nodeCount];
+            sourceRows = sparseSystem.rowsTouchingColumnsFrom(nodeCount - 1);
+            sourceRowsFor = sparseSystem.nonzeros();
+        }
+        double still = STILL * absTolerance;
+        for (int i = 1; i < nodeCount; i++) {
+            int row = i - 1;
+            if (sparseSystem.isFrozen(row) || sourceRows[row]) {
+                continue;
+            }
+            if (Math.abs(nodeVoltages[i] - before[i]) < still) {
+                if (++quiet[i] >= QUIET_STEPS) {
+                    sparseSystem.freeze(row);
+                }
+            } else {
+                quiet[i] = 0;
+            }
+        }
+    }
+
+    /** Whether {@link #advance} may leave nodes at rest out of the solve (default true). */
+    public void setLatencyEnabled(boolean enabled) {
+        latencyEnabled = enabled;
+        if (!enabled && sparse) {
+            sparseSystem.thawAll();
+        }
+    }
+
+    /** Nodes {@link #advance} currently leaves out of the solve because they are at rest. */
+    public int restingNodes() {
+        return sparse ? sparseSystem.frozenCount() : 0;
+    }
+
+    /**
+     * Bypass, for {@link #advance}: an element that {@linkplain Element#bypassable can be
+     * bypassed} keeps the stamps of its last clean evaluation in the matrix (in the
+     * sparse system's held part) and is evaluated again only once one of its nodes has
+     * moved. Stale elements are found from the nodes that moved, so a board at rest
+     * costs next to nothing per iteration whatever its size.
+     */
+    private void stepElementsWithBypass() {
+        int generation = sparseSystem.generation();
+        if (heldGeneration != generation || heldStale) {
+            // the held stamps don't match this pattern (or a plain step wrote over them)
+            sparseSystem.clearHeld();
+            Arrays.fill(heldRhs, 0);
+            for (Element e : elementArray) {
+                e.bypassStamps = 0;
+                e.bypassRhsCount = 0;
+            }
+            Arrays.fill(stale, true);
+            Arrays.fill(markedVolts, Double.NaN);
+            heldGeneration = generation;
+            heldStale = false;
+        }
+        // elements on nodes that moved are stale
+        for (int i = 1; i < nodeCount; i++) {
+            double v = nodeVoltages[i];
+            if (!(Math.abs(v - markedVolts[i]) <= BYPASS_VOLTS)) {
+                markedVolts[i] = v;
+                for (int p = nodeElementStart[i]; p < nodeElementStart[i + 1]; p++) {
+                    stale[nodeElements[p]] = true;
+                }
+            }
+        }
+        Element[] all = elementArray;
+        for (int i = 0; i < all.length; i++) {
+            Element e = all[i];
+            if (!bypassFlags[i]) {
+                e.doStep(stamper, iteration);
+                continue;
+            }
+            if (!stale[i]) {
+                bypassed++;
+                continue;
+            }
+            // take its old stamps out, evaluate it again, recording the new ones
+            for (int k = 0; k < e.bypassStamps; k++) {
+                sparseSystem.addHeld(e.bypassSlots[k], -e.bypassValues[k]);
+            }
+            for (int k = 0; k < e.bypassRhsCount; k++) {
+                heldRhs[e.bypassRows[k]] -= e.bypassRhs[k];
+            }
+            boolean was = iteration.converged;
+            iteration.converged = true;
+            e.bypassStamps = 0;
+            e.bypassRhsCount = 0;
+            stamper.recording = e;
+            try {
+                e.doStep(stamper, iteration);
+            } finally {
+                stamper.recording = null;
+            }
+            boolean clean = iteration.converged;
+            iteration.converged = was && clean;
+            stale[i] = !clean;
+        }
+        for (int i = 0; i < matrixSize; i++) {
+            rightSide[i] += heldRhs[i];
+        }
+    }
+
+    /** Elements replayed instead of evaluated, since this circuit was made (for tests and benchmarks). */
+    public long bypassedEvaluations() {
+        return bypassed;
+    }
+
     private boolean factor() {
         return sparse ? sparseSystem.factor() : LuDecomposition.factor(matrix, matrixSize, permute);
+    }
+
+    /** Arrays over the elements that stepping uses; rebuilt when elements or nodes are added. */
+    private void indexElements() {
+        elementArray = elements.toArray(new Element[0]);
+        sourceElements = elements.stream().filter((e) -> e.voltageSourceNumbers().length > 0).toArray(Element[]::new);
+        bypassFlags = new boolean[elementArray.length];
+        for (int i = 0; i < elementArray.length; i++) {
+            bypassFlags[i] = elementArray[i].bypassable();
+        }
+        if (stale.length != elementArray.length || markedVolts.length != nodeCount
+            || heldRhs.length != matrixSize) {
+            stale = new boolean[elementArray.length];
+            markedVolts = new double[nodeCount];
+            heldRhs = new double[matrixSize];
+            heldStale = true;
+        }
+        // which bypassable elements sit on each node
+        nodeElementStart = new int[nodeCount + 1];
+        for (int i = 0; i < elementArray.length; i++) {
+            if (bypassFlags[i]) {
+                for (int k = 0; k < elementArray[i].allNodeCount(); k++) {
+                    nodeElementStart[elementArray[i].node(k) + 1]++;
+                }
+            }
+        }
+        for (int i = 0; i < nodeCount; i++) {
+            nodeElementStart[i + 1] += nodeElementStart[i];
+        }
+        nodeElements = new int[nodeElementStart[nodeCount]];
+        int[] fill = Arrays.copyOf(nodeElementStart, nodeCount);
+        for (int i = 0; i < elementArray.length; i++) {
+            if (bypassFlags[i]) {
+                for (int k = 0; k < elementArray[i].allNodeCount(); k++) {
+                    nodeElements[fill[elementArray[i].node(k)]++] = i;
+                }
+            }
+        }
     }
 
     private void build(double dt) {
@@ -572,6 +807,9 @@ public final class Circuit {
         nonLinear = false;
         for (Element e : elements) {
             nonLinear |= e.isNonLinear();
+        }
+        if (structureDirty || elementArray.length != elements.size()) {
+            indexElements();
         }
 
         for (int n = 1; n < nodeCount; n++) {
@@ -609,15 +847,14 @@ public final class Circuit {
         nodeVoltages[0] = 0;
         System.arraycopy(x, 0, nodeVoltages, 1, nodeCount - 1);
         int vsBase = nodeCount - 1;
-        for (Element e : elements) {
+        for (Element e : sourceElements) {
             int[] vs = e.voltageSourceNumbers();
             for (int k = 0; k < vs.length; k++) {
                 e.setVoltageSourceCurrent(k, x[vsBase + vs[k]]);
             }
         }
-        for (Element e : elements) {
-            e.calculateCurrent();
-        }
+        // element currents (and the state capacitors and inductors derive from them) are
+        // worked out once the step has converged, not every iteration
         return true;
     }
 
@@ -633,6 +870,7 @@ public final class Circuit {
 
     private final class StamperImpl implements Stamper {
         boolean matrixLocked;
+        Element recording;
 
         @Override
         public void stampMatrix(int row, int col, double x) {
@@ -644,7 +882,17 @@ public final class Circuit {
                 if (!Double.isFinite(x)) {
                     throw new IllegalArgumentException("non-finite matrix stamp " + x);
                 }
-                if (sparse) {
+                if (recording != null) {
+                    Element e = recording;
+                    if (e.bypassStamps == e.bypassSlots.length) {
+                        e.bypassSlots = Arrays.copyOf(e.bypassSlots, 2 * e.bypassStamps);
+                        e.bypassValues = Arrays.copyOf(e.bypassValues, 2 * e.bypassStamps);
+                    }
+                    int slot = sparseSystem.slotAt(row - 1, col - 1);
+                    sparseSystem.addHeld(slot, x);
+                    e.bypassSlots[e.bypassStamps] = slot;
+                    e.bypassValues[e.bypassStamps++] = x;
+                } else if (sparse) {
                     sparseSystem.add(row - 1, col - 1, x);
                 } else {
                     matrix[row - 1][col - 1] += x;
@@ -655,7 +903,18 @@ public final class Circuit {
         @Override
         public void stampRightSide(int row, double x) {
             if (row > 0) {
-                rightSide[row - 1] += x;
+                Element e = recording;
+                if (e == null) {
+                    rightSide[row - 1] += x;
+                } else {
+                    heldRhs[row - 1] += x;
+                    if (e.bypassRhsCount == e.bypassRows.length) {
+                        e.bypassRows = Arrays.copyOf(e.bypassRows, 2 * e.bypassRhsCount);
+                        e.bypassRhs = Arrays.copyOf(e.bypassRhs, 2 * e.bypassRhsCount);
+                    }
+                    e.bypassRows[e.bypassRhsCount] = row - 1;
+                    e.bypassRhs[e.bypassRhsCount++] = x;
+                }
             }
         }
 

@@ -134,6 +134,28 @@ public abstract class Element {
         return Double.POSITIVE_INFINITY;
     }
 
+    /**
+     * Whether {@link #doStep}'s stamps depend only on this element's node voltages (and
+     * on state that {@code doStep} itself keeps, such as Newton limiting). Then
+     * {@link Circuit#advance} may skip re-evaluating it while none of its nodes has
+     * moved, and reuse the stamps it made last time. Only nonlinear elements need it.
+     */
+    protected boolean bypassable() {
+        return false;
+    }
+
+    // stamps of the last evaluation, for bypass (see bypassable); owned by Circuit
+    int[] bypassSlots = new int[8];
+    double[] bypassValues = new double[8];
+    int bypassStamps;
+    int[] bypassRows = new int[4];
+    double[] bypassRhs = new double[4];
+    int bypassRhsCount;
+
+    final int allNodeCount() {
+        return nodes.length;
+    }
+
     /** Receives the solved current of one of this element's voltage sources. */
     protected void setVoltageSourceCurrent(int index, double current) {}
 

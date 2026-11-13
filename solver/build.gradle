@@ -14,8 +14,10 @@ dependencies {
 
 test {
     useJUnitPlatform()
+    if (findProperty('voltaic.jfr')) jvmArgs "-XX:StartFlightRecording=filename=${findProperty('voltaic.jfr')},settings=profile"
     systemProperty 'voltaic.bench', findProperty('voltaic.bench') ?: 'false'
     systemProperty 'voltaic.bench.maxGates', findProperty('voltaic.bench.maxGates') ?: '256'
+    if (findProperty('voltaic.bench.latency')) systemProperty 'voltaic.bench.latency', findProperty('voltaic.bench.latency')
     if (findProperty('voltaic.bench.tol')) systemProperty 'voltaic.bench.tol', findProperty('voltaic.bench.tol')
     systemProperty 'voltaic.bench.maxDenseGates', findProperty('voltaic.bench.maxDenseGates') ?: '256'
     systemProperty 'voltaic.bench.maxScrambledGates', findProperty('voltaic.bench.maxScrambledGates') ?: '2048'
