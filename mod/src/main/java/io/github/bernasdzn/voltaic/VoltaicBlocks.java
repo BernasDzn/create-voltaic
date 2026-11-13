@@ -20,6 +20,7 @@ package io.github.bernasdzn.voltaic;
 import static com.simibubi.create.foundation.data.TagGen.axeOrPickaxe;
 import static com.simibubi.create.foundation.data.TagGen.pickaxeOnly;
 
+import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.simibubi.create.foundation.data.SharedProperties;
 import com.tterrag.registrate.util.entry.BlockEntry;
@@ -27,6 +28,7 @@ import io.github.bernasdzn.voltaic.content.battery.BatteryBlock;
 import io.github.bernasdzn.voltaic.content.dynamo.DynamoBlock;
 import io.github.bernasdzn.voltaic.content.fuse.FuseBoxBlock;
 import io.github.bernasdzn.voltaic.content.motor.DcMotorBlock;
+import io.github.bernasdzn.voltaic.content.heater.ElectricHeaterBlock;
 import io.github.bernasdzn.voltaic.content.lamp.LampBlock;
 import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlock;
 import io.github.bernasdzn.voltaic.content.switches.KnifeSwitchBlock;
@@ -80,6 +82,20 @@ public final class VoltaicBlocks {
             .initialProperties(SharedProperties::softMetal)
             .properties(p -> p.mapColor(MapColor.COLOR_GRAY).noOcclusion().strength(2.0f).sound(SoundType.METAL)
                 .lightLevel(s -> s.getValue(ResistorBankBlock.HOT) ? 7 : 0))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<ElectricHeaterBlock> ELECTRIC_HEATER =
+        REGISTRATE.block("electric_heater", ElectricHeaterBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.COLOR_BLACK).noOcclusion().strength(2.0f).sound(SoundType.METAL)
+                .lightLevel(s -> switch (s.getValue(BlazeBurnerBlock.HEAT_LEVEL)) {
+                    case SEETHING -> 12;
+                    case KINDLED, FADING -> 8;
+                    default -> 0;
+                }))
             .transform(pickaxeOnly())
             .blockstate((c, p) -> {})
             .item().model((c, p) -> {}).build()

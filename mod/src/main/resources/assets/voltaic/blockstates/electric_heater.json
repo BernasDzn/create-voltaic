@@ -1,0 +1,154 @@
+{
+  "variants": {
+    "facing=north,heat_level=none,superheat=false": {
+      "model": "voltaic:block/electric_heater"
+    },
+    "facing=east,heat_level=none,superheat=false": {
+      "model": "voltaic:block/electric_heater",
+      "y": 90
+    },
+    "facing=south,heat_level=none,superheat=false": {
+      "model": "voltaic:block/electric_heater",
+      "y": 180
+    },
+    "facing=west,heat_level=none,superheat=false": {
+      "model": "voltaic:block/electric_heater",
+      "y": 270
+    },
+    "facing=north,heat_level=none,superheat=true": {
+      "model": "voltaic:block/electric_heater"
+    },
+    "facing=east,heat_level=none,superheat=true": {
+      "model": "voltaic:block/electric_heater",
+      "y": 90
+    },
+    "facing=south,heat_level=none,superheat=true": {
+      "model": "voltaic:block/electric_heater",
+      "y": 180
+    },
+    "facing=west,heat_level=none,superheat=true": {
+      "model": "voltaic:block/electric_heater",
+      "y": 270
+    },
+    "facing=north,heat_level=smouldering,superheat=false": {
+      "model": "voltaic:block/electric_heater"
+    },
+    "facing=east,heat_level=smouldering,superheat=false": {
+      "model": "voltaic:block/electric_heater",
+      "y": 90
+    },
+    "facing=south,heat_level=smouldering,superheat=false": {
+      "model": "voltaic:block/electric_heater",
+      "y": 180
+    },
+    "facing=west,heat_level=smouldering,superheat=false": {
+      "model": "voltaic:block/electric_heater",
+      "y": 270
+    },
+    "facing=north,heat_level=smouldering,superheat=true": {
+      "model": "voltaic:block/electric_heater"
+    },
+    "facing=east,heat_level=smouldering,superheat=true": {
+      "model": "voltaic:block/electric_heater",
+      "y": 90
+    },
+    "facing=south,heat_level=smouldering,superheat=true": {
+      "model": "voltaic:block/electric_heater",
+      "y": 180
+    },
+    "facing=west,heat_level=smouldering,superheat=true": {
+      "model": "voltaic:block/electric_heater",
+      "y": 270
+    },
+    "facing=north,heat_level=fading,superheat=false": {
+      "model": "voltaic:block/electric_heater_heated"
+    },
+    "facing=east,heat_level=fading,superheat=false": {
+      "model": "voltaic:block/electric_heater_heated",
+      "y": 90
+    },
+    "facing=south,heat_level=fading,superheat=false": {
+      "model": "voltaic:block/electric_heater_heated",
+      "y": 180
+    },
+    "facing=west,heat_level=fading,superheat=false": {
+      "model": "voltaic:block/electric_heater_heated",
+      "y": 270
+    },
+    "facing=north,heat_level=fading,superheat=true": {
+      "model": "voltaic:block/electric_heater_heated"
+    },
+    "facing=east,heat_level=fading,superheat=true": {
+      "model": "voltaic:block/electric_heater_heated",
+      "y": 90
+    },
+    "facing=south,heat_level=fading,superheat=true": {
+      "model": "voltaic:block/electric_heater_heated",
+      "y": 180
+    },
+    "facing=west,heat_level=fading,superheat=true": {
+      "model": "voltaic:block/electric_heater_heated",
+      "y": 270
+    },
+    "facing=north,heat_level=kindled,superheat=false": {
+      "model": "voltaic:block/electric_heater_heated"
+    },
+    "facing=east,heat_level=kindled,superheat=false": {
+      "model": "voltaic:block/electric_heater_heated",
+      "y": 90
+    },
+    "facing=south,heat_level=kindled,superheat=false": {
+      "model": "voltaic:block/electric_heater_heated",
+      "y": 180
+    },
+    "facing=west,heat_level=kindled,superheat=false": {
+      "model": "voltaic:block/electric_heater_heated",
+      "y": 270
+    },
+    "facing=north,heat_level=kindled,superheat=true": {
+      "model": "voltaic:block/electric_heater_heated"
+    },
+    "facing=east,heat_level=kindled,superheat=true": {
+      "model": "voltaic:block/electric_heater_heated",
+      "y": 90
+    },
+    "facing=south,heat_level=kindled,superheat=true": {
+      "model": "voltaic:block/electric_heater_heated",
+      "y": 180
+    },
+    "facing=west,heat_level=kindled,superheat=true": {
+      "model": "voltaic:block/electric_heater_heated",
+      "y": 270
+    },
+    "facing=north,heat_level=seething,superheat=false": {
+      "model": "voltaic:block/electric_heater_superheated"
+    },
+    "facing=east,heat_level=seething,superheat=false": {
+      "model": "voltaic:block/electric_heater_superheated",
+      "y": 90
+    },
+    "facing=south,heat_level=seething,superheat=false": {
+      "model": "voltaic:block/electric_heater_superheated",
+      "y": 180
+    },
+    "facing=west,heat_level=seething,superheat=false": {
+      "model": "voltaic:block/electric_heater_superheated",
+      "y": 270
+    },
+    "facing=north,heat_level=seething,superheat=true": {
+      "model": "voltaic:block/electric_heater_superheated"
+    },
+    "facing=east,heat_level=seething,superheat=true": {
+      "model": "voltaic:block/electric_heater_superheated",
+      "y": 90
+    },
+    "facing=south,heat_level=seething,superheat=true": {
+      "model": "voltaic:block/electric_heater_superheated",
+      "y": 180
+    },
+    "facing=west,heat_level=seething,superheat=true": {
+      "model": "voltaic:block/electric_heater_superheated",
+      "y": 270
+    }
+  }
+}

@@ -40,5 +40,11 @@
   "voltaic.fuse.tooltip": "Use on a blown fuse box. Sneak-use the box with an empty hand to change its rating.",
   "block.voltaic.resistor_bank": "Resistor Bank",
   "voltaic.resistor.setting": "Resistance: %s",
-  "voltaic.goggles.temperature": "Temperature %s °C"
+  "voltaic.goggles.temperature": "Temperature %s °C",
+  "block.voltaic.electric_heater": "Electric Heater",
+  "voltaic.heater.mode_heated": "Coil: heated (2 kW)",
+  "voltaic.heater.mode_superheated": "Coil: superheated (8 kW)",
+  "voltaic.heater.heated": "Heated (%s%% power)",
+  "voltaic.heater.superheated": "Superheated (%s%% power)",
+  "voltaic.heater.warming": "Not hot enough (%s%% power)"
 }
