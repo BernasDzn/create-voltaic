@@ -43,6 +43,20 @@ public class RotorRenderer<T extends KineticBlockEntity> extends SafeBlockEntity
     /** How far the machine extends past its block, for multiblock machines. */
     private final int extent;
 
+    // Factories for the block entity registrations. They are referenced as method references,
+    // not lambdas, so a dedicated server never has to load this client-only class.
+    public static <T extends KineticBlockEntity> RotorRenderer<T> dynamo(BlockEntityRendererProvider.Context ctx) {
+        return new RotorRenderer<>(ctx, io.github.bernasdzn.voltaic.client.VoltaicPartialModels.DYNAMO_ROTOR);
+    }
+
+    public static <T extends KineticBlockEntity> RotorRenderer<T> stationDynamo(BlockEntityRendererProvider.Context ctx) {
+        return new RotorRenderer<>(ctx, io.github.bernasdzn.voltaic.client.VoltaicPartialModels.STATION_DYNAMO_ROTOR, 2);
+    }
+
+    public static <T extends KineticBlockEntity> RotorRenderer<T> dcMotor(BlockEntityRendererProvider.Context ctx) {
+        return new RotorRenderer<>(ctx, io.github.bernasdzn.voltaic.client.VoltaicPartialModels.DC_MOTOR_ROTOR);
+    }
+
     public RotorRenderer(BlockEntityRendererProvider.Context context, PartialModel rotor) {
         this(context, rotor, 0);
     }
