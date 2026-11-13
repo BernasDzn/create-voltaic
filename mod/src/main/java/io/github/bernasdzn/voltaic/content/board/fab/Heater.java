@@ -39,10 +39,10 @@ public final class Heater {
     private final double ratedVolts;
     private final double ratedWatts;
     /** Heat capacity, J/K. */
-    private final double capacity;
+    private double capacity;
     /** Heat loss to the room, W/K. */
     private final double loss;
-    private final double setpoint;
+    private double setpoint;
     private double temperature = AMBIENT;
     private boolean on;
     private double power;
@@ -82,6 +82,19 @@ public final class Heater {
             on = next;
             element.setResistance(on ? resistance() : OFF);
         }
+    }
+
+    /** For a heater whose load changes, such as a tank being filled. */
+    public void setCapacity(double capacity) {
+        this.capacity = Math.max(1, capacity);
+    }
+
+    public void setSetpoint(double setpoint) {
+        this.setpoint = setpoint;
+    }
+
+    public double setpoint() {
+        return setpoint;
     }
 
     public double temperature() {

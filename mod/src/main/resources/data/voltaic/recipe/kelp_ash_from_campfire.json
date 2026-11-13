@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "misc",
+  "cookingtime": 400,
+  "experience": 0.1,
+  "ingredient": {
+    "item": "minecraft:dried_kelp"
+  },
+  "result": {
+    "id": "voltaic:kelp_ash",
+    "count": 1
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 0.1,
+  "ingredient": {
+    "item": "minecraft:dried_kelp"
+  },
+  "result": {
+    "id": "voltaic:kelp_ash",
+    "count": 1
+  }
+}

@@ -27,6 +27,10 @@ import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 import io.github.bernasdzn.voltaic.client.VoltaicPartialModels;
 import io.github.bernasdzn.voltaic.content.board.fab.FabMachine;
+import io.github.bernasdzn.voltaic.content.board.fab.ProcessTankBlockEntity;
+import net.createmod.catnip.platform.CatnipServices;
+import net.createmod.catnip.render.FluidRenderHelper;
+import net.neoforged.neoforge.fluids.FluidStack;
 import io.github.bernasdzn.voltaic.util.Facing;
 import net.createmod.catnip.render.CachedBuffers;
 import net.minecraft.client.Minecraft;
@@ -45,7 +49,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
  * ones, the board lying in the machine, and the CNC spindle tracking across it.
  */
 public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends SafeBlockEntityRenderer<T> {
-    private enum Kind { CNC_ROUTER, LAMINATOR, UV_EXPOSURE }
+    private enum Kind { CNC_ROUTER, LAMINATOR, UV_EXPOSURE, PROCESS_TANK }
 
     private final Kind kind;
 
@@ -63,6 +67,11 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
     public static <T extends SmartBlockEntity & FabMachine> FabMachineRenderer<T> uvExposure(
         BlockEntityRendererProvider.Context ctx) {
         return new FabMachineRenderer<>(Kind.UV_EXPOSURE);
+    }
+
+    public static <T extends SmartBlockEntity & FabMachine> FabMachineRenderer<T> processTank(
+        BlockEntityRendererProvider.Context ctx) {
+        return new FabMachineRenderer<>(Kind.PROCESS_TANK);
     }
 
     private FabMachineRenderer(Kind kind) {
@@ -87,6 +96,16 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
             if (facing == Direction.EAST || facing == Direction.SOUTH) {
                 angle = -angle; // model +Z ends up pointing along the negative world axis
             }
+            if (kind == Kind.PROCESS_TANK) {
+                KineticBlockEntityRenderer.standardKineticRotationTransform(
+                        CachedBuffers.partialFacing(AllPartialModels.SHAFT_HALF, state, Direction.UP), kbe, light)
+                    .renderInto(ms, solid);
+                CachedBuffers.partial(VoltaicPartialModels.PROCESS_TANK_STIRRER, state)
+                    .rotateCentered(KineticBlockEntityRenderer.getAngleForBe(kbe, be.getBlockPos(), Direction.Axis.Y),
+                        Direction.UP)
+                    .light(light)
+                    .renderInto(ms, cutout);
+            }
             if (kind == Kind.LAMINATOR) {
                 // the bottom roller sits on the shaft, so Create's half shaft lines up with it
                 KineticBlockEntityRenderer.standardKineticRotationTransform(
@@ -103,11 +122,19 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
         ms.translate(-0.5, 0, -0.5);
 
         ItemStack board = be.slots().board();
-        if (!board.isEmpty()) {
+        if (!board.isEmpty() && kind == Kind.PROCESS_TANK) {
+            // the board hangs upright in the bath, facing the glazed front
+            ms.pushPose();
+            ms.translate(0.5, 7.5 / 16, 0.5);
+            ms.scale(0.55f, 0.55f, 0.55f);
+            Minecraft.getInstance().getItemRenderer().renderStatic(board, ItemDisplayContext.FIXED, light, overlay,
+                ms, buffer, be.getLevel(), 0);
+            ms.popPose();
+        } else if (!board.isEmpty()) {
             float y = switch (kind) {
                 case CNC_ROUTER -> 9.1f;
                 case LAMINATOR -> 10.3f;
-                case UV_EXPOSURE -> 6.05f;
+                case UV_EXPOSURE, PROCESS_TANK -> 6.05f;
             };
             // the laminator feeds the board west to east through the nip
             float x = kind == Kind.LAMINATOR ? (working ? Mth.lerp(progress, -6f, 6f) : -6f) : 0;
@@ -152,8 +179,21 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
                     .light(light)
                     .renderInto(ms, cutout);
             }
+            case PROCESS_TANK -> {
+                if (be instanceof ProcessTankBlockEntity tank && !tank.tank().isEmpty()) {
+                    float fill = (float) tank.tank().getFluidAmount() / tank.tank().getCapacity();
+                    float top = 3 + 9 * fill;
+                    fluidRenderer().renderFluidBox(tank.tank().getFluid(), 2 / 16f, 3 / 16f, 2 / 16f, 14 / 16f,
+                        top / 16, 14 / 16f, buffer, ms, light, false, false);
+                }
+            }
             case UV_EXPOSURE -> { }
         }
         ms.popPose();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static FluidRenderHelper<FluidStack> fluidRenderer() {
+        return (FluidRenderHelper<FluidStack>) CatnipServices.FLUID_RENDERER;
     }
 }

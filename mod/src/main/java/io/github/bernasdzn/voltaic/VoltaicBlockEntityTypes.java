@@ -21,6 +21,7 @@ import io.github.bernasdzn.voltaic.content.board.CardFrameBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.DraftingTableBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.fab.CncRouterBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.fab.LaminatorBlockEntity;
+import io.github.bernasdzn.voltaic.content.board.fab.ProcessTankBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.fab.UvExposureBlockEntity;
 import io.github.bernasdzn.voltaic.client.render.FabMachineRenderer;
 import io.github.bernasdzn.voltaic.content.alternator.AlternatorBlockEntity;
@@ -203,6 +204,12 @@ public final class VoltaicBlockEntityTypes {
         .blockEntity("uv_exposure_unit", UvExposureBlockEntity::new)
         .validBlocks(VoltaicBlocks.UV_EXPOSURE_UNIT)
         .renderer(() -> FabMachineRenderer::uvExposure)
+        .register();
+
+    public static final BlockEntityEntry<ProcessTankBlockEntity> PROCESS_TANK = REGISTRATE
+        .blockEntity("process_tank", ProcessTankBlockEntity::new)
+        .validBlocks(VoltaicBlocks.PROCESS_TANK)
+        .renderer(() -> FabMachineRenderer::processTank)
         .register();
 
     private VoltaicBlockEntityTypes() {}

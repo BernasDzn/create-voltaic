@@ -42,6 +42,10 @@ public final class VoltaicCapabilities {
             (be, side) -> be.slots().automation());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.UV_EXPOSURE_UNIT.get(),
             (be, side) -> be.slots().automation());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.PROCESS_TANK.get(),
+            (be, side) -> be.slots().automation());
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, VoltaicBlockEntityTypes.PROCESS_TANK.get(),
+            (be, side) -> be.tank());
         // any part of a machine passes items to its controller
         event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, be, side) -> {
             var c = MachineFrameBlock.resolve(level, pos);

@@ -60,6 +60,10 @@ public final class VoltaicItems {
         .properties(p -> p.durability(8))
         .model((c, p) -> {})
         .register();
+    /** Dried kelp burnt down: soda and potash, with the chlorides of the sea. */
+    public static final ItemEntry<Item> KELP_ASH = simple("kelp_ash");
+    /** Sodium carbonate leached from kelp ash. */
+    public static final ItemEntry<Item> SODA_ASH = simple("soda_ash");
     public static final ItemEntry<DesignItem> PHOTOMASK = design("photomask", 1);
     public static final ItemEntry<DesignItem> DRILLED_BOARD = design("drilled_board", 16);
     public static final ItemEntry<DesignItem> LAMINATED_BOARD = design("laminated_board", 16);

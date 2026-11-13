@@ -22,6 +22,7 @@ import io.github.bernasdzn.voltaic.content.board.CreativePcbTableBlock;
 import io.github.bernasdzn.voltaic.content.board.DraftingTableBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.CncRouterBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.LaminatorBlock;
+import io.github.bernasdzn.voltaic.content.board.fab.ProcessTankBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.UvExposureBlock;
 import static com.simibubi.create.foundation.data.TagGen.axeOrPickaxe;
 import static com.simibubi.create.foundation.data.TagGen.pickaxeOnly;
@@ -340,6 +341,16 @@ public final class VoltaicBlocks {
             .initialProperties(SharedProperties::softMetal)
             .properties(p -> p.mapColor(MapColor.COLOR_GRAY).noOcclusion().strength(2.0f).sound(SoundType.METAL)
                 .lightLevel(s -> s.getValue(UvExposureBlock.LIT) ? 7 : 0))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<ProcessTankBlock> PROCESS_TANK =
+        REGISTRATE.block("process_tank", ProcessTankBlock::new)
+            .initialProperties(SharedProperties::copperMetal)
+            .properties(p -> p.mapColor(MapColor.COLOR_GRAY).noOcclusion().strength(3.0f).sound(SoundType.COPPER))
             .transform(pickaxeOnly())
             .blockstate((c, p) -> {})
             .loot((lt, b) -> {})

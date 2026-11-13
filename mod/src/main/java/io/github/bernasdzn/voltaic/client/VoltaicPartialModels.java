@@ -42,6 +42,7 @@ public final class VoltaicPartialModels {
     public static final PartialModel CNC_ROUTER_SHAFT = block("cnc_router_shaft");
     public static final PartialModel LAMINATOR_ROLLER_BOTTOM = block("laminator_roller_bottom");
     public static final PartialModel LAMINATOR_ROLLER_TOP = block("laminator_roller_top");
+    public static final PartialModel PROCESS_TANK_STIRRER = block("process_tank/stirrer");
     public static final PartialModel[] BATTERY_SEGMENTS = {
         block("lead_acid_battery/seg_0"), block("lead_acid_battery/seg_1"), block("lead_acid_battery/seg_2")
     };
