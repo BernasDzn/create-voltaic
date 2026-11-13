@@ -47,3 +47,8 @@
 - `pcb/gen_pcb_items.py`: the PCB line's flat items (batch C): nine board stages from `blank_laminate` to
   `assembled_card` plus the redrawn `circuit_card`, the seven components and three materials, with their
   item models and the `pcb_items-*` contact sheets. Notes: `art/renders/pcb_items-NOTES.md`.
+- `pcb/gen_pcb_b.py`: PCB line batch B: process tank (+ stirrer), screen printer (+ screen, squeegee),
+  assembly bench, test fixture (+ pass/fail lamp variants, press, lever, needle), the four process fluids
+  (animated still/flow textures, buckets) and the ink tins; checks anchors, bores, the tank's fluid volume,
+  board areas and partial travel itself. Renders: `art/tools/render/pcb-b-jobs.json`.
+  Notes: `art/renders/pcb_b-NOTES.md`.

@@ -4,6 +4,8 @@
 //              "view": { "pos": [..], "target": [..] } | { "ortho": 10 }, "blockOutline": true }]
 // part options: "offset": [px,px,px] places a copy in a neighbour block, "hide": [element names].
 // "grid": [[bx,by,bz], ...] draws one outline per block instead of blockOutline.
+// "rotateX" / "rotateY" / "rotateZ" (deg) with "pivot": [px,px,px] pose a partial. URLs under /art/ load
+// preview-only models from the repo's art/ folder (e.g. a fluid volume for a tank render).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,6 +22,7 @@ const server = http.createServer((req, res) => {
   let file;
   if (u === '/') file = path.join(repo, 'art/tools/render/render.html');
   else if (u.startsWith('/three/')) file = path.join(threeDir, u.slice(7));
+  else if (u.startsWith('/art/')) file = path.join(repo, u.slice(1));  // preview-only models kept under art/
   else file = path.join(resources, u);
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); res.end(); return; }
