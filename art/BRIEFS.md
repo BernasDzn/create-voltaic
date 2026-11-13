@@ -124,3 +124,28 @@ high-voltage bushings that are visibly taller than the low-voltage ones.
   (they lower into the melt while working).
 - Partial `arc_furnace/glow`: a full-bright orange-white glow plane under the roof, only drawn while
   working.
+
+## 15. `art/control`
+
+Three wall-mounted control devices. Placeholder models (plain boxes) are on the
+`claude/project-thread-3np0xi` branch; replace them, keeping the file names, the outline
+boxes and the stud positions below, since code anchors cables there. All three hang on a
+wall: the back face (Z 16) sits against the wall, the front faces north. Each has a
+second variant `<name>_on` for the energised state (no partials, no renderer).
+
+- **relay**: a small control relay of the 1910s–30s, under a glass cover on a slate plate.
+  Outline X 2–14, Y 1–15, Z 8–16. Visible: a copper-wound coil on an iron yoke, a hinged iron
+  armature above it, a springy copper contact blade, two brass fixed contacts. Studs (copper or
+  brass terminal nuts): coil pair at the bottom near (6.5, 2) and (9.5, 2), line at (3.75, 14)
+  and load at (12.25, 14), all at Z ≈ 12–14. `relay_on`: armature pulled down onto the core and
+  the blade touching the fixed contacts; `relay`: armature tilted up ~20°, blade apart. The
+  glass may use cutout rendering (`"render_type": "minecraft:cutout"`).
+- **contactor**: a heavy contactor, nearly full block on a slate panel. Outline X 1–15, Y 0–16,
+  Z 6–16. Cast-iron frame, a big coil, a moving contact carrier with two copper bridges, and a
+  slate arc chute on top. Studs: line (3.75, 15), load (12.25, 15) on top, coil (8, 1) at the
+  bottom, Z ≈ 11–14. `contactor_on`: the carrier pulled ~1.5 px back towards the panel and the
+  bridges closed onto the fixed contacts.
+- **solenoid_switch**: a small switch on a slate plate, thrown by a solenoid plunger. Outline
+  X 4–12, Y 2–14, Z 11–16. A copper-wound solenoid with an iron plunger above it carrying a
+  copper blade; brass fixed contact. Studs: line (8, 13.25) on top, load (8, 3) at the bottom,
+  Z ≈ 12–14. `solenoid_switch_on`: plunger and blade 1.5 px lower, blade on the contact.
