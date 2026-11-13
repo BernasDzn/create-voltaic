@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.solver.grid;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -271,6 +272,31 @@ class ElectricalGridTest {
         g.tick(DT);
         assertEquals(2, g.networks().size());
         assertThrows(IllegalArgumentException.class, () -> g.connectPorts(1, 1, 4, 0, Wire.Gauge.LIGHT, 1));
+    }
+
+    @Test
+    void replacingADeviceKeepsItsWires() {
+        ElectricalGrid g = new ElectricalGrid();
+        BatteryDevice bat = new BatteryDevice(1, 12, 10, 0.05, 1);
+        FuseDevice small = new FuseDevice(2, 1, true);
+        LampDevice lamp = new LampDevice(3, 12, 24);
+        for (Device d : new Device[] {bat, small, lamp}) {
+            g.addDevice(d);
+        }
+        g.connectPorts(1, 0, 2, 0, Wire.Gauge.LIGHT, 2);
+        g.connectPorts(2, 1, 3, 0, Wire.Gauge.LIGHT, 2);
+        for (int i = 0; i < 20; i++) {
+            g.tick(DT);
+        }
+        assertTrue(small.isBlown(), "a 1 A fuse can't feed a 2 A lamp");
+        FuseDevice big = new FuseDevice(2, 5, true);
+        g.replaceDevice(big);
+        assertEquals(4, g.connections().size());
+        for (int i = 0; i < 20; i++) {
+            g.tick(DT);
+        }
+        assertFalse(big.isBlown(), "5 A fuse blew");
+        assertTrue(lamp.brightness() > 0.8, "brightness " + lamp.brightness());
     }
 
     @Test

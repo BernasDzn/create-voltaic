@@ -68,6 +68,24 @@ public final class ElectricalGrid {
         touch(device.id());
     }
 
+    /**
+     * Swaps a device for another with the same id and terminal count, keeping
+     * its wires (e.g. a fuse holder fitted with a different rating).
+     */
+    public void replaceDevice(Device device) {
+        assertIdle();
+        Device old = devices.get(device.id());
+        if (old == null) {
+            throw new IllegalArgumentException("no device " + device.id());
+        }
+        if (old.terminalCount() != device.terminalCount()) {
+            throw new IllegalArgumentException("replacement must have the same terminals");
+        }
+        devices.put(device.id(), device);
+        old.network = null;
+        touch(device.id());
+    }
+
     /** Removes a device and every wire attached to it. Returns the removed device, or null. */
     public Device removeDevice(long id) {
         assertIdle();

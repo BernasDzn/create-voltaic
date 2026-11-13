@@ -30,6 +30,8 @@ import io.github.bernasdzn.voltaic.solver.Stamper;
  */
 public class Fuse extends Resistor {
     public static final double BLOWN_RESISTANCE = 1e9;
+    /** Melting I&sup2;t of the default fuse, in units of rating&sup2; seconds. */
+    public static final double DEFAULT_MELT_SECONDS = 10;
 
     private final double rating;
     private final double coldResistance;
@@ -37,8 +39,12 @@ public class Fuse extends Resistor {
     private double heat;
     private boolean blown;
 
+    /**
+     * Time-delay characteristic: twice the rating blows in about 3 s, ten times in about
+     * 0.1 s, so a cold lamp's inrush current doesn't blow a correctly sized fuse.
+     */
     public Fuse(int a, int b, double ratedCurrent) {
-        this(a, b, ratedCurrent, 1e-3, ratedCurrent * ratedCurrent);
+        this(a, b, ratedCurrent, 1e-3, DEFAULT_MELT_SECONDS * ratedCurrent * ratedCurrent);
     }
 
     public Fuse(int a, int b, double ratedCurrent, double resistance, double meltingI2t) {
