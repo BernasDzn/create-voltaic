@@ -17,6 +17,9 @@
  */
 package io.github.bernasdzn.voltaic;
 
+import io.github.bernasdzn.voltaic.content.alternator.AlternatorBlockEntity;
+import io.github.bernasdzn.voltaic.content.transformer.PowerTransformerBlockEntity;
+import io.github.bernasdzn.voltaic.client.render.PowerTransformerRenderer;
 import io.github.bernasdzn.voltaic.content.acmachines.InductionMotorBlockEntity;
 import io.github.bernasdzn.voltaic.content.acmachines.RectifierBlockEntity;
 import io.github.bernasdzn.voltaic.content.switchboard.SynchroscopeBlockEntity;
@@ -134,6 +137,18 @@ public final class VoltaicBlockEntityTypes {
     public static final BlockEntityEntry<RectifierBlockEntity> RECTIFIER = REGISTRATE
         .blockEntity("rectifier", RectifierBlockEntity::new)
         .validBlocks(VoltaicBlocks.RECTIFIER)
+        .register();
+
+    public static final BlockEntityEntry<PowerTransformerBlockEntity> POWER_TRANSFORMER = REGISTRATE
+        .blockEntity("power_transformer", PowerTransformerBlockEntity::new)
+        .validBlocks(VoltaicBlocks.POWER_TRANSFORMER)
+        .renderer(() -> PowerTransformerRenderer::new)
+        .register();
+
+    public static final BlockEntityEntry<AlternatorBlockEntity> ALTERNATOR = REGISTRATE
+        .blockEntity("alternator", AlternatorBlockEntity::new)
+        .validBlocks(VoltaicBlocks.ALTERNATOR)
+        .renderer(() -> RotorRenderer::alternator)
         .register();
 
     private VoltaicBlockEntityTypes() {}

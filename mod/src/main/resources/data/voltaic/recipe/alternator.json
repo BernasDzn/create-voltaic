@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CBC",
+    "SAS",
+    "IBI"
+  ],
+  "key": {
+    "C": {
+      "item": "create:copper_sheet"
+    },
+    "B": {
+      "item": "create:brass_casing"
+    },
+    "S": {
+      "item": "voltaic:copper_wire_heavy"
+    },
+    "A": {
+      "item": "voltaic:station_dynamo"
+    },
+    "I": {
+      "item": "create:iron_sheet"
+    }
+  },
+  "result": {
+    "id": "voltaic:alternator",
+    "count": 1
+  }
+}

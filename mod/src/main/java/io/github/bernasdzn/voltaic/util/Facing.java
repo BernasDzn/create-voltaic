@@ -49,6 +49,16 @@ public final class Facing {
         };
     }
 
+    /** Inverse of {@link #rotate}: a point in the actual facing back to the north-facing model frame. */
+    public static Vec3 unrotate(Vec3 p, Direction facing) {
+        return switch (facing) {
+            case EAST -> new Vec3(p.z, p.y, 1 - p.x);
+            case SOUTH -> new Vec3(1 - p.x, p.y, 1 - p.z);
+            case WEST -> new Vec3(1 - p.z, p.y, p.x);
+            default -> p;
+        };
+    }
+
     /** Rotates a north-facing point in model pixels (0..16) to the actual facing, in block units. */
     public static Vec3 pixel(double x, double y, double z, Direction facing) {
         return rotate(new Vec3(x / 16, y / 16, z / 16), facing);

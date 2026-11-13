@@ -1,0 +1,154 @@
+{
+  "variants": {
+    "facing=north,hot=true,tap=0": {
+      "model": "voltaic:block/power_transformer_hot"
+    },
+    "facing=east,hot=true,tap=0": {
+      "model": "voltaic:block/power_transformer_hot",
+      "y": 90
+    },
+    "facing=south,hot=true,tap=0": {
+      "model": "voltaic:block/power_transformer_hot",
+      "y": 180
+    },
+    "facing=west,hot=true,tap=0": {
+      "model": "voltaic:block/power_transformer_hot",
+      "y": 270
+    },
+    "facing=north,hot=true,tap=1": {
+      "model": "voltaic:block/power_transformer_hot"
+    },
+    "facing=east,hot=true,tap=1": {
+      "model": "voltaic:block/power_transformer_hot",
+      "y": 90
+    },
+    "facing=south,hot=true,tap=1": {
+      "model": "voltaic:block/power_transformer_hot",
+      "y": 180
+    },
+    "facing=west,hot=true,tap=1": {
+      "model": "voltaic:block/power_transformer_hot",
+      "y": 270
+    },
+    "facing=north,hot=true,tap=2": {
+      "model": "voltaic:block/power_transformer_hot"
+    },
+    "facing=east,hot=true,tap=2": {
+      "model": "voltaic:block/power_transformer_hot",
+      "y": 90
+    },
+    "facing=south,hot=true,tap=2": {
+      "model": "voltaic:block/power_transformer_hot",
+      "y": 180
+    },
+    "facing=west,hot=true,tap=2": {
+      "model": "voltaic:block/power_transformer_hot",
+      "y": 270
+    },
+    "facing=north,hot=true,tap=3": {
+      "model": "voltaic:block/power_transformer_hot"
+    },
+    "facing=east,hot=true,tap=3": {
+      "model": "voltaic:block/power_transformer_hot",
+      "y": 90
+    },
+    "facing=south,hot=true,tap=3": {
+      "model": "voltaic:block/power_transformer_hot",
+      "y": 180
+    },
+    "facing=west,hot=true,tap=3": {
+      "model": "voltaic:block/power_transformer_hot",
+      "y": 270
+    },
+    "facing=north,hot=true,tap=4": {
+      "model": "voltaic:block/power_transformer_hot"
+    },
+    "facing=east,hot=true,tap=4": {
+      "model": "voltaic:block/power_transformer_hot",
+      "y": 90
+    },
+    "facing=south,hot=true,tap=4": {
+      "model": "voltaic:block/power_transformer_hot",
+      "y": 180
+    },
+    "facing=west,hot=true,tap=4": {
+      "model": "voltaic:block/power_transformer_hot",
+      "y": 270
+    },
+    "facing=north,hot=false,tap=0": {
+      "model": "voltaic:block/power_transformer"
+    },
+    "facing=east,hot=false,tap=0": {
+      "model": "voltaic:block/power_transformer",
+      "y": 90
+    },
+    "facing=south,hot=false,tap=0": {
+      "model": "voltaic:block/power_transformer",
+      "y": 180
+    },
+    "facing=west,hot=false,tap=0": {
+      "model": "voltaic:block/power_transformer",
+      "y": 270
+    },
+    "facing=north,hot=false,tap=1": {
+      "model": "voltaic:block/power_transformer"
+    },
+    "facing=east,hot=false,tap=1": {
+      "model": "voltaic:block/power_transformer",
+      "y": 90
+    },
+    "facing=south,hot=false,tap=1": {
+      "model": "voltaic:block/power_transformer",
+      "y": 180
+    },
+    "facing=west,hot=false,tap=1": {
+      "model": "voltaic:block/power_transformer",
+      "y": 270
+    },
+    "facing=north,hot=false,tap=2": {
+      "model": "voltaic:block/power_transformer"
+    },
+    "facing=east,hot=false,tap=2": {
+      "model": "voltaic:block/power_transformer",
+      "y": 90
+    },
+    "facing=south,hot=false,tap=2": {
+      "model": "voltaic:block/power_transformer",
+      "y": 180
+    },
+    "facing=west,hot=false,tap=2": {
+      "model": "voltaic:block/power_transformer",
+      "y": 270
+    },
+    "facing=north,hot=false,tap=3": {
+      "model": "voltaic:block/power_transformer"
+    },
+    "facing=east,hot=false,tap=3": {
+      "model": "voltaic:block/power_transformer",
+      "y": 90
+    },
+    "facing=south,hot=false,tap=3": {
+      "model": "voltaic:block/power_transformer",
+      "y": 180
+    },
+    "facing=west,hot=false,tap=3": {
+      "model": "voltaic:block/power_transformer",
+      "y": 270
+    },
+    "facing=north,hot=false,tap=4": {
+      "model": "voltaic:block/power_transformer"
+    },
+    "facing=east,hot=false,tap=4": {
+      "model": "voltaic:block/power_transformer",
+      "y": 90
+    },
+    "facing=south,hot=false,tap=4": {
+      "model": "voltaic:block/power_transformer",
+      "y": 180
+    },
+    "facing=west,hot=false,tap=4": {
+      "model": "voltaic:block/power_transformer",
+      "y": 270
+    }
+  }
+}

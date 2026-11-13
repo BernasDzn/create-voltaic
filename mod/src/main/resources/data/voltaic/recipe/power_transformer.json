@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PHP",
+    "WTW",
+    "IRI"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:terracotta"
+    },
+    "H": {
+      "item": "voltaic:copper_wire_heavy"
+    },
+    "W": {
+      "item": "voltaic:copper_wire_medium"
+    },
+    "T": {
+      "item": "create:fluid_tank"
+    },
+    "I": {
+      "item": "create:iron_sheet"
+    },
+    "R": {
+      "item": "minecraft:iron_block"
+    }
+  },
+  "result": {
+    "id": "voltaic:power_transformer",
+    "count": 1
+  }
+}

@@ -26,7 +26,9 @@ import com.simibubi.create.foundation.data.SharedProperties;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import io.github.bernasdzn.voltaic.content.acmachines.InductionMotorBlock;
 import io.github.bernasdzn.voltaic.content.acmachines.RectifierBlock;
+import io.github.bernasdzn.voltaic.content.alternator.AlternatorBlock;
 import io.github.bernasdzn.voltaic.content.battery.BatteryBlock;
+import io.github.bernasdzn.voltaic.content.transformer.PowerTransformerBlock;
 import io.github.bernasdzn.voltaic.content.dynamo.DynamoBlock;
 import io.github.bernasdzn.voltaic.content.dynamo.StationDynamoBlock;
 import io.github.bernasdzn.voltaic.content.multiblock.RaisedMachineItem;
@@ -187,6 +189,26 @@ public final class VoltaicBlocks {
             .transform(pickaxeOnly())
             .blockstate((c, p) -> {})
             .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<PowerTransformerBlock> POWER_TRANSFORMER =
+        REGISTRATE.block("power_transformer", PowerTransformerBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.COLOR_GREEN).noOcclusion().strength(4.0f)
+                .sound(SoundType.NETHERITE_BLOCK))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<AlternatorBlock> ALTERNATOR =
+        REGISTRATE.block("alternator", AlternatorBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.COLOR_LIGHT_BLUE).noOcclusion().strength(4.0f)
+                .sound(SoundType.NETHERITE_BLOCK))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item(RaisedMachineItem::new).model((c, p) -> {}).build()
             .register();
 
     public static final BlockEntry<LampBlock> INCANDESCENT_LAMP =
