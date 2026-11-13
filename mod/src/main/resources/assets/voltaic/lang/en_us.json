@@ -103,5 +103,10 @@
   "voltaic.goggles.transformer_lv": "LV: %s, %s",
   "voltaic.goggles.transformer_load": "Through %s, load %s%%, oil %s °C",
   "voltaic.goggles.transformer_hot": "Overloaded: the oil is overheating",
-  "voltaic.goggles.transformer_dc": "Wired to DC: transformers only work on AC"
+  "voltaic.goggles.transformer_dc": "Wired to DC: transformers only work on AC",
+  "block.voltaic.arc_furnace": "Electric Arc Furnace",
+  "voltaic.arc_furnace.empty": "Feed it ore or old iron and gold gear",
+  "voltaic.arc_furnace.waiting": "%s %s waiting: needs AC supply and room for output",
+  "voltaic.arc_furnace.melting": "Melting %s %s: %s%%",
+  "voltaic.goggles.real_power": "Drawing %s at power factor %s"
 }

@@ -26,6 +26,7 @@ import com.simibubi.create.foundation.data.SharedProperties;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import io.github.bernasdzn.voltaic.content.acmachines.InductionMotorBlock;
 import io.github.bernasdzn.voltaic.content.acmachines.RectifierBlock;
+import io.github.bernasdzn.voltaic.content.arcfurnace.ArcFurnaceBlock;
 import io.github.bernasdzn.voltaic.content.alternator.AlternatorBlock;
 import io.github.bernasdzn.voltaic.content.battery.BatteryBlock;
 import io.github.bernasdzn.voltaic.content.transformer.PowerTransformerBlock;
@@ -186,6 +187,16 @@ public final class VoltaicBlocks {
             .initialProperties(SharedProperties::softMetal)
             .properties(p -> p.mapColor(MapColor.COLOR_PURPLE).noOcclusion().strength(2.0f).sound(SoundType.GLASS)
                 .lightLevel(s -> s.getValue(RectifierBlock.LIT) ? 9 : 0))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<ArcFurnaceBlock> ARC_FURNACE =
+        REGISTRATE.block("arc_furnace", ArcFurnaceBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.COLOR_GRAY).noOcclusion().strength(5.0f)
+                .sound(SoundType.NETHERITE_BLOCK).lightLevel(s -> s.getValue(ArcFurnaceBlock.LIT) ? 13 : 0))
             .transform(pickaxeOnly())
             .blockstate((c, p) -> {})
             .item().model((c, p) -> {}).build()

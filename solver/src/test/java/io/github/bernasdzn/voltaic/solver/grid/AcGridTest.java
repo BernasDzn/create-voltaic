@@ -1,3 +1,20 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
 package io.github.bernasdzn.voltaic.solver.grid;
 
 import static io.github.bernasdzn.voltaic.solver.grid.ElectricalGridTest.across;
@@ -8,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.device.AlternatorDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.ArcFurnaceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.BatteryDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.BreakerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.InductionMotorDevice;
@@ -280,5 +298,30 @@ class AcGridTest {
         p.cb.setClosed(true);
         run(p.g, 0.5);
         assertTrue(p.cb.isTripped(), "closing out of phase drives a huge circulating current");
+    }
+
+    @Test
+    void arcFurnaceIsAHeavyFlickeringLoad() {
+        ElectricalGrid g = new ElectricalGrid();
+        AlternatorDevice alt = alternator(1, 2400, 100_000);
+        ArcFurnaceDevice furnace = new ArcFurnaceDevice(2, 2400, 40_000, 50);
+        g.addDevice(alt);
+        g.addDevice(furnace);
+        across(g, alt, furnace, Wire.Gauge.MEDIUM, 10);
+        run(g, 1);
+        assertTrue(Math.abs(furnace.power()) < 200, "idle draws little: " + furnace.power());
+
+        furnace.setArcing(true);
+        double min = Double.MAX_VALUE;
+        double max = 0;
+        for (int i = 0; i < 40; i++) {
+            g.tick(DT);
+            min = Math.min(min, furnace.power());
+            max = Math.max(max, furnace.power());
+        }
+        assertTrue(min > 20_000 && max < 40_000, "about 30 kW: " + min + " .. " + max);
+        assertTrue(max - min > 1000, "the arc wanders: " + min + " .. " + max);
+        assertTrue(furnace.powerFactor() > 0.6 && furnace.powerFactor() < 0.85, "pf " + furnace.powerFactor());
+        assertTrue(furnace.reactivePower() > 0, "inductive");
     }
 }

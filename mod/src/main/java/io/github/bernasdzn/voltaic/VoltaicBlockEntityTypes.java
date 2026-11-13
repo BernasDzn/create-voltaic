@@ -19,9 +19,11 @@ package io.github.bernasdzn.voltaic;
 
 import io.github.bernasdzn.voltaic.content.alternator.AlternatorBlockEntity;
 import io.github.bernasdzn.voltaic.content.transformer.PowerTransformerBlockEntity;
+import io.github.bernasdzn.voltaic.client.render.ArcFurnaceRenderer;
 import io.github.bernasdzn.voltaic.client.render.PowerTransformerRenderer;
 import io.github.bernasdzn.voltaic.content.acmachines.InductionMotorBlockEntity;
 import io.github.bernasdzn.voltaic.content.acmachines.RectifierBlockEntity;
+import io.github.bernasdzn.voltaic.content.arcfurnace.ArcFurnaceBlockEntity;
 import io.github.bernasdzn.voltaic.content.switchboard.SynchroscopeBlockEntity;
 import io.github.bernasdzn.voltaic.content.switchboard.CircuitBreakerBlockEntity;
 import io.github.bernasdzn.voltaic.client.render.SynchroscopeRenderer;
@@ -149,6 +151,12 @@ public final class VoltaicBlockEntityTypes {
         .blockEntity("alternator", AlternatorBlockEntity::new)
         .validBlocks(VoltaicBlocks.ALTERNATOR)
         .renderer(() -> RotorRenderer::alternator)
+        .register();
+
+    public static final BlockEntityEntry<ArcFurnaceBlockEntity> ARC_FURNACE = REGISTRATE
+        .blockEntity("arc_furnace", ArcFurnaceBlockEntity::new)
+        .validBlocks(VoltaicBlocks.ARC_FURNACE)
+        .renderer(() -> ArcFurnaceRenderer::new)
         .register();
 
     private VoltaicBlockEntityTypes() {}

@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic;
 
+import io.github.bernasdzn.voltaic.content.arcfurnace.ArcFurnaceBlockEntity;
 import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
 import io.github.bernasdzn.voltaic.content.refinery.RefineryBlockEntity;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -33,11 +34,19 @@ public final class VoltaicCapabilities {
     public static void register(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.REFINERY.get(),
             (be, side) -> be.itemHandler());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.ARC_FURNACE.get(),
+            (be, side) -> be.itemHandler());
         // any part of a machine passes items to its controller
         event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, be, side) -> {
             var c = MachineFrameBlock.resolve(level, pos);
-            return c.equals(pos) || !(level.getBlockEntity(c) instanceof RefineryBlockEntity refinery) ? null
-                : refinery.itemHandler();
+            if (c.equals(pos)) {
+                return null;
+            }
+            var controller = level.getBlockEntity(c);
+            if (controller instanceof RefineryBlockEntity refinery) {
+                return refinery.itemHandler();
+            }
+            return controller instanceof ArcFurnaceBlockEntity furnace ? furnace.itemHandler() : null;
         }, VoltaicBlocks.MACHINE_FRAME.get());
     }
 }

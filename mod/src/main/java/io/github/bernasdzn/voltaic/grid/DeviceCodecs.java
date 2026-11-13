@@ -19,6 +19,7 @@ package io.github.bernasdzn.voltaic.grid;
 
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.AlternatorDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.ArcFurnaceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.BatteryDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.BreakerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.DcMachineDevice;
@@ -160,6 +161,12 @@ public final class DeviceCodecs {
             d.restore(t.getBoolean("Closed"), t.getBoolean("Tripped"), t.getDouble("Heat"));
             return d;
         }),
+
+        new Codec<>("arc_furnace", ArcFurnaceDevice.class, (d, t) -> {
+            t.putDouble("V", d.ratedVoltage());
+            t.putDouble("VA", d.ratedVa());
+            t.putDouble("Hz", d.ratedHz());
+        }, (id, t) -> new ArcFurnaceDevice(id, t.getDouble("V"), t.getDouble("VA"), t.getDouble("Hz"))),
 
         new Codec<>("synchroscope", SynchroscopeDevice.class, (d, t) -> {}, (id, t) -> new SynchroscopeDevice(id)),
 
