@@ -27,6 +27,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -69,7 +70,8 @@ public final class CableRenderer {
         ms.pushPose();
         ms.translate(-cam.x, -cam.y, -cam.z);
         PoseStack.Pose pose = ms.last();
-        for (CableSyncPayload.Entry c : cables) {
+        for (int index = 0; index < cables.size(); index++) {
+            CableSyncPayload.Entry c = cables.get(index);
             Vec3 a = anchor(level, BlockPos.of(c.a()), c.portA());
             Vec3 b = anchor(level, BlockPos.of(c.b()), c.portB());
             Vec3 mid = a.add(b).scale(0.5);
@@ -78,7 +80,7 @@ public final class CableRenderer {
             }
             int g = Math.max(0, Math.min(TEXTURES.length - 1, c.gauge()));
             VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(TEXTURES[g]));
-            drawCable(vc, pose, level, a, b, THICKNESS[g]);
+            drawCable(vc, pose, level, a, b, THICKNESS[g], glow(ClientCables.temperature(index)));
         }
         ms.popPose();
         for (ResourceLocation tex : TEXTURES) {
@@ -102,8 +104,17 @@ public final class CableRenderer {
         return p.subtract(0, sag * 4 * t * (1 - t), 0);
     }
 
+    /** Temperature where the glow starts, and where it is at its brightest (about the burnout point). */
+    private static final float GLOW_START_C = 120;
+    private static final float GLOW_FULL_C = 300;
+
+    /** How strongly an overheated cable glows, 0 to 1. */
+    static float glow(float temperatureC) {
+        return Math.max(0, Math.min(1, (temperatureC - GLOW_START_C) / (GLOW_FULL_C - GLOW_START_C)));
+    }
+
     private static void drawCable(VertexConsumer vc, PoseStack.Pose pose, ClientLevel level, Vec3 a, Vec3 b,
-                                  float thickness) {
+                                  float thickness, float glow) {
         double length = a.distanceTo(b);
         int segments = (int) Math.max(4, Math.min(32, length * 2));
         double sag = sag(length);
@@ -119,17 +130,20 @@ public final class CableRenderer {
             side = side.normalize().scale(thickness / 2);
             Vec3 up = dir.cross(side).normalize().scale(thickness / 2);
             int light = LevelRenderer.getLightColor(level, BlockPos.containing(prev.lerp(next, 0.5)));
+            if (glow > 0.4f) {
+                light = LightTexture.FULL_BRIGHT; // charring insulation glows dull red, then orange
+            }
             float v0 = (float) ((i - 1) * length / segments);
             float v1 = (float) (i * length / segments);
-            ribbon(vc, pose, prev, next, side, up, light, v0, v1);
-            ribbon(vc, pose, prev, next, up, side, light, v0, v1);
+            ribbon(vc, pose, prev, next, side, up, light, v0, v1, glow);
+            ribbon(vc, pose, prev, next, up, side, light, v0, v1, glow);
             prev = next;
         }
     }
 
     /** A double-sided quad spanning {@code offset} either side of the segment, facing {@code normal}. */
     private static void ribbon(VertexConsumer vc, PoseStack.Pose pose, Vec3 p0, Vec3 p1, Vec3 offset, Vec3 normal,
-                               int light, float v0, float v1) {
+                               int light, float v0, float v1, float glow) {
         Vector3f n = new Vector3f((float) normal.x, (float) normal.y, (float) normal.z).normalize();
         Vec3 a = p0.add(offset);
         Vec3 b = p0.subtract(offset);
@@ -137,21 +151,25 @@ public final class CableRenderer {
         Vec3 d = p1.add(offset);
         float u0 = 0;
         float u1 = 2f / 16; // a thin strip of the texture
-        vertex(vc, pose, a, u0, v0, light, n);
-        vertex(vc, pose, b, u1, v0, light, n);
-        vertex(vc, pose, c, u1, v1, light, n);
-        vertex(vc, pose, d, u0, v1, light, n);
+        vertex(vc, pose, a, u0, v0, light, n, glow);
+        vertex(vc, pose, b, u1, v0, light, n, glow);
+        vertex(vc, pose, c, u1, v1, light, n, glow);
+        vertex(vc, pose, d, u0, v1, light, n, glow);
         n.negate();
-        vertex(vc, pose, d, u0, v1, light, n);
-        vertex(vc, pose, c, u1, v1, light, n);
-        vertex(vc, pose, b, u1, v0, light, n);
-        vertex(vc, pose, a, u0, v0, light, n);
+        vertex(vc, pose, d, u0, v1, light, n, glow);
+        vertex(vc, pose, c, u1, v1, light, n, glow);
+        vertex(vc, pose, b, u1, v0, light, n, glow);
+        vertex(vc, pose, a, u0, v0, light, n, glow);
     }
 
     private static void vertex(VertexConsumer vc, PoseStack.Pose pose, Vec3 p, float u, float v, int light,
-                               Vector3f n) {
+                               Vector3f n, float glow) {
+        // blend towards a hot orange-red as the cable overheats
+        int r = 255;
+        int g = (int) (255 - glow * 165);
+        int b = (int) (255 - glow * 225);
         vc.addVertex(pose, (float) p.x, (float) p.y, (float) p.z)
-            .setColor(255, 255, 255, 255)
+            .setColor(r, g, b, 255)
             .setUv(u, v % 1f)
             .setOverlay(OverlayTexture.NO_OVERLAY)
             .setLight(light)

@@ -37,7 +37,9 @@ public final class GridEvents {
     @SubscribeEvent
     public static void onLevelTickStart(LevelTickEvent.Pre event) {
         if (event.getLevel() instanceof ServerLevel level) {
-            LevelGrid.get(level).beginTick();
+            LevelGrid grid = LevelGrid.get(level);
+            grid.beginTick();
+            grid.serviceCables(level.getGameTime());
         }
     }
 

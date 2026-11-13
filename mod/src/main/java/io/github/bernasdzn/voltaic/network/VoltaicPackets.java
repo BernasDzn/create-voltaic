@@ -29,6 +29,7 @@ public final class VoltaicPackets {
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar("1")
-            .playToClient(CableSyncPayload.TYPE, CableSyncPayload.CODEC, CableSyncPayload::handleClient);
+            .playToClient(CableSyncPayload.TYPE, CableSyncPayload.CODEC, CableSyncPayload::handleClient)
+            .playToClient(CableHeatPayload.TYPE, CableHeatPayload.CODEC, CableHeatPayload::handleClient);
     }
 }

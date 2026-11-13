@@ -26,8 +26,21 @@ public final class ClientCables {
 
     private ClientCables() {}
 
+    private static volatile short[] temperatures = new short[0];
+
     public static void set(List<CableSyncPayload.Entry> list) {
         cables = List.copyOf(list);
+        temperatures = new short[0];
+    }
+
+    public static void setTemperatures(short[] temps) {
+        temperatures = temps;
+    }
+
+    /** Conductor temperature of cable {@code index} in °C, or ambient when unknown. */
+    public static float temperature(int index) {
+        short[] t = temperatures;
+        return t.length == cables.size() && index < t.length ? t[index] : 20;
     }
 
     public static List<CableSyncPayload.Entry> get() {

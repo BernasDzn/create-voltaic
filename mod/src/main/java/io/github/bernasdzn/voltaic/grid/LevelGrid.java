@@ -18,6 +18,9 @@
 package io.github.bernasdzn.voltaic.grid;
 
 import io.github.bernasdzn.voltaic.Voltaic;
+import io.github.bernasdzn.voltaic.VoltaicConfig;
+import io.github.bernasdzn.voltaic.VoltaicItems;
+import io.github.bernasdzn.voltaic.network.CableHeatPayload;
 import io.github.bernasdzn.voltaic.network.CableSyncPayload;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.Cable;
@@ -32,6 +35,12 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -177,6 +186,83 @@ public final class LevelGrid extends SavedData {
             grid.disconnect(link.cable());
             setDirty();
             syncCables();
+        }
+    }
+
+    // ---- cable heat ----------------------------------------------------------------
+
+    /** Ticks between cable heat checks. */
+    private static final int HEAT_INTERVAL = 10;
+    /** Insulation starts to smoke above this conductor temperature. */
+    public static final double SMOKE_C = 150;
+    private boolean sentHeat;
+
+    /**
+     * Every few ticks: smokes overheated cables, burns through the ones past the burnout
+     * temperature, and sends temperatures to clients so hot cables glow.
+     */
+    void serviceCables(long gameTime) {
+        if (level == null || gameTime % HEAT_INTERVAL != 0 || cables.isEmpty()) {
+            return;
+        }
+        grid.beginTick();
+        boolean burnout = VoltaicConfig.CABLE_BURNOUT.get();
+        double burnoutC = VoltaicConfig.BURNOUT_TEMPERATURE.get();
+        List<CableLink> burnt = new ArrayList<>();
+        List<Short> temps = new ArrayList<>();
+        boolean anyHot = false;
+        for (CableLink c : cables) {
+            if (c.busbar()) {
+                continue;
+            }
+            double t = c.cable().temperatureC();
+            temps.add((short) Math.round(Math.max(-100, Math.min(3000, t))));
+            if (t > c.gauge().maxTemperatureC) {
+                anyHot = true;
+            }
+            if (t > SMOKE_C) {
+                Vec3 mid = midpoint(c);
+                level.sendParticles(t > burnoutC * 0.8 ? ParticleTypes.LARGE_SMOKE : ParticleTypes.SMOKE,
+                    mid.x, mid.y, mid.z, 3, 0.3, 0.05, 0.3, 0.01);
+            }
+            if (burnout && t > burnoutC) {
+                burnt.add(c);
+            }
+        }
+        if (anyHot || sentHeat) {
+            short[] arr = new short[temps.size()];
+            for (int i = 0; i < arr.length; i++) {
+                arr[i] = temps.get(i);
+            }
+            PacketDistributor.sendToPlayersInDimension(level, new CableHeatPayload(arr));
+            sentHeat = anyHot;
+        }
+        for (CableLink c : burnt) {
+            burnThrough(c);
+        }
+    }
+
+    private Vec3 midpoint(CableLink c) {
+        return anchor(c.posA(), c.portA()).add(anchor(c.posB(), c.portB())).scale(0.5).subtract(0, 0.3, 0);
+    }
+
+    private Vec3 anchor(BlockPos pos, int port) {
+        BlockState state = level.getBlockState(pos);
+        Vec3 local = state.getBlock() instanceof ElectricalBlock eb ? eb.portAnchor(state, port) : new Vec3(.5, .5, .5);
+        return Vec3.atLowerCornerOf(pos).add(local);
+    }
+
+    /** The insulation burns and the conductor parts: the cable breaks and drops some of its copper. */
+    private void burnThrough(CableLink c) {
+        Vec3 mid = midpoint(c);
+        disconnect(c);
+        level.playSound(null, BlockPos.containing(mid), SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.0f, 0.8f);
+        level.sendParticles(ParticleTypes.FLAME, mid.x, mid.y, mid.z, 12, 0.3, 0.1, 0.3, 0.02);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, mid.x, mid.y, mid.z, 10, 0.3, 0.1, 0.3, 0.02);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, mid.x, mid.y, mid.z, 16, 0.2, 0.2, 0.2, 0.5);
+        int salvage = VoltaicItems.spoolsFor(c.length()) / 2;
+        if (salvage > 0) {
+            Block.popResource(level, BlockPos.containing(mid), new ItemStack(VoltaicItems.spool(c.gauge()), salvage));
         }
     }
 

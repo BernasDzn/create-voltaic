@@ -1,0 +1,40 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic;
+
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/** Server settings (per world, in serverconfig/voltaic-server.toml). */
+public final class VoltaicConfig {
+    public static final ModConfigSpec SPEC;
+    public static final ModConfigSpec.BooleanValue CABLE_BURNOUT;
+    public static final ModConfigSpec.DoubleValue BURNOUT_TEMPERATURE;
+
+    static {
+        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+        CABLE_BURNOUT = b
+            .comment("Whether overloaded cables burn through and break. When off, they still glow and smoke.")
+            .define("cableBurnout", true);
+        BURNOUT_TEMPERATURE = b
+            .comment("Conductor temperature (°C) at which a cable's insulation burns through.")
+            .defineInRange("burnoutTemperature", 300.0, 120.0, 1000.0);
+        SPEC = b.build();
+    }
+
+    private VoltaicConfig() {}
+}
