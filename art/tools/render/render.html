@@ -104,10 +104,11 @@ window.render = async function (spec) {
       const o = new THREE.Group(); o.position.set(...part.offset); o.add(g); root.add(o);
       continue;
     }
-    if (part.rotateZ) {  // spin about a pivot (px), like the partial's code would
+    if (part.rotateZ || part.rotateX) {  // spin about a pivot (px), like the partial's code would
       const piv = new THREE.Group(); piv.position.set(...part.pivot);
       g.position.set(-part.pivot[0], -part.pivot[1], -part.pivot[2]);
-      piv.add(g); piv.rotation.z = THREE.MathUtils.degToRad(part.rotateZ); root.add(piv);
+      piv.rotation.x = THREE.MathUtils.degToRad(part.rotateX || 0);
+      piv.add(g); piv.rotation.z = THREE.MathUtils.degToRad(part.rotateZ || 0); root.add(piv);
     } else root.add(g);
     if (part.offset) g.position.set(...part.offset);  // translate a partial, e.g. a lifted rack
     if (part.display) {  // Minecraft item display transform about the model centre

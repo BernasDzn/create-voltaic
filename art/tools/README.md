@@ -22,3 +22,6 @@
   atlas, `.bbmodel` sources). `render_multiblock.mjs` renders multiblocks with a 1-block grid and the
   item GUI view; `check_model.py` takes `--bounds/--pivot/--hole-z` for multiblocks. See
   `art/renders/station_dynamo-NOTES.md`.
+- `switchboard/gen_switchboard.py`: circuit breaker (+ tripped, lever partial), synchroscope
+  (+ needle partial) and frequency meter. Reuses the meter case from `gen_instruments.py`.
+  Renders: `art/tools/render/switchboard-jobs.json` (the renderer now also takes `rotateX`).
