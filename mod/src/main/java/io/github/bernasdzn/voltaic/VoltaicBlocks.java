@@ -26,6 +26,8 @@ import com.simibubi.create.foundation.data.SharedProperties;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import io.github.bernasdzn.voltaic.content.battery.BatteryBlock;
 import io.github.bernasdzn.voltaic.content.dynamo.DynamoBlock;
+import io.github.bernasdzn.voltaic.content.dynamo.StationDynamoBlock;
+import io.github.bernasdzn.voltaic.content.multiblock.RaisedMachineItem;
 import io.github.bernasdzn.voltaic.content.fuse.FuseBoxBlock;
 import io.github.bernasdzn.voltaic.content.motor.DcMotorBlock;
 import io.github.bernasdzn.voltaic.content.heater.ElectricHeaterBlock;
@@ -133,6 +135,16 @@ public final class VoltaicBlocks {
             .transform(axeOrPickaxe())
             .blockstate((c, p) -> {})
             .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<StationDynamoBlock> STATION_DYNAMO =
+        REGISTRATE.block("station_dynamo", StationDynamoBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.COLOR_GREEN).noOcclusion().strength(4.0f)
+                .sound(SoundType.NETHERITE_BLOCK))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item(RaisedMachineItem::new).model((c, p) -> {}).build()
             .register();
 
     public static final BlockEntry<LampBlock> INCANDESCENT_LAMP =

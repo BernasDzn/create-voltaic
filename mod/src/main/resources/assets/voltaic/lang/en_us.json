@@ -62,5 +62,6 @@
   "block.voltaic.electrolytic_refinery": "Electrolytic Refinery",
   "block.voltaic.machine_frame": "Machine Frame",
   "voltaic.refinery.empty": "Feed it crushed ore",
-  "voltaic.refinery.refining": "Refining %s %s: %s%%"
+  "voltaic.refinery.refining": "Refining %s %s: %s%%",
+  "block.voltaic.station_dynamo": "Station Dynamo"
 }

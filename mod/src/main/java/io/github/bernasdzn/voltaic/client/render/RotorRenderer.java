@@ -32,6 +32,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 
 /**
  * Renders a rotating electrical machine: Create's shaft through the block along its
@@ -39,9 +40,26 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class RotorRenderer<T extends KineticBlockEntity> extends SafeBlockEntityRenderer<T> {
     private final PartialModel rotor;
+    /** How far the machine extends past its block, for multiblock machines. */
+    private final int extent;
 
     public RotorRenderer(BlockEntityRendererProvider.Context context, PartialModel rotor) {
+        this(context, rotor, 0);
+    }
+
+    public RotorRenderer(BlockEntityRendererProvider.Context context, PartialModel rotor, int extent) {
         this.rotor = rotor;
+        this.extent = extent;
+    }
+
+    @Override
+    public boolean shouldRenderOffScreen(T be) {
+        return extent > 0;
+    }
+
+    @Override
+    public AABB getRenderBoundingBox(T be) {
+        return new AABB(be.getBlockPos()).inflate(extent);
     }
 
     @Override

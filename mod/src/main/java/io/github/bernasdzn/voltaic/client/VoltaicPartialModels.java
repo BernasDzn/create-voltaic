@@ -23,6 +23,7 @@ import io.github.bernasdzn.voltaic.Voltaic;
 /** Moving parts rendered separately from their block models. */
 public final class VoltaicPartialModels {
     public static final PartialModel DYNAMO_ROTOR = block("dynamo/rotor");
+    public static final PartialModel STATION_DYNAMO_ROTOR = block("station_dynamo/rotor");
     public static final PartialModel DC_MOTOR_ROTOR = block("dc_motor/rotor");
     public static final PartialModel KNIFE_SWITCH_BLADE = block("knife_switch/blade");
     public static final PartialModel GAUGE_NEEDLE = block("gauge/needle");

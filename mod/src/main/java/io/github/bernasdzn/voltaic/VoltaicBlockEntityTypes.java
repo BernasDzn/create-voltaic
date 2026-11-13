@@ -47,6 +47,12 @@ public final class VoltaicBlockEntityTypes {
         .renderer(() -> ctx -> new RotorRenderer<>(ctx, VoltaicPartialModels.DYNAMO_ROTOR))
         .register();
 
+    public static final BlockEntityEntry<DynamoBlockEntity> STATION_DYNAMO = REGISTRATE
+        .blockEntity("station_dynamo", DynamoBlockEntity::new)
+        .validBlocks(VoltaicBlocks.STATION_DYNAMO)
+        .renderer(() -> ctx -> new RotorRenderer<>(ctx, VoltaicPartialModels.STATION_DYNAMO_ROTOR, 2))
+        .register();
+
     public static final BlockEntityEntry<DcMotorBlockEntity> DC_MOTOR = REGISTRATE
         .blockEntity("dc_motor", DcMotorBlockEntity::new)
         .validBlocks(VoltaicBlocks.DC_MOTOR)
