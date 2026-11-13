@@ -1,0 +1,166 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.client.render;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.bernasdzn.voltaic.client.ClientCables;
+import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
+import io.github.bernasdzn.voltaic.network.CableSyncPayload;
+import io.github.bernasdzn.voltaic.solver.element.Wire;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.joml.Vector3f;
+
+/**
+ * Draws every cable in the dimension as a sagging line between its two
+ * anchors: two crossed ribbons per segment, textured and lit like the world.
+ */
+public final class CableRenderer {
+    private static final double MAX_DISTANCE_SQR = 160 * 160;
+    private static final ResourceLocation[] TEXTURES = {
+        ResourceLocation.withDefaultNamespace("textures/block/copper_block.png"),  // light: bare enamelled copper
+        ResourceLocation.withDefaultNamespace("textures/block/brown_wool.png"),    // medium: braided cotton
+        ResourceLocation.withDefaultNamespace("textures/block/black_wool.png"),    // heavy: tarred cloth
+    };
+    /** Visual thickness in blocks per gauge. */
+    private static final float[] THICKNESS = {1.2f / 16, 1.8f / 16, 2.6f / 16};
+
+    private CableRenderer() {}
+
+    public static void onRenderLevel(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
+            return;
+        }
+        List<CableSyncPayload.Entry> cables = ClientCables.get();
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (cables.isEmpty() || level == null) {
+            return;
+        }
+        Vec3 cam = event.getCamera().getPosition();
+        PoseStack ms = event.getPoseStack();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        ms.pushPose();
+        ms.translate(-cam.x, -cam.y, -cam.z);
+        PoseStack.Pose pose = ms.last();
+        for (CableSyncPayload.Entry c : cables) {
+            Vec3 a = anchor(level, BlockPos.of(c.a()), c.portA());
+            Vec3 b = anchor(level, BlockPos.of(c.b()), c.portB());
+            Vec3 mid = a.add(b).scale(0.5);
+            if (mid.distanceToSqr(cam) > MAX_DISTANCE_SQR) {
+                continue;
+            }
+            int g = Math.max(0, Math.min(TEXTURES.length - 1, c.gauge()));
+            VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(TEXTURES[g]));
+            drawCable(vc, pose, level, a, b, THICKNESS[g]);
+        }
+        ms.popPose();
+        for (ResourceLocation tex : TEXTURES) {
+            buffers.endBatch(RenderType.entitySolid(tex));
+        }
+    }
+
+    private static Vec3 anchor(ClientLevel level, BlockPos pos, int port) {
+        BlockState state = level.getBlockState(pos);
+        Vec3 local = state.getBlock() instanceof ElectricalBlock eb ? eb.portAnchor(state, port) : new Vec3(.5, .5, .5);
+        return Vec3.atLowerCornerOf(pos).add(local);
+    }
+
+    /** Sag at mid-span for a cable of this length, in blocks. */
+    static double sag(double length) {
+        return 0.05 + 0.035 * length;
+    }
+
+    static Vec3 pointAt(Vec3 a, Vec3 b, double t, double sag) {
+        Vec3 p = a.lerp(b, t);
+        return p.subtract(0, sag * 4 * t * (1 - t), 0);
+    }
+
+    private static void drawCable(VertexConsumer vc, PoseStack.Pose pose, ClientLevel level, Vec3 a, Vec3 b,
+                                  float thickness) {
+        double length = a.distanceTo(b);
+        int segments = (int) Math.max(4, Math.min(32, length * 2));
+        double sag = sag(length);
+        Vec3 prev = pointAt(a, b, 0, sag);
+        for (int i = 1; i <= segments; i++) {
+            double t = (double) i / segments;
+            Vec3 next = pointAt(a, b, t, sag);
+            Vec3 dir = next.subtract(prev).normalize();
+            Vec3 side = dir.cross(new Vec3(0, 1, 0));
+            if (side.lengthSqr() < 1e-6) {
+                side = new Vec3(1, 0, 0);
+            }
+            side = side.normalize().scale(thickness / 2);
+            Vec3 up = dir.cross(side).normalize().scale(thickness / 2);
+            int light = LevelRenderer.getLightColor(level, BlockPos.containing(prev.lerp(next, 0.5)));
+            float v0 = (float) ((i - 1) * length / segments);
+            float v1 = (float) (i * length / segments);
+            ribbon(vc, pose, prev, next, side, up, light, v0, v1);
+            ribbon(vc, pose, prev, next, up, side, light, v0, v1);
+            prev = next;
+        }
+    }
+
+    /** A double-sided quad spanning {@code offset} either side of the segment, facing {@code normal}. */
+    private static void ribbon(VertexConsumer vc, PoseStack.Pose pose, Vec3 p0, Vec3 p1, Vec3 offset, Vec3 normal,
+                               int light, float v0, float v1) {
+        Vector3f n = new Vector3f((float) normal.x, (float) normal.y, (float) normal.z).normalize();
+        Vec3 a = p0.add(offset);
+        Vec3 b = p0.subtract(offset);
+        Vec3 c = p1.subtract(offset);
+        Vec3 d = p1.add(offset);
+        float u0 = 0;
+        float u1 = 2f / 16; // a thin strip of the texture
+        vertex(vc, pose, a, u0, v0, light, n);
+        vertex(vc, pose, b, u1, v0, light, n);
+        vertex(vc, pose, c, u1, v1, light, n);
+        vertex(vc, pose, d, u0, v1, light, n);
+        n.negate();
+        vertex(vc, pose, d, u0, v1, light, n);
+        vertex(vc, pose, c, u1, v1, light, n);
+        vertex(vc, pose, b, u1, v0, light, n);
+        vertex(vc, pose, a, u0, v0, light, n);
+    }
+
+    private static void vertex(VertexConsumer vc, PoseStack.Pose pose, Vec3 p, float u, float v, int light,
+                               Vector3f n) {
+        vc.addVertex(pose, (float) p.x, (float) p.y, (float) p.z)
+            .setColor(255, 255, 255, 255)
+            .setUv(u, v % 1f)
+            .setOverlay(OverlayTexture.NO_OVERLAY)
+            .setLight(light)
+            .setNormal(pose, n.x, n.y, n.z);
+    }
+
+    /** Maps the synced gauge index back to the enum (kept for future per-gauge effects). */
+    static Wire.Gauge gauge(int index) {
+        Wire.Gauge[] all = Wire.Gauge.values();
+        return all[Math.max(0, Math.min(all.length - 1, index))];
+    }
+}

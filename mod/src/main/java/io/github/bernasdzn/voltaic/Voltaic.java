@@ -23,6 +23,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.api.distmarker.Dist;
 import org.slf4j.Logger;
 
 @Mod(Voltaic.MOD_ID)
@@ -38,6 +40,12 @@ public final class Voltaic {
         LOGGER.info("{} initializing", NAME);
         REGISTRATE.registerEventListeners(modEventBus);
         VoltaicCreativeTabs.register(modEventBus);
+        VoltaicBlocks.register();
+        VoltaicBlockEntityTypes.register();
+        VoltaicItems.register();
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            io.github.bernasdzn.voltaic.client.VoltaicClient.onCtorClient(modEventBus);
+        }
     }
 
     public static CreateRegistrate registrate() {

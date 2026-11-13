@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "voltaic:block/wire_connector"
+    },
+    "facing=down": {
+      "model": "voltaic:block/wire_connector",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "voltaic:block/wire_connector",
+      "x": 90
+    },
+    "facing=east": {
+      "model": "voltaic:block/wire_connector",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south": {
+      "model": "voltaic:block/wire_connector",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voltaic:block/wire_connector",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

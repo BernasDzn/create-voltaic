@@ -1,3 +1,25 @@
 {
-  "itemGroup.voltaic.main": "Create: Voltaic"
+  "itemGroup.voltaic.main": "Create: Voltaic",
+  "block.voltaic.dynamo": "Dynamo",
+  "block.voltaic.incandescent_lamp": "Incandescent Lamp",
+  "block.voltaic.knife_switch": "Knife Switch",
+  "block.voltaic.wire_connector": "Wire Connector",
+  "item.voltaic.copper_wire_light": "Light Copper Wire",
+  "item.voltaic.copper_wire_medium": "Medium Copper Cable",
+  "item.voltaic.copper_wire_heavy": "Heavy Copper Cable",
+  "voltaic.goggles.electrical": "Electrical:",
+  "voltaic.goggles.not_turning": "Shaft not turning",
+  "voltaic.goggles.filament": "Filament %s K",
+  "voltaic.goggles.switch_open": "Open",
+  "voltaic.goggles.switch_closed": "Closed",
+  "voltaic.wire.first_end": "First end attached. Use on another electrical block to string the cable.",
+  "voltaic.wire.cancelled": "Cable cancelled",
+  "voltaic.wire.first_end_gone": "The first end's block is gone",
+  "voltaic.wire.too_long": "Too long: cables can span at most %s blocks",
+  "voltaic.wire.already_connected": "Those are already connected",
+  "voltaic.wire.not_enough": "Not enough wire: this run needs %s spools",
+  "voltaic.wire.connected": "Connected: %s m of cable",
+  "voltaic.wire.cut": "Cut %s cable(s)",
+  "voltaic.wire.tooltip.gauge": "%s mm\u00b2 copper, rated %s A",
+  "voltaic.wire.tooltip.length": "%s m per spool. Sneak-use on a block to cut its cables."
 }

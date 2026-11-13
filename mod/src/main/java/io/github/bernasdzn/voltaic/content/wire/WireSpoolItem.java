@@ -1,0 +1,211 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.content.wire;
+
+import io.github.bernasdzn.voltaic.VoltaicItems;
+import io.github.bernasdzn.voltaic.grid.CableLink;
+import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
+import io.github.bernasdzn.voltaic.grid.LevelGrid;
+import io.github.bernasdzn.voltaic.solver.element.Wire;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * A spool of two-conductor copper cable. Use it on one electrical block, then
+ * on another, to string a cable between them. Sneak-use on a block to cut the
+ * cables attached to the clicked port; sneak-use in the air to cancel.
+ */
+public class WireSpoolItem extends Item {
+    /** Metres of cable on one spool. */
+    public static final double METRES_PER_SPOOL = 8;
+    public static final double MAX_SPAN = 24;
+
+    private final Wire.Gauge gauge;
+
+    public WireSpoolItem(Properties properties, Wire.Gauge gauge) {
+        super(properties);
+        this.gauge = gauge;
+    }
+
+    public Wire.Gauge gauge() {
+        return gauge;
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        Level level = context.getLevel();
+        BlockPos pos = context.getClickedPos();
+        BlockState state = level.getBlockState(pos);
+        Player player = context.getPlayer();
+        if (!(state.getBlock() instanceof ElectricalBlock block) || player == null) {
+            return InteractionResult.PASS;
+        }
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return InteractionResult.SUCCESS;
+        }
+        ItemStack stack = context.getItemInHand();
+        LevelGrid grid = LevelGrid.get(serverLevel);
+        int port = block.portAt(state, pos, context.getClickLocation());
+
+        if (player.isShiftKeyDown()) {
+            cut(serverLevel, grid, pos, port, player);
+            clearSelection(stack);
+            return InteractionResult.SUCCESS;
+        }
+
+        CompoundTag selection = selection(stack);
+        if (selection == null || !selection.getString("Dim").equals(level.dimension().location().toString())) {
+            CompoundTag tag = new CompoundTag();
+            tag.putLong("Pos", pos.asLong());
+            tag.putInt("Port", port);
+            tag.putString("Dim", level.dimension().location().toString());
+            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+            grid.ensureDevice(pos, state);
+            message(player, Component.translatable("voltaic.wire.first_end"), ChatFormatting.GRAY);
+            level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.6f, 1.4f);
+            return InteractionResult.SUCCESS;
+        }
+
+        BlockPos from = BlockPos.of(selection.getLong("Pos"));
+        int fromPort = selection.getInt("Port");
+        BlockState fromState = level.getBlockState(from);
+        clearSelection(stack);
+        if (from.equals(pos)) {
+            message(player, Component.translatable("voltaic.wire.cancelled"), ChatFormatting.GRAY);
+            return InteractionResult.SUCCESS;
+        }
+        if (!(fromState.getBlock() instanceof ElectricalBlock fromBlock)) {
+            message(player, Component.translatable("voltaic.wire.first_end_gone"), ChatFormatting.RED);
+            return InteractionResult.FAIL;
+        }
+        Vec3 a = Vec3.atLowerCornerOf(from).add(fromBlock.portAnchor(fromState, fromPort));
+        Vec3 b = Vec3.atLowerCornerOf(pos).add(block.portAnchor(state, port));
+        double length = a.distanceTo(b) * 1.04; // a little slack for the sag
+        if (length > MAX_SPAN) {
+            message(player, Component.translatable("voltaic.wire.too_long", (int) MAX_SPAN), ChatFormatting.RED);
+            return InteractionResult.FAIL;
+        }
+        if (grid.findCable(from, fromPort, pos, port) != null) {
+            message(player, Component.translatable("voltaic.wire.already_connected"), ChatFormatting.RED);
+            return InteractionResult.FAIL;
+        }
+        int cost = VoltaicItems.spoolsFor(length);
+        if (!player.getAbilities().instabuild && stack.getCount() < cost) {
+            message(player, Component.translatable("voltaic.wire.not_enough", cost), ChatFormatting.RED);
+            return InteractionResult.FAIL;
+        }
+        grid.ensureDevice(from, fromState);
+        grid.ensureDevice(pos, state);
+        grid.connect(from, fromPort, pos, port, gauge, length);
+        if (!player.getAbilities().instabuild) {
+            stack.shrink(cost);
+        }
+        level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.8f, 1.0f);
+        message(player, Component.translatable("voltaic.wire.connected",
+            String.format(Locale.ROOT, "%.1f", length)), ChatFormatting.GREEN);
+        return InteractionResult.SUCCESS;
+    }
+
+    private static void cut(ServerLevel level, LevelGrid grid, BlockPos pos, int port, Player player) {
+        int cut = 0;
+        for (CableLink c : grid.cablesAt(pos)) {
+            boolean atThisPort = (c.a() == pos.asLong() && c.portA() == port)
+                || (c.b() == pos.asLong() && c.portB() == port);
+            if (!atThisPort) {
+                continue;
+            }
+            grid.disconnect(c);
+            if (!player.getAbilities().instabuild) {
+                Block.popResource(level, pos, new ItemStack(VoltaicItems.spool(c.gauge()),
+                    VoltaicItems.spoolsFor(c.length())));
+            }
+            cut++;
+        }
+        if (cut > 0) {
+            level.playSound(null, pos, SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 0.8f, 1.2f);
+            message(player, Component.translatable("voltaic.wire.cut", cut), ChatFormatting.GRAY);
+        }
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (player.isShiftKeyDown() && selection(stack) != null) {
+            clearSelection(stack);
+            if (!level.isClientSide) {
+                message(player, Component.translatable("voltaic.wire.cancelled"), ChatFormatting.GRAY);
+            }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+        return super.use(level, player, hand);
+    }
+
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        return selection(stack) != null;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.translatable("voltaic.wire.tooltip.gauge",
+            String.format(Locale.ROOT, "%.1f", gauge.crossSectionMm2), (int) gauge.ampacity)
+            .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("voltaic.wire.tooltip.length", (int) METRES_PER_SPOOL)
+            .withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    @Nullable
+    private static CompoundTag selection(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) {
+            return null;
+        }
+        CompoundTag tag = data.copyTag();
+        return tag.contains("Pos") ? tag : null;
+    }
+
+    private static void clearSelection(ItemStack stack) {
+        stack.remove(DataComponents.CUSTOM_DATA);
+    }
+
+    private static void message(Player player, Component text, ChatFormatting color) {
+        player.displayClientMessage(text.copy().withStyle(color), true);
+    }
+}

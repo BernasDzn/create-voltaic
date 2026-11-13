@@ -1,0 +1,58 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic;
+
+import com.simibubi.create.foundation.data.CreateRegistrate;
+import com.tterrag.registrate.util.entry.BlockEntityEntry;
+import io.github.bernasdzn.voltaic.client.render.DynamoRenderer;
+import io.github.bernasdzn.voltaic.client.render.KnifeSwitchRenderer;
+import io.github.bernasdzn.voltaic.content.dynamo.DynamoBlockEntity;
+import io.github.bernasdzn.voltaic.content.lamp.LampBlockEntity;
+import io.github.bernasdzn.voltaic.content.switches.KnifeSwitchBlockEntity;
+import io.github.bernasdzn.voltaic.content.wire.WireConnectorBlockEntity;
+
+public final class VoltaicBlockEntityTypes {
+    private static final CreateRegistrate REGISTRATE = Voltaic.registrate();
+
+    // The dynamo has no Flywheel visual: its renderer draws both Create's shaft and the armature.
+    public static final BlockEntityEntry<DynamoBlockEntity> DYNAMO = REGISTRATE
+        .blockEntity("dynamo", DynamoBlockEntity::new)
+        .validBlocks(VoltaicBlocks.DYNAMO)
+        .renderer(() -> DynamoRenderer::new)
+        .register();
+
+    public static final BlockEntityEntry<LampBlockEntity> LAMP = REGISTRATE
+        .blockEntity("incandescent_lamp", LampBlockEntity::new)
+        .validBlocks(VoltaicBlocks.INCANDESCENT_LAMP)
+        .register();
+
+    public static final BlockEntityEntry<KnifeSwitchBlockEntity> KNIFE_SWITCH = REGISTRATE
+        .blockEntity("knife_switch", KnifeSwitchBlockEntity::new)
+        .validBlocks(VoltaicBlocks.KNIFE_SWITCH)
+        .renderer(() -> KnifeSwitchRenderer::new)
+        .register();
+
+    public static final BlockEntityEntry<WireConnectorBlockEntity> WIRE_CONNECTOR = REGISTRATE
+        .blockEntity("wire_connector", WireConnectorBlockEntity::new)
+        .validBlocks(VoltaicBlocks.WIRE_CONNECTOR)
+        .register();
+
+    private VoltaicBlockEntityTypes() {}
+
+    static void register() {}
+}

@@ -1,0 +1,38 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.client;
+
+import dev.engine_room.flywheel.lib.model.baked.PartialModel;
+import io.github.bernasdzn.voltaic.Voltaic;
+
+/** Moving parts rendered separately from their block models. */
+public final class VoltaicPartialModels {
+    public static final PartialModel DYNAMO_ROTOR = block("dynamo/rotor");
+    public static final PartialModel DC_MOTOR_ROTOR = block("dc_motor/rotor");
+    public static final PartialModel KNIFE_SWITCH_BLADE = block("knife_switch/blade");
+    public static final PartialModel GAUGE_NEEDLE = block("gauge/needle");
+
+    private VoltaicPartialModels() {}
+
+    private static PartialModel block(String path) {
+        return PartialModel.of(Voltaic.asResource("block/" + path));
+    }
+
+    /** Must run during mod construction, before models load. */
+    public static void init() {}
+}

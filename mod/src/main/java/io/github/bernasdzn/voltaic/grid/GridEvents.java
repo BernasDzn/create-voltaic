@@ -1,0 +1,71 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.grid;
+
+import io.github.bernasdzn.voltaic.Voltaic;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * Drives the grids: each level's solves run in the background between the end
+ * of one level tick and the start of the next.
+ */
+@EventBusSubscriber(modid = Voltaic.MOD_ID)
+public final class GridEvents {
+    private GridEvents() {}
+
+    @SubscribeEvent
+    public static void onLevelTickStart(LevelTickEvent.Pre event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            LevelGrid.get(level).beginTick();
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLevelTickEnd(LevelTickEvent.Post event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            LevelGrid.get(level).endTick();
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        sendCables(event.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void onChangeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        sendCables(event.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        sendCables(event.getEntity());
+    }
+
+    private static void sendCables(net.minecraft.world.entity.player.Player player) {
+        if (player instanceof ServerPlayer sp) {
+            PacketDistributor.sendToPlayer(sp, LevelGrid.get(sp.serverLevel()).syncPayload());
+        }
+    }
+}

@@ -1,0 +1,81 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic;
+
+import static com.simibubi.create.foundation.data.TagGen.axeOrPickaxe;
+import static com.simibubi.create.foundation.data.TagGen.pickaxeOnly;
+
+import com.simibubi.create.foundation.data.CreateRegistrate;
+import com.simibubi.create.foundation.data.SharedProperties;
+import com.tterrag.registrate.util.entry.BlockEntry;
+import io.github.bernasdzn.voltaic.content.dynamo.DynamoBlock;
+import io.github.bernasdzn.voltaic.content.lamp.LampBlock;
+import io.github.bernasdzn.voltaic.content.switches.KnifeSwitchBlock;
+import io.github.bernasdzn.voltaic.content.wire.WireConnectorBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.material.MapColor;
+
+/**
+ * Block registrations. Blockstates, models, loot tables and names are
+ * hand-written resources, so the Registrate datagen callbacks are no-ops.
+ */
+public final class VoltaicBlocks {
+    private static final CreateRegistrate REGISTRATE = Voltaic.registrate();
+
+    public static final BlockEntry<DynamoBlock> DYNAMO = REGISTRATE.block("dynamo", DynamoBlock::new)
+        .initialProperties(SharedProperties::stone)
+        .properties(p -> p.mapColor(MapColor.COLOR_GREEN).noOcclusion().sound(SoundType.NETHERITE_BLOCK))
+        .transform(pickaxeOnly())
+        .blockstate((c, p) -> {})
+        .item().model((c, p) -> {}).build()
+        .register();
+
+    public static final BlockEntry<LampBlock> INCANDESCENT_LAMP =
+        REGISTRATE.block("incandescent_lamp", LampBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.noOcclusion().strength(0.5f).sound(SoundType.LANTERN)
+                .lightLevel(s -> s.getValue(LampBlock.LIGHT)))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<KnifeSwitchBlock> KNIFE_SWITCH =
+        REGISTRATE.block("knife_switch", KnifeSwitchBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.noOcclusion().strength(1.0f).sound(SoundType.STONE))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<WireConnectorBlock> WIRE_CONNECTOR =
+        REGISTRATE.block("wire_connector", WireConnectorBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.noOcclusion().strength(0.8f).sound(SoundType.DECORATED_POT))
+            .transform(axeOrPickaxe())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    private VoltaicBlocks() {}
+
+    static void register() {
+        // loads the class so the entries above are registered
+    }
+}

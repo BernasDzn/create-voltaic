@@ -1,0 +1,62 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.client.render;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
+import com.simibubi.create.content.kinetics.base.HorizontalKineticBlock;
+import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
+import io.github.bernasdzn.voltaic.client.VoltaicPartialModels;
+import io.github.bernasdzn.voltaic.content.dynamo.DynamoBlockEntity;
+import io.github.bernasdzn.voltaic.util.Facing;
+import net.createmod.catnip.render.CachedBuffers;
+import net.createmod.catnip.render.SuperByteBuffer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Draws Create's shaft through the dynamo and the armature spinning with it. */
+public class DynamoRenderer extends SafeBlockEntityRenderer<DynamoBlockEntity> {
+    public DynamoRenderer(BlockEntityRendererProvider.Context context) {}
+
+    @Override
+    protected void renderSafe(DynamoBlockEntity be, float partialTicks, PoseStack ms, MultiBufferSource buffer,
+                              int light, int overlay) {
+        BlockState state = be.getBlockState();
+        Direction facing = state.getValue(HorizontalKineticBlock.HORIZONTAL_FACING);
+        Direction.Axis axis = facing.getAxis();
+        VertexConsumer solid = buffer.getBuffer(RenderType.solid());
+
+        KineticBlockEntityRenderer.renderRotatingKineticBlock(be, KineticBlockEntityRenderer.shaft(axis), ms, solid,
+            light);
+
+        // the rotor is modelled facing north, spinning about +Z; turn it to the block's facing
+        float angle = KineticBlockEntityRenderer.getAngleForBe(be, be.getBlockPos(), axis);
+        if (facing == Direction.EAST || facing == Direction.SOUTH) {
+            angle = -angle; // model +Z ends up pointing along the negative world axis
+        }
+        SuperByteBuffer rotor = CachedBuffers.partial(VoltaicPartialModels.DYNAMO_ROTOR, state);
+        rotor.rotateCentered(Facing.yRotRadians(facing), Direction.UP)
+            .rotateCentered(angle, Direction.SOUTH)
+            .light(light)
+            .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
+    }
+}
