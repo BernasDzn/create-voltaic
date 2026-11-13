@@ -41,3 +41,6 @@
   (whole static models, no partials), their `control_*` textures and `.bbmodel` sources. It checks
   outline boxes, stud centres and contact gaps itself. Renders: `art/tools/render/control-jobs.json`.
   Notes: `art/renders/control-NOTES.md`.
+- `pcb/gen_pcb.py`: card frame (`card_frame`, `card_frame_ok`, `card_frame_burnt`), drafting table, and the
+  `blank_circuit_card` / `circuit_card` item textures and models; checks post anchors, card seating and
+  board support itself. Renders: `art/tools/render/pcb-jobs.json`. Notes: `art/renders/pcb-NOTES.md`.
