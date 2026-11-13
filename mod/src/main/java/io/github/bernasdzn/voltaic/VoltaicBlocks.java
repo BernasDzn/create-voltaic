@@ -22,6 +22,8 @@ import io.github.bernasdzn.voltaic.content.board.CreativePcbTableBlock;
 import io.github.bernasdzn.voltaic.content.board.DraftingTableBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.CncRouterBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.LaminatorBlock;
+import io.github.bernasdzn.voltaic.content.board.fab.ScreenPrinterBlock;
+import io.github.bernasdzn.voltaic.content.board.fab.AssemblyBenchBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.ProcessTankBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.UvExposureBlock;
 import static com.simibubi.create.foundation.data.TagGen.axeOrPickaxe;
@@ -352,6 +354,26 @@ public final class VoltaicBlocks {
             .initialProperties(SharedProperties::copperMetal)
             .properties(p -> p.mapColor(MapColor.COLOR_GRAY).noOcclusion().strength(3.0f).sound(SoundType.COPPER))
             .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<ScreenPrinterBlock> SCREEN_PRINTER =
+        REGISTRATE.block("screen_printer", ScreenPrinterBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(3.0f).sound(SoundType.NETHERITE_BLOCK))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<AssemblyBenchBlock> ASSEMBLY_BENCH =
+        REGISTRATE.block("assembly_bench", AssemblyBenchBlock::new)
+            .initialProperties(SharedProperties::wooden)
+            .properties(p -> p.mapColor(MapColor.WOOD).noOcclusion().strength(2.5f).sound(SoundType.WOOD))
+            .transform(axeOrPickaxe())
             .blockstate((c, p) -> {})
             .loot((lt, b) -> {})
             .item().model((c, p) -> {}).build()

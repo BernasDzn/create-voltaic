@@ -43,6 +43,8 @@ public class BoardSlots extends ItemStackHandler {
     public static final int AUX = 1;
 
     private final Predicate<ItemStack> input;
+    /** Boards still waiting for this machine; by default every board it accepts. */
+    private Predicate<ItemStack> pending;
     private final Predicate<ItemStack> aux;
     private final Runnable changed;
     private final IItemHandler automation = new Automation();
@@ -50,6 +52,7 @@ public class BoardSlots extends ItemStackHandler {
     public BoardSlots(Predicate<ItemStack> input, Predicate<ItemStack> aux, Runnable changed) {
         super(2);
         this.input = input;
+        this.pending = input;
         this.aux = aux;
         this.changed = changed;
     }
@@ -64,7 +67,16 @@ public class BoardSlots extends ItemStackHandler {
 
     /** Whether the board slot holds a board this machine still has to work on. */
     public boolean hasInput() {
-        return input.test(board());
+        return pending.test(board());
+    }
+
+    /**
+     * For a machine that accepts boards it may have nothing to do to, such as a printer
+     * that only prints a legend when it holds legend ink: which boards are still to do.
+     */
+    public BoardSlots pending(Predicate<ItemStack> pending) {
+        this.pending = pending;
+        return this;
     }
 
     public IItemHandler automation() {
@@ -97,6 +109,9 @@ public class BoardSlots extends ItemStackHandler {
         BoardQuality q = old.get(VoltaicDataComponents.QUALITY.get());
         if (q != null) {
             out.set(VoltaicDataComponents.QUALITY.get(), q);
+        }
+        if (Boolean.TRUE.equals(old.get(VoltaicDataComponents.LEGEND.get()))) {
+            out.set(VoltaicDataComponents.LEGEND.get(), true);
         }
         setStackInSlot(BOARD, out);
     }

@@ -60,6 +60,16 @@ public final class VoltaicItems {
         .properties(p -> p.durability(8))
         .model((c, p) -> {})
         .register();
+    /** Solder mask: a tin of green resin ink, enough for 16 boards. */
+    public static final ItemEntry<Item> GREEN_MASK_INK = REGISTRATE.item("green_mask_ink", Item::new)
+        .properties(p -> p.durability(16))
+        .model((c, p) -> {})
+        .register();
+    /** Legend ink for the component outlines and labels, enough for 16 boards. */
+    public static final ItemEntry<Item> WHITE_LEGEND_INK = REGISTRATE.item("white_legend_ink", Item::new)
+        .properties(p -> p.durability(16))
+        .model((c, p) -> {})
+        .register();
     /** Dried kelp burnt down: soda and potash, with the chlorides of the sea. */
     public static final ItemEntry<Item> KELP_ASH = simple("kelp_ash");
     /** Sodium carbonate leached from kelp ash. */

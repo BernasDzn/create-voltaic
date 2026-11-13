@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "voltaic:block/assembly_bench"
+    },
+    "facing=east": {
+      "model": "voltaic:block/assembly_bench",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "voltaic:block/assembly_bench",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voltaic:block/assembly_bench",
+      "y": 270
+    }
+  }
+}

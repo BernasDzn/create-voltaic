@@ -21,6 +21,8 @@ import io.github.bernasdzn.voltaic.content.board.CardFrameBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.DraftingTableBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.fab.CncRouterBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.fab.LaminatorBlockEntity;
+import io.github.bernasdzn.voltaic.content.board.fab.ScreenPrinterBlockEntity;
+import io.github.bernasdzn.voltaic.content.board.fab.AssemblyBenchBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.fab.ProcessTankBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.fab.UvExposureBlockEntity;
 import io.github.bernasdzn.voltaic.client.render.FabMachineRenderer;
@@ -210,6 +212,18 @@ public final class VoltaicBlockEntityTypes {
         .blockEntity("process_tank", ProcessTankBlockEntity::new)
         .validBlocks(VoltaicBlocks.PROCESS_TANK)
         .renderer(() -> FabMachineRenderer::processTank)
+        .register();
+
+    public static final BlockEntityEntry<ScreenPrinterBlockEntity> SCREEN_PRINTER = REGISTRATE
+        .blockEntity("screen_printer", ScreenPrinterBlockEntity::new)
+        .validBlocks(VoltaicBlocks.SCREEN_PRINTER)
+        .renderer(() -> FabMachineRenderer::screenPrinter)
+        .register();
+
+    public static final BlockEntityEntry<AssemblyBenchBlockEntity> ASSEMBLY_BENCH = REGISTRATE
+        .blockEntity("assembly_bench", AssemblyBenchBlockEntity::new)
+        .validBlocks(VoltaicBlocks.ASSEMBLY_BENCH)
+        .renderer(() -> FabMachineRenderer::assemblyBench)
         .register();
 
     private VoltaicBlockEntityTypes() {}

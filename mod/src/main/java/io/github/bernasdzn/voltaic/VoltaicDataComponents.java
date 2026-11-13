@@ -46,6 +46,11 @@ public final class VoltaicDataComponents {
             .persistent(io.github.bernasdzn.voltaic.content.board.fab.BoardQuality.CODEC)
             .networkSynchronized(io.github.bernasdzn.voltaic.content.board.fab.BoardQuality.STREAM_CODEC).build());
 
+    /** Set on a board whose component legend has been screen printed. */
+    public static final Supplier<DataComponentType<Boolean>> LEGEND = REGISTER.register("legend",
+        () -> DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL)
+            .build());
+
     private VoltaicDataComponents() {}
 
     static void register(IEventBus bus) {

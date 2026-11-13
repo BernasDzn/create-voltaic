@@ -242,5 +242,14 @@
   "voltaic.fab.bath_spent": "The etchant is spent; drain it and refill",
   "voltaic.fab.wrong_bath": "This bath isn't the board's next step",
   "voltaic.fab.bath_low": "Bath too low to cover the board",
-  "voltaic.fab.bath_rate": "%s%% done, working at %s× speed"
+  "voltaic.fab.bath_rate": "%s%% done, working at %s× speed",
+  "block.voltaic.screen_printer": "Screen Printer",
+  "block.voltaic.assembly_bench": "Assembly Bench",
+  "item.voltaic.green_mask_ink": "Green Solder Mask Ink",
+  "item.voltaic.white_legend_ink": "White Legend Ink",
+  "voltaic.fab.need_ink": "Needs mask or legend ink",
+  "voltaic.fab.missing_parts": "Short of parts:",
+  "voltaic.fab.pot_heating": "Solder pot heating",
+  "voltaic.fab.no_mask": "No solder mask: joints may bridge",
+  "voltaic.fab.no_legend": "No legend: assembly takes twice as long"
 }

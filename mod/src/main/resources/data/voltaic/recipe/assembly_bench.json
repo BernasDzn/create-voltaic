@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BKB",
+    "SSS",
+    "I I"
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_ingot"
+    },
+    "K": {
+      "item": "minecraft:cauldron"
+    },
+    "S": {
+      "tag": "minecraft:wooden_slabs"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "voltaic:assembly_bench",
+    "count": 1
+  }
+}

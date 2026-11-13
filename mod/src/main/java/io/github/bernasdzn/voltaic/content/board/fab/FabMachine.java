@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.content.board.fab;
 
 import io.github.bernasdzn.voltaic.grid.ElectricalTool;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
@@ -27,10 +28,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.items.IItemHandler;
 
 /** A block entity of the fabrication line, holding a board and its supply. */
 public interface FabMachine {
     BoardSlots slots();
+
+    /** Everything the machine holds, dropped when it's broken. */
+    default List<IItemHandler> inventories() {
+        return List.of(slots());
+    }
 
     /** How far the board in the slot is through this step, 0..1, for the renderer. */
     float progress();
@@ -60,9 +67,11 @@ public interface FabMachine {
         }
         BlockEntity be = level.getBlockEntity(pos);
         if (be instanceof FabMachine m) {
-            for (int i = 0; i < m.slots().getSlots(); i++) {
-                Containers.dropItemStack(level, pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5,
-                    m.slots().getStackInSlot(i));
+            for (IItemHandler inv : m.inventories()) {
+                for (int i = 0; i < inv.getSlots(); i++) {
+                    Containers.dropItemStack(level, pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5,
+                        inv.getStackInSlot(i));
+                }
             }
         }
     }

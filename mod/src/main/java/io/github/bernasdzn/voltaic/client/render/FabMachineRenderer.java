@@ -49,7 +49,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
  * ones, the board lying in the machine, and the CNC spindle tracking across it.
  */
 public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends SafeBlockEntityRenderer<T> {
-    private enum Kind { CNC_ROUTER, LAMINATOR, UV_EXPOSURE, PROCESS_TANK }
+    private enum Kind { CNC_ROUTER, LAMINATOR, UV_EXPOSURE, PROCESS_TANK, SCREEN_PRINTER, ASSEMBLY_BENCH }
 
     private final Kind kind;
 
@@ -72,6 +72,16 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
     public static <T extends SmartBlockEntity & FabMachine> FabMachineRenderer<T> processTank(
         BlockEntityRendererProvider.Context ctx) {
         return new FabMachineRenderer<>(Kind.PROCESS_TANK);
+    }
+
+    public static <T extends SmartBlockEntity & FabMachine> FabMachineRenderer<T> screenPrinter(
+        BlockEntityRendererProvider.Context ctx) {
+        return new FabMachineRenderer<>(Kind.SCREEN_PRINTER);
+    }
+
+    public static <T extends SmartBlockEntity & FabMachine> FabMachineRenderer<T> assemblyBench(
+        BlockEntityRendererProvider.Context ctx) {
+        return new FabMachineRenderer<>(Kind.ASSEMBLY_BENCH);
     }
 
     private FabMachineRenderer(Kind kind) {
@@ -106,7 +116,7 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
                     .light(light)
                     .renderInto(ms, cutout);
             }
-            if (kind == Kind.LAMINATOR) {
+            if (kind == Kind.LAMINATOR || kind == Kind.SCREEN_PRINTER) {
                 // the bottom roller sits on the shaft, so Create's half shaft lines up with it
                 KineticBlockEntityRenderer.standardKineticRotationTransform(
                         CachedBuffers.partialFacing(AllPartialModels.SHAFT_HALF, state, facing.getOpposite()), kbe,
@@ -131,17 +141,30 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
                 ms, buffer, be.getLevel(), 0);
             ms.popPose();
         } else if (!board.isEmpty()) {
-            float y = switch (kind) {
-                case CNC_ROUTER -> 9.1f;
-                case LAMINATOR -> 10.3f;
-                case UV_EXPOSURE, PROCESS_TANK -> 6.05f;
-            };
-            // the laminator feeds the board west to east through the nip
-            float x = kind == Kind.LAMINATOR ? (working ? Mth.lerp(progress, -6f, 6f) : -6f) : 0;
+            // where the board lies, in model pixels, and how big it's drawn
+            float x = 8;
+            float y;
+            float z = 8;
+            float scale = 0.6f;
+            switch (kind) {
+                case CNC_ROUTER -> y = 9.1f;
+                case LAMINATOR -> {
+                    // fed west to east through the nip
+                    y = 10.3f;
+                    x += working ? Mth.lerp(progress, -6f, 6f) : -6f;
+                }
+                case SCREEN_PRINTER -> y = 12.05f;
+                case ASSEMBLY_BENCH -> {
+                    y = 11.8f;
+                    z = 5.25f;
+                    scale = 0.375f;
+                }
+                default -> y = 6.05f;
+            }
             ms.pushPose();
-            ms.translate(0.5 + x / 16, y / 16, 0.5);
-            ms.mulPose(Axis.XP.rotationDegrees(90));
-            ms.scale(0.6f, 0.6f, 0.6f);
+            ms.translate(x / 16, y / 16, z / 16);
+            ms.mulPose(Axis.XP.rotationDegrees(-90));
+            ms.scale(scale, scale, scale);
             Minecraft.getInstance().getItemRenderer().renderStatic(board, ItemDisplayContext.FIXED, light, overlay,
                 ms, buffer, be.getLevel(), 0);
             ms.popPose();
@@ -187,7 +210,28 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
                         top / 16, 14 / 16f, buffer, ms, light, false, false);
                 }
             }
-            case UV_EXPOSURE -> { }
+            case SCREEN_PRINTER -> {
+                // screen down over the first fifth, one squeegee stroke, screen up over the last fifth
+                float open = 55;
+                float screen = !working ? open
+                    : progress < 0.2f ? Mth.lerp(progress / 0.2f, open, 0)
+                    : progress > 0.8f ? Mth.lerp((progress - 0.8f) / 0.2f, 0, open) : 0;
+                float stroke = !working ? 0 : Mth.clamp((progress - 0.2f) / 0.6f, 0, 1) * 8;
+                CachedBuffers.partial(VoltaicPartialModels.SCREEN_PRINTER_SCREEN, state)
+                    .translate(8 / 16f, 13 / 16f, 14.75f / 16)
+                    .rotateXDegrees(screen)
+                    .translate(-8 / 16f, -13 / 16f, -14.75f / 16)
+                    .light(light)
+                    .renderInto(ms, cutout);
+                CachedBuffers.partial(VoltaicPartialModels.SCREEN_PRINTER_SQUEEGEE, state)
+                    .translate(8 / 16f, 13 / 16f, 14.75f / 16)
+                    .rotateXDegrees(screen)
+                    .translate(-8 / 16f, -13 / 16f, -14.75f / 16)
+                    .translate(0, 0, stroke / 16)
+                    .light(light)
+                    .renderInto(ms, cutout);
+            }
+            case UV_EXPOSURE, ASSEMBLY_BENCH -> { }
         }
         ms.popPose();
     }
