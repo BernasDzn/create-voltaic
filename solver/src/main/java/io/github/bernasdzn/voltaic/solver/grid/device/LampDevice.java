@@ -33,6 +33,14 @@ public class LampDevice extends TwoTerminalDevice<Lamp> {
         this.ratedPower = ratedPower;
     }
 
+    public double ratedVoltage() {
+        return ratedVoltage;
+    }
+
+    public double ratedPower() {
+        return ratedPower;
+    }
+
     /** Relative light output, 1.0 at rated voltage. */
     public double brightness() {
         return brightness;

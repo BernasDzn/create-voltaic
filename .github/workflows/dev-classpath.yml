@@ -1,0 +1,31 @@
+name: Dev classpath
+
+# Packages the mod's compile classpath (Minecraft + NeoForge + Create jars) as an
+# artifact, so the mod can be compiled in environments without Maven access.
+on:
+  workflow_dispatch:
+
+jobs:
+  classpath:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :mod:writeCompileClasspath
+      - name: Collect jars
+        run: |
+          mkdir -p cp
+          grep -v '/solver/' mod/build/compile-classpath.txt | while read -r f; do
+            if [ -f "$f" ]; then cp "$f" cp/; fi
+          done
+          ls -la cp | head -100
+          du -sh cp
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod-compile-classpath
+          path: cp/
+          retention-days: 7

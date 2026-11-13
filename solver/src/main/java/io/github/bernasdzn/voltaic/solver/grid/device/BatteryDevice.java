@@ -47,6 +47,14 @@ public class BatteryDevice extends TwoTerminalDevice<Battery> {
         }
     }
 
+    public double nominalVoltage() {
+        return nominalVoltage;
+    }
+
+    public double internalResistance() {
+        return internalResistance;
+    }
+
     public double capacityAh() {
         return capacityAh;
     }
