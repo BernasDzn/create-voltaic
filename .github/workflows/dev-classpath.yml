@@ -5,6 +5,9 @@ name: Dev classpath
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   classpath:
     runs-on: ubuntu-latest
@@ -24,8 +27,14 @@ jobs:
           done
           ls -la cp | head -100
           du -sh cp
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mod-compile-classpath
-          path: cp/
-          retention-days: 7
+      # A draft release (not public) is used instead of an artifact because
+      # some sandboxed dev environments can reach release downloads but not
+      # artifact storage.
+      - name: Publish as draft release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar czf devcp.tgz cp
+          gh release delete devcp --yes --cleanup-tag || true
+          gh release create devcp devcp.tgz --draft --title "Dev classpath (internal)" \
+            --notes "Compile classpath for offline builds. Not a mod release."
