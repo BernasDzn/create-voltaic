@@ -109,6 +109,12 @@ public class DcMotorBlockEntity extends GeneratingKineticBlockEntity {
         double loadFraction = capacity > 0 ? stress / capacity : 0;
         int max = AllConfigs.server().kinetics.maxRotationSpeed.get();
         target = (float) Math.max(-max, Math.min(max, follower.update(loadFraction)));
+        // No current at all means the supply is gone (even friction draws a few percent of the
+        // rating). The follower would read the motor's own back-EMF as its supply and hold the
+        // shaft at speed forever, so stop it instead.
+        if (Math.abs(motor.current()) < 0.01 * DcMotorBlock.RATED_CURRENT) {
+            target = 0;
+        }
 
         float rounded = Math.round(target);
         float drift = Math.abs(rounded - announced);

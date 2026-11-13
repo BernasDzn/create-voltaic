@@ -23,7 +23,6 @@ import io.github.bernasdzn.voltaic.client.render.SynchroscopeRenderer;
 import io.github.bernasdzn.voltaic.client.render.CircuitBreakerRenderer;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
-import io.github.bernasdzn.voltaic.client.VoltaicPartialModels;
 import io.github.bernasdzn.voltaic.client.render.BatteryRenderer;
 import io.github.bernasdzn.voltaic.client.render.MeterRenderer;
 import io.github.bernasdzn.voltaic.client.render.RefineryRenderer;
@@ -48,19 +47,19 @@ public final class VoltaicBlockEntityTypes {
     public static final BlockEntityEntry<DynamoBlockEntity> DYNAMO = REGISTRATE
         .blockEntity("dynamo", DynamoBlockEntity::new)
         .validBlocks(VoltaicBlocks.DYNAMO)
-        .renderer(() -> ctx -> new RotorRenderer<>(ctx, VoltaicPartialModels.DYNAMO_ROTOR))
+        .renderer(() -> RotorRenderer::dynamo)
         .register();
 
     public static final BlockEntityEntry<DynamoBlockEntity> STATION_DYNAMO = REGISTRATE
         .blockEntity("station_dynamo", DynamoBlockEntity::new)
         .validBlocks(VoltaicBlocks.STATION_DYNAMO)
-        .renderer(() -> ctx -> new RotorRenderer<>(ctx, VoltaicPartialModels.STATION_DYNAMO_ROTOR, 2))
+        .renderer(() -> RotorRenderer::stationDynamo)
         .register();
 
     public static final BlockEntityEntry<DcMotorBlockEntity> DC_MOTOR = REGISTRATE
         .blockEntity("dc_motor", DcMotorBlockEntity::new)
         .validBlocks(VoltaicBlocks.DC_MOTOR)
-        .renderer(() -> ctx -> new RotorRenderer<>(ctx, VoltaicPartialModels.DC_MOTOR_ROTOR))
+        .renderer(() -> RotorRenderer::dcMotor)
         .register();
 
     public static final BlockEntityEntry<BatteryBlockEntity> BATTERY = REGISTRATE
