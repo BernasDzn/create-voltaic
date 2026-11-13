@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,result=none": {
+      "model": "voltaic:block/test_fixture"
+    },
+    "facing=north,result=pass": {
+      "model": "voltaic:block/test_fixture_pass"
+    },
+    "facing=north,result=fail": {
+      "model": "voltaic:block/test_fixture_fail"
+    },
+    "facing=east,result=none": {
+      "model": "voltaic:block/test_fixture",
+      "y": 90
+    },
+    "facing=east,result=pass": {
+      "model": "voltaic:block/test_fixture_pass",
+      "y": 90
+    },
+    "facing=east,result=fail": {
+      "model": "voltaic:block/test_fixture_fail",
+      "y": 90
+    },
+    "facing=south,result=none": {
+      "model": "voltaic:block/test_fixture",
+      "y": 180
+    },
+    "facing=south,result=pass": {
+      "model": "voltaic:block/test_fixture_pass",
+      "y": 180
+    },
+    "facing=south,result=fail": {
+      "model": "voltaic:block/test_fixture_fail",
+      "y": 180
+    },
+    "facing=west,result=none": {
+      "model": "voltaic:block/test_fixture",
+      "y": 270
+    },
+    "facing=west,result=pass": {
+      "model": "voltaic:block/test_fixture_pass",
+      "y": 270
+    },
+    "facing=west,result=fail": {
+      "model": "voltaic:block/test_fixture_fail",
+      "y": 270
+    }
+  }
+}

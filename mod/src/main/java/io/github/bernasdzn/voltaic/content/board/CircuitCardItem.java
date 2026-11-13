@@ -19,7 +19,10 @@ package io.github.bernasdzn.voltaic.content.board;
 
 import io.github.bernasdzn.voltaic.VoltaicDataComponents;
 import io.github.bernasdzn.voltaic.VoltaicItems;
+import io.github.bernasdzn.voltaic.content.board.fab.BoardQuality;
+import io.github.bernasdzn.voltaic.content.board.fab.TestReport;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
+import io.github.bernasdzn.voltaic.solver.board.BoardFaults;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
@@ -48,6 +51,20 @@ public class CircuitCardItem extends Item {
     @Nullable
     public static BoardDesign design(ItemStack stack) {
         return DesignItem.design(stack);
+    }
+
+    /**
+     * The circuit as this card was actually made: its design with whatever its
+     * fabrication got wrong (open traces, bridges, unsoldered parts) edited in.
+     */
+    @Nullable
+    public static BoardDesign asMade(ItemStack stack) {
+        BoardDesign d = design(stack);
+        BoardQuality q = stack.get(VoltaicDataComponents.QUALITY.get());
+        if (d == null || q == null || q.perfect()) {
+            return d;
+        }
+        return BoardFaults.apply(d, q.filmLift(), q.residue(), q.coldJoints());
     }
 
     /** Whether a stack is a card that can go in a frame: assembled (tested or not). */
@@ -92,6 +109,14 @@ public class CircuitCardItem extends Item {
                 : kind == BoardDesign.PinKind.OUT ? "voltaic.card.pin.out" : "voltaic.card.pin.none"));
         }
         tooltip.add(pins.withStyle(ChatFormatting.DARK_AQUA));
+        TestReport r = stack.get(VoltaicDataComponents.TEST_REPORT.get());
+        if (r != null) {
+            tooltip.add(r.pass() ? Component.translatable("voltaic.card.tooltip.passed").withStyle(ChatFormatting.GREEN)
+                : Component.translatable("voltaic.card.tooltip.failed", r.opens(), r.shorts(), r.badJoints())
+                    .withStyle(ChatFormatting.RED));
+        } else if (stack.is(VoltaicItems.ASSEMBLED_CARD.get())) {
+            tooltip.add(Component.translatable("voltaic.card.tooltip.untested").withStyle(ChatFormatting.GRAY));
+        }
     }
 
     /** The parts a design needs, kind by kind (traces and vias are copper, not parts). */

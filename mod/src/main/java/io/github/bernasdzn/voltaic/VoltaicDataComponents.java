@@ -51,6 +51,12 @@ public final class VoltaicDataComponents {
         () -> DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL)
             .build());
 
+    /** What the test fixture found on a card. */
+    public static final Supplier<DataComponentType<io.github.bernasdzn.voltaic.content.board.fab.TestReport>> TEST_REPORT =
+        REGISTER.register("test_report", () -> DataComponentType.<io.github.bernasdzn.voltaic.content.board.fab.TestReport>builder()
+            .persistent(io.github.bernasdzn.voltaic.content.board.fab.TestReport.CODEC)
+            .networkSynchronized(io.github.bernasdzn.voltaic.content.board.fab.TestReport.STREAM_CODEC).build());
+
     private VoltaicDataComponents() {}
 
     static void register(IEventBus bus) {

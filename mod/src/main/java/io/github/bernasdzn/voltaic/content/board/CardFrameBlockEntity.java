@@ -80,7 +80,8 @@ public class CardFrameBlockEntity extends SmartBlockEntity implements IHaveGoggl
             return;
         }
         LevelGrid grid = LevelGrid.get(serverLevel);
-        BoardDesign design = card.isEmpty() ? null : CircuitCardItem.design(card);
+        // the circuit as the card was made, faults and all
+        BoardDesign design = card.isEmpty() ? null : CircuitCardItem.asMade(card);
         String want = design == null ? new BoardDesign().encode() : design.encode();
         boolean burnt = !card.isEmpty() && CircuitCardItem.isBurnt(card);
         if (!force && grid.device(worldPosition) instanceof BoardDevice d

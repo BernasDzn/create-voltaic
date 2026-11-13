@@ -50,6 +50,8 @@ public final class VoltaicCapabilities {
             (be, side) -> be.slots().automation());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.ASSEMBLY_BENCH.get(),
             (be, side) -> be.automation());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.TEST_FIXTURE.get(),
+            (be, side) -> be.slots().automation());
         // any part of a machine passes items to its controller
         event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, be, side) -> {
             var c = MachineFrameBlock.resolve(level, pos);

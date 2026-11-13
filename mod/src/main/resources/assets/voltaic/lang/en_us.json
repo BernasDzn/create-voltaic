@@ -251,5 +251,10 @@
   "voltaic.fab.missing_parts": "Short of parts:",
   "voltaic.fab.pot_heating": "Solder pot heating",
   "voltaic.fab.no_mask": "No solder mask: joints may bridge",
-  "voltaic.fab.no_legend": "No legend: assembly takes twice as long"
+  "voltaic.fab.no_legend": "No legend: assembly takes twice as long",
+  "block.voltaic.test_fixture": "Test Fixture",
+  "voltaic.fab.instrument_low": "Supply too low for the instrument",
+  "voltaic.card.tooltip.passed": "Tested: pass",
+  "voltaic.card.tooltip.failed": "Failed test: %s open, %s short, %s bad joint",
+  "voltaic.card.tooltip.untested": "Untested"
 }

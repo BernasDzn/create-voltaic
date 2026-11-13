@@ -254,4 +254,56 @@ class BoardTest {
         assertTrue(card.burnt());
         assertEquals(null, host.entry(card));
     }
+
+    @Test
+    void aWellMadeBoardIsTheDesign() {
+        BoardDesign d = inverter();
+        BoardDesign made = BoardFaults.apply(d, 0, 0, 0);
+        assertEquals(d.encode(), made.encode());
+        assertTrue(BoardFaults.compare(d, made).pass());
+    }
+
+    @Test
+    void faultsAreTheSameEveryTimeForTheSameCard() {
+        BoardDesign d = inverter();
+        assertEquals(BoardFaults.apply(d, 0.5, 0.5, 0.5).encode(), BoardFaults.apply(d, 0.5, 0.5, 0.5).encode());
+    }
+
+    @Test
+    void badFabricationShowsUpAsOpensShortsAndBadJoints() {
+        int opens = 0;
+        int shorts = 0;
+        int joints = 0;
+        for (int i = 0; i < 40; i++) {
+            BoardDesign d = inverter();
+            d.setName("card " + i);
+            BoardDesign lifted = BoardFaults.apply(d, 1, 0, 0);
+            BoardFaults.Report r = BoardFaults.compare(d, lifted);
+            // only traces go, and every lost segment of this design splits a net
+            assertEquals(0, r.shorts());
+            assertEquals(0, r.badJoints());
+            assertEquals(d.parts().size() - lifted.parts().size(), r.opens());
+            opens += r.opens();
+
+            BoardDesign residue = BoardFaults.apply(d, 0, 1, 0);
+            r = BoardFaults.compare(d, residue);
+            assertEquals(0, r.opens());
+            assertEquals(residue.parts().size() > d.parts().size(), r.shorts() > 0);
+            shorts += r.shorts();
+
+            BoardDesign cold = BoardFaults.apply(d, 0, 0, 1);
+            r = BoardFaults.compare(d, cold);
+            assertEquals(d.parts().size() - cold.parts().size(), r.badJoints());
+            joints += r.badJoints();
+        }
+        assertTrue(opens > 0 && shorts > 0 && joints > 0, opens + " " + shorts + " " + joints);
+    }
+
+    @Test
+    void aBridgedInverterMisbehaves() {
+        // copper left between the input and output pins: the output follows the input
+        BoardDesign d = inverter();
+        d.addPart(new Part(Kind.WIRE, 4, 3, 0, 0));
+        assertEquals(1, BoardFaults.compare(inverter(), d).shorts());
+    }
 }

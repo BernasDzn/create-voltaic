@@ -21,6 +21,7 @@ import io.github.bernasdzn.voltaic.content.board.CardFrameBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.DraftingTableBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.fab.CncRouterBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.fab.LaminatorBlockEntity;
+import io.github.bernasdzn.voltaic.content.board.fab.TestFixtureBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.fab.ScreenPrinterBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.fab.AssemblyBenchBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.fab.ProcessTankBlockEntity;
@@ -224,6 +225,12 @@ public final class VoltaicBlockEntityTypes {
         .blockEntity("assembly_bench", AssemblyBenchBlockEntity::new)
         .validBlocks(VoltaicBlocks.ASSEMBLY_BENCH)
         .renderer(() -> FabMachineRenderer::assemblyBench)
+        .register();
+
+    public static final BlockEntityEntry<TestFixtureBlockEntity> TEST_FIXTURE = REGISTRATE
+        .blockEntity("test_fixture", TestFixtureBlockEntity::new)
+        .validBlocks(VoltaicBlocks.TEST_FIXTURE)
+        .renderer(() -> FabMachineRenderer::testFixture)
         .register();
 
     private VoltaicBlockEntityTypes() {}

@@ -28,6 +28,7 @@ import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRender
 import io.github.bernasdzn.voltaic.client.VoltaicPartialModels;
 import io.github.bernasdzn.voltaic.content.board.fab.FabMachine;
 import io.github.bernasdzn.voltaic.content.board.fab.ProcessTankBlockEntity;
+import io.github.bernasdzn.voltaic.content.board.fab.TestFixtureBlock;
 import net.createmod.catnip.platform.CatnipServices;
 import net.createmod.catnip.render.FluidRenderHelper;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -49,7 +50,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
  * ones, the board lying in the machine, and the CNC spindle tracking across it.
  */
 public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends SafeBlockEntityRenderer<T> {
-    private enum Kind { CNC_ROUTER, LAMINATOR, UV_EXPOSURE, PROCESS_TANK, SCREEN_PRINTER, ASSEMBLY_BENCH }
+    private enum Kind { CNC_ROUTER, LAMINATOR, UV_EXPOSURE, PROCESS_TANK, SCREEN_PRINTER, ASSEMBLY_BENCH, TEST_FIXTURE }
 
     private final Kind kind;
 
@@ -82,6 +83,11 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
     public static <T extends SmartBlockEntity & FabMachine> FabMachineRenderer<T> assemblyBench(
         BlockEntityRendererProvider.Context ctx) {
         return new FabMachineRenderer<>(Kind.ASSEMBLY_BENCH);
+    }
+
+    public static <T extends SmartBlockEntity & FabMachine> FabMachineRenderer<T> testFixture(
+        BlockEntityRendererProvider.Context ctx) {
+        return new FabMachineRenderer<>(Kind.TEST_FIXTURE);
     }
 
     private FabMachineRenderer(Kind kind) {
@@ -154,6 +160,11 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
                     x += working ? Mth.lerp(progress, -6f, 6f) : -6f;
                 }
                 case SCREEN_PRINTER -> y = 12.05f;
+                case TEST_FIXTURE -> {
+                    y = 8.8f;
+                    z = 7.5f;
+                    scale = 0.5f;
+                }
                 case ASSEMBLY_BENCH -> {
                     y = 11.8f;
                     z = 5.25f;
@@ -228,6 +239,30 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
                     .rotateXDegrees(screen)
                     .translate(-8 / 16f, -13 / 16f, -14.75f / 16)
                     .translate(0, 0, stroke / 16)
+                    .light(light)
+                    .renderInto(ms, cutout);
+            }
+            case TEST_FIXTURE -> {
+                // the press clamps the card while testing; the needle swings to the verdict
+                boolean clamped = !board.isEmpty();
+                float press = clamped ? 1.5f : 0;
+                CachedBuffers.partial(VoltaicPartialModels.TEST_FIXTURE_PRESS, state)
+                    .translate(0, -press / 16, 0)
+                    .light(light)
+                    .renderInto(ms, cutout);
+                CachedBuffers.partial(VoltaicPartialModels.TEST_FIXTURE_LEVER, state)
+                    .translate(8 / 16f, 15.625f / 16, 13.25f / 16)
+                    .rotateXDegrees(clamped ? -15.1f : 0)
+                    .translate(-8 / 16f, -15.625f / 16, -13.25f / 16)
+                    .light(light)
+                    .renderInto(ms, cutout);
+                TestFixtureBlock.Result result = state.getValue(TestFixtureBlock.RESULT);
+                float needle = working ? 35 * Mth.sin(time * 0.6f) * (1 - progress)
+                    : result == TestFixtureBlock.Result.PASS ? 30 : result == TestFixtureBlock.Result.FAIL ? -30 : 0;
+                CachedBuffers.partial(VoltaicPartialModels.TEST_FIXTURE_NEEDLE, state)
+                    .translate(11.5f / 16, 2.5f / 16, 0.5f / 16)
+                    .rotateZDegrees(needle)
+                    .translate(-11.5f / 16, -2.5f / 16, -0.5f / 16)
                     .light(light)
                     .renderInto(ms, cutout);
             }

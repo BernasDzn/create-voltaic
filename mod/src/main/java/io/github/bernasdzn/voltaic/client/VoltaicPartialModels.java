@@ -43,6 +43,9 @@ public final class VoltaicPartialModels {
     public static final PartialModel LAMINATOR_ROLLER_BOTTOM = block("laminator_roller_bottom");
     public static final PartialModel LAMINATOR_ROLLER_TOP = block("laminator_roller_top");
     public static final PartialModel PROCESS_TANK_STIRRER = block("process_tank/stirrer");
+    public static final PartialModel TEST_FIXTURE_PRESS = block("test_fixture/press");
+    public static final PartialModel TEST_FIXTURE_LEVER = block("test_fixture/lever");
+    public static final PartialModel TEST_FIXTURE_NEEDLE = block("test_fixture/needle");
     public static final PartialModel SCREEN_PRINTER_SCREEN = block("screen_printer/screen");
     public static final PartialModel SCREEN_PRINTER_SQUEEGEE = block("screen_printer/squeegee");
     public static final PartialModel[] BATTERY_SEGMENTS = {
