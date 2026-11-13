@@ -10,3 +10,6 @@
   `npm i three@0.169.0` somewhere, then
   `node art/tools/render/render.mjs <that>/node_modules/three/build art/tools/render/instruments-jobs.json`
   (set `PLAYWRIGHT` to the playwright package path if it is not resolvable).
+- `gen_arc_furnace.py`: the arc furnace multiblock (static model, `electrodes` and `glow`
+  partials, item model, atlas, `.bbmodel` sources) plus overlap, z-fighting and electrode-travel
+  checks. Renders: `art/tools/render/arc-furnace-jobs.json`.
