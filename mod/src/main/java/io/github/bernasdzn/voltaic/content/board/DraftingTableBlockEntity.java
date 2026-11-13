@@ -17,7 +17,6 @@
  */
 package io.github.bernasdzn.voltaic.content.board;
 
-import com.simibubi.create.AllItems;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import io.github.bernasdzn.voltaic.VoltaicItems;
@@ -73,8 +72,9 @@ public class DraftingTableBlockEntity extends SmartBlockEntity {
     }
 
     /**
-     * Prints the table's design onto one of the player's blank cards, paying for the
-     * parts from their inventory (free in creative).
+     * The table's Print button: a drafting table plots the photomask onto acetate film
+     * with an ink sac; the creative PCB table hands over a finished card, in creative
+     * mode only.
      */
     public void print(ServerPlayer player) {
         BoardDesign d = BoardDesign.decode(design);
@@ -89,28 +89,34 @@ public class DraftingTableBlockEntity extends SmartBlockEntity {
                 + board.problems().get(0).name().toLowerCase(Locale.ROOT)).withStyle(ChatFormatting.RED), true);
             return;
         }
-        CircuitCardItem.Cost cost = CircuitCardItem.Cost.of(d);
-        Item blank = VoltaicItems.BLANK_CIRCUIT_CARD.get();
-        Item nugget = AllItems.COPPER_NUGGET.get();
-        if (!player.getAbilities().instabuild) {
-            Inventory inv = player.getInventory();
-            if (inv.countItem(blank) < 1 || inv.countItem(nugget) < cost.copperNuggets()
-                || inv.countItem(Items.REDSTONE) < cost.redstone()) {
-                player.displayClientMessage(Component.translatable("voltaic.drafting.need",
-                    cost.copperNuggets(), cost.redstone()).withStyle(ChatFormatting.RED), true);
+        ItemStack out;
+        if (getBlockState().getBlock() instanceof DraftingTableBlock table && table.creative()) {
+            if (!player.getAbilities().instabuild) {
+                player.displayClientMessage(Component.translatable("voltaic.drafting.creative_only")
+                    .withStyle(ChatFormatting.RED), true);
                 return;
             }
-            take(inv, blank, 1);
-            take(inv, nugget, cost.copperNuggets());
-            take(inv, Items.REDSTONE, cost.redstone());
+            out = CircuitCardItem.make(d);
+        } else {
+            Item film = VoltaicItems.ACETATE_FILM.get();
+            Inventory inv = player.getInventory();
+            if (!player.getAbilities().instabuild) {
+                if (inv.countItem(film) < 1 || inv.countItem(Items.INK_SAC) < 1) {
+                    player.displayClientMessage(Component.translatable("voltaic.drafting.need_film")
+                        .withStyle(ChatFormatting.RED), true);
+                    return;
+                }
+                take(inv, film, 1);
+                take(inv, Items.INK_SAC, 1);
+            }
+            out = DesignItem.withDesign(new ItemStack(VoltaicItems.PHOTOMASK.get()), d);
         }
-        ItemStack card = CircuitCardItem.make(d);
-        if (!player.getInventory().add(card)) {
-            player.drop(card, false);
+        if (!player.getInventory().add(out)) {
+            player.drop(out, false);
         }
         level.playSound(null, worldPosition, SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, SoundSource.BLOCKS, 1, 1);
-        player.displayClientMessage(Component.translatable("voltaic.drafting.printed")
-            .withStyle(ChatFormatting.GREEN), true);
+        player.displayClientMessage(Component.translatable(out.getItem() instanceof CircuitCardItem
+            ? "voltaic.drafting.printed" : "voltaic.drafting.plotted").withStyle(ChatFormatting.GREEN), true);
     }
 
     private static void take(Inventory inv, Item item, int count) {

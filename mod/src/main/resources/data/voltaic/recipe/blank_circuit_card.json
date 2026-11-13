@@ -1,22 +1,27 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "category": "misc",
+  "type": "create:compacting",
+  "heat_requirement": "heated",
   "ingredients": [
     {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "voltaic:phenolic_resin"
+    },
+    {
       "item": "create:copper_sheet"
-    },
-    {
-      "item": "minecraft:paper"
-    },
-    {
-      "item": "minecraft:paper"
-    },
-    {
-      "item": "minecraft:slime_ball"
     }
   ],
-  "result": {
-    "id": "voltaic:blank_circuit_card",
-    "count": 4
-  }
+  "results": [
+    {
+      "count": 2,
+      "id": "voltaic:blank_circuit_card"
+    }
+  ]
 }

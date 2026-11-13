@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic;
 
 import io.github.bernasdzn.voltaic.content.board.CardFrameBlock;
+import io.github.bernasdzn.voltaic.content.board.CreativePcbTableBlock;
 import io.github.bernasdzn.voltaic.content.board.DraftingTableBlock;
 import static com.simibubi.create.foundation.data.TagGen.axeOrPickaxe;
 import static com.simibubi.create.foundation.data.TagGen.pickaxeOnly;
@@ -295,6 +296,16 @@ public final class VoltaicBlocks {
         REGISTRATE.block("drafting_table", DraftingTableBlock::new)
             .initialProperties(SharedProperties::wooden)
             .properties(p -> p.mapColor(MapColor.WOOD).noOcclusion().strength(2.0f).sound(SoundType.WOOD))
+            .transform(axeOrPickaxe())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<CreativePcbTableBlock> CREATIVE_PCB_TABLE =
+        REGISTRATE.block("creative_pcb_table", CreativePcbTableBlock::new)
+            .initialProperties(SharedProperties::wooden)
+            .properties(p -> p.mapColor(MapColor.COLOR_PURPLE).noOcclusion().strength(2.0f).sound(SoundType.WOOD))
             .transform(axeOrPickaxe())
             .blockstate((c, p) -> {})
             .loot((lt, b) -> {})

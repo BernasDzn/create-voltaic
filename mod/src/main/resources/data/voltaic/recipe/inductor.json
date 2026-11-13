@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_nugget"
+    },
+    {
+      "item": "voltaic:copper_wire_light"
+    }
+  ],
+  "result": {
+    "id": "voltaic:inductor",
+    "count": 8
+  }
+}

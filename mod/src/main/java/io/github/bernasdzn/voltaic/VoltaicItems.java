@@ -20,6 +20,8 @@ package io.github.bernasdzn.voltaic;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.util.entry.ItemEntry;
 import io.github.bernasdzn.voltaic.content.board.CircuitCardItem;
+import io.github.bernasdzn.voltaic.content.board.DesignItem;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.content.fuse.FuseItem;
 import io.github.bernasdzn.voltaic.content.tools.MultimeterItem;
 import io.github.bernasdzn.voltaic.content.wire.WireSpoolItem;
@@ -49,6 +51,58 @@ public final class VoltaicItems {
         .properties(p -> p.stacksTo(1))
         .model((c, p) -> {})
         .register();
+
+    // ---- PCB fabrication: materials, the photomask, boards by stage, components ----
+
+    public static final ItemEntry<Item> PHENOLIC_RESIN = simple("phenolic_resin");
+    public static final ItemEntry<Item> ACETATE_FILM = simple("acetate_film");
+    public static final ItemEntry<Item> PHOTORESIST_ROLL = REGISTRATE.item("photoresist_roll", Item::new)
+        .properties(p -> p.durability(8))
+        .model((c, p) -> {})
+        .register();
+    public static final ItemEntry<DesignItem> PHOTOMASK = design("photomask", 1);
+    public static final ItemEntry<DesignItem> DRILLED_BOARD = design("drilled_board", 16);
+    public static final ItemEntry<DesignItem> LAMINATED_BOARD = design("laminated_board", 16);
+    public static final ItemEntry<DesignItem> EXPOSED_BOARD = design("exposed_board", 16);
+    public static final ItemEntry<DesignItem> DEVELOPED_BOARD = design("developed_board", 16);
+    public static final ItemEntry<DesignItem> ETCHED_BOARD = design("etched_board", 16);
+    public static final ItemEntry<DesignItem> BARE_BOARD = design("bare_board", 16);
+    public static final ItemEntry<DesignItem> MASKED_BOARD = design("masked_board", 16);
+    public static final ItemEntry<CircuitCardItem> ASSEMBLED_CARD = REGISTRATE.item("assembled_card", CircuitCardItem::new)
+        .properties(p -> p.stacksTo(1))
+        .model((c, p) -> {})
+        .register();
+
+    public static final ItemEntry<Item> RESISTOR = simple("resistor");
+    public static final ItemEntry<Item> CAPACITOR = simple("capacitor");
+    public static final ItemEntry<Item> INDUCTOR = simple("inductor");
+    public static final ItemEntry<Item> DIODE = simple("diode");
+    public static final ItemEntry<Item> N_MOSFET = simple("n_mosfet");
+    public static final ItemEntry<Item> P_MOSFET = simple("p_mosfet");
+    public static final ItemEntry<Item> JUMPER = simple("jumper");
+
+    /** The item a board part is made from, or null for copper (traces, vias). */
+    @org.jetbrains.annotations.Nullable
+    public static Item component(BoardDesign.Kind kind) {
+        return switch (kind) {
+            case RESISTOR -> RESISTOR.get();
+            case CAPACITOR -> CAPACITOR.get();
+            case INDUCTOR -> INDUCTOR.get();
+            case DIODE -> DIODE.get();
+            case NMOS -> N_MOSFET.get();
+            case PMOS -> P_MOSFET.get();
+            case JUMPER -> JUMPER.get();
+            case WIRE, VIA -> null;
+        };
+    }
+
+    private static ItemEntry<Item> simple(String name) {
+        return REGISTRATE.item(name, Item::new).model((c, p) -> {}).register();
+    }
+
+    private static ItemEntry<DesignItem> design(String name, int stack) {
+        return REGISTRATE.item(name, DesignItem::new).properties(p -> p.stacksTo(stack)).model((c, p) -> {}).register();
+    }
 
     private static ItemEntry<WireSpoolItem> spool(String name, Wire.Gauge gauge) {
         return REGISTRATE.item(name, p -> new WireSpoolItem(p, gauge))

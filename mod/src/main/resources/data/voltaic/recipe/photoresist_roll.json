@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "voltaic:acetate_film"
+    },
+    {
+      "item": "voltaic:acetate_film"
+    },
+    {
+      "item": "voltaic:acetate_film"
+    },
+    {
+      "item": "minecraft:glowstone_dust"
+    }
+  ],
+  "result": {
+    "id": "voltaic:photoresist_roll",
+    "count": 1
+  }
+}

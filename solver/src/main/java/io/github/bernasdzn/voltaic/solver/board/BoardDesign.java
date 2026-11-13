@@ -39,7 +39,10 @@ public final class BoardDesign {
     public static final int HEIGHT = 12;
     /** Signal ports on a card: each is either an input or an output. */
     public static final int SIGNAL_PORTS = 4;
-    private static final String MAGIC = "VB1";
+    /** Most copper layers a board can have. */
+    public static final int MAX_LAYERS = 4;
+    private static final String MAGIC = "VB2";
+    private static final String MAGIC_V1 = "VB1";
 
     public enum Kind {
         WIRE("W", 0, "", 0, 0), RESISTOR("R", 10_000, "\u03a9", 1, 1e9), CAPACITOR("C", 1e-6, "F", 1e-12, 1),
@@ -47,7 +50,11 @@ public final class BoardDesign {
         /** Value: breakdown voltage, 0 for an ordinary diode, else a Zener. */
         DIODE("D", 0, "V", 0, 1000),
         /** Value: transconductance parameter beta, in A/V\u00b2. */
-        NMOS("N", 1e-3, "A/V\u00b2", 1e-5, 10), PMOS("P", 1e-3, "A/V\u00b2", 1e-5, 10);
+        NMOS("N", 1e-3, "A/V\u00b2", 1e-5, 10), PMOS("P", 1e-3, "A/V\u00b2", 1e-5, 10),
+        /** A wire link that hops over the traces between its ends. Value: its span, 2 to 5 points. */
+        JUMPER("J", 2, "", 2, 5),
+        /** A plated hole joining every copper layer at its point (double-sided and multilayer boards). */
+        VIA("X", 0, "", 0, 0);
 
         public final String code;
         public final double defaultValue;
@@ -66,7 +73,15 @@ public final class BoardDesign {
 
         /** Whether the part has a value to set. */
         public boolean hasValue() {
-            return this != WIRE;
+            return this != WIRE && this != JUMPER && this != VIA;
+        }
+
+        /**
+         * Whether the part is copper on one layer (a trace). Everything else goes through
+         * the board, so its leads touch every layer at their points.
+         */
+        public boolean isTrace() {
+            return this == WIRE;
         }
 
         /** Clamps a value into this kind's range (a Zener below 1 V is an ordinary diode). */
@@ -120,11 +135,19 @@ public final class BoardDesign {
      * source are the neighbours at directions dir+2, dir+3 and dir+1 (left, up and down
      * when dir is 0).
      */
-    public record Part(Kind kind, int x, int y, int dir, double value) {
+    public record Part(Kind kind, int x, int y, int dir, double value, int layer) {
         public Part {
             if (dir < 0 || dir > 3) {
                 throw new IllegalArgumentException("direction " + dir);
             }
+            if (layer < 0 || layer >= MAX_LAYERS || layer > 0 && !kind.isTrace()) {
+                throw new IllegalArgumentException("layer " + layer);
+            }
+        }
+
+        /** A part on layer 0 (the only layer of a single-sided board). */
+        public Part(Kind kind, int x, int y, int dir, double value) {
+            this(kind, x, y, dir, value, 0);
         }
 
         /** Grid points of its terminals: two for a two-terminal part, gate, drain, source for a transistor. */
@@ -132,6 +155,13 @@ public final class BoardDesign {
             if (kind.isTransistor()) {
                 int g = (dir + 2) & 3, d = (dir + 3) & 3, s = (dir + 1) & 3;
                 return new int[][] {{x + DX[g], y + DY[g]}, {x + DX[d], y + DY[d]}, {x + DX[s], y + DY[s]}};
+            }
+            if (kind == Kind.VIA) {
+                return new int[][] {{x, y}};
+            }
+            if (kind == Kind.JUMPER) {
+                int span = (int) Math.round(kind.clampValue(value));
+                return new int[][] {{x, y}, {x + DX[dir] * span, y + DY[dir] * span}};
             }
             return new int[][] {{x, y}, {x + DX[dir], y + DY[dir]}};
         }
@@ -143,6 +173,7 @@ public final class BoardDesign {
     private final List<Part> parts = new ArrayList<>();
     private final List<Pin> pins = new ArrayList<>();
     private double supplyVoltage = 12;
+    private int layers = 1;
     private String name = "";
 
     public List<Part> parts() {
@@ -179,6 +210,18 @@ public final class BoardDesign {
 
     public void setSupplyVoltage(double v) {
         this.supplyVoltage = v;
+    }
+
+    /** Copper layers: 1 (single-sided), 2 (double-sided) or 4 (multilayer). */
+    public int layers() {
+        return layers;
+    }
+
+    public void setLayers(int layers) {
+        if (layers != 1 && layers != 2 && layers != MAX_LAYERS) {
+            throw new IllegalArgumentException("layers " + layers);
+        }
+        this.layers = layers;
     }
 
     public String name() {
@@ -299,7 +342,8 @@ public final class BoardDesign {
 
     public String encode() {
         StringBuilder sb = new StringBuilder(MAGIC).append('|')
-            .append(String.format(Locale.ROOT, "%s", supplyVoltage)).append('|').append(name).append('|');
+            .append(String.format(Locale.ROOT, "%s", supplyVoltage)).append('|').append(name).append('|')
+            .append(layers).append('|');
         for (int i = 0; i < parts.size(); i++) {
             Part p = parts.get(i);
             if (i > 0) {
@@ -307,6 +351,9 @@ public final class BoardDesign {
             }
             sb.append(p.kind().code).append(',').append(p.x()).append(',').append(p.y()).append(',')
                 .append(p.dir()).append(',').append(String.format(Locale.ROOT, "%s", p.value()));
+            if (p.layer() != 0) {
+                sb.append(',').append(p.layer());
+            }
         }
         sb.append('|');
         for (int i = 0; i < pins.size(); i++) {
@@ -322,18 +369,27 @@ public final class BoardDesign {
     /** Reads {@link #encode}'s text. Throws IllegalArgumentException on anything malformed. */
     public static BoardDesign decode(String text) {
         String[] f = text.split("\\|", -1);
-        if (f.length != 5 || !f[0].equals(MAGIC)) {
+        if (f.length == 5 && f[0].equals(MAGIC_V1)) {
+            // version 1 had no layer count: insert it
+            f = new String[] {MAGIC, f[1], f[2], "1", f[3], f[4]};
+        }
+        if (f.length != 6 || !f[0].equals(MAGIC)) {
             throw new IllegalArgumentException("not a board design");
         }
         BoardDesign d = new BoardDesign();
         try {
             d.supplyVoltage = Double.parseDouble(f[1]);
             d.name = f[2];
+            d.setLayers(Integer.parseInt(f[3]));
+            f = new String[] {f[0], f[1], f[2], f[4], f[5]};
             if (!f[3].isEmpty()) {
                 for (String s : f[3].split(";")) {
                     String[] p = s.split(",");
                     Part part = new Part(Kind.of(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]),
-                        Integer.parseInt(p[3]), Double.parseDouble(p[4]));
+                        Integer.parseInt(p[3]), Double.parseDouble(p[4]), p.length > 5 ? Integer.parseInt(p[5]) : 0);
+                    if (part.layer() >= d.layers) {
+                        throw new IllegalArgumentException("part on a missing layer: " + s);
+                    }
                     if (!fits(part) || !(part.value() >= 0) || Double.isInfinite(part.value())) {
                         throw new IllegalArgumentException("part off the board: " + s);
                     }

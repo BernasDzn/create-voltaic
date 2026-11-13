@@ -75,7 +75,7 @@ public class DraftingTableScreen extends Screen {
     enum Tool {
         WIRE(Kind.WIRE, null), RESISTOR(Kind.RESISTOR, null), CAPACITOR(Kind.CAPACITOR, null),
         INDUCTOR(Kind.INDUCTOR, null), DIODE(Kind.DIODE, null), NMOS(Kind.NMOS, null), PMOS(Kind.PMOS, null),
-        VCC(null, PinKind.VCC), GND(null, PinKind.GND), INPUT(null, PinKind.IN), OUTPUT(null, PinKind.OUT),
+        JUMPER(Kind.JUMPER, null), VCC(null, PinKind.VCC), GND(null, PinKind.GND), INPUT(null, PinKind.IN), OUTPUT(null, PinKind.OUT),
         ERASE(null, null);
 
         final Kind kind;
@@ -88,6 +88,7 @@ public class DraftingTableScreen extends Screen {
     }
 
     private final BlockPos pos;
+    private final boolean creative;
     private BoardDesign design;
     private String savedText;
     private Tool tool = Tool.WIRE;
@@ -110,13 +111,14 @@ public class DraftingTableScreen extends Screen {
     private final Button[] inputButtons = new Button[BoardDesign.SIGNAL_PORTS + 1];
     private boolean settingValue;
 
-    public static void open(BlockPos pos, String designText) {
-        Minecraft.getInstance().setScreen(new DraftingTableScreen(pos, designText));
+    public static void open(BlockPos pos, String designText, boolean creative) {
+        Minecraft.getInstance().setScreen(new DraftingTableScreen(pos, designText, creative));
     }
 
-    protected DraftingTableScreen(BlockPos pos, String designText) {
-        super(Component.translatable("block.voltaic.drafting_table"));
+    protected DraftingTableScreen(BlockPos pos, String designText, boolean creative) {
+        super(Component.translatable(creative ? "block.voltaic.creative_pcb_table" : "block.voltaic.drafting_table"));
         this.pos = pos;
+        this.creative = creative;
         BoardDesign d;
         try {
             d = BoardDesign.decode(designText);
@@ -156,7 +158,7 @@ public class DraftingTableScreen extends Screen {
         for (int i = 0; i < tools.length; i++) {
             Tool t = tools[i];
             Button b = Button.builder(Component.empty(), btn -> pickTool(t))
-                .bounds(left + 4, top + GRID_Y + i * 14, 64, 13).build();
+                .bounds(left + 4, top + GRID_Y + i * 13, 64, 12).build();
             toolButtons.add(addRenderableWidget(b));
         }
 
@@ -175,7 +177,8 @@ public class DraftingTableScreen extends Screen {
         addRenderableWidget(valueBox);
 
         int by = top + H - 20;
-        addRenderableWidget(Button.builder(Component.translatable("voltaic.drafting.print"), b -> send(true))
+        addRenderableWidget(Button.builder(Component.translatable(creative ? "voltaic.drafting.print" : "voltaic.drafting.plot"),
+                b -> send(true))
             .bounds(left + GRID_X, by, 60, 16).build());
         addRenderableWidget(Button.builder(Component.translatable("voltaic.drafting.clear"), b -> clear())
             .bounds(left + GRID_X + 64, by, 60, 16).build());
@@ -361,8 +364,8 @@ public class DraftingTableScreen extends Screen {
                 cy = sy(p.y());
             } else {
                 int[][] t = p.terminals();
-                cx = (sx(t[0][0]) + sx(t[1][0])) / 2.0;
-                cy = (sy(t[0][1]) + sy(t[1][1])) / 2.0;
+                cx = (sx(t[0][0]) + sx(t[t.length - 1][0])) / 2.0;
+                cy = (sy(t[0][1]) + sy(t[t.length - 1][1])) / 2.0;
             }
             double d = Math.hypot(mx - cx, my - cy);
             if (d < bestD) {
@@ -389,6 +392,9 @@ public class DraftingTableScreen extends Screen {
                 continue;
             }
             int[][] t = p.terminals();
+            if (t.length < 2 || p.kind() == Kind.JUMPER) {
+                continue;
+            }
             if (t[0][0] == ax && t[0][1] == ay && t[1][0] == bx && t[1][1] == by
                 || t[0][0] == bx && t[0][1] == by && t[1][0] == ax && t[1][1] == ay) {
                 return p;
@@ -482,6 +488,16 @@ public class DraftingTableScreen extends Screen {
             }
         }
         int dir = dirOf(x1 - x0, y1 - y0);
+        if (tool == Tool.JUMPER) {
+            int span = Math.max(2, Math.min(5, Math.abs(x1 - x0) + Math.abs(y1 - y0)));
+            Part j = new Part(Kind.JUMPER, x0, y0, dir, span);
+            if (BoardDesign.fits(j)) {
+                design.addPart(j);
+                select(j);
+                rebuild();
+            }
+            return true;
+        }
         int steps = tool == Tool.WIRE ? Math.abs(x1 - x0) + Math.abs(y1 - y0) : 1;
         Part last = null;
         for (int s = 0; s < steps; s++) {
@@ -613,7 +629,12 @@ public class DraftingTableScreen extends Screen {
                 } else {
                     x1 = dragX;
                 }
-                if (tool != Tool.WIRE && (x1 != dragX || y1 != dragY)) {
+                if (tool == Tool.JUMPER && (x1 != dragX || y1 != dragY)) {
+                    int d = dirOf(x1 - dragX, y1 - dragY);
+                    int span = Math.max(2, Math.min(5, Math.abs(x1 - dragX) + Math.abs(y1 - dragY)));
+                    x1 = dragX + BoardDesign.DX[d] * span;
+                    y1 = dragY + BoardDesign.DY[d] * span;
+                } else if (tool != Tool.WIRE && (x1 != dragX || y1 != dragY)) {
                     int d = dirOf(x1 - dragX, y1 - dragY);
                     x1 = dragX + BoardDesign.DX[d];
                     y1 = dragY + BoardDesign.DY[d];
@@ -681,9 +702,13 @@ public class DraftingTableScreen extends Screen {
         }
 
         // cost
-        CircuitCardItem.Cost cost = CircuitCardItem.Cost.of(design);
-        g.drawWordWrap(font, Component.translatable("voltaic.drafting.cost", cost.copperNuggets(), cost.redstone()),
-            left + GRID_X + 130, top + H - 22, W - GRID_X - 200, DIM);
+        StringBuilder bom = new StringBuilder();
+        for (var e : CircuitCardItem.billOfMaterials(design).entrySet()) {
+            bom.append(bom.isEmpty() ? "" : "  ").append(e.getValue()).append(' ').append(e.getKey().code);
+        }
+        g.drawString(font, Component.translatable(creative ? "voltaic.drafting.cost_creative" : "voltaic.drafting.cost"),
+            left + GRID_X + 130, top + H - 22, DIM, false);
+        g.drawString(font, bom.isEmpty() ? "-" : bom.toString(), left + GRID_X + 130, top + H - 12, DIM, false);
 
         // hover readout
         if (inGrid(mouseX, mouseY)) {
@@ -762,12 +787,25 @@ public class DraftingTableScreen extends Screen {
             drawTransistor(g, p, t, index);
             return;
         }
+        if (p.kind() == Kind.VIA) {
+            g.renderOutline(sx(p.x()) - 2, sy(p.y()) - 2, 5, 5, pointColor(p.x(), p.y()));
+            return;
+        }
         int ax = sx(t[0][0]), ay = sy(t[0][1]), bx = sx(t[1][0]), by = sy(t[1][1]);
         int ca = pointColor(t[0][0], t[0][1]), cb = pointColor(t[1][0], t[1][1]);
         int ux = Integer.signum(bx - ax), uy = Integer.signum(by - ay);
         int cx = (ax + bx) / 2, cy = (ay + by) / 2;
         switch (p.kind()) {
             case WIRE -> line(g, ax, ay, bx, by, ca, 2);
+            case JUMPER -> {
+                // a wire link standing off the board: drawn beside the points it hops over
+                int ox = uy != 0 ? 3 : 0, oy = ux != 0 ? -3 : 0;
+                line(g, ax, ay, ax + ox, ay + oy, ca, 1);
+                line(g, bx, by, bx + ox, by + oy, cb, 1);
+                line(g, ax + ox, ay + oy, bx + ox, by + oy, 0xFFD8C8A0, 1);
+                g.fill(ax - 1, ay - 1, ax + 2, ay + 2, ca);
+                g.fill(bx - 1, by - 1, bx + 2, by + 2, cb);
+            }
             case RESISTOR -> {
                 line(g, ax, ay, cx - 3 * ux, cy - 3 * uy, ca, 1);
                 line(g, cx + 3 * ux, cy + 3 * uy, bx, by, cb, 1);
@@ -799,7 +837,7 @@ public class DraftingTableScreen extends Screen {
             }
             default -> {}
         }
-        if (p.kind() != Kind.WIRE) {
+        if (p.kind().hasValue()) {
             dots(g, ax, ay, bx, by, index);
         }
     }

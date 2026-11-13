@@ -97,6 +97,37 @@ class BoardTest {
     }
 
     @Test
+    void jumpersHopOverTracesAndLayersOnlyMeetAtHoles() {
+        BoardDesign d = new BoardDesign();
+        d.addPart(new Part(Kind.WIRE, 3, 2, 1, 0));   // a trace down column 3, rows 2 to 4
+        d.addPart(new Part(Kind.WIRE, 3, 3, 1, 0));
+        d.addPart(new Part(Kind.JUMPER, 2, 3, 0, 2)); // from (2,3) over (3,3) to (4,3)
+        Board b = new Board(d);
+        assertEquals(b.netAt(2, 3), b.netAt(4, 3));
+        assertTrue(b.netAt(3, 3) != b.netAt(2, 3), "the jumper does not touch the trace it crosses");
+
+        BoardDesign two = new BoardDesign();
+        two.setLayers(2);
+        two.addPart(new Part(Kind.WIRE, 1, 5, 0, 0, 0)); // (1,5)-(2,5) on the top
+        two.addPart(new Part(Kind.WIRE, 2, 4, 1, 0, 1)); // (2,4)-(2,5) on the bottom: crosses at (2,5)
+        Board crossed = new Board(two);
+        assertTrue(crossed.netAt(0, 2, 5) != crossed.netAt(1, 2, 5), "traces on different layers don't meet");
+        two.addPart(new Part(Kind.VIA, 2, 5, 0, 0));
+        Board joined = new Board(two);
+        assertEquals(joined.netAt(0, 1, 5), joined.netAt(1, 2, 4));
+        assertEquals(two.encode(), BoardDesign.decode(two.encode()).encode());
+        assertThrows(IllegalArgumentException.class, () -> new Part(Kind.RESISTOR, 0, 0, 0, 1, 1));
+    }
+
+    @Test
+    void firstVersionDesignsStillRead() {
+        BoardDesign d = BoardDesign.decode("VB1|12.0|old|R,2,2,1,1000.0|V,0,2,2;G,0,2,3");
+        assertEquals(1, d.layers());
+        assertEquals(1, d.parts().size());
+        assertTrue(new Board(d).runnable());
+    }
+
+    @Test
     void mistakesAreReported() {
         BoardDesign d = inverter();
         d.addPart(new Part(Kind.WIRE, 5, 3, 1, 0));

@@ -39,25 +39,20 @@ public class CircuitCardItem extends Item {
         super(properties);
     }
 
-    /** A fresh card carrying {@code design}. */
+    /** A finished, tested card carrying {@code design}. */
     public static ItemStack make(BoardDesign design) {
-        ItemStack stack = new ItemStack(VoltaicItems.CIRCUIT_CARD.get());
-        stack.set(VoltaicDataComponents.BOARD_DESIGN.get(), design.encode());
-        return stack;
+        return DesignItem.withDesign(new ItemStack(VoltaicItems.CIRCUIT_CARD.get()), design);
     }
 
     /** The design on a card, or null if it has none (or it's unreadable). */
     @Nullable
     public static BoardDesign design(ItemStack stack) {
-        String text = stack.get(VoltaicDataComponents.BOARD_DESIGN.get());
-        if (text == null) {
-            return null;
-        }
-        try {
-            return BoardDesign.decode(text);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
+        return DesignItem.design(stack);
+    }
+
+    /** Whether a stack is a card that can go in a frame: assembled (tested or not). */
+    public static boolean isCard(ItemStack stack) {
+        return stack.getItem() instanceof CircuitCardItem && design(stack) != null;
     }
 
     public static boolean isBurnt(ItemStack stack) {
@@ -67,11 +62,11 @@ public class CircuitCardItem extends Item {
     @Override
     public Component getName(ItemStack stack) {
         BoardDesign d = design(stack);
-        String key = isBurnt(stack) ? "item.voltaic.circuit_card.burnt" : "item.voltaic.circuit_card.named";
+        Component base = super.getName(stack);
         if (d != null && !d.name().isBlank()) {
-            return Component.translatable(key, d.name());
+            base = Component.translatable("item.voltaic.card.named", base, d.name());
         }
-        return isBurnt(stack) ? Component.translatable("item.voltaic.circuit_card.burnt_plain") : super.getName(stack);
+        return isBurnt(stack) ? Component.translatable("item.voltaic.card.burnt", base) : base;
     }
 
     @Override
@@ -99,13 +94,14 @@ public class CircuitCardItem extends Item {
         tooltip.add(pins.withStyle(ChatFormatting.DARK_AQUA));
     }
 
-    /** What printing a design costs, besides the blank card. */
-    public record Cost(int copperNuggets, int redstone) {
-        public static Cost of(BoardDesign d) {
-            int semis = d.partCount(BoardDesign.Kind.NMOS) + d.partCount(BoardDesign.Kind.PMOS)
-                + d.partCount(BoardDesign.Kind.DIODE);
-            int passives = d.parts().size() - semis - d.partCount(BoardDesign.Kind.WIRE);
-            return new Cost(passives, (semis + 1) / 2);
+    /** The parts a design needs, kind by kind (traces and vias are copper, not parts). */
+    public static java.util.Map<BoardDesign.Kind, Integer> billOfMaterials(BoardDesign d) {
+        java.util.Map<BoardDesign.Kind, Integer> bom = new java.util.EnumMap<>(BoardDesign.Kind.class);
+        for (BoardDesign.Part p : d.parts()) {
+            if (VoltaicItems.component(p.kind()) != null) {
+                bom.merge(p.kind(), 1, Integer::sum);
+            }
         }
+        return bom;
     }
 }

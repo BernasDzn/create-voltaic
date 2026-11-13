@@ -19,7 +19,6 @@ package io.github.bernasdzn.voltaic.content.board;
 
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
-import io.github.bernasdzn.voltaic.VoltaicItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -41,9 +40,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.fml.loading.FMLEnvironment;
 
 /**
- * Where circuit cards are designed. Use it to open the drawing: lay parts and wires on
- * the grid, try the circuit live, then print it onto a blank card. Use it while holding
- * a printed card to copy that card's design onto the table.
+ * Where circuit cards are designed. Use it to open the drawing: lay parts and traces on
+ * the grid, try the circuit live, then plot its photomask, the negative the rest of the
+ * fabrication line works from. Use it while holding a card, a board or a mask to copy
+ * that design onto the table.
  */
 public class DraftingTableBlock extends Block implements IBE<DraftingTableBlockEntity> {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -81,12 +81,13 @@ public class DraftingTableBlock extends Block implements IBE<DraftingTableBlockE
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!stack.is(VoltaicItems.CIRCUIT_CARD.get()) || CircuitCardItem.design(stack) == null) {
+        // anything carrying a design (a card, a board, a photomask) copies it onto the table
+        if (DesignItem.design(stack) == null) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        String design = CircuitCardItem.design(stack).encode();
+        String design = DesignItem.design(stack).encode();
         if (level.isClientSide) {
-            openScreen(pos, design);
+            openScreen(pos, design, creative());
         } else {
             getBlockEntityOptional(level, pos).ifPresent(be -> be.setDesign(design));
         }
@@ -97,14 +98,19 @@ public class DraftingTableBlock extends Block implements IBE<DraftingTableBlockE
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
                                                BlockHitResult hit) {
         if (level.isClientSide) {
-            getBlockEntityOptional(level, pos).ifPresent(be -> openScreen(pos, be.design()));
+            getBlockEntityOptional(level, pos).ifPresent(be -> openScreen(pos, be.design(), creative()));
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    private static void openScreen(BlockPos pos, String design) {
+    /** Whether this table prints finished cards for free (the creative PCB table). */
+    public boolean creative() {
+        return false;
+    }
+
+    private static void openScreen(BlockPos pos, String design, boolean creative) {
         if (FMLEnvironment.dist.isClient()) {
-            io.github.bernasdzn.voltaic.client.board.DraftingTableScreen.open(pos, design);
+            io.github.bernasdzn.voltaic.client.board.DraftingTableScreen.open(pos, design, creative);
         }
     }
 

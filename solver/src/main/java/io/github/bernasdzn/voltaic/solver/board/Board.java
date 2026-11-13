@@ -71,7 +71,10 @@ public final class Board {
     }
 
     private final BoardDesign design;
-    private final int[] netOfPoint = new int[BoardDesign.WIDTH * BoardDesign.HEIGHT];
+    private static final int PLANE = BoardDesign.WIDTH * BoardDesign.HEIGHT;
+    /** Net of each point of each layer, layer by layer. */
+    private final int[] netOfPoint;
+    private final int layers;
     private final int netCount;
     private final List<Problem> problems = new ArrayList<>();
     private final Circuit circuit;
@@ -88,8 +91,12 @@ public final class Board {
         this.design = design.copy();
         BoardDesign d = this.design;
         int w = BoardDesign.WIDTH;
+        layers = d.layers();
+        netOfPoint = new int[PLANE * layers];
 
-        // nets: union-find over the grid points, joined by wires
+        // nets: union-find over the points of every copper layer. Traces join points on
+        // their own layer; anything through the board (leads, pins, vias) joins every
+        // layer at its point, and a jumper joins its two ends.
         int[] parent = new int[netOfPoint.length];
         boolean[] used = new boolean[netOfPoint.length];
         for (int i = 0; i < parent.length; i++) {
@@ -97,15 +104,23 @@ public final class Board {
         }
         for (BoardDesign.Part p : d.parts()) {
             int[][] t = p.terminals();
-            for (int[] pt : t) {
-                used[pt[1] * w + pt[0]] = true;
+            if (p.kind().isTrace()) {
+                int base = p.layer() * PLANE;
+                for (int[] pt : t) {
+                    used[base + pt[1] * w + pt[0]] = true;
+                }
+                union(parent, base + t[0][1] * w + t[0][0], base + t[1][1] * w + t[1][0]);
+                continue;
             }
-            if (p.kind() == BoardDesign.Kind.WIRE) {
+            for (int[] pt : t) {
+                throughHole(parent, used, pt[1] * w + pt[0]);
+            }
+            if (p.kind() == BoardDesign.Kind.JUMPER) {
                 union(parent, t[0][1] * w + t[0][0], t[1][1] * w + t[1][0]);
             }
         }
         for (BoardDesign.Pin pin : d.pins()) {
-            used[pin.y() * w + pin.x()] = true;
+            throughHole(parent, used, pin.y() * w + pin.x());
         }
         int[] netOfRoot = new int[parent.length];
         Arrays.fill(netOfRoot, -1);
@@ -195,7 +210,7 @@ public final class Board {
         }
         double v = p.value();
         return switch (p.kind()) {
-            case WIRE -> null;
+            case WIRE, JUMPER, VIA -> null;
             case RESISTOR -> n[0] == n[1] ? null : circuit.add(new Resistor(n[0], n[1], p.kind().clampValue(v)));
             case CAPACITOR -> n[0] == n[1] ? null : circuit.add(new Capacitor(n[0], n[1], p.kind().clampValue(v)));
             case INDUCTOR -> n[0] == n[1] ? null : circuit.add(new Inductor(n[0], n[1], p.kind().clampValue(v)));
@@ -204,6 +219,16 @@ public final class Board {
             case NMOS -> circuit.add(Mosfet.nChannel(n[0], n[1], n[2], THRESHOLD, p.kind().clampValue(v)));
             case PMOS -> circuit.add(Mosfet.pChannel(n[0], n[1], n[2], THRESHOLD, p.kind().clampValue(v)));
         };
+    }
+
+    /** A hole at {@code point}: it joins every layer there. */
+    private void throughHole(int[] parent, boolean[] used, int point) {
+        for (int l = 0; l < layers; l++) {
+            used[l * PLANE + point] = true;
+            if (l > 0) {
+                union(parent, point, l * PLANE + point);
+            }
+        }
     }
 
     private static int find(int[] parent, int i) {
@@ -241,9 +266,15 @@ public final class Board {
         return netCount;
     }
 
-    /** The net at a grid point, or -1 if nothing touches it. */
+    /** The net at a grid point of the top layer, or -1 if nothing touches it. */
     public int netAt(int x, int y) {
-        return BoardDesign.inBounds(x, y) ? netOfPoint[y * BoardDesign.WIDTH + x] : -1;
+        return netAt(0, x, y);
+    }
+
+    /** The net at a grid point of {@code layer}, or -1 if nothing touches it there. */
+    public int netAt(int layer, int x, int y) {
+        return BoardDesign.inBounds(x, y) && layer >= 0 && layer < layers
+            ? netOfPoint[layer * PLANE + y * BoardDesign.WIDTH + x] : -1;
     }
 
     /** Voltage of a net above the board's ground, or 0 if the board can't run. */

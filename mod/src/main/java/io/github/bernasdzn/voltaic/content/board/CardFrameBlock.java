@@ -19,7 +19,6 @@ package io.github.bernasdzn.voltaic.content.board;
 
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
-import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
@@ -127,10 +126,10 @@ public class CardFrameBlock extends Block implements IBE<CardFrameBlockEntity>, 
         if (stack.getItem() instanceof ElectricalTool) {
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
-        if (!stack.is(VoltaicItems.CIRCUIT_CARD.get())) {
+        if (!CircuitCardItem.isCard(stack)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        if (state.getValue(CARD) != Card.NONE || CircuitCardItem.design(stack) == null) {
+        if (state.getValue(CARD) != Card.NONE) {
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide) {

@@ -86,7 +86,7 @@ public final class VoltaicBlockEntityTypes {
 
     public static final BlockEntityEntry<DraftingTableBlockEntity> DRAFTING_TABLE = REGISTRATE
         .blockEntity("drafting_table", DraftingTableBlockEntity::new)
-        .validBlocks(VoltaicBlocks.DRAFTING_TABLE)
+        .validBlocks(VoltaicBlocks.DRAFTING_TABLE, VoltaicBlocks.CREATIVE_PCB_TABLE)
         .register();
 
     public static final BlockEntityEntry<FuseBoxBlockEntity> FUSE_BOX = REGISTRATE

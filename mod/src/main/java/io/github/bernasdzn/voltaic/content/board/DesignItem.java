@@ -1,0 +1,69 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.content.board;
+
+import io.github.bernasdzn.voltaic.VoltaicDataComponents;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * A board part-way through fabrication, or a photomask: it carries the design it is
+ * being made to, and shows its name.
+ */
+public class DesignItem extends Item {
+    public DesignItem(Properties properties) {
+        super(properties);
+    }
+
+    /** {@code stack} with {@code design} written on it. */
+    public static ItemStack withDesign(ItemStack stack, BoardDesign design) {
+        stack.set(VoltaicDataComponents.BOARD_DESIGN.get(), design.encode());
+        return stack;
+    }
+
+    /** The design on a stack, or null if it has none (or it's unreadable). */
+    @Nullable
+    public static BoardDesign design(ItemStack stack) {
+        String text = stack.get(VoltaicDataComponents.BOARD_DESIGN.get());
+        if (text == null) {
+            return null;
+        }
+        try {
+            return BoardDesign.decode(text);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        BoardDesign d = design(stack);
+        if (d == null) {
+            return;
+        }
+        tooltip.add(Component.translatable("voltaic.card.tooltip.design",
+            d.name().isBlank() ? Component.translatable("voltaic.card.tooltip.unnamed") : Component.literal(d.name()))
+            .withStyle(ChatFormatting.GRAY));
+    }
+}
