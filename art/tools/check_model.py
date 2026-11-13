@@ -2,6 +2,10 @@
 """Geometry checks for a block model and its rotating partial.
 
   python3 art/tools/check_model.py <block.json> [<rotor.json>]
+  python3 art/tools/check_model.py --bounds -16,32 --pivot 8,8,16 --hole-z 0,16 <block.json> [<rotor.json>]
+
+--bounds sets the allowed element range (multiblocks may use -16..32), --pivot the rotor
+pivot, and --hole-z the stretch of the axis that must stay clear for Create's shaft.
 
 Checks: elements inside the 0..16 cube (rotated ones sampled), the 4x4 shaft hole
 (x,y in 6..10 along z) is clear, the rotor never cuts static parts at any angle
@@ -43,28 +47,50 @@ def samples(e, step=0.25):
         yield rot_point(list(p), e.get("rotation"))
 
 
+LO, HI = 0.0, 16.0
+PIVOT = [8, 8, 8]
+HOLE_Z = (-1e9, 1e9)
+
+
 def main(paths):
+    global LO, HI, PIVOT, HOLE_Z
+    while paths and paths[0].startswith("--"):
+        flag, val = paths[0], [float(v) for v in paths[1].split(",")]
+        paths = paths[2:]
+        if flag == "--bounds":
+            LO, HI = val
+        elif flag == "--pivot":
+            PIVOT = val
+        elif flag == "--hole-z":
+            HOLE_Z = tuple(val)
     problems = []
     static = load(paths[0])
     rotor = load(paths[1]) if len(paths) > 1 else []
     for e in static + rotor:
         for p in samples(e, 0.5):
-            if any(c < -1e-3 or c > 16 + 1e-3 for c in p):
+            if any(c < LO - 1e-3 or c > HI + 1e-3 for c in p):
                 problems.append(f"{e['name']} leaves the block at {p}")
                 break
         for p in samples(e):
-            if 6 < p[0] < 10 and 6 < p[1] < 10:
+            if 6 < p[0] < 10 and 6 < p[1] < 10 and HOLE_Z[0] < p[2] < HOLE_Z[1]:
                 problems.append(f"{e['name']} blocks the shaft hole at {[round(c, 2) for c in p]}")
                 break
     # rotor sweep vs static
+    # only static parts that reach into the cylinder the rotor sweeps can be hit
+    rpts = [p for re_ in rotor for p in samples(re_, 0.5)]
+    if rpts:
+        rmax = max(math.hypot(p[0] - PIVOT[0], p[1] - PIVOT[1]) for p in rpts) + 0.5
+        zlo, zhi = min(p[2] for p in rpts) - 0.5, max(p[2] for p in rpts) + 0.5
+    near = [se for se in static if rotor and any(
+        math.hypot(p[0] - PIVOT[0], p[1] - PIVOT[1]) < rmax and zlo < p[2] < zhi for p in samples(se, 0.5))]
     for re_ in rotor:
         pts = list(samples(re_))
         hit = None
         for deg in range(0, 90, 3):
-            r = {"axis": "z", "angle": deg, "origin": [8, 8, 8]}
+            r = {"axis": "z", "angle": deg, "origin": PIVOT}
             for p in pts:
                 q = rot_point(p, r)
-                for se in static:
+                for se in near:
                     if inside(se, q, 0.02):
                         hit = (se["name"], deg)
                         break
