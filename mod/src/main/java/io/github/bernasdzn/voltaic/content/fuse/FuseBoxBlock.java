@@ -20,7 +20,7 @@ package io.github.bernasdzn.voltaic.content.fuse;
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.VoltaicItems;
-import io.github.bernasdzn.voltaic.content.wire.WireSpoolItem;
+import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
@@ -100,7 +100,7 @@ public class FuseBoxBlock extends Block implements IBE<FuseBoxBlockEntity>, Elec
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
-        if (stack.getItem() instanceof WireSpoolItem) {
+        if (stack.getItem() instanceof ElectricalTool) {
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
         if (!stack.is(VoltaicItems.FUSE.get())) {

@@ -20,6 +20,7 @@ package io.github.bernasdzn.voltaic.content.wire;
 import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.grid.CableLink;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
+import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import java.util.List;
@@ -52,7 +53,7 @@ import org.jetbrains.annotations.Nullable;
  * on another, to string a cable between them. Sneak-use on a block to cut the
  * cables attached to the clicked port; sneak-use in the air to cancel.
  */
-public class WireSpoolItem extends Item {
+public class WireSpoolItem extends Item implements ElectricalTool {
     /** Metres of cable on one spool. */
     public static final double METRES_PER_SPOOL = 8;
     public static final double MAX_SPAN = 24;

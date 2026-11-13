@@ -20,6 +20,7 @@ package io.github.bernasdzn.voltaic;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.util.entry.ItemEntry;
 import io.github.bernasdzn.voltaic.content.fuse.FuseItem;
+import io.github.bernasdzn.voltaic.content.tools.MultimeterItem;
 import io.github.bernasdzn.voltaic.content.wire.WireSpoolItem;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import net.minecraft.world.item.Item;
@@ -32,6 +33,10 @@ public final class VoltaicItems {
     public static final ItemEntry<WireSpoolItem> COPPER_WIRE_HEAVY = spool("copper_wire_heavy", Wire.Gauge.HEAVY);
 
     public static final ItemEntry<FuseItem> FUSE = REGISTRATE.item("fuse", FuseItem::new)
+        .model((c, p) -> {})
+        .register();
+
+    public static final ItemEntry<MultimeterItem> MULTIMETER = REGISTRATE.item("multimeter", MultimeterItem::new)
         .model((c, p) -> {})
         .register();
 
