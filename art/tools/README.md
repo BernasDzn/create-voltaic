@@ -34,3 +34,6 @@
 - `ac_machines/render.mjs`: renderer with cutout and depth-sorted translucent faces, full-bright faces
   and posed partials. Usage at the top of the file.
 - `check_model.py`: set `NO_SHAFT=1` for blocks without a shaft.
+- `gen_arc_furnace.py`: the arc furnace multiblock (static model, `electrodes` and `glow`
+  partials, item model, atlas, `.bbmodel` sources) plus overlap, z-fighting and electrode-travel
+  checks. Renders: `art/tools/render/arc-furnace-jobs.json`.

@@ -1,0 +1,333 @@
+[
+ {
+  "out": "art/renders/arc_furnace-front.png",
+  "size": 768,
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace.json"
+   },
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace/electrodes.json"
+   }
+  ],
+  "view": {
+   "pos": [
+    -40,
+    62,
+    -78
+   ],
+   "target": [
+    8,
+    14,
+    16
+   ]
+  },
+  "grid": {
+   "from": [
+    -16,
+    0,
+    0
+   ],
+   "to": [
+    32,
+    32,
+    32
+   ],
+   "floor": true
+  }
+ },
+ {
+  "out": "art/renders/arc_furnace-back.png",
+  "size": 768,
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace.json"
+   },
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace/electrodes.json"
+   }
+  ],
+  "view": {
+   "pos": [
+    70,
+    58,
+    104
+   ],
+   "target": [
+    8,
+    14,
+    16
+   ]
+  },
+  "grid": {
+   "from": [
+    -16,
+    0,
+    0
+   ],
+   "to": [
+    32,
+    32,
+    32
+   ],
+   "floor": true
+  }
+ },
+ {
+  "out": "art/renders/arc_furnace-east.png",
+  "size": 768,
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace.json"
+   },
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace/electrodes.json"
+   }
+  ],
+  "view": {
+   "pos": [
+    110,
+    40,
+    -10
+   ],
+   "target": [
+    8,
+    14,
+    16
+   ]
+  },
+  "grid": {
+   "from": [
+    -16,
+    0,
+    0
+   ],
+   "to": [
+    32,
+    32,
+    32
+   ],
+   "floor": true
+  }
+ },
+ {
+  "out": "art/renders/arc_furnace-west.png",
+  "size": 768,
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace.json"
+   },
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace/electrodes.json"
+   }
+  ],
+  "view": {
+   "pos": [
+    -80,
+    40,
+    40
+   ],
+   "target": [
+    8,
+    14,
+    16
+   ]
+  },
+  "grid": {
+   "from": [
+    -16,
+    0,
+    0
+   ],
+   "to": [
+    32,
+    32,
+    32
+   ],
+   "floor": true
+  }
+ },
+ {
+  "out": "art/renders/arc_furnace-top.png",
+  "size": 768,
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace.json"
+   },
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace/electrodes.json"
+   }
+  ],
+  "view": {
+   "pos": [
+    8,
+    130,
+    40
+   ],
+   "target": [
+    8,
+    14,
+    16
+   ]
+  },
+  "grid": {
+   "from": [
+    -16,
+    0,
+    0
+   ],
+   "to": [
+    32,
+    32,
+    32
+   ],
+   "floor": true
+  }
+ },
+ {
+  "out": "art/renders/arc_furnace-working.png",
+  "size": 768,
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace.json"
+   },
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace/electrodes.json",
+    "offset": [
+     0,
+     -4,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace/glow.json"
+   }
+  ],
+  "view": {
+   "pos": [
+    -40,
+    62,
+    -78
+   ],
+   "target": [
+    8,
+    14,
+    16
+   ]
+  },
+  "grid": {
+   "from": [
+    -16,
+    0,
+    0
+   ],
+   "to": [
+    32,
+    32,
+    32
+   ],
+   "floor": true
+  }
+ },
+ {
+  "out": "art/renders/arc_furnace-working-close.png",
+  "size": 768,
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace.json"
+   },
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace/electrodes.json",
+    "offset": [
+     0,
+     -4,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace/glow.json"
+   }
+  ],
+  "view": {
+   "pos": [
+    -20,
+    46,
+    -22
+   ],
+   "target": [
+    6,
+    20,
+    14
+   ]
+  }
+ },
+ {
+  "out": "art/renders/arc_furnace-working-west.png",
+  "size": 768,
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace.json"
+   },
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace/electrodes.json",
+    "offset": [
+     0,
+     -4,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace/glow.json"
+   }
+  ],
+  "view": {
+   "pos": [
+    -60,
+    34,
+    12
+   ],
+   "target": [
+    0,
+    12,
+    16
+   ]
+  }
+ },
+ {
+  "out": "art/renders/arc_furnace-partials.png",
+  "size": 768,
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace/electrodes.json"
+   },
+   {
+    "url": "/assets/voltaic/models/block/arc_furnace/glow.json"
+   }
+  ],
+  "view": {
+   "pos": [
+    -40,
+    62,
+    -78
+   ],
+   "target": [
+    8,
+    14,
+    16
+   ]
+  }
+ },
+ {
+  "out": "art/renders/arc_furnace-gui.png",
+  "size": 256,
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/item/arc_furnace.json",
+    "display": "gui"
+   }
+  ],
+  "view": {
+   "ortho": 10
+  }
+ }
+]
