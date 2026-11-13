@@ -149,3 +149,17 @@ second variant `<name>_on` for the energised state (no partials, no renderer).
   X 4–12, Y 2–14, Z 11–16. A copper-wound solenoid with an iron plunger above it carrying a
   copper blade; brass fixed contact. Studs: line (8, 13.25) on top, load (8, 3) at the bottom,
   Z ≈ 12–14. `solenoid_switch_on`: plunger and blade 1.5 px lower, blade on the contact.
+
+## 16. `art/pcb`
+
+Same rules. The board track's blocks and items (code writes against these ids).
+
+- **card_frame**: horizontal FACING, front to the placer. A cast-iron rack about 10 px tall holding one
+  upright circuit card in a top slot. Variants by blockstate `card`: `card_frame` (none),
+  `card_frame_ok` (green-brown phenolic card with copper traces), `card_frame_burnt` (scorched black).
+  Brass binding posts at the cable anchors: signal ports 1-4 on the front at (3, 4, 0), (6, 4, 0),
+  (10, 4, 0), (13, 4, 0); power port on the back at (8, 4, 16), with a red and a black post.
+- **drafting_table**: horizontal FACING, one block. Cast-iron legs, tilted wooden drawing board with
+  graph paper and a brass parallel rule, a small etching tray and an inkwell.
+- **Items** `blank_circuit_card` (copper-clad phenolic, plain copper face) and `circuit_card` (etched
+  traces, a few components): 16x16 `item/generated` textures.
