@@ -1,0 +1,124 @@
+{
+  "variants": {
+    "facing=north,open=true,powered=true,tripped=true": {
+      "model": "voltaic:block/circuit_breaker_tripped"
+    },
+    "facing=east,open=true,powered=true,tripped=true": {
+      "model": "voltaic:block/circuit_breaker_tripped",
+      "y": 90
+    },
+    "facing=south,open=true,powered=true,tripped=true": {
+      "model": "voltaic:block/circuit_breaker_tripped",
+      "y": 180
+    },
+    "facing=west,open=true,powered=true,tripped=true": {
+      "model": "voltaic:block/circuit_breaker_tripped",
+      "y": 270
+    },
+    "facing=north,open=true,powered=false,tripped=true": {
+      "model": "voltaic:block/circuit_breaker_tripped"
+    },
+    "facing=east,open=true,powered=false,tripped=true": {
+      "model": "voltaic:block/circuit_breaker_tripped",
+      "y": 90
+    },
+    "facing=south,open=true,powered=false,tripped=true": {
+      "model": "voltaic:block/circuit_breaker_tripped",
+      "y": 180
+    },
+    "facing=west,open=true,powered=false,tripped=true": {
+      "model": "voltaic:block/circuit_breaker_tripped",
+      "y": 270
+    },
+    "facing=north,open=true,powered=true,tripped=false": {
+      "model": "voltaic:block/circuit_breaker"
+    },
+    "facing=east,open=true,powered=true,tripped=false": {
+      "model": "voltaic:block/circuit_breaker",
+      "y": 90
+    },
+    "facing=south,open=true,powered=true,tripped=false": {
+      "model": "voltaic:block/circuit_breaker",
+      "y": 180
+    },
+    "facing=west,open=true,powered=true,tripped=false": {
+      "model": "voltaic:block/circuit_breaker",
+      "y": 270
+    },
+    "facing=north,open=true,powered=false,tripped=false": {
+      "model": "voltaic:block/circuit_breaker"
+    },
+    "facing=east,open=true,powered=false,tripped=false": {
+      "model": "voltaic:block/circuit_breaker",
+      "y": 90
+    },
+    "facing=south,open=true,powered=false,tripped=false": {
+      "model": "voltaic:block/circuit_breaker",
+      "y": 180
+    },
+    "facing=west,open=true,powered=false,tripped=false": {
+      "model": "voltaic:block/circuit_breaker",
+      "y": 270
+    },
+    "facing=north,open=false,powered=true,tripped=true": {
+      "model": "voltaic:block/circuit_breaker_tripped"
+    },
+    "facing=east,open=false,powered=true,tripped=true": {
+      "model": "voltaic:block/circuit_breaker_tripped",
+      "y": 90
+    },
+    "facing=south,open=false,powered=true,tripped=true": {
+      "model": "voltaic:block/circuit_breaker_tripped",
+      "y": 180
+    },
+    "facing=west,open=false,powered=true,tripped=true": {
+      "model": "voltaic:block/circuit_breaker_tripped",
+      "y": 270
+    },
+    "facing=north,open=false,powered=false,tripped=true": {
+      "model": "voltaic:block/circuit_breaker_tripped"
+    },
+    "facing=east,open=false,powered=false,tripped=true": {
+      "model": "voltaic:block/circuit_breaker_tripped",
+      "y": 90
+    },
+    "facing=south,open=false,powered=false,tripped=true": {
+      "model": "voltaic:block/circuit_breaker_tripped",
+      "y": 180
+    },
+    "facing=west,open=false,powered=false,tripped=true": {
+      "model": "voltaic:block/circuit_breaker_tripped",
+      "y": 270
+    },
+    "facing=north,open=false,powered=true,tripped=false": {
+      "model": "voltaic:block/circuit_breaker"
+    },
+    "facing=east,open=false,powered=true,tripped=false": {
+      "model": "voltaic:block/circuit_breaker",
+      "y": 90
+    },
+    "facing=south,open=false,powered=true,tripped=false": {
+      "model": "voltaic:block/circuit_breaker",
+      "y": 180
+    },
+    "facing=west,open=false,powered=true,tripped=false": {
+      "model": "voltaic:block/circuit_breaker",
+      "y": 270
+    },
+    "facing=north,open=false,powered=false,tripped=false": {
+      "model": "voltaic:block/circuit_breaker"
+    },
+    "facing=east,open=false,powered=false,tripped=false": {
+      "model": "voltaic:block/circuit_breaker",
+      "y": 90
+    },
+    "facing=south,open=false,powered=false,tripped=false": {
+      "model": "voltaic:block/circuit_breaker",
+      "y": 180
+    },
+    "facing=west,open=false,powered=false,tripped=false": {
+      "model": "voltaic:block/circuit_breaker",
+      "y": 270
+    }
+  }
+}

@@ -57,13 +57,17 @@ public class MeterBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
         GridBlockEntityHelper.ensureDevice(this);
     }
 
-    private double fullScale() {
-        return getBlockState().getBlock() instanceof MeterBlock meter ? meter.fullScale() : 1;
+    /** Deflection as a fraction of full scale. */
+    private double fraction(double value) {
+        if (!(getBlockState().getBlock() instanceof MeterBlock meter)) {
+            return 0;
+        }
+        return (value - meter.scaleMin()) / (meter.scaleMax() - meter.scaleMin());
     }
 
     /** Deflection as a fraction of full scale; the needle pegs at the stops. */
     float target() {
-        return (float) Math.max(-0.02, Math.min(1.04, reading / fullScale()));
+        return (float) Math.max(-0.02, Math.min(1.04, fraction(reading)));
     }
 
     @Override
@@ -83,7 +87,7 @@ public class MeterBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
             return;
         }
         reading = (float) meter.reading();
-        int newComparator = (int) Math.round(Math.max(0, Math.min(1, reading / fullScale())) * 15);
+        int newComparator = (int) Math.round(Math.max(0, Math.min(1, fraction(reading))) * 15);
         if (newComparator != comparator) {
             comparator = newComparator;
             level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
@@ -126,11 +130,11 @@ public class MeterBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        boolean ammeter = getBlockState().getBlock() instanceof MeterBlock m && m.kind() == MeterDevice.Kind.AMMETER;
+        String unit = getBlockState().getBlock() instanceof MeterBlock m ? m.unit() : "";
         tooltip.add(Component.literal("    ").append(Component.translatable(getBlockState().getBlock().getDescriptionId())));
-        tooltip.add(Component.literal("     ").append(Component.literal(Units.si(reading, ammeter ? "A" : "V"))
-            .withStyle(ChatFormatting.AQUA)));
-        if (reading > fullScale()) {
+        String text = unit.equals("Hz") ? String.format(java.util.Locale.ROOT, "%.2f Hz", reading) : Units.si(reading, unit);
+        tooltip.add(Component.literal("     ").append(Component.literal(text).withStyle(ChatFormatting.AQUA)));
+        if (fraction(reading) > 1 || (unit.equals("Hz") && reading > 0 && fraction(reading) < 0)) {
             tooltip.add(Component.literal("     ").append(
                 Component.translatable("voltaic.meter.off_scale").withStyle(ChatFormatting.RED)));
         }

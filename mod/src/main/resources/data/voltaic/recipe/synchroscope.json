@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "CRC",
+    "LIL"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glass_pane"
+    },
+    "C": {
+      "item": "create:brass_ingot"
+    },
+    "R": {
+      "item": "minecraft:compass"
+    },
+    "I": {
+      "item": "create:iron_sheet"
+    },
+    "L": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "id": "voltaic:synchroscope",
+    "count": 1
+  }
+}

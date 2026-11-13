@@ -74,9 +74,26 @@ public class MeterBlock extends Block implements IBE<MeterBlockEntity>, Electric
         return kind;
     }
 
-    /** Full-scale deflection: 30 A for the ammeter, 150 V for the voltmeter. */
-    public double fullScale() {
-        return kind == MeterDevice.Kind.AMMETER ? 30 : 150;
+    /** Reading at the left stop: 0, except the frequency meter's 45 Hz. */
+    public double scaleMin() {
+        return kind == MeterDevice.Kind.FREQUENCY ? 45 : 0;
+    }
+
+    /** Reading at full-scale deflection: 30 A, 150 V or 55 Hz. */
+    public double scaleMax() {
+        return switch (kind) {
+            case AMMETER -> 30;
+            case VOLTMETER -> 150;
+            case FREQUENCY -> 55;
+        };
+    }
+
+    public String unit() {
+        return switch (kind) {
+            case AMMETER -> "A";
+            case VOLTMETER -> "V";
+            case FREQUENCY -> "Hz";
+        };
     }
 
     @Override

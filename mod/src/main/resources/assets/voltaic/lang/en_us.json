@@ -72,5 +72,17 @@
   "voltaic.ponder.dynamo_circuit.text_5": "Engineer's goggles show the volts, amps and watts of every electrical block",
   "voltaic.multimeter.mixed": "Fault: AC and DC machines on one circuit. Nothing runs until they are separated.",
   "voltaic.multimeter.ac": "Alternating current, %s Hz",
-  "voltaic.multimeter.power_factor": "Power factor %s, reactive %s"
+  "voltaic.multimeter.power_factor": "Power factor %s, reactive %s",
+  "block.voltaic.frequency_meter": "Frequency Meter",
+  "block.voltaic.synchroscope": "Synchroscope",
+  "block.voltaic.circuit_breaker": "Circuit Breaker",
+  "voltaic.goggles.sync_dead": "No voltage on one side",
+  "voltaic.goggles.sync_in_phase": "In step: safe to close",
+  "voltaic.goggles.sync_out_of_phase": "Same speed, %2$s° apart",
+  "voltaic.goggles.sync_fast": "Incoming FAST by %s Hz",
+  "voltaic.goggles.sync_slow": "Incoming SLOW by %s Hz",
+  "voltaic.goggles.sync_voltages": "Bus %s, incoming %s",
+  "voltaic.goggles.breaker_tripped": "Tripped on overcurrent",
+  "voltaic.goggles.breaker_setting": "Trips at %s (thermal %s%%)",
+  "voltaic.breaker.setting": "Trip setting: %s"
 }

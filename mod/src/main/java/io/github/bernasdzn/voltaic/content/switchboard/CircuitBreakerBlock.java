@@ -1,0 +1,193 @@
+package io.github.bernasdzn.voltaic.content.switchboard;
+
+import com.simibubi.create.foundation.block.IBE;
+import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
+import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
+import io.github.bernasdzn.voltaic.grid.ElectricalTool;
+import io.github.bernasdzn.voltaic.grid.LevelGrid;
+import io.github.bernasdzn.voltaic.solver.grid.Device;
+import io.github.bernasdzn.voltaic.solver.grid.device.BreakerDevice;
+import io.github.bernasdzn.voltaic.util.Facing;
+import io.github.bernasdzn.voltaic.util.Units;
+import java.util.Map;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * An air circuit breaker on a slate panel: an inline switch (line studs on top,
+ * load bars below) that opens itself on overcurrent and can be closed again,
+ * unlike a fuse. Use it to throw the lever; sneak-use to change the trip
+ * setting. A redstone pulse energises the closing coil, so a synchroscope's
+ * comparator can close it automatically when the machines are in phase.
+ */
+public class CircuitBreakerBlock extends Block implements IBE<CircuitBreakerBlockEntity>, ElectricalBlock {
+    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
+    public static final BooleanProperty TRIPPED = BooleanProperty.create("tripped");
+    public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
+    /** Trip settings in amps; sneak-use steps through them. */
+    public static final double[] RATINGS = {10, 20, 40, 60, 100, 160};
+    public static final double DEFAULT_RATING = 60;
+
+    private static final Map<Direction, VoxelShape> SHAPES = WallInstrument.shapes(1, 0, 6, 15, 16, 16);
+
+    public CircuitBreakerBlock(Properties properties) {
+        super(properties);
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(OPEN, true)
+            .setValue(TRIPPED, false).setValue(POWERED, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING, OPEN, TRIPPED, POWERED);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(FACING, WallInstrument.facingFor(context))
+            .setValue(POWERED, context.getLevel().hasNeighborSignal(context.getClickedPos()));
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPES.get(state.getValue(FACING));
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.getItem() instanceof ElectricalTool) {
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        }
+        return super.useItemOn(stack, state, level, pos, player, hand, hit);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
+                                               BlockHitResult hit) {
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return InteractionResult.SUCCESS;
+        }
+        LevelGrid grid = LevelGrid.get(serverLevel);
+        if (!(grid.device(pos) instanceof BreakerDevice breaker)) {
+            return InteractionResult.SUCCESS;
+        }
+        if (player.isShiftKeyDown()) {
+            double next = RATINGS[0];
+            for (int i = 0; i < RATINGS.length; i++) {
+                if (RATINGS[i] == breaker.rating()) {
+                    next = RATINGS[(i + 1) % RATINGS.length];
+                }
+            }
+            BreakerDevice fresh = new BreakerDevice(breaker.id(), next, breaker.isClosed());
+            fresh.restore(breaker.isClosed(), breaker.isTripped(), 0);
+            grid.replaceDevice(fresh);
+            level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4f, 1.6f);
+            player.displayClientMessage(Component.translatable("voltaic.breaker.setting",
+                Units.si(next, "A")).withStyle(ChatFormatting.GOLD), true);
+            return InteractionResult.SUCCESS;
+        }
+        setClosed(serverLevel, pos, state, !breaker.isClosed(), breaker);
+        return InteractionResult.SUCCESS;
+    }
+
+    static void setClosed(ServerLevel level, BlockPos pos, BlockState state, boolean closed, BreakerDevice breaker) {
+        breaker.setClosed(closed);
+        level.setBlock(pos, state.setValue(OPEN, !closed).setValue(TRIPPED, false), Block.UPDATE_ALL);
+        level.playSound(null, pos, closed ? SoundEvents.IRON_TRAPDOOR_CLOSE : SoundEvents.IRON_TRAPDOOR_OPEN,
+            SoundSource.BLOCKS, 1.0f, closed ? 0.7f : 0.9f);
+    }
+
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from,
+                                   boolean moving) {
+        boolean powered = level.hasNeighborSignal(pos);
+        if (powered == state.getValue(POWERED)) {
+            return;
+        }
+        level.setBlock(pos, state.setValue(POWERED, powered), Block.UPDATE_CLIENTS);
+        // the closing coil acts on the rising edge
+        if (powered && state.getValue(OPEN) && level instanceof ServerLevel serverLevel
+            && LevelGrid.get(serverLevel).device(pos) instanceof BreakerDevice breaker) {
+            setClosed(serverLevel, pos, state.setValue(POWERED, true), true, breaker);
+        }
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        IBE.onRemove(state, level, pos, newState);
+    }
+
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return getBlockEntityOptional(level, pos).map(CircuitBreakerBlockEntity::comparatorLevel).orElse(0);
+    }
+
+    @Override
+    public Device createDevice(long id, BlockState state) {
+        return new BreakerDevice(id, DEFAULT_RATING, !state.getValue(OPEN));
+    }
+
+    /** Port 0: the line studs on top. Port 1: the load bars at the bottom. */
+    @Override
+    public int portAt(BlockState state, BlockPos pos, Vec3 hit) {
+        return hit.y - pos.getY() > 0.5 ? 0 : 1;
+    }
+
+    @Override
+    public Vec3 portAnchor(BlockState state, int port) {
+        Direction facing = state.getValue(FACING);
+        return port == 0 ? Facing.pixel(8, 16, 10.75, facing) : Facing.pixel(8, 0, 9.75, facing);
+    }
+
+    @Override
+    public Class<CircuitBreakerBlockEntity> getBlockEntityClass() {
+        return CircuitBreakerBlockEntity.class;
+    }
+
+    @Override
+    public BlockEntityType<? extends CircuitBreakerBlockEntity> getBlockEntityType() {
+        return VoltaicBlockEntityTypes.CIRCUIT_BREAKER.get();
+    }
+}

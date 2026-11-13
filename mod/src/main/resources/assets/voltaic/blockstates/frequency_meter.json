@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "voltaic:block/frequency_meter"
+    },
+    "facing=east": {
+      "model": "voltaic:block/frequency_meter",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "voltaic:block/frequency_meter",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voltaic:block/frequency_meter",
+      "y": 270
+    }
+  }
+}

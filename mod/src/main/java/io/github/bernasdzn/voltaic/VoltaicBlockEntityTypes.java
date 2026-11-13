@@ -17,6 +17,10 @@
  */
 package io.github.bernasdzn.voltaic;
 
+import io.github.bernasdzn.voltaic.content.switchboard.SynchroscopeBlockEntity;
+import io.github.bernasdzn.voltaic.content.switchboard.CircuitBreakerBlockEntity;
+import io.github.bernasdzn.voltaic.client.render.SynchroscopeRenderer;
+import io.github.bernasdzn.voltaic.client.render.CircuitBreakerRenderer;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
 import io.github.bernasdzn.voltaic.client.VoltaicPartialModels;
@@ -82,7 +86,7 @@ public final class VoltaicBlockEntityTypes {
 
     public static final BlockEntityEntry<MeterBlockEntity> METER = REGISTRATE
         .blockEntity("meter", MeterBlockEntity::new)
-        .validBlocks(VoltaicBlocks.AMMETER, VoltaicBlocks.VOLTMETER)
+        .validBlocks(VoltaicBlocks.AMMETER, VoltaicBlocks.VOLTMETER, VoltaicBlocks.FREQUENCY_METER)
         .renderer(() -> MeterRenderer::new)
         .register();
 
@@ -106,6 +110,18 @@ public final class VoltaicBlockEntityTypes {
     public static final BlockEntityEntry<WireConnectorBlockEntity> WIRE_CONNECTOR = REGISTRATE
         .blockEntity("wire_connector", WireConnectorBlockEntity::new)
         .validBlocks(VoltaicBlocks.WIRE_CONNECTOR)
+        .register();
+
+    public static final BlockEntityEntry<SynchroscopeBlockEntity> SYNCHROSCOPE = REGISTRATE
+        .blockEntity("synchroscope", SynchroscopeBlockEntity::new)
+        .validBlocks(VoltaicBlocks.SYNCHROSCOPE)
+        .renderer(() -> SynchroscopeRenderer::new)
+        .register();
+
+    public static final BlockEntityEntry<CircuitBreakerBlockEntity> CIRCUIT_BREAKER = REGISTRATE
+        .blockEntity("circuit_breaker", CircuitBreakerBlockEntity::new)
+        .validBlocks(VoltaicBlocks.CIRCUIT_BREAKER)
+        .renderer(() -> CircuitBreakerRenderer::new)
         .register();
 
     private VoltaicBlockEntityTypes() {}

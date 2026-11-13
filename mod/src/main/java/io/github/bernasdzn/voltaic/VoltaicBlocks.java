@@ -35,6 +35,8 @@ import io.github.bernasdzn.voltaic.content.lamp.LampBlock;
 import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
 import io.github.bernasdzn.voltaic.content.refinery.RefineryBlock;
 import io.github.bernasdzn.voltaic.content.meter.MeterBlock;
+import io.github.bernasdzn.voltaic.content.switchboard.CircuitBreakerBlock;
+import io.github.bernasdzn.voltaic.content.switchboard.SynchroscopeBlock;
 import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
 import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlock;
 import io.github.bernasdzn.voltaic.content.switches.KnifeSwitchBlock;
@@ -109,6 +111,25 @@ public final class VoltaicBlocks {
 
     public static final BlockEntry<MeterBlock> AMMETER = meter("ammeter", MeterDevice.Kind.AMMETER);
     public static final BlockEntry<MeterBlock> VOLTMETER = meter("voltmeter", MeterDevice.Kind.VOLTMETER);
+    public static final BlockEntry<MeterBlock> FREQUENCY_METER = meter("frequency_meter", MeterDevice.Kind.FREQUENCY);
+
+    public static final BlockEntry<SynchroscopeBlock> SYNCHROSCOPE =
+        REGISTRATE.block("synchroscope", SynchroscopeBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.COLOR_BLACK).noOcclusion().strength(1.0f).sound(SoundType.LANTERN))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<CircuitBreakerBlock> CIRCUIT_BREAKER =
+        REGISTRATE.block("circuit_breaker", CircuitBreakerBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.COLOR_GRAY).noOcclusion().strength(2.0f).sound(SoundType.STONE))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
 
     private static BlockEntry<MeterBlock> meter(String name, MeterDevice.Kind kind) {
         return REGISTRATE.block(name, p -> new MeterBlock(p, kind))
