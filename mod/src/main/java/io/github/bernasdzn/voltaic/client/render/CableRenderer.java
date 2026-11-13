@@ -20,10 +20,20 @@ package io.github.bernasdzn.voltaic.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.bernasdzn.voltaic.client.ClientCables;
+import io.github.bernasdzn.voltaic.VoltaicItems;
+import io.github.bernasdzn.voltaic.content.wire.WireSpoolItem;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.network.CableSyncPayload;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import java.util.List;
+import java.util.Locale;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -61,7 +71,7 @@ public final class CableRenderer {
         List<CableSyncPayload.Entry> cables = ClientCables.get();
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (cables.isEmpty() || level == null) {
+        if (level == null) {
             return;
         }
         Vec3 cam = event.getCamera().getPosition();
@@ -82,9 +92,55 @@ public final class CableRenderer {
             VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(TEXTURES[g]));
             drawCable(vc, pose, level, a, b, THICKNESS[g], glow(ClientCables.temperature(index)));
         }
+        renderPreview(mc, level, pose, buffers);
         ms.popPose();
         for (ResourceLocation tex : TEXTURES) {
             buffers.endBatch(RenderType.entitySolid(tex));
+        }
+    }
+
+    /**
+     * While the player holds a spool with its first end attached, draws the cable that the
+     * next click would string: white when it can be made, red when it's too long or the
+     * player is short of wire. The action bar shows its length and cost.
+     */
+    private static void renderPreview(Minecraft mc, ClientLevel level, PoseStack.Pose pose,
+                                      MultiBufferSource.BufferSource buffers) {
+        LocalPlayer player = mc.player;
+        if (player == null) {
+            return;
+        }
+        ItemStack stack = player.getMainHandItem();
+        if (!(stack.getItem() instanceof WireSpoolItem)) {
+            stack = player.getOffhandItem();
+        }
+        if (!(stack.getItem() instanceof WireSpoolItem spool)) {
+            return;
+        }
+        CompoundTag selection = WireSpoolItem.selection(stack);
+        if (selection == null || !selection.getString("Dim").equals(level.dimension().location().toString())) {
+            return;
+        }
+        Vec3 a = anchor(level, BlockPos.of(selection.getLong("Pos")), selection.getInt("Port"));
+        Vec3 b;
+        if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
+            && level.getBlockState(hit.getBlockPos()).getBlock() instanceof ElectricalBlock eb) {
+            BlockState state = level.getBlockState(hit.getBlockPos());
+            b = Vec3.atLowerCornerOf(hit.getBlockPos())
+                .add(eb.portAnchor(state, eb.portAt(state, hit.getBlockPos(), hit.getLocation())));
+        } else {
+            b = player.getEyePosition().add(player.getViewVector(1).scale(2.5)).subtract(0, 0.4, 0);
+        }
+        double length = WireSpoolItem.cableLength(a, b);
+        int cost = VoltaicItems.spoolsFor(length);
+        boolean ok = length <= WireSpoolItem.MAX_SPAN && (player.getAbilities().instabuild || stack.getCount() >= cost);
+        int g = spool.gauge().ordinal();
+        VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(TEXTURES[g]));
+        drawCable(vc, pose, level, a, b, THICKNESS[g] * 0.8f, ok ? 0 : 0.8f);
+        if (level.getGameTime() % 4 == 0) {
+            mc.gui.setOverlayMessage(Component.translatable("voltaic.wire.preview",
+                String.format(Locale.ROOT, "%.1f", length), cost)
+                .withStyle(ok ? ChatFormatting.GRAY : ChatFormatting.RED), false);
         }
     }
 

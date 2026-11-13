@@ -58,7 +58,15 @@ public class WireSpoolItem extends Item implements ElectricalTool {
     public static final double METRES_PER_SPOOL = 8;
     public static final double MAX_SPAN = 24;
 
+    /** Extra length for the sag. */
+    public static final double SLACK = 1.04;
+
     private final Wire.Gauge gauge;
+
+    /** Length of cable needed between two anchors. */
+    public static double cableLength(Vec3 a, Vec3 b) {
+        return a.distanceTo(b) * SLACK;
+    }
 
     public WireSpoolItem(Properties properties, Wire.Gauge gauge) {
         super(properties);
@@ -118,7 +126,7 @@ public class WireSpoolItem extends Item implements ElectricalTool {
         }
         Vec3 a = Vec3.atLowerCornerOf(from).add(fromBlock.portAnchor(fromState, fromPort));
         Vec3 b = Vec3.atLowerCornerOf(pos).add(block.portAnchor(state, port));
-        double length = a.distanceTo(b) * 1.04; // a little slack for the sag
+        double length = cableLength(a, b);
         if (length > MAX_SPAN) {
             message(player, Component.translatable("voltaic.wire.too_long", (int) MAX_SPAN), ChatFormatting.RED);
             return InteractionResult.FAIL;
@@ -192,8 +200,9 @@ public class WireSpoolItem extends Item implements ElectricalTool {
             .withStyle(ChatFormatting.DARK_GRAY));
     }
 
+    /** The first end stored on a spool (keys Pos, Port, Dim), or null. */
     @Nullable
-    private static CompoundTag selection(ItemStack stack) {
+    public static CompoundTag selection(ItemStack stack) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         if (data == null) {
             return null;
