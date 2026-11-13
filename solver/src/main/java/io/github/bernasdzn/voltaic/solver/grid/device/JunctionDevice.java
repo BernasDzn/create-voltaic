@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.solver.grid.device;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.ac.AcCircuit;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 
 /**
@@ -37,5 +38,15 @@ public class JunctionDevice extends Device {
     @Override
     protected void build(Circuit circuit, int[] terminalNodes) {
         // nothing: the terminals are plain nodes that cables attach to
+    }
+
+    @Override
+    public Domain domain() {
+        return Domain.ANY;
+    }
+
+    @Override
+    protected void buildAc(AcCircuit circuit, int[] terminalNodes) {
+        // nothing, as on DC
     }
 }

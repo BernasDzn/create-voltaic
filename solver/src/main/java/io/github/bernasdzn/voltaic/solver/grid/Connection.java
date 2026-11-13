@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.solver.grid;
 
+import io.github.bernasdzn.voltaic.solver.ac.element.AcWire;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 
 /** A wire run between two terminals. Its temperature survives network rebuilds. */
@@ -28,6 +29,7 @@ public final class Connection {
     double temperatureC = Wire.AMBIENT_C;
     double current;
     Wire element;
+    AcWire acElement;
 
     Connection(Terminal a, Terminal b, Wire.Gauge gauge, double length) {
         this.a = a;
@@ -52,7 +54,7 @@ public final class Connection {
         return length;
     }
 
-    /** Current from {@link #a()} to {@link #b()} at the last solved step. */
+    /** Current from {@link #a()} to {@link #b()} at the last solved step (RMS magnitude on AC). */
     public double current() {
         return current;
     }

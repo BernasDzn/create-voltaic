@@ -18,6 +18,9 @@
 package io.github.bernasdzn.voltaic.solver.grid.device;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.ac.AcCircuit;
+import io.github.bernasdzn.voltaic.solver.ac.AcElement;
+import io.github.bernasdzn.voltaic.solver.ac.element.RlcBranch;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
 
 /**
@@ -27,7 +30,9 @@ import io.github.bernasdzn.voltaic.solver.element.Resistor;
 public class MeterDevice extends TwoTerminalDevice<Resistor> {
     public enum Kind {
         AMMETER(1e-3),
-        VOLTMETER(1e6);
+        VOLTMETER(1e6),
+        /** A vibrating-reed frequency meter, connected across the line like a voltmeter. */
+        FREQUENCY(1e5);
 
         public final double resistance;
 
@@ -52,9 +57,24 @@ public class MeterDevice extends TwoTerminalDevice<Resistor> {
         return kind;
     }
 
-    /** What the meter shows: amps for an ammeter, volts for a voltmeter. */
+    /** Moving-iron meters: they read DC, and the RMS value of AC. */
+    @Override
+    public Domain domain() {
+        return Domain.ANY;
+    }
+
+    @Override
+    protected AcElement createAcElement(AcCircuit circuit, int a, int b) {
+        return circuit.add(RlcBranch.resistor(a, b, kind.resistance));
+    }
+
+    /** What the meter shows: amps, volts, or hertz (0 when unpowered or on DC). */
     public double reading() {
-        return kind == Kind.AMMETER ? current() : voltage();
+        return switch (kind) {
+            case AMMETER -> current();
+            case VOLTMETER -> voltage();
+            case FREQUENCY -> network() != null && network().isAc() && voltage() > 1 ? network().frequency() : 0;
+        };
     }
 
     @Override

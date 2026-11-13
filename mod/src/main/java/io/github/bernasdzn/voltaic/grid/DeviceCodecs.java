@@ -18,15 +18,23 @@
 package io.github.bernasdzn.voltaic.grid;
 
 import io.github.bernasdzn.voltaic.solver.grid.Device;
+import io.github.bernasdzn.voltaic.solver.grid.device.AlternatorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.BatteryDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.BreakerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.DcMachineDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.FuseDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.InductionMotorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.JunctionDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.LampDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.RectifierLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.SynchroscopeDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.TransformerDevice;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import net.minecraft.nbt.CompoundTag;
@@ -88,15 +96,103 @@ public final class DeviceCodecs {
         new Codec<>("resistor", ResistorDevice.class, (d, t) -> {
             t.putDouble("R", d.resistance());
             t.putBoolean("Inline", d.isInline());
-        }, (id, t) -> new ResistorDevice(id, t.getDouble("R"), t.getBoolean("Inline"))),
+            t.putString("Domain", d.domain().name());
+        }, (id, t) -> new ResistorDevice(id, t.getDouble("R"), t.getBoolean("Inline"),
+            t.contains("Domain") ? Device.Domain.valueOf(t.getString("Domain")) : Device.Domain.ANY)),
 
         new Codec<>("meter", MeterDevice.class, (d, t) -> {
             t.putString("Kind", d.kind().name());
             t.putBoolean("Inline", d.isInline());
         }, (id, t) -> new MeterDevice(id, MeterDevice.Kind.valueOf(t.getString("Kind")), t.getBoolean("Inline"))),
 
-        new Codec<>("junction", JunctionDevice.class, (d, t) -> {}, (id, t) -> new JunctionDevice(id))
+        new Codec<>("junction", JunctionDevice.class, (d, t) -> {}, (id, t) -> new JunctionDevice(id)),
+
+        new Codec<>("alternator", AlternatorDevice.class, (d, t) -> {
+            t.putDouble("V", d.ratedVoltage());
+            t.putDouble("VA", d.ratedVa());
+            t.putDouble("RatedRpm", d.ratedRpm());
+            t.putDouble("Hz", d.ratedHz());
+            t.putDouble("Rpm", d.rpm());
+            t.putDouble("Excitation", d.excitation());
+            t.putDouble("Angle", d.angle());
+        }, (id, t) -> {
+            AlternatorDevice d = new AlternatorDevice(id, t.getDouble("V"), t.getDouble("VA"),
+                t.getDouble("RatedRpm"), t.getDouble("Hz"));
+            d.setRpm(t.getDouble("Rpm"));
+            d.setExcitation(t.getDouble("Excitation"));
+            d.setAngle(t.getDouble("Angle"));
+            return d;
+        }),
+
+        new Codec<>("induction_motor", InductionMotorDevice.class, (d, t) -> {
+            t.putDouble("V", d.ratedVoltage());
+            t.putDouble("VA", d.ratedVa());
+            t.putDouble("RatedRpm", d.ratedRpm());
+            t.putDouble("Hz", d.ratedHz());
+            t.putDouble("Slip", d.slip());
+        }, (id, t) -> {
+            InductionMotorDevice d = new InductionMotorDevice(id, t.getDouble("V"), t.getDouble("VA"),
+                t.getDouble("RatedRpm"), t.getDouble("Hz"));
+            d.setSlip(t.getDouble("Slip"));
+            return d;
+        }),
+
+        new Codec<>("transformer", TransformerDevice.class, (d, t) -> {
+            t.putDouble("Vp", d.primaryVoltage());
+            t.putDouble("Vs", d.secondaryVoltage());
+            t.putDouble("VA", d.ratedVa());
+            t.putDouble("Hz", d.ratedHz());
+            t.putInt("Tap", d.tap());
+        }, (id, t) -> {
+            TransformerDevice d = new TransformerDevice(id, t.getDouble("Vp"), t.getDouble("Vs"),
+                t.getDouble("VA"), t.getDouble("Hz"));
+            d.setTap(t.getInt("Tap"));
+            return d;
+        }),
+
+        new Codec<>("breaker", BreakerDevice.class, (d, t) -> {
+            t.putDouble("Rating", d.rating());
+            t.putBoolean("Closed", d.isClosed());
+            t.putBoolean("Tripped", d.isTripped());
+            t.putDouble("Heat", d.heat());
+        }, (id, t) -> {
+            BreakerDevice d = new BreakerDevice(id, t.getDouble("Rating"), t.getBoolean("Closed"));
+            d.restore(t.getBoolean("Closed"), t.getBoolean("Tripped"), t.getDouble("Heat"));
+            return d;
+        }),
+
+        new Codec<>("synchroscope", SynchroscopeDevice.class, (d, t) -> {}, (id, t) -> new SynchroscopeDevice(id)),
+
+        new Codec<>("rectifier_ac", RectifierLink.AcSide.class, (d, t) -> saveLink(d.link(), t),
+            (id, t) -> loadLink(t).acSide()),
+
+        new Codec<>("rectifier_dc", RectifierLink.DcSide.class, (d, t) -> saveLink(d.link(), t),
+            (id, t) -> loadLink(t).dcSide())
     );
+
+    /**
+     * The two halves of a rectifier are saved separately but must share one link:
+     * the first half loaded creates it and the second picks it up.
+     */
+    private static final Map<Long, RectifierLink> PENDING_LINKS = new HashMap<>();
+
+    private static void saveLink(RectifierLink link, CompoundTag t) {
+        t.putLong("AcId", link.acSide().id());
+        t.putLong("DcId", link.dcSide().id());
+        t.putDouble("Vac", link.ratedAcVoltage());
+        t.putDouble("Vdc", link.ratedDcVoltage());
+        t.putDouble("W", link.ratedWatts());
+    }
+
+    private static synchronized RectifierLink loadLink(CompoundTag t) {
+        long ac = t.getLong("AcId");
+        RectifierLink link = PENDING_LINKS.remove(ac);
+        if (link == null) {
+            link = new RectifierLink(ac, t.getLong("DcId"), t.getDouble("Vac"), t.getDouble("Vdc"), t.getDouble("W"));
+            PENDING_LINKS.put(ac, link);
+        }
+        return link;
+    }
 
     private DeviceCodecs() {}
 

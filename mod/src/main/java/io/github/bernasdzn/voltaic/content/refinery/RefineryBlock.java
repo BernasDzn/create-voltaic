@@ -167,7 +167,7 @@ public class RefineryBlock extends Block implements IBE<RefineryBlockEntity>, El
 
     @Override
     public Device createDevice(long id, BlockState state) {
-        return new ResistorDevice(id, IDLE_RESISTANCE);
+        return new ResistorDevice(id, IDLE_RESISTANCE, false, Device.Domain.DC);
     }
 
     @Override

@@ -18,6 +18,9 @@
 package io.github.bernasdzn.voltaic.solver.grid.device;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.ac.AcCircuit;
+import io.github.bernasdzn.voltaic.solver.ac.AcElement;
+import io.github.bernasdzn.voltaic.solver.ac.element.RlcBranch;
 import io.github.bernasdzn.voltaic.solver.element.Switch;
 
 /** A knife switch or lever switch. */
@@ -43,6 +46,23 @@ public class SwitchDevice extends TwoTerminalDevice<Switch> {
         if (element != null) {
             element.setClosed(closed);
         }
+        if (acElement instanceof RlcBranch b) {
+            b.setResistance(resistance());
+        }
+    }
+
+    private double resistance() {
+        return closed ? Switch.DEFAULT_ON_RESISTANCE : Switch.DEFAULT_OFF_RESISTANCE;
+    }
+
+    @Override
+    public Domain domain() {
+        return Domain.ANY;
+    }
+
+    @Override
+    protected AcElement createAcElement(AcCircuit circuit, int a, int b) {
+        return circuit.add(RlcBranch.resistor(a, b, resistance()));
     }
 
     @Override

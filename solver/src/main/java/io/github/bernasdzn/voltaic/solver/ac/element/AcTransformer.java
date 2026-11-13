@@ -34,7 +34,7 @@ import io.github.bernasdzn.voltaic.solver.ac.Complex;
  * coil on a battery does, minus the smoke).
  */
 public class AcTransformer extends AcElement {
-    private final double ratio;
+    private double ratio;
     private final double leakageResistance;
     private final double leakageInductance;
     private final double magnetisingInductance;
@@ -78,6 +78,14 @@ public class AcTransformer extends AcElement {
 
     public double ratio() {
         return ratio;
+    }
+
+    /** Changes the turns ratio, e.g. from a tap changer. Takes effect at the next solve. */
+    public void setRatio(double ratio) {
+        if (!(ratio > 0)) {
+            throw new IllegalArgumentException("ratio " + ratio);
+        }
+        this.ratio = ratio;
     }
 
     private Complex leakageImpedance() {

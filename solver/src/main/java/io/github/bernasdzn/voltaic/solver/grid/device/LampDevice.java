@@ -18,6 +18,9 @@
 package io.github.bernasdzn.voltaic.solver.grid.device;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.ac.AcCircuit;
+import io.github.bernasdzn.voltaic.solver.ac.AcElement;
+import io.github.bernasdzn.voltaic.solver.ac.element.AcLamp;
 import io.github.bernasdzn.voltaic.solver.element.Lamp;
 
 /** An incandescent lamp. */
@@ -56,6 +59,29 @@ public class LampDevice extends TwoTerminalDevice<Lamp> {
         if (element != null) {
             element.setTemperature(temperature);
         }
+        if (acElement instanceof AcLamp l) {
+            l.setTemperature(temperature);
+        }
+    }
+
+    @Override
+    public Domain domain() {
+        return Domain.ANY;
+    }
+
+    @Override
+    protected AcElement createAcElement(AcCircuit circuit, int a, int b) {
+        AcLamp l = circuit.add(new AcLamp(a, b, ratedVoltage, ratedPower));
+        l.setTemperature(temperature);
+        return l;
+    }
+
+    @Override
+    protected void afterAcStep(double dt) {
+        super.afterAcStep(dt);
+        AcLamp l = (AcLamp) acElement;
+        temperature = l.temperature();
+        brightness = l.brightness();
     }
 
     @Override

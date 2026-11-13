@@ -18,10 +18,14 @@
 package io.github.bernasdzn.voltaic.solver.grid.device;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.ac.AcCircuit;
+import io.github.bernasdzn.voltaic.solver.ac.AcElement;
+import io.github.bernasdzn.voltaic.solver.ac.element.RlcBranch;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
 
 /** A fixed resistor, e.g. a resistor bank. */
 public class ResistorDevice extends TwoTerminalDevice<Resistor> {
+    private final Domain domain;
     private double resistance;
 
     public ResistorDevice(long id, double resistance) {
@@ -30,8 +34,25 @@ public class ResistorDevice extends TwoTerminalDevice<Resistor> {
 
     /** @param inline two ports, in series with the positive line (see {@link TwoTerminalDevice}) */
     public ResistorDevice(long id, double resistance, boolean inline) {
+        this(id, resistance, inline, Domain.ANY);
+    }
+
+    /**
+     * @param domain {@link Domain#DC} for loads that only make sense on DC, such
+     *     as an electrolytic cell; otherwise {@link Domain#ANY}
+     */
+    public ResistorDevice(long id, double resistance, boolean inline, Domain domain) {
         super(id, inline);
+        if (domain == Domain.AC) {
+            throw new IllegalArgumentException("a resistor is DC or ANY");
+        }
         this.resistance = resistance;
+        this.domain = domain;
+    }
+
+    @Override
+    public Domain domain() {
+        return domain;
     }
 
     public double resistance() {
@@ -43,6 +64,14 @@ public class ResistorDevice extends TwoTerminalDevice<Resistor> {
         if (element != null) {
             element.setResistance(resistance);
         }
+        if (acElement instanceof RlcBranch b) {
+            b.setResistance(resistance);
+        }
+    }
+
+    @Override
+    protected AcElement createAcElement(AcCircuit circuit, int a, int b) {
+        return circuit.add(RlcBranch.resistor(a, b, resistance));
     }
 
     @Override

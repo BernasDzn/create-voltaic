@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.solver.grid;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.ac.AcCircuit;
 
 /**
  * Something electrical placed in the world, such as a dynamo or a lamp,
@@ -33,6 +34,16 @@ import io.github.bernasdzn.voltaic.solver.Circuit;
  * when no solve is in flight.
  */
 public abstract class Device {
+    /**
+     * Which kind of network a device works in. A network with any {@link #AC}
+     * device is solved as AC; one that mixes {@link #DC} and {@link #AC} devices
+     * is a fault and is not solved at all. {@link #ANY} devices (resistors, lamps,
+     * switches, fuses, meters, junctions) work in either.
+     */
+    public enum Domain {
+        DC, AC, ANY
+    }
+
     private final long id;
     Network network;
 
@@ -51,6 +62,33 @@ public abstract class Device {
 
     /** Called after each converged step: copy out state and readouts that must survive a rebuild. */
     protected void afterStep(double dt) {}
+
+    /** The kind of network this device works in. */
+    public Domain domain() {
+        return Domain.DC;
+    }
+
+    /** Creates this device's AC elements. Must be overridden by {@link Domain#AC} and {@link Domain#ANY} devices. */
+    protected void buildAc(AcCircuit circuit, int[] terminalNodes) {
+        throw new UnsupportedOperationException(getClass().getSimpleName() + " does not work on AC");
+    }
+
+    /** Called after each AC solve, like {@link #afterStep}. */
+    protected void afterAcStep(double dt) {}
+
+    /**
+     * For a machine that sets the frequency of an AC network (an alternator): its
+     * frequency in hertz, or NaN if it doesn't set one. The network runs at the
+     * mean of its sources' frequencies, weighted by {@link #frequencyWeight()}.
+     */
+    public double sourceFrequency() {
+        return Double.NaN;
+    }
+
+    /** Weight of {@link #sourceFrequency()}, normally the machine's rating in VA. */
+    public double frequencyWeight() {
+        return 1;
+    }
 
     /**
      * Number of ports. A port is a (positive, negative) pair of terminals that a

@@ -70,14 +70,25 @@ public class MultimeterItem extends Item implements ElectricalTool {
             .append(" —").withStyle(ChatFormatting.GOLD));
 
         Network network = device.network();
+        if (network != null && network.kind() == Network.Kind.MIXED) {
+            line(player, Component.translatable("voltaic.multimeter.mixed").withStyle(ChatFormatting.RED));
+        } else if (network != null && network.isAc()) {
+            line(player, Component.translatable("voltaic.multimeter.ac",
+                String.format(Locale.ROOT, "%.1f", network.frequency())));
+        }
         for (int p = 0; p < device.portCount(); p++) {
             double volts = network == null ? 0
-                : network.voltage(device, device.positiveTerminal(p)) - network.voltage(device, device.negativeTerminal(p));
+                : network.voltageBetween(device, device.positiveTerminal(p), device.negativeTerminal(p));
             line(player, Component.translatable("voltaic.multimeter.port", p + 1, Units.si(volts, "V")));
         }
         if (device instanceof TwoTerminalDevice<?> two) {
             line(player, Component.translatable("voltaic.multimeter.current", Units.si(two.current(), "A"),
                 Units.si(Math.abs(two.power()), "W")));
+            if (network != null && network.isAc()) {
+                line(player, Component.translatable("voltaic.multimeter.power_factor",
+                    String.format(Locale.ROOT, "%.2f", two.powerFactor()),
+                    Units.si(two.reactivePower(), "VAr")));
+            }
         }
         if (device instanceof BatteryDevice battery) {
             line(player, Component.translatable("voltaic.multimeter.charge",

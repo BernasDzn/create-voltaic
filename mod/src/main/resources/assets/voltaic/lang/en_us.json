@@ -69,5 +69,8 @@
   "voltaic.ponder.dynamo_circuit.text_2": "Their voltage rises with speed: 120 V at 128 RPM",
   "voltaic.ponder.dynamo_circuit.text_3": "Use a wire spool on one block, then on another, to string a cable between them",
   "voltaic.ponder.dynamo_circuit.text_4": "Close the switch and current flows: the lamp lights, and the dynamo pushes back on the shaft as stress",
-  "voltaic.ponder.dynamo_circuit.text_5": "Engineer's goggles show the volts, amps and watts of every electrical block"
+  "voltaic.ponder.dynamo_circuit.text_5": "Engineer's goggles show the volts, amps and watts of every electrical block",
+  "voltaic.multimeter.mixed": "Fault: AC and DC machines on one circuit. Nothing runs until they are separated.",
+  "voltaic.multimeter.ac": "Alternating current, %s Hz",
+  "voltaic.multimeter.power_factor": "Power factor %s, reactive %s"
 }
