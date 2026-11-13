@@ -10,3 +10,8 @@
   `npm i three@0.169.0` somewhere, then
   `node art/tools/render/render.mjs <that>/node_modules/three/build art/tools/render/instruments-jobs.json`
   (set `PLAYWRIGHT` to the playwright package path if it is not resolvable).
+- `gen_ac_machines.py`: regenerates the induction motor (+ rotor partial) and the mercury-arc
+  rectifier (`rectifier`, `rectifier_on`). Notes in `art/renders/ac-machines-NOTES.md`.
+- `ac_machines/render.mjs`: renderer with cutout and depth-sorted translucent faces, full-bright faces
+  and posed partials. Usage at the top of the file.
+- `check_model.py`: set `NO_SHAFT=1` for blocks without a shaft.
