@@ -164,16 +164,17 @@ Same rules. The board track's blocks and items (code writes against these ids).
 - **Items** `blank_circuit_card` (copper-clad phenolic, plain copper face) and `circuit_card` (etched
   traces, a few components): 16x16 `item/generated` textures.
 
-## 18. `art/pcb-b`
+## 17. `art/pcb-a` (PCB fabrication line, batch A)
 
-PCB fabrication line, batch B (spec `pcb/art-specs.md`). Same rules; one block each, horizontal FACING.
-Power posts are a red/black pair centred on the anchor.
+Same rules. Ids, shafts and anchors from the PCB line art spec:
 
-- **process_tank**: open-top tank on legs with a stirrer paddle. Fluid volume x 2..14, y 3..12, z 2..14
-  open or glazed. Shaft on top (8, 16, 8); heater posts on the back (8, 3, 16).
-- **screen_printer**: flat bed, hinged screen frame, squeegee. Shaft at the back (8, 8, 16).
-- **assembly_bench**: workbench with a component tray and a small solder pot. Posts (12, 3, 16).
-- **test_fixture**: bed-of-nails clamp press with a small dial. Posts (8, 3, 16).
-- **Fluids** `developer`, `etchant`, `stripper`, `spent_etchant`: still and flowing textures, buckets.
-- **Items** `green_mask_ink`, `white_legend_ink`: small tins.
-
+- **cnc_router**: cast-iron bed with a gantry and drill spindle. Shaft at the back centre (8, 8, 16).
+  Bed top flat at y 9 over x 3..13, z 3..13 (a renderer draws the board there). Spindle as its own
+  model `cnc_router_spindle` (it moves).
+- **laminator**: two heated steel rollers in a frame, a roll of film on top. Shaft (8, 8, 16); power
+  posts on the back at (12, 3, 16).
+- **uv_exposure_unit**: low box, hinged glass lid, mercury lamp inside with a slight violet glow. Power
+  posts (8, 3, 16). Models `uv_exposure_unit` (closed) and `uv_exposure_unit_open`.
+- **creative_pcb_table**: same shape as drafting_table, creative purple and gold trim.
+- Items: `photomask` (dark film with clear traces), `acetate_film` (clear sheet), `photoresist_roll`
+  (blue-green film roll).

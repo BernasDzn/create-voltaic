@@ -43,7 +43,7 @@ for (const job of JSON.parse(fs.readFileSync(jobsFile, 'utf8'))) {
   job.size ||= 512;
   await page.setViewportSize({ width: job.size, height: job.size });
   await page.evaluate(spec => window.render(spec), job);
-  const out = path.join(repo, job.out);
+  const out = path.isAbsolute(job.out) ? job.out : path.join(repo, job.out);
   fs.mkdirSync(path.dirname(out), { recursive: true });
   await page.locator('canvas').screenshot({ path: out });
   console.log('wrote', job.out);

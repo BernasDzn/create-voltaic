@@ -98,7 +98,7 @@ window.render = async function (spec) {
   const scene = new THREE.Scene();
   const root = new THREE.Group(); scene.add(root);
   for (const part of spec.parts) {
-    const model = await (await fetch(part.url)).json();
+    const model = part.model || await (await fetch(part.url)).json();  // inline "model": stand-ins, e.g. a shaft
     const g = await buildModel(model, part.hide || []);
     if (part.offset) {  // place a copy in a neighbouring block (offset in px)
       const o = new THREE.Group(); o.position.set(...part.offset); o.add(g); root.add(o);

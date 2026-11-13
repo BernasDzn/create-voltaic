@@ -44,11 +44,7 @@
 - `pcb/gen_pcb.py`: card frame (`card_frame`, `card_frame_ok`, `card_frame_burnt`), drafting table, and the
   `blank_circuit_card` / `circuit_card` item textures and models; checks post anchors, card seating and
   board support itself. Renders: `art/tools/render/pcb-jobs.json`. Notes: `art/renders/pcb-NOTES.md`.
-- `pcb/gen_pcb_items.py`: the PCB line's flat items (batch C): nine board stages from `blank_laminate` to
-  `assembled_card` plus the redrawn `circuit_card`, the seven components and three materials, with their
-  item models and the `pcb_items-*` contact sheets. Notes: `art/renders/pcb_items-NOTES.md`.
-- `pcb/gen_pcb_b.py`: PCB line batch B: process tank (+ stirrer), screen printer (+ screen, squeegee),
-  assembly bench, test fixture (+ pass/fail lamp variants, press, lever, needle), the four process fluids
-  (animated still/flow textures, buckets) and the ink tins; checks anchors, bores, the tank's fluid volume,
-  board areas and partial travel itself. Renders: `art/tools/render/pcb-b-jobs.json`.
-  Notes: `art/renders/pcb_b-NOTES.md`.
+- `pcb/gen_pcb_a.py`: PCB line batch A: CNC router (+ gantry, spindle and shaft-stub partials), laminator
+  (+ two roller partials), UV exposure unit (closed, open, lit), creative PCB table, and the photomask /
+  acetate film / photoresist roll items. Checks travel, roller sweeps, anchors and the board volume itself.
+  Renders: `art/tools/render/pcb-a-jobs.json`. Notes: `art/renders/pcb_a-NOTES.md`.
