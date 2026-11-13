@@ -37,6 +37,7 @@ public final class VoltaicPartialModels {
     public static final PartialModel REFINERY_CATHODES = block("electrolytic_refinery/cathodes");
     public static final PartialModel BATTERY_BUSBAR = block("lead_acid_battery/busbar_south");
     public static final PartialModel BATTERY_GAUGE = block("lead_acid_battery/gauge");
+    public static final PartialModel CNC_ROUTER_SPINDLE = block("cnc_router_spindle");
     public static final PartialModel[] BATTERY_SEGMENTS = {
         block("lead_acid_battery/seg_0"), block("lead_acid_battery/seg_1"), block("lead_acid_battery/seg_2")
     };

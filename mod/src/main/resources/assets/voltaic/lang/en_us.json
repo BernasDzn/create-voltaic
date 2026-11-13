@@ -206,5 +206,18 @@
   "voltaic.drafting.creative_only": "The creative PCB table only prints in creative mode",
   "voltaic.drafting.cost_creative": "Prints a finished card. Parts:",
   "voltaic.drafting.tool.jumper": "Jumper",
-  "voltaic.drafting.tool.via": "Via"
+  "voltaic.drafting.tool.via": "Via",
+  "block.voltaic.cnc_router": "CNC Router",
+  "block.voltaic.laminator": "Laminator",
+  "block.voltaic.uv_exposure_unit": "UV Exposure Unit",
+  "voltaic.fab.empty": "No board loaded",
+  "voltaic.fab.need_mask": "Needs a photomask",
+  "voltaic.fab.mask_unsound": "The mask's design has problems; fix it at the drafting table",
+  "voltaic.fab.mask_mismatch": "The mask is for a different board",
+  "voltaic.fab.drilling": "Drilled %s of %s holes",
+  "voltaic.fab.need_film": "Needs a photoresist roll",
+  "voltaic.fab.warming_up": "Rollers warming up",
+  "voltaic.fab.heater": "%s °C, heater %s",
+  "voltaic.fab.lamp_unstruck": "Supply too low to strike the lamp",
+  "voltaic.fab.exposing": "Exposing, %s%% of dose at %s"
 }

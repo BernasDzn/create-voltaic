@@ -40,6 +40,12 @@ public final class VoltaicDataComponents {
         () -> DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL)
             .build());
 
+    /** How well each fabrication step went, carried on a board from step to step. */
+    public static final Supplier<DataComponentType<io.github.bernasdzn.voltaic.content.board.fab.BoardQuality>> QUALITY =
+        REGISTER.register("board_quality", () -> DataComponentType.<io.github.bernasdzn.voltaic.content.board.fab.BoardQuality>builder()
+            .persistent(io.github.bernasdzn.voltaic.content.board.fab.BoardQuality.CODEC)
+            .networkSynchronized(io.github.bernasdzn.voltaic.content.board.fab.BoardQuality.STREAM_CODEC).build());
+
     private VoltaicDataComponents() {}
 
     static void register(IEventBus bus) {

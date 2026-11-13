@@ -19,6 +19,10 @@ package io.github.bernasdzn.voltaic;
 
 import io.github.bernasdzn.voltaic.content.board.CardFrameBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.DraftingTableBlockEntity;
+import io.github.bernasdzn.voltaic.content.board.fab.CncRouterBlockEntity;
+import io.github.bernasdzn.voltaic.content.board.fab.LaminatorBlockEntity;
+import io.github.bernasdzn.voltaic.content.board.fab.UvExposureBlockEntity;
+import io.github.bernasdzn.voltaic.client.render.FabMachineRenderer;
 import io.github.bernasdzn.voltaic.content.alternator.AlternatorBlockEntity;
 import io.github.bernasdzn.voltaic.content.transformer.PowerTransformerBlockEntity;
 import io.github.bernasdzn.voltaic.client.render.ArcFurnaceRenderer;
@@ -181,6 +185,24 @@ public final class VoltaicBlockEntityTypes {
     public static final BlockEntityEntry<SolenoidSwitchBlockEntity> SOLENOID_SWITCH = REGISTRATE
         .blockEntity("solenoid_switch", SolenoidSwitchBlockEntity::new)
         .validBlocks(VoltaicBlocks.SOLENOID_SWITCH)
+        .register();
+
+    public static final BlockEntityEntry<CncRouterBlockEntity> CNC_ROUTER = REGISTRATE
+        .blockEntity("cnc_router", CncRouterBlockEntity::new)
+        .validBlocks(VoltaicBlocks.CNC_ROUTER)
+        .renderer(() -> FabMachineRenderer::cncRouter)
+        .register();
+
+    public static final BlockEntityEntry<LaminatorBlockEntity> LAMINATOR = REGISTRATE
+        .blockEntity("laminator", LaminatorBlockEntity::new)
+        .validBlocks(VoltaicBlocks.LAMINATOR)
+        .renderer(() -> FabMachineRenderer::laminator)
+        .register();
+
+    public static final BlockEntityEntry<UvExposureBlockEntity> UV_EXPOSURE_UNIT = REGISTRATE
+        .blockEntity("uv_exposure_unit", UvExposureBlockEntity::new)
+        .validBlocks(VoltaicBlocks.UV_EXPOSURE_UNIT)
+        .renderer(() -> FabMachineRenderer::uvExposure)
         .register();
 
     private VoltaicBlockEntityTypes() {}

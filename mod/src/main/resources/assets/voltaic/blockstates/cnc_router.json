@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "voltaic:block/cnc_router"
+    },
+    "facing=east": {
+      "model": "voltaic:block/cnc_router",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "voltaic:block/cnc_router",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voltaic:block/cnc_router",
+      "y": 270
+    }
+  }
+}

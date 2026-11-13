@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,lit=false,open=false": {
+      "model": "voltaic:block/uv_exposure_unit"
+    },
+    "facing=north,lit=true,open=false": {
+      "model": "voltaic:block/uv_exposure_unit"
+    },
+    "facing=north,lit=false,open=true": {
+      "model": "voltaic:block/uv_exposure_unit_open"
+    },
+    "facing=north,lit=true,open=true": {
+      "model": "voltaic:block/uv_exposure_unit_open"
+    },
+    "facing=east,lit=false,open=false": {
+      "model": "voltaic:block/uv_exposure_unit",
+      "y": 90
+    },
+    "facing=east,lit=true,open=false": {
+      "model": "voltaic:block/uv_exposure_unit",
+      "y": 90
+    },
+    "facing=east,lit=false,open=true": {
+      "model": "voltaic:block/uv_exposure_unit_open",
+      "y": 90
+    },
+    "facing=east,lit=true,open=true": {
+      "model": "voltaic:block/uv_exposure_unit_open",
+      "y": 90
+    },
+    "facing=south,lit=false,open=false": {
+      "model": "voltaic:block/uv_exposure_unit",
+      "y": 180
+    },
+    "facing=south,lit=true,open=false": {
+      "model": "voltaic:block/uv_exposure_unit",
+      "y": 180
+    },
+    "facing=south,lit=false,open=true": {
+      "model": "voltaic:block/uv_exposure_unit_open",
+      "y": 180
+    },
+    "facing=south,lit=true,open=true": {
+      "model": "voltaic:block/uv_exposure_unit_open",
+      "y": 180
+    },
+    "facing=west,lit=false,open=false": {
+      "model": "voltaic:block/uv_exposure_unit",
+      "y": 270
+    },
+    "facing=west,lit=true,open=false": {
+      "model": "voltaic:block/uv_exposure_unit",
+      "y": 270
+    },
+    "facing=west,lit=false,open=true": {
+      "model": "voltaic:block/uv_exposure_unit_open",
+      "y": 270
+    },
+    "facing=west,lit=true,open=true": {
+      "model": "voltaic:block/uv_exposure_unit_open",
+      "y": 270
+    }
+  }
+}
