@@ -28,6 +28,7 @@ import io.github.bernasdzn.voltaic.content.dynamo.DynamoBlock;
 import io.github.bernasdzn.voltaic.content.fuse.FuseBoxBlock;
 import io.github.bernasdzn.voltaic.content.motor.DcMotorBlock;
 import io.github.bernasdzn.voltaic.content.lamp.LampBlock;
+import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlock;
 import io.github.bernasdzn.voltaic.content.switches.KnifeSwitchBlock;
 import io.github.bernasdzn.voltaic.content.wire.WireConnectorBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -73,6 +74,16 @@ public final class VoltaicBlocks {
         .blockstate((c, p) -> {})
         .item().model((c, p) -> {}).build()
         .register();
+
+    public static final BlockEntry<ResistorBankBlock> RESISTOR_BANK =
+        REGISTRATE.block("resistor_bank", ResistorBankBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.COLOR_GRAY).noOcclusion().strength(2.0f).sound(SoundType.METAL)
+                .lightLevel(s -> s.getValue(ResistorBankBlock.HOT) ? 7 : 0))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
 
     public static final BlockEntry<LampBlock> INCANDESCENT_LAMP =
         REGISTRATE.block("incandescent_lamp", LampBlock::new)

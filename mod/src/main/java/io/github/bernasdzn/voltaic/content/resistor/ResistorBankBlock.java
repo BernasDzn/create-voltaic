@@ -1,0 +1,153 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.content.resistor;
+
+import com.simibubi.create.foundation.block.IBE;
+import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
+import io.github.bernasdzn.voltaic.content.wire.WireSpoolItem;
+import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
+import io.github.bernasdzn.voltaic.solver.grid.Device;
+import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
+import io.github.bernasdzn.voltaic.util.Facing;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * A cast-iron grid resistor wired in series: a load bank, a current limiter, or a
+ * rheostat for a motor's speed. Sneak-use with an empty hand picks the resistance;
+ * a redstone signal shorts out sections of the grid, down to almost nothing at 15.
+ */
+public class ResistorBankBlock extends Block implements IBE<ResistorBankBlockEntity>, ElectricalBlock {
+    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final BooleanProperty HOT = BooleanProperty.create("hot");
+
+    /** Settings in ohms, in the order sneak-use cycles them. */
+    public static final double[] SETTINGS = {0.5, 1, 2, 5, 10, 20, 50, 100};
+    public static final double DEFAULT_RESISTANCE = 5;
+    /** What's left at full redstone signal: the grid's leads and contacts. */
+    public static final double MIN_RESISTANCE = 0.01;
+
+    public ResistorBankBlock(Properties properties) {
+        super(properties);
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(HOT, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING, HOT);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        IBE.onRemove(state, level, pos, newState);
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.getItem() instanceof WireSpoolItem) {
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        }
+        return super.useItemOn(stack, state, level, pos, player, hand, hit);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
+                                               BlockHitResult hit) {
+        if (!player.isShiftKeyDown()) {
+            return InteractionResult.PASS;
+        }
+        if (!level.isClientSide) {
+            getBlockEntityOptional(level, pos).ifPresent(be -> be.cycleSetting(player));
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    static double nextSetting(double current) {
+        for (double r : SETTINGS) {
+            if (r > current + 1e-9) {
+                return r;
+            }
+        }
+        return SETTINGS[0];
+    }
+
+    @Override
+    public Device createDevice(long id, BlockState state) {
+        return new ResistorDevice(id, DEFAULT_RESISTANCE, true);
+    }
+
+    @Override
+    public int portAt(BlockState state, BlockPos pos, Vec3 hit) {
+        // the model's east is the facing's clockwise side
+        Direction east = state.getValue(FACING).getClockWise();
+        Vec3 local = hit.subtract(Vec3.atCenterOf(pos));
+        double along = local.x * east.getStepX() + local.z * east.getStepZ();
+        return along > 0 ? 1 : 0;
+    }
+
+    @Override
+    public Vec3 portAnchor(BlockState state, int port) {
+        // the two brass studs on the terminal strip on top
+        Direction facing = state.getValue(FACING);
+        return port == 0 ? Facing.pixel(5, 16, 8, facing) : Facing.pixel(11, 16, 8, facing);
+    }
+
+    @Override
+    public Class<ResistorBankBlockEntity> getBlockEntityClass() {
+        return ResistorBankBlockEntity.class;
+    }
+
+    @Override
+    public BlockEntityType<? extends ResistorBankBlockEntity> getBlockEntityType() {
+        return VoltaicBlockEntityTypes.RESISTOR_BANK.get();
+    }
+}

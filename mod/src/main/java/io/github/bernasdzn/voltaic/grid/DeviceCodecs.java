@@ -85,9 +85,10 @@ public final class DeviceCodecs {
         }, (id, t) -> new BatteryDevice(id, t.getDouble("V"), t.getDouble("Ah"), t.getDouble("R"),
             t.getDouble("Soc"))),
 
-        new Codec<>("resistor", ResistorDevice.class,
-            (d, t) -> t.putDouble("R", d.resistance()),
-            (id, t) -> new ResistorDevice(id, t.getDouble("R"))),
+        new Codec<>("resistor", ResistorDevice.class, (d, t) -> {
+            t.putDouble("R", d.resistance());
+            t.putBoolean("Inline", d.isInline());
+        }, (id, t) -> new ResistorDevice(id, t.getDouble("R"), t.getBoolean("Inline"))),
 
         new Codec<>("meter", MeterDevice.class, (d, t) -> {
             t.putString("Kind", d.kind().name());

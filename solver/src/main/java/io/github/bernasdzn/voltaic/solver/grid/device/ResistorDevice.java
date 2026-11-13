@@ -25,7 +25,12 @@ public class ResistorDevice extends TwoTerminalDevice<Resistor> {
     private double resistance;
 
     public ResistorDevice(long id, double resistance) {
-        super(id);
+        this(id, resistance, false);
+    }
+
+    /** @param inline two ports, in series with the positive line (see {@link TwoTerminalDevice}) */
+    public ResistorDevice(long id, double resistance, boolean inline) {
+        super(id, inline);
         this.resistance = resistance;
     }
 

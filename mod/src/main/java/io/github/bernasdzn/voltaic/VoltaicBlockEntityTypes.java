@@ -27,6 +27,7 @@ import io.github.bernasdzn.voltaic.content.dynamo.DynamoBlockEntity;
 import io.github.bernasdzn.voltaic.content.fuse.FuseBoxBlockEntity;
 import io.github.bernasdzn.voltaic.content.motor.DcMotorBlockEntity;
 import io.github.bernasdzn.voltaic.content.lamp.LampBlockEntity;
+import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlockEntity;
 import io.github.bernasdzn.voltaic.content.switches.KnifeSwitchBlockEntity;
 import io.github.bernasdzn.voltaic.content.wire.WireConnectorBlockEntity;
 
@@ -54,6 +55,11 @@ public final class VoltaicBlockEntityTypes {
     public static final BlockEntityEntry<FuseBoxBlockEntity> FUSE_BOX = REGISTRATE
         .blockEntity("fuse_box", FuseBoxBlockEntity::new)
         .validBlocks(VoltaicBlocks.FUSE_BOX)
+        .register();
+
+    public static final BlockEntityEntry<ResistorBankBlockEntity> RESISTOR_BANK = REGISTRATE
+        .blockEntity("resistor_bank", ResistorBankBlockEntity::new)
+        .validBlocks(VoltaicBlocks.RESISTOR_BANK)
         .register();
 
     public static final BlockEntityEntry<LampBlockEntity> LAMP = REGISTRATE
