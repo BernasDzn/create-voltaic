@@ -73,6 +73,15 @@ public abstract class Element {
         return false;
     }
 
+    /**
+     * Whether this element stores energy (a capacitor or an inductor). {@link Circuit#advance}
+     * sizes its steps by the error at these elements' nodes only: a node with nothing
+     * storing energy on it follows the others instantly, so a jump there is no error.
+     */
+    protected boolean storesEnergy() {
+        return false;
+    }
+
     final void attach(Circuit circuit, int[] internalNodes, int[] voltageSources) {
         if (this.circuit != null) {
             throw new IllegalStateException("element already belongs to a circuit");
@@ -109,6 +118,22 @@ public abstract class Element {
     /** Called once per converged timestep: update state such as charge or temperature. */
     protected void stepFinished(double dt) {}
 
+    /**
+     * Called when a timestep is abandoned (it failed to converge, or was too long),
+     * after node voltages went back to the last finished step: put back any state
+     * that {@link #calculateCurrent} changed during it.
+     */
+    protected void rollback() {}
+
+    /**
+     * The first moment after {@code time} where this element changes abruptly (a
+     * clock edge, the corner of a ramp), or +&infin; if none. {@link Circuit#advance}
+     * ends a sub-step exactly there instead of stepping over it.
+     */
+    protected double nextBreakpoint(double time) {
+        return Double.POSITIVE_INFINITY;
+    }
+
     /** Receives the solved current of one of this element's voltage sources. */
     protected void setVoltageSourceCurrent(int index, double current) {}
 
@@ -122,6 +147,14 @@ public abstract class Element {
     /** Circuit-global number of this element's voltage source {@code i}. */
     protected final int vs(int i) {
         return voltageSources[i];
+    }
+
+    /**
+     * Simulated time at the end of the step being solved, for sources that vary
+     * with time. Valid from {@link #startIteration} on.
+     */
+    protected final double stepTime() {
+        return circuit == null ? 0 : circuit.stepEndTime();
     }
 
     /** Solved voltage at local node {@code i}. */

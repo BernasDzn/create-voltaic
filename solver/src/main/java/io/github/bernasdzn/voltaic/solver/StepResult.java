@@ -25,7 +25,12 @@ public record StepResult(Status status, int iterations) {
         /** Newton iteration did not converge; the previous solution was kept. */
         NOT_CONVERGED,
         /** The matrix could not be factored (e.g. two ideal sources in parallel). */
-        SINGULAR
+        SINGULAR,
+        /**
+         * The step converged but {@link Circuit#advance} judged it too long to be
+         * accurate; the previous solution was kept and a shorter step follows.
+         */
+        REJECTED
     }
 
     public boolean ok() {

@@ -1,0 +1,220 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver.element;
+
+import io.github.bernasdzn.voltaic.solver.Element;
+import io.github.bernasdzn.voltaic.solver.Iteration;
+import io.github.bernasdzn.voltaic.solver.Stamper;
+
+/**
+ * Enhancement-mode MOSFET, square-law (Shichman&ndash;Hodges, SPICE level 1) model.
+ * Terminals: gate, drain, source. Drain and source are interchangeable, as on a
+ * real symmetric device: current flows from whichever is higher (lower, for
+ * P-channel).
+ *
+ * <p>With {@code v = |Vgs| - Vth} the overdrive: no current below threshold; in the
+ * triode region {@code I = beta (v Vds - Vds^2/2)(1 + lambda Vds)}; in saturation
+ * {@code I = beta/2 v^2 (1 + lambda Vds)}. Newton steps of Vgs and Vds are limited
+ * as SPICE3 limits them, so a switching gate can't throw the operating point far
+ * past the threshold.
+ *
+ * <p>The model has no capacitance of its own: gate and junction capacitances are
+ * separate {@link Capacitor}s, which set how fast a gate switches.
+ */
+public class Mosfet extends Element {
+    /** Leakage conductance drain to source when off, which keeps nodes behind an off switch defined. */
+    public static final double OFF_CONDUCTANCE = 1e-9;
+    private static final double TOLERANCE = 1e-3;
+
+    private final boolean pChannel;
+    private final double threshold;
+    private final double beta;
+    private final double lambda;
+    private double lastVgs;
+    private double lastVds;
+    private double current;
+
+    /**
+     * @param threshold Vth in volts (positive for both kinds)
+     * @param beta      transconductance parameter in A/V&sup2; (mu Cox W/L)
+     * @param lambda    channel-length modulation in 1/V (0 for none)
+     */
+    public Mosfet(int gate, int drain, int source, boolean pChannel, double threshold, double beta, double lambda) {
+        super(gate, drain, source);
+        if (!(threshold > 0) || !(beta > 0) || lambda < 0) {
+            throw new IllegalArgumentException("bad MOSFET model");
+        }
+        this.pChannel = pChannel;
+        this.threshold = threshold;
+        this.beta = beta;
+        this.lambda = lambda;
+    }
+
+    public static Mosfet nChannel(int gate, int drain, int source, double threshold, double beta) {
+        return new Mosfet(gate, drain, source, false, threshold, beta, 0.01);
+    }
+
+    public static Mosfet pChannel(int gate, int drain, int source, double threshold, double beta) {
+        return new Mosfet(gate, drain, source, true, threshold, beta, 0.01);
+    }
+
+    public boolean isPChannel() {
+        return pChannel;
+    }
+
+    @Override
+    public boolean isNonLinear() {
+        return true;
+    }
+
+    @Override
+    protected void doStep(Stamper s, Iteration it) {
+        double polarity = pChannel ? -1 : 1;
+        // voltages in the device's own sense (positive when it conducts), drain-referenced as wired
+        double vgs = polarity * (volts(0) - volts(2));
+        double vds = polarity * (volts(1) - volts(2));
+        if (Math.abs(vgs - lastVgs) > TOLERANCE || Math.abs(vds - lastVds) > TOLERANCE) {
+            it.notConverged();
+        }
+        // SPICE-style limiting, in whichever direction the device conducted last time:
+        // the gate drive may not leap across the threshold, nor Vds run away
+        double vgd = vgs - vds;
+        if (lastVds >= 0) {
+            vgs = fetlim(vgs, lastVgs, threshold);
+            vds = limvds(vgs - vgd, lastVds);
+        } else {
+            vgd = fetlim(vgd, lastVgs - lastVds, threshold);
+            vds = -limvds(-(vgs - vgd), -lastVds);
+            vgs = vgd + vds;
+        }
+        lastVgs = vgs;
+        lastVds = vds;
+
+        // operate on the higher terminal as the drain
+        boolean swapped = vds < 0;
+        int d = swapped ? node(2) : node(1);
+        int src = swapped ? node(1) : node(2);
+        double vgsEff = swapped ? vgs - vds : vgs;
+        double vdsEff = Math.abs(vds);
+
+        double ids;
+        double gm;
+        double gds;
+        double over = vgsEff - threshold;
+        if (over <= 0) {
+            ids = 0;
+            gm = 0;
+            gds = 0;
+        } else if (vdsEff < over) {
+            double clm = 1 + lambda * vdsEff;
+            double core = over * vdsEff - vdsEff * vdsEff / 2;
+            ids = beta * core * clm;
+            gm = beta * vdsEff * clm;
+            gds = beta * ((over - vdsEff) * clm + core * lambda);
+        } else {
+            double clm = 1 + lambda * vdsEff;
+            ids = beta / 2 * over * over * clm;
+            gm = beta * over * clm;
+            gds = beta / 2 * over * over * lambda;
+        }
+        gds += OFF_CONDUCTANCE;
+        ids += OFF_CONDUCTANCE * vdsEff;
+
+        // linearized: current from d to src = ids + gm (Vg - Vsrc - vgsEff) + gds (Vd - Vsrc - vdsEff),
+        // in the device's sense; the polarity flips both the voltages and the current, so the
+        // conductances stamp the same way for both kinds
+        int g = node(0);
+        s.stampMatrix(d, d, gds);
+        s.stampMatrix(d, src, -gds - gm);
+        s.stampMatrix(d, g, gm);
+        s.stampMatrix(src, d, -gds);
+        s.stampMatrix(src, src, gds + gm);
+        s.stampMatrix(src, g, -gm);
+        double ieq = polarity * (ids - gm * vgsEff - gds * vdsEff);
+        s.stampCurrentSource(d, src, ieq);
+        current = (swapped ? -1 : 1) * polarity * ids;
+    }
+
+    /** SPICE3's FET gate-voltage limiting: small steps near the threshold, larger far from it. */
+    static double fetlim(double vnew, double vold, double vto) {
+        double vtsthi = Math.abs(2 * (vold - vto)) + 2;
+        double vtstlo = vtsthi / 2 + 2;
+        double vtox = vto + 3.5;
+        double delv = vnew - vold;
+        if (vold >= vto) {
+            if (vold >= vtox) {
+                if (delv <= 0) {
+                    if (vnew >= vtox) {
+                        if (-delv > vtstlo) {
+                            vnew = vold - vtstlo;
+                        }
+                    } else {
+                        vnew = Math.max(vnew, vto + 2);
+                    }
+                } else if (delv >= vtsthi) {
+                    vnew = vold + vtsthi;
+                }
+            } else if (delv <= 0) {
+                vnew = Math.max(vnew, vto - 0.5);
+            } else {
+                vnew = Math.min(vnew, vto + 4);
+            }
+        } else if (delv <= 0) {
+            if (-delv > vtsthi) {
+                vnew = vold - vtsthi;
+            }
+        } else {
+            double vtemp = vto + 0.5;
+            if (vnew <= vtemp) {
+                if (delv > vtstlo) {
+                    vnew = vold + vtstlo;
+                }
+            } else {
+                vnew = vtemp;
+            }
+        }
+        return vnew;
+    }
+
+    /** SPICE3's drain-source voltage limiting. */
+    static double limvds(double vnew, double vold) {
+        if (vold >= 3.5) {
+            if (vnew > vold) {
+                vnew = Math.min(vnew, 3 * vold + 2);
+            } else if (vnew < 3.5) {
+                vnew = Math.max(vnew, 2);
+            }
+        } else if (vnew > vold) {
+            vnew = Math.min(vnew, 4);
+        } else {
+            vnew = Math.max(vnew, -0.5);
+        }
+        return vnew;
+    }
+
+    /** Current into the drain terminal, out of the source. */
+    @Override
+    public double current() {
+        return current;
+    }
+
+    @Override
+    public double voltageDiff() {
+        return volts(1) - volts(2);
+    }
+}

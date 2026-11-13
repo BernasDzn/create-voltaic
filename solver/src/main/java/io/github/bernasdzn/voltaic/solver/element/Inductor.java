@@ -33,6 +33,7 @@ public class Inductor extends Element {
     private final boolean trapezoidal;
     private double compResistance;
     private double current;
+    private double committed; // current at the end of the last finished step
     private double curSourceValue;
 
     public Inductor(int a, int b, double inductance) {
@@ -46,6 +47,7 @@ public class Inductor extends Element {
         }
         this.inductance = inductance;
         this.current = initialCurrent;
+        this.committed = initialCurrent;
         this.curSourceValue = initialCurrent;
         this.trapezoidal = trapezoidal;
     }
@@ -57,6 +59,11 @@ public class Inductor extends Element {
     /** Stored energy, &frac12;LI&sup2;, in joules. */
     public double energy() {
         return 0.5 * inductance * current * current;
+    }
+
+    @Override
+    protected boolean storesEnergy() {
+        return true;
     }
 
     @Override
@@ -80,6 +87,16 @@ public class Inductor extends Element {
         if (compResistance > 0) {
             current = voltageDiff() / compResistance + curSourceValue;
         }
+    }
+
+    @Override
+    protected void stepFinished(double dt) {
+        committed = current;
+    }
+
+    @Override
+    protected void rollback() {
+        current = committed;
     }
 
     @Override

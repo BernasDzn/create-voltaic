@@ -61,6 +61,7 @@ public final class SparseLu {
     private final int[] mark;
     private int markStamp;
     private final double[] work;
+    private boolean factored;
 
     /** @param columnOrder the column permutation Q, e.g. from {@link #minimumDegree} */
     public SparseLu(int n, int[] columnOrder) {
@@ -97,6 +98,7 @@ public final class SparseLu {
      * singular.
      */
     public boolean factor(int[] ap, int[] ai, double[] ax) {
+        factored = false;
         Arrays.fill(pinv, -1);
         int lnz = 0;
         int unz = 0;
@@ -160,6 +162,57 @@ public final class SparseLu {
         up[n] = unz;
         for (int p = 0; p < lnz; p++) {
             li[p] = pinv[li[p]];
+        }
+        factored = true;
+        return true;
+    }
+
+    /**
+     * Factors a matrix with the same pattern as the last successful {@link #factor},
+     * reusing its pivot sequence and the structure of L and U: no graph search and no
+     * pivot search, only the arithmetic. Returns false (and leaves the factors
+     * unusable until the next {@link #factor}) if a reused pivot has become too small
+     * next to the rest of its column, which the caller answers by factoring afresh.
+     */
+    public boolean refactor(int[] ap, int[] ai, double[] ax) {
+        if (!factored) {
+            return false;
+        }
+        double[] x = this.x;
+        for (int k = 0; k < n; k++) {
+            int col = q[k];
+            for (int p = ap[col]; p < ap[col + 1]; p++) {
+                x[pinv[ai[p]]] += ax[p];
+            }
+            int diag = up[k + 1] - 1;
+            for (int p = up[k]; p < diag; p++) {
+                int j = ui[p];
+                double xj = x[j];
+                ux[p] = xj;
+                x[j] = 0;
+                int end = lp[j + 1];
+                for (int pp = lp[j] + 1; pp < end; pp++) {
+                    x[li[pp]] -= lx[pp] * xj;
+                }
+            }
+            double pivot = x[k];
+            x[k] = 0;
+            ux[diag] = pivot;
+            int lend = lp[k + 1];
+            double largest = 0;
+            for (int pp = lp[k] + 1; pp < lend; pp++) {
+                int i = li[pp];
+                double v = x[i];
+                x[i] = 0;
+                largest = Math.max(largest, Math.abs(v));
+                lx[pp] = v / pivot;
+            }
+            if (!(Math.abs(pivot) > SINGULAR) || !Double.isFinite(pivot)
+                || Math.abs(pivot) < PIVOT_TOLERANCE * largest) {
+                Arrays.fill(x, 0);
+                factored = false;
+                return false;
+            }
         }
         return true;
     }

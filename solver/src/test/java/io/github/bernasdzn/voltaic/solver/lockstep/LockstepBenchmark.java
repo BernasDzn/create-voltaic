@@ -1,0 +1,72 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver.lockstep;
+
+import io.github.bernasdzn.voltaic.solver.AdvanceResult;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+
+/**
+ * What one game tick of a transistor-level board costs: ripple counters of 6-NAND
+ * flip-flops clocked at 100 Hz, each covering exactly 50 ms per tick. Results go to
+ * {@code solver/build/lockstep-bench.txt}. {@code -Pvoltaic.bench.tol=abs,rel} overrides the
+ * step tolerance.
+ */
+@EnabledIfSystemProperty(named = "voltaic.bench", matches = "true")
+class LockstepBenchmark {
+    @Test
+    void counters() throws IOException {
+        StringBuilder sb = new StringBuilder();
+        sb.append(String.format(Locale.ROOT, "%-6s %-12s %-8s %-10s %-12s %-12s %-10s%n", "bits", "transistors",
+            "nodes", "ms/tick", "steps/tick", "iters/tick", "failures"));
+        for (int bits : new int[] {1, 2, 4, 8, 16}) {
+            Cmos cmos = LockstepTest.counter(bits, 100);
+            String tol = System.getProperty("voltaic.bench.tol");
+            if (tol != null) {
+                String[] parts = tol.split(",");
+                cmos.circuit.setStepTolerance(Double.parseDouble(parts[0]), Double.parseDouble(parts[1]));
+            }
+            LockstepSimulator sim = new LockstepSimulator();
+            sim.setBudgetNanos(Long.MAX_VALUE / 4);
+            LockstepSimulator.Board board = sim.add(cmos.circuit);
+            for (int t = 0; t < 10; t++) {
+                sim.tick(LockstepTest.TICK);
+            }
+            int ticks = 20;
+            long nanos = 0;
+            long steps = 0, iters = 0, failures = 0;
+            for (int t = 0; t < ticks; t++) {
+                sim.tick(LockstepTest.TICK);
+                AdvanceResult r = board.lastAdvance();
+                nanos += board.lastNanos();
+                steps += r.steps();
+                iters += r.iterations();
+                failures += r.failures();
+            }
+            sb.append(String.format(Locale.ROOT, "%-6d %-12d %-8d %-10.2f %-12.1f %-12.1f %-10.1f%n", bits,
+                cmos.transistors, cmos.circuit.nodeCount(), nanos / 1e6 / ticks, (double) steps / ticks,
+                (double) iters / ticks, (double) failures / ticks));
+            Files.writeString(Path.of("build/lockstep-bench.txt"), sb.toString());
+        }
+        System.out.println(sb);
+    }
+}

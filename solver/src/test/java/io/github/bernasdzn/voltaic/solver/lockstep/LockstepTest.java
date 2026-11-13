@@ -1,0 +1,104 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver.lockstep;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.element.ClockSource;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.junit.jupiter.api.Test;
+
+class LockstepTest {
+    static final double TICK = 0.05;
+
+    /** A counter of transistor-level flip-flops, clocked at {@code hz}. */
+    static Cmos counter(int bits, double hz) {
+        Cmos cmos = new Cmos(10e-9);
+        int clk = cmos.node();
+        // edges well inside the tick, so each tick holds exactly hz * TICK rising edges
+        cmos.circuit.add(new ClockSource(Circuit.GROUND, clk, 0, Cmos.VDD, hz, 10e-6, 0.25 / hz));
+        cmos.counterBits = cmos.rippleCounter(clk, bits);
+        return cmos;
+    }
+
+    @Test
+    void transistorCounterCountsAt100Hz() {
+        Cmos cmos = counter(4, 100);
+        LockstepSimulator sim = new LockstepSimulator();
+        sim.setBudgetNanos(Long.MAX_VALUE / 4);
+        LockstepSimulator.Board board = sim.add(cmos.circuit);
+        sim.tick(TICK); // power-up settles into some count
+        int last = cmos.read(cmos.counterBits);
+        for (int t = 0; t < 8; t++) {
+            sim.tick(TICK);
+            int now = cmos.read(cmos.counterBits);
+            assertEquals((last + 5) & 15, now, "tick " + t + ": 5 clock edges per tick");
+            last = now;
+            assertTrue(board.lastAdvance().ok());
+            assertEquals(TICK, board.lastAdvance().covered(), 1e-12);
+        }
+        assertEquals(1, board.realtimeFactor(), 1e-9);
+    }
+
+    @Test
+    void boardsRunOnWorkerThreads() {
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        try {
+            LockstepSimulator sim = new LockstepSimulator();
+            sim.setBudgetNanos(Long.MAX_VALUE / 4);
+            Cmos[] boards = new Cmos[4];
+            for (int i = 0; i < boards.length; i++) {
+                boards[i] = counter(3, 100);
+                sim.add(boards[i].circuit);
+            }
+            sim.endTick(TICK, pool);
+            sim.beginTick();
+            int[] last = new int[boards.length];
+            for (int i = 0; i < boards.length; i++) {
+                last[i] = boards[i].read(boards[i].counterBits);
+            }
+            for (int t = 0; t < 4; t++) {
+                sim.endTick(TICK, pool);
+                sim.beginTick();
+                for (int i = 0; i < boards.length; i++) {
+                    int now = boards[i].read(boards[i].counterBits);
+                    assertEquals((last[i] + 5) & 7, now);
+                    last[i] = now;
+                }
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void overloadedBoardRunsInSlowMotion() {
+        Cmos cmos = counter(4, 100);
+        LockstepSimulator sim = new LockstepSimulator();
+        sim.setBudgetNanos(0); // one sub-step a tick at most
+        LockstepSimulator.Board board = sim.add(cmos.circuit);
+        for (int t = 0; t < 10; t++) {
+            sim.tick(TICK);
+        }
+        assertTrue(board.realtimeFactor() < 0.5, "factor " + board.realtimeFactor());
+        assertTrue(cmos.circuit.time() < 10 * TICK);
+    }
+}

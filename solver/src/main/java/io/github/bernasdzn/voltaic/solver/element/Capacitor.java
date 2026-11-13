@@ -37,6 +37,9 @@ public class Capacitor extends Element {
     private double compResistance;
     private double voltdiff;
     private double current;
+    // state at the end of the last finished step
+    private double committedVoltdiff;
+    private double committedCurrent;
     private double curSourceValue;
 
     public Capacitor(int a, int b, double capacitance) {
@@ -50,6 +53,7 @@ public class Capacitor extends Element {
         }
         this.capacitance = capacitance;
         this.voltdiff = initialVoltage;
+        this.committedVoltdiff = initialVoltage;
         this.trapezoidal = trapezoidal;
     }
 
@@ -60,6 +64,11 @@ public class Capacitor extends Element {
     /** Stored energy, &frac12;CV&sup2;, in joules. */
     public double energy() {
         return 0.5 * capacitance * voltdiff * voltdiff;
+    }
+
+    @Override
+    protected boolean storesEnergy() {
+        return true;
     }
 
     @Override
@@ -86,6 +95,18 @@ public class Capacitor extends Element {
         if (compResistance > 0) {
             current = voltdiff / compResistance + curSourceValue;
         }
+    }
+
+    @Override
+    protected void stepFinished(double dt) {
+        committedVoltdiff = voltdiff;
+        committedCurrent = current;
+    }
+
+    @Override
+    protected void rollback() {
+        voltdiff = committedVoltdiff;
+        current = committedCurrent;
     }
 
     @Override

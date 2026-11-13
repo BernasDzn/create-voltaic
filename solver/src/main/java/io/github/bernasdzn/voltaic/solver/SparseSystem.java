@@ -54,6 +54,12 @@ final class SparseSystem {
         lu = null;
     }
 
+    /** Zeroes every value but keeps the pattern, its layout and its column order. */
+    void clearValues() {
+        Arrays.fill(val, 0, slotCount, 0);
+        baseCount = 0;
+    }
+
     int size() {
         return n;
     }
@@ -143,7 +149,9 @@ final class SparseSystem {
         for (int e = 0; e < ax.length; e++) {
             ax[e] = val[cscSlot[e]];
         }
-        return lu.factor(ap, ai, ax);
+        // the pivots of the last factorization usually still serve: only redo the
+        // search when one of them has become too small
+        return lu.refactor(ap, ai, ax) || lu.factor(ap, ai, ax);
     }
 
     void solve(double[] b) {
