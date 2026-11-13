@@ -29,3 +29,8 @@
   partial, item model, both atlases, `.bbmodel` sources). `render_transformer.mjs` renders
   multi-texture multiblocks (resolves texture variables through the parent chain, so variants
   render too). See `art/renders/power_transformer-NOTES.md`.
+- `gen_ac_machines.py`: regenerates the induction motor (+ rotor partial) and the mercury-arc
+  rectifier (`rectifier`, `rectifier_on`). Notes in `art/renders/ac-machines-NOTES.md`.
+- `ac_machines/render.mjs`: renderer with cutout and depth-sorted translucent faces, full-bright faces
+  and posed partials. Usage at the top of the file.
+- `check_model.py`: set `NO_SHAFT=1` for blocks without a shaft.

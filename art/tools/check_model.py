@@ -7,13 +7,14 @@
 --bounds sets the allowed element range (multiblocks may use -16..32), --pivot the rotor
 pivot, and --hole-z the stretch of the axis that must stay clear for Create's shaft.
 
-Checks: elements inside the 0..16 cube (rotated ones sampled), the 4x4 shaft hole
+Set NO_SHAFT=1 for blocks without a shaft. Checks: elements inside the 0..16 cube (rotated ones sampled), the 4x4 shaft hole
 (x,y in 6..10 along z) is clear, the rotor never cuts static parts at any angle
 around the z axis, and no two exposed coplanar faces overlap (z-fighting).
 """
 import itertools
 import json
 import math
+import os
 import sys
 
 
@@ -72,7 +73,7 @@ def main(paths):
                 problems.append(f"{e['name']} leaves the block at {p}")
                 break
         for p in samples(e):
-            if 6 < p[0] < 10 and 6 < p[1] < 10 and HOLE_Z[0] < p[2] < HOLE_Z[1]:
+            if not os.environ.get("NO_SHAFT") and 6 < p[0] < 10 and 6 < p[1] < 10 and HOLE_Z[0] < p[2] < HOLE_Z[1]:
                 problems.append(f"{e['name']} blocks the shaft hole at {[round(c, 2) for c in p]}")
                 break
     # rotor sweep vs static
