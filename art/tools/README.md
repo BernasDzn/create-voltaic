@@ -14,3 +14,7 @@
   the `heater_*` textures and the `.bbmodel` sources. Renders: `node art/tools/render/render.mjs
   <three>/build art/tools/heater/render-jobs.json`. The glow variants mark the coil elements with
   `"shade": false` and `neoforge_data` full-bright; Blockbench drops `neoforge_data` on export.
+- `battery_bank/battery_bank.py`: regenerates the battery bank partials (busbars, state-of-charge
+  gauge), their textures and `.bbmodel` sources; uses `storage/common.py`. Render with
+  `render/battery-bank-jobs.json`. The renderer also takes per-part `offset` and `hide`, and a
+  `grid` of block outlines, for multi-block scenes. Notes: `art/renders/battery_bank-NOTES.md`.

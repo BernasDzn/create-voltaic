@@ -1,0 +1,264 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "voltaic:block/battery_gauge",
+  "gauge": "voltaic:block/battery_gauge"
+ },
+ "elements": [
+  {
+   "name": "plate",
+   "from": [
+    3,
+    5,
+    -0.5
+   ],
+   "to": [
+    13,
+    11,
+    0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      10,
+      6
+     ],
+     "texture": "#gauge"
+    },
+    "east": {
+     "uv": [
+      15,
+      0,
+      15.5,
+      6
+     ],
+     "texture": "#gauge"
+    },
+    "west": {
+     "uv": [
+      15,
+      0,
+      15.5,
+      6
+     ],
+     "texture": "#gauge"
+    },
+    "up": {
+     "uv": [
+      0,
+      8,
+      10,
+      8.5
+     ],
+     "texture": "#gauge"
+    },
+    "down": {
+     "uv": [
+      0,
+      8,
+      10,
+      8.5
+     ],
+     "texture": "#gauge"
+    }
+   }
+  },
+  {
+   "name": "seg_0",
+   "from": [
+    10,
+    7,
+    -0.75
+   ],
+   "to": [
+    12,
+    9,
+    -0.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      12,
+      2,
+      14
+     ],
+     "texture": "#gauge"
+    },
+    "east": {
+     "uv": [
+      0,
+      12,
+      0.25,
+      14
+     ],
+     "texture": "#gauge"
+    },
+    "west": {
+     "uv": [
+      0,
+      12,
+      0.25,
+      14
+     ],
+     "texture": "#gauge"
+    },
+    "up": {
+     "uv": [
+      0,
+      12,
+      2,
+      12.25
+     ],
+     "texture": "#gauge"
+    },
+    "down": {
+     "uv": [
+      0,
+      12,
+      2,
+      12.25
+     ],
+     "texture": "#gauge"
+    }
+   },
+   "neoforge_data": {
+    "block_light": 15,
+    "sky_light": 15,
+    "ambient_occlusion": false
+   }
+  },
+  {
+   "name": "seg_1",
+   "from": [
+    7,
+    7,
+    -0.75
+   ],
+   "to": [
+    9,
+    9,
+    -0.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      3,
+      12,
+      5,
+      14
+     ],
+     "texture": "#gauge"
+    },
+    "east": {
+     "uv": [
+      3,
+      12,
+      3.25,
+      14
+     ],
+     "texture": "#gauge"
+    },
+    "west": {
+     "uv": [
+      3,
+      12,
+      3.25,
+      14
+     ],
+     "texture": "#gauge"
+    },
+    "up": {
+     "uv": [
+      3,
+      12,
+      5,
+      12.25
+     ],
+     "texture": "#gauge"
+    },
+    "down": {
+     "uv": [
+      3,
+      12,
+      5,
+      12.25
+     ],
+     "texture": "#gauge"
+    }
+   },
+   "neoforge_data": {
+    "block_light": 15,
+    "sky_light": 15,
+    "ambient_occlusion": false
+   }
+  },
+  {
+   "name": "seg_2",
+   "from": [
+    4,
+    7,
+    -0.75
+   ],
+   "to": [
+    6,
+    9,
+    -0.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      6,
+      12,
+      8,
+      14
+     ],
+     "texture": "#gauge"
+    },
+    "east": {
+     "uv": [
+      6,
+      12,
+      6.25,
+      14
+     ],
+     "texture": "#gauge"
+    },
+    "west": {
+     "uv": [
+      6,
+      12,
+      6.25,
+      14
+     ],
+     "texture": "#gauge"
+    },
+    "up": {
+     "uv": [
+      6,
+      12,
+      8,
+      12.25
+     ],
+     "texture": "#gauge"
+    },
+    "down": {
+     "uv": [
+      6,
+      12,
+      8,
+      12.25
+     ],
+     "texture": "#gauge"
+    }
+   },
+   "neoforge_data": {
+    "block_light": 15,
+    "sky_light": 15,
+    "ambient_occlusion": false
+   }
+  }
+ ]
+}
