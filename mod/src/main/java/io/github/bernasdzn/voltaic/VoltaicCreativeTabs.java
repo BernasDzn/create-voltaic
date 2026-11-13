@@ -32,9 +32,8 @@ public final class VoltaicCreativeTabs {
         () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.voltaic.main"))
             .icon(() -> VoltaicBlocks.DYNAMO.asStack())
-            .displayItems((params, output) -> Voltaic.registrate()
-                .getAll(Registries.ITEM)
-                .forEach(entry -> output.accept(entry.get())))
+            // Registrate fills the tab: every item defaults to it (see Voltaic.REGISTRATE).
+            // Adding them here too listed each item twice, which crashes the creative inventory.
             .build());
 
     private VoltaicCreativeTabs() {}
