@@ -10,3 +10,7 @@
   `npm i three@0.169.0` somewhere, then
   `node art/tools/render/render.mjs <that>/node_modules/three/build art/tools/render/instruments-jobs.json`
   (set `PLAYWRIGHT` to the playwright package path if it is not resolvable).
+- `battery_bank/battery_bank.py`: regenerates the battery bank partials (busbars, state-of-charge
+  gauge), their textures and `.bbmodel` sources; uses `storage/common.py`. Render with
+  `render/battery-bank-jobs.json`. The renderer also takes per-part `offset` and `hide`, and a
+  `grid` of block outlines, for multi-block scenes. Notes: `art/renders/battery_bank-NOTES.md`.

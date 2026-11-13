@@ -2,6 +2,8 @@
 // Usage: node art/tools/render/render.mjs <path-to-three/build> <jobs.json>
 // jobs.json: [{ "out": "art/renders/x.png", "size": 512, "parts": [{ "url": "/assets/voltaic/models/block/x.json" }],
 //              "view": { "pos": [..], "target": [..] } | { "ortho": 10 }, "blockOutline": true }]
+// part options: "offset": [px,px,px] places a copy in a neighbour block, "hide": [element names].
+// "grid": [[bx,by,bz], ...] draws one outline per block instead of blockOutline.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';

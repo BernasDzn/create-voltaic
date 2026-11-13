@@ -1,0 +1,687 @@
+[
+ {
+  "out": "art/renders/battery_bank-front.png",
+  "size": 640,
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery.json",
+    "offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/gauge.json",
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "hide": []
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/busbar_east.json",
+    "offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/busbar_south.json",
+    "offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery.json",
+    "offset": [
+     16,
+     0,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/gauge.json",
+    "offset": [
+     16,
+     0,
+     0
+    ],
+    "hide": [
+     "seg_2"
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/busbar_south.json",
+    "offset": [
+     16,
+     0,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery.json",
+    "offset": [
+     0,
+     0,
+     16
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/gauge.json",
+    "offset": [
+     0,
+     0,
+     16
+    ],
+    "hide": [
+     "seg_1",
+     "seg_2"
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/busbar_east.json",
+    "offset": [
+     0,
+     0,
+     16
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery.json",
+    "offset": [
+     16,
+     0,
+     16
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/gauge.json",
+    "offset": [
+     16,
+     0,
+     16
+    ],
+    "hide": [
+     "seg_0",
+     "seg_1",
+     "seg_2"
+    ]
+   }
+  ],
+  "grid": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    1
+   ],
+   [
+    1,
+    0,
+    1
+   ]
+  ],
+  "view": {
+   "pos": [
+    -30,
+    46,
+    -52
+   ],
+   "target": [
+    16,
+    8,
+    16
+   ]
+  }
+ },
+ {
+  "out": "art/renders/battery_bank-top.png",
+  "size": 640,
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery.json",
+    "offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/gauge.json",
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "hide": []
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/busbar_east.json",
+    "offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/busbar_south.json",
+    "offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery.json",
+    "offset": [
+     16,
+     0,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/gauge.json",
+    "offset": [
+     16,
+     0,
+     0
+    ],
+    "hide": [
+     "seg_2"
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/busbar_south.json",
+    "offset": [
+     16,
+     0,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery.json",
+    "offset": [
+     0,
+     0,
+     16
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/gauge.json",
+    "offset": [
+     0,
+     0,
+     16
+    ],
+    "hide": [
+     "seg_1",
+     "seg_2"
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/busbar_east.json",
+    "offset": [
+     0,
+     0,
+     16
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery.json",
+    "offset": [
+     16,
+     0,
+     16
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/gauge.json",
+    "offset": [
+     16,
+     0,
+     16
+    ],
+    "hide": [
+     "seg_0",
+     "seg_1",
+     "seg_2"
+    ]
+   }
+  ],
+  "grid": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    1
+   ],
+   [
+    1,
+    0,
+    1
+   ]
+  ],
+  "view": {
+   "pos": [
+    16,
+    90,
+    10
+   ],
+   "target": [
+    16,
+    8,
+    16
+   ]
+  }
+ },
+ {
+  "out": "art/renders/battery_bank-back.png",
+  "size": 640,
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery.json",
+    "offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/gauge.json",
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "hide": []
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/busbar_east.json",
+    "offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/busbar_south.json",
+    "offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery.json",
+    "offset": [
+     16,
+     0,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/gauge.json",
+    "offset": [
+     16,
+     0,
+     0
+    ],
+    "hide": [
+     "seg_2"
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/busbar_south.json",
+    "offset": [
+     16,
+     0,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery.json",
+    "offset": [
+     0,
+     0,
+     16
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/gauge.json",
+    "offset": [
+     0,
+     0,
+     16
+    ],
+    "hide": [
+     "seg_1",
+     "seg_2"
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/busbar_east.json",
+    "offset": [
+     0,
+     0,
+     16
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery.json",
+    "offset": [
+     16,
+     0,
+     16
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/gauge.json",
+    "offset": [
+     16,
+     0,
+     16
+    ],
+    "hide": [
+     "seg_0",
+     "seg_1",
+     "seg_2"
+    ]
+   }
+  ],
+  "grid": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    1
+   ],
+   [
+    1,
+    0,
+    1
+   ]
+  ],
+  "view": {
+   "pos": [
+    68,
+    40,
+    78
+   ],
+   "target": [
+    16,
+    8,
+    16
+   ]
+  }
+ },
+ {
+  "out": "art/renders/battery_bank-row-seam.png",
+  "size": 512,
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery.json",
+    "offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/gauge.json",
+    "offset": [
+     0,
+     0,
+     0
+    ],
+    "hide": []
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/busbar_east.json",
+    "offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery.json",
+    "offset": [
+     16,
+     0,
+     0
+    ]
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/gauge.json",
+    "offset": [
+     16,
+     0,
+     0
+    ],
+    "hide": [
+     "seg_2"
+    ]
+   }
+  ],
+  "grid": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0
+   ]
+  ],
+  "view": {
+   "pos": [
+    22,
+    34,
+    -18
+   ],
+   "target": [
+    16,
+    14,
+    6
+   ]
+  }
+ },
+ {
+  "out": "art/renders/battery_bank-busbars-alone.png",
+  "size": 512,
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/busbar_east.json"
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/busbar_south.json"
+   }
+  ],
+  "grid": [
+   [
+    0,
+    0,
+    0
+   ]
+  ],
+  "view": {
+   "pos": [
+    -14,
+    40,
+    -22
+   ],
+   "target": [
+    12,
+    12,
+    12
+   ]
+  }
+ },
+ {
+  "out": "art/renders/battery_gauge-3of3.png",
+  "size": 384,
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery.json"
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/gauge.json",
+    "hide": []
+   }
+  ],
+  "view": {
+   "pos": [
+    8,
+    8,
+    -34
+   ],
+   "target": [
+    8,
+    8,
+    8
+   ]
+  }
+ },
+ {
+  "out": "art/renders/battery_gauge-2of3.png",
+  "size": 384,
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery.json"
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/gauge.json",
+    "hide": [
+     "seg_2"
+    ]
+   }
+  ],
+  "view": {
+   "pos": [
+    8,
+    8,
+    -34
+   ],
+   "target": [
+    8,
+    8,
+    8
+   ]
+  }
+ },
+ {
+  "out": "art/renders/battery_gauge-1of3.png",
+  "size": 384,
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery.json"
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/gauge.json",
+    "hide": [
+     "seg_1",
+     "seg_2"
+    ]
+   }
+  ],
+  "view": {
+   "pos": [
+    8,
+    8,
+    -34
+   ],
+   "target": [
+    8,
+    8,
+    8
+   ]
+  }
+ },
+ {
+  "out": "art/renders/battery_gauge-0of3.png",
+  "size": 384,
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery.json"
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/gauge.json",
+    "hide": [
+     "seg_0",
+     "seg_1",
+     "seg_2"
+    ]
+   }
+  ],
+  "view": {
+   "pos": [
+    8,
+    8,
+    -34
+   ],
+   "target": [
+    8,
+    8,
+    8
+   ]
+  }
+ },
+ {
+  "out": "art/renders/battery_gauge-side.png",
+  "size": 384,
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery.json"
+   },
+   {
+    "url": "/assets/voltaic/models/block/lead_acid_battery/gauge.json"
+   }
+  ],
+  "view": {
+   "pos": [
+    -12,
+    12,
+    -14
+   ],
+   "target": [
+    8,
+    8,
+    0
+   ]
+  }
+ }
+]

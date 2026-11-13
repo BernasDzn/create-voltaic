@@ -1,0 +1,259 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "voltaic:block/battery_busbar",
+  "bar": "voltaic:block/battery_busbar"
+ },
+ "elements": [
+  {
+   "name": "strap",
+   "from": [
+    11.5,
+    15,
+    4
+   ],
+   "to": [
+    20.5,
+    16,
+    5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      1,
+      9.0,
+      2
+     ],
+     "texture": "#bar"
+    },
+    "east": {
+     "uv": [
+      0,
+      1,
+      1,
+      2
+     ],
+     "texture": "#bar"
+    },
+    "south": {
+     "uv": [
+      0,
+      1,
+      9.0,
+      2
+     ],
+     "texture": "#bar"
+    },
+    "west": {
+     "uv": [
+      0,
+      1,
+      1,
+      2
+     ],
+     "texture": "#bar"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      9.0,
+      1
+     ],
+     "texture": "#bar",
+     "cullface": "up"
+    }
+   }
+  },
+  {
+   "name": "splice_plate",
+   "from": [
+    15,
+    14.75,
+    3.75
+   ],
+   "to": [
+    17,
+    16.25,
+    5.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      4,
+      2,
+      5.5
+     ],
+     "texture": "#bar"
+    },
+    "east": {
+     "uv": [
+      0,
+      4,
+      1.5,
+      5.5
+     ],
+     "texture": "#bar"
+    },
+    "south": {
+     "uv": [
+      0,
+      4,
+      2,
+      5.5
+     ],
+     "texture": "#bar"
+    },
+    "west": {
+     "uv": [
+      0,
+      4,
+      1.5,
+      5.5
+     ],
+     "texture": "#bar"
+    },
+    "up": {
+     "uv": [
+      0,
+      4,
+      2,
+      5.5
+     ],
+     "texture": "#bar"
+    },
+    "down": {
+     "uv": [
+      0,
+      4,
+      2,
+      5.5
+     ],
+     "texture": "#bar"
+    }
+   }
+  },
+  {
+   "name": "bolt",
+   "from": [
+    15.25,
+    16.25,
+    4.25
+   ],
+   "to": [
+    15.75,
+    16.5,
+    4.75
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4,
+      4,
+      4.5,
+      4.25
+     ],
+     "texture": "#bar"
+    },
+    "east": {
+     "uv": [
+      4,
+      4,
+      4.5,
+      4.25
+     ],
+     "texture": "#bar"
+    },
+    "south": {
+     "uv": [
+      4,
+      4,
+      4.5,
+      4.25
+     ],
+     "texture": "#bar"
+    },
+    "west": {
+     "uv": [
+      4,
+      4,
+      4.5,
+      4.25
+     ],
+     "texture": "#bar"
+    },
+    "up": {
+     "uv": [
+      4,
+      4,
+      4.5,
+      4.5
+     ],
+     "texture": "#bar"
+    }
+   }
+  },
+  {
+   "name": "bolt",
+   "from": [
+    16.25,
+    16.25,
+    4.25
+   ],
+   "to": [
+    16.75,
+    16.5,
+    4.75
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4,
+      4,
+      4.5,
+      4.25
+     ],
+     "texture": "#bar"
+    },
+    "east": {
+     "uv": [
+      4,
+      4,
+      4.5,
+      4.25
+     ],
+     "texture": "#bar"
+    },
+    "south": {
+     "uv": [
+      4,
+      4,
+      4.5,
+      4.25
+     ],
+     "texture": "#bar"
+    },
+    "west": {
+     "uv": [
+      4,
+      4,
+      4.5,
+      4.25
+     ],
+     "texture": "#bar"
+    },
+    "up": {
+     "uv": [
+      4,
+      4,
+      4.5,
+      4.5
+     ],
+     "texture": "#bar"
+    }
+   }
+  }
+ ]
+}
