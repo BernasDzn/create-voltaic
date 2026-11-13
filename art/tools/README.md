@@ -37,3 +37,7 @@
 - `gen_arc_furnace.py`: the arc furnace multiblock (static model, `electrodes` and `glow`
   partials, item model, atlas, `.bbmodel` sources) plus overlap, z-fighting and electrode-travel
   checks. Renders: `art/tools/render/arc-furnace-jobs.json`.
+- `control/gen_control.py`: relay, contactor and solenoid switch, each with an `_on` variant
+  (whole static models, no partials), their `control_*` textures and `.bbmodel` sources. It checks
+  outline boxes, stud centres and contact gaps itself. Renders: `art/tools/render/control-jobs.json`.
+  Notes: `art/renders/control-NOTES.md`.
