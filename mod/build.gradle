@@ -4,6 +4,9 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
+// the mod references the solver's source set, so configure the solver first
+evaluationDependsOn(':solver')
+
 base {
     archivesName = "voltaic-${minecraft_version}"
 }
