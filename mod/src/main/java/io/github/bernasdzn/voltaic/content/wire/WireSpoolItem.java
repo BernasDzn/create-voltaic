@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.content.wire;
 
 import io.github.bernasdzn.voltaic.VoltaicItems;
+import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
 import io.github.bernasdzn.voltaic.grid.CableLink;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.grid.ElectricalTool;
@@ -80,7 +81,8 @@ public class WireSpoolItem extends Item implements ElectricalTool {
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
-        BlockPos pos = context.getClickedPos();
+        // clicking any part of a multiblock machine wires its controller
+        BlockPos pos = MachineFrameBlock.resolve(level, context.getClickedPos());
         BlockState state = level.getBlockState(pos);
         Player player = context.getPlayer();
         if (!(state.getBlock() instanceof ElectricalBlock block) || player == null) {

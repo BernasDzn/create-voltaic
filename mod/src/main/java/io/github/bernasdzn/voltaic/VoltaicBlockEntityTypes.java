@@ -22,6 +22,7 @@ import com.tterrag.registrate.util.entry.BlockEntityEntry;
 import io.github.bernasdzn.voltaic.client.VoltaicPartialModels;
 import io.github.bernasdzn.voltaic.client.render.BatteryRenderer;
 import io.github.bernasdzn.voltaic.client.render.MeterRenderer;
+import io.github.bernasdzn.voltaic.client.render.RefineryRenderer;
 import io.github.bernasdzn.voltaic.client.render.RotorRenderer;
 import io.github.bernasdzn.voltaic.client.render.KnifeSwitchRenderer;
 import io.github.bernasdzn.voltaic.content.battery.BatteryBlockEntity;
@@ -30,6 +31,7 @@ import io.github.bernasdzn.voltaic.content.fuse.FuseBoxBlockEntity;
 import io.github.bernasdzn.voltaic.content.motor.DcMotorBlockEntity;
 import io.github.bernasdzn.voltaic.content.heater.ElectricHeaterBlockEntity;
 import io.github.bernasdzn.voltaic.content.lamp.LampBlockEntity;
+import io.github.bernasdzn.voltaic.content.refinery.RefineryBlockEntity;
 import io.github.bernasdzn.voltaic.content.meter.MeterBlockEntity;
 import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlockEntity;
 import io.github.bernasdzn.voltaic.content.switches.KnifeSwitchBlockEntity;
@@ -76,6 +78,12 @@ public final class VoltaicBlockEntityTypes {
         .blockEntity("meter", MeterBlockEntity::new)
         .validBlocks(VoltaicBlocks.AMMETER, VoltaicBlocks.VOLTMETER)
         .renderer(() -> MeterRenderer::new)
+        .register();
+
+    public static final BlockEntityEntry<RefineryBlockEntity> REFINERY = REGISTRATE
+        .blockEntity("electrolytic_refinery", RefineryBlockEntity::new)
+        .validBlocks(VoltaicBlocks.ELECTROLYTIC_REFINERY)
+        .renderer(() -> RefineryRenderer::new)
         .register();
 
     public static final BlockEntityEntry<LampBlockEntity> LAMP = REGISTRATE

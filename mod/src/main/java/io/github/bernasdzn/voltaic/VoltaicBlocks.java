@@ -30,6 +30,8 @@ import io.github.bernasdzn.voltaic.content.fuse.FuseBoxBlock;
 import io.github.bernasdzn.voltaic.content.motor.DcMotorBlock;
 import io.github.bernasdzn.voltaic.content.heater.ElectricHeaterBlock;
 import io.github.bernasdzn.voltaic.content.lamp.LampBlock;
+import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
+import io.github.bernasdzn.voltaic.content.refinery.RefineryBlock;
 import io.github.bernasdzn.voltaic.content.meter.MeterBlock;
 import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
 import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlock;
@@ -115,6 +117,23 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
     }
+
+    public static final BlockEntry<MachineFrameBlock> MACHINE_FRAME =
+        REGISTRATE.block("machine_frame", MachineFrameBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.noOcclusion().noLootTable().strength(2.0f).sound(SoundType.METAL)
+                .isViewBlocking((s, l, pos) -> false).isSuffocating((s, l, pos) -> false))
+            .blockstate((c, p) -> {})
+            .register();
+
+    public static final BlockEntry<RefineryBlock> ELECTROLYTIC_REFINERY =
+        REGISTRATE.block("electrolytic_refinery", RefineryBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.WOOD).noOcclusion().strength(2.5f).sound(SoundType.WOOD))
+            .transform(axeOrPickaxe())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
 
     public static final BlockEntry<LampBlock> INCANDESCENT_LAMP =
         REGISTRATE.block("incandescent_lamp", LampBlock::new)

@@ -1,0 +1,43 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic;
+
+import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
+import io.github.bernasdzn.voltaic.content.refinery.RefineryBlockEntity;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+
+/** Item handlers for funnels, chutes and hoppers. */
+@EventBusSubscriber(modid = Voltaic.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+public final class VoltaicCapabilities {
+    private VoltaicCapabilities() {}
+
+    @SubscribeEvent
+    public static void register(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.REFINERY.get(),
+            (be, side) -> be.itemHandler());
+        // any part of a machine passes items to its controller
+        event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, be, side) -> {
+            var c = MachineFrameBlock.resolve(level, pos);
+            return c.equals(pos) || !(level.getBlockEntity(c) instanceof RefineryBlockEntity refinery) ? null
+                : refinery.itemHandler();
+        }, VoltaicBlocks.MACHINE_FRAME.get());
+    }
+}

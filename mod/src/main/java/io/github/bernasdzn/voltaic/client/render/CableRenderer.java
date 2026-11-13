@@ -21,6 +21,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.bernasdzn.voltaic.client.ClientCables;
 import io.github.bernasdzn.voltaic.VoltaicItems;
+import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
 import io.github.bernasdzn.voltaic.content.wire.WireSpoolItem;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.network.CableSyncPayload;
@@ -123,11 +124,11 @@ public final class CableRenderer {
         }
         Vec3 a = anchor(level, BlockPos.of(selection.getLong("Pos")), selection.getInt("Port"));
         Vec3 b;
-        if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
-            && level.getBlockState(hit.getBlockPos()).getBlock() instanceof ElectricalBlock eb) {
-            BlockState state = level.getBlockState(hit.getBlockPos());
-            b = Vec3.atLowerCornerOf(hit.getBlockPos())
-                .add(eb.portAnchor(state, eb.portAt(state, hit.getBlockPos(), hit.getLocation())));
+        BlockPos target = mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
+            ? MachineFrameBlock.resolve(level, hit.getBlockPos()) : null;
+        if (target != null && level.getBlockState(target).getBlock() instanceof ElectricalBlock eb) {
+            BlockState state = level.getBlockState(target);
+            b = Vec3.atLowerCornerOf(target).add(eb.portAnchor(state, eb.portAt(state, target, mc.hitResult.getLocation())));
         } else {
             b = player.getEyePosition().add(player.getViewVector(1).scale(2.5)).subtract(0, 0.4, 0);
         }

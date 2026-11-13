@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.tools;
 
+import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
 import io.github.bernasdzn.voltaic.grid.CableLink;
 import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
@@ -56,7 +57,7 @@ public class MultimeterItem extends Item implements ElectricalTool {
         if (!(context.getLevel() instanceof ServerLevel level)) {
             return InteractionResult.SUCCESS;
         }
-        BlockPos pos = context.getClickedPos();
+        BlockPos pos = MachineFrameBlock.resolve(context.getLevel(), context.getClickedPos());
         LevelGrid grid = LevelGrid.get(level);
         Device device = grid.device(pos);
         if (device == null) {
