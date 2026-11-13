@@ -1,0 +1,7 @@
+{
+	"parent": "voltaic:block/fuse_box",
+	"textures": {
+		"front": "voltaic:block/fuse_box_front_blown",
+		"fuse": "voltaic:block/fuse_cartridge_blown"
+	}
+}

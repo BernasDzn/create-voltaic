@@ -1,0 +1,174 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#6f7a80}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+// Minimal Minecraft Java block-model renderer used to check exported models.
+// Mirrors vanilla: per-face UVs, face rotation, element rotation about an
+// origin, nearest-filtered 16 px textures, cutout alpha and the fixed
+// directional face shading (up 1.0, down 0.5, N/S 0.8, E/W 0.6).
+import * as THREE from 'three';
+
+const SHADE = {up: 1.0, down: 0.5, north: 0.8, south: 0.8, east: 0.6, west: 0.6};
+const loader = new THREE.TextureLoader();
+const texCache = {};
+
+async function loadJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error(url); return r.json(); }
+
+function resPath(ref, kind) {
+  let [ns, p] = ref.includes(':') ? ref.split(':') : ['minecraft', ref];
+  return `/assets/${ns}/${kind}/${p}`;
+}
+
+async function resolveModel(ref) {
+  // merges parent chain (only voltaic parents carry geometry; vanilla block/block only adds display)
+  const [ns] = ref.includes(':') ? ref.split(':') : ['minecraft'];
+  if (ns !== 'voltaic') return {textures: {}, elements: null, display: {}};
+  const m = await loadJSON(resPath(ref, 'models') + '.json');
+  const parent = m.parent ? await resolveModel(m.parent) : {textures: {}, elements: null, display: {}};
+  return {
+    textures: {...parent.textures, ...(m.textures || {})},
+    elements: m.elements || parent.elements,
+    display: {...parent.display, ...(m.display || {})},
+  };
+}
+
+function resolveTex(textures, key) {
+  let v = key;
+  for (let i = 0; i < 10 && v.startsWith('#'); i++) v = textures[v.slice(1)];
+  if (!v) throw new Error('unresolved texture ' + key);
+  return v;
+}
+
+function getTex(ref) {
+  if (!texCache[ref]) {
+    texCache[ref] = new Promise((res, rej) => loader.load(resPath(ref, 'textures') + '.png', t => {
+      t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+      t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; res(t);
+    }, undefined, () => rej(new Error('missing texture ' + ref))));
+  }
+  return texCache[ref];
+}
+
+function corners(f, t, face) {
+  const [x1, y1, z1] = f, [x2, y2, z2] = t;
+  return {
+    north: [[x2, y2, z1], [x1, y2, z1], [x1, y1, z1], [x2, y1, z1]],
+    south: [[x1, y2, z2], [x2, y2, z2], [x2, y1, z2], [x1, y1, z2]],
+    east:  [[x2, y2, z2], [x2, y2, z1], [x2, y1, z1], [x2, y1, z2]],
+    west:  [[x1, y2, z1], [x1, y2, z2], [x1, y1, z2], [x1, y1, z1]],
+    up:    [[x1, y2, z1], [x2, y2, z1], [x2, y2, z2], [x1, y2, z2]],
+    down:  [[x1, y1, z2], [x2, y1, z2], [x2, y1, z1], [x1, y1, z1]],
+  }[face];
+}
+
+export async function buildModel(ref, warnings) {
+  const m = await resolveModel(ref);
+  const group = new THREE.Group();
+  const byTex = {};
+  for (const e of m.elements) {
+    const rot = e.rotation;
+    let mat = null;
+    if (rot && rot.angle) {
+      const o = new THREE.Vector3(...rot.origin);
+      const ax = {x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1)}[rot.axis];
+      mat = new THREE.Matrix4().makeTranslation(o.x, o.y, o.z)
+        .multiply(new THREE.Matrix4().makeRotationAxis(ax, rot.angle * Math.PI / 180))
+        .multiply(new THREE.Matrix4().makeTranslation(-o.x, -o.y, -o.z));
+    }
+    for (const [face, fd] of Object.entries(e.faces)) {
+      const ref = resolveTex(m.textures, fd.texture);
+      const [u1, v1, u2, v2] = fd.uv;
+      if (u1 === u2 || v1 === v2) warnings.push(`${e.name}.${face}: zero-area uv`);
+      const uvs = [[u1, v1], [u2, v1], [u2, v2], [u1, v2]];
+      const k = ((fd.rotation || 0) / 90) | 0;
+      const cs = corners(e.from, e.to, face);
+      const b = (byTex[ref] ||= {pos: [], uv: [], col: []});
+      const order = [0, 3, 2, 0, 2, 1];
+      for (const i of order) {
+        const p = new THREE.Vector3(...cs[i]);
+        if (mat) p.applyMatrix4(mat);
+        b.pos.push(p.x, p.y, p.z);
+        const uv = uvs[(i - k + 4) % 4];
+        b.uv.push(uv[0] / 16, 1 - uv[1] / 16);
+        const s = SHADE[face];
+        b.col.push(s, s, s);
+      }
+    }
+  }
+  for (const [ref, b] of Object.entries(byTex)) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
+    const tex = await getTex(ref);
+    const material = new THREE.MeshBasicMaterial({map: tex, vertexColors: true, alphaTest: 0.1, side: THREE.FrontSide});
+    group.add(new THREE.Mesh(g, material));
+  }
+  group.userData.display = m.display;
+  return group;
+}
+
+// scene spec: {parts:[{model, pivot?, axis?, angle?}], cam:[x,y,z], target:[x,y,z], size, zoom, frame:bool}
+window.renderScene = async (spec) => {
+  const size = spec.size || 512;
+  const renderer = new THREE.WebGLRenderer({antialias: false, preserveDrawingBuffer: true});
+  renderer.setSize(size, size);
+  renderer.setClearColor(new THREE.Color(spec.bg || '#6f7a80'));
+  document.body.innerHTML = '';
+  document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const warnings = [];
+  for (const p of spec.parts) {
+    const g = await buildModel(p.model, warnings);
+    const holder = new THREE.Group();
+    if (p.angle) {
+      const o = new THREE.Vector3(...p.pivot);
+      const ax = {x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1]}[p.axis];
+      const m = new THREE.Matrix4().makeTranslation(o.x, o.y, o.z)
+        .multiply(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(...ax), p.angle * Math.PI / 180))
+        .multiply(new THREE.Matrix4().makeTranslation(-o.x, -o.y, -o.z));
+      g.applyMatrix4(m);
+    }
+    if (p.display) {
+      const d = g.userData.display[p.display] || {};
+      const r = d.rotation || [0, 0, 0], tr = d.translation || [0, 0, 0], sc = d.scale || [1, 1, 1];
+      g.position.set(-8, -8, -8);
+      const inner = new THREE.Group(); inner.add(g);
+      inner.scale.set(...sc);
+      inner.rotation.order = 'XYZ';
+      inner.rotation.set(r[0] * Math.PI / 180, r[1] * Math.PI / 180, r[2] * Math.PI / 180);
+      inner.position.set(tr[0] + 8, tr[1] + 8, tr[2] + 8);
+      holder.add(inner);
+    } else holder.add(g);
+    scene.add(holder);
+  }
+  if (spec.frame !== false) {
+    const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(16, 16, 16)),
+      new THREE.LineBasicMaterial({color: 0x9aa4aa}));
+    box.position.set(8, 8, 8);
+    scene.add(box);
+    // compass mark on the north side of the floor
+    const n = new THREE.Mesh(new THREE.PlaneGeometry(2, 1), new THREE.MeshBasicMaterial({color: 0xd04040}));
+    n.rotation.x = -Math.PI / 2; n.position.set(8, 0.01, -1.5); scene.add(n);
+  }
+  let cam;
+  const z = spec.zoom || 13;
+  if (spec.ortho) {
+    cam = new THREE.OrthographicCamera(-z, z, z, -z, 0.1, 500);
+  } else {
+    cam = new THREE.PerspectiveCamera(spec.fov || 30, 1, 0.1, 500);
+  }
+  cam.position.set(...spec.cam);
+  cam.lookAt(new THREE.Vector3(...(spec.target || [8, 6, 8])));
+  renderer.render(scene, cam);
+  return warnings;
+};
+window.ready = true;
+</script>
+</body>
+</html>
