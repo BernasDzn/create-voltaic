@@ -163,3 +163,17 @@ Same rules. The board track's blocks and items (code writes against these ids).
   graph paper and a brass parallel rule, a small etching tray and an inkwell.
 - **Items** `blank_circuit_card` (copper-clad phenolic, plain copper face) and `circuit_card` (etched
   traces, a few components): 16x16 `item/generated` textures.
+
+## 18. `art/pcb-b`
+
+PCB fabrication line, batch B (spec `pcb/art-specs.md`). Same rules; one block each, horizontal FACING.
+Power posts are a red/black pair centred on the anchor.
+
+- **process_tank**: open-top tank on legs with a stirrer paddle. Fluid volume x 2..14, y 3..12, z 2..14
+  open or glazed. Shaft on top (8, 16, 8); heater posts on the back (8, 3, 16).
+- **screen_printer**: flat bed, hinged screen frame, squeegee. Shaft at the back (8, 8, 16).
+- **assembly_bench**: workbench with a component tray and a small solder pot. Posts (12, 3, 16).
+- **test_fixture**: bed-of-nails clamp press with a small dial. Posts (8, 3, 16).
+- **Fluids** `developer`, `etchant`, `stripper`, `spent_etchant`: still and flowing textures, buckets.
+- **Items** `green_mask_ink`, `white_legend_ink`: small tins.
+
