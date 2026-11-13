@@ -25,7 +25,12 @@ public class SwitchDevice extends TwoTerminalDevice<Switch> {
     private boolean closed;
 
     public SwitchDevice(long id, boolean closed) {
-        super(id);
+        this(id, closed, false);
+    }
+
+    /** @param inline two ports, switching the positive line (see {@link TwoTerminalDevice}) */
+    public SwitchDevice(long id, boolean closed, boolean inline) {
+        super(id, inline);
         this.closed = closed;
     }
 
@@ -41,7 +46,8 @@ public class SwitchDevice extends TwoTerminalDevice<Switch> {
     }
 
     @Override
-    protected void build(Circuit circuit, int[] t) {
-        element = circuit.add(new Switch(t[0], t[1], closed));
+    protected Switch createElement(Circuit circuit, int a, int b) {
+        var e = circuit.add(new Switch(a, b, closed));
+        return e;
     }
 }

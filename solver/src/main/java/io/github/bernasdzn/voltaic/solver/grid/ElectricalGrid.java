@@ -45,6 +45,8 @@ import java.util.concurrent.Executor;
  *   grid.endTick(dt, executor) // start this tick's solves in the background
  * </pre>
  * {@link #tick(double)} does both synchronously, for tests and simple use.
+ * Topology changes (adding devices or wires) may happen at any time: they
+ * first wait for any solve in flight.
  */
 public final class ElectricalGrid {
     private final Map<Long, Device> devices = new LinkedHashMap<>();
@@ -98,6 +100,42 @@ public final class ElectricalGrid {
         touch(a.device());
         touch(b.device());
         return c;
+    }
+
+    /**
+     * Connects port {@code portA} of device {@code a} to port {@code portB} of
+     * device {@code b} with a two-conductor cable: positive to positive and
+     * negative to negative.
+     */
+    public Cable connectPorts(long a, int portA, long b, int portB, Wire.Gauge gauge, double length) {
+        Device da = requireDevice(a);
+        Device db = requireDevice(b);
+        checkPort(da, portA);
+        checkPort(db, portB);
+        Connection pos = connect(new Terminal(a, da.positiveTerminal(portA)),
+            new Terminal(b, db.positiveTerminal(portB)), gauge, length);
+        Connection neg = connect(new Terminal(a, da.negativeTerminal(portA)),
+            new Terminal(b, db.negativeTerminal(portB)), gauge, length);
+        return new Cable(pos, neg);
+    }
+
+    public void disconnect(Cable cable) {
+        disconnect(cable.positive());
+        disconnect(cable.negative());
+    }
+
+    private Device requireDevice(long id) {
+        Device d = devices.get(id);
+        if (d == null) {
+            throw new IllegalArgumentException("no device " + id);
+        }
+        return d;
+    }
+
+    private static void checkPort(Device d, int port) {
+        if (port < 0 || port >= d.portCount()) {
+            throw new IllegalArgumentException("device " + d.id() + " has no port " + port);
+        }
     }
 
     public boolean disconnect(Connection c) {
@@ -193,10 +231,9 @@ public final class ElectricalGrid {
         return inFlight != null && !inFlight.isDone();
     }
 
+    /** Topology changes wait for the solves in flight, so they never race a solver thread. */
     private void assertIdle() {
-        if (inFlight != null) {
-            throw new IllegalStateException("grid changed while a solve is in flight; call beginTick() first");
-        }
+        beginTick();
     }
 
     // ---- network splitting -------------------------------------------------------

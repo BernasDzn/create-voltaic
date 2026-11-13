@@ -69,9 +69,10 @@ public class DcMachineDevice extends TwoTerminalDevice<DcMachine> {
     }
 
     @Override
-    protected void build(Circuit circuit, int[] t) {
-        element = circuit.add(new DcMachine(t[0], t[1], armatureResistance, torqueConstant));
-        element.setRpm(rpm);
+    protected DcMachine createElement(Circuit circuit, int a, int b) {
+        var e = circuit.add(new DcMachine(a, b, armatureResistance, torqueConstant));
+        e.setRpm(rpm);
+        return e;
     }
 
     @Override

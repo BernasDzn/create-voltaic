@@ -199,9 +199,10 @@ class ElectricalGridTest {
                 g.beginTick();
                 g.endTick(DT, pool);
             }
-            assertThrows(IllegalStateException.class, () -> g.addDevice(new ResistorDevice(999, 1)));
+            // topology changes wait for the solve in flight instead of racing it
+            g.addDevice(new ResistorDevice(999, 1));
             g.beginTick();
-            assertEquals(20, g.networks().size());
+            assertEquals(21, g.networks().size());
             for (LampDevice l : lamps) {
                 assertTrue(l.brightness() > 0.8);
             }
@@ -237,6 +238,39 @@ class ElectricalGridTest {
             g.tick(DT);
         }
         assertTrue(g.connections().get(0).isOverheated());
+    }
+
+    @Test
+    void cablesConnectPortsAndInlineDevicesSwitchThePositiveLine() {
+        ElectricalGrid g = new ElectricalGrid();
+        BatteryDevice bat = new BatteryDevice(1, 12, 10, 0.05, 1);
+        SwitchDevice sw = new SwitchDevice(2, false, true);
+        MeterDevice amm = new MeterDevice(3, MeterDevice.Kind.AMMETER, true);
+        LampDevice lamp = new LampDevice(4, 12, 24);
+        for (Device d : new Device[] {bat, sw, amm, lamp}) {
+            g.addDevice(d);
+        }
+        assertEquals(1, bat.portCount());
+        assertEquals(2, sw.portCount());
+        g.connectPorts(1, 0, 2, 0, Wire.Gauge.LIGHT, 5);
+        g.connectPorts(2, 1, 3, 0, Wire.Gauge.LIGHT, 1);
+        Cable toLamp = g.connectPorts(3, 1, 4, 0, Wire.Gauge.LIGHT, 5);
+        for (int i = 0; i < 20; i++) {
+            g.tick(DT);
+        }
+        assertEquals(0, lamp.brightness(), 1e-9);
+        sw.setClosed(true);
+        for (int i = 0; i < 20; i++) {
+            g.tick(DT);
+        }
+        assertTrue(lamp.brightness() > 0.8, "brightness " + lamp.brightness());
+        assertTrue(lamp.voltage() > 11, "lamp sees the battery's polarity, got " + lamp.voltage());
+        assertEquals(lamp.current(), amm.reading(), 1e-3);
+        assertEquals(lamp.current(), toLamp.current(), 1e-3);
+        g.disconnect(toLamp);
+        g.tick(DT);
+        assertEquals(2, g.networks().size());
+        assertThrows(IllegalArgumentException.class, () -> g.connectPorts(1, 1, 4, 0, Wire.Gauge.LIGHT, 1));
     }
 
     @Test

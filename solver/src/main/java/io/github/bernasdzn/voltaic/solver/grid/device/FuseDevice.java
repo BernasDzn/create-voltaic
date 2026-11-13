@@ -27,7 +27,12 @@ public class FuseDevice extends TwoTerminalDevice<Fuse> {
     private boolean blown;
 
     public FuseDevice(long id, double rating) {
-        super(id);
+        this(id, rating, false);
+    }
+
+    /** @param inline two ports, fusing the positive line (see {@link TwoTerminalDevice}) */
+    public FuseDevice(long id, double rating, boolean inline) {
+        super(id, inline);
         this.rating = rating;
     }
 
@@ -58,9 +63,10 @@ public class FuseDevice extends TwoTerminalDevice<Fuse> {
     }
 
     @Override
-    protected void build(Circuit circuit, int[] t) {
-        element = circuit.add(new Fuse(t[0], t[1], rating));
-        element.restore(heat, blown);
+    protected Fuse createElement(Circuit circuit, int a, int b) {
+        var e = circuit.add(new Fuse(a, b, rating));
+        e.restore(heat, blown);
+        return e;
     }
 
     @Override

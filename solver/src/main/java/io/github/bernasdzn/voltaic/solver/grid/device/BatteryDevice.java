@@ -51,14 +51,26 @@ public class BatteryDevice extends TwoTerminalDevice<Battery> {
         return capacityAh;
     }
 
+    // terminal 0 is the negative pole
+    @Override
+    public int positiveTerminal(int port) {
+        return 1;
+    }
+
+    @Override
+    public int negativeTerminal(int port) {
+        return 0;
+    }
+
     /** Terminal voltage, positive minus negative. */
     public double terminalVoltage() {
         return -voltage();
     }
 
     @Override
-    protected void build(Circuit circuit, int[] t) {
-        element = circuit.add(new Battery(t[0], t[1], nominalVoltage, capacityAh, internalResistance, stateOfCharge));
+    protected Battery createElement(Circuit circuit, int a, int b) {
+        var e = circuit.add(new Battery(a, b, nominalVoltage, capacityAh, internalResistance, stateOfCharge));
+        return e;
     }
 
     @Override

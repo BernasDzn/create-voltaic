@@ -52,6 +52,24 @@ public abstract class Device {
     /** Called after each converged step: copy out state and readouts that must survive a rebuild. */
     protected void afterStep(double dt) {}
 
+    /**
+     * Number of ports. A port is a (positive, negative) pair of terminals that a
+     * two-conductor cable plugs into. By default terminals pair up in order.
+     */
+    public int portCount() {
+        return terminalCount() / 2;
+    }
+
+    /** Terminal index of the positive conductor of {@code port}. */
+    public int positiveTerminal(int port) {
+        return port * 2;
+    }
+
+    /** Terminal index of the negative conductor of {@code port}. */
+    public int negativeTerminal(int port) {
+        return port * 2 + 1;
+    }
+
     /** The network this device currently belongs to, or null before the first tick. */
     public Network network() {
         return network;

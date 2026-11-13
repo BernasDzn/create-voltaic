@@ -51,9 +51,10 @@ public class LampDevice extends TwoTerminalDevice<Lamp> {
     }
 
     @Override
-    protected void build(Circuit circuit, int[] t) {
-        element = circuit.add(new Lamp(t[0], t[1], ratedVoltage, ratedPower));
-        element.setTemperature(temperature);
+    protected Lamp createElement(Circuit circuit, int a, int b) {
+        var e = circuit.add(new Lamp(a, b, ratedVoltage, ratedPower));
+        e.setTemperature(temperature);
+        return e;
     }
 
     @Override

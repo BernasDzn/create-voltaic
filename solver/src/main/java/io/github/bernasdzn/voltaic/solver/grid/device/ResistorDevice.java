@@ -41,7 +41,8 @@ public class ResistorDevice extends TwoTerminalDevice<Resistor> {
     }
 
     @Override
-    protected void build(Circuit circuit, int[] t) {
-        element = circuit.add(new Resistor(t[0], t[1], resistance));
+    protected Resistor createElement(Circuit circuit, int a, int b) {
+        var e = circuit.add(new Resistor(a, b, resistance));
+        return e;
     }
 }

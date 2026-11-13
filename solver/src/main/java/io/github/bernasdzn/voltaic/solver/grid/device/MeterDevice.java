@@ -39,7 +39,12 @@ public class MeterDevice extends TwoTerminalDevice<Resistor> {
     private final Kind kind;
 
     public MeterDevice(long id, Kind kind) {
-        super(id);
+        this(id, kind, false);
+    }
+
+    /** @param inline two ports, measuring the positive line (for ammeters) */
+    public MeterDevice(long id, Kind kind, boolean inline) {
+        super(id, inline);
         this.kind = kind;
     }
 
@@ -53,7 +58,8 @@ public class MeterDevice extends TwoTerminalDevice<Resistor> {
     }
 
     @Override
-    protected void build(Circuit circuit, int[] t) {
-        element = circuit.add(new Resistor(t[0], t[1], kind.resistance));
+    protected Resistor createElement(Circuit circuit, int a, int b) {
+        var e = circuit.add(new Resistor(a, b, kind.resistance));
+        return e;
     }
 }
