@@ -10,3 +10,7 @@
   `npm i three@0.169.0` somewhere, then
   `node art/tools/render/render.mjs <that>/node_modules/three/build art/tools/render/instruments-jobs.json`
   (set `PLAYWRIGHT` to the playwright package path if it is not resolvable).
+- `gen_transformer.py`: regenerates the power transformer multiblock (model, hot variant, tap handle
+  partial, item model, both atlases, `.bbmodel` sources). `render_transformer.mjs` renders
+  multi-texture multiblocks (resolves texture variables through the parent chain, so variants
+  render too). See `art/renders/power_transformer-NOTES.md`.
