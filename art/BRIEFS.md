@@ -83,10 +83,9 @@ high-voltage bushings that are visibly taller than the low-voltage ones.
 
 ## 11. `art/transformer`
 
-- **power_transformer**: fixed multiblock, 2 wide (X) × 3 tall (Y) × 2 deep (Z), facing north. Controller
-  is the bottom front-left block (model X 0..32, Y 0..48 is NOT allowed; so make the controller the
-  bottom-front block at X 0..16 and let the model span X 0..32, Y 0..32 for the tank and use Y up to 32
-  only; put the bushings on top of the tank inside Y ≤ 32). Look: an oil-filled steel tank with
+- **power_transformer**: fixed multiblock, 2 wide (X) × 2 tall (Y) × 2 deep (Z), facing north. The
+  controller is the bottom-front-left block, so the model spans X 0..32, Y 0..32, Z 0..32 (models
+  can't go above Y 32, so the bushings must fit on the lid within that height). Look: an oil-filled steel tank with
   corrugated radiator fins on both sides, a conservator drum, three tall high-voltage bushings and three
   short low-voltage bushings on the lid, a tap-changer handle on the front and an enamel rating plate.
 - Partial `power_transformer/tap_handle`: the tap-changer handle, pivot at its hub, rotates about Z
@@ -116,9 +115,9 @@ high-voltage bushings that are visibly taller than the low-voltage ones.
 
 ## 14. `art/arc-furnace`
 
-- **arc_furnace**: fixed multiblock, 3 × 3 × 3, facing north, controller is the bottom-middle-front block
-  (model X -16..32, Y 0..32... a 3-tall machine does not fit; so make the furnace shell 2 tall (Y 0..32)
-  and the electrode mast the third row, drawn by a separate partial). Look: a refractory-lined steel
+- **arc_furnace**: fixed multiblock, 3 wide (X) × 2 tall (Y) × 2 deep (Z), facing north. The controller
+  is the bottom-middle-front block, so the model spans X -16..32, Y 0..32, Z 0..32. The electrodes may
+  rise above Y 32 only in their partial, which code draws separately. Look: a refractory-lined steel
   shell with a tilting spout at the front, a domed water-cooled roof, three graphite electrodes through
   the roof held by copper clamp arms on a mast, and thick flexible cables.
 - Partial `arc_furnace/electrodes`: the three electrodes and clamp arms, translated along Y by code
