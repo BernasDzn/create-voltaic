@@ -21,6 +21,7 @@ import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.content.lamp.LampBlock;
 import io.github.bernasdzn.voltaic.content.switches.KnifeSwitchBlock;
+import io.github.bernasdzn.voltaic.util.Facing;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
 import net.createmod.ponder.api.scene.SceneBuilder;
@@ -114,6 +115,81 @@ public final class VoltaicPonderScenes {
             .placeNearTarget();
         scene.idle(90);
         scene.markAsFinished();
+    }
+
+    public static void acPower(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("ac_power", "Alternating current: generating, transforming, and driving machines");
+        scene.configureBasePlate(0, 0, 9);
+        scene.world().showSection(util.select().fromTo(0, 0, 0, 8, 0, 4), Direction.UP);
+        scene.idle(10);
+
+        BlockPos motor = util.grid().at(8, 2, 2);
+        BlockPos alternator = util.grid().at(7, 2, 2);
+        BlockPos transformer = util.grid().at(3, 1, 1);
+        BlockPos induction = util.grid().at(1, 1, 2);
+        BlockPos shaft = util.grid().at(0, 1, 2);
+
+        scene.world().showSection(util.select().fromTo(8, 1, 2, 8, 2, 2), Direction.DOWN);
+        scene.idle(5);
+        scene.world().showSection(util.select().position(alternator), Direction.DOWN);
+        scene.idle(10);
+        scene.world().setKineticSpeed(util.select().fromTo(motor, alternator), 128);
+        scene.idle(10);
+        scene.overlay().showText(80)
+            .text("Alternators turn shaft rotation into alternating current: 2400 V at 128 RPM")
+            .pointAt(util.vector().topOf(alternator).add(0, 1, 0))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(90);
+        scene.overlay().showText(90)
+            .text("The frequency follows the shaft, 50 Hz at 128 RPM. Alternators sharing a network must be "
+                + "brought into step first: watch a synchroscope, then close the breaker")
+            .pointAt(util.vector().topOf(alternator).add(0, 1, 0))
+            .placeNearTarget();
+        scene.idle(100);
+
+        scene.world().showSection(util.select().position(transformer), Direction.DOWN);
+        scene.idle(15);
+        Vec3 altTerminal = at(alternator, 8, 32, 22, Direction.EAST);
+        Vec3 hv = at(transformer, 16, 32, 14, Direction.NORTH);
+        Vec3 lv = at(transformer, 16, 28, 6.75, Direction.NORTH);
+        cable(scene, altTerminal, hv, 520);
+        scene.idle(10);
+        scene.overlay().showText(90)
+            .text("High voltage carries power a long way on thin cable. A power transformer steps it down to 240 V "
+                + "for machines; its tap handle trims the voltage by 5% a step")
+            .pointAt(hv)
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+
+        scene.world().showSection(util.select().fromTo(shaft, induction), Direction.DOWN);
+        scene.idle(15);
+        Vec3 motorTerminal = at(induction, 14.75, 5.25, 7, Direction.WEST);
+        cable(scene, lv, motorTerminal, 380);
+        scene.idle(10);
+        scene.world().setKineticSpeed(util.select().fromTo(shaft, induction), -124);
+        scene.effects().indicateSuccess(induction);
+        scene.overlay().showText(90)
+            .text("Induction motors need no brushes or field supply. They run just under 128 RPM, "
+                + "slipping further behind the heavier their load")
+            .pointAt(util.vector().topOf(induction))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showText(100)
+            .text("AC and DC machines can't share a network. A mercury-arc rectifier feeds DC machines "
+                + "and batteries from the AC grid")
+            .pointAt(util.vector().centerOf(transformer))
+            .placeNearTarget();
+        scene.idle(110);
+        scene.markAsFinished();
+    }
+
+    /** A point given in a block model's pixels, turned with the block's facing. */
+    private static Vec3 at(BlockPos pos, double x, double y, double z, Direction facing) {
+        return Vec3.atLowerCornerOf(pos).add(Facing.pixel(x, y, z, facing));
     }
 
     /** A two-conductor cable as overlay lines, slightly apart so both conductors read. */

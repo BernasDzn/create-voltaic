@@ -34,5 +34,8 @@ public class VoltaicPonderPlugin implements PonderPlugin {
                 Voltaic.asResource("incandescent_lamp"), Voltaic.asResource("copper_wire_light"),
                 Voltaic.asResource("copper_wire_medium"), Voltaic.asResource("copper_wire_heavy"))
             .addStoryBoard("dynamo/circuit", VoltaicPonderScenes::dynamoCircuit);
+        helper.forComponents(Voltaic.asResource("alternator"), Voltaic.asResource("power_transformer"),
+                Voltaic.asResource("induction_motor"))
+            .addStoryBoard("alternator/ac_power", VoltaicPonderScenes::acPower);
     }
 }

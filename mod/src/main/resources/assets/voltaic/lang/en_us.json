@@ -108,5 +108,11 @@
   "voltaic.arc_furnace.empty": "Feed it ore or old iron and gold gear",
   "voltaic.arc_furnace.waiting": "%s %s waiting: needs AC supply and room for output",
   "voltaic.arc_furnace.melting": "Melting %s %s: %s%%",
-  "voltaic.goggles.real_power": "Drawing %s at power factor %s"
+  "voltaic.goggles.real_power": "Drawing %s at power factor %s",
+  "voltaic.ponder.ac_power.header": "Alternating current: generating, transforming, and driving machines",
+  "voltaic.ponder.ac_power.text_1": "Alternators turn shaft rotation into alternating current: 2400 V at 128 RPM",
+  "voltaic.ponder.ac_power.text_2": "The frequency follows the shaft, 50 Hz at 128 RPM. Alternators sharing a network must be brought into step first: watch a synchroscope, then close the breaker",
+  "voltaic.ponder.ac_power.text_3": "High voltage carries power a long way on thin cable. A power transformer steps it down to 240 V for machines; its tap handle trims the voltage by 5% a step",
+  "voltaic.ponder.ac_power.text_4": "Induction motors need no brushes or field supply. They run just under 128 RPM, slipping further behind the heavier their load",
+  "voltaic.ponder.ac_power.text_5": "AC and DC machines can't share a network. A mercury-arc rectifier feeds DC machines and batteries from the AC grid"
 }

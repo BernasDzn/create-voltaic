@@ -99,6 +99,20 @@ def dynamo_circuit():
     s.write('dynamo/circuit')
 
 
+def ac_power():
+    # controllers only: machine frames are invisible, and Ponder needs no collision
+    s = Structure((9, 4, 5))
+    s.floor('minecraft:smooth_stone')
+    s.set((8, 1, 2), 'create:andesite_casing')
+    s.set((8, 2, 2), 'create:creative_motor', facing='west')
+    s.set((7, 2, 2), 'voltaic:alternator', facing='east')
+    s.set((3, 1, 1), 'voltaic:power_transformer', facing='north', tap=2, hot='false')
+    s.set((1, 1, 2), 'voltaic:induction_motor', facing='west')
+    s.set((0, 1, 2), 'create:shaft', axis='x')
+    s.write('alternator/ac_power')
+
+
 if __name__ == '__main__':
     dynamo_circuit()
+    ac_power()
     print('wrote', OUT)
