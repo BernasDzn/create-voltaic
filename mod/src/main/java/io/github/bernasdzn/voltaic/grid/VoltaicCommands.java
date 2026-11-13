@@ -22,15 +22,29 @@ import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.solver.StepResult;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Network;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import io.github.bernasdzn.voltaic.content.wire.WireSpoolItem;
+import io.github.bernasdzn.voltaic.solver.element.Wire;
 import java.util.Locale;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
-/** {@code /voltaic grid}: a summary of this dimension's circuits, for debugging and performance checks. */
+/**
+ * Debugging commands: {@code /voltaic grid} summarises this dimension's circuits, and
+ * {@code /voltaic connect <from> <port> <to> <port> [light|medium|heavy]} strings a cable
+ * without a spool, for building test rigs.
+ */
 @EventBusSubscriber(modid = Voltaic.MOD_ID)
 public final class VoltaicCommands {
     private VoltaicCommands() {}
@@ -79,6 +93,62 @@ public final class VoltaicCommands {
                     "Last solve: %.0f µs total, slowest circuit %.0f µs; %d throttled, %d not converging",
                     total, worst, throttledF, failingF)), false);
                 return networks;
-            })));
+            }))
+            .then(Commands.literal("connect")
+                .then(Commands.argument("from", BlockPosArgument.blockPos())
+                    .then(Commands.argument("fromPort", IntegerArgumentType.integer(0))
+                        .then(Commands.argument("to", BlockPosArgument.blockPos())
+                            .then(Commands.argument("toPort", IntegerArgumentType.integer(0))
+                                .executes(ctx -> connect(ctx, "light"))
+                                .then(Commands.argument("gauge", StringArgumentType.word())
+                                    .executes(ctx -> connect(ctx, StringArgumentType.getString(ctx, "gauge"))))))))));
+    }
+
+    private static int connect(CommandContext<CommandSourceStack> ctx, String gaugeName) {
+        CommandSourceStack source = ctx.getSource();
+        ServerLevel level = source.getLevel();
+        BlockPos a;
+        BlockPos b;
+        try {
+            a = BlockPosArgument.getLoadedBlockPos(ctx, "from");
+            b = BlockPosArgument.getLoadedBlockPos(ctx, "to");
+        } catch (Exception e) {
+            source.sendFailure(Component.literal(e.getMessage()));
+            return 0;
+        }
+        int portA = IntegerArgumentType.getInteger(ctx, "fromPort");
+        int portB = IntegerArgumentType.getInteger(ctx, "toPort");
+        Wire.Gauge gauge;
+        try {
+            gauge = Wire.Gauge.valueOf(gaugeName.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            source.sendFailure(Component.literal("gauge must be light, medium or heavy"));
+            return 0;
+        }
+        BlockState sa = level.getBlockState(a);
+        BlockState sb = level.getBlockState(b);
+        if (!(sa.getBlock() instanceof ElectricalBlock ea) || !(sb.getBlock() instanceof ElectricalBlock eb)) {
+            source.sendFailure(Component.literal("both ends must be electrical blocks"));
+            return 0;
+        }
+        LevelGrid grid = LevelGrid.get(level);
+        if (grid.findCable(a, portA, b, portB) != null) {
+            source.sendFailure(Component.literal("already connected"));
+            return 0;
+        }
+        grid.ensureDevice(a, sa);
+        grid.ensureDevice(b, sb);
+        Vec3 va = Vec3.atLowerCornerOf(a).add(ea.portAnchor(sa, portA));
+        Vec3 vb = Vec3.atLowerCornerOf(b).add(eb.portAnchor(sb, portB));
+        double length = WireSpoolItem.cableLength(va, vb);
+        try {
+            grid.connect(a, portA, b, portB, gauge, length);
+        } catch (IllegalArgumentException e) {
+            source.sendFailure(Component.literal(e.getMessage()));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Connected, %.1f m of %s cable",
+            length, gauge.name().toLowerCase(Locale.ROOT))), false);
+        return 1;
     }
 }

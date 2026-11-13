@@ -59,7 +59,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * A relay or contactor on a slate panel: a coil (port 0, the studs at the bottom) that
  * pulls in an armature, and a contact (port 1 line, port 2 load, the studs at the top)
  * that the armature opens or closes. The coil and the contact can be in different
- * circuits, so a 24 V push-button circuit can switch a 2400 V line, over any length of
+ * circuits, so a small 120 V push-button circuit can switch a 2400 V line, over any length of
  * cable and through unloaded chunks.
  * <p>
  * Sneak-use with an empty hand rewires the contact between normally open and normally
@@ -81,8 +81,11 @@ public class RelayBlock extends Block implements IBE<RelayBlockEntity>, Electric
     public record Kind(String id, double coilVoltage, double coilWatts, double timeConstant, double contactRating,
                        boolean heavy) {}
 
-    /** A 24 V control relay with 10 A contacts, for logic and pilot circuits. */
-    public static final Kind RELAY = new Kind("relay", 24, 2, 0.02, 10, false);
+    /**
+     * A control relay with 10 A contacts, for logic and pilot circuits. Its coil takes the
+     * same 120 V DC as the batteries and dynamos, as station control circuits did.
+     */
+    public static final Kind RELAY = new Kind("relay", 120, 3, 0.02, 10, false);
     /** A 120 V contactor with 100 A contacts, for switching machines. */
     public static final Kind CONTACTOR = new Kind("contactor", 120, 30, 0.05, 100, true);
 
