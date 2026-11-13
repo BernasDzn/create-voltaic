@@ -37,6 +37,21 @@ function corners(d, f, t) {
     case 'down':  return [[x1,y1,z2],[x2,y1,z2],[x2,y1,z1],[x1,y1,z1]];
   }
 }
+// mean alpha (0..255) of a face's UV rectangle
+function alphaOf(map, uv) {
+  const img = map.image;
+  if (!map.userData.px) {
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const cx = c.getContext('2d'); cx.drawImage(img, 0, 0);
+    map.userData.px = cx.getImageData(0, 0, img.width, img.height).data;
+  }
+  const px = map.userData.px, W = img.width, H = img.height;
+  const x0 = Math.floor(Math.min(uv[0], uv[2]) / 16 * W), x1 = Math.max(x0 + 1, Math.ceil(Math.max(uv[0], uv[2]) / 16 * W));
+  const y0 = Math.floor(Math.min(uv[1], uv[3]) / 16 * H), y1 = Math.max(y0 + 1, Math.ceil(Math.max(uv[1], uv[3]) / 16 * H));
+  let sum = 0, n = 0;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { sum += px[(y * W + x) * 4 + 3]; n++; }
+  return n ? sum / n : 255;
+}
 export async function buildModel(model, hide = []) {
   const group = new THREE.Group();
   for (const el of model.elements) {
@@ -56,8 +71,13 @@ export async function buildModel(model, hide = []) {
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       const s = el.shade === false || glow || (face.neoforge_data || {}).block_light >= 15 ? 1.0 : SHADE[d];
-      const m = new THREE.MeshBasicMaterial({map, alphaTest: 0.1, color: new THREE.Color(s, s, s), side: THREE.FrontSide});
-      eg.add(new THREE.Mesh(g, m));
+      // translucent render type: faces whose texels are partly transparent blend, drawn after opaque ones
+      const blend = /translucent/.test(model.render_type || '') && alphaOf(map, face.uv) < 250;
+      const m = new THREE.MeshBasicMaterial({map, alphaTest: blend ? 0.01 : 0.1, color: new THREE.Color(s, s, s),
+        side: THREE.FrontSide, transparent: blend, depthWrite: !blend});
+      const mesh = new THREE.Mesh(g, m);
+      if (blend) mesh.renderOrder = 1;
+      eg.add(mesh);
     }
     if (el.rotation) {
       const o = el.rotation.origin, piv = new THREE.Group();
@@ -89,6 +109,7 @@ window.render = async function (spec) {
       g.position.set(-part.pivot[0], -part.pivot[1], -part.pivot[2]);
       piv.add(g); piv.rotation.z = THREE.MathUtils.degToRad(part.rotateZ); root.add(piv);
     } else root.add(g);
+    if (part.offset) g.position.set(...part.offset);  // translate a partial, e.g. a lifted rack
     if (part.display) {  // Minecraft item display transform about the model centre
       const d = model.display[part.display];
       g.position.set(-8, -8, -8);
@@ -99,11 +120,26 @@ window.render = async function (spec) {
       const t = d.translation || [0, 0, 0]; w.position.set(t[0], t[1], t[2]);
     }
   }
-  const outlines = spec.grid || (spec.blockOutline ? [[0, 0, 0]] : []);
+  const outlines = Array.isArray(spec.grid) ? spec.grid : (spec.blockOutline ? [[0, 0, 0]] : []);
   for (const b of outlines) {  // 1-block grid: one outline per block position (in blocks)
     const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(16, 16, 16)),
       new THREE.LineBasicMaterial({color: 0x30343a}));
     box.position.set(8 + 16 * b[0], 8 + 16 * b[1], 8 + 16 * b[2]); root.add(box);
+  }
+  if (spec.grid && !Array.isArray(spec.grid)) {  // 1-block grid over a multiblock footprint, in px: {from:[x,y,z], to:[x,y,z]}
+    const [a, b] = [spec.grid.from, spec.grid.to], pts = [];
+    for (let x = a[0]; x <= b[0]; x += 16) for (let y = a[1]; y <= b[1]; y += 16) pts.push(x, y, a[2], x, y, b[2]);
+    for (let x = a[0]; x <= b[0]; x += 16) for (let z = a[2]; z <= b[2]; z += 16) pts.push(x, a[1], z, x, b[1], z);
+    for (let y = a[1]; y <= b[1]; y += 16) for (let z = a[2]; z <= b[2]; z += 16) pts.push(a[0], y, z, b[0], y, z);
+    const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    root.add(new THREE.LineSegments(gg, new THREE.LineBasicMaterial({color: 0x30343a})));
+    if (spec.grid.floor) {  // floor tiles under the footprint so the ground plane reads
+      const fp = [];
+      for (let x = a[0] - 16; x <= b[0] + 16; x += 16) fp.push(x, 0, a[2] - 16, x, 0, b[2] + 16);
+      for (let z = a[2] - 16; z <= b[2] + 16; z += 16) fp.push(a[0] - 16, 0, z, b[0] + 16, 0, z);
+      const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3));
+      root.add(new THREE.LineSegments(fg, new THREE.LineBasicMaterial({color: 0x5a6068})));
+    }
   }
   let cam;
   const v = spec.view;
