@@ -64,3 +64,64 @@ Batteries placed side by side merge into a bank. The existing **lead_acid_batter
 
 - **electrolytic_refinery**: fixed multiblock, 3 long (X) × 2 tall (Y) × 2 deep (Z), facing north. Controller is the middle block of the front row, so X -16..32, Y 0..32, Z 0..32. Look: a lead-lined oak tank on brick plinths, filled with blue-green electrolyte (its own texture, slightly translucent is fine but then use the translucent render type), copper bus bars along both long edges, a row of anode and cathode plates hanging from them, and a terminal post with porcelain insulators at the front.
 - Partial `electrolytic_refinery/cathodes`: the rack of cathode plates, which code lifts out of the bath when a batch finishes. Pivot irrelevant (translation only); keep it as one group.
+
+# Model briefs (Phase 2: AC)
+
+Same rules as Phase 1, including the multiblock rules above. Phase 2 is the AC era (1910–1930): the same
+cast iron and enamel, plus oil-cooled tanks with radiator fins, slate switchboards, and porcelain
+high-voltage bushings that are visibly taller than the low-voltage ones.
+
+## 10. `art/alternator`
+
+- **alternator**: fixed multiblock, 3 wide (X) × 3 tall (Y) × 2 deep (Z), facing north, controller in the
+  middle of the front face, exactly like the station dynamo (X -16..32, Y -16..32, Z 0..32; 4×4 px shaft
+  hole at X 6..10, Y 6..10 through the controller). Look: a salient-pole three-phase alternator with a
+  separate small exciter dynamo on the front end of the shaft, a ring of many field poles, three
+  porcelain bushings on top (one per phase) plus a nameplate reading "3~ 2400 V 50 Hz". Visually distinct
+  from the station dynamo: grey-blue enamel instead of green, no commutator, slip rings instead.
+- Partial `alternator/rotor`: the pole wheel, slip rings and exciter armature, pivot (8, 8, 16), about Z.
+
+## 11. `art/transformer`
+
+- **power_transformer**: fixed multiblock, 2 wide (X) × 3 tall (Y) × 2 deep (Z), facing north. Controller
+  is the bottom front-left block (model X 0..32, Y 0..48 is NOT allowed; so make the controller the
+  bottom-front block at X 0..16 and let the model span X 0..32, Y 0..32 for the tank and use Y up to 32
+  only; put the bushings on top of the tank inside Y ≤ 32). Look: an oil-filled steel tank with
+  corrugated radiator fins on both sides, a conservator drum, three tall high-voltage bushings and three
+  short low-voltage bushings on the lid, a tap-changer handle on the front and an enamel rating plate.
+- Partial `power_transformer/tap_handle`: the tap-changer handle, pivot at its hub, rotates about Z
+  (code sets one of 5 positions, 0° to 120°). Write the pivot in the NOTES file.
+- Variant **power_transformer_hot**: same model, radiator fins tinted with a heat shimmer / darker paint
+  scorching, for overload (texture change only).
+
+## 12. `art/ac-machines`
+
+- **induction_motor**: full block, like `dc_motor` (shaft through along Z, 4×4 px hole) but a squirrel-cage
+  motor: ribbed cast-iron frame (fins along the length), cooling fan cowl at the back, terminal box on the
+  side, no commutator. Partial `induction_motor/rotor` (the fan and the visible rotor end), pivot (8,8,8), about Z.
+- **rectifier**: full block. A mercury-arc rectifier: a glass bulb with arms on a steel frame, bluish glow
+  inside. Two variants: **rectifier** (dark) and **rectifier_on** (glowing violet-blue arc, full-bright on
+  the glass interior only).
+
+## 13. `art/switchboard`
+
+- **circuit_breaker**: full block, wall or floor panel. A slate panel with a large lever-operated air
+  circuit breaker, arc chutes on top, a trip coil and a red/green flag window. Partial
+  `circuit_breaker/lever` with its pivot noted (rotates about X, closed = 0°, open/tripped = 60° down).
+  Variant `circuit_breaker_tripped` only changes the flag texture to red.
+- **synchroscope**: like the ammeter/voltmeter (same case geometry and pivot rules), but the dial is a full
+  circle with "FAST" and "SLOW" arrows and a single mark at 12 o'clock. Its needle partial
+  `synchroscope/needle` spins a full 360°, pivot at the dial centre.
+- **frequency_meter**: same case as the ammeter; dial marked 45–55 Hz. Reuses `gauge/needle`.
+
+## 14. `art/arc-furnace`
+
+- **arc_furnace**: fixed multiblock, 3 × 3 × 3, facing north, controller is the bottom-middle-front block
+  (model X -16..32, Y 0..32... a 3-tall machine does not fit; so make the furnace shell 2 tall (Y 0..32)
+  and the electrode mast the third row, drawn by a separate partial). Look: a refractory-lined steel
+  shell with a tilting spout at the front, a domed water-cooled roof, three graphite electrodes through
+  the roof held by copper clamp arms on a mast, and thick flexible cables.
+- Partial `arc_furnace/electrodes`: the three electrodes and clamp arms, translated along Y by code
+  (they lower into the melt while working).
+- Partial `arc_furnace/glow`: a full-bright orange-white glow plane under the roof, only drawn while
+  working.
