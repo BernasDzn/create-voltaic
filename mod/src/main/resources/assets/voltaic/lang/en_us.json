@@ -46,5 +46,8 @@
   "voltaic.heater.mode_superheated": "Coil: superheated (8 kW)",
   "voltaic.heater.heated": "Heated (%s%% power)",
   "voltaic.heater.superheated": "Superheated (%s%% power)",
-  "voltaic.heater.warming": "Not hot enough (%s%% power)"
+  "voltaic.heater.warming": "Not hot enough (%s%% power)",
+  "block.voltaic.ammeter": "Ammeter",
+  "block.voltaic.voltmeter": "Voltmeter",
+  "voltaic.meter.off_scale": "Off scale!"
 }

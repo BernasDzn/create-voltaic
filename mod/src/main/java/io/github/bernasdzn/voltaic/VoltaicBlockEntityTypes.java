@@ -21,6 +21,7 @@ import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
 import io.github.bernasdzn.voltaic.client.VoltaicPartialModels;
 import io.github.bernasdzn.voltaic.client.render.BatteryRenderer;
+import io.github.bernasdzn.voltaic.client.render.MeterRenderer;
 import io.github.bernasdzn.voltaic.client.render.RotorRenderer;
 import io.github.bernasdzn.voltaic.client.render.KnifeSwitchRenderer;
 import io.github.bernasdzn.voltaic.content.battery.BatteryBlockEntity;
@@ -29,6 +30,7 @@ import io.github.bernasdzn.voltaic.content.fuse.FuseBoxBlockEntity;
 import io.github.bernasdzn.voltaic.content.motor.DcMotorBlockEntity;
 import io.github.bernasdzn.voltaic.content.heater.ElectricHeaterBlockEntity;
 import io.github.bernasdzn.voltaic.content.lamp.LampBlockEntity;
+import io.github.bernasdzn.voltaic.content.meter.MeterBlockEntity;
 import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlockEntity;
 import io.github.bernasdzn.voltaic.content.switches.KnifeSwitchBlockEntity;
 import io.github.bernasdzn.voltaic.content.wire.WireConnectorBlockEntity;
@@ -68,6 +70,12 @@ public final class VoltaicBlockEntityTypes {
     public static final BlockEntityEntry<ElectricHeaterBlockEntity> ELECTRIC_HEATER = REGISTRATE
         .blockEntity("electric_heater", ElectricHeaterBlockEntity::new)
         .validBlocks(VoltaicBlocks.ELECTRIC_HEATER)
+        .register();
+
+    public static final BlockEntityEntry<MeterBlockEntity> METER = REGISTRATE
+        .blockEntity("meter", MeterBlockEntity::new)
+        .validBlocks(VoltaicBlocks.AMMETER, VoltaicBlocks.VOLTMETER)
+        .renderer(() -> MeterRenderer::new)
         .register();
 
     public static final BlockEntityEntry<LampBlockEntity> LAMP = REGISTRATE

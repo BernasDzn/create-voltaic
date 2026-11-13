@@ -30,6 +30,8 @@ import io.github.bernasdzn.voltaic.content.fuse.FuseBoxBlock;
 import io.github.bernasdzn.voltaic.content.motor.DcMotorBlock;
 import io.github.bernasdzn.voltaic.content.heater.ElectricHeaterBlock;
 import io.github.bernasdzn.voltaic.content.lamp.LampBlock;
+import io.github.bernasdzn.voltaic.content.meter.MeterBlock;
+import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
 import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlock;
 import io.github.bernasdzn.voltaic.content.switches.KnifeSwitchBlock;
 import io.github.bernasdzn.voltaic.content.wire.WireConnectorBlock;
@@ -100,6 +102,19 @@ public final class VoltaicBlocks {
             .blockstate((c, p) -> {})
             .item().model((c, p) -> {}).build()
             .register();
+
+    public static final BlockEntry<MeterBlock> AMMETER = meter("ammeter", MeterDevice.Kind.AMMETER);
+    public static final BlockEntry<MeterBlock> VOLTMETER = meter("voltmeter", MeterDevice.Kind.VOLTMETER);
+
+    private static BlockEntry<MeterBlock> meter(String name, MeterDevice.Kind kind) {
+        return REGISTRATE.block(name, p -> new MeterBlock(p, kind))
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.COLOR_BLACK).noOcclusion().strength(1.0f).sound(SoundType.LANTERN))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+    }
 
     public static final BlockEntry<LampBlock> INCANDESCENT_LAMP =
         REGISTRATE.block("incandescent_lamp", LampBlock::new)
