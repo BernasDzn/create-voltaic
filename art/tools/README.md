@@ -25,3 +25,7 @@
 - `switchboard/gen_switchboard.py`: circuit breaker (+ tripped, lever partial), synchroscope
   (+ needle partial) and frequency meter. Reuses the meter case from `gen_instruments.py`.
   Renders: `art/tools/render/switchboard-jobs.json` (the renderer now also takes `rotateX`).
+- `gen_transformer.py`: regenerates the power transformer multiblock (model, hot variant, tap handle
+  partial, item model, both atlases, `.bbmodel` sources). `render_transformer.mjs` renders
+  multi-texture multiblocks (resolves texture variables through the parent chain, so variants
+  render too). See `art/renders/power_transformer-NOTES.md`.
