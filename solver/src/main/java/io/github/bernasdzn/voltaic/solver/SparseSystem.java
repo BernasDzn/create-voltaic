@@ -1,0 +1,182 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver;
+
+import java.util.Arrays;
+
+/**
+ * The MNA matrix of a large circuit kept sparse. Stamps go into slots found by a hash
+ * of (row, column); the first stamp at a new position grows the pattern, which then
+ * gets a new compressed-column layout and fill-reducing order before the next
+ * factorization. Nonlinear elements stamp the same positions every iteration, so after
+ * the first one the pattern is fixed and each factorization only does arithmetic.
+ */
+final class SparseSystem {
+    private int n;
+    private long[] keys = new long[64];
+    private int[] slotOf = new int[64];
+    private int slotCount;
+    private int[] slotRow = new int[64];
+    private int[] slotCol = new int[64];
+    private double[] val = new double[64];
+    private double[] base = new double[64];
+    private int baseCount;
+    private boolean patternChanged = true;
+
+    // compressed-column layout of the pattern: entry e holds slot cscSlot[e]
+    private int[] ap;
+    private int[] ai;
+    private int[] cscSlot;
+    private double[] ax;
+    private SparseLu lu;
+
+    void reset(int size) {
+        n = size;
+        Arrays.fill(keys, -1L);
+        slotCount = 0;
+        baseCount = 0;
+        patternChanged = true;
+        lu = null;
+    }
+
+    int size() {
+        return n;
+    }
+
+    void add(int row, int col, double x) {
+        int s = slot(row, col);
+        val[s] += x;
+    }
+
+    private int slot(int row, int col) {
+        long key = (long) row * n + col;
+        int mask = keys.length - 1;
+        int h = mix(key) & mask;
+        while (true) {
+            long k = keys[h];
+            if (k == key) {
+                return slotOf[h];
+            }
+            if (k == -1L) {
+                break;
+            }
+            h = (h + 1) & mask;
+        }
+        if (2 * (slotCount + 1) > keys.length) {
+            growTable();
+            return slot(row, col);
+        }
+        int s = slotCount++;
+        if (s >= val.length) {
+            int cap = val.length * 2;
+            slotRow = Arrays.copyOf(slotRow, cap);
+            slotCol = Arrays.copyOf(slotCol, cap);
+            val = Arrays.copyOf(val, cap);
+            base = Arrays.copyOf(base, cap);
+        }
+        keys[h] = key;
+        slotOf[h] = s;
+        slotRow[s] = row;
+        slotCol[s] = col;
+        val[s] = 0;
+        base[s] = 0;
+        patternChanged = true;
+        return s;
+    }
+
+    private void growTable() {
+        long[] oldKeys = keys;
+        int[] oldSlots = slotOf;
+        keys = new long[oldKeys.length * 2];
+        slotOf = new int[oldKeys.length * 2];
+        Arrays.fill(keys, -1L);
+        int mask = keys.length - 1;
+        for (int i = 0; i < oldKeys.length; i++) {
+            if (oldKeys[i] != -1L) {
+                int h = mix(oldKeys[i]) & mask;
+                while (keys[h] != -1L) {
+                    h = (h + 1) & mask;
+                }
+                keys[h] = oldKeys[i];
+                slotOf[h] = oldSlots[i];
+            }
+        }
+    }
+
+    private static int mix(long key) {
+        long h = key * 0x9E3779B97F4A7C15L;
+        return (int) (h ^ (h >>> 32));
+    }
+
+    /** Remembers the current values as the linear part of the matrix. */
+    void saveBase() {
+        System.arraycopy(val, 0, base, 0, slotCount);
+        baseCount = slotCount;
+    }
+
+    /** Resets every value to the saved linear part (positions added since then go to 0). */
+    void restoreBase() {
+        System.arraycopy(base, 0, val, 0, baseCount);
+        Arrays.fill(val, baseCount, slotCount, 0);
+    }
+
+    /** Factors the matrix as it stands. Returns false if it is singular. */
+    boolean factor() {
+        if (patternChanged) {
+            layout();
+        }
+        for (int e = 0; e < ax.length; e++) {
+            ax[e] = val[cscSlot[e]];
+        }
+        return lu.factor(ap, ai, ax);
+    }
+
+    void solve(double[] b) {
+        lu.solve(b);
+    }
+
+    /** Nonzeros in the factors, after the last {@link #factor}. */
+    int factorNonzeros() {
+        return lu == null ? 0 : lu.factorNonzeros();
+    }
+
+    int nonzeros() {
+        return slotCount;
+    }
+
+    private void layout() {
+        ap = new int[n + 1];
+        for (int s = 0; s < slotCount; s++) {
+            ap[slotCol[s] + 1]++;
+        }
+        for (int j = 0; j < n; j++) {
+            ap[j + 1] += ap[j];
+        }
+        int[] next = Arrays.copyOf(ap, n);
+        ai = new int[slotCount];
+        cscSlot = new int[slotCount];
+        ax = new double[slotCount];
+        for (int s = 0; s < slotCount; s++) {
+            int e = next[slotCol[s]]++;
+            ai[e] = slotRow[s];
+            cscSlot[e] = s;
+        }
+        lu = new SparseLu(n, SparseLu.minimumDegree(n, ap, ai));
+        patternChanged = false;
+    }
+}

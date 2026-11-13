@@ -14,11 +14,30 @@ dependencies {
 
 test {
     useJUnitPlatform()
+    systemProperty 'voltaic.bench', findProperty('voltaic.bench') ?: 'false'
+    systemProperty 'voltaic.bench.maxGates', findProperty('voltaic.bench.maxGates') ?: '256'
+    systemProperty 'voltaic.bench.maxDenseGates', findProperty('voltaic.bench.maxDenseGates') ?: '256'
+    systemProperty 'voltaic.bench.maxScrambledGates', findProperty('voltaic.bench.maxScrambledGates') ?: '2048'
     testLogging {
         events 'failed'
         exceptionFormat 'full'
     }
 }
+
+// The whole suite again with every circuit on the sparse solver, so both paths stay equivalent.
+tasks.register('testSparse', Test) {
+    description = 'Runs the tests with every circuit solved sparse.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    systemProperty 'voltaic.solver.sparseThreshold', '0'
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+}
+tasks.named('check') { dependsOn 'testSparse' }
 
 // The solver must never depend on Minecraft. Fail the build if a source file imports it.
 tasks.register('checkNoMinecraftImports') {

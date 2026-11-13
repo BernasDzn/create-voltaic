@@ -40,6 +40,9 @@ import java.util.List;
  *       floating parts of a network (common in a Minecraft world) don't make the
  *       matrix singular.</li>
  *   <li>No matrix simplification pass yet.</li>
+ *   <li>Matrices larger than {@link #sparseThreshold()} are kept sparse and factored
+ *       with {@link SparseLu}, so circuits of hundreds of nodes (logic boards) stay
+ *       cheap; small ones use the dense {@link LuDecomposition}, which is faster there.</li>
  * </ul>
  *
  * <p>Not thread-safe: a circuit must be stepped by one thread at a time.
@@ -51,8 +54,18 @@ public final class Circuit {
     private int nodeCount = 1; // ground
     private int voltageSourceCount;
 
+    /**
+     * Matrix size above which a circuit is solved sparse. The system property
+     * {@code voltaic.solver.sparseThreshold} overrides it (0 makes every circuit sparse,
+     * which the test suite uses to check both paths).
+     */
+    public static final int DEFAULT_SPARSE_THRESHOLD = Integer.getInteger("voltaic.solver.sparseThreshold", 40);
+
     private double gmin = 1e-12;
     private int maxIterations = 200;
+    private int sparseThreshold = DEFAULT_SPARSE_THRESHOLD;
+    private boolean sparse;
+    private final SparseSystem sparseSystem = new SparseSystem();
 
     // matrix state
     private boolean dirty = true;
@@ -121,6 +134,21 @@ public final class Circuit {
         this.maxIterations = maxIterations;
     }
 
+    public int sparseThreshold() {
+        return sparseThreshold;
+    }
+
+    /** Solve sparse when the matrix is larger than this; see {@link #DEFAULT_SPARSE_THRESHOLD}. */
+    public void setSparseThreshold(int sparseThreshold) {
+        this.sparseThreshold = sparseThreshold;
+        dirty = true;
+    }
+
+    /** Whether the last build chose the sparse solver. */
+    public boolean isSparse() {
+        return sparse;
+    }
+
     void markDirty() {
         dirty = true;
     }
@@ -161,8 +189,12 @@ public final class Circuit {
             iteration.converged = true;
             System.arraycopy(origRightSide, 0, rightSide, 0, matrixSize);
             if (nonLinear) {
-                for (int i = 0; i < matrixSize; i++) {
-                    System.arraycopy(origMatrix[i], 0, matrix[i], 0, matrixSize);
+                if (sparse) {
+                    sparseSystem.restoreBase();
+                } else {
+                    for (int i = 0; i < matrixSize; i++) {
+                        System.arraycopy(origMatrix[i], 0, matrix[i], 0, matrixSize);
+                    }
                 }
             }
 
@@ -178,12 +210,16 @@ public final class Circuit {
                     converged = true;
                     break;
                 }
-                if (!LuDecomposition.factor(matrix, matrixSize, permute)) {
+                if (!factor()) {
                     restoreLastGood();
                     return new StepResult(StepResult.Status.SINGULAR, iter + 1);
                 }
             }
-            LuDecomposition.solve(matrix, matrixSize, permute, rightSide);
+            if (sparse) {
+                sparseSystem.solve(rightSide);
+            } else {
+                LuDecomposition.solve(matrix, matrixSize, permute, rightSide);
+            }
             boolean finite = applySolution(rightSide);
             if (!finite) {
                 break;
@@ -205,10 +241,21 @@ public final class Circuit {
         return new StepResult(StepResult.Status.OK, iter + 1);
     }
 
+    private boolean factor() {
+        return sparse ? sparseSystem.factor() : LuDecomposition.factor(matrix, matrixSize, permute);
+    }
+
     private void build(double dt) {
         matrixSize = nodeCount - 1 + voltageSourceCount;
-        matrix = new double[matrixSize][matrixSize];
-        origMatrix = new double[matrixSize][matrixSize];
+        sparse = matrixSize > sparseThreshold;
+        if (sparse) {
+            sparseSystem.reset(matrixSize);
+            matrix = null;
+            origMatrix = null;
+        } else {
+            matrix = new double[matrixSize][matrixSize];
+            origMatrix = new double[matrixSize][matrixSize];
+        }
         rightSide = new double[matrixSize];
         origRightSide = new double[matrixSize];
         permute = new int[matrixSize];
@@ -228,15 +275,19 @@ public final class Circuit {
         for (Element e : elements) {
             e.stamp(stamper, dt);
         }
-        for (int i = 0; i < matrixSize; i++) {
-            System.arraycopy(matrix[i], 0, origMatrix[i], 0, matrixSize);
+        if (sparse) {
+            sparseSystem.saveBase();
+        } else {
+            for (int i = 0; i < matrixSize; i++) {
+                System.arraycopy(matrix[i], 0, origMatrix[i], 0, matrixSize);
+            }
         }
         System.arraycopy(rightSide, 0, origRightSide, 0, matrixSize);
 
         singular = false;
         if (!nonLinear && matrixSize > 0) {
             // linear circuit: factor once, then each step is just a back-substitution
-            singular = !LuDecomposition.factor(matrix, matrixSize, permute);
+            singular = !factor();
         }
         stampedDt = dt;
         dirty = false;
@@ -284,7 +335,11 @@ public final class Circuit {
                 if (!Double.isFinite(x)) {
                     throw new IllegalArgumentException("non-finite matrix stamp " + x);
                 }
-                matrix[row - 1][col - 1] += x;
+                if (sparse) {
+                    sparseSystem.add(row - 1, col - 1, x);
+                } else {
+                    matrix[row - 1][col - 1] += x;
+                }
             }
         }
 
