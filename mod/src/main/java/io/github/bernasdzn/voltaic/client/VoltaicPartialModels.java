@@ -26,6 +26,11 @@ public final class VoltaicPartialModels {
     public static final PartialModel DC_MOTOR_ROTOR = block("dc_motor/rotor");
     public static final PartialModel KNIFE_SWITCH_BLADE = block("knife_switch/blade");
     public static final PartialModel GAUGE_NEEDLE = block("gauge/needle");
+    public static final PartialModel BATTERY_BUSBAR = block("lead_acid_battery/busbar_south");
+    public static final PartialModel BATTERY_GAUGE = block("lead_acid_battery/gauge");
+    public static final PartialModel[] BATTERY_SEGMENTS = {
+        block("lead_acid_battery/seg_0"), block("lead_acid_battery/seg_1"), block("lead_acid_battery/seg_2")
+    };
 
     private VoltaicPartialModels() {}
 

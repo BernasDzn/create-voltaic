@@ -20,6 +20,7 @@ package io.github.bernasdzn.voltaic;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
 import io.github.bernasdzn.voltaic.client.VoltaicPartialModels;
+import io.github.bernasdzn.voltaic.client.render.BatteryRenderer;
 import io.github.bernasdzn.voltaic.client.render.RotorRenderer;
 import io.github.bernasdzn.voltaic.client.render.KnifeSwitchRenderer;
 import io.github.bernasdzn.voltaic.content.battery.BatteryBlockEntity;
@@ -50,6 +51,7 @@ public final class VoltaicBlockEntityTypes {
     public static final BlockEntityEntry<BatteryBlockEntity> BATTERY = REGISTRATE
         .blockEntity("lead_acid_battery", BatteryBlockEntity::new)
         .validBlocks(VoltaicBlocks.LEAD_ACID_BATTERY)
+        .renderer(() -> BatteryRenderer::new)
         .register();
 
     public static final BlockEntityEntry<FuseBoxBlockEntity> FUSE_BOX = REGISTRATE

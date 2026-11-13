@@ -78,11 +78,14 @@ public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleI
         joinBank(serverLevel);
     }
 
-    /** Straps this battery to every neighbour with the same facing. */
+    /**
+     * Straps this battery in parallel to the batteries directly in front and behind it with
+     * the same facing: their terminals line up, so the busbars run straight back.
+     */
     private void joinBank(ServerLevel serverLevel) {
         LevelGrid grid = LevelGrid.get(serverLevel);
         Direction facing = getBlockState().getValue(BatteryBlock.FACING);
-        for (Direction d : Direction.values()) {
+        for (Direction d : new Direction[] {facing, facing.getOpposite()}) {
             BlockPos other = worldPosition.relative(d);
             BlockState otherState = serverLevel.getBlockState(other);
             if (otherState.getBlock() instanceof BatteryBlock && otherState.getValue(BatteryBlock.FACING) == facing
@@ -139,6 +142,11 @@ public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleI
         }
         bankSize = seen.size();
         bankCharge = (float) (total / Math.max(1, bankSize));
+    }
+
+    /** State of charge, 0 to 1 (synced to the client). */
+    public double charge() {
+        return charge;
     }
 
     int comparatorLevel() {

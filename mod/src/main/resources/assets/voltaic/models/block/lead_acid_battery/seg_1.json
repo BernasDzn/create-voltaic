@@ -1,0 +1,74 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "voltaic:block/battery_gauge",
+    "gauge": "voltaic:block/battery_gauge"
+  },
+  "elements": [
+    {
+      "name": "seg_1",
+      "from": [
+        7,
+        7,
+        -0.75
+      ],
+      "to": [
+        9,
+        9,
+        -0.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            12,
+            5,
+            14
+          ],
+          "texture": "#gauge"
+        },
+        "east": {
+          "uv": [
+            3,
+            12,
+            3.25,
+            14
+          ],
+          "texture": "#gauge"
+        },
+        "west": {
+          "uv": [
+            3,
+            12,
+            3.25,
+            14
+          ],
+          "texture": "#gauge"
+        },
+        "up": {
+          "uv": [
+            3,
+            12,
+            5,
+            12.25
+          ],
+          "texture": "#gauge"
+        },
+        "down": {
+          "uv": [
+            3,
+            12,
+            5,
+            12.25
+          ],
+          "texture": "#gauge"
+        }
+      },
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    }
+  ]
+}

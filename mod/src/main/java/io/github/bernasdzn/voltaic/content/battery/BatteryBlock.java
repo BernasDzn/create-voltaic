@@ -48,7 +48,7 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A 120 V lead-acid battery: sixty cells in an oak crate. Batteries placed next to each
+ * A 120 V lead-acid battery: sixty cells in an oak crate. Batteries placed one behind the
  * other with the same facing are strapped together in parallel by busbars, forming a bank.
  * The charge travels with the item when the battery is broken.
  */

@@ -44,3 +44,10 @@ meeting at the seam and z-fighting, and there is no need for west or north parti
 `art/tools/check_model.py` on a 2x2 bank (base + all partials at their offsets) reports no
 overlapping exposed coplanar faces. Its only complaints are "leaves the block" (intended, the
 links cross into the neighbour) and the shaft-hole rule, which doesn't apply to batteries.
+
+## Integration note (code)
+
+The gauge was split into `lead_acid_battery/gauge` (the plate) and one partial per segment
+(`lead_acid_battery/seg_0..2`) so the renderer can draw only the lit ones. Banks are wired in
+parallel only, front to back (the `busbar_south` partial); side-by-side batteries stay separate
+for now, so `busbar_east` (a series strap) is unused until series strings are supported.
