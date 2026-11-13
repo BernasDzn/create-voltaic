@@ -1,0 +1,208 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver.board;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Pin;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign.PinKind;
+import io.github.bernasdzn.voltaic.solver.element.Wire;
+import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
+import io.github.bernasdzn.voltaic.solver.grid.device.BatteryDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class BoardTest {
+    private static final double DT = 0.05;
+
+    /**
+     * A CMOS inverter: VCC at (5,1), PMOS on (5,2), output (5,3), NMOS on (5,4), GND at
+     * (5,5). The gates are joined down column 4, with the input pin at (4,3).
+     */
+    static BoardDesign inverter() {
+        BoardDesign d = new BoardDesign();
+        d.addPart(new Part(Kind.PMOS, 5, 2, 0, Kind.PMOS.defaultValue)); // gate (4,2), drain (5,1), source (5,3)
+        d.addPart(new Part(Kind.NMOS, 5, 4, 0, Kind.NMOS.defaultValue)); // gate (4,4), drain (5,3), source (5,5)
+        d.addPart(new Part(Kind.WIRE, 4, 2, 1, 0));
+        d.addPart(new Part(Kind.WIRE, 4, 3, 1, 0));
+        d.addPin(new Pin(PinKind.VCC, 0, 5, 1));
+        d.addPin(new Pin(PinKind.GND, 0, 5, 5));
+        d.addPin(new Pin(PinKind.IN, 1, 4, 3));
+        d.addPin(new Pin(PinKind.OUT, 2, 5, 3));
+        return d;
+    }
+
+    @Test
+    void designsSurviveTheTripThroughText() {
+        BoardDesign d = inverter();
+        d.setName("not gate");
+        String text = d.encode();
+        BoardDesign back = BoardDesign.decode(text);
+        assertEquals(text, back.encode());
+        assertEquals(4, back.parts().size());
+        assertEquals(PinKind.IN, back.portKind(1));
+        assertEquals(PinKind.OUT, back.portKind(2));
+        assertEquals(null, back.portKind(3));
+        assertThrows(IllegalArgumentException.class, () -> BoardDesign.decode("VB1|12||R,15,0,0,10|"));
+        assertThrows(IllegalArgumentException.class, () -> BoardDesign.decode("hello"));
+    }
+
+    @Test
+    void wiresJoinPointsIntoNets() {
+        Board b = new Board(inverter());
+        assertTrue(b.runnable(), b.problems().toString());
+        assertEquals(b.netAt(4, 2), b.netAt(4, 4));
+        assertEquals(-1, b.netAt(0, 0));
+        assertEquals(4, b.netCount()); // VCC, gates, output, GND
+    }
+
+    @Test
+    void mistakesAreReported() {
+        BoardDesign d = inverter();
+        d.addPart(new Part(Kind.WIRE, 5, 3, 1, 0));
+        d.addPart(new Part(Kind.WIRE, 5, 4, 1, 0)); // output to GND: allowed
+        assertTrue(new Board(d).runnable());
+        d.addPart(new Part(Kind.WIRE, 5, 2, 1, 0));
+        d.addPart(new Part(Kind.WIRE, 5, 1, 1, 0)); // now VCC to GND
+        assertEquals(List.of(Board.Problem.SUPPLY_SHORTED), new Board(d).problems());
+
+        BoardDesign e = new BoardDesign();
+        e.addPart(new Part(Kind.RESISTOR, 0, 0, 0, 1000));
+        Board none = new Board(e);
+        assertFalse(none.runnable());
+        assertEquals(List.of(Board.Problem.NO_GROUND, Board.Problem.NO_SUPPLY), none.problems());
+    }
+
+    @Test
+    void anInverterInverts() {
+        Board b = new Board(inverter());
+        b.setSupplyVoltage(12);
+        settleOpen(b);
+        assertEquals(12, b.outputVoltage(2), 0.05);
+        assertEquals(12, b.probe(5, 3), 0.05);
+        b.setInput(1, 12);
+        settleOpen(b);
+        assertEquals(0, b.outputVoltage(2), 0.05);
+        assertTrue(Double.isNaN(b.probe(0, 0)));
+    }
+
+    private static void settleOpen(Board b) {
+        b.circuit().advance(DT, Long.MAX_VALUE);
+    }
+
+    @Test
+    void aShortedOutputIsLimitedByItsResistance() {
+        Board b = new Board(inverter());
+        b.setSupplyVoltage(12);
+        b.setOutside(2, 0, 0);
+        b.circuit().advance(DT, Long.MAX_VALUE);
+        // the outside holds the pin at 0 V: the PMOS and the 100 ohm share the 12 V
+        double i = b.outputCurrent(2);
+        assertTrue(i > 0.05 && i < 0.12, "current " + i);
+        assertEquals(b.outputVoltage(2) / (Board.OUTPUT_RESISTANCE + Board.SHORT), i, 1e-6);
+    }
+
+    /** The inverter on a card, fed by a battery, read by a switch and driving a 1 kΩ load. */
+    @Test
+    void aCardInTheGridFollowsItsInput() {
+        ElectricalGrid g = new ElectricalGrid();
+        BatteryDevice bat = new BatteryDevice(1, 12, 10, 0.01, 1);
+        SwitchDevice sw = new SwitchDevice(2, false, true);
+        BoardDevice card = new BoardDevice(3, inverter(), false);
+        ResistorDevice load = new ResistorDevice(4, 1000);
+        g.addDevice(bat);
+        g.addDevice(sw);
+        g.addDevice(card);
+        g.addDevice(load);
+        // power
+        g.connect(bat.terminal(1), card.terminal(0), Wire.Gauge.LIGHT, 2);
+        g.connect(bat.terminal(0), card.terminal(1), Wire.Gauge.LIGHT, 2);
+        // input 1 through the switch
+        g.connect(bat.terminal(1), sw.terminal(0), Wire.Gauge.LIGHT, 2);
+        g.connect(bat.terminal(0), sw.terminal(1), Wire.Gauge.LIGHT, 2);
+        g.connect(sw.terminal(2), card.terminal(2), Wire.Gauge.LIGHT, 2);
+        g.connect(sw.terminal(3), card.terminal(3), Wire.Gauge.LIGHT, 2);
+        // output 2 into the load
+        g.connect(card.terminal(4), load.terminal(0), Wire.Gauge.LIGHT, 2);
+        g.connect(card.terminal(5), load.terminal(1), Wire.Gauge.LIGHT, 2);
+
+        BoardHost host = new BoardHost(g);
+        for (int i = 0; i < 10; i++) {
+            host.tick(DT);
+        }
+        assertTrue(card.running());
+        // 12 V across the PMOS (about 75 ohm on), the 100 ohm output resistance and the load
+        double high = Math.abs(load.voltage());
+        assertTrue(high > 9.8 && high < 11.5, "input low: output high, " + high);
+        assertEquals(load.voltage() / 1000, card.outputCurrent(2), 1e-3);
+
+        sw.setClosed(true);
+        for (int i = 0; i < 10; i++) {
+            host.tick(DT);
+        }
+        assertEquals(0, Math.abs(load.voltage()), 0.1, "input high: output low");
+        assertEquals(bat.terminalVoltage(), card.portVoltage(1), 0.05);
+    }
+
+    @Test
+    void theGridSeesWhatTheBoardDraws() {
+        BoardDesign d = new BoardDesign();
+        d.addPart(new Part(Kind.RESISTOR, 2, 2, 1, 1000)); // (2,2) to (2,3)
+        d.addPin(new Pin(PinKind.VCC, 0, 2, 2));
+        d.addPin(new Pin(PinKind.GND, 0, 2, 3));
+        ElectricalGrid g = new ElectricalGrid();
+        BatteryDevice bat = new BatteryDevice(1, 12, 10, 0.01, 1);
+        BoardDevice card = new BoardDevice(2, d, false);
+        g.addDevice(bat);
+        g.addDevice(card);
+        g.connect(bat.terminal(1), card.terminal(0), Wire.Gauge.LIGHT, 2);
+        g.connect(bat.terminal(0), card.terminal(1), Wire.Gauge.LIGHT, 2);
+        BoardHost host = new BoardHost(g);
+        for (int i = 0; i < 5; i++) {
+            host.tick(DT);
+        }
+        double v = card.supplyVoltage();
+        assertEquals(v * v / 1000, card.supplyPower(), 0.01);
+        assertEquals(v / 1000, Math.abs(bat.current()), 1e-3);
+    }
+
+    @Test
+    void overvoltageBurnsTheCard() {
+        BoardDesign d = inverter();
+        d.setSupplyVoltage(5);
+        ElectricalGrid g = new ElectricalGrid();
+        BatteryDevice bat = new BatteryDevice(1, 12, 10, 0.01, 1);
+        BoardDevice card = new BoardDevice(2, d, false);
+        g.addDevice(bat);
+        g.addDevice(card);
+        g.connect(bat.terminal(1), card.terminal(0), Wire.Gauge.LIGHT, 2);
+        g.connect(bat.terminal(0), card.terminal(1), Wire.Gauge.LIGHT, 2);
+        BoardHost host = new BoardHost(g);
+        host.tick(DT);
+        host.tick(DT);
+        assertTrue(card.burnt());
+        assertEquals(null, host.entry(card));
+    }
+}

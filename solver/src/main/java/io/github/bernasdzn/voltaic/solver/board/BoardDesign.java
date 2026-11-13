@@ -1,0 +1,277 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver.board;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * A circuit board as drawn on the drafting table: parts and wires laid on a grid of
+ * points, and pins that join chosen points to the card frame's terminals.
+ *
+ * <p>Two-terminal parts and wires lie on the edge from a point to its neighbour in
+ * one of four directions; the direction also sets polarity (a diode's anode is at
+ * the first point). A transistor sits on a point with its gate, drain and source on
+ * three neighbours, rotated by its direction.
+ *
+ * <p>Designs travel as a compact text ({@link #encode}/{@link #decode}) on items and
+ * in packets.
+ */
+public final class BoardDesign {
+    public static final int WIDTH = 16;
+    public static final int HEIGHT = 12;
+    /** Signal ports on a card: each is either an input or an output. */
+    public static final int SIGNAL_PORTS = 4;
+    private static final String MAGIC = "VB1";
+
+    public enum Kind {
+        WIRE("W", 0), RESISTOR("R", 10_000), CAPACITOR("C", 1e-6), INDUCTOR("L", 0.1), DIODE("D", 0),
+        NMOS("N", 1e-3), PMOS("P", 1e-3);
+
+        public final String code;
+        public final double defaultValue;
+
+        Kind(String code, double defaultValue) {
+            this.code = code;
+            this.defaultValue = defaultValue;
+        }
+
+        public boolean isTransistor() {
+            return this == NMOS || this == PMOS;
+        }
+
+        static Kind of(String code) {
+            for (Kind k : values()) {
+                if (k.code.equals(code)) {
+                    return k;
+                }
+            }
+            throw new IllegalArgumentException("unknown part " + code);
+        }
+    }
+
+    public enum PinKind {
+        VCC("V"), GND("G"), IN("I"), OUT("O");
+
+        public final String code;
+
+        PinKind(String code) {
+            this.code = code;
+        }
+
+        static PinKind of(String code) {
+            for (PinKind k : values()) {
+                if (k.code.equals(code)) {
+                    return k;
+                }
+            }
+            throw new IllegalArgumentException("unknown pin " + code);
+        }
+    }
+
+    /** Unit steps for directions 0..3: right, down, left, up. */
+    public static final int[] DX = {1, 0, -1, 0};
+    public static final int[] DY = {0, 1, 0, -1};
+
+    /**
+     * A part. For a two-terminal part, terminal 0 is at (x, y) and terminal 1 one step in
+     * direction {@code dir}. For a transistor, (x, y) is its body and its gate, drain and
+     * source are the neighbours at directions dir+2, dir+3 and dir+1 (left, up and down
+     * when dir is 0).
+     */
+    public record Part(Kind kind, int x, int y, int dir, double value) {
+        public Part {
+            if (dir < 0 || dir > 3) {
+                throw new IllegalArgumentException("direction " + dir);
+            }
+        }
+
+        /** Grid points of its terminals: two for a two-terminal part, gate, drain, source for a transistor. */
+        public int[][] terminals() {
+            if (kind.isTransistor()) {
+                int g = (dir + 2) & 3, d = (dir + 3) & 3, s = (dir + 1) & 3;
+                return new int[][] {{x + DX[g], y + DY[g]}, {x + DX[d], y + DY[d]}, {x + DX[s], y + DY[s]}};
+            }
+            return new int[][] {{x, y}, {x + DX[dir], y + DY[dir]}};
+        }
+    }
+
+    /** A pin: a point joined to a terminal of the card. {@code index} is 1..4 for IN and OUT, else 0. */
+    public record Pin(PinKind kind, int index, int x, int y) {}
+
+    private final List<Part> parts = new ArrayList<>();
+    private final List<Pin> pins = new ArrayList<>();
+    private double supplyVoltage = 12;
+    private String name = "";
+
+    public List<Part> parts() {
+        return Collections.unmodifiableList(parts);
+    }
+
+    public List<Pin> pins() {
+        return Collections.unmodifiableList(pins);
+    }
+
+    public void addPart(Part p) {
+        parts.add(p);
+    }
+
+    public boolean removePart(Part p) {
+        return parts.remove(p);
+    }
+
+    public void addPin(Pin p) {
+        pins.removeIf((q) -> q.x() == p.x() && q.y() == p.y()
+            || q.kind() == p.kind() && q.index() == p.index()
+            || p.index() > 0 && q.index() == p.index() && (q.kind() == PinKind.IN || q.kind() == PinKind.OUT));
+        pins.add(p);
+    }
+
+    public boolean removePin(Pin p) {
+        return pins.remove(p);
+    }
+
+    /** The supply voltage the board is designed for. Below 80 % of it the board browns out. */
+    public double supplyVoltage() {
+        return supplyVoltage;
+    }
+
+    public void setSupplyVoltage(double v) {
+        this.supplyVoltage = v;
+    }
+
+    public String name() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name.replace("|", "").replace(";", "");
+    }
+
+    public static boolean inBounds(int x, int y) {
+        return x >= 0 && y >= 0 && x < WIDTH && y < HEIGHT;
+    }
+
+    /** Whether every terminal of a part lands on the board. */
+    public static boolean fits(Part p) {
+        for (int[] t : p.terminals()) {
+            if (!inBounds(t[0], t[1])) {
+                return false;
+            }
+        }
+        return !p.kind().isTransistor() || inBounds(p.x(), p.y());
+    }
+
+    /** Pin at a point, or null. */
+    public Pin pinAt(int x, int y) {
+        for (Pin p : pins) {
+            if (p.x() == x && p.y() == y) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    /** What a signal port (1..4) is: IN, OUT, or null if unused. */
+    public PinKind portKind(int port) {
+        for (Pin p : pins) {
+            if (p.index() == port && (p.kind() == PinKind.IN || p.kind() == PinKind.OUT)) {
+                return p.kind();
+            }
+        }
+        return null;
+    }
+
+    public int partCount(Kind kind) {
+        int n = 0;
+        for (Part p : parts) {
+            if (p.kind() == kind) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    public BoardDesign copy() {
+        return decode(encode());
+    }
+
+    public String encode() {
+        StringBuilder sb = new StringBuilder(MAGIC).append('|')
+            .append(String.format(Locale.ROOT, "%s", supplyVoltage)).append('|').append(name).append('|');
+        for (int i = 0; i < parts.size(); i++) {
+            Part p = parts.get(i);
+            if (i > 0) {
+                sb.append(';');
+            }
+            sb.append(p.kind().code).append(',').append(p.x()).append(',').append(p.y()).append(',')
+                .append(p.dir()).append(',').append(String.format(Locale.ROOT, "%s", p.value()));
+        }
+        sb.append('|');
+        for (int i = 0; i < pins.size(); i++) {
+            Pin p = pins.get(i);
+            if (i > 0) {
+                sb.append(';');
+            }
+            sb.append(p.kind().code).append(',').append(p.index()).append(',').append(p.x()).append(',').append(p.y());
+        }
+        return sb.toString();
+    }
+
+    /** Reads {@link #encode}'s text. Throws IllegalArgumentException on anything malformed. */
+    public static BoardDesign decode(String text) {
+        String[] f = text.split("\\|", -1);
+        if (f.length != 5 || !f[0].equals(MAGIC)) {
+            throw new IllegalArgumentException("not a board design");
+        }
+        BoardDesign d = new BoardDesign();
+        try {
+            d.supplyVoltage = Double.parseDouble(f[1]);
+            d.name = f[2];
+            if (!f[3].isEmpty()) {
+                for (String s : f[3].split(";")) {
+                    String[] p = s.split(",");
+                    Part part = new Part(Kind.of(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]),
+                        Integer.parseInt(p[3]), Double.parseDouble(p[4]));
+                    if (!fits(part) || !(part.value() >= 0) || Double.isInfinite(part.value())) {
+                        throw new IllegalArgumentException("part off the board: " + s);
+                    }
+                    d.parts.add(part);
+                }
+            }
+            if (!f[4].isEmpty()) {
+                for (String s : f[4].split(";")) {
+                    String[] p = s.split(",");
+                    Pin pin = new Pin(PinKind.of(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]));
+                    if (!inBounds(pin.x(), pin.y()) || pin.index() < 0 || pin.index() > SIGNAL_PORTS) {
+                        throw new IllegalArgumentException("bad pin: " + s);
+                    }
+                    d.pins.add(pin);
+                }
+            }
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("malformed board design: " + e.getMessage(), e);
+        }
+        if (!(d.supplyVoltage > 0) || d.supplyVoltage > 1000 || d.parts.size() > WIDTH * HEIGHT * 2) {
+            throw new IllegalArgumentException("malformed board design");
+        }
+        return d;
+    }
+}

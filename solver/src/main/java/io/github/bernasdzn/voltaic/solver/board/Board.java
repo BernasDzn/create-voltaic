@@ -1,0 +1,351 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver.board;
+
+import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.Element;
+import io.github.bernasdzn.voltaic.solver.element.Capacitor;
+import io.github.bernasdzn.voltaic.solver.element.Diode;
+import io.github.bernasdzn.voltaic.solver.element.Inductor;
+import io.github.bernasdzn.voltaic.solver.element.Mosfet;
+import io.github.bernasdzn.voltaic.solver.element.Resistor;
+import io.github.bernasdzn.voltaic.solver.element.VoltageSource;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * A {@link BoardDesign} turned into a circuit, ready to run. Every part is a real
+ * solver element (resistors, capacitors, inductors, diodes, MOSFETs), so a board
+ * behaves exactly as its schematic does, with no truth tables anywhere.
+ *
+ * <p>Wires join grid points into nets. The net of the GND pin is the board's
+ * ground; the VCC pin is fed by a voltage source at the supply voltage, each IN pin
+ * by a voltage source at its input voltage, and each OUT pin drives the outside world
+ * through {@link #OUTPUT_RESISTANCE} into a voltage source at the voltage the
+ * outside holds that terminal at (see {@link BoardDevice}).
+ *
+ * <p>The board runs on its own (on a {@link io.github.bernasdzn.voltaic.solver.lockstep.LockstepSimulator}
+ * or in the drafting table's preview), so it can be stepped far faster than the game ticks.
+ * Inputs may only be changed between advances.
+ */
+public final class Board {
+    /** Gate threshold of the board's MOSFETs. */
+    public static final double THRESHOLD = 1.0;
+    /** Resistance in series with each output, on the card's edge connector. */
+    public static final double OUTPUT_RESISTANCE = 100;
+    /** What an output with nothing on it sees. */
+    public static final double OPEN = 1e8;
+    /** Smallest outside resistance an output can see. */
+    public static final double SHORT = 1e-3;
+
+    /** Mistakes that keep a design from running. */
+    public enum Problem {
+        /** No GND pin: nothing to measure voltages from. */
+        NO_GROUND,
+        /** No VCC pin: nothing powers the board. */
+        NO_SUPPLY,
+        /** VCC and GND are wired together. */
+        SUPPLY_SHORTED,
+        /** An input is wired straight to VCC, GND or another input. */
+        INPUT_SHORTED
+    }
+
+    private final BoardDesign design;
+    private final int[] netOfPoint = new int[BoardDesign.WIDTH * BoardDesign.HEIGHT];
+    private final int netCount;
+    private final List<Problem> problems = new ArrayList<>();
+    private final Circuit circuit;
+    private final int[] nodeOfNet;
+    private final Element[] partElements;
+    private SupplySource supply;
+    private final VoltageSource[] inputs = new VoltageSource[BoardDesign.SIGNAL_PORTS + 1];
+    private final VoltageSource[] outsides = new VoltageSource[BoardDesign.SIGNAL_PORTS + 1];
+    private final Resistor[] outputResistors = new Resistor[BoardDesign.SIGNAL_PORTS + 1];
+    private final Resistor[] outsideResistors = new Resistor[BoardDesign.SIGNAL_PORTS + 1];
+    private final int[] outputNode = new int[BoardDesign.SIGNAL_PORTS + 1];
+
+    public Board(BoardDesign design) {
+        this.design = design.copy();
+        BoardDesign d = this.design;
+        int w = BoardDesign.WIDTH;
+
+        // nets: union-find over the grid points, joined by wires
+        int[] parent = new int[netOfPoint.length];
+        boolean[] used = new boolean[netOfPoint.length];
+        for (int i = 0; i < parent.length; i++) {
+            parent[i] = i;
+        }
+        for (BoardDesign.Part p : d.parts()) {
+            int[][] t = p.terminals();
+            for (int[] pt : t) {
+                used[pt[1] * w + pt[0]] = true;
+            }
+            if (p.kind() == BoardDesign.Kind.WIRE) {
+                union(parent, t[0][1] * w + t[0][0], t[1][1] * w + t[1][0]);
+            }
+        }
+        for (BoardDesign.Pin pin : d.pins()) {
+            used[pin.y() * w + pin.x()] = true;
+        }
+        int[] netOfRoot = new int[parent.length];
+        Arrays.fill(netOfRoot, -1);
+        Arrays.fill(netOfPoint, -1);
+        int nets = 0;
+        for (int i = 0; i < parent.length; i++) {
+            if (used[i]) {
+                int r = find(parent, i);
+                if (netOfRoot[r] < 0) {
+                    netOfRoot[r] = nets++;
+                }
+                netOfPoint[i] = netOfRoot[r];
+            }
+        }
+        netCount = nets;
+
+        int gnd = -1, vcc = -1;
+        int[] inNet = new int[BoardDesign.SIGNAL_PORTS + 1];
+        int[] outNet = new int[BoardDesign.SIGNAL_PORTS + 1];
+        Arrays.fill(inNet, -1);
+        Arrays.fill(outNet, -1);
+        for (BoardDesign.Pin pin : d.pins()) {
+            int net = netAt(pin.x(), pin.y());
+            switch (pin.kind()) {
+                case GND -> gnd = net;
+                case VCC -> vcc = net;
+                case IN -> inNet[pin.index()] = net;
+                case OUT -> outNet[pin.index()] = net;
+            }
+        }
+        if (gnd < 0) {
+            problems.add(Problem.NO_GROUND);
+        }
+        if (vcc < 0) {
+            problems.add(Problem.NO_SUPPLY);
+        }
+        if (gnd >= 0 && vcc == gnd) {
+            problems.add(Problem.SUPPLY_SHORTED);
+        }
+        for (int k = 1; k <= BoardDesign.SIGNAL_PORTS; k++) {
+            if (inNet[k] < 0) {
+                continue;
+            }
+            boolean shorted = inNet[k] == gnd || inNet[k] == vcc;
+            for (int j = 1; j < k; j++) {
+                shorted |= inNet[j] == inNet[k];
+            }
+            if (shorted && !problems.contains(Problem.INPUT_SHORTED)) {
+                problems.add(Problem.INPUT_SHORTED);
+            }
+        }
+
+        partElements = new Element[d.parts().size()];
+        nodeOfNet = new int[netCount];
+        if (!problems.isEmpty()) {
+            circuit = null;
+            return;
+        }
+        circuit = new Circuit();
+        for (int n = 0; n < netCount; n++) {
+            nodeOfNet[n] = n == gnd ? Circuit.GROUND : circuit.addNode();
+        }
+        List<BoardDesign.Part> parts = d.parts();
+        for (int i = 0; i < parts.size(); i++) {
+            partElements[i] = addPart(parts.get(i));
+        }
+        supply = circuit.add(new SupplySource(Circuit.GROUND, nodeOfNet[vcc], d.supplyVoltage()));
+        for (int k = 1; k <= BoardDesign.SIGNAL_PORTS; k++) {
+            if (inNet[k] >= 0) {
+                inputs[k] = circuit.add(new VoltageSource(Circuit.GROUND, nodeOfNet[inNet[k]], 0));
+            } else if (outNet[k] >= 0) {
+                int out = nodeOfNet[outNet[k]];
+                int edge = circuit.addNode(), far = circuit.addNode();
+                outputNode[k] = out;
+                outputResistors[k] = circuit.add(new Resistor(out, edge, OUTPUT_RESISTANCE));
+                outsideResistors[k] = circuit.add(new Resistor(edge, far, OPEN));
+                outsides[k] = circuit.add(new VoltageSource(Circuit.GROUND, far, 0));
+            }
+        }
+    }
+
+    private Element addPart(BoardDesign.Part p) {
+        int[][] t = p.terminals();
+        int[] n = new int[t.length];
+        for (int i = 0; i < t.length; i++) {
+            n[i] = nodeOfNet[netAt(t[i][0], t[i][1])];
+        }
+        double v = p.value();
+        return switch (p.kind()) {
+            case WIRE -> null;
+            case RESISTOR -> n[0] == n[1] ? null : circuit.add(new Resistor(n[0], n[1], clamp(v, 1, 1e9)));
+            case CAPACITOR -> n[0] == n[1] ? null : circuit.add(new Capacitor(n[0], n[1], clamp(v, 1e-12, 1)));
+            case INDUCTOR -> n[0] == n[1] ? null : circuit.add(new Inductor(n[0], n[1], clamp(v, 1e-6, 10)));
+            case DIODE -> n[0] == n[1] ? null
+                : circuit.add(Diode.withForwardDrop(n[0], n[1], 0.7, 1.0, v >= 1 ? Math.min(v, 1000) : 0));
+            case NMOS -> circuit.add(Mosfet.nChannel(n[0], n[1], n[2], THRESHOLD, clamp(v, 1e-5, 10)));
+            case PMOS -> circuit.add(Mosfet.pChannel(n[0], n[1], n[2], THRESHOLD, clamp(v, 1e-5, 10)));
+        };
+    }
+
+    private static double clamp(double v, double lo, double hi) {
+        return Math.max(lo, Math.min(hi, v));
+    }
+
+    private static int find(int[] parent, int i) {
+        while (parent[i] != i) {
+            parent[i] = parent[parent[i]];
+            i = parent[i];
+        }
+        return i;
+    }
+
+    private static void union(int[] parent, int a, int b) {
+        parent[find(parent, a)] = find(parent, b);
+    }
+
+    public BoardDesign design() {
+        return design;
+    }
+
+    /** Mistakes in the design. A board with any does not run. */
+    public List<Problem> problems() {
+        return Collections.unmodifiableList(problems);
+    }
+
+    /** Whether the design is sound enough to run. */
+    public boolean runnable() {
+        return circuit != null;
+    }
+
+    /** The board's circuit, or null if it has {@linkplain #problems problems}. */
+    public Circuit circuit() {
+        return circuit;
+    }
+
+    public int netCount() {
+        return netCount;
+    }
+
+    /** The net at a grid point, or -1 if nothing touches it. */
+    public int netAt(int x, int y) {
+        return BoardDesign.inBounds(x, y) ? netOfPoint[y * BoardDesign.WIDTH + x] : -1;
+    }
+
+    /** Voltage of a net above the board's ground, or 0 if the board can't run. */
+    public double netVoltage(int net) {
+        return circuit == null || net < 0 ? 0 : circuit.nodeVoltage(nodeOfNet[net]);
+    }
+
+    /** Voltage at a grid point, or NaN if nothing touches it. */
+    public double probe(int x, int y) {
+        int net = netAt(x, y);
+        return net < 0 ? Double.NaN : netVoltage(net);
+    }
+
+    /**
+     * Current through part {@code index} of the design (from its first terminal to
+     * its second; drain to source for a transistor), or 0 for a wire.
+     */
+    public double partCurrent(int index) {
+        Element e = partElements[index];
+        return e == null ? 0 : e.current();
+    }
+
+    public double supplyVoltage() {
+        return supply == null ? 0 : supply.voltage();
+    }
+
+    public void setSupplyVoltage(double v) {
+        if (supply != null) {
+            supply.setVoltage(v);
+        }
+    }
+
+    /** Current the supply delivers right now. */
+    public double supplyCurrent() {
+        return supply == null ? 0 : supply.current();
+    }
+
+    /**
+     * Mean supply current since the last call, weighting every sub-step by its length,
+     * so a short burst of switching current counts for what it is. Resets the mean.
+     */
+    public double takeMeanSupplyCurrent() {
+        if (supply == null) {
+            return 0;
+        }
+        double i = supply.time > 0 ? supply.charge / supply.time : supply.current();
+        supply.charge = 0;
+        supply.time = 0;
+        return i;
+    }
+
+    /** Sets the voltage on input pin {@code port} (1..4). Ignored if the port isn't an input. */
+    public void setInput(int port, double v) {
+        if (inputs[port] != null) {
+            inputs[port].setVoltage(v);
+        }
+    }
+
+    public double input(int port) {
+        return inputs[port] == null ? 0 : inputs[port].voltage();
+    }
+
+    /**
+     * Sets what output pin {@code port} drives: {@code resistance} ohms into a source
+     * of {@code voltage} volts (a Thevenin equivalent of the outside). The resistance is
+     * clamped to [{@link #SHORT}, {@link #OPEN}].
+     */
+    public void setOutside(int port, double voltage, double resistance) {
+        if (outsides[port] != null) {
+            outsides[port].setVoltage(voltage);
+            double r = Math.max(SHORT, Math.min(OPEN, resistance));
+            double old = outsideResistors[port].resistance();
+            if (Math.abs(r - old) > 1e-3 * old) { // a new resistance means refactoring the board
+                outsideResistors[port].setResistance(r);
+            }
+        }
+    }
+
+    /** Voltage of output pin {@code port}'s net, before the output resistance; 0 if it isn't an output. */
+    public double outputVoltage(int port) {
+        return outputResistors[port] == null ? 0 : circuit.nodeVoltage(outputNode[port]);
+    }
+
+    /** Current flowing out of output pin {@code port}. */
+    public double outputCurrent(int port) {
+        return outputResistors[port] == null ? 0 : outputResistors[port].current();
+    }
+
+    /** The supply: a voltage source that also counts the charge it delivers. */
+    private static final class SupplySource extends VoltageSource {
+        double charge;
+        double time;
+
+        SupplySource(int negative, int positive, double voltage) {
+            super(negative, positive, voltage);
+        }
+
+        @Override
+        protected void stepFinished(double dt) {
+            charge += current() * dt;
+            time += dt;
+        }
+    }
+}
