@@ -63,5 +63,11 @@
   "block.voltaic.machine_frame": "Machine Frame",
   "voltaic.refinery.empty": "Feed it crushed ore",
   "voltaic.refinery.refining": "Refining %s %s: %s%%",
-  "block.voltaic.station_dynamo": "Station Dynamo"
+  "block.voltaic.station_dynamo": "Station Dynamo",
+  "voltaic.ponder.dynamo_circuit.header": "Generating electricity and wiring a circuit",
+  "voltaic.ponder.dynamo_circuit.text_1": "Dynamos turn shaft rotation into electricity",
+  "voltaic.ponder.dynamo_circuit.text_2": "Their voltage rises with speed: 120 V at 128 RPM",
+  "voltaic.ponder.dynamo_circuit.text_3": "Use a wire spool on one block, then on another, to string a cable between them",
+  "voltaic.ponder.dynamo_circuit.text_4": "Close the switch and current flows: the lamp lights, and the dynamo pushes back on the shaft as stress",
+  "voltaic.ponder.dynamo_circuit.text_5": "Engineer's goggles show the volts, amps and watts of every electrical block"
 }

@@ -27,6 +27,7 @@ public final class VoltaicClient {
 
     public static void onCtorClient(IEventBus modEventBus) {
         VoltaicPartialModels.init();
+        net.createmod.ponder.foundation.PonderIndex.addPlugin(new io.github.bernasdzn.voltaic.client.ponder.VoltaicPonderPlugin());
         NeoForge.EVENT_BUS.addListener(CableRenderer::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(VoltaicClient::onLogout);
     }
