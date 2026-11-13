@@ -154,7 +154,7 @@ public class InductionMotorBlockEntity extends GeneratingKineticBlockEntity {
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         super.addToGoggleTooltip(tooltip, isPlayerSneaking);
-        Units.addElectricalLines(tooltip, voltage, current);
+        Units.addElectricalLines(tooltip, voltage, current, true);
         if (Math.abs(voltage) < 1) {
             tooltip.add(Component.literal("     ").append(
                 Component.translatable("voltaic.goggles.no_supply").withStyle(ChatFormatting.DARK_GRAY)));

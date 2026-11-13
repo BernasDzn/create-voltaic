@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.multiblock;
 
+import com.simibubi.create.api.equipment.goggles.IProxyHoveringInformation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -42,7 +43,7 @@ import org.jetbrains.annotations.Nullable;
  * draws the whole machine; this block gives it collision, forwards clicks, and breaks
  * the machine when broken. Its state records where the controller is.
  */
-public class MachineFrameBlock extends Block {
+public class MachineFrameBlock extends Block implements IProxyHoveringInformation {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** Model-frame offset from the controller, shifted to be non-negative: x+1, y+1, z. */
     public static final IntegerProperty OX = IntegerProperty.create("ox", 0, 2);
@@ -89,6 +90,12 @@ public class MachineFrameBlock extends Block {
     private static BlockPos liveController(BlockGetter level, BlockPos pos, BlockState state) {
         BlockPos c = controllerOf(pos, state);
         return level.getBlockState(c).getBlock() instanceof MultiblockController ? c : null;
+    }
+
+    /** Goggles looking at any part of a machine show the controller's readout. */
+    @Override
+    public BlockPos getInformationSource(Level level, BlockPos pos, BlockState state) {
+        return resolve(level, pos);
     }
 
     @Override

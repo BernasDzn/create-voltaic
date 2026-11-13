@@ -39,6 +39,8 @@ public class MeterBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
 
     private float reading;
     private int comparator;
+    /** Range switch position, an index into the meter's full-scale settings. */
+    private int range;
     // client-side needle state, as a fraction of full scale
     private float needle;
     private float prevNeedle;
@@ -62,7 +64,16 @@ public class MeterBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
         if (!(getBlockState().getBlock() instanceof MeterBlock meter)) {
             return 0;
         }
-        return (value - meter.scaleMin()) / (meter.scaleMax() - meter.scaleMin());
+        return (value - meter.scaleMin()) / (meter.scaleMax(range) - meter.scaleMin());
+    }
+
+    /** Steps the range switch to the next full-scale setting; returns the new position. */
+    int cycleRange() {
+        int count = getBlockState().getBlock() instanceof MeterBlock meter ? meter.rangeCount() : 1;
+        range = (range + 1) % count;
+        setChanged();
+        sendData();
+        return range;
     }
 
     /** Deflection as a fraction of full scale; the needle pegs at the stops. */
@@ -115,6 +126,7 @@ public class MeterBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
+        tag.putInt("Range", range);
         if (clientPacket) {
             tag.putFloat("Reading", reading);
         }
@@ -123,6 +135,7 @@ public class MeterBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
+        range = tag.getInt("Range");
         if (clientPacket) {
             reading = tag.getFloat("Reading");
         }
@@ -134,6 +147,10 @@ public class MeterBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
         tooltip.add(Component.literal("    ").append(Component.translatable(getBlockState().getBlock().getDescriptionId())));
         String text = unit.equals("Hz") ? String.format(java.util.Locale.ROOT, "%.2f Hz", reading) : Units.si(reading, unit);
         tooltip.add(Component.literal("     ").append(Component.literal(text).withStyle(ChatFormatting.AQUA)));
+        if (getBlockState().getBlock() instanceof MeterBlock m && m.rangeCount() > 1) {
+            tooltip.add(Component.literal("     ").append(Component.translatable("voltaic.meter.range",
+                Units.si(m.scaleMax(range), unit)).withStyle(ChatFormatting.GRAY)));
+        }
         if (fraction(reading) > 1 || (unit.equals("Hz") && reading > 0 && fraction(reading) < 0)) {
             tooltip.add(Component.literal("     ").append(
                 Component.translatable("voltaic.meter.off_scale").withStyle(ChatFormatting.RED)));

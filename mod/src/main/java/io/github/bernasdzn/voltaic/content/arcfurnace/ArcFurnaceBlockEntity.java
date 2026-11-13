@@ -301,7 +301,7 @@ public class ArcFurnaceBlockEntity extends SmartBlockEntity implements IHaveGogg
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         tooltip.add(Component.literal("    ").append(Component.translatable("block.voltaic.arc_furnace")));
-        Units.addElectricalLines(tooltip, voltage, current);
+        Units.addElectricalLines(tooltip, voltage, current, true);
         tooltip.add(Component.literal("     ").append(Component.translatable("voltaic.goggles.real_power",
             Units.si(Math.abs(power), "W"), String.format(Locale.ROOT, "%.2f", powerFactor))
             .withStyle(ChatFormatting.GRAY)));

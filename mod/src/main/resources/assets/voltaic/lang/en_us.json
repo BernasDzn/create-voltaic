@@ -50,6 +50,7 @@
   "block.voltaic.ammeter": "Ammeter",
   "block.voltaic.voltmeter": "Voltmeter",
   "voltaic.meter.off_scale": "Off scale!",
+  "voltaic.meter.range": "Range: 0 to %s (use to change)",
   "item.voltaic.multimeter": "Multimeter",
   "voltaic.multimeter.nothing": "No circuit here",
   "voltaic.multimeter.port": "Terminal %s: %s",

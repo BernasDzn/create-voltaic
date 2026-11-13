@@ -50,11 +50,19 @@ public final class Units {
 
     /** Appends the standard "Electrical" goggle section: voltage, current, power. */
     public static void addElectricalLines(List<Component> tooltip, double volts, double amps) {
+        addElectricalLines(tooltip, volts, amps, false);
+    }
+
+    /**
+     * Appends the "Electrical" goggle section. For an AC machine, volts times amps is
+     * the apparent power, so it is shown in VA; the machine adds its real power itself.
+     */
+    public static void addElectricalLines(List<Component> tooltip, double volts, double amps, boolean ac) {
         tooltip.add(Component.literal("    ").append(
             Component.translatable("voltaic.goggles.electrical").withStyle(ChatFormatting.GRAY)));
         tooltip.add(line(si(volts, "V"), ChatFormatting.AQUA));
         tooltip.add(line(si(amps, "A"), ChatFormatting.GOLD));
-        tooltip.add(line(si(Math.abs(volts * amps), "W"), ChatFormatting.YELLOW));
+        tooltip.add(line(si(Math.abs(volts * amps), ac ? "VA" : "W"), ChatFormatting.YELLOW));
     }
 
     private static Component line(String text, ChatFormatting color) {

@@ -147,7 +147,7 @@ public class AlternatorBlockEntity extends KineticBlockEntity {
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         super.addToGoggleTooltip(tooltip, isPlayerSneaking);
-        Units.addElectricalLines(tooltip, voltage, current);
+        Units.addElectricalLines(tooltip, voltage, current, true);
         if (getSpeed() == 0) {
             tooltip.add(Component.literal("     ").append(
                 Component.translatable("voltaic.goggles.not_turning").withStyle(ChatFormatting.DARK_GRAY)));

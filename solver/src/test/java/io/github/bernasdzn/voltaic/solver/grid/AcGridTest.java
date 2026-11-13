@@ -149,8 +149,10 @@ class AcGridTest {
         g.addDevice(alt);
         g.addDevice(m);
         across(g, alt, m, Wire.Gauge.MEDIUM, 10);
-        m.setLoadFraction(0);
-        run(g, 0.5);
+        for (int i = 0; i < 25; i++) {
+            m.setLoadFraction(0);
+            g.tick(DT);
+        }
         assertEquals(128, m.synchronousRpm(), 1e-9);
         double idle = m.current();
         assertTrue(m.rpm() > 127, "idles near synchronous speed: " + m.rpm());
@@ -168,6 +170,35 @@ class AcGridTest {
         m.setLoadFraction(3);
         g.tick(DT);
         assertTrue(m.isStalled(), "past breakdown it stalls");
+    }
+
+    @Test
+    void inductionMotorWithoutSupplyStalls() {
+        // found in game: a motor behind an open breaker still sees the alternator's
+        // frequency, and with no load it used to run at synchronous speed on no voltage
+        ElectricalGrid g = new ElectricalGrid();
+        AlternatorDevice alt = alternator(1, 400, 50_000);
+        BreakerDevice breaker = new BreakerDevice(2, 60, false);
+        InductionMotorDevice m = new InductionMotorDevice(3, 400, 10_000, 128, 50);
+        g.addDevice(alt);
+        g.addDevice(breaker);
+        g.addDevice(m);
+        g.connectPorts(1, 0, 2, 0, Wire.Gauge.MEDIUM, 5);
+        g.connectPorts(2, 1, 3, 0, Wire.Gauge.MEDIUM, 5);
+        for (int i = 0; i < 25; i++) {
+            m.setLoadFraction(0);
+            g.tick(DT);
+        }
+        assertTrue(m.voltage() < 1, "no supply: " + m.voltage());
+        assertTrue(m.isStalled(), "an unsupplied motor can't turn, slip " + m.slip());
+
+        breaker.setClosed(true);
+        for (int i = 0; i < 25; i++) {
+            m.setLoadFraction(0);
+            g.tick(DT);
+        }
+        assertFalse(m.isStalled(), "it starts once the breaker closes");
+        assertTrue(m.rpm() > 127, "and idles near synchronous speed: " + m.rpm());
     }
 
     @Test

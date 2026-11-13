@@ -95,8 +95,9 @@ public class InductionMotorDevice extends TwoTerminalDevice<Resistor> {
     public void setLoadFraction(double load) {
         double v = voltage() / ratedVoltage;
         double capacity = Math.max(1e-3, v * v);
-        double perUnit = Math.max(0, load) / capacity;
-        setSlip(perUnit >= BREAKDOWN_LOAD ? 1 : NO_LOAD_SLIP + RATED_SLIP * perUnit);
+        // windage and friction are a load too, so with no supply even an idle motor stalls
+        double perUnit = (Math.max(0, load) + NO_LOAD_SLIP / RATED_SLIP) / capacity;
+        setSlip(perUnit >= BREAKDOWN_LOAD ? 1 : RATED_SLIP * perUnit);
     }
 
     /** Synchronous speed at the network's present frequency. */

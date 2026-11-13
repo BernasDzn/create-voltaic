@@ -23,6 +23,14 @@ import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
 import io.github.bernasdzn.voltaic.util.Facing;
+import io.github.bernasdzn.voltaic.util.Units;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.BlockHitResult;
 import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -79,13 +87,44 @@ public class MeterBlock extends Block implements IBE<MeterBlockEntity>, Electric
         return kind == MeterDevice.Kind.FREQUENCY ? 45 : 0;
     }
 
-    /** Reading at full-scale deflection: 30 A, 150 V or 55 Hz. */
-    public double scaleMax() {
+    /**
+     * Full-scale readings the range switch steps through: 150 V for DC machines, 300 V
+     * for the 240 V AC grid and 3000 V for the 2400 V lines; 30, 150 or 300 A.
+     */
+    private double[] ranges() {
         return switch (kind) {
-            case AMMETER -> 30;
-            case VOLTMETER -> 150;
-            case FREQUENCY -> 55;
+            case AMMETER -> new double[] {30, 150, 300};
+            case VOLTMETER -> new double[] {150, 300, 3000};
+            case FREQUENCY -> new double[] {55};
         };
+    }
+
+    public int rangeCount() {
+        return ranges().length;
+    }
+
+    /** Reading at full-scale deflection on range {@code range}. */
+    public double scaleMax(int range) {
+        double[] r = ranges();
+        return r[Math.floorMod(range, r.length)];
+    }
+
+    /** Using the meter by hand turns its range switch. */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
+                                               BlockHitResult hit) {
+        if (rangeCount() < 2) {
+            return InteractionResult.PASS;
+        }
+        if (!level.isClientSide) {
+            getBlockEntityOptional(level, pos).ifPresent(be -> {
+                int range = be.cycleRange();
+                level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4f, 1.4f);
+                player.displayClientMessage(Component.translatable("voltaic.meter.range",
+                    Units.si(scaleMax(range), unit())).withStyle(ChatFormatting.GOLD), true);
+            });
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     public String unit() {
