@@ -17,6 +17,8 @@
  */
 package io.github.bernasdzn.voltaic;
 
+import io.github.bernasdzn.voltaic.content.board.CardFrameBlockEntity;
+import io.github.bernasdzn.voltaic.content.board.DraftingTableBlockEntity;
 import io.github.bernasdzn.voltaic.content.alternator.AlternatorBlockEntity;
 import io.github.bernasdzn.voltaic.content.transformer.PowerTransformerBlockEntity;
 import io.github.bernasdzn.voltaic.client.render.ArcFurnaceRenderer;
@@ -75,6 +77,16 @@ public final class VoltaicBlockEntityTypes {
         .blockEntity("lead_acid_battery", BatteryBlockEntity::new)
         .validBlocks(VoltaicBlocks.LEAD_ACID_BATTERY)
         .renderer(() -> BatteryRenderer::new)
+        .register();
+
+    public static final BlockEntityEntry<CardFrameBlockEntity> CARD_FRAME = REGISTRATE
+        .blockEntity("card_frame", CardFrameBlockEntity::new)
+        .validBlocks(VoltaicBlocks.CARD_FRAME)
+        .register();
+
+    public static final BlockEntityEntry<DraftingTableBlockEntity> DRAFTING_TABLE = REGISTRATE
+        .blockEntity("drafting_table", DraftingTableBlockEntity::new)
+        .validBlocks(VoltaicBlocks.DRAFTING_TABLE)
         .register();
 
     public static final BlockEntityEntry<FuseBoxBlockEntity> FUSE_BOX = REGISTRATE

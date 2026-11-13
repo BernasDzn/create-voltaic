@@ -19,6 +19,7 @@ package io.github.bernasdzn.voltaic;
 
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.util.entry.ItemEntry;
+import io.github.bernasdzn.voltaic.content.board.CircuitCardItem;
 import io.github.bernasdzn.voltaic.content.fuse.FuseItem;
 import io.github.bernasdzn.voltaic.content.tools.MultimeterItem;
 import io.github.bernasdzn.voltaic.content.wire.WireSpoolItem;
@@ -37,6 +38,15 @@ public final class VoltaicItems {
         .register();
 
     public static final ItemEntry<MultimeterItem> MULTIMETER = REGISTRATE.item("multimeter", MultimeterItem::new)
+        .model((c, p) -> {})
+        .register();
+
+    public static final ItemEntry<Item> BLANK_CIRCUIT_CARD = REGISTRATE.item("blank_circuit_card", Item::new)
+        .model((c, p) -> {})
+        .register();
+
+    public static final ItemEntry<CircuitCardItem> CIRCUIT_CARD = REGISTRATE.item("circuit_card", CircuitCardItem::new)
+        .properties(p -> p.stacksTo(1))
         .model((c, p) -> {})
         .register();
 

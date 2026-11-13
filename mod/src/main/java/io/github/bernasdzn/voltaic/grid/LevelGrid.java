@@ -22,7 +22,10 @@ import io.github.bernasdzn.voltaic.VoltaicConfig;
 import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.network.CableHeatPayload;
 import io.github.bernasdzn.voltaic.network.CableSyncPayload;
+import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
+import io.github.bernasdzn.voltaic.solver.board.BoardHost;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
+import io.github.bernasdzn.voltaic.solver.lockstep.LockstepSimulator;
 import io.github.bernasdzn.voltaic.solver.grid.Cable;
 import io.github.bernasdzn.voltaic.solver.grid.Connection;
 import io.github.bernasdzn.voltaic.solver.grid.Terminal;
@@ -66,9 +69,14 @@ public final class LevelGrid extends SavedData {
     public static final double TICK_SECONDS = 0.05;
 
     private static final ExecutorService SOLVER = Executors.newFixedThreadPool(
-        Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() / 2)), new SolverThreadFactory());
+        Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() / 2)), new SolverThreadFactory("Voltaic Solver "));
+
+    /** Circuit boards run on their own threads, so a slow board never holds up a network. */
+    private static final ExecutorService BOARDS = Executors.newFixedThreadPool(
+        Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() / 2)), new SolverThreadFactory("Voltaic Board "));
 
     private final ElectricalGrid grid = new ElectricalGrid();
+    private final BoardHost boards = new BoardHost(grid);
     private final List<CableLink> cables = new ArrayList<>();
     /** Auxiliary device ids of two-device blocks, by block position. */
     private final Map<Long, Long> auxIds = new HashMap<>();
@@ -325,6 +333,7 @@ public final class LevelGrid extends SavedData {
 
     void beginTick() {
         grid.beginTick();
+        boards.beginTick();
     }
 
     void endTick() {
@@ -332,7 +341,21 @@ public final class LevelGrid extends SavedData {
             return;
         }
         grid.endTick(TICK_SECONDS, SOLVER);
+        boards.endTick(TICK_SECONDS, BOARDS);
         setDirty(); // charge, temperatures etc. change every tick
+    }
+
+    // ---- circuit boards ----------------------------------------------------------
+
+    /**
+     * How a card's board is keeping up, or null if it isn't running. Waits for the
+     * boards in flight, so the board's circuit can be read too.
+     */
+    @Nullable
+    public LockstepSimulator.Board boardEntry(BoardDevice device) {
+        grid.beginTick();
+        boards.simulator().beginTick();
+        return boards.entry(device);
     }
 
     /** Direct access for debugging commands. */
@@ -453,10 +476,15 @@ public final class LevelGrid extends SavedData {
 
     private static final class SolverThreadFactory implements java.util.concurrent.ThreadFactory {
         private final AtomicInteger count = new AtomicInteger();
+        private final String prefix;
+
+        SolverThreadFactory(String prefix) {
+            this.prefix = prefix;
+        }
 
         @Override
         public Thread newThread(Runnable r) {
-            Thread t = new Thread(r, "Voltaic Solver " + count.incrementAndGet());
+            Thread t = new Thread(r, prefix + count.incrementAndGet());
             t.setDaemon(true);
             return t;
         }

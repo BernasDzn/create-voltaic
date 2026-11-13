@@ -17,6 +17,8 @@
  */
 package io.github.bernasdzn.voltaic;
 
+import io.github.bernasdzn.voltaic.content.board.CardFrameBlock;
+import io.github.bernasdzn.voltaic.content.board.DraftingTableBlock;
 import static com.simibubi.create.foundation.data.TagGen.axeOrPickaxe;
 import static com.simibubi.create.foundation.data.TagGen.pickaxeOnly;
 
@@ -276,6 +278,26 @@ public final class VoltaicBlocks {
             .properties(p -> p.mapColor(MapColor.COLOR_GRAY).noOcclusion().strength(1.0f).sound(SoundType.STONE))
             .transform(pickaxeOnly())
             .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<CardFrameBlock> CARD_FRAME =
+        REGISTRATE.block("card_frame", CardFrameBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.COLOR_BLACK).noOcclusion().strength(2.0f).sound(SoundType.METAL))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<DraftingTableBlock> DRAFTING_TABLE =
+        REGISTRATE.block("drafting_table", DraftingTableBlock::new)
+            .initialProperties(SharedProperties::wooden)
+            .properties(p -> p.mapColor(MapColor.WOOD).noOcclusion().strength(2.0f).sound(SoundType.WOOD))
+            .transform(axeOrPickaxe())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
             .item().model((c, p) -> {}).build()
             .register();
 

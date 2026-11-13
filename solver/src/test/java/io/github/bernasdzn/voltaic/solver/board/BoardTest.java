@@ -70,6 +70,24 @@ class BoardTest {
     }
 
     @Test
+    void valuesReadAndWriteLikeEngineersWriteThem() {
+        assertEquals(4700, BoardDesign.parseValue("4.7k"), 1e-9);
+        assertEquals(4700, BoardDesign.parseValue("4k7"), 1e-9);
+        assertEquals(2.2e-6, BoardDesign.parseValue("2u2"), 1e-15);
+        assertEquals(1e-7, BoardDesign.parseValue("100nF"), 1e-18);
+        assertEquals(1e6, BoardDesign.parseValue("1M"), 1e-6);
+        assertEquals(1e-3, BoardDesign.parseValue("1m"), 1e-12);
+        assertEquals(12, BoardDesign.parseValue("12"), 1e-12);
+        assertTrue(Double.isNaN(BoardDesign.parseValue("k")));
+        assertEquals("4.7k", BoardDesign.formatValue(4700));
+        assertEquals("100n", BoardDesign.formatValue(1e-7));
+        assertEquals("1m", BoardDesign.formatValue(1e-3));
+        assertEquals("12", BoardDesign.formatValue(12));
+        assertEquals("1M", BoardDesign.formatValue(1e6));
+        assertEquals(0, Kind.DIODE.clampValue(0.5));
+    }
+
+    @Test
     void wiresJoinPointsIntoNets() {
         Board b = new Board(inverter());
         assertTrue(b.runnable(), b.problems().toString());
@@ -118,9 +136,9 @@ class BoardTest {
         b.setSupplyVoltage(12);
         b.setOutside(2, 0, 0);
         b.circuit().advance(DT, Long.MAX_VALUE);
-        // the outside holds the pin at 0 V: the PMOS and the 100 ohm share the 12 V
+        // the outside holds the pin at 0 V: the PMOS saturates near beta/2 (12 - 1)^2, about 60 mA
         double i = b.outputCurrent(2);
-        assertTrue(i > 0.05 && i < 0.12, "current " + i);
+        assertTrue(i > 0.04 && i < 0.2, "current " + i);
         assertEquals(b.outputVoltage(2) / (Board.OUTPUT_RESISTANCE + Board.SHORT), i, 1e-6);
     }
 
@@ -153,9 +171,9 @@ class BoardTest {
             host.tick(DT);
         }
         assertTrue(card.running());
-        // 12 V across the PMOS (about 75 ohm on), the 100 ohm output resistance and the load
+        // the PMOS (about 75 ohm on), the output resistance and the load share the supply
         double high = Math.abs(load.voltage());
-        assertTrue(high > 9.8 && high < 11.5, "input low: output high, " + high);
+        assertTrue(high > 10.8 && high < 12.2, "input low: output high, " + high);
         assertEquals(load.voltage() / 1000, card.outputCurrent(2), 1e-3);
 
         sw.setClosed(true);

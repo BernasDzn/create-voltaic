@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "voltaic:block/drafting_table"
+    },
+    "facing=east": {
+      "model": "voltaic:block/drafting_table",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "voltaic:block/drafting_table",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voltaic:block/drafting_table",
+      "y": 270
+    }
+  }
+}

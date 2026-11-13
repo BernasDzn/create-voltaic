@@ -48,8 +48,11 @@ import java.util.List;
 public final class Board {
     /** Gate threshold of the board's MOSFETs. */
     public static final double THRESHOLD = 1.0;
-    /** Resistance in series with each output, on the card's edge connector. */
-    public static final double OUTPUT_RESISTANCE = 100;
+    /**
+     * Resistance in series with each output: the trace and the edge connector. Low
+     * enough that a card can drive a relay coil, if its driver transistor is big enough.
+     */
+    public static final double OUTPUT_RESISTANCE = 10;
     /** What an output with nothing on it sees. */
     public static final double OPEN = 1e8;
     /** Smallest outside resistance an output can see. */
@@ -193,18 +196,14 @@ public final class Board {
         double v = p.value();
         return switch (p.kind()) {
             case WIRE -> null;
-            case RESISTOR -> n[0] == n[1] ? null : circuit.add(new Resistor(n[0], n[1], clamp(v, 1, 1e9)));
-            case CAPACITOR -> n[0] == n[1] ? null : circuit.add(new Capacitor(n[0], n[1], clamp(v, 1e-12, 1)));
-            case INDUCTOR -> n[0] == n[1] ? null : circuit.add(new Inductor(n[0], n[1], clamp(v, 1e-6, 10)));
+            case RESISTOR -> n[0] == n[1] ? null : circuit.add(new Resistor(n[0], n[1], p.kind().clampValue(v)));
+            case CAPACITOR -> n[0] == n[1] ? null : circuit.add(new Capacitor(n[0], n[1], p.kind().clampValue(v)));
+            case INDUCTOR -> n[0] == n[1] ? null : circuit.add(new Inductor(n[0], n[1], p.kind().clampValue(v)));
             case DIODE -> n[0] == n[1] ? null
-                : circuit.add(Diode.withForwardDrop(n[0], n[1], 0.7, 1.0, v >= 1 ? Math.min(v, 1000) : 0));
-            case NMOS -> circuit.add(Mosfet.nChannel(n[0], n[1], n[2], THRESHOLD, clamp(v, 1e-5, 10)));
-            case PMOS -> circuit.add(Mosfet.pChannel(n[0], n[1], n[2], THRESHOLD, clamp(v, 1e-5, 10)));
+                : circuit.add(Diode.withForwardDrop(n[0], n[1], 0.7, 1.0, p.kind().clampValue(v)));
+            case NMOS -> circuit.add(Mosfet.nChannel(n[0], n[1], n[2], THRESHOLD, p.kind().clampValue(v)));
+            case PMOS -> circuit.add(Mosfet.pChannel(n[0], n[1], n[2], THRESHOLD, p.kind().clampValue(v)));
         };
-    }
-
-    private static double clamp(double v, double lo, double hi) {
-        return Math.max(lo, Math.min(hi, v));
     }
 
     private static int find(int[] parent, int i) {

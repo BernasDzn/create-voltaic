@@ -17,6 +17,8 @@
  */
 package io.github.bernasdzn.voltaic.grid;
 
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
+import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.AlternatorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.ArcFurnaceDevice;
@@ -177,6 +179,11 @@ public final class DeviceCodecs {
         new Codec<>("rectifier_dc", RectifierLink.DcSide.class, (d, t) -> saveLink(d.link(), t),
             (id, t) -> loadLink(t).dcSide()),
 
+        new Codec<>("board", BoardDevice.class, (d, t) -> {
+            t.putString("Design", d.design().encode());
+            t.putBoolean("Burnt", d.burnt());
+        }, (id, t) -> new BoardDevice(id, decodeDesign(t.getString("Design")), t.getBoolean("Burnt"))),
+
         new Codec<>("relay_coil", RelayLink.Coil.class, (d, t) -> saveRelay(d.link(), t),
             (id, t) -> loadRelay(t).coil()),
 
@@ -207,6 +214,15 @@ public final class DeviceCodecs {
             PENDING_LINKS.put(ac, link);
         }
         return link;
+    }
+
+    /** A design from saved text, or an empty one (which never runs) if the text is damaged. */
+    public static BoardDesign decodeDesign(String text) {
+        try {
+            return BoardDesign.decode(text);
+        } catch (IllegalArgumentException e) {
+            return new BoardDesign();
+        }
     }
 
     private static void saveRelay(RelayLink link, CompoundTag t) {

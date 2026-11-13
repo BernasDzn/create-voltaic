@@ -42,15 +42,39 @@ public final class BoardDesign {
     private static final String MAGIC = "VB1";
 
     public enum Kind {
-        WIRE("W", 0), RESISTOR("R", 10_000), CAPACITOR("C", 1e-6), INDUCTOR("L", 0.1), DIODE("D", 0),
-        NMOS("N", 1e-3), PMOS("P", 1e-3);
+        WIRE("W", 0, "", 0, 0), RESISTOR("R", 10_000, "\u03a9", 1, 1e9), CAPACITOR("C", 1e-6, "F", 1e-12, 1),
+        INDUCTOR("L", 0.1, "H", 1e-6, 10),
+        /** Value: breakdown voltage, 0 for an ordinary diode, else a Zener. */
+        DIODE("D", 0, "V", 0, 1000),
+        /** Value: transconductance parameter beta, in A/V\u00b2. */
+        NMOS("N", 1e-3, "A/V\u00b2", 1e-5, 10), PMOS("P", 1e-3, "A/V\u00b2", 1e-5, 10);
 
         public final String code;
         public final double defaultValue;
+        /** Unit of the value, for display. */
+        public final String unit;
+        public final double minValue;
+        public final double maxValue;
 
-        Kind(String code, double defaultValue) {
+        Kind(String code, double defaultValue, String unit, double minValue, double maxValue) {
             this.code = code;
             this.defaultValue = defaultValue;
+            this.unit = unit;
+            this.minValue = minValue;
+            this.maxValue = maxValue;
+        }
+
+        /** Whether the part has a value to set. */
+        public boolean hasValue() {
+            return this != WIRE;
+        }
+
+        /** Clamps a value into this kind's range (a Zener below 1 V is an ordinary diode). */
+        public double clampValue(double v) {
+            if (this == DIODE && v < 1) {
+                return 0;
+            }
+            return Math.max(minValue, Math.min(maxValue, v));
         }
 
         public boolean isTransistor() {
@@ -207,6 +231,66 @@ public final class BoardDesign {
             }
         }
         return n;
+    }
+
+    private static final String PREFIXES = "pnum kMG";
+    private static final double[] SCALES = {1e-12, 1e-9, 1e-6, 1e-3, 1, 1e3, 1e6, 1e9};
+
+    /**
+     * Reads a value with an optional SI prefix, as engineers write them: "4.7k", "100n",
+     * "2u2" (2.2 micro), "1M". Unit letters after the prefix are ignored. Returns NaN if
+     * it can't be read.
+     */
+    public static double parseValue(String text) {
+        String t = text.trim().replace("\u00b5", "u").replace(" ", "");
+        int i = 0;
+        while (i < t.length() && (Character.isDigit(t.charAt(i)) || t.charAt(i) == '.')) {
+            i++;
+        }
+        if (i == 0) {
+            return Double.NaN;
+        }
+        String number = t.substring(0, i);
+        double scale = 1;
+        if (i < t.length()) {
+            int p = PREFIXES.indexOf(t.charAt(i));
+            if (p >= 0 && t.charAt(i) != ' ') {
+                scale = SCALES[p];
+                // "4k7" style: digits after the prefix are the decimals
+                int j = i + 1;
+                while (j < t.length() && Character.isDigit(t.charAt(j))) {
+                    j++;
+                }
+                if (j > i + 1 && !number.contains(".")) {
+                    number = number + "." + t.substring(i + 1, j);
+                }
+            }
+        }
+        try {
+            return Double.parseDouble(number) * scale;
+        } catch (NumberFormatException e) {
+            return Double.NaN;
+        }
+    }
+
+    /** Formats a value with an SI prefix and three significant figures: 4700 -> "4.7k". */
+    public static String formatValue(double v) {
+        if (v == 0) {
+            return "0";
+        }
+        double a = Math.abs(v);
+        int p = 4;
+        while (p > 0 && a < SCALES[p] * 0.9995) {
+            p--;
+        }
+        while (p < SCALES.length - 1 && a >= SCALES[p + 1] * 0.9995) {
+            p++;
+        }
+        String n = String.format(Locale.ROOT, "%.3g", v / SCALES[p]);
+        if (n.contains(".")) {
+            n = n.replaceAll("0+$", "").replaceAll("\\.$", "");
+        }
+        return n + (p == 4 ? "" : String.valueOf(PREFIXES.charAt(p)));
     }
 
     public BoardDesign copy() {
