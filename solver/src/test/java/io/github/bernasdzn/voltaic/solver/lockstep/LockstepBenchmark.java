@@ -69,4 +69,50 @@ class LockstepBenchmark {
         }
         System.out.println(sb);
     }
+
+    /** Rising clock edges in (t0, t1] for {@link LockstepTest#counter}'s clock. */
+    static long risingEdges(double hz, double t0, double t1) {
+        double delay = 0.25 / hz;
+        return (long) Math.floor((t1 - delay) * hz) - (long) Math.floor((t0 - delay) * hz);
+    }
+
+    /**
+     * Cost per tick as the clock frequency rises, and whether the counter still counts
+     * every edge. Results go to {@code solver/build/frequency-sweep.csv}.
+     */
+    @Test
+    void frequencySweep() throws IOException {
+        StringBuilder csv = new StringBuilder("bits,transistors,hz,ms_per_tick,steps_per_tick,iters_per_tick,correct\n");
+        double[] freqs = {10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000};
+        for (int bits : new int[] {1, 4, 16}) {
+            for (double hz : freqs) {
+                Cmos cmos = LockstepTest.counter(bits, hz);
+                LockstepSimulator sim = new LockstepSimulator();
+                sim.setBudgetNanos(Long.MAX_VALUE / 4);
+                LockstepSimulator.Board board = sim.add(cmos.circuit);
+                sim.tick(LockstepTest.TICK);
+                sim.tick(LockstepTest.TICK);
+                int mask = (1 << bits) - 1;
+                int start = cmos.read(cmos.counterBits);
+                double t0 = cmos.circuit.time();
+                int ticks = 6;
+                long nanos = 0, steps = 0, iters = 0;
+                for (int t = 0; t < ticks; t++) {
+                    sim.tick(LockstepTest.TICK);
+                    nanos += board.lastNanos();
+                    steps += board.lastAdvance().steps();
+                    iters += board.lastAdvance().iterations();
+                }
+                long edges = risingEdges(hz, t0, cmos.circuit.time());
+                boolean correct = ((start + edges) & mask) == cmos.read(cmos.counterBits);
+                double ms = nanos / 1e6 / ticks;
+                csv.append(String.format(Locale.ROOT, "%d,%d,%.0f,%.3f,%.1f,%.1f,%b%n", bits, cmos.transistors, hz, ms,
+                    (double) steps / ticks, (double) iters / ticks, correct));
+                Files.writeString(Path.of("build/frequency-sweep.csv"), csv.toString());
+                if (ms > 2000) {
+                    break; // the rest of this size would take minutes
+                }
+            }
+        }
+    }
 }
