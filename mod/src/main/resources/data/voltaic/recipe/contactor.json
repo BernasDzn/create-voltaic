@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CRC",
+    "IWI",
+    "SSS"
+  ],
+  "key": {
+    "C": {
+      "item": "create:copper_sheet"
+    },
+    "R": {
+      "item": "voltaic:relay"
+    },
+    "I": {
+      "item": "create:iron_sheet"
+    },
+    "W": {
+      "item": "voltaic:copper_wire_medium"
+    },
+    "S": {
+      "item": "minecraft:smooth_stone_slab"
+    }
+  },
+  "result": {
+    "id": "voltaic:contactor",
+    "count": 1
+  }
+}

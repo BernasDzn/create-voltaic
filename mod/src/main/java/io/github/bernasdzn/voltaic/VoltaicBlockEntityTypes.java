@@ -26,6 +26,8 @@ import io.github.bernasdzn.voltaic.content.acmachines.RectifierBlockEntity;
 import io.github.bernasdzn.voltaic.content.arcfurnace.ArcFurnaceBlockEntity;
 import io.github.bernasdzn.voltaic.content.switchboard.SynchroscopeBlockEntity;
 import io.github.bernasdzn.voltaic.content.switchboard.CircuitBreakerBlockEntity;
+import io.github.bernasdzn.voltaic.content.switchboard.RelayBlockEntity;
+import io.github.bernasdzn.voltaic.content.switchboard.SolenoidSwitchBlockEntity;
 import io.github.bernasdzn.voltaic.client.render.SynchroscopeRenderer;
 import io.github.bernasdzn.voltaic.client.render.CircuitBreakerRenderer;
 import com.simibubi.create.foundation.data.CreateRegistrate;
@@ -157,6 +159,16 @@ public final class VoltaicBlockEntityTypes {
         .blockEntity("arc_furnace", ArcFurnaceBlockEntity::new)
         .validBlocks(VoltaicBlocks.ARC_FURNACE)
         .renderer(() -> ArcFurnaceRenderer::new)
+        .register();
+
+    public static final BlockEntityEntry<RelayBlockEntity> RELAY = REGISTRATE
+        .blockEntity("relay", RelayBlockEntity::new)
+        .validBlocks(VoltaicBlocks.RELAY, VoltaicBlocks.CONTACTOR)
+        .register();
+
+    public static final BlockEntityEntry<SolenoidSwitchBlockEntity> SOLENOID_SWITCH = REGISTRATE
+        .blockEntity("solenoid_switch", SolenoidSwitchBlockEntity::new)
+        .validBlocks(VoltaicBlocks.SOLENOID_SWITCH)
         .register();
 
     private VoltaicBlockEntityTypes() {}

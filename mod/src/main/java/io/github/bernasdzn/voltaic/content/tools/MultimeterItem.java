@@ -24,6 +24,7 @@ import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.Network;
 import io.github.bernasdzn.voltaic.solver.grid.device.BatteryDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.TwoTerminalDevice;
 import io.github.bernasdzn.voltaic.util.Units;
 import java.util.List;
@@ -89,6 +90,10 @@ public class MultimeterItem extends Item implements ElectricalTool {
                     String.format(Locale.ROOT, "%.2f", two.powerFactor()),
                     Units.si(two.reactivePower(), "VAr")));
             }
+        }
+        if (device instanceof RelayLink.Coil coil) {
+            line(player, Component.translatable("voltaic.multimeter.coil", Units.si(coil.current(), "A"),
+                Units.si(coil.link().ratedCoilCurrent(), "A")));
         }
         if (device instanceof BatteryDevice battery) {
             line(player, Component.translatable("voltaic.multimeter.charge",

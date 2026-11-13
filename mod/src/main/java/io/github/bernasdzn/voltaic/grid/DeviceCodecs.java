@@ -29,6 +29,7 @@ import io.github.bernasdzn.voltaic.solver.grid.device.JunctionDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.LampDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.RectifierLink;
+import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SynchroscopeDevice;
@@ -174,7 +175,13 @@ public final class DeviceCodecs {
             (id, t) -> loadLink(t).acSide()),
 
         new Codec<>("rectifier_dc", RectifierLink.DcSide.class, (d, t) -> saveLink(d.link(), t),
-            (id, t) -> loadLink(t).dcSide())
+            (id, t) -> loadLink(t).dcSide()),
+
+        new Codec<>("relay_coil", RelayLink.Coil.class, (d, t) -> saveRelay(d.link(), t),
+            (id, t) -> loadRelay(t).coil()),
+
+        new Codec<>("relay_contact", RelayLink.Contact.class, (d, t) -> saveRelay(d.link(), t),
+            (id, t) -> loadRelay(t).contact())
     );
 
     /**
@@ -182,6 +189,7 @@ public final class DeviceCodecs {
      * the first half loaded creates it and the second picks it up.
      */
     private static final Map<Long, RectifierLink> PENDING_LINKS = new HashMap<>();
+    private static final Map<Long, RelayLink> PENDING_RELAYS = new HashMap<>();
 
     private static void saveLink(RectifierLink link, CompoundTag t) {
         t.putLong("AcId", link.acSide().id());
@@ -197,6 +205,33 @@ public final class DeviceCodecs {
         if (link == null) {
             link = new RectifierLink(ac, t.getLong("DcId"), t.getDouble("Vac"), t.getDouble("Vdc"), t.getDouble("W"));
             PENDING_LINKS.put(ac, link);
+        }
+        return link;
+    }
+
+    private static void saveRelay(RelayLink link, CompoundTag t) {
+        t.putLong("CoilId", link.coil().id());
+        t.putLong("ContactId", link.contact().id());
+        t.putDouble("CoilV", link.coilVoltage());
+        t.putDouble("CoilW", link.coilWatts());
+        t.putDouble("Tau", link.timeConstant());
+        t.putDouble("Rating", link.contactRating());
+        t.putBoolean("NC", link.contact().isNormallyClosed());
+        t.putBoolean("Picked", link.isPickedUp());
+        t.putBoolean("Welded", link.contact().isWelded());
+        t.putDouble("Heat", link.contact().heat());
+    }
+
+    /** Like {@link #loadLink}: the coil and the contact of a relay share one link. */
+    private static synchronized RelayLink loadRelay(CompoundTag t) {
+        long coil = t.getLong("CoilId");
+        RelayLink link = PENDING_RELAYS.remove(coil);
+        if (link == null) {
+            link = new RelayLink(coil, t.getLong("ContactId"), t.getDouble("CoilV"), t.getDouble("CoilW"),
+                t.getDouble("Tau"), t.getDouble("Rating"), t.getBoolean("NC"));
+            link.contact().restore(t.getBoolean("Welded"), t.getDouble("Heat"));
+            link.restorePickedUp(t.getBoolean("Picked"));
+            PENDING_RELAYS.put(coil, link);
         }
         return link;
     }

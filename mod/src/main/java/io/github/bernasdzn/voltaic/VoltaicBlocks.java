@@ -41,6 +41,8 @@ import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
 import io.github.bernasdzn.voltaic.content.refinery.RefineryBlock;
 import io.github.bernasdzn.voltaic.content.meter.MeterBlock;
 import io.github.bernasdzn.voltaic.content.switchboard.CircuitBreakerBlock;
+import io.github.bernasdzn.voltaic.content.switchboard.RelayBlock;
+import io.github.bernasdzn.voltaic.content.switchboard.SolenoidSwitchBlock;
 import io.github.bernasdzn.voltaic.content.switchboard.SynchroscopeBlock;
 import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
 import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlock;
@@ -246,6 +248,33 @@ public final class VoltaicBlocks {
             .initialProperties(SharedProperties::stone)
             .properties(p -> p.noOcclusion().strength(0.8f).sound(SoundType.DECORATED_POT))
             .transform(axeOrPickaxe())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<RelayBlock> RELAY =
+        REGISTRATE.block("relay", RelayBlock::relay)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.COLOR_GRAY).noOcclusion().strength(1.0f).sound(SoundType.STONE))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<RelayBlock> CONTACTOR =
+        REGISTRATE.block("contactor", RelayBlock::contactor)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.COLOR_GRAY).noOcclusion().strength(2.0f).sound(SoundType.STONE))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<SolenoidSwitchBlock> SOLENOID_SWITCH =
+        REGISTRATE.block("solenoid_switch", SolenoidSwitchBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.COLOR_GRAY).noOcclusion().strength(1.0f).sound(SoundType.STONE))
+            .transform(pickaxeOnly())
             .blockstate((c, p) -> {})
             .item().model((c, p) -> {}).build()
             .register();

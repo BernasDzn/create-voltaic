@@ -1,0 +1,911 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "particle": "voltaic:block/knife_switch_slate",
+    "slate": "voltaic:block/knife_switch_slate",
+    "copper": "voltaic:block/knife_switch_copper",
+    "iron": "voltaic:block/circuit_breaker_iron",
+    "brass": "voltaic:block/gauge_brass",
+    "glass": "minecraft:block/glass"
+  },
+  "elements": [
+    {
+      "name": "slate_plate",
+      "from": [
+        2,
+        1,
+        14
+      ],
+      "to": [
+        14,
+        15,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            1,
+            14,
+            15
+          ],
+          "texture": "#slate"
+        },
+        "south": {
+          "uv": [
+            2,
+            1,
+            14,
+            15
+          ],
+          "texture": "#slate"
+        },
+        "east": {
+          "uv": [
+            0,
+            1,
+            2,
+            15
+          ],
+          "texture": "#slate"
+        },
+        "west": {
+          "uv": [
+            14,
+            1,
+            16,
+            15
+          ],
+          "texture": "#slate"
+        },
+        "up": {
+          "uv": [
+            2,
+            14,
+            14,
+            16
+          ],
+          "texture": "#slate"
+        },
+        "down": {
+          "uv": [
+            2,
+            0,
+            14,
+            2
+          ],
+          "texture": "#slate"
+        }
+      }
+    },
+    {
+      "name": "yoke",
+      "from": [
+        4.5,
+        3,
+        12.5
+      ],
+      "to": [
+        11.5,
+        10,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4.5,
+            6,
+            11.5,
+            13
+          ],
+          "texture": "#iron"
+        },
+        "south": {
+          "uv": [
+            4.5,
+            6,
+            11.5,
+            13
+          ],
+          "texture": "#iron"
+        },
+        "east": {
+          "uv": [
+            2,
+            6,
+            3.5,
+            13
+          ],
+          "texture": "#iron"
+        },
+        "west": {
+          "uv": [
+            12.5,
+            6,
+            14,
+            13
+          ],
+          "texture": "#iron"
+        },
+        "up": {
+          "uv": [
+            4.5,
+            12.5,
+            11.5,
+            14
+          ],
+          "texture": "#iron"
+        },
+        "down": {
+          "uv": [
+            4.5,
+            2,
+            11.5,
+            3.5
+          ],
+          "texture": "#iron"
+        }
+      }
+    },
+    {
+      "name": "coil",
+      "from": [
+        5.5,
+        3.5,
+        9
+      ],
+      "to": [
+        10.5,
+        9.5,
+        12.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5.5,
+            6.5,
+            10.5,
+            12.5
+          ],
+          "texture": "#copper"
+        },
+        "south": {
+          "uv": [
+            5.5,
+            6.5,
+            10.5,
+            12.5
+          ],
+          "texture": "#copper"
+        },
+        "east": {
+          "uv": [
+            3.5,
+            6.5,
+            7,
+            12.5
+          ],
+          "texture": "#copper"
+        },
+        "west": {
+          "uv": [
+            9,
+            6.5,
+            12.5,
+            12.5
+          ],
+          "texture": "#copper"
+        },
+        "up": {
+          "uv": [
+            5.5,
+            9,
+            10.5,
+            12.5
+          ],
+          "texture": "#copper"
+        },
+        "down": {
+          "uv": [
+            5.5,
+            3.5,
+            10.5,
+            7
+          ],
+          "texture": "#copper"
+        }
+      }
+    },
+    {
+      "name": "core_cap",
+      "from": [
+        6.5,
+        9.5,
+        10
+      ],
+      "to": [
+        9.5,
+        10,
+        11.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6.5,
+            6,
+            9.5,
+            6.5
+          ],
+          "texture": "#iron"
+        },
+        "south": {
+          "uv": [
+            6.5,
+            6,
+            9.5,
+            6.5
+          ],
+          "texture": "#iron"
+        },
+        "east": {
+          "uv": [
+            4.5,
+            6,
+            6,
+            6.5
+          ],
+          "texture": "#iron"
+        },
+        "west": {
+          "uv": [
+            10,
+            6,
+            11.5,
+            6.5
+          ],
+          "texture": "#iron"
+        },
+        "up": {
+          "uv": [
+            6.5,
+            10,
+            9.5,
+            11.5
+          ],
+          "texture": "#iron"
+        },
+        "down": {
+          "uv": [
+            6.5,
+            4.5,
+            9.5,
+            6
+          ],
+          "texture": "#iron"
+        }
+      }
+    },
+    {
+      "name": "armature",
+      "from": [
+        5,
+        10,
+        9.5
+      ],
+      "to": [
+        11,
+        11,
+        13.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            5,
+            11,
+            6
+          ],
+          "texture": "#iron"
+        },
+        "south": {
+          "uv": [
+            5,
+            5,
+            11,
+            6
+          ],
+          "texture": "#iron"
+        },
+        "east": {
+          "uv": [
+            2.5,
+            5,
+            6.5,
+            6
+          ],
+          "texture": "#iron"
+        },
+        "west": {
+          "uv": [
+            9.5,
+            5,
+            13.5,
+            6
+          ],
+          "texture": "#iron"
+        },
+        "up": {
+          "uv": [
+            5,
+            9.5,
+            11,
+            13.5
+          ],
+          "texture": "#iron"
+        },
+        "down": {
+          "uv": [
+            5,
+            2.5,
+            11,
+            6.5
+          ],
+          "texture": "#iron"
+        }
+      }
+    },
+    {
+      "name": "contact_blade",
+      "from": [
+        5,
+        12.25,
+        11
+      ],
+      "to": [
+        11,
+        12.75,
+        12
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            3.25,
+            11,
+            3.75
+          ],
+          "texture": "#copper"
+        },
+        "south": {
+          "uv": [
+            5,
+            3.25,
+            11,
+            3.75
+          ],
+          "texture": "#copper"
+        },
+        "east": {
+          "uv": [
+            4,
+            3.25,
+            5,
+            3.75
+          ],
+          "texture": "#copper"
+        },
+        "west": {
+          "uv": [
+            11,
+            3.25,
+            12,
+            3.75
+          ],
+          "texture": "#copper"
+        },
+        "up": {
+          "uv": [
+            5,
+            11,
+            11,
+            12
+          ],
+          "texture": "#copper"
+        },
+        "down": {
+          "uv": [
+            5,
+            4,
+            11,
+            5
+          ],
+          "texture": "#copper"
+        }
+      }
+    },
+    {
+      "name": "fixed_contact_l",
+      "from": [
+        3,
+        12,
+        12
+      ],
+      "to": [
+        5,
+        13,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            3,
+            13,
+            4
+          ],
+          "texture": "#brass"
+        },
+        "south": {
+          "uv": [
+            3,
+            3,
+            5,
+            4
+          ],
+          "texture": "#brass"
+        },
+        "east": {
+          "uv": [
+            2,
+            3,
+            4,
+            4
+          ],
+          "texture": "#brass"
+        },
+        "west": {
+          "uv": [
+            12,
+            3,
+            14,
+            4
+          ],
+          "texture": "#brass"
+        },
+        "up": {
+          "uv": [
+            3,
+            12,
+            5,
+            14
+          ],
+          "texture": "#brass"
+        },
+        "down": {
+          "uv": [
+            3,
+            2,
+            5,
+            4
+          ],
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "name": "fixed_contact_r",
+      "from": [
+        11,
+        12,
+        12
+      ],
+      "to": [
+        13,
+        13,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            3,
+            5,
+            4
+          ],
+          "texture": "#brass"
+        },
+        "south": {
+          "uv": [
+            11,
+            3,
+            13,
+            4
+          ],
+          "texture": "#brass"
+        },
+        "east": {
+          "uv": [
+            2,
+            3,
+            4,
+            4
+          ],
+          "texture": "#brass"
+        },
+        "west": {
+          "uv": [
+            12,
+            3,
+            14,
+            4
+          ],
+          "texture": "#brass"
+        },
+        "up": {
+          "uv": [
+            11,
+            12,
+            13,
+            14
+          ],
+          "texture": "#brass"
+        },
+        "down": {
+          "uv": [
+            11,
+            2,
+            13,
+            4
+          ],
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "name": "stud_line",
+      "from": [
+        3.0,
+        13.25,
+        11.5
+      ],
+      "to": [
+        4.5,
+        14.75,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11.5,
+            1.25,
+            13.0,
+            2.75
+          ],
+          "texture": "#copper"
+        },
+        "south": {
+          "uv": [
+            3.0,
+            1.25,
+            4.5,
+            2.75
+          ],
+          "texture": "#copper"
+        },
+        "east": {
+          "uv": [
+            2,
+            1.25,
+            4.5,
+            2.75
+          ],
+          "texture": "#copper"
+        },
+        "west": {
+          "uv": [
+            11.5,
+            1.25,
+            14,
+            2.75
+          ],
+          "texture": "#copper"
+        },
+        "up": {
+          "uv": [
+            3.0,
+            11.5,
+            4.5,
+            14
+          ],
+          "texture": "#copper"
+        },
+        "down": {
+          "uv": [
+            3.0,
+            2,
+            4.5,
+            4.5
+          ],
+          "texture": "#copper"
+        }
+      }
+    },
+    {
+      "name": "stud_load",
+      "from": [
+        11.5,
+        13.25,
+        11.5
+      ],
+      "to": [
+        13.0,
+        14.75,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3.0,
+            1.25,
+            4.5,
+            2.75
+          ],
+          "texture": "#copper"
+        },
+        "south": {
+          "uv": [
+            11.5,
+            1.25,
+            13.0,
+            2.75
+          ],
+          "texture": "#copper"
+        },
+        "east": {
+          "uv": [
+            2,
+            1.25,
+            4.5,
+            2.75
+          ],
+          "texture": "#copper"
+        },
+        "west": {
+          "uv": [
+            11.5,
+            1.25,
+            14,
+            2.75
+          ],
+          "texture": "#copper"
+        },
+        "up": {
+          "uv": [
+            11.5,
+            11.5,
+            13.0,
+            14
+          ],
+          "texture": "#copper"
+        },
+        "down": {
+          "uv": [
+            11.5,
+            2,
+            13.0,
+            4.5
+          ],
+          "texture": "#copper"
+        }
+      }
+    },
+    {
+      "name": "stud_coil_a",
+      "from": [
+        5.75,
+        1.25,
+        11.5
+      ],
+      "to": [
+        7.25,
+        2.75,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8.75,
+            13.25,
+            10.25,
+            14.75
+          ],
+          "texture": "#copper"
+        },
+        "south": {
+          "uv": [
+            5.75,
+            13.25,
+            7.25,
+            14.75
+          ],
+          "texture": "#copper"
+        },
+        "east": {
+          "uv": [
+            2,
+            13.25,
+            4.5,
+            14.75
+          ],
+          "texture": "#copper"
+        },
+        "west": {
+          "uv": [
+            11.5,
+            13.25,
+            14,
+            14.75
+          ],
+          "texture": "#copper"
+        },
+        "up": {
+          "uv": [
+            5.75,
+            11.5,
+            7.25,
+            14
+          ],
+          "texture": "#copper"
+        },
+        "down": {
+          "uv": [
+            5.75,
+            2,
+            7.25,
+            4.5
+          ],
+          "texture": "#copper"
+        }
+      }
+    },
+    {
+      "name": "stud_coil_b",
+      "from": [
+        8.75,
+        1.25,
+        11.5
+      ],
+      "to": [
+        10.25,
+        2.75,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5.75,
+            13.25,
+            7.25,
+            14.75
+          ],
+          "texture": "#copper"
+        },
+        "south": {
+          "uv": [
+            8.75,
+            13.25,
+            10.25,
+            14.75
+          ],
+          "texture": "#copper"
+        },
+        "east": {
+          "uv": [
+            2,
+            13.25,
+            4.5,
+            14.75
+          ],
+          "texture": "#copper"
+        },
+        "west": {
+          "uv": [
+            11.5,
+            13.25,
+            14,
+            14.75
+          ],
+          "texture": "#copper"
+        },
+        "up": {
+          "uv": [
+            8.75,
+            11.5,
+            10.25,
+            14
+          ],
+          "texture": "#copper"
+        },
+        "down": {
+          "uv": [
+            8.75,
+            2,
+            10.25,
+            4.5
+          ],
+          "texture": "#copper"
+        }
+      }
+    },
+    {
+      "name": "glass_cover",
+      "from": [
+        3.5,
+        2.5,
+        8
+      ],
+      "to": [
+        12.5,
+        13.5,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3.5,
+            2.5,
+            12.5,
+            13.5
+          ],
+          "texture": "#glass"
+        },
+        "south": {
+          "uv": [
+            3.5,
+            2.5,
+            12.5,
+            13.5
+          ],
+          "texture": "#glass"
+        },
+        "east": {
+          "uv": [
+            2,
+            2.5,
+            8,
+            13.5
+          ],
+          "texture": "#glass"
+        },
+        "west": {
+          "uv": [
+            8,
+            2.5,
+            14,
+            13.5
+          ],
+          "texture": "#glass"
+        },
+        "up": {
+          "uv": [
+            3.5,
+            8,
+            12.5,
+            14
+          ],
+          "texture": "#glass"
+        },
+        "down": {
+          "uv": [
+            3.5,
+            2,
+            12.5,
+            8
+          ],
+          "texture": "#glass"
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:cutout"
+}

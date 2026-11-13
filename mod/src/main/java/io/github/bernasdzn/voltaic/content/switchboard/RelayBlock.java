@@ -1,0 +1,247 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.content.switchboard;
+
+import com.simibubi.create.foundation.block.IBE;
+import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
+import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
+import io.github.bernasdzn.voltaic.grid.ElectricalTool;
+import io.github.bernasdzn.voltaic.grid.LevelGrid;
+import io.github.bernasdzn.voltaic.solver.grid.Device;
+import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
+import io.github.bernasdzn.voltaic.util.Facing;
+import java.util.Map;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * A relay or contactor on a slate panel: a coil (port 0, the studs at the bottom) that
+ * pulls in an armature, and a contact (port 1 line, port 2 load, the studs at the top)
+ * that the armature opens or closes. The coil and the contact can be in different
+ * circuits, so a 24 V push-button circuit can switch a 2400 V line, over any length of
+ * cable and through unloaded chunks.
+ * <p>
+ * Sneak-use with an empty hand rewires the contact between normally open and normally
+ * closed, or dresses a contact that overcurrent has welded shut. While the armature is
+ * pulled in the relay gives a redstone signal, and a comparator reads the coil current.
+ */
+public class RelayBlock extends Block implements IBE<RelayBlockEntity>, ElectricalBlock {
+    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    /** The armature is pulled in. */
+    public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
+    public static final BooleanProperty NORMALLY_CLOSED = BooleanProperty.create("normally_closed");
+
+    /**
+     * @param coilVoltage rated coil voltage, DC
+     * @param coilWatts coil power at that voltage
+     * @param timeConstant coil L/R, seconds: how long it takes to pull in
+     * @param contactRating continuous contact current, amps
+     */
+    public record Kind(String id, double coilVoltage, double coilWatts, double timeConstant, double contactRating,
+                       boolean heavy) {}
+
+    /** A 24 V control relay with 10 A contacts, for logic and pilot circuits. */
+    public static final Kind RELAY = new Kind("relay", 24, 2, 0.02, 10, false);
+    /** A 120 V contactor with 100 A contacts, for switching machines. */
+    public static final Kind CONTACTOR = new Kind("contactor", 120, 30, 0.05, 100, true);
+
+    private final Kind kind;
+    private final Map<Direction, VoxelShape> shapes;
+
+    public RelayBlock(Properties properties, Kind kind) {
+        super(properties);
+        this.kind = kind;
+        this.shapes = kind.heavy() ? WallInstrument.shapes(1, 0, 6, 15, 16, 16)
+            : WallInstrument.shapes(2, 1, 8, 14, 15, 16);
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(POWERED, false)
+            .setValue(NORMALLY_CLOSED, false));
+    }
+
+    public static RelayBlock relay(Properties properties) {
+        return new RelayBlock(properties, RELAY);
+    }
+
+    public static RelayBlock contactor(Properties properties) {
+        return new RelayBlock(properties, CONTACTOR);
+    }
+
+    public Kind kind() {
+        return kind;
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING, POWERED, NORMALLY_CLOSED);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(FACING, WallInstrument.facingFor(context));
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shapes.get(state.getValue(FACING));
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.getItem() instanceof ElectricalTool) {
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        }
+        return super.useItemOn(stack, state, level, pos, player, hand, hit);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
+                                               BlockHitResult hit) {
+        if (!player.isShiftKeyDown()) {
+            return InteractionResult.PASS;
+        }
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return InteractionResult.SUCCESS;
+        }
+        if (!(LevelGrid.get(serverLevel).device(pos) instanceof RelayLink.Coil coil)) {
+            return InteractionResult.SUCCESS;
+        }
+        RelayLink.Contact contact = coil.link().contact();
+        if (contact.isWelded()) {
+            contact.dress();
+            level.playSound(null, pos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.6f, 1.4f);
+            player.displayClientMessage(Component.translatable("voltaic.relay.dressed")
+                .withStyle(ChatFormatting.GOLD), true);
+            return InteractionResult.SUCCESS;
+        }
+        boolean nc = !contact.isNormallyClosed();
+        contact.setNormallyClosed(nc);
+        level.setBlock(pos, state.setValue(NORMALLY_CLOSED, nc), Block.UPDATE_ALL);
+        level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4f, 1.6f);
+        player.displayClientMessage(Component.translatable(nc ? "voltaic.relay.set_nc" : "voltaic.relay.set_no")
+            .withStyle(ChatFormatting.GOLD), true);
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    protected boolean isSignalSource(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        return state.getValue(POWERED) ? 15 : 0;
+    }
+
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return getBlockEntityOptional(level, pos).map(RelayBlockEntity::comparatorLevel).orElse(0);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        IBE.onRemove(state, level, pos, newState);
+    }
+
+    @Override
+    public Device createDevice(long id, BlockState state) {
+        throw new UnsupportedOperationException("a relay has two devices");
+    }
+
+    @Override
+    public int auxPortStart(BlockState state) {
+        return 1;
+    }
+
+    @Override
+    public Device[] createDevices(long id, long auxId, BlockState state) {
+        RelayLink link = new RelayLink(id, auxId, kind.coilVoltage(), kind.coilWatts(), kind.timeConstant(),
+            kind.contactRating(), state.getValue(NORMALLY_CLOSED));
+        return new Device[] {link.coil(), link.contact()};
+    }
+
+    /** Port 0: the coil studs at the bottom. Ports 1 and 2: the contact's line and load studs on top. */
+    @Override
+    public int portAt(BlockState state, BlockPos pos, Vec3 hit) {
+        if (hit.y - pos.getY() < 0.5) {
+            return 0;
+        }
+        return 1 + WallInstrument.sidePort(state.getValue(FACING), pos, hit);
+    }
+
+    @Override
+    public Vec3 portAnchor(BlockState state, int port) {
+        Direction facing = state.getValue(FACING);
+        double z = kind.heavy() ? 12 : 13;
+        return switch (port) {
+            case 0 -> Facing.pixel(8, kind.heavy() ? 1 : 2, z, facing);
+            case 1 -> Facing.pixel(3.75, kind.heavy() ? 15 : 14, z, facing);
+            default -> Facing.pixel(12.25, kind.heavy() ? 15 : 14, z, facing);
+        };
+    }
+
+    @Override
+    public Class<RelayBlockEntity> getBlockEntityClass() {
+        return RelayBlockEntity.class;
+    }
+
+    @Override
+    public BlockEntityType<? extends RelayBlockEntity> getBlockEntityType() {
+        return VoltaicBlockEntityTypes.RELAY.get();
+    }
+}
