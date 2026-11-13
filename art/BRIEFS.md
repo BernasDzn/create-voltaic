@@ -163,3 +163,18 @@ Same rules. The board track's blocks and items (code writes against these ids).
   graph paper and a brass parallel rule, a small etching tray and an inkwell.
 - **Items** `blank_circuit_card` (copper-clad phenolic, plain copper face) and `circuit_card` (etched
   traces, a few components): 16x16 `item/generated` textures.
+
+## 17. `art/pcb-a` (PCB fabrication line, batch A)
+
+Same rules. Ids, shafts and anchors from the PCB line art spec:
+
+- **cnc_router**: cast-iron bed with a gantry and drill spindle. Shaft at the back centre (8, 8, 16).
+  Bed top flat at y 9 over x 3..13, z 3..13 (a renderer draws the board there). Spindle as its own
+  model `cnc_router_spindle` (it moves).
+- **laminator**: two heated steel rollers in a frame, a roll of film on top. Shaft (8, 8, 16); power
+  posts on the back at (12, 3, 16).
+- **uv_exposure_unit**: low box, hinged glass lid, mercury lamp inside with a slight violet glow. Power
+  posts (8, 3, 16). Models `uv_exposure_unit` (closed) and `uv_exposure_unit_open`.
+- **creative_pcb_table**: same shape as drafting_table, creative purple and gold trim.
+- Items: `photomask` (dark film with clear traces), `acetate_film` (clear sheet), `photoresist_roll`
+  (blue-green film roll).
