@@ -10,3 +10,7 @@
   `npm i three@0.169.0` somewhere, then
   `node art/tools/render/render.mjs <that>/node_modules/three/build art/tools/render/instruments-jobs.json`
   (set `PLAYWRIGHT` to the playwright package path if it is not resolvable).
+- `heater/heater.py`: regenerates the electric heater (cold, heated, superheated), its item model,
+  the `heater_*` textures and the `.bbmodel` sources. Renders: `node art/tools/render/render.mjs
+  <three>/build art/tools/heater/render-jobs.json`. The glow variants mark the coil elements with
+  `"shade": false` and `neoforge_data` full-bright; Blockbench drops `neoforge_data` on export.

@@ -1,0 +1,191 @@
+[
+ {
+  "out": "art/renders/electric_heater-front.png",
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/electric_heater.json"
+   }
+  ],
+  "view": {
+   "pos": [
+    34,
+    26,
+    -28
+   ],
+   "target": [
+    8,
+    7,
+    8
+   ]
+  },
+  "blockOutline": true
+ },
+ {
+  "out": "art/renders/electric_heater-back.png",
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/electric_heater.json"
+   }
+  ],
+  "view": {
+   "pos": [
+    -20,
+    24,
+    40
+   ],
+   "target": [
+    8,
+    7,
+    8
+   ]
+  },
+  "blockOutline": true
+ },
+ {
+  "out": "art/renders/electric_heater-side.png",
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/electric_heater.json"
+   }
+  ],
+  "view": {
+   "pos": [
+    -40,
+    14,
+    -8
+   ],
+   "target": [
+    8,
+    7,
+    8
+   ]
+  },
+  "blockOutline": true
+ },
+ {
+  "out": "art/renders/electric_heater_heated-front.png",
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/electric_heater_heated.json"
+   }
+  ],
+  "view": {
+   "pos": [
+    34,
+    26,
+    -28
+   ],
+   "target": [
+    8,
+    7,
+    8
+   ]
+  },
+  "blockOutline": true
+ },
+ {
+  "out": "art/renders/electric_heater_heated-back.png",
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/electric_heater_heated.json"
+   }
+  ],
+  "view": {
+   "pos": [
+    -20,
+    24,
+    40
+   ],
+   "target": [
+    8,
+    7,
+    8
+   ]
+  },
+  "blockOutline": true
+ },
+ {
+  "out": "art/renders/electric_heater_heated-side.png",
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/electric_heater_heated.json"
+   }
+  ],
+  "view": {
+   "pos": [
+    -40,
+    14,
+    -8
+   ],
+   "target": [
+    8,
+    7,
+    8
+   ]
+  },
+  "blockOutline": true
+ },
+ {
+  "out": "art/renders/electric_heater_superheated-front.png",
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/electric_heater_superheated.json"
+   }
+  ],
+  "view": {
+   "pos": [
+    34,
+    26,
+    -28
+   ],
+   "target": [
+    8,
+    7,
+    8
+   ]
+  },
+  "blockOutline": true
+ },
+ {
+  "out": "art/renders/electric_heater_superheated-back.png",
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/electric_heater_superheated.json"
+   }
+  ],
+  "view": {
+   "pos": [
+    -20,
+    24,
+    40
+   ],
+   "target": [
+    8,
+    7,
+    8
+   ]
+  },
+  "blockOutline": true
+ },
+ {
+  "out": "art/renders/electric_heater_superheated-side.png",
+  "parts": [
+   {
+    "url": "/assets/voltaic/models/block/electric_heater_superheated.json"
+   }
+  ],
+  "view": {
+   "pos": [
+    -40,
+    14,
+    -8
+   ],
+   "target": [
+    8,
+    7,
+    8
+   ]
+  },
+  "blockOutline": true
+ }
+]

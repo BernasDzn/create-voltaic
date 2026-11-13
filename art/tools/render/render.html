@@ -53,7 +53,7 @@ export async function buildModel(model) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      const s = SHADE[d];
+      const s = el.shade === false ? 1 : SHADE[d];  // "shade": false (full-bright faces) skips it
       const m = new THREE.MeshBasicMaterial({map, alphaTest: 0.1, color: new THREE.Color(s, s, s), side: THREE.FrontSide});
       eg.add(new THREE.Mesh(g, m));
     }
