@@ -1,0 +1,89 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * Portions derived from CircuitJS1, Copyright (C) Paul Falstad and Iain Sharp,
+ * https://github.com/sharpie7/circuitjs1, licensed GPL-2.0-or-later.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver.element;
+
+import io.github.bernasdzn.voltaic.solver.Element;
+import io.github.bernasdzn.voltaic.solver.Iteration;
+import io.github.bernasdzn.voltaic.solver.Stamper;
+
+/**
+ * Inductor using a companion model. Ported from CircuitJS1's {@code Inductor}.
+ * Backward Euler by default (see {@link Capacitor}).
+ */
+public class Inductor extends Element {
+    private final double inductance;
+    private final boolean trapezoidal;
+    private double compResistance;
+    private double current;
+    private double curSourceValue;
+
+    public Inductor(int a, int b, double inductance) {
+        this(a, b, inductance, 0, false);
+    }
+
+    public Inductor(int a, int b, double inductance, double initialCurrent, boolean trapezoidal) {
+        super(a, b);
+        if (!(inductance > 0)) {
+            throw new IllegalArgumentException("inductance must be positive: " + inductance);
+        }
+        this.inductance = inductance;
+        this.current = initialCurrent;
+        this.curSourceValue = initialCurrent;
+        this.trapezoidal = trapezoidal;
+    }
+
+    public double inductance() {
+        return inductance;
+    }
+
+    /** Stored energy, &frac12;LI&sup2;, in joules. */
+    public double energy() {
+        return 0.5 * inductance * current * current;
+    }
+
+    @Override
+    protected void stamp(Stamper s, double dt) {
+        compResistance = trapezoidal ? 2 * inductance / dt : inductance / dt;
+        s.stampResistor(node(0), node(1), compResistance);
+    }
+
+    @Override
+    protected void startIteration(double dt) {
+        curSourceValue = trapezoidal ? voltageDiff() / compResistance + current : current;
+    }
+
+    @Override
+    protected void doStep(Stamper s, Iteration it) {
+        s.stampCurrentSource(node(0), node(1), curSourceValue);
+    }
+
+    @Override
+    protected void calculateCurrent() {
+        if (compResistance > 0) {
+            current = voltageDiff() / compResistance + curSourceValue;
+        }
+    }
+
+    @Override
+    public double current() {
+        return current;
+    }
+}

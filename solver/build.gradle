@@ -1,0 +1,36 @@
+plugins {
+    id 'java-library'
+}
+
+base {
+    archivesName = 'voltaic-solver'
+}
+
+dependencies {
+    testImplementation platform("org.junit:junit-bom:${junit_version}")
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+}
+
+// The solver must never depend on Minecraft. Fail the build if a source file imports it.
+tasks.register('checkNoMinecraftImports') {
+    def sources = fileTree('src/main/java') { include '**/*.java' }
+    inputs.files(sources)
+    doLast {
+        def offenders = sources.files.findAll { f ->
+            f.readLines().any { it ==~ /\s*import\s+(static\s+)?(net\.minecraft|net\.neoforged|com\.simibubi)\..*/ }
+        }
+        if (!offenders.isEmpty()) {
+            throw new GradleException("Solver must not import Minecraft/NeoForge/Create classes: ${offenders*.name}")
+        }
+    }
+}
+tasks.named('check') { dependsOn 'checkNoMinecraftImports' }

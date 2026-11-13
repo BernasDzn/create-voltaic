@@ -1,0 +1,153 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * Portions derived from CircuitJS1, Copyright (C) Paul Falstad and Iain Sharp,
+ * https://github.com/sharpie7/circuitjs1, licensed GPL-2.0-or-later.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver;
+
+/**
+ * A circuit element: the equivalent of CircuitJS1's {@code CircuitElm},
+ * without any drawing code.
+ *
+ * <p>Lifecycle per timestep, as in CircuitJS1's {@code runCircuit()}:
+ * <ol>
+ *   <li>{@link #stamp} (only when the circuit is (re)built): constant matrix part</li>
+ *   <li>{@link #startIteration}: once per timestep, before Newton iteration</li>
+ *   <li>{@link #doStep}: every Newton iteration (right-hand side, nonlinear part)</li>
+ *   <li>{@link #calculateCurrent}: after every solve</li>
+ *   <li>{@link #stepFinished}: once the timestep has converged</li>
+ * </ol>
+ *
+ * <p>Sign convention: {@link #current()} is the conventional current flowing
+ * through the element from terminal 0 to terminal 1, so {@link #power()} is
+ * the power the element absorbs (negative for a source that delivers power).
+ */
+public abstract class Element {
+    private final int[] terminals;
+    /** Terminals followed by internal nodes, as circuit-global node indices. */
+    private int[] nodes;
+    /** Circuit-global voltage-source numbers. */
+    private int[] voltageSources;
+    private Circuit circuit;
+
+    protected Element(int... terminals) {
+        this.terminals = terminals.clone();
+    }
+
+    // ---- structure -------------------------------------------------------
+
+    public final int terminalCount() {
+        return terminals.length;
+    }
+
+    /** Number of internal nodes this element needs (e.g. between an EMF and its internal resistance). */
+    protected int internalNodeCount() {
+        return 0;
+    }
+
+    /** Number of extra MNA rows (ideal voltage sources) this element needs. */
+    protected int voltageSourceCount() {
+        return 0;
+    }
+
+    /**
+     * Whether the matrix part of this element changes during a timestep. Nonlinear
+     * circuits are refactored every Newton iteration.
+     */
+    public boolean isNonLinear() {
+        return false;
+    }
+
+    final void attach(Circuit circuit, int[] internalNodes, int[] voltageSources) {
+        if (this.circuit != null) {
+            throw new IllegalStateException("element already belongs to a circuit");
+        }
+        this.circuit = circuit;
+        this.nodes = new int[terminals.length + internalNodes.length];
+        System.arraycopy(terminals, 0, nodes, 0, terminals.length);
+        System.arraycopy(internalNodes, 0, nodes, terminals.length, internalNodes.length);
+        this.voltageSources = voltageSources;
+    }
+
+    final int[] terminals() {
+        return terminals;
+    }
+
+    final int[] voltageSourceNumbers() {
+        return voltageSources;
+    }
+
+    // ---- simulation hooks ------------------------------------------------
+
+    /** Stamps the constant part of the matrix. Called when the circuit is built. */
+    protected void stamp(Stamper s, double dt) {}
+
+    /** Called once per timestep before Newton iteration starts. */
+    protected void startIteration(double dt) {}
+
+    /** Called every Newton iteration. Linear circuits may only stamp the right-hand side here. */
+    protected void doStep(Stamper s, Iteration it) {}
+
+    /** Called after each solve, once node voltages are updated. */
+    protected void calculateCurrent() {}
+
+    /** Called once per converged timestep: update state such as charge or temperature. */
+    protected void stepFinished(double dt) {}
+
+    /** Receives the solved current of one of this element's voltage sources. */
+    protected void setVoltageSourceCurrent(int index, double current) {}
+
+    // ---- helpers for subclasses -------------------------------------------
+
+    /** Circuit-global node index of local node {@code i} (terminals first, then internal nodes). */
+    protected final int node(int i) {
+        return nodes[i];
+    }
+
+    /** Circuit-global number of this element's voltage source {@code i}. */
+    protected final int vs(int i) {
+        return voltageSources[i];
+    }
+
+    /** Solved voltage at local node {@code i}. */
+    protected final double volts(int i) {
+        return circuit == null ? 0 : circuit.nodeVoltage(nodes[i]);
+    }
+
+    /** Asks the circuit to rebuild its matrix before the next step (e.g. a switch changed). */
+    protected final void requestRestamp() {
+        if (circuit != null) {
+            circuit.markDirty();
+        }
+    }
+
+    // ---- readouts ----------------------------------------------------------
+
+    /** Conventional current through the element from terminal 0 to terminal 1, in amps. */
+    public abstract double current();
+
+    /** Voltage of terminal 0 relative to terminal 1, in volts. */
+    public double voltageDiff() {
+        return volts(0) - volts(1);
+    }
+
+    /** Power absorbed by the element, in watts. Negative when the element delivers power. */
+    public double power() {
+        return voltageDiff() * current();
+    }
+}

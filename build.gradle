@@ -1,0 +1,20 @@
+// Shared configuration for all modules.
+subprojects {
+    group = mod_group_id
+    version = mod_version
+
+    plugins.withType(JavaPlugin).configureEach {
+        java {
+            toolchain.languageVersion = JavaLanguageVersion.of(21)
+            withSourcesJar()
+        }
+        tasks.withType(JavaCompile).configureEach {
+            options.encoding = 'UTF-8'
+            options.release = 21
+        }
+    }
+
+    repositories {
+        mavenCentral()
+    }
+}

@@ -1,0 +1,86 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver.element;
+
+import io.github.bernasdzn.voltaic.solver.Stamper;
+
+/**
+ * A fuse with a simple I&sup2;t melting model: heat accumulates while the current
+ * exceeds the rating and drains while it is below. When the accumulated heat
+ * reaches {@code meltingI2t} the fuse blows and becomes an open circuit.
+ *
+ * <p>With the default {@code meltingI2t = rating&sup2; &times; 1 s}, a fuse
+ * carries 2&times; its rating for about a third of a second and 10&times; for
+ * about 10 ms.
+ */
+public class Fuse extends Resistor {
+    public static final double BLOWN_RESISTANCE = 1e9;
+
+    private final double rating;
+    private final double coldResistance;
+    private final double meltingI2t;
+    private double heat;
+    private boolean blown;
+
+    public Fuse(int a, int b, double ratedCurrent) {
+        this(a, b, ratedCurrent, 1e-3, ratedCurrent * ratedCurrent);
+    }
+
+    public Fuse(int a, int b, double ratedCurrent, double resistance, double meltingI2t) {
+        super(a, b, resistance);
+        if (!(ratedCurrent > 0) || !(meltingI2t > 0)) {
+            throw new IllegalArgumentException("bad fuse rating");
+        }
+        this.rating = ratedCurrent;
+        this.coldResistance = resistance;
+        this.meltingI2t = meltingI2t;
+    }
+
+    public double rating() {
+        return rating;
+    }
+
+    public boolean isBlown() {
+        return blown;
+    }
+
+    /** Fraction of the melting energy accumulated, 0 to 1. */
+    public double heatFraction() {
+        return Math.min(1, heat / meltingI2t);
+    }
+
+    /** Replaces the fuse element. */
+    public void replace() {
+        blown = false;
+        heat = 0;
+        setResistance(coldResistance);
+    }
+
+    @Override
+    protected void stepFinished(double dt) {
+        if (blown) {
+            return;
+        }
+        double i = current();
+        heat = Math.max(0, heat + (i * i - rating * rating) * dt);
+        if (heat >= meltingI2t) {
+            blown = true;
+            setResistance(BLOWN_RESISTANCE);
+        }
+    }
+}
