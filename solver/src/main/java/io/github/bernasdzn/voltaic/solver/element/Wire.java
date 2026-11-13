@@ -73,6 +73,11 @@ public class Wire extends Resistor {
         return temperatureC;
     }
 
+    /** Restores the conductor temperature, e.g. after the network was rebuilt. */
+    public void setTemperatureC(double celsius) {
+        this.temperatureC = celsius;
+    }
+
     public boolean isOverheated() {
         return temperatureC > gauge.maxTemperatureC;
     }

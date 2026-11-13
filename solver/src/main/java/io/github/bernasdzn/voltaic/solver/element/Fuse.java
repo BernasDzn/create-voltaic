@@ -64,6 +64,18 @@ public class Fuse extends Resistor {
         return Math.min(1, heat / meltingI2t);
     }
 
+    /** Accumulated melting energy, in A&sup2;s. */
+    public double heat() {
+        return heat;
+    }
+
+    /** Restores saved state, e.g. after the network was rebuilt. */
+    public void restore(double heat, boolean blown) {
+        this.heat = Math.max(0, heat);
+        this.blown = blown;
+        setResistance(blown ? BLOWN_RESISTANCE : coldResistance);
+    }
+
     /** Replaces the fuse element. */
     public void replace() {
         blown = false;

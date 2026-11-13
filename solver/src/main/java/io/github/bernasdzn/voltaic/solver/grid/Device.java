@@ -1,0 +1,66 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver.grid;
+
+import io.github.bernasdzn.voltaic.solver.Circuit;
+
+/**
+ * Something electrical placed in the world, such as a dynamo or a lamp,
+ * identified by a {@code long} (the mod uses {@code BlockPos.asLong()}).
+ *
+ * <p>A device outlives the circuits it is part of: whenever its network is
+ * rebuilt, {@link #build} creates fresh solver elements, and the device restores
+ * any persistent state (charge, temperature, a blown fuse) into them.
+ *
+ * <p><b>Threading.</b> {@link #build} and {@link #afterStep} may run on a solver
+ * thread. Inputs (setters) and readouts must only be used from the game thread
+ * between {@link ElectricalGrid#beginTick()} and {@link ElectricalGrid#endTick},
+ * when no solve is in flight.
+ */
+public abstract class Device {
+    private final long id;
+    Network network;
+
+    protected Device(long id) {
+        this.id = id;
+    }
+
+    public final long id() {
+        return id;
+    }
+
+    public abstract int terminalCount();
+
+    /** Creates this device's elements. {@code terminalNodes[i]} is the circuit node of terminal i. */
+    protected abstract void build(Circuit circuit, int[] terminalNodes);
+
+    /** Called after each converged step: copy out state and readouts that must survive a rebuild. */
+    protected void afterStep(double dt) {}
+
+    /** The network this device currently belongs to, or null before the first tick. */
+    public Network network() {
+        return network;
+    }
+
+    public Terminal terminal(int index) {
+        if (index < 0 || index >= terminalCount()) {
+            throw new IndexOutOfBoundsException("terminal " + index);
+        }
+        return new Terminal(id, index);
+    }
+}

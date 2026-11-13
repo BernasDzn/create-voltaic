@@ -1,0 +1,65 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver.grid.device;
+
+import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.element.Lamp;
+
+/** An incandescent lamp. */
+public class LampDevice extends TwoTerminalDevice<Lamp> {
+    private final double ratedVoltage;
+    private final double ratedPower;
+    private double temperature = Lamp.AMBIENT_K;
+    private double brightness;
+
+    public LampDevice(long id, double ratedVoltage, double ratedPower) {
+        super(id);
+        this.ratedVoltage = ratedVoltage;
+        this.ratedPower = ratedPower;
+    }
+
+    /** Relative light output, 1.0 at rated voltage. */
+    public double brightness() {
+        return brightness;
+    }
+
+    /** Filament temperature in kelvin. */
+    public double temperature() {
+        return temperature;
+    }
+
+    public void restore(double temperature) {
+        this.temperature = temperature;
+        if (element != null) {
+            element.setTemperature(temperature);
+        }
+    }
+
+    @Override
+    protected void build(Circuit circuit, int[] t) {
+        element = circuit.add(new Lamp(t[0], t[1], ratedVoltage, ratedPower));
+        element.setTemperature(temperature);
+    }
+
+    @Override
+    protected void afterStep(double dt) {
+        super.afterStep(dt);
+        temperature = element.temperature();
+        brightness = element.brightness();
+    }
+}

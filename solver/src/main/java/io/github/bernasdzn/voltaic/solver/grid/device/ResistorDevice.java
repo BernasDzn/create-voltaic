@@ -1,0 +1,47 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver.grid.device;
+
+import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.element.Resistor;
+
+/** A fixed resistor, e.g. a resistor bank. */
+public class ResistorDevice extends TwoTerminalDevice<Resistor> {
+    private double resistance;
+
+    public ResistorDevice(long id, double resistance) {
+        super(id);
+        this.resistance = resistance;
+    }
+
+    public double resistance() {
+        return resistance;
+    }
+
+    public void setResistance(double resistance) {
+        this.resistance = resistance;
+        if (element != null) {
+            element.setResistance(resistance);
+        }
+    }
+
+    @Override
+    protected void build(Circuit circuit, int[] t) {
+        element = circuit.add(new Resistor(t[0], t[1], resistance));
+    }
+}

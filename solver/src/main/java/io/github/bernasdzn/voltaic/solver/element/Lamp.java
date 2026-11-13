@@ -86,6 +86,12 @@ public class Lamp extends Element {
         return temperature;
     }
 
+    /** Restores the filament temperature, e.g. after the network was rebuilt. */
+    public void setTemperature(double kelvin) {
+        this.temperature = Math.max(AMBIENT_K, kelvin);
+        this.resistance = coldResistance * resistanceFactor(temperature);
+    }
+
     public double resistance() {
         return resistance;
     }

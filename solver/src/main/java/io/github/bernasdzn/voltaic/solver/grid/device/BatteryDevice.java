@@ -1,0 +1,69 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver.grid.device;
+
+import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.element.Battery;
+
+/** A lead-acid battery. Terminal 0 is negative, terminal 1 positive. */
+public class BatteryDevice extends TwoTerminalDevice<Battery> {
+    private final double nominalVoltage;
+    private final double capacityAh;
+    private final double internalResistance;
+    private double stateOfCharge;
+
+    public BatteryDevice(long id, double nominalVoltage, double capacityAh, double internalResistance,
+                         double stateOfCharge) {
+        super(id);
+        this.nominalVoltage = nominalVoltage;
+        this.capacityAh = capacityAh;
+        this.internalResistance = internalResistance;
+        this.stateOfCharge = stateOfCharge;
+    }
+
+    public double stateOfCharge() {
+        return stateOfCharge;
+    }
+
+    public void setStateOfCharge(double soc) {
+        this.stateOfCharge = soc;
+        if (element != null) {
+            element.setStateOfCharge(soc);
+        }
+    }
+
+    public double capacityAh() {
+        return capacityAh;
+    }
+
+    /** Terminal voltage, positive minus negative. */
+    public double terminalVoltage() {
+        return -voltage();
+    }
+
+    @Override
+    protected void build(Circuit circuit, int[] t) {
+        element = circuit.add(new Battery(t[0], t[1], nominalVoltage, capacityAh, internalResistance, stateOfCharge));
+    }
+
+    @Override
+    protected void afterStep(double dt) {
+        super.afterStep(dt);
+        stateOfCharge = element.stateOfCharge();
+    }
+}
