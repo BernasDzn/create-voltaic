@@ -19,11 +19,11 @@ package io.github.bernasdzn.voltaic.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
 import com.simibubi.create.content.kinetics.base.HorizontalKineticBlock;
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
-import io.github.bernasdzn.voltaic.client.VoltaicPartialModels;
-import io.github.bernasdzn.voltaic.content.dynamo.DynamoBlockEntity;
+import dev.engine_room.flywheel.lib.model.baked.PartialModel;
 import io.github.bernasdzn.voltaic.util.Facing;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
@@ -33,13 +33,20 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Draws Create's shaft through the dynamo and the armature spinning with it. */
-public class DynamoRenderer extends SafeBlockEntityRenderer<DynamoBlockEntity> {
-    public DynamoRenderer(BlockEntityRendererProvider.Context context) {}
+/**
+ * Renders a rotating electrical machine: Create's shaft through the block along its
+ * facing axis, plus the machine's own armature partial spinning with it.
+ */
+public class RotorRenderer<T extends KineticBlockEntity> extends SafeBlockEntityRenderer<T> {
+    private final PartialModel rotor;
+
+    public RotorRenderer(BlockEntityRendererProvider.Context context, PartialModel rotor) {
+        this.rotor = rotor;
+    }
 
     @Override
-    protected void renderSafe(DynamoBlockEntity be, float partialTicks, PoseStack ms, MultiBufferSource buffer,
-                              int light, int overlay) {
+    protected void renderSafe(T be, float partialTicks, PoseStack ms, MultiBufferSource buffer, int light,
+                              int overlay) {
         BlockState state = be.getBlockState();
         Direction facing = state.getValue(HorizontalKineticBlock.HORIZONTAL_FACING);
         Direction.Axis axis = facing.getAxis();
@@ -53,8 +60,8 @@ public class DynamoRenderer extends SafeBlockEntityRenderer<DynamoBlockEntity> {
         if (facing == Direction.EAST || facing == Direction.SOUTH) {
             angle = -angle; // model +Z ends up pointing along the negative world axis
         }
-        SuperByteBuffer rotor = CachedBuffers.partial(VoltaicPartialModels.DYNAMO_ROTOR, state);
-        rotor.rotateCentered(Facing.yRotRadians(facing), Direction.UP)
+        SuperByteBuffer buf = CachedBuffers.partial(rotor, state);
+        buf.rotateCentered(Facing.yRotRadians(facing), Direction.UP)
             .rotateCentered(angle, Direction.SOUTH)
             .light(light)
             .renderInto(ms, buffer.getBuffer(RenderType.cutout()));

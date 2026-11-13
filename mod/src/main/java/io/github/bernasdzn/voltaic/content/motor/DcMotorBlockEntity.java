@@ -1,0 +1,174 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.content.motor;
+
+import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
+import com.simibubi.create.content.kinetics.base.HorizontalKineticBlock;
+import com.simibubi.create.infrastructure.config.AllConfigs;
+import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
+import io.github.bernasdzn.voltaic.grid.LevelGrid;
+import io.github.bernasdzn.voltaic.solver.grid.device.DcMachineDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.MotorSpeedFollower;
+import io.github.bernasdzn.voltaic.util.Units;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * Turns electrical power into rotation. Create generators announce a speed rather than
+ * integrating torque, so the motor finds its operating point each tick with a
+ * {@link MotorSpeedFollower} and re-announces its speed when it has drifted far
+ * enough to matter.
+ */
+public class DcMotorBlockEntity extends GeneratingKineticBlockEntity {
+    /** Ticks between speed re-announcements; each one rebuilds Create's network. */
+    private static final int SPEED_UPDATE_INTERVAL = 10;
+
+    /** Announced speed in RPM, in the rotor's frame (positive turns clockwise seen from the front). */
+    private float announced;
+    private float target;
+    private int cooldown;
+    // readouts synced to the client
+    private float voltage;
+    private float current;
+
+    public DcMotorBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
+    }
+
+    private Direction facing() {
+        return getBlockState().getValue(HorizontalKineticBlock.HORIZONTAL_FACING);
+    }
+
+    @Override
+    public void initialize() {
+        super.initialize();
+        GridBlockEntityHelper.ensureDevice(this);
+        if (!hasSource() || Math.abs(getGeneratedSpeed()) > Math.abs(getTheoreticalSpeed())) {
+            updateGeneratedRotation();
+        }
+    }
+
+    @Override
+    public float getGeneratedSpeed() {
+        return convertToDirection(announced, facing());
+    }
+
+    @Override
+    public float calculateAddedStressCapacity() {
+        // capacity is per RPM: rated torque times one RPM, in SU
+        float perRpm = (float) (ratedTorque() * Units.RPM_TO_RAD_PER_SEC / Units.WATTS_PER_SU);
+        lastCapacityProvided = perRpm;
+        return perRpm;
+    }
+
+    private static double ratedTorque() {
+        double k = DcMotorBlock.RATED_VOLTAGE / (DcMotorBlock.RATED_RPM * Units.RPM_TO_RAD_PER_SEC);
+        return k * DcMotorBlock.RATED_CURRENT;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        if (!(LevelGrid.get(serverLevel).device(worldPosition) instanceof DcMachineDevice motor)) {
+            return;
+        }
+        // the shaft really turns at the network's speed: stalled when overstressed, faster if overdriven
+        motor.setRpm(convertToDirection(getSpeed(), facing()));
+        voltage = (float) motor.voltage();
+        current = (float) motor.current();
+
+        MotorSpeedFollower follower =
+            new MotorSpeedFollower(motor, DcMotorBlock.RATED_CURRENT, DcMotorBlock.NO_LOAD_FRACTION);
+        follower.setTarget(target);
+        double loadFraction = capacity > 0 ? stress / capacity : 0;
+        int max = AllConfigs.server().kinetics.maxRotationSpeed.get();
+        target = (float) Math.max(-max, Math.min(max, follower.update(loadFraction)));
+
+        float rounded = Math.round(target);
+        float drift = Math.abs(rounded - announced);
+        if (--cooldown <= 0 && drift > 0 && (drift >= Math.max(2, 0.03f * Math.abs(announced)) || rounded == 0)) {
+            cooldown = SPEED_UPDATE_INTERVAL;
+            announced = rounded;
+            updateGeneratedRotation();
+        } else if (level.getGameTime() % 10 == 0) {
+            sendData();
+        }
+    }
+
+    @Override
+    public void invalidate() {
+        super.invalidate();
+        if (level instanceof ServerLevel serverLevel
+            && LevelGrid.get(serverLevel).device(worldPosition) instanceof DcMachineDevice motor) {
+            motor.setRpm(0);
+        }
+    }
+
+    @Override
+    public void remove() {
+        super.remove();
+        GridBlockEntityHelper.removeDevice(this);
+    }
+
+    @Override
+    protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+        super.write(tag, registries, clientPacket);
+        tag.putFloat("Announced", announced);
+        tag.putFloat("Target", target);
+        if (clientPacket) {
+            tag.putFloat("Voltage", voltage);
+            tag.putFloat("Current", current);
+        }
+    }
+
+    @Override
+    protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+        super.read(tag, registries, clientPacket);
+        announced = tag.getFloat("Announced");
+        target = tag.getFloat("Target");
+        if (clientPacket) {
+            voltage = tag.getFloat("Voltage");
+            current = tag.getFloat("Current");
+        }
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        super.addToGoggleTooltip(tooltip, isPlayerSneaking);
+        Units.addElectricalLines(tooltip, voltage, current);
+        if (Math.abs(current) > 2 * DcMotorBlock.RATED_CURRENT) {
+            tooltip.add(Component.literal("     ").append(
+                Component.translatable("voltaic.goggles.overcurrent").withStyle(ChatFormatting.RED)));
+        } else if (Math.abs(voltage) < 1) {
+            tooltip.add(Component.literal("     ").append(
+                Component.translatable("voltaic.goggles.no_supply").withStyle(ChatFormatting.DARK_GRAY)));
+        }
+        return true;
+    }
+}

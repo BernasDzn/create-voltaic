@@ -24,6 +24,7 @@ import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.simibubi.create.foundation.data.SharedProperties;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import io.github.bernasdzn.voltaic.content.dynamo.DynamoBlock;
+import io.github.bernasdzn.voltaic.content.motor.DcMotorBlock;
 import io.github.bernasdzn.voltaic.content.lamp.LampBlock;
 import io.github.bernasdzn.voltaic.content.switches.KnifeSwitchBlock;
 import io.github.bernasdzn.voltaic.content.wire.WireConnectorBlock;
@@ -38,6 +39,14 @@ public final class VoltaicBlocks {
     private static final CreateRegistrate REGISTRATE = Voltaic.registrate();
 
     public static final BlockEntry<DynamoBlock> DYNAMO = REGISTRATE.block("dynamo", DynamoBlock::new)
+        .initialProperties(SharedProperties::stone)
+        .properties(p -> p.mapColor(MapColor.COLOR_GREEN).noOcclusion().sound(SoundType.NETHERITE_BLOCK))
+        .transform(pickaxeOnly())
+        .blockstate((c, p) -> {})
+        .item().model((c, p) -> {}).build()
+        .register();
+
+    public static final BlockEntry<DcMotorBlock> DC_MOTOR = REGISTRATE.block("dc_motor", DcMotorBlock::new)
         .initialProperties(SharedProperties::stone)
         .properties(p -> p.mapColor(MapColor.COLOR_GREEN).noOcclusion().sound(SoundType.NETHERITE_BLOCK))
         .transform(pickaxeOnly())

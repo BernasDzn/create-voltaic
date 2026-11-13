@@ -68,6 +68,19 @@ public class DcMachineDevice extends TwoTerminalDevice<DcMachine> {
         return armatureResistance;
     }
 
+    /**
+     * Steady-state shaft speed of the machine as a motor: the speed at which, fed with
+     * {@code terminalVoltage}, it draws {@code current} (V = k&omega; + R<sub>a</sub>I).
+     * Negative voltages give negative speeds; a load the supply can't turn gives 0.
+     */
+    public double steadyRpm(double terminalVoltage, double current) {
+        double magnitude = Math.abs(terminalVoltage) - armatureResistance * Math.abs(current);
+        if (magnitude <= 0) {
+            return 0;
+        }
+        return Math.copySign(magnitude / torqueConstant, terminalVoltage) * 60 / (2 * Math.PI);
+    }
+
     @Override
     protected DcMachine createElement(Circuit circuit, int a, int b) {
         var e = circuit.add(new DcMachine(a, b, armatureResistance, torqueConstant));

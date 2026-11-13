@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.device.BatteryDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.DcMachineDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.MotorSpeedFollower;
 import io.github.bernasdzn.voltaic.solver.grid.device.FuseDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.LampDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
@@ -297,6 +298,27 @@ class ElectricalGridTest {
         }
         assertFalse(big.isBlown(), "5 A fuse blew");
         assertTrue(lamp.brightness() > 0.8, "brightness " + lamp.brightness());
+    }
+
+    @Test
+    void motorSettlesOnItsLoadLine() {
+        ElectricalGrid g = new ElectricalGrid();
+        BatteryDevice bat = new BatteryDevice(1, 120, 100, 0.25, 1);
+        DcMachineDevice motor = DcMachineDevice.fromRating(2, 120, 128, 20, 0.05);
+        g.addDevice(bat);
+        g.addDevice(motor);
+        g.connectPorts(1, 0, 2, 0, Wire.Gauge.MEDIUM, 4);
+        MotorSpeedFollower follower = new MotorSpeedFollower(motor, 20, 0);
+        for (int i = 0; i < 200; i++) {
+            motor.setRpm(follower.update(0.5));
+            g.tick(DT);
+        }
+        // half load: 10 A, and the speed drops by the armature and supply losses
+        assertEquals(10, motor.current(), 0.1);
+        double v = bat.terminalVoltage();
+        assertEquals((v - motor.armatureResistance() * 10) / motor.torqueConstant() * 60 / (2 * Math.PI),
+            motor.rpm(), 0.5);
+        assertTrue(motor.rpm() < 128 * v / 120);
     }
 
     @Test

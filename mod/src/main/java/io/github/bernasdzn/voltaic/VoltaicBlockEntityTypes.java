@@ -19,9 +19,11 @@ package io.github.bernasdzn.voltaic;
 
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
-import io.github.bernasdzn.voltaic.client.render.DynamoRenderer;
+import io.github.bernasdzn.voltaic.client.VoltaicPartialModels;
+import io.github.bernasdzn.voltaic.client.render.RotorRenderer;
 import io.github.bernasdzn.voltaic.client.render.KnifeSwitchRenderer;
 import io.github.bernasdzn.voltaic.content.dynamo.DynamoBlockEntity;
+import io.github.bernasdzn.voltaic.content.motor.DcMotorBlockEntity;
 import io.github.bernasdzn.voltaic.content.lamp.LampBlockEntity;
 import io.github.bernasdzn.voltaic.content.switches.KnifeSwitchBlockEntity;
 import io.github.bernasdzn.voltaic.content.wire.WireConnectorBlockEntity;
@@ -29,11 +31,17 @@ import io.github.bernasdzn.voltaic.content.wire.WireConnectorBlockEntity;
 public final class VoltaicBlockEntityTypes {
     private static final CreateRegistrate REGISTRATE = Voltaic.registrate();
 
-    // The dynamo has no Flywheel visual: its renderer draws both Create's shaft and the armature.
+    // The machines have no Flywheel visual: the renderer draws both Create's shaft and the armature.
     public static final BlockEntityEntry<DynamoBlockEntity> DYNAMO = REGISTRATE
         .blockEntity("dynamo", DynamoBlockEntity::new)
         .validBlocks(VoltaicBlocks.DYNAMO)
-        .renderer(() -> DynamoRenderer::new)
+        .renderer(() -> ctx -> new RotorRenderer<>(ctx, VoltaicPartialModels.DYNAMO_ROTOR))
+        .register();
+
+    public static final BlockEntityEntry<DcMotorBlockEntity> DC_MOTOR = REGISTRATE
+        .blockEntity("dc_motor", DcMotorBlockEntity::new)
+        .validBlocks(VoltaicBlocks.DC_MOTOR)
+        .renderer(() -> ctx -> new RotorRenderer<>(ctx, VoltaicPartialModels.DC_MOTOR_ROTOR))
         .register();
 
     public static final BlockEntityEntry<LampBlockEntity> LAMP = REGISTRATE

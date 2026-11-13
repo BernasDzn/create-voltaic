@@ -20,6 +20,9 @@
   "voltaic.wire.not_enough": "Not enough wire: this run needs %s spools",
   "voltaic.wire.connected": "Connected: %s m of cable",
   "voltaic.wire.cut": "Cut %s cable(s)",
-  "voltaic.wire.tooltip.gauge": "%s mm\u00b2 copper, rated %s A",
-  "voltaic.wire.tooltip.length": "%s m per spool. Sneak-use on a block to cut its cables."
+  "voltaic.wire.tooltip.gauge": "%s mm² copper, rated %s A",
+  "voltaic.wire.tooltip.length": "%s m per spool. Sneak-use on a block to cut its cables.",
+  "block.voltaic.dc_motor": "DC Motor",
+  "voltaic.goggles.overcurrent": "Overcurrent!",
+  "voltaic.goggles.no_supply": "No supply voltage"
 }
