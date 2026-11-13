@@ -1,0 +1,114 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#8a8f94}</style></head>
+<body>
+<script type="importmap">{"imports":{"three":"/three/three.module.js"}}</script>
+<script type="module">
+// Minimal Minecraft Java block-model renderer: elements, per-face UVs, element rotation,
+// texture variables, Minecraft's directional face shading, nearest-filtered textures.
+import * as THREE from 'three';
+
+const SHADE = {up: 1.0, down: 0.5, north: 0.8, south: 0.8, east: 0.6, west: 0.6};
+const loader = new THREE.TextureLoader();
+const texCache = {};
+function tex(path) {
+  if (!texCache[path]) {
+    const [ns, rest] = path.split(':');
+    texCache[path] = new Promise(res => loader.load(`/assets/${ns}/textures/${rest}.png`, t => {
+      t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+      t.colorSpace = THREE.SRGBColorSpace; res(t);
+    }));
+  }
+  return texCache[path];
+}
+function resolve(textures, ref) {
+  let r = ref;
+  for (let i = 0; i < 8 && r.startsWith('#'); i++) r = textures[r.slice(1)];
+  return r;
+}
+// Face corners as seen from outside: [top-left, top-right, bottom-right, bottom-left]
+function corners(d, f, t) {
+  const [x1, y1, z1] = f, [x2, y2, z2] = t;
+  switch (d) {
+    case 'north': return [[x2,y2,z1],[x1,y2,z1],[x1,y1,z1],[x2,y1,z1]];
+    case 'south': return [[x1,y2,z2],[x2,y2,z2],[x2,y1,z2],[x1,y1,z2]];
+    case 'east':  return [[x2,y2,z2],[x2,y2,z1],[x2,y1,z1],[x2,y1,z2]];
+    case 'west':  return [[x1,y2,z1],[x1,y2,z2],[x1,y1,z2],[x1,y1,z1]];
+    case 'up':    return [[x1,y2,z1],[x2,y2,z1],[x2,y2,z2],[x1,y2,z2]];
+    case 'down':  return [[x1,y1,z2],[x2,y1,z2],[x2,y1,z1],[x1,y1,z1]];
+  }
+}
+export async function buildModel(model) {
+  const group = new THREE.Group();
+  for (const el of model.elements) {
+    const eg = new THREE.Group();
+    for (const [d, face] of Object.entries(el.faces)) {
+      const path = resolve(model.textures, face.texture);
+      const map = await tex(path);
+      const c = corners(d, el.from, el.to);
+      const [u1, v1, u2, v2] = face.uv.map(x => x / 16);
+      let uvs = [[u1, v1], [u2, v1], [u2, v2], [u1, v2]];
+      for (let r = 0; r < (face.rotation || 0) / 90; r++) uvs.unshift(uvs.pop());
+      const pos = [], uv = [];
+      for (const i of [0, 3, 2, 0, 2, 1]) { pos.push(...c[i]); uv.push(uvs[i][0], 1 - uvs[i][1]); }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      const s = SHADE[d];
+      const m = new THREE.MeshBasicMaterial({map, alphaTest: 0.1, color: new THREE.Color(s, s, s), side: THREE.FrontSide});
+      eg.add(new THREE.Mesh(g, m));
+    }
+    if (el.rotation) {
+      const o = el.rotation.origin, piv = new THREE.Group();
+      piv.position.set(...o);
+      eg.position.set(-o[0], -o[1], -o[2]);
+      piv.add(eg);
+      piv.rotation[el.rotation.axis] = THREE.MathUtils.degToRad(el.rotation.angle);
+      group.add(piv);
+    } else group.add(eg);
+  }
+  return group;
+}
+window.render = async function (spec) {
+  const renderer = new THREE.WebGLRenderer({antialias: false, preserveDrawingBuffer: true});
+  renderer.setSize(spec.size, spec.size);
+  renderer.setClearColor(0x8a8f94);
+  document.body.innerHTML = ''; document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const root = new THREE.Group(); scene.add(root);
+  for (const part of spec.parts) {
+    const model = await (await fetch(part.url)).json();
+    const g = await buildModel(model);
+    if (part.rotateZ) {  // spin about a pivot (px), like the partial's code would
+      const piv = new THREE.Group(); piv.position.set(...part.pivot);
+      g.position.set(-part.pivot[0], -part.pivot[1], -part.pivot[2]);
+      piv.add(g); piv.rotation.z = THREE.MathUtils.degToRad(part.rotateZ); root.add(piv);
+    } else root.add(g);
+    if (part.display) {  // Minecraft item display transform about the model centre
+      const d = model.display[part.display];
+      g.position.set(-8, -8, -8);
+      const w = new THREE.Group(); w.add(g); root.remove(g); root.add(w);
+      const s = d.scale || [1, 1, 1]; w.scale.set(...s);
+      const r = (d.rotation || [0, 0, 0]).map(THREE.MathUtils.degToRad);
+      w.rotation.set(r[0], -r[1], -r[2], 'XYZ');  // see README: matches in-game handedness
+      const t = d.translation || [0, 0, 0]; w.position.set(t[0], t[1], t[2]);
+    }
+  }
+  if (spec.blockOutline) {
+    const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(16, 16, 16)),
+      new THREE.LineBasicMaterial({color: 0x30343a}));
+    box.position.set(8, 8, 8); root.add(box);
+  }
+  let cam;
+  const v = spec.view;
+  if (v.ortho) {
+    const h = v.ortho; cam = new THREE.OrthographicCamera(-h, h, h, -h, -100, 100);
+    cam.position.set(0, 0, 50); cam.lookAt(0, 0, 0);
+  } else {
+    cam = new THREE.PerspectiveCamera(v.fov || 30, 1, 0.1, 1000);
+    cam.position.set(...v.pos); cam.lookAt(...v.target);
+  }
+  renderer.render(scene, cam);
+  return true;
+};
+window.ready = true;
+</script></body></html>
