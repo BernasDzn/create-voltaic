@@ -48,6 +48,11 @@ public class FuseDevice extends TwoTerminalDevice<Fuse> {
         return heat;
     }
 
+    /** Fraction of the melting energy accumulated, 0 to 1. */
+    public double heatFraction() {
+        return Math.min(1, heat / (Fuse.DEFAULT_MELT_SECONDS * rating * rating));
+    }
+
     /** Restores saved state. */
     public void restore(double heat, boolean blown) {
         this.heat = heat;

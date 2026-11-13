@@ -25,6 +25,7 @@ import com.simibubi.create.foundation.data.SharedProperties;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import io.github.bernasdzn.voltaic.content.battery.BatteryBlock;
 import io.github.bernasdzn.voltaic.content.dynamo.DynamoBlock;
+import io.github.bernasdzn.voltaic.content.fuse.FuseBoxBlock;
 import io.github.bernasdzn.voltaic.content.motor.DcMotorBlock;
 import io.github.bernasdzn.voltaic.content.lamp.LampBlock;
 import io.github.bernasdzn.voltaic.content.switches.KnifeSwitchBlock;
@@ -64,6 +65,14 @@ public final class VoltaicBlocks {
             .loot((lt, b) -> {})
             .item().model((c, p) -> {}).build()
             .register();
+
+    public static final BlockEntry<FuseBoxBlock> FUSE_BOX = REGISTRATE.block("fuse_box", FuseBoxBlock::new)
+        .initialProperties(SharedProperties::softMetal)
+        .properties(p -> p.mapColor(MapColor.COLOR_BLACK).noOcclusion().strength(2.0f).sound(SoundType.METAL))
+        .transform(pickaxeOnly())
+        .blockstate((c, p) -> {})
+        .item().model((c, p) -> {}).build()
+        .register();
 
     public static final BlockEntry<LampBlock> INCANDESCENT_LAMP =
         REGISTRATE.block("incandescent_lamp", LampBlock::new)

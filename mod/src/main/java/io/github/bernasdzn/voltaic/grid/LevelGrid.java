@@ -91,6 +91,13 @@ public final class LevelGrid extends SavedData {
         return d;
     }
 
+    /** Swaps the device at the same position for another with the same terminals, keeping its cables. */
+    public void replaceDevice(Device device) {
+        grid.beginTick();
+        grid.replaceDevice(device);
+        setDirty();
+    }
+
     /** Removes the device at {@code pos}; returns the cables that were attached (for drops). */
     public List<CableLink> removeDevice(BlockPos pos) {
         long id = pos.asLong();

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "N",
+    "G",
+    "N"
+  ],
+  "key": {
+    "N": {
+      "item": "create:copper_nugget"
+    },
+    "G": {
+      "item": "minecraft:glass_pane"
+    }
+  },
+  "result": {
+    "id": "voltaic:fuse",
+    "count": 4
+  }
+}

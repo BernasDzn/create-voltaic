@@ -24,6 +24,7 @@ import io.github.bernasdzn.voltaic.client.render.RotorRenderer;
 import io.github.bernasdzn.voltaic.client.render.KnifeSwitchRenderer;
 import io.github.bernasdzn.voltaic.content.battery.BatteryBlockEntity;
 import io.github.bernasdzn.voltaic.content.dynamo.DynamoBlockEntity;
+import io.github.bernasdzn.voltaic.content.fuse.FuseBoxBlockEntity;
 import io.github.bernasdzn.voltaic.content.motor.DcMotorBlockEntity;
 import io.github.bernasdzn.voltaic.content.lamp.LampBlockEntity;
 import io.github.bernasdzn.voltaic.content.switches.KnifeSwitchBlockEntity;
@@ -48,6 +49,11 @@ public final class VoltaicBlockEntityTypes {
     public static final BlockEntityEntry<BatteryBlockEntity> BATTERY = REGISTRATE
         .blockEntity("lead_acid_battery", BatteryBlockEntity::new)
         .validBlocks(VoltaicBlocks.LEAD_ACID_BATTERY)
+        .register();
+
+    public static final BlockEntityEntry<FuseBoxBlockEntity> FUSE_BOX = REGISTRATE
+        .blockEntity("fuse_box", FuseBoxBlockEntity::new)
+        .validBlocks(VoltaicBlocks.FUSE_BOX)
         .register();
 
     public static final BlockEntityEntry<LampBlockEntity> LAMP = REGISTRATE

@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,blown=false": {
+      "model": "voltaic:block/fuse_box"
+    },
+    "facing=east,blown=false": {
+      "model": "voltaic:block/fuse_box",
+      "y": 90
+    },
+    "facing=south,blown=false": {
+      "model": "voltaic:block/fuse_box",
+      "y": 180
+    },
+    "facing=west,blown=false": {
+      "model": "voltaic:block/fuse_box",
+      "y": 270
+    },
+    "facing=north,blown=true": {
+      "model": "voltaic:block/fuse_box_blown"
+    },
+    "facing=east,blown=true": {
+      "model": "voltaic:block/fuse_box_blown",
+      "y": 90
+    },
+    "facing=south,blown=true": {
+      "model": "voltaic:block/fuse_box_blown",
+      "y": 180
+    },
+    "facing=west,blown=true": {
+      "model": "voltaic:block/fuse_box_blown",
+      "y": 270
+    }
+  }
+}

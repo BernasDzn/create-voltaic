@@ -31,5 +31,11 @@
   "voltaic.battery.idle": "Idle, %s%% charged",
   "voltaic.battery.charging": "Charging, %s%%",
   "voltaic.battery.discharging": "Discharging, %s%%",
-  "voltaic.battery.bank": "Bank of %s: %s%% of %s Ah"
+  "voltaic.battery.bank": "Bank of %s: %s%% of %s Ah",
+  "block.voltaic.fuse_box": "Fuse Box",
+  "item.voltaic.fuse": "Cartridge Fuse",
+  "voltaic.fuse.rating": "Rated %s A",
+  "voltaic.fuse.blown": "Blown! Use a cartridge fuse to replace it",
+  "voltaic.fuse.heating": "Fuse heating: %s%%",
+  "voltaic.fuse.tooltip": "Use on a blown fuse box. Sneak-use the box with an empty hand to change its rating."
 }
