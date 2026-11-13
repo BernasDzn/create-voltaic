@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.simibubi.create.AllPartialModels;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
@@ -73,15 +74,27 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
                               int overlay) {
         BlockState state = be.getBlockState();
         Direction facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
-        if (be instanceof KineticBlockEntity kbe) {
-            KineticBlockEntityRenderer.standardKineticRotationTransform(
-                    CachedBuffers.partialFacing(AllPartialModels.SHAFT_HALF, state, facing.getOpposite()), kbe, light)
-                .renderInto(ms, buffer.getBuffer(RenderType.solid()));
-        }
-
         float progress = be.progress();
         boolean working = be.working();
         float time = be.getLevel() == null ? 0 : be.getLevel().getGameTime() + partialTicks;
+        VertexConsumer solid = buffer.getBuffer(RenderType.solid());
+        VertexConsumer cutout = buffer.getBuffer(RenderType.cutout());
+
+        // shaft angle about the model's Z axis (the block's facing axis)
+        float angle = 0;
+        if (be instanceof KineticBlockEntity kbe) {
+            angle = KineticBlockEntityRenderer.getAngleForBe(kbe, be.getBlockPos(), facing.getAxis());
+            if (facing == Direction.EAST || facing == Direction.SOUTH) {
+                angle = -angle; // model +Z ends up pointing along the negative world axis
+            }
+            if (kind == Kind.LAMINATOR) {
+                // the bottom roller sits on the shaft, so Create's half shaft lines up with it
+                KineticBlockEntityRenderer.standardKineticRotationTransform(
+                        CachedBuffers.partialFacing(AllPartialModels.SHAFT_HALF, state, facing.getOpposite()), kbe,
+                        light)
+                    .renderInto(ms, solid);
+            }
+        }
 
         // everything below is in the north-facing model frame, in pixels
         ms.pushPose();
@@ -93,13 +106,13 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
         if (!board.isEmpty()) {
             float y = switch (kind) {
                 case CNC_ROUTER -> 9.1f;
-                case LAMINATOR -> 6f;
-                case UV_EXPOSURE -> 6.1f;
+                case LAMINATOR -> 10.3f;
+                case UV_EXPOSURE -> 6.05f;
             };
-            // the laminator feeds the board from the front through the rollers to the back
-            float z = kind == Kind.LAMINATOR && working ? Mth.lerp(progress, -5f, 5f) : 0;
+            // the laminator feeds the board west to east through the nip
+            float x = kind == Kind.LAMINATOR ? (working ? Mth.lerp(progress, -6f, 6f) : -6f) : 0;
             ms.pushPose();
-            ms.translate(0.5, y / 16, 0.5 + z / 16);
+            ms.translate(0.5 + x / 16, y / 16, 0.5);
             ms.mulPose(Axis.XP.rotationDegrees(90));
             ms.scale(0.6f, 0.6f, 0.6f);
             Minecraft.getInstance().getItemRenderer().renderStatic(board, ItemDisplayContext.FIXED, light, overlay,
@@ -107,15 +120,39 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
             ms.popPose();
         }
 
-        if (kind == Kind.CNC_ROUTER) {
-            // the spindle rasters across the bed: fast along x, stepping along z with the job
-            float x = working ? 3.5f * Mth.sin(time * 0.35f) : 0;
-            float z = working ? Mth.lerp(progress, -3.5f, 3.5f) : 0;
-            float dip = working ? Math.max(0, Mth.sin(time * 1.3f)) * 0.8f : 0;
-            CachedBuffers.partial(VoltaicPartialModels.CNC_ROUTER_SPINDLE, state)
-                .translate(x / 16, -dip / 16, z / 16)
-                .light(light)
-                .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
+        switch (kind) {
+            case CNC_ROUTER -> {
+                CachedBuffers.partial(VoltaicPartialModels.CNC_ROUTER_SHAFT, state)
+                    .rotateCentered(angle, Direction.SOUTH)
+                    .light(light)
+                    .renderInto(ms, solid);
+                // the spindle rasters across the bed: fast along x, the gantry stepping along z with the job
+                float x = working ? 4f * Mth.sin(time * 0.35f) : 0;
+                float z = working ? Mth.lerp(progress, -4f, 4f) : 0;
+                float plunge = working ? Math.max(0, Mth.sin(time * 1.3f)) * 0.4f : 0;
+                CachedBuffers.partial(VoltaicPartialModels.CNC_ROUTER_GANTRY, state)
+                    .translate(0, 0, z / 16)
+                    .light(light)
+                    .renderInto(ms, cutout);
+                CachedBuffers.partial(VoltaicPartialModels.CNC_ROUTER_SPINDLE, state)
+                    .translate(x / 16, -plunge / 16, z / 16)
+                    .light(light)
+                    .renderInto(ms, cutout);
+            }
+            case LAMINATOR -> {
+                CachedBuffers.partial(VoltaicPartialModels.LAMINATOR_ROLLER_BOTTOM, state)
+                    .rotateCentered(angle, Direction.SOUTH)
+                    .light(light)
+                    .renderInto(ms, cutout);
+                // the top roller turns the other way, a little faster to match surface speed
+                CachedBuffers.partial(VoltaicPartialModels.LAMINATOR_ROLLER_TOP, state)
+                    .translate(0, 6 / 16f, 0)
+                    .rotateCentered(-angle * 1.1f, Direction.SOUTH)
+                    .translate(0, -6 / 16f, 0)
+                    .light(light)
+                    .renderInto(ms, cutout);
+            }
+            case UV_EXPOSURE -> { }
         }
         ms.popPose();
     }
