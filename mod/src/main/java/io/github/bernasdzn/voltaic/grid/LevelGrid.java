@@ -142,11 +142,27 @@ public final class LevelGrid extends SavedData {
     /** Joins two ports with a cable. Both blocks must already have devices. */
     public CableLink connect(BlockPos a, int portA, BlockPos b, int portB, Wire.Gauge gauge, double length) {
         Cable cable = grid.connectPorts(a.asLong(), portA, b.asLong(), portB, gauge, length);
-        CableLink link = new CableLink(a.asLong(), portA, b.asLong(), portB, gauge, length, cable);
+        CableLink link = new CableLink(a.asLong(), portA, b.asLong(), portB, gauge, length, cable, false);
         cables.add(link);
         setDirty();
         syncCables();
         return link;
+    }
+
+    /** Busbar resistance comes from a short length of heavy cable. */
+    public static final double BUSBAR_LENGTH = 0.5;
+
+    /**
+     * Joins two blocks of a multiblock with an internal busbar on port 0, unless they're
+     * already joined. Both blocks must already have devices.
+     */
+    public void connectBusbar(BlockPos a, BlockPos b) {
+        if (findCable(a, 0, b, 0) != null) {
+            return;
+        }
+        Cable cable = grid.connectPorts(a.asLong(), 0, b.asLong(), 0, Wire.Gauge.HEAVY, BUSBAR_LENGTH);
+        cables.add(new CableLink(a.asLong(), 0, b.asLong(), 0, Wire.Gauge.HEAVY, BUSBAR_LENGTH, cable, true));
+        setDirty();
     }
 
     public void disconnect(CableLink link) {
@@ -182,6 +198,9 @@ public final class LevelGrid extends SavedData {
     public CableSyncPayload syncPayload() {
         List<CableSyncPayload.Entry> entries = new ArrayList<>(cables.size());
         for (CableLink c : cables) {
+            if (c.busbar()) {
+                continue; // drawn by the multiblock's own renderer
+            }
             entries.add(new CableSyncPayload.Entry(c.a(), c.portA(), c.b(), c.portB(), c.gauge().ordinal()));
         }
         return new CableSyncPayload(entries);
@@ -215,6 +234,7 @@ public final class LevelGrid extends SavedData {
             ct.putInt("PortB", c.portB());
             ct.putString("Gauge", c.gauge().name());
             ct.putDouble("Length", c.length());
+            ct.putBoolean("Busbar", c.busbar());
             ct.putDouble("TempPos", c.cable().positive().temperatureC());
             ct.putDouble("TempNeg", c.cable().negative().temperatureC());
             cableTags.add(ct);
@@ -240,7 +260,7 @@ public final class LevelGrid extends SavedData {
                 restoreTemp(cable.positive(), ct.getDouble("TempPos"));
                 restoreTemp(cable.negative(), ct.getDouble("TempNeg"));
                 lg.cables.add(new CableLink(ct.getLong("A"), ct.getInt("PortA"), ct.getLong("B"),
-                    ct.getInt("PortB"), gauge, ct.getDouble("Length"), cable));
+                    ct.getInt("PortB"), gauge, ct.getDouble("Length"), cable, ct.getBoolean("Busbar")));
             } catch (IllegalArgumentException e) {
                 Voltaic.LOGGER.warn("Dropping invalid cable {}: {}", ct, e.getMessage());
             }

@@ -44,6 +44,9 @@ public final class GridBlockEntityHelper {
             return;
         }
         for (CableLink cable : LevelGrid.get(level).removeDevice(be.getBlockPos())) {
+            if (cable.busbar()) {
+                continue;
+            }
             int count = VoltaicItems.spoolsFor(cable.length());
             Block.popResource(level, be.getBlockPos(), new ItemStack(VoltaicItems.spool(cable.gauge()), count));
         }

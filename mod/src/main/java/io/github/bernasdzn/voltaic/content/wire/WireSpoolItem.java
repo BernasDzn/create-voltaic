@@ -148,7 +148,7 @@ public class WireSpoolItem extends Item {
         for (CableLink c : grid.cablesAt(pos)) {
             boolean atThisPort = (c.a() == pos.asLong() && c.portA() == port)
                 || (c.b() == pos.asLong() && c.portB() == port);
-            if (!atThisPort) {
+            if (!atThisPort || c.busbar()) {
                 continue;
             }
             grid.disconnect(c);

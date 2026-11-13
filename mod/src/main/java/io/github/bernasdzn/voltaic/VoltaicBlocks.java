@@ -23,6 +23,7 @@ import static com.simibubi.create.foundation.data.TagGen.pickaxeOnly;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.simibubi.create.foundation.data.SharedProperties;
 import com.tterrag.registrate.util.entry.BlockEntry;
+import io.github.bernasdzn.voltaic.content.battery.BatteryBlock;
 import io.github.bernasdzn.voltaic.content.dynamo.DynamoBlock;
 import io.github.bernasdzn.voltaic.content.motor.DcMotorBlock;
 import io.github.bernasdzn.voltaic.content.lamp.LampBlock;
@@ -53,6 +54,16 @@ public final class VoltaicBlocks {
         .blockstate((c, p) -> {})
         .item().model((c, p) -> {}).build()
         .register();
+
+    public static final BlockEntry<BatteryBlock> LEAD_ACID_BATTERY =
+        REGISTRATE.block("lead_acid_battery", BatteryBlock::new)
+            .initialProperties(SharedProperties::wooden)
+            .properties(p -> p.mapColor(MapColor.WOOD).strength(2.0f).sound(SoundType.WOOD))
+            .transform(axeOrPickaxe())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
 
     public static final BlockEntry<LampBlock> INCANDESCENT_LAMP =
         REGISTRATE.block("incandescent_lamp", LampBlock::new)

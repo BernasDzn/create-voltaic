@@ -22,7 +22,13 @@ import io.github.bernasdzn.voltaic.solver.grid.Cable;
 import net.minecraft.core.BlockPos;
 
 /** A cable as the world sees it: which ports of which blocks it joins. */
-public record CableLink(long a, int portA, long b, int portB, Wire.Gauge gauge, double length, Cable cable) {
+/**
+ * A cable between two ports. A {@code busbar} is a short internal strap that joins the
+ * blocks of a multiblock (e.g. batteries in a bank): it is not drawn as a hanging cable,
+ * can't be cut with a spool, and drops nothing.
+ */
+public record CableLink(long a, int portA, long b, int portB, Wire.Gauge gauge, double length, Cable cable,
+                        boolean busbar) {
     public BlockPos posA() {
         return BlockPos.of(a);
     }

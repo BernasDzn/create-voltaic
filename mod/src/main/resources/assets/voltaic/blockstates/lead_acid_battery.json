@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "voltaic:block/lead_acid_battery"
+    },
+    "facing=east": {
+      "model": "voltaic:block/lead_acid_battery",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "voltaic:block/lead_acid_battery",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voltaic:block/lead_acid_battery",
+      "y": 270
+    }
+  }
+}

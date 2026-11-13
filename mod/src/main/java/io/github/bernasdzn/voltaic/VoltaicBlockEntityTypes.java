@@ -22,6 +22,7 @@ import com.tterrag.registrate.util.entry.BlockEntityEntry;
 import io.github.bernasdzn.voltaic.client.VoltaicPartialModels;
 import io.github.bernasdzn.voltaic.client.render.RotorRenderer;
 import io.github.bernasdzn.voltaic.client.render.KnifeSwitchRenderer;
+import io.github.bernasdzn.voltaic.content.battery.BatteryBlockEntity;
 import io.github.bernasdzn.voltaic.content.dynamo.DynamoBlockEntity;
 import io.github.bernasdzn.voltaic.content.motor.DcMotorBlockEntity;
 import io.github.bernasdzn.voltaic.content.lamp.LampBlockEntity;
@@ -42,6 +43,11 @@ public final class VoltaicBlockEntityTypes {
         .blockEntity("dc_motor", DcMotorBlockEntity::new)
         .validBlocks(VoltaicBlocks.DC_MOTOR)
         .renderer(() -> ctx -> new RotorRenderer<>(ctx, VoltaicPartialModels.DC_MOTOR_ROTOR))
+        .register();
+
+    public static final BlockEntityEntry<BatteryBlockEntity> BATTERY = REGISTRATE
+        .blockEntity("lead_acid_battery", BatteryBlockEntity::new)
+        .validBlocks(VoltaicBlocks.LEAD_ACID_BATTERY)
         .register();
 
     public static final BlockEntityEntry<LampBlockEntity> LAMP = REGISTRATE

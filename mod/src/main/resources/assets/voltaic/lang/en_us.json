@@ -24,5 +24,12 @@
   "voltaic.wire.tooltip.length": "%s m per spool. Sneak-use on a block to cut its cables.",
   "block.voltaic.dc_motor": "DC Motor",
   "voltaic.goggles.overcurrent": "Overcurrent!",
-  "voltaic.goggles.no_supply": "No supply voltage"
+  "voltaic.goggles.no_supply": "No supply voltage",
+  "block.voltaic.lead_acid_battery": "Lead-Acid Battery",
+  "voltaic.battery.tooltip.rating": "%s V, %s Ah. Place side by side to build a bank.",
+  "voltaic.battery.tooltip.charge": "Charge: %s%%",
+  "voltaic.battery.idle": "Idle, %s%% charged",
+  "voltaic.battery.charging": "Charging, %s%%",
+  "voltaic.battery.discharging": "Discharging, %s%%",
+  "voltaic.battery.bank": "Bank of %s: %s%% of %s Ah"
 }
