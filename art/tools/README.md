@@ -18,3 +18,7 @@
   gauge), their textures and `.bbmodel` sources; uses `storage/common.py`. Render with
   `render/battery-bank-jobs.json`. The renderer also takes per-part `offset` and `hide`, and a
   `grid` of block outlines, for multi-block scenes. Notes: `art/renders/battery_bank-NOTES.md`.
+- `gen_station_dynamo.py`: regenerates the station dynamo multiblock (model, rotor partial, item model,
+  atlas, `.bbmodel` sources). `render_multiblock.mjs` renders multiblocks with a 1-block grid and the
+  item GUI view; `check_model.py` takes `--bounds/--pivot/--hole-z` for multiblocks. See
+  `art/renders/station_dynamo-NOTES.md`.
