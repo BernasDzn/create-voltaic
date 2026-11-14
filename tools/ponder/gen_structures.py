@@ -190,14 +190,12 @@ def _():
     return {(5, 1, 2): C + 'creative_motor[facing=west]', (4, 1, 2): V + 'dynamo[facing=west]',
             (1, 1, 2): V + 'oscilloscope[facing=south]', (3, 1, 4): V + 'incandescent_lamp[facing=up]'}
 
-@scene('pcb/card_frame', (7, 3, 6))
+@scene('pcb/circuit_board', (7, 3, 6))
 def _():
     return {(1, 1, 1): V + 'drafting_table[facing=south]', (3, 1, 1): V + 'creative_pcb_table[facing=south]',
-            (3, 1, 4): V + 'card_frame[facing=south]', (5, 1, 4): V + 'lead_acid_battery[facing=west]',
+            (3, 1, 4): V + 'circuit_board[face=floor,facing=south]', (5, 1, 4): V + 'lead_acid_battery[facing=west]',
             (1, 1, 4): V + 'incandescent_lamp[facing=up]', (3, 1, 3): V + 'solenoid_switch[face=floor,facing=south]',
-            (4, 1, 3): 'minecraft:lever[face=floor,facing=south]',
-            (4, 1, 5): C + 'depot', (2, 1, 5): C + 'cogwheel[axis=y]',
-            (3, 1, 5): arm((1, 0, 0, 'create:depot', 'TAKE'), (0, 0, -1, 'voltaic:machine', 'DEPOSIT'))}
+            (4, 1, 3): 'minecraft:lever[face=floor,facing=south]'}
 
 @scene('pcb/fab_line', (9, 3, 7))
 def _():

@@ -19,6 +19,11 @@ package io.github.bernasdzn.voltaic.client.ponder;
 
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.kinetics.mechanicalArm.ArmBlockEntity;
+import io.github.bernasdzn.voltaic.VoltaicDataComponents;
+import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
+import io.github.bernasdzn.voltaic.content.board.DesignItem;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
+import net.minecraft.client.Minecraft;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import io.github.bernasdzn.voltaic.VoltaicItems;
 import java.util.Optional;
@@ -1205,21 +1210,38 @@ public final class VoltaicPonderScenes {
 
     // ---- circuit cards ----
 
-    public static void cardFrame(SceneBuilder builder, SceneBuildingUtil util) {
+    /** A one-transistor inverter: 47 ohm pull-up, NMOS to ground, 100k gate pull-down. */
+    private static final String INVERTER = "VB2|12.0|Inverter|1|"
+        + "R,8,1,1,47.0;W,8,2,1,0;W,8,3,1,0;N,8,5,0,0.001;W,8,6,1,0;W,8,7,1,0;W,8,8,1,0;"
+        + "W,3,5,0,0;W,4,5,0,0;W,5,5,0,0;W,6,5,0,0;R,5,5,1,100000.0;W,5,6,1,0;W,5,7,1,0;W,5,8,1,0;"
+        + "W,5,9,0,0;W,6,9,0,0;W,7,9,0,0;W,8,4,0,0;W,9,4,0,0;W,10,4,0,0;W,11,4,0,0;W,12,4,0,0"
+        + "|V,0,8,1;G,0,8,9;I,1,3,5;O,2,13,4";
+
+    private static ItemStack inverterCard(boolean burnt) {
+        ItemStack card = DesignItem.withDesign(new ItemStack(VoltaicItems.CIRCUIT_CARD.get()), BoardDesign.decode(INVERTER));
+        if (burnt) {
+            card.set(VoltaicDataComponents.BURNT.get(), true);
+        }
+        return card;
+    }
+
+    private static void layCard(CreateSceneBuilder scene, SceneBuildingUtil util, BlockPos pos, ItemStack card) {
+        scene.world().modifyBlockEntityNBT(util.select().position(pos), CircuitBoardBlockEntity.class,
+            nbt -> nbt.put("Card", card.save(Minecraft.getInstance().level.registryAccess())));
+    }
+
+    public static void circuitBoard(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
-        scene.title("card_frame", "Designing and running circuit cards");
+        scene.title("circuit_board", "Designing and placing circuit boards");
         scene.configureBasePlate(0, 0, 7);
         base(scene, util);
         BlockPos table = util.grid().at(1, 1, 1);
         BlockPos creative = util.grid().at(3, 1, 1);
-        BlockPos frame = util.grid().at(3, 1, 4);
+        BlockPos board = util.grid().at(3, 1, 4);
         BlockPos bat = util.grid().at(5, 1, 4);
         BlockPos lamp = util.grid().at(1, 1, 4);
         BlockPos sol = util.grid().at(3, 1, 3);
         BlockPos lever = util.grid().at(4, 1, 3);
-        BlockPos arm = util.grid().at(3, 1, 5);
-        BlockPos depot = util.grid().at(4, 1, 5);
-        BlockPos cog = util.grid().at(2, 1, 5);
 
         show(scene, util, table);
         scene.idle(10);
@@ -1241,33 +1263,38 @@ public final class VoltaicPonderScenes {
             .pointAt(util.vector().topOf(creative))
             .placeNearTarget();
         scene.idle(90);
-        show(scene, util, frame);
+        ItemStack card = inverterCard(false);
+        scene.overlay().showControls(util.vector().topOf(board.below()), Pointing.DOWN, 25).rightClick().withItem(card);
+        scene.idle(15);
+        layCard(scene, util, board, card);
+        show(scene, util, board);
         show(scene, util, bat);
         scene.idle(10);
-        ItemStack card = new ItemStack(VoltaicItems.CIRCUIT_CARD.get());
-        scene.overlay().showControls(util.vector().topOf(frame), Pointing.DOWN, 25).rightClick().withItem(card);
-        scene.idle(10);
-        prop(scene, frame, "card", "ok");
-        wire(scene, bat, 0, frame, 0, WireInstruction.PLUS);
-        wire(scene, bat, 1, frame, 1, WireInstruction.MINUS);
         scene.overlay().showText(90)
-            .text("A card frame runs one card. Power goes to the + and - at the back, at the supply voltage the card was designed for")
-            .pointAt(util.vector().topOf(frame))
+            .text("Use a finished card on a floor, wall or ceiling to lay it down as a board. The wrench turns it")
+            .pointAt(util.vector().topOf(board))
             .placeNearTarget()
             .attachKeyFrame();
+        scene.idle(100);
+        wire(scene, bat, 0, board, 0, WireInstruction.PLUS);
+        wire(scene, bat, 1, board, 1, WireInstruction.MINUS);
+        scene.overlay().showText(90)
+            .text("Wires go on the terminal strip: VCC and GND at the supply voltage the card was designed for")
+            .pointAt(util.vector().topOf(board))
+            .placeNearTarget();
         scene.idle(100);
         show(scene, util, sol);
         show(scene, util, lever);
         show(scene, util, lamp);
         scene.idle(10);
         wire(scene, bat, 0, sol, 0, WireInstruction.PLUS);
-        wire(scene, sol, 2, frame, 2, WireInstruction.PLUS);
-        wire(scene, frame, 4, lamp, 0, WireInstruction.PLUS);
+        wire(scene, sol, 2, board, 2, WireInstruction.PLUS);
+        wire(scene, board, 4, lamp, 0, WireInstruction.PLUS);
         wire(scene, lamp, 1, bat, 1, WireInstruction.MINUS);
         lamp(scene, lamp, 15);
         scene.overlay().showText(90)
-            .text("Its four signal pins are along the front. Drive an input with a voltage; an output can light a lamp or pull in a relay")
-            .pointAt(util.vector().topOf(frame))
+            .text("Then one wire per signal pin. Drive an input with a voltage; an output can light a lamp or pull in a relay")
+            .pointAt(util.vector().topOf(board))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
@@ -1280,36 +1307,23 @@ public final class VoltaicPonderScenes {
             .placeNearTarget();
         scene.idle(90);
         scene.overlay().showText(80)
-            .text("Over 1.5 times its supply voltage, or too much power, burns a card out for good")
-            .pointAt(util.vector().topOf(frame))
+            .text("Switches, buttons and potentiometers on a board are worked by hand, right on the placed board")
+            .pointAt(util.vector().topOf(board))
             .placeNearTarget();
-        prop(scene, frame, "card", "burnt");
-        smoke(scene, util.vector().topOf(frame), 10);
         scene.idle(90);
-        show(scene, util, depot);
-        show(scene, util, arm);
-        show(scene, util, cog);
-        scene.idle(10);
-        spin(scene, util.select().fromTo(cog, arm), 32);
-        scene.world().createItemOnBeltLike(depot, Direction.UP, card);
-        scene.overlay().showText(90)
-            .text("Funnels and arms can feed cards: a card goes into an empty frame, and only burnt cards come out")
-            .pointAt(util.vector().topOf(arm))
+        scene.overlay().showText(80)
+            .text("Over 1.5 times its supply voltage, or too much power, burns a card out for good")
+            .pointAt(util.vector().topOf(board))
             .placeNearTarget()
             .attachKeyFrame();
-        scene.idle(20);
-        prop(scene, frame, "card", "none");
-        scene.world().instructArm(arm, ArmBlockEntity.Phase.MOVE_TO_INPUT, ItemStack.EMPTY, 0);
-        scene.idle(20);
-        scene.world().instructArm(arm, ArmBlockEntity.Phase.SEARCH_OUTPUTS, card, -1);
-        scene.world().removeItemsFromBelt(depot);
-        scene.idle(5);
-        scene.world().instructArm(arm, ArmBlockEntity.Phase.MOVE_TO_OUTPUT, card, 1);
-        scene.idle(20);
-        scene.world().instructArm(arm, ArmBlockEntity.Phase.SEARCH_INPUTS, ItemStack.EMPTY, -1);
-        prop(scene, frame, "card", "ok");
-        scene.effects().indicateSuccess(frame);
-        scene.idle(60);
+        layCard(scene, util, board, inverterCard(true));
+        smoke(scene, util.vector().topOf(board), 10);
+        scene.idle(90);
+        scene.overlay().showText(80)
+            .text("Break the board, or sneak-click it with a wrench, to get the card back as it is")
+            .pointAt(util.vector().topOf(board))
+            .placeNearTarget();
+        scene.idle(90);
         scene.markAsFinished();
     }
 

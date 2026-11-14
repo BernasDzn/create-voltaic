@@ -25,7 +25,7 @@ for m in re.finditer(r'scene\.title\(\s*' + STR + r'\s*,\s*(' + CONCAT + r')\s*\
     if m.group(1) is not None:
         scene, n = m.group(1), 0
         keys[f'voltaic.ponder.{scene}.header'] = literal(m.group(2))
-    else:
+    elif scene is not None:
         n += 1
         keys[f'voltaic.ponder.{scene}.text_{n}'] = literal(m.group(5))
 

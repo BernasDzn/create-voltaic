@@ -56,8 +56,8 @@ public class VoltaicPonderPlugin implements PonderPlugin {
         scene(h, "ac/rectifier", VoltaicPonderScenes::rectifier, "rectifier", "capacitor_bank",
             "power_transformer");
         scene(h, "ac/arc_furnace", VoltaicPonderScenes::arcFurnace, "arc_furnace", "capacitor_bank");
-        scene(h, "pcb/card_frame", VoltaicPonderScenes::cardFrame, "card_frame", "circuit_card", "drafting_table",
-            "creative_pcb_table", "blank_circuit_card");
+        scene(h, "pcb/circuit_board", VoltaicPonderScenes::circuitBoard, "circuit_board", "circuit_card", "drafting_table",
+            "creative_pcb_table", "blank_circuit_card", "toggle_switch", "push_button", "potentiometer");
         scene(h, "pcb/fab_line", VoltaicPonderScenes::fabLine, "cnc_router", "laminator", "uv_exposure_unit",
             "process_tank", "screen_printer", "assembly_bench", "test_fixture", "photomask", "drilled_board",
             "laminated_board", "exposed_board", "developed_board", "etched_board", "bare_board", "masked_board",
