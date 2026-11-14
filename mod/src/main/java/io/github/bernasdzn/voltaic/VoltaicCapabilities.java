@@ -52,6 +52,10 @@ public final class VoltaicCapabilities {
             (be, side) -> be.automation());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.TEST_FIXTURE.get(),
             (be, side) -> be.slots().automation());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.FUSE_BOX.get(),
+            (be, side) -> new io.github.bernasdzn.voltaic.content.fuse.FuseBoxItemHandler(be));
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.CARD_FRAME.get(),
+            (be, side) -> new io.github.bernasdzn.voltaic.content.board.CardFrameItemHandler(be));
         // any part of a machine passes items to its controller
         event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, be, side) -> {
             var c = MachineFrameBlock.resolve(level, pos);

@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.capacitor;
 
+import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -36,7 +37,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class CapacitorBankBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+public class CapacitorBankBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
     /**
      * Ticks a step stays locked out after it's switched out: switching a charged
      * capacitor back onto the bus out of phase would weld the contactor, so real banks
@@ -169,5 +170,10 @@ public class CapacitorBankBlockEntity extends SmartBlockEntity implements IHaveG
                 .withStyle(ChatFormatting.DARK_GRAY)));
         }
         return true;
+    }
+
+    @Override
+    public float readoutVoltage() {
+        return voltage;
     }
 }

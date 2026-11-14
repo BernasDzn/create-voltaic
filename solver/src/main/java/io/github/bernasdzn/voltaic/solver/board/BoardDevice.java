@@ -45,6 +45,14 @@ import io.github.bernasdzn.voltaic.solver.grid.Network;
  * Both sides of each coupling are passive and agree at rest, so the exchange settles
  * instead of ringing; the tick of lag is the price of running boards in parallel.
  *
+ * <p>On a placed board the signal returns are not terminals of their own: each is tied
+ * to the board's GND terminal through {@link #RETURN_RESISTANCE}, as on a real board whose
+ * inputs and outputs are all measured from its ground. (Old card-frame wires on a return
+ * still join it, and so the board's ground.)
+ *
+ * <p>Hand controls (switches, buttons, potentiometers) are set from the game thread with
+ * {@link #setControl} and reach the board at the next {@link #exchange()}.
+ *
  * <p>A card fed more than {@link #BURN_FACTOR} times its rated voltage, or made to
  * dissipate more than {@link #MAX_POWER} watts, burns out for good.
  */
@@ -57,6 +65,8 @@ public final class BoardDevice extends Device {
     public static final double MAX_LOAD_RESISTANCE = 1e8;
     public static final double BURN_FACTOR = 1.5;
     public static final double MAX_POWER = 25;
+    /** The copper from a signal return to the board's ground. */
+    public static final double RETURN_RESISTANCE = 1e-3;
 
     private final Board board;
     private boolean burnt;
@@ -72,6 +82,8 @@ public final class BoardDevice extends Device {
     private final double[] portVoltage = new double[PORTS];
     private final double[] portCurrent = new double[PORTS];
     private double supplyPower;
+    /** Hand controls waiting for the next exchange, by part index of the design. */
+    private final java.util.Map<Integer, Double> pendingControls = new java.util.concurrent.ConcurrentHashMap<>();
 
     public BoardDevice(long id, BoardDesign design, boolean burnt) {
         super(id);
@@ -109,6 +121,7 @@ public final class BoardDevice extends Device {
             outputResistors[k] = null;
             outputSources[k] = null;
             int sig = t[2 * k], ret = t[2 * k + 1];
+            circuit.add(new Resistor(ret, t[1], RETURN_RESISTANCE));
             BoardDesign.PinKind kind = design().portKind(k);
             if (kind == BoardDesign.PinKind.OUT) {
                 int x = circuit.addNode();
@@ -135,6 +148,13 @@ public final class BoardDevice extends Device {
      * tick, when neither the grid nor the board is being solved.
      */
     public void exchange() {
+        if (board.runnable()) {
+            for (var it = pendingControls.entrySet().iterator(); it.hasNext(); ) {
+                var e = it.next();
+                board.setControl(e.getKey(), e.getValue());
+                it.remove();
+            }
+        }
         if (!running()) {
             supplyPower = 0;
             return;
@@ -191,6 +211,14 @@ public final class BoardDevice extends Device {
 
     private static double clamp(double r) {
         return r < MIN_LOAD_RESISTANCE ? MIN_LOAD_RESISTANCE : Math.min(r, MAX_LOAD_RESISTANCE);
+    }
+
+    /**
+     * Works hand control {@code index} (a part of the design, see {@link Board#setControl});
+     * safe from any thread, it takes effect at the next {@link #exchange()}.
+     */
+    public void setControl(int index, double value) {
+        pendingControls.put(index, value);
     }
 
     /** Burns the card out: from now on it is an open circuit. */

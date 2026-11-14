@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.acmachines;
 
+import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
@@ -41,7 +42,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * lags, the slip is large and the motor draws its starting current, which a
  * meter or an undersized breaker will notice.
  */
-public class InductionMotorBlockEntity extends GeneratingKineticBlockEntity {
+public class InductionMotorBlockEntity extends GeneratingKineticBlockEntity implements Readout {
     private static final int SPEED_UPDATE_INTERVAL = 10;
     /** Run-up time constant of rotor plus load, in seconds. */
     private static final double RUN_UP_SECONDS = 0.4;
@@ -172,5 +173,15 @@ public class InductionMotorBlockEntity extends GeneratingKineticBlockEntity {
                 Component.translatable("voltaic.goggles.starting").withStyle(ChatFormatting.GOLD)));
         }
         return true;
+    }
+
+    @Override
+    public float readoutVoltage() {
+        return voltage;
+    }
+
+    @Override
+    public float readoutCurrent() {
+        return current;
     }
 }

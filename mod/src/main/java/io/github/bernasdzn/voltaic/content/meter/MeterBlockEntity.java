@@ -32,7 +32,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class MeterBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+public class MeterBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, io.github.bernasdzn.voltaic.grid.Readout {
     /** Spring stiffness and damping of the needle, per tick: slightly underdamped, so it overshoots a little. */
     private static final float STIFFNESS = 0.18f;
     private static final float DAMPING = 0.55f;
@@ -156,5 +156,29 @@ public class MeterBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
                 Component.translatable("voltaic.meter.off_scale").withStyle(ChatFormatting.RED)));
         }
         return true;
+    }
+
+    private float readingIf(String wanted) {
+        return getBlockState().getBlock() instanceof MeterBlock m && m.unit().equals(wanted) ? reading : Float.NaN;
+    }
+
+    @Override
+    public float readoutVoltage() {
+        return readingIf("V");
+    }
+
+    @Override
+    public float readoutCurrent() {
+        return readingIf("A");
+    }
+
+    @Override
+    public float readoutPower() {
+        return Float.NaN;
+    }
+
+    @Override
+    public float readoutFrequency() {
+        return readingIf("Hz");
     }
 }

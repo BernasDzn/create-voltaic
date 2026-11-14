@@ -14,7 +14,7 @@ Each entry ends with a **Status** line from the client playtest on the `playtest
 
 Every wire is **one conductor** joining two **terminals**. A circuit is a loop, so it always needs at least two wires: one on **+** and one on **−**.
 
-- **Sources and loads** (dynamo, battery, motors, lamp, heater, machines, voltmeter) have a **+** and a **−** terminal. Some have two pairs: the transformer (HV and LV), rectifier (AC in and DC out), relay coil, card frame, synchroscope.
+- **Sources and loads** (dynamo, battery, motors, lamp, heater, machines, voltmeter) have a **+** and a **−** terminal. Some have two pairs: the transformer (HV and LV), rectifier (AC in and DC out), relay coil, synchroscope. A circuit board has a terminal strip: VCC, GND and four signal pins.
 - **Inline devices** (knife switch, fuse box, resistor bank, ammeter, circuit breaker, solenoid switch, relay contact) have only a **line** and a **load** terminal. They go *into one wire*, normally the + wire.
 - A terminal can take several wires. Everything on one terminal is joined.
 
@@ -430,32 +430,34 @@ Right-click any electrical block. Prints terminal voltages, current, power, char
 
 ## 6. Circuit cards (PCBs)
 
-You design a circuit at the drafting table, fabricate it into a card, and run it in a card frame. The card is simulated at transistor level on its own fast solver, many sub-steps per game tick.
+You design a circuit at the drafting table, fabricate it into a card, and lay the card down as a **circuit board** where it runs. The board is simulated at transistor level on its own fast solver, many sub-steps per game tick.
 
-### Card Frame
+### Circuit Board
 
-**What:** runs one circuit card.
+**What:** a finished card laid in the world: a thin green plate with every part on it in 3D, its traces under the solder mask, and a terminal strip along one edge.
 
-**Place:** faces you.
+**Place:** use a circuit card (tested or not) on a floor, wall or ceiling. The terminal strip ends up on the edge nearest you. The wrench turns a board on a floor or ceiling a quarter turn; sneak-wrench (or break it) to get the card back, exactly as it was (a burnt card stays burnt).
 
-**Wire:**
-- Power **+ (VCC) and − (GND)** at the **back**.
-- Signal pins 1–4 along the **front**, left to right as you face it. Each pin has a signal (+) and a return (−) post, so you can read or drive it against any reference; normally tie the returns to the supply −.
+**Wire:** the posts on the strip, left to right as you face it: **VCC** (red), **GND** (blue), then **signal pins 1 to 4** (brass). Coloured flying leads show which point of the board each post is wired to. Every pin is measured from the board's GND, as on a real board, so a pin needs just one wire.
 
-**Operate:** right-click with a card to slot it; empty hand pulls it out. Comparator reads signal pin 1 as a fraction of the supply.
+**Operate:** toggle switches, push buttons and potentiometers on the board work by hand: right-click the part. A switch flips, a button stays down for half a second, a potentiometer turns a tenth of its travel per click (sneak to turn it back). The comparator reads signal pin 1 as a fraction of the supply.
 
-**Supply:** a card is designed for a supply voltage (set in the drafting table, default 12 V). Below 80 % it browns out; **above 1.5× it burns out for good**, and more than 25 W of dissipation burns it too. Since the grid is 120 V, set your design's supply to 120 V to run it straight off a battery or dynamo.
+**Supply:** a card is designed for a supply voltage (set in the drafting table, default 12 V). Below 80 % it browns out; **above 1.5× it burns out for good**, and more than 25 W of dissipation burns it too (a 60 W lamp straight off an output pin will do it: drive a relay coil instead). Since the grid is 120 V, set your design's supply to 120 V to run it straight off a battery or dynamo.
 
-**Pins:** an input pin looks like 100 kΩ to the grid; drive it with a voltage (e.g. battery → solenoid switch → pin). An output pin is a source behind the board's output resistance; wire it to a lamp, a relay coil, or another card's input.
+**Pins:** an input pin looks like 100 kΩ to the grid; drive it with a voltage (e.g. battery → solenoid switch → pin). An output pin is a source behind the board's output resistance; wire it to a relay coil, a meter, or another board's input.
+
+**Old card frames** turn into boards the first time they load, keeping the card, the facing and the wires (pin returns move onto GND). An empty frame comes apart into its brass, copper and iron.
 
 ### Drafting Table
 
 **What:** where cards are designed. Right-click to open the drawing board (16 × 12 grid).
 
 **Using the screen:**
-- Pick a tool on the left: Trace, Resistor, Capacitor, Inductor, Diode, N-MOSFET, P-MOSFET, Jumper, VCC pin, GND pin, Input, Output, Erase.
-- **Input and Output share the four signal pin numbers** (1 to 4, the posts on the card frame). Picking the Input or Output tool selects the first free number; click the tool again to step through numbers. Placing a pin with a number that is already used moves that number to the new spot.
-- Drag between grid points to lay two-terminal parts and traces. Transistors go on a point with their leads on neighbours: scroll or press R to turn them.
+- Pick a tool on the left: Trace, Resistor, Capacitor, Inductor, Diode, N-MOSFET, P-MOSFET, Jumper, Switch, Button, Potentiometer, VCC pin, GND pin, Input, Output, Erase.
+- **Input and Output share the four signal pin numbers** (1 to 4, the brass posts on the board). Picking the Input or Output tool selects the first free number; click the tool again to step through numbers. Placing a pin with a number that is already used moves that number to the new spot.
+- Drag between grid points to lay two-terminal parts and traces. A potentiometer spans three points: drag from one end; the middle point is its wiper.
+- Click a switch, button or potentiometer while the circuit runs to work it, as you would on the placed board.
+- Drag between grid points Transistors go on a point with their leads on neighbours: scroll or press R to turn them.
 - Right-click removes. Jumpers hop over traces.
 - Set a part's value in the Value box (SI prefixes work: 4.7k, 100n, 2u2).
 - Set the board **Supply** voltage and **Name**.
@@ -535,21 +537,74 @@ Intermediate boards (Drilled, Laminated, Exposed, Developed, Etched, Bare Copper
 3. Input pin 1 on a free point traced to the gate (left lead). Output pin 2 on a free point traced to the drain.
 4. Flip input 1 in the screen: output goes low when input is high.
 5. Creative: print at the creative PCB table. Survival: plot the mask and run the line.
-6. Card frame: battery + and − → frame power + and −. Battery + → solenoid switch → pin 1 signal; pin 1 return → battery −. Pin 2 signal → relay coil +, coil − → battery − (use the 1k version), and let the relay contact switch a lamp. The lamp is on until you pull the lever on the solenoid switch.
+6. Lay the card down as a board. Battery + and − → the board's VCC and GND posts. Battery + → solenoid switch → pin 1. Pin 2 → relay coil +, coil − → battery − (use the 1k version), and let the relay contact switch a lamp. The lamp is on until you pull the lever on the solenoid switch.
 
 ---
 
-## 7. Machine Frame
+## 7. Working with Create
+
+Voltaic blocks are Create blocks: they take and give shaft power, and they plug into Create's automation, displays and redstone like the rest of your factory.
+
+### Automation
+
+Funnels, chutes, hoppers, **mechanical arms** and deployers all work on Voltaic machines. Each machine only accepts what it can use and only gives back what is finished, so a belt line can't jam it with the wrong item or pull out a half-made board.
+
+| Block | Goes in | Comes out |
+|---|---|---|
+| CNC router, laminator, UV exposure unit, process tank, screen printer, test fixture | the board it works on, and its supply (photomask, film roll, ink) | the finished board only |
+| Assembly bench | a masked or bare board, and components for the tray | the assembled card only |
+| Electrolytic refinery, arc furnace | ore into any part of the machine | the metal |
+| Fuse box | a cartridge fuse, **only while the fuse is blown**: it is used up re-fusing the box | nothing |
+| Card frame | a circuit card into an empty frame | **burnt cards only**, so a working card is never pulled |
+
+- **Mechanical arms:** select a Voltaic machine as an input or output like a depot. An arm with a stack of fuses next to a fuse box re-fuses it every time it blows.
+- **Process tank:** fill and drain it with Create pipes as well as buckets.
+- **Deployers** click a machine the way a player does, so a deployer holding a board loads it.
+
+### Display Links
+
+Point a Display Link at a Voltaic block and show its readings on a Display Board, a Nixie Tube or a sign:
+
+| Source | Available on |
+|---|---|
+| Voltage, Current, Power | dynamos, motors, alternator, battery, lamp, heater, resistor bank, switches, breaker, refinery, arc furnace |
+| Frequency | alternator, frequency meter |
+| Voltage / Current | voltmeter / ammeter (what the meter reads) |
+| Bank Charge (percent or progress bar) | lead-acid battery |
+| Voltage | capacitor bank, test fixture, UV exposure unit (also its power) |
+
+A control room of Display Boards showing every generator's output is the Create-native way to watch a big grid.
+
+### Redstone
+
+Every redstone input and output works through **Redstone Links** too, so control can be wireless.
+
+- **Inputs:** a solenoid switch closes while powered; a resistor bank shorts out sections with signal strength; a rising edge closes a circuit breaker.
+- **Comparator outputs:** battery charge, ammeter and voltmeter readings, breaker heat (how close to tripping), relay coil current, synchroscope phase, circuit board pin 1.
+- A relay gives signal 15 while pulled in.
+
+### Heat and processing
+
+- An **electric heater** stands in for a blaze burner under a basin: heated or superheated mixing and compacting run on electricity.
+- Many Voltaic materials are made with Create's own machines: phenolic resin, etchant and soda ash in a heated mixer, acetate film and copper-clad laminate in a compactor.
+
+### The Engineer's Handbook
+
+This book. Craft it from a book and a copper ingot. Use it to read; **use it on a Voltaic block** (sneak for blocks with their own controls) to jump to that block's page. Pages with a **Ponder** button have an animated scene: the same scenes open when you hold **W** over an item.
+
+---
+
+## 8. Machine Frame
 
 Invisible filler block of multiblocks: it gives collision, forwards your clicks and goggles to the controller, and breaking it breaks the machine. You never place it yourself.
 
 ---
 
-## 8. Debug commands (ops)
+## 9. Debug commands (ops)
 
 - `/voltaic grid` summarises the circuits in this dimension.
 - `/voltaic probe <scope> <channel> voltage <a> <terminal> <b> <terminal>` or `/voltaic probe <scope> <channel> current <a> <terminal>` plugs a probe into a scope without the item. Terminal numbers are the same as for `/voltaic connect` below.
-- `/voltaic connect <from> <terminal> <to> <terminal> [light|medium|heavy]` strings one wire without a spool, for test rigs. Terminal *t* is the + (even *t*) or − (odd *t*) of the block's port *t*/2: 0 = +, 1 = −; for two-pair blocks 2 = second +, 3 = second −. Inline devices: 0 = line, 2 = load. Relay: 0/1 = coil +/−, 2 = contact line, 4 = contact load. Card frame: 0/1 = power, 2k/2k+1 = pin k signal/return.
+- `/voltaic connect <from> <terminal> <to> <terminal> [light|medium|heavy]` strings one wire without a spool, for test rigs. Terminal *t* is the + (even *t*) or − (odd *t*) of the block's port *t*/2: 0 = +, 1 = −; for two-pair blocks 2 = second +, 3 = second −. Inline devices: 0 = line, 2 = load. Relay: 0/1 = coil +/−, 2 = contact line, 4 = contact load. Circuit board: 0 = VCC, 1 = GND, 2k = signal pin k.
 
 ---
 

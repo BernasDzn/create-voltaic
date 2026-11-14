@@ -54,7 +54,16 @@ public final class BoardDesign {
         /** A wire link that hops over the traces between its ends. Value: its span, 2 to 5 points. */
         JUMPER("J", 2, "", 2, 5),
         /** A plated hole joining every copper layer at its point (double-sided and multilayer boards). */
-        VIA("X", 0, "", 0, 0);
+        VIA("X", 0, "", 0, 0),
+        /** A toggle switch between its two points, thrown by hand on the placed board. Starts open. */
+        SWITCH("S", 0, "", 0, 0),
+        /** A push button between its two points: closed only while it is held down. */
+        BUTTON("B", 0, "", 0, 0),
+        /**
+         * A potentiometer: a track of {@code value} ohms from its first point to its third,
+         * two steps along its direction, with the wiper on the point between. Turned by hand.
+         */
+        POT("T", 10_000, "\u03a9", 10, 1e7);
 
         public final String code;
         public final double defaultValue;
@@ -73,7 +82,12 @@ public final class BoardDesign {
 
         /** Whether the part has a value to set. */
         public boolean hasValue() {
-            return this != WIRE && this != JUMPER && this != VIA;
+            return this != WIRE && this != JUMPER && this != VIA && this != SWITCH && this != BUTTON;
+        }
+
+        /** Whether a hand works it on the placed board (a switch, button or potentiometer). */
+        public boolean isControl() {
+            return this == SWITCH || this == BUTTON || this == POT;
         }
 
         /**
@@ -133,7 +147,8 @@ public final class BoardDesign {
      * A part. For a two-terminal part, terminal 0 is at (x, y) and terminal 1 one step in
      * direction {@code dir}. For a transistor, (x, y) is its body and its gate, drain and
      * source are the neighbours at directions dir+2, dir+3 and dir+1 (left, up and down
-     * when dir is 0).
+     * when dir is 0). A potentiometer's ends are at (x, y) and two steps along {@code dir},
+     * its wiper one step along.
      */
     public record Part(Kind kind, int x, int y, int dir, double value, int layer) {
         public Part {
@@ -158,6 +173,9 @@ public final class BoardDesign {
             }
             if (kind == Kind.VIA) {
                 return new int[][] {{x, y}};
+            }
+            if (kind == Kind.POT) {
+                return new int[][] {{x, y}, {x + DX[dir], y + DY[dir]}, {x + 2 * DX[dir], y + 2 * DY[dir]}};
             }
             if (kind == Kind.JUMPER) {
                 int span = (int) Math.round(kind.clampValue(value));

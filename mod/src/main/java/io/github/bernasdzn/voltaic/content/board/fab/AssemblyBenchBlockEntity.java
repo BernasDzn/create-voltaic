@@ -63,10 +63,24 @@ public class AssemblyBenchBlockEntity extends SmartBlockEntity implements FabMac
     private final BoardSlots slots = new BoardSlots(
         s -> (s.is(VoltaicItems.MASKED_BOARD.get()) || s.is(VoltaicItems.BARE_BOARD.get())) && DesignItem.design(s) != null,
         s -> false, this::changed);
-    private final ItemStackHandler tray = new ItemStackHandler(8) {
+    /** One tray slot per kind of part a board can carry (there were 8 before the hand controls). */
+    private static final int TRAY_SLOTS = 12;
+    private final ItemStackHandler tray = new ItemStackHandler(TRAY_SLOTS) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
             return isComponent(stack);
+        }
+
+        @Override
+        public void deserializeNBT(net.minecraft.core.HolderLookup.Provider registries, net.minecraft.nbt.CompoundTag nbt) {
+            super.deserializeNBT(registries, nbt);
+            if (stacks.size() < TRAY_SLOTS) { // an older, smaller tray: keep what was in it
+                var old = new java.util.ArrayList<>(stacks);
+                setSize(TRAY_SLOTS);
+                for (int i = 0; i < old.size(); i++) {
+                    stacks.set(i, old.get(i));
+                }
+            }
         }
 
         @Override

@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.switchboard;
 
+import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -39,7 +40,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-public class CircuitBreakerBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+public class CircuitBreakerBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
     /** Lever angle when open or tripped, degrees about +X (see art/renders/switchboard-NOTES.md). */
     public static final float OPEN_ANGLE = -60;
 
@@ -167,5 +168,15 @@ public class CircuitBreakerBlockEntity extends SmartBlockEntity implements IHave
             Units.si(rating, "A"), String.format(Locale.ROOT, "%.0f", heat * 100)).withStyle(ChatFormatting.GRAY)));
         Units.addElectricalLines(tooltip, voltage, current);
         return true;
+    }
+
+    @Override
+    public float readoutVoltage() {
+        return voltage;
+    }
+
+    @Override
+    public float readoutCurrent() {
+        return current;
     }
 }

@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.lamp;
 
+import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -34,7 +35,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class LampBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+public class LampBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
     private float voltage;
     private float current;
     private float filamentK;
@@ -117,5 +118,15 @@ public class LampBlockEntity extends SmartBlockEntity implements IHaveGoggleInfo
         tooltip.add(Component.literal("     ").append(Component.translatable("voltaic.goggles.filament",
             String.format(Locale.ROOT, "%.0f", filamentK)).withStyle(ChatFormatting.RED)));
         return true;
+    }
+
+    @Override
+    public float readoutVoltage() {
+        return voltage;
+    }
+
+    @Override
+    public float readoutCurrent() {
+        return current;
     }
 }

@@ -48,6 +48,11 @@ public final class VoltaicItems {
             .model((c, p) -> {})
             .register();
 
+    public static final ItemEntry<io.github.bernasdzn.voltaic.content.tools.HandbookItem> ENGINEERS_HANDBOOK =
+        REGISTRATE.item("engineers_handbook", io.github.bernasdzn.voltaic.content.tools.HandbookItem::new)
+            .model((c, p) -> {})
+            .register();
+
     public static final ItemEntry<Item> BLANK_CIRCUIT_CARD = REGISTRATE.item("blank_circuit_card", Item::new)
         .model((c, p) -> {})
         .register();
@@ -98,6 +103,9 @@ public final class VoltaicItems {
     public static final ItemEntry<Item> DIODE = simple("diode");
     public static final ItemEntry<Item> N_MOSFET = simple("n_mosfet");
     public static final ItemEntry<Item> P_MOSFET = simple("p_mosfet");
+    public static final ItemEntry<Item> TOGGLE_SWITCH = simple("toggle_switch");
+    public static final ItemEntry<Item> PUSH_BUTTON = simple("push_button");
+    public static final ItemEntry<Item> POTENTIOMETER = simple("potentiometer");
     public static final ItemEntry<Item> JUMPER = simple("jumper");
 
     /** The item a board part is made from, or null for copper (traces, vias). */
@@ -111,6 +119,9 @@ public final class VoltaicItems {
             case NMOS -> N_MOSFET.get();
             case PMOS -> P_MOSFET.get();
             case JUMPER -> JUMPER.get();
+            case SWITCH -> TOGGLE_SWITCH.get();
+            case BUTTON -> PUSH_BUTTON.get();
+            case POT -> POTENTIOMETER.get();
             case WIRE, VIA -> null;
         };
     }

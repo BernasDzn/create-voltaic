@@ -106,6 +106,16 @@ public interface ElectricalBlock {
         return mid.add(side.scale(k));
     }
 
+    /**
+     * A name for {@code terminal} as a translation key ("voltaic.board.terminal.vcc"), for
+     * blocks whose terminals aren't plain + and − pairs; null (the default) names it from
+     * its pole and port.
+     */
+    @org.jetbrains.annotations.Nullable
+    default String terminalLabel(BlockState state, int terminal) {
+        return null;
+    }
+
     /** The visible terminal nearest {@code hit} (world coordinates). */
     default int terminalAt(BlockState state, BlockPos pos, Vec3 hit) {
         Vec3 local = hit.subtract(Vec3.atLowerCornerOf(pos));

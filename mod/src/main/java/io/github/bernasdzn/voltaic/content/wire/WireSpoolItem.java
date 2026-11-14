@@ -204,6 +204,10 @@ public class WireSpoolItem extends Item implements ElectricalTool {
     /** How a terminal is shown to the player: "+" or "-", with the port number on multi-port blocks. */
     public static Component terminalName(BlockState state, ElectricalBlock block, int term) {
         String pole = term % 2 == 0 ? "+" : "\u2212";
+        String label = block.terminalLabel(state, term);
+        if (label != null) {
+            return Component.translatable(label);
+        }
         if (!block.hasTerminal(state, term ^ 1)) {
             // an inline device: its terminals are line and load
             return Component.translatable(term / 2 == 0 ? "voltaic.wire.terminal.line" : "voltaic.wire.terminal.load");

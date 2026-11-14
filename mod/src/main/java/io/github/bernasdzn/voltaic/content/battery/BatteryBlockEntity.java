@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.battery;
 
+import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -43,7 +44,7 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
     /** Largest bank the goggles add up; bigger banks still work, they just read "64+". */
     private static final int MAX_BANK_SCAN = 64;
 
@@ -145,6 +146,11 @@ public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleI
     }
 
     /** State of charge, 0 to 1 (synced to the client). */
+    /** The whole bank's state of charge, 0 to 1, as the goggles show it. */
+    public float bankCharge() {
+        return bankCharge;
+    }
+
     public double charge() {
         return charge;
     }
@@ -223,5 +229,15 @@ public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleI
                 .withStyle(ChatFormatting.GRAY));
         }
         return true;
+    }
+
+    @Override
+    public float readoutVoltage() {
+        return voltage;
+    }
+
+    @Override
+    public float readoutCurrent() {
+        return current;
     }
 }

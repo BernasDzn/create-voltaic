@@ -44,8 +44,16 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
+/**
+ * Retired: cards are now laid in the world as {@link CircuitBoardBlock}s. A frame left in an
+ * old save turns into a board the first time it loads, keeping its card, facing and wires
+ * (power on VCC and GND, each signal pin on its post, return wires on GND). An empty frame
+ * comes apart into what it was made of.
+ */
 public class CardFrameBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
     private ItemStack card = ItemStack.EMPTY;
+    /** Set while the frame turns into a board, so its wires stay on the grid. */
+    private boolean converting;
     // readouts, synced to clients for goggles
     private float supplyVoltage;
     private float supplyPower;
@@ -64,6 +72,9 @@ public class CardFrameBlockEntity extends SmartBlockEntity implements IHaveGoggl
     @Override
     public void initialize() {
         super.initialize();
+        if (level instanceof ServerLevel && convertToBoard()) {
+            return;
+        }
         GridBlockEntityHelper.ensureDevice(this);
         syncDevice(false);
         if (level != null && !level.isClientSide) {
@@ -91,6 +102,35 @@ public class CardFrameBlockEntity extends SmartBlockEntity implements IHaveGoggl
         grid.replaceDevice(new BoardDevice(worldPosition.asLong(), design == null ? new BoardDesign() : design, burnt));
     }
 
+    /** Turns this frame into a placed board (or its parts, if empty). */
+    private boolean convertToBoard() {
+        BlockState frame = getBlockState();
+        if (!frame.hasProperty(CardFrameBlock.FACING)) {
+            return false;
+        }
+        BlockPos pos = worldPosition;
+        ItemStack held = card;
+        card = ItemStack.EMPTY;
+        if (held.isEmpty()) {
+            level.removeBlock(pos, false); // drops the wires' spools as usual
+            for (ItemStack part : List.of(new ItemStack(com.simibubi.create.AllItems.BRASS_NUGGET.get(), 2),
+                new ItemStack(net.minecraft.world.item.Items.COPPER_INGOT),
+                new ItemStack(com.simibubi.create.AllItems.IRON_SHEET.get(), 3))) {
+                Block.popResource(level, pos, part);
+            }
+            return true;
+        }
+        converting = true;
+        BlockState board = io.github.bernasdzn.voltaic.VoltaicBlocks.CIRCUIT_BOARD.get().defaultBlockState()
+            .setValue(CircuitBoardBlock.FACING, frame.getValue(CardFrameBlock.FACING))
+            .setValue(CircuitBoardBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR);
+        level.setBlock(pos, board, Block.UPDATE_ALL);
+        if (level.getBlockEntity(pos) instanceof CircuitBoardBlockEntity be) {
+            be.setCard(held);
+        }
+        return true;
+    }
+
     void insertCard(ItemStack stack) {
         card = stack;
         syncDevice(true);
@@ -98,6 +138,11 @@ public class CardFrameBlockEntity extends SmartBlockEntity implements IHaveGoggl
         level.playSound(null, worldPosition, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.5f, 1.8f);
         setChanged();
         sendData();
+    }
+
+    /** The card in the frame (empty if none); don't modify it. */
+    public ItemStack card() {
+        return card;
     }
 
     /** The card, for drops when the frame is broken. */
@@ -174,7 +219,9 @@ public class CardFrameBlockEntity extends SmartBlockEntity implements IHaveGoggl
     @Override
     public void remove() {
         super.remove();
-        GridBlockEntityHelper.removeDevice(this);
+        if (!converting) {
+            GridBlockEntityHelper.removeDevice(this);
+        }
     }
 
     @Override

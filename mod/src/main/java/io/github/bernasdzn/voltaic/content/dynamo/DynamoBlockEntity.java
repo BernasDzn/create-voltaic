@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.dynamo;
 
+import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
@@ -32,7 +33,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class DynamoBlockEntity extends KineticBlockEntity {
+public class DynamoBlockEntity extends KineticBlockEntity implements Readout {
     /** Stress impact in SU per RPM, derived from the electrical load. */
     private float impact;
     // readouts synced to the client
@@ -126,5 +127,15 @@ public class DynamoBlockEntity extends KineticBlockEntity {
                 Component.translatable("voltaic.goggles.not_turning").withStyle(ChatFormatting.DARK_GRAY)));
         }
         return true;
+    }
+
+    @Override
+    public float readoutVoltage() {
+        return voltage;
+    }
+
+    @Override
+    public float readoutCurrent() {
+        return current;
     }
 }
