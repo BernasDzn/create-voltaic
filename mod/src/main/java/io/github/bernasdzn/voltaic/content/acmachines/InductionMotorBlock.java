@@ -86,8 +86,14 @@ public class InductionMotorBlock extends DirectionalKineticBlock implements Plac
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        // the conduit gland under the terminal box on the east flank
-        return Placement.DIRECTIONAL.pixel(state, 14.75, 5.25, 7);
+        // the terminal box on top of the casing
+        return Placement.DIRECTIONAL.pixel(state, 8, 18.25, 6.5);
+    }
+
+    /** The brass terminal posts on the terminal box: + at the lower model X. */
+    @Override
+    public Vec3 terminalAnchor(BlockState state, int terminal) {
+        return Placement.DIRECTIONAL.pixel(state, terminal == 0 ? 6.5 : 9.5, 18.75, 6.5);
     }
 
     @Override

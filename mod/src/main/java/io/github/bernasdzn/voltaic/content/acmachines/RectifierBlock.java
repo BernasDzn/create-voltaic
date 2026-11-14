@@ -25,7 +25,6 @@ import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.RectifierLink;
-import io.github.bernasdzn.voltaic.util.Facing;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -120,8 +119,15 @@ public class RectifierBlock extends Block implements IBE<RectifierBlockEntity>, 
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        Direction facing = state.getValue(FACING);
-        return port == 0 ? Facing.pixel(14.25, 14, 1.75, facing) : Facing.pixel(8, 1.75, 15, facing);
+        return placement().pixel(state, 8, 15.25, port == 0 ? 1.75 : 14.25);
+    }
+
+    /** Terminal posts on the four corner columns: AC on the front pair, DC on the back; + on the lower model X. */
+    @Override
+    public Vec3 terminalAnchor(BlockState state, int terminal) {
+        double x = terminal % 2 == 0 ? 1.75 : 14.25;
+        double z = terminal < 2 ? 1.75 : 14.25;
+        return placement().pixel(state, x, 15.25, z);
     }
 
     @Override

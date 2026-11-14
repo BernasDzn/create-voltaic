@@ -25,7 +25,6 @@ import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.BatteryDevice;
-import io.github.bernasdzn.voltaic.util.Facing;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
@@ -103,17 +102,16 @@ public class BatteryBlock extends Block implements IBE<BatteryBlockEntity>, Elec
         return new BatteryDevice(id, NOMINAL_VOLTAGE, CAPACITY_AH, INTERNAL_RESISTANCE, NEW_CHARGE);
     }
 
-    /** The red (+) and black (-) terminal caps. */
+    /** The red (+) and blue-black (-) caps of the brass terminal posts on the lid. */
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
-        Direction facing = state.getValue(FACING);
-        return terminal == 0 ? Facing.pixel(5, 16, 4.5, facing) : Facing.pixel(11, 16, 4.5, facing);
+        return terminal == 0 ? placement().pixel(state, 5, 17.75, 4.5) : placement().pixel(state, 11, 17.75, 4.5);
     }
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        // between the red and black terminal caps
-        return Facing.pixel(8, 15.5, 4.5, state.getValue(FACING));
+        // between the two terminal posts
+        return placement().pixel(state, 8, 17.25, 4.5);
     }
 
     @Override

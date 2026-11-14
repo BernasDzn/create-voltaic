@@ -118,7 +118,7 @@ Dynamos and alternators make their rated voltage at **128 RPM**. Half the speed 
 
 **Place:** same as the station dynamo (raised placement, shaft into the middle of the front).
 
-**Wire:** + and − are the HV bushings on the terminal box on top. (Three-phase is drawn as one pair for simplicity.)
+**Wire:** + (red cap) and − (blue cap) are the brass posts on the terminal box on top. (Three-phase is drawn as one pair for simplicity.)
 
 **Operate:**
 - Frequency follows the shaft: 50 Hz at 128 RPM.
@@ -133,7 +133,7 @@ Dynamos and alternators make their rated voltage at **128 RPM**. Half the speed 
 
 **Place:** the terminals face you. **Batteries placed one behind the other with the same facing** strap together in parallel automatically (busbars), forming a bank. Goggles on any of them show the whole bank.
 
-**Wire:** + is the red cap, − the black cap. In a bank, wire to any one battery.
+**Wire:** + is the red-capped post on the lid, − the blue-capped one. In a bank, wire to any one battery.
 
 **Operate:** nothing to click. A comparator reads the charge (0 to 15).
 
@@ -276,7 +276,7 @@ Pickup at about 70 % of coil voltage, drop-out at about 35 %. Overloading the co
 
 **What:** an AC squirrel-cage motor: 240 V, 6 kVA (4.8 kW shaft). Runs just under 128 RPM at 50 Hz whatever the voltage, slipping a little more under load. Draws 5–6× current while starting; stalls past about 2.5× its rating.
 
-**Place / wire:** like the DC motor; + and − at the gland under the side terminal box.
+**Place / wire:** like the DC motor; + (red cap) and − (blue cap) on the terminal box on top.
 
 **Example:** alternator → transformer HV, transformer LV → induction motor → shaft to a fan.
 
@@ -300,7 +300,7 @@ Accepts crushed copper, iron, gold and zinc.
 
 **Place:** on the ground; the front (terminal posts) faces you, the tank fills 3 wide × 2 tall × 2 deep, extending away and to both sides.
 
-**Wire:** + and − are the porcelain posts on the front. Click any part of the tank to aim at them.
+**Wire:** + (red cap) and − (blue cap) are the brass posts on the porcelain insulators at the front. Click any part of the tank to aim at them.
 
 **Operate:**
 - Right-click with crushed ore to load it (or feed it with a funnel or chute).
@@ -326,7 +326,7 @@ Accepts crushed copper, iron, gold and zinc.
 
 **Place:** faces you.
 
-**Wire:** AC in + and − = the anode terminals on **top**. DC out + and − = the cathode bus at the **bottom back**. The two sides are separate circuits.
+**Wire:** four posts on the corner columns. AC in + and − = the **front** pair, DC out + and − = the **back** pair; red cap is +, blue cap is −. The two sides are separate circuits.
 
 **Example:** transformer LV + and − → rectifier AC + and −; rectifier DC + and − → DC lamps, a battery bank or the refinery.
 
