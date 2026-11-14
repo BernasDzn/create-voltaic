@@ -399,6 +399,33 @@ Accepts crushed copper, iron, gold and zinc.
 
 Right-click any electrical block. Prints terminal voltages, current, power, charge, cable count and temperature, AC frequency and power factor, and the circuit size and solve time.
 
+### Oscilloscope
+
+**What:** a 4-channel scope that draws voltage and current against time, for any circuit within reach of its probe leads. Its front face shows the live trace. It keeps the last 5 minutes of every channel, so you can stop it and look back at something that already happened (a breaker trip, a motor start, a fuse blowing).
+
+**Place:** anywhere, no wiring of its own. Recipe: brass sheets, glass pane, 2 electron tubes, brass casing, redstone.
+
+**Operate:** right-click it to open the screen. Hover any button for a tooltip.
+- **RUN / SINGLE / AUTO:** RUN shows live; click it again to stop. SINGLE captures the next trigger, then stops. AUTO (autoset) fits every trace to the screen and picks a timebase that shows a few cycles (with nothing to trigger on, such as DC, it rolls slowly).
+- **Per channel:** − / + for volts (or amps) per division, ▲ ▼ to move the trace up or down, × to unplug the probe.
+- **TIME:** 1 ms to 30 s per division. **WAVE / RMS:** WAVE draws the instantaneous waveform; RMS draws DC values and AC RMS over time, like a chart recorder.
+- **TRIG:** source channel (OFF rolls freely), rising or falling slope, and mode: AUTO locks when triggered and rolls otherwise, NORMAL keeps the last trigger, SINGLE captures one and stops. **LEVEL** sets the trigger voltage.
+- **MATH:** multiplies CH1 × CH2 or CH3 × CH4. With a voltage on one and a current on the other, the readout gives real power P, apparent power S and the power factor PF.
+- **Looking back:** stop it, then drag across the screen to scroll through the 5-minute history.
+- The line under the screen shows each channel's reading.
+
+### Scope Probe (item)
+
+**What:** the leads for the oscilloscope. Probes never load the circuit, and the leads reach 48 blocks from the scope. Recipe (shapeless): light copper wire + red dye + black dye + brass nugget.
+
+**Voltage:** right-click a terminal for the tip, then right-click a different terminal for the ground lead. Both must be on the same circuit. The probe highlights terminals the way a spool does.
+
+**Current:** sneak-right-click a terminal to clamp round its wires. It reads the current flowing *into* that terminal, so a generator's + reads negative while it supplies a load.
+
+**Plug in:** right-click the oscilloscope with the clipped probe. It takes the first free channel (all four used: unplug one on the screen). Sneak-right-click in the air to unclip a probe you haven't plugged in.
+
+**Example:** clip the tip on a dynamo's +, ground on its −, and use the probe on the scope. Sneak-clamp a second probe on the dynamo's + and plug it in too. Press AUTO: CH1 reads ~120 V DC and CH2 the load current. Turn MATH on to see the dynamo's output power.
+
 ---
 
 ## 6. Circuit cards (PCBs)
@@ -521,6 +548,7 @@ Invisible filler block of multiblocks: it gives collision, forwards your clicks 
 ## 8. Debug commands (ops)
 
 - `/voltaic grid` summarises the circuits in this dimension.
+- `/voltaic probe <scope> <channel> voltage <a> <terminal> <b> <terminal>` or `/voltaic probe <scope> <channel> current <a> <terminal>` plugs a probe into a scope without the item. Terminal numbers are the same as for `/voltaic connect` below.
 - `/voltaic connect <from> <terminal> <to> <terminal> [light|medium|heavy]` strings one wire without a spool, for test rigs. Terminal *t* is the + (even *t*) or − (odd *t*) of the block's port *t*/2: 0 = +, 1 = −; for two-pair blocks 2 = second +, 3 = second −. Inline devices: 0 = line, 2 = load. Relay: 0/1 = coil +/−, 2 = contact line, 4 = contact load. Card frame: 0/1 = power, 2k/2k+1 = pin k signal/return.
 
 ---
@@ -541,6 +569,7 @@ Tested on 2026-11-14 in a real client, re-tested after the single-wire change (7
 | PCB line | CNC router, laminator, UV exposure unit, 3 process tanks (developer, etchant, stripper), screen printer (mask + legend), assembly bench, test fixture, all intermediate boards, fluids, inks, parts | ✅ a laminate went all the way to a tested, passing circuit card |
 | Multiblocks | station dynamo, alternator, refinery, arc furnace, transformer placed by hand | ✅ place, render, wire through any part |
 | Single wires (re-test after the +/− change) | spool highlight, real spool clicks, battery → knife switch → floor lamp, dead short, old-save migration | ✅ terminals outline red/blue/brass and are named on the action bar; the lamp lights through the switch; a + to − wire on a battery burns through in under a second; circuits built with the old twin cables still run after loading |
+| Oscilloscope (added after the main test, 9875383) | oscilloscope, scope probe | ✅ voltage and current probes on a running dynamo read 119.9 V DC and −499.6 mA; the screen, autoset and the rolling view work, no client errors. Probes were attached with `/voltaic probe` here; the probe item's own clicks were tested by the thread that built it |
 
 Fixed during this test (pushed to the playtest branch):
 - Drafting table screen: title overlapped the Name field, design problems overprinted each other, the cost line ran under the Done button, and placing an Output silently replaced Input 1 (both used pin number 1).
