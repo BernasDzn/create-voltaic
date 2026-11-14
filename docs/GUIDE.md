@@ -1,5 +1,7 @@
 # Create: Voltaic player guide
 
+Readable version: https://claude.ai/artifact/UtuNJ1Dpm14T3nQHuDTs1V
+
 How to use every block and item in the mod: what it is for, how to place it, how to wire it, how to operate it, and the smallest circuit that shows it working.
 
 Each entry ends with a **Status** line from the client playtest on the `playtest` build (see [Test status](#test-status) at the bottom for the summary).
@@ -252,7 +254,7 @@ Pickup at about 70 % of coil voltage, drop-out at about 35 %. Overloading the co
 
 ### Incandescent Lamp
 
-**What:** a 120 V, 60 W pendant lamp. Its light level follows the filament temperature, so it glows dim on low voltage and flickers with an arc furnace on the line.
+**What:** a 120 V, 60 W lamp. Its light level follows the filament temperature, so it glows dim on low voltage and flickers with an arc furnace on the line.
 
 **Place:** on a floor, wall or ceiling.
 
@@ -268,7 +270,7 @@ Pickup at about 70 % of coil voltage, drop-out at about 35 %. Overloading the co
 
 **Wire:** + and − either side of the terminal box gland.
 
-**Example:** battery + and − → DC motor + and − → shaft → anything. With a resistor bank in series you get speed control.
+**Example:** battery + and − → DC motor + and − → shaft → anything. With a resistor bank in the + wire you get speed control.
 
 ### Induction Motor
 
@@ -369,8 +371,6 @@ Accepts crushed copper, iron, gold and zinc.
 
 **What:** a moving-coil panel meter in series with the line. Needle plus comparator output.
 
-**Place:** on a wall, dial out.
-
 **Place:** floor, wall or ceiling.
 
 **Wire:** line and load are the two binding posts under the case. It goes in one wire.
@@ -432,7 +432,7 @@ You design a circuit at the drafting table, fabricate it into a card, and run it
 - Right-click removes. Jumpers hop over traces.
 - Set a part's value in the Value box (SI prefixes work: 4.7k, 100n, 2u2).
 - Set the board **Supply** voltage and **Name**.
-- The circuit **runs live** while you draw: nets are tinted by voltage and dots crawl along parts with current. Click input pins to flip them between 0 V and the supply.
+- The circuit **runs live** while you draw: nets are tinted by voltage and dots crawl along parts with current. Click the HIGH/LOW button next to an input to flip it between the supply and 0 V.
 - **Plot mask** prints the photomask (costs 1 acetate film + 1 ink sac).
 - Right-clicking the table with a card, board or mask copies its design onto the table.
 
@@ -508,7 +508,7 @@ Intermediate boards (Drilled, Laminated, Exposed, Developed, Etched, Bare Copper
 3. Input pin 1 on a free point traced to the gate (left lead). Output pin 2 on a free point traced to the drain.
 4. Flip input 1 in the screen: output goes low when input is high.
 5. Creative: print at the creative PCB table. Survival: plot the mask and run the line.
-6. Card frame: battery + and − → frame power + and −. Battery + → solenoid switch → pin 1 signal; pin 1 return → battery −. Pin 2 signal → relay coil +, coil − → battery − (use the 1k version). Lever on the solenoid switch inverts the lamp.
+6. Card frame: battery + and − → frame power + and −. Battery + → solenoid switch → pin 1 signal; pin 1 return → battery −. Pin 2 signal → relay coil +, coil − → battery − (use the 1k version), and let the relay contact switch a lamp. The lamp is on until you pull the lever on the solenoid switch.
 
 ---
 
