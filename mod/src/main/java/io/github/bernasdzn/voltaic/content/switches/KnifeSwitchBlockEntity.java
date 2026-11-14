@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.switches;
 
+import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -32,7 +33,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class KnifeSwitchBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+public class KnifeSwitchBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
     public static final float OPEN_ANGLE = 75;
 
     // client-side blade animation, in degrees
@@ -123,5 +124,15 @@ public class KnifeSwitchBlockEntity extends SmartBlockEntity implements IHaveGog
             .withStyle(open ? ChatFormatting.RED : ChatFormatting.GREEN)));
         Units.addElectricalLines(tooltip, voltage, current);
         return true;
+    }
+
+    @Override
+    public float readoutVoltage() {
+        return voltage;
+    }
+
+    @Override
+    public float readoutCurrent() {
+        return current;
     }
 }

@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.switchboard;
 
+import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -32,7 +33,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class SolenoidSwitchBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+public class SolenoidSwitchBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
     private float voltage;
     private float current;
 
@@ -99,5 +100,15 @@ public class SolenoidSwitchBlockEntity extends SmartBlockEntity implements IHave
             .withStyle(closed ? ChatFormatting.GREEN : ChatFormatting.GRAY)));
         Units.addElectricalLines(tooltip, voltage, current);
         return true;
+    }
+
+    @Override
+    public float readoutVoltage() {
+        return voltage;
+    }
+
+    @Override
+    public float readoutCurrent() {
+        return current;
     }
 }

@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.resistor;
 
+import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -39,7 +40,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class ResistorBankBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+public class ResistorBankBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
     public static final double AMBIENT_C = 20;
     /** Steady temperature rise per watt dissipated, in kelvin. */
     public static final double KELVIN_PER_WATT = 0.25;
@@ -177,5 +178,15 @@ public class ResistorBankBlockEntity extends SmartBlockEntity implements IHaveGo
             String.format(Locale.ROOT, "%.0f", temperatureC))
             .withStyle(temperatureC > GLOW_C ? ChatFormatting.RED : ChatFormatting.GRAY)));
         return true;
+    }
+
+    @Override
+    public float readoutVoltage() {
+        return voltage;
+    }
+
+    @Override
+    public float readoutCurrent() {
+        return current;
     }
 }

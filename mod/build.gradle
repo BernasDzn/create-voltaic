@@ -101,6 +101,17 @@ def generateModMetadata = tasks.register('generateModMetadata', ProcessResources
 sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
 
+// The in-game Engineer's Handbook is the player guide itself: docs/GUIDE.md ships as
+// assets/voltaic/handbook/en_us.md, so the two never drift apart.
+def copyHandbook = tasks.register('copyHandbook', Copy) {
+    from(rootProject.file('docs/GUIDE.md')) {
+        rename { 'en_us.md' }
+    }
+    into layout.buildDirectory.dir('generated/handbook/assets/voltaic/handbook')
+}
+sourceSets.main.resources.srcDir(files(layout.buildDirectory.dir('generated/handbook')).builtBy(copyHandbook))
+neoForge.ideSyncTask copyHandbook
+
 idea {
     module {
         downloadSources = true

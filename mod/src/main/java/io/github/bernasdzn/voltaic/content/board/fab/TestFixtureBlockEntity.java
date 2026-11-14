@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.board.fab;
 
+import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -40,7 +41,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class TestFixtureBlockEntity extends SmartBlockEntity implements FabMachine, IHaveGoggleInformation {
+public class TestFixtureBlockEntity extends SmartBlockEntity implements FabMachine, IHaveGoggleInformation, Readout {
     public static final double RATED_VOLTS = 120;
     /** The instrument's draw while a card is clamped. */
     public static final double RATED_WATTS = 60;
@@ -185,5 +186,10 @@ public class TestFixtureBlockEntity extends SmartBlockEntity implements FabMachi
                     .withStyle(ChatFormatting.RED)));
         }
         return true;
+    }
+
+    @Override
+    public float readoutVoltage() {
+        return voltage;
     }
 }

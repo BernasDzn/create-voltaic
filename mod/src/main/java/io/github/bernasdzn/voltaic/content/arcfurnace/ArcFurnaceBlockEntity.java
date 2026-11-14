@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.arcfurnace;
 
+import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -48,7 +49,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
-public class ArcFurnaceBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+public class ArcFurnaceBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
     public static final int OUTPUT_SLOTS = 4;
     /** How far the electrodes travel down to strike the arcs, in pixels. */
     public static final float ELECTRODE_TRAVEL = 4;
@@ -319,5 +320,20 @@ public class ArcFurnaceBlockEntity extends SmartBlockEntity implements IHaveGogg
                 .withStyle(ChatFormatting.GOLD)));
         }
         return true;
+    }
+
+    @Override
+    public float readoutVoltage() {
+        return voltage;
+    }
+
+    @Override
+    public float readoutCurrent() {
+        return current;
+    }
+
+    @Override
+    public float readoutPower() {
+        return Math.abs(power);
     }
 }

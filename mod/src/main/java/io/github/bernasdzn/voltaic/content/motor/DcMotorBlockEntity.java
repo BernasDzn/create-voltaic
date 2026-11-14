@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.motor;
 
+import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.infrastructure.config.AllConfigs;
@@ -42,7 +43,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * {@link MotorSpeedFollower} and re-announces its speed when it has drifted far
  * enough to matter.
  */
-public class DcMotorBlockEntity extends GeneratingKineticBlockEntity {
+public class DcMotorBlockEntity extends GeneratingKineticBlockEntity implements Readout {
     /** Ticks between speed re-announcements; each one rebuilds Create's network. */
     private static final int SPEED_UPDATE_INTERVAL = 10;
 
@@ -176,5 +177,15 @@ public class DcMotorBlockEntity extends GeneratingKineticBlockEntity {
                 Component.translatable("voltaic.goggles.no_supply").withStyle(ChatFormatting.DARK_GRAY)));
         }
         return true;
+    }
+
+    @Override
+    public float readoutVoltage() {
+        return voltage;
+    }
+
+    @Override
+    public float readoutCurrent() {
+        return current;
     }
 }

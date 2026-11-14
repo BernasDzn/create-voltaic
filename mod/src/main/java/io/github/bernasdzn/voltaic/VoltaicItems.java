@@ -48,6 +48,11 @@ public final class VoltaicItems {
             .model((c, p) -> {})
             .register();
 
+    public static final ItemEntry<io.github.bernasdzn.voltaic.content.tools.HandbookItem> ENGINEERS_HANDBOOK =
+        REGISTRATE.item("engineers_handbook", io.github.bernasdzn.voltaic.content.tools.HandbookItem::new)
+            .model((c, p) -> {})
+            .register();
+
     public static final ItemEntry<Item> BLANK_CIRCUIT_CARD = REGISTRATE.item("blank_circuit_card", Item::new)
         .model((c, p) -> {})
         .register();

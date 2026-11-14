@@ -539,13 +539,66 @@ Intermediate boards (Drilled, Laminated, Exposed, Developed, Etched, Bare Copper
 
 ---
 
-## 7. Machine Frame
+## 7. Working with Create
+
+Voltaic blocks are Create blocks: they take and give shaft power, and they plug into Create's automation, displays and redstone like the rest of your factory.
+
+### Automation
+
+Funnels, chutes, hoppers, **mechanical arms** and deployers all work on Voltaic machines. Each machine only accepts what it can use and only gives back what is finished, so a belt line can't jam it with the wrong item or pull out a half-made board.
+
+| Block | Goes in | Comes out |
+|---|---|---|
+| CNC router, laminator, UV exposure unit, process tank, screen printer, test fixture | the board it works on, and its supply (photomask, film roll, ink) | the finished board only |
+| Assembly bench | a masked or bare board, and components for the tray | the assembled card only |
+| Electrolytic refinery, arc furnace | ore into any part of the machine | the metal |
+| Fuse box | a cartridge fuse, **only while the fuse is blown**: it is used up re-fusing the box | nothing |
+| Card frame | a circuit card into an empty frame | **burnt cards only**, so a working card is never pulled |
+
+- **Mechanical arms:** select a Voltaic machine as an input or output like a depot. An arm with a stack of fuses next to a fuse box re-fuses it every time it blows; an arm between a chest of spare cards and a card frame swaps a burnt card for a fresh one.
+- **Process tank:** fill and drain it with Create pipes as well as buckets.
+- **Deployers** click a machine the way a player does, so a deployer holding a board loads it.
+
+### Display Links
+
+Point a Display Link at a Voltaic block and show its readings on a Display Board, a Nixie Tube or a sign:
+
+| Source | Available on |
+|---|---|
+| Voltage, Current, Power | dynamos, motors, alternator, battery, lamp, heater, resistor bank, switches, breaker, refinery, arc furnace |
+| Frequency | alternator, frequency meter |
+| Voltage / Current | voltmeter / ammeter (what the meter reads) |
+| Bank Charge (percent or progress bar) | lead-acid battery |
+| Voltage | capacitor bank, test fixture, UV exposure unit (also its power) |
+
+A control room of Display Boards showing every generator's output is the Create-native way to watch a big grid.
+
+### Redstone
+
+Every redstone input and output works through **Redstone Links** too, so control can be wireless.
+
+- **Inputs:** a solenoid switch closes while powered; a resistor bank shorts out sections with signal strength; a rising edge closes a circuit breaker.
+- **Comparator outputs:** battery charge, ammeter and voltmeter readings, breaker heat (how close to tripping), relay coil current, synchroscope phase, card frame pin 1.
+- A relay gives signal 15 while pulled in.
+
+### Heat and processing
+
+- An **electric heater** stands in for a blaze burner under a basin: heated or superheated mixing and compacting run on electricity.
+- Many Voltaic materials are made with Create's own machines: phenolic resin, etchant and soda ash in a heated mixer, acetate film and copper-clad laminate in a compactor.
+
+### The Engineer's Handbook
+
+This book. Craft it from a book and a copper ingot. Use it to read; **use it on a Voltaic block** (sneak for blocks with their own controls) to jump to that block's page. Pages with a **Ponder** button have an animated scene: the same scenes open when you hold **W** over an item.
+
+---
+
+## 8. Machine Frame
 
 Invisible filler block of multiblocks: it gives collision, forwards your clicks and goggles to the controller, and breaking it breaks the machine. You never place it yourself.
 
 ---
 
-## 8. Debug commands (ops)
+## 9. Debug commands (ops)
 
 - `/voltaic grid` summarises the circuits in this dimension.
 - `/voltaic probe <scope> <channel> voltage <a> <terminal> <b> <terminal>` or `/voltaic probe <scope> <channel> current <a> <terminal>` plugs a probe into a scope without the item. Terminal numbers are the same as for `/voltaic connect` below.

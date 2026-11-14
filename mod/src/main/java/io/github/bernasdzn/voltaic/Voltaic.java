@@ -45,6 +45,7 @@ public final class Voltaic {
         VoltaicItems.register();
         VoltaicFluids.register();
         VoltaicDataComponents.register(modEventBus);
+        io.github.bernasdzn.voltaic.compat.create.CreateCompat.register(modEventBus);
         modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, VoltaicConfig.SPEC);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             io.github.bernasdzn.voltaic.client.VoltaicClient.onCtorClient(modEventBus);

@@ -100,6 +100,11 @@ public class CardFrameBlockEntity extends SmartBlockEntity implements IHaveGoggl
         sendData();
     }
 
+    /** The card in the frame (empty if none); don't modify it. */
+    public ItemStack card() {
+        return card;
+    }
+
     /** The card, for drops when the frame is broken. */
     ItemStack dropCard() {
         ItemStack out = card;

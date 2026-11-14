@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.refinery;
 
+import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -46,7 +47,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
-public class RefineryBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+public class RefineryBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
     /** Electricity to refine one crushed ore: four seconds at the rated 5 kW. */
     public static final double JOULES_PER_ORE = 20_000;
     public static final int OUTPUT_SLOTS = 4;
@@ -269,5 +270,15 @@ public class RefineryBlockEntity extends SmartBlockEntity implements IHaveGoggle
                 .withStyle(ChatFormatting.GOLD)));
         }
         return true;
+    }
+
+    @Override
+    public float readoutVoltage() {
+        return voltage;
+    }
+
+    @Override
+    public float readoutCurrent() {
+        return current;
     }
 }
