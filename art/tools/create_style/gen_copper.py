@@ -228,15 +228,12 @@ def induction_motor():
     m.box('end_n_r', (H1, 2, 0), (16, 16, 2.5), 'casing', cull=('north',))
     m.box('end_n_b', (H0, 2, 0), (H1, H0, 2.5), 'casing', cull=('north',))
     m.box('end_n_t', (H0, H1, 0), (H1, 16, 2.5), 'casing', cull=('north',))
-    # stator windings, seen through windows in the side walls
-    m.box('stator', (1.5, 2, 2.5), (14.5, 14.5, 12.5), 'coil', faces=('east', 'west'))
-    for side, (x0, x1) in (('w', (0, 1.5)), ('e', (14.5, 16))):
-        cull = ('west',) if side == 'w' else ('east',)
-        m.box(f'wall_{side}_b', (x0, 2, 2.5), (x1, 4.5, 12.5), 'casing', faces=('east', 'west', 'up'), cull=cull)
-        m.box(f'wall_{side}_t', (x0, 12.5, 2.5), (x1, 16, 12.5), 'casing', faces=('east', 'west', 'down'), cull=cull)
-        m.box(f'wall_{side}_f', (x0, 4.5, 2.5), (x1, 12.5, 4.5), 'casing', faces=('east', 'west', 'south'), cull=cull)
-        m.box(f'wall_{side}_k', (x0, 4.5, 11.5), (x1, 12.5, 12.5), 'casing', faces=('east', 'west', 'north'), cull=cull)
-    m.box('top', (1.5, 14.5, 2.5), (14.5, 16, 12.5), 'casing', faces=('up',), cull=('up',))
+    # stator windings open on the flanks and top between the end plates, like the DC motor
+    m.box('stator', (1.5, 2, 2.5), (14.5, 14.5, 12.5), 'coil', faces=('east', 'west', 'up'))
+    for i, z in enumerate((5.5, 9.5)):
+        m.box(f'band_{i}', (1, 2, z), (15, 15, z + 1), 'casing', faces=('east', 'west', 'up', 'north', 'south'),
+              uv={'east': [0, 1, 1, 14], 'west': [0, 1, 1, 14], 'up': [1, 0, 15, 1],
+                  'north': [1, 1, 15, 14], 'south': [1, 1, 15, 14]})
     # fan cowl: side walls, roof and a slotted back grille (the rotor's fan turns at z 13..14.25)
     m.box('cowl_w', (0, 2, 12.5), (2, 16, 16), 'casing', faces=('west', 'east', 'up', 'south'), cull=('west',))
     m.box('cowl_e', (14, 2, 12.5), (16, 16, 16), 'casing', faces=('west', 'east', 'up', 'south'), cull=('east',))
@@ -246,7 +243,7 @@ def induction_motor():
               cull=('south',))
     m.box('grille_l', (2, H0, 15), (H0, H1, 16), 'casing', faces=('north', 'south', 'east'), cull=('south',))
     m.box('grille_r', (H1, H0, 15), (14, H1, 16), 'casing', faces=('north', 'south', 'west'), cull=('south',))
-    m.box('terminal_box', (5, 16, 4.5), (11, 17, 8.5), 'bakelite', faces=('north', 'south', 'east', 'west', 'up'))
+    m.box('terminal_box', (5, 14.5, 4.5), (11, 17, 8.5), 'bakelite', faces=('north', 'south', 'east', 'west', 'up'))
     ANCHORS['induction_motor'] = (m.post(6.5, 6.5, 17, '+', 1.0), m.post(9.5, 6.5, 17, '-', 1.0))
     finish(m, {'render_type': 'minecraft:cutout'}, display_from=os.path.join(SRC, 'induction_motor.json'))
 
