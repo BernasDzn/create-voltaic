@@ -18,7 +18,6 @@
 package io.github.bernasdzn.voltaic.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.simibubi.create.AllPartialModels;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
@@ -102,8 +101,6 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
         float progress = be.progress();
         boolean working = be.working();
         float time = be.getLevel() == null ? 0 : be.getLevel().getGameTime() + partialTicks;
-        VertexConsumer solid = buffer.getBuffer(RenderType.solid());
-        VertexConsumer cutout = buffer.getBuffer(RenderType.cutout());
 
         // shaft angle about the model's Z axis (the block's facing axis)
         float angle = 0;
@@ -115,19 +112,19 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
             if (kind == Kind.PROCESS_TANK) {
                 KineticBlockEntityRenderer.standardKineticRotationTransform(
                         CachedBuffers.partialFacing(AllPartialModels.SHAFT_HALF, state, Direction.UP), kbe, light)
-                    .renderInto(ms, solid);
+                    .renderInto(ms, buffer.getBuffer(RenderType.solid()));
                 CachedBuffers.partial(VoltaicPartialModels.PROCESS_TANK_STIRRER, state)
                     .rotateCentered(KineticBlockEntityRenderer.getAngleForBe(kbe, be.getBlockPos(), Direction.Axis.Y),
                         Direction.UP)
                     .light(light)
-                    .renderInto(ms, cutout);
+                    .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
             }
             if (kind == Kind.LAMINATOR || kind == Kind.SCREEN_PRINTER) {
                 // the bottom roller sits on the shaft, so Create's half shaft lines up with it
                 KineticBlockEntityRenderer.standardKineticRotationTransform(
                         CachedBuffers.partialFacing(AllPartialModels.SHAFT_HALF, state, facing.getOpposite()), kbe,
                         light)
-                    .renderInto(ms, solid);
+                    .renderInto(ms, buffer.getBuffer(RenderType.solid()));
             }
         }
 
@@ -186,7 +183,7 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
                 CachedBuffers.partial(VoltaicPartialModels.CNC_ROUTER_SHAFT, state)
                     .rotateCentered(angle, Direction.SOUTH)
                     .light(light)
-                    .renderInto(ms, solid);
+                    .renderInto(ms, buffer.getBuffer(RenderType.solid()));
                 // the spindle rasters across the bed: fast along x, the gantry stepping along z with the job
                 float x = working ? 4f * Mth.sin(time * 0.35f) : 0;
                 float z = working ? Mth.lerp(progress, -4f, 4f) : 0;
@@ -194,24 +191,24 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
                 CachedBuffers.partial(VoltaicPartialModels.CNC_ROUTER_GANTRY, state)
                     .translate(0, 0, z / 16)
                     .light(light)
-                    .renderInto(ms, cutout);
+                    .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
                 CachedBuffers.partial(VoltaicPartialModels.CNC_ROUTER_SPINDLE, state)
                     .translate(x / 16, -plunge / 16, z / 16)
                     .light(light)
-                    .renderInto(ms, cutout);
+                    .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
             }
             case LAMINATOR -> {
                 CachedBuffers.partial(VoltaicPartialModels.LAMINATOR_ROLLER_BOTTOM, state)
                     .rotateCentered(angle, Direction.SOUTH)
                     .light(light)
-                    .renderInto(ms, cutout);
+                    .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
                 // the top roller turns the other way, a little faster to match surface speed
                 CachedBuffers.partial(VoltaicPartialModels.LAMINATOR_ROLLER_TOP, state)
                     .translate(0, 6 / 16f, 0)
                     .rotateCentered(-angle * 1.1f, Direction.SOUTH)
                     .translate(0, -6 / 16f, 0)
                     .light(light)
-                    .renderInto(ms, cutout);
+                    .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
             }
             case PROCESS_TANK -> {
                 if (be instanceof ProcessTankBlockEntity tank && !tank.tank().isEmpty()) {
@@ -233,14 +230,14 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
                     .rotateXDegrees(screen)
                     .translate(-8 / 16f, -13 / 16f, -14.75f / 16)
                     .light(light)
-                    .renderInto(ms, cutout);
+                    .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
                 CachedBuffers.partial(VoltaicPartialModels.SCREEN_PRINTER_SQUEEGEE, state)
                     .translate(8 / 16f, 13 / 16f, 14.75f / 16)
                     .rotateXDegrees(screen)
                     .translate(-8 / 16f, -13 / 16f, -14.75f / 16)
                     .translate(0, 0, stroke / 16)
                     .light(light)
-                    .renderInto(ms, cutout);
+                    .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
             }
             case TEST_FIXTURE -> {
                 // the press clamps the card while testing; the needle swings to the verdict
@@ -249,13 +246,13 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
                 CachedBuffers.partial(VoltaicPartialModels.TEST_FIXTURE_PRESS, state)
                     .translate(0, -press / 16, 0)
                     .light(light)
-                    .renderInto(ms, cutout);
+                    .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
                 CachedBuffers.partial(VoltaicPartialModels.TEST_FIXTURE_LEVER, state)
                     .translate(8 / 16f, 15.625f / 16, 13.25f / 16)
                     .rotateXDegrees(clamped ? -15.1f : 0)
                     .translate(-8 / 16f, -15.625f / 16, -13.25f / 16)
                     .light(light)
-                    .renderInto(ms, cutout);
+                    .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
                 TestFixtureBlock.Result result = state.getValue(TestFixtureBlock.RESULT);
                 float needle = working ? 35 * Mth.sin(time * 0.6f) * (1 - progress)
                     : result == TestFixtureBlock.Result.PASS ? 30 : result == TestFixtureBlock.Result.FAIL ? -30 : 0;
@@ -264,7 +261,7 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
                     .rotateZDegrees(needle)
                     .translate(-11.5f / 16, -2.5f / 16, -0.5f / 16)
                     .light(light)
-                    .renderInto(ms, cutout);
+                    .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
             }
             case UV_EXPOSURE, ASSEMBLY_BENCH -> { }
         }
