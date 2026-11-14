@@ -327,19 +327,21 @@ def ammeter(letter='A', name='ammeter'):
         m.box(nm, f, t, 'brass', faces=('north', 'east', 'west', 'up', 'down'))
     for i, (x, y) in enumerate(((1.5, 1.5), (13.5, 1.5), (1.5, 13.5), (13.5, 13.5))):
         m.box(f'bolt_{i}', (x, y, 13.5), (x + 1, y + 1, 14), 'brass', faces=('north', 'east', 'west', 'up', 'down'))
-    # + on the viewer's left (east, +x) when facing the dial, − on the right
-    ANCHORS[name] = (m.post_side(15, 8, 15, '+', 1), m.post_side(1, 8, 15, '-', -1))
+    # + at low model x, like every other block (ElectricalBlock's default puts + at -x)
+    ANCHORS[name] = (m.post_side(1, 8, 15, '+', -1), m.post_side(15, 8, 15, '-', 1))
     m.write(os.path.join(ORIG, name + '.json'))
 
 
 # ---------------------------------------------------------------- capacitor_bank  (copper tier)
-def capacitor_bank():
-    m = Model('capacitor_bank', {
+def capacitor_bank(steps=0):
+    name = 'capacitor_bank' if steps == 0 else f'capacitor_bank_{steps}'
+    m = Model(name, {
         'casing': 'create:block/copper_casing',
         'copper': 'voltaic:block/style/copper',
         'can': 'voltaic:block/style/can',
         'porcelain': 'voltaic:block/style/porcelain',
         'lamp': 'voltaic:block/style/lamp',
+        'lamp_on': 'voltaic:block/style/lamp_on',
         'terminal': 'voltaic:block/style/terminal',
     }, 'create:block/copper_casing')
     m.box('base', (0, 0, 0), (16, 3, 16), 'casing', cull=('down',))
@@ -355,11 +357,15 @@ def capacitor_bank():
               faces=('north', 'south', 'east', 'west', 'up'))
     m.box('strap_front', (3.5, 17, 4.5), (12.5, 17.5, 5.5), 'copper')
     ANCHORS['capacitor_bank'] = (m.post(5, 11, 17, '+', 1.0), m.post(11, 11, 17, '-', 1.0))
-    # step lamps on the lid's front edge, off in the base model
-    for i in range(4):
-        x = 2.5 + i * 3
-        m.box(f'lamp_{i}', (x, 13.75, -0.5), (x + 2, 15.25, 0), 'lamp', faces=('north', 'east', 'west', 'up', 'down'),
-              uv={fc: [1, 1, 3, 2.5] for fc in FACES})
+    # step lamps on the lid's front edge; step 1 is on the viewer's left (east, +x)
+    for k in range(1, 5):
+        x = 2.5 + (4 - k) * 3
+        lit = k <= steps
+        el = m.box(f'lamp_{k}', (x, 13.75, -0.5), (x + 2, 15.25, 0), 'lamp_on' if lit else 'lamp',
+                   faces=('north', 'east', 'west', 'up', 'down'), uv={fc: [1, 1, 3, 2.5] for fc in FACES},
+                   shade=not lit)
+        if lit:
+            el['neoforge_data'] = {'block_light': 15, 'sky_light': 15, 'ambient_occlusion': False}
     m.write(os.path.join(ORIG, 'capacitor_bank.json'))
 
 
@@ -376,6 +382,8 @@ if __name__ == '__main__':
     save(tex_lamp(True), 'lamp_on')
     dc_motor()
     ammeter()
-    capacitor_bank()
+    ammeter('V', 'voltmeter')
+    for n in range(5):
+        capacitor_bank(n)
     for k, (p, n) in ANCHORS.items():
         print(f'{k}: + {p}  − {n}')

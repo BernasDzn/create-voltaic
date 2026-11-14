@@ -33,5 +33,5 @@ Shading like Create: flat fill, 1 px light top-left edge, 1 px dark bottom-right
 
 ## 5. Terminals (shared with every block)
 - 2×2 px brass stem, then a 2.5×2.5×0.75 px cap: **red = +**, **dark blue-black = −** (matches the spool highlight).
-- Floor machines: posts on top. Wall gear: posts leave the case sideways, + on the viewer's left.
+- Floor machines: posts on top. Wall gear: posts leave the case sideways. + always sits at the lower model X, matching ElectricalBlock's default.
 - The cap's outer centre is the block's `terminalAnchor`. The generator prints anchors for each model.
