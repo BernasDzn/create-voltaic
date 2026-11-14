@@ -31,6 +31,8 @@ public final class VoltaicPackets {
         event.registrar("1")
             .playToClient(CableSyncPayload.TYPE, CableSyncPayload.CODEC, CableSyncPayload::handleClient)
             .playToClient(CableHeatPayload.TYPE, CableHeatPayload.CODEC, CableHeatPayload::handleClient)
-            .playToServer(DraftingTablePayload.TYPE, DraftingTablePayload.CODEC, DraftingTablePayload::handleServer);
+            .playToServer(DraftingTablePayload.TYPE, DraftingTablePayload.CODEC, DraftingTablePayload::handleServer)
+            .playToClient(ScopeDataPayload.TYPE, ScopeDataPayload.CODEC, ScopeDataPayload::handleClient)
+            .playToServer(ScopeActionPayload.TYPE, ScopeActionPayload.CODEC, ScopeActionPayload::handleServer);
     }
 }

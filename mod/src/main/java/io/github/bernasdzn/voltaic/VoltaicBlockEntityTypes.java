@@ -147,6 +147,12 @@ public final class VoltaicBlockEntityTypes {
         .renderer(() -> SynchroscopeRenderer::new)
         .register();
 
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.scope.OscilloscopeBlockEntity> OSCILLOSCOPE =
+        REGISTRATE.blockEntity("oscilloscope", io.github.bernasdzn.voltaic.content.scope.OscilloscopeBlockEntity::new)
+            .validBlocks(VoltaicBlocks.OSCILLOSCOPE)
+            .renderer(() -> io.github.bernasdzn.voltaic.client.render.OscilloscopeRenderer::new)
+            .register();
+
     public static final BlockEntityEntry<CircuitBreakerBlockEntity> CIRCUIT_BREAKER = REGISTRATE
         .blockEntity("circuit_breaker", CircuitBreakerBlockEntity::new)
         .validBlocks(VoltaicBlocks.CIRCUIT_BREAKER)

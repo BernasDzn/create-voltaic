@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "voltaic:block/oscilloscope"
+    },
+    "facing=east": {
+      "model": "voltaic:block/oscilloscope",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "voltaic:block/oscilloscope",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voltaic:block/oscilloscope",
+      "y": 270
+    }
+  }
+}

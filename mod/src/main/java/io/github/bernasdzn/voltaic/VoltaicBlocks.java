@@ -149,6 +149,16 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.scope.OscilloscopeBlock> OSCILLOSCOPE =
+        REGISTRATE.block("oscilloscope", io.github.bernasdzn.voltaic.content.scope.OscilloscopeBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.TERRACOTTA_YELLOW).noOcclusion().strength(1.5f)
+                .sound(SoundType.METAL).lightLevel(s -> 3))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     private static BlockEntry<MeterBlock> meter(String name, MeterDevice.Kind kind) {
         return REGISTRATE.block(name, p -> new MeterBlock(p, kind))
             .initialProperties(SharedProperties::softMetal)

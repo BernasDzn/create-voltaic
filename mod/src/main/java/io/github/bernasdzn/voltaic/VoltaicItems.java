@@ -43,6 +43,11 @@ public final class VoltaicItems {
         .model((c, p) -> {})
         .register();
 
+    public static final ItemEntry<io.github.bernasdzn.voltaic.content.scope.ScopeProbeItem> SCOPE_PROBE =
+        REGISTRATE.item("scope_probe", io.github.bernasdzn.voltaic.content.scope.ScopeProbeItem::new)
+            .model((c, p) -> {})
+            .register();
+
     public static final ItemEntry<Item> BLANK_CIRCUIT_CARD = REGISTRATE.item("blank_circuit_card", Item::new)
         .model((c, p) -> {})
         .register();

@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.solver.grid;
 
+import io.github.bernasdzn.voltaic.solver.ac.Complex;
 import io.github.bernasdzn.voltaic.solver.ac.element.AcWire;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 
@@ -28,6 +29,8 @@ public final class Connection {
     private final double length;
     double temperatureC = Wire.AMBIENT_C;
     double current;
+    /** Current phasor from the last AC solve, or null on DC. */
+    Complex phasor;
     Wire element;
     AcWire acElement;
 
@@ -57,6 +60,15 @@ public final class Connection {
     /** Current from {@link #a()} to {@link #b()} at the last solved step (RMS magnitude on AC). */
     public double current() {
         return current;
+    }
+
+    /**
+     * Current from {@link #a()} to {@link #b()} as a phasor (RMS, at the network's
+     * reference phase) on AC, or as a real number on DC.
+     */
+    public Complex currentPhasor() {
+        Complex p = phasor;
+        return p != null ? p : Complex.real(current);
     }
 
     public double temperatureC() {

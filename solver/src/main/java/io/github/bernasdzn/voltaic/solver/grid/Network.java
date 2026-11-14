@@ -166,7 +166,8 @@ public final class Network {
                 d.afterAcStep(dt);
             }
             for (Connection c : connections) {
-                c.current = c.acElement.current().abs();
+                c.phasor = c.acElement.current();
+                c.current = c.phasor.abs();
                 c.temperatureC = c.acElement.temperatureC();
             }
         }
@@ -179,6 +180,7 @@ public final class Network {
                 d.afterStep(stepDt);
             }
             for (Connection c : connections) {
+                c.phasor = null;
                 c.current = c.element.current();
                 c.temperatureC = c.element.temperatureC();
             }
