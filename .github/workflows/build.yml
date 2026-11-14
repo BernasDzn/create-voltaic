@@ -3,11 +3,17 @@ name: Build
 on:
   push:
     branches: ['**']
+    tags: ['v*']
   pull_request:
 
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  # Branches whose pushes refresh the "playtest" prerelease. Keep the list in the
+  # playtest job's `if` in sync (job conditions can't read `env`).
+  PLAYTEST_BRANCHES: '["claude/project-thread-3np0xi"]'
 
 jobs:
   solver:
@@ -44,3 +50,70 @@ jobs:
           name: voltaic-jar
           path: mod/build/libs/*.jar
           if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || contains(fromJSON(env.PLAYTEST_BRANCHES), github.ref_name))
+        with:
+          name: playtest-jar
+          path: |
+            mod/build/libs/*.jar
+            !mod/build/libs/*-sources.jar
+          retention-days: 1
+
+  # Rolling prerelease with the mod jar, so a playtester can download it from the
+  # Releases page without logging in to Actions. Re-published on every push to a
+  # playtest branch; the tag is moved to the new commit each time.
+  playtest:
+    name: Playtest prerelease
+    runs-on: ubuntu-latest
+    needs: mod
+    if: github.event_name == 'push' && github.ref_type == 'branch' && contains(fromJSON('["claude/project-thread-3np0xi"]'), github.ref_name)
+    permissions:
+      contents: write
+    concurrency:
+      group: playtest-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: playtest-jar
+          path: dist
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: playtest
+        run: |
+          ls -la dist
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" dist/*.jar \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Playtest build (${GITHUB_REF_NAME} @ ${GITHUB_SHA::7})" \
+            --notes "Automatic build of \`${GITHUB_REF_NAME}\` at ${GITHUB_SHA}. Not a stable release.
+
+          Needs Minecraft 1.21.1, NeoForge 21.1.x and Create 6.0.10 or newer (below 6.1). Put the jar in your \`mods\` folder next to Create. See the README for details."
+
+  # Pushing a tag like v0.1.0-alpha publishes a normal release with the jar.
+  # Tags with a hyphen (alpha, beta, rc) are marked as prereleases.
+  release:
+    name: Tagged release
+    runs-on: ubuntu-latest
+    needs: mod
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: playtest-jar
+          path: dist
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          flags=""
+          case "$GITHUB_REF_NAME" in *-*) flags="--prerelease";; esac
+          gh release create "$GITHUB_REF_NAME" dist/*.jar $flags \
+            --verify-tag --generate-notes \
+            --title "Create: Voltaic ${GITHUB_REF_NAME}"
