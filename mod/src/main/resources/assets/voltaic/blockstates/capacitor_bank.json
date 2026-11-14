@@ -4,35 +4,35 @@
       "model": "voltaic:block/capacitor_bank"
     },
     "facing=north,steps=1": {
-      "model": "voltaic:block/capacitor_bank"
+      "model": "voltaic:block/capacitor_bank_1"
     },
     "facing=north,steps=2": {
-      "model": "voltaic:block/capacitor_bank"
+      "model": "voltaic:block/capacitor_bank_2"
     },
     "facing=north,steps=3": {
-      "model": "voltaic:block/capacitor_bank"
+      "model": "voltaic:block/capacitor_bank_3"
     },
     "facing=north,steps=4": {
-      "model": "voltaic:block/capacitor_bank"
+      "model": "voltaic:block/capacitor_bank_4"
     },
     "facing=east,steps=0": {
       "model": "voltaic:block/capacitor_bank",
       "y": 90
     },
     "facing=east,steps=1": {
-      "model": "voltaic:block/capacitor_bank",
+      "model": "voltaic:block/capacitor_bank_1",
       "y": 90
     },
     "facing=east,steps=2": {
-      "model": "voltaic:block/capacitor_bank",
+      "model": "voltaic:block/capacitor_bank_2",
       "y": 90
     },
     "facing=east,steps=3": {
-      "model": "voltaic:block/capacitor_bank",
+      "model": "voltaic:block/capacitor_bank_3",
       "y": 90
     },
     "facing=east,steps=4": {
-      "model": "voltaic:block/capacitor_bank",
+      "model": "voltaic:block/capacitor_bank_4",
       "y": 90
     },
     "facing=south,steps=0": {
@@ -40,19 +40,19 @@
       "y": 180
     },
     "facing=south,steps=1": {
-      "model": "voltaic:block/capacitor_bank",
+      "model": "voltaic:block/capacitor_bank_1",
       "y": 180
     },
     "facing=south,steps=2": {
-      "model": "voltaic:block/capacitor_bank",
+      "model": "voltaic:block/capacitor_bank_2",
       "y": 180
     },
     "facing=south,steps=3": {
-      "model": "voltaic:block/capacitor_bank",
+      "model": "voltaic:block/capacitor_bank_3",
       "y": 180
     },
     "facing=south,steps=4": {
-      "model": "voltaic:block/capacitor_bank",
+      "model": "voltaic:block/capacitor_bank_4",
       "y": 180
     },
     "facing=west,steps=0": {
@@ -60,19 +60,19 @@
       "y": 270
     },
     "facing=west,steps=1": {
-      "model": "voltaic:block/capacitor_bank",
+      "model": "voltaic:block/capacitor_bank_1",
       "y": 270
     },
     "facing=west,steps=2": {
-      "model": "voltaic:block/capacitor_bank",
+      "model": "voltaic:block/capacitor_bank_2",
       "y": 270
     },
     "facing=west,steps=3": {
-      "model": "voltaic:block/capacitor_bank",
+      "model": "voltaic:block/capacitor_bank_3",
       "y": 270
     },
     "facing=west,steps=4": {
-      "model": "voltaic:block/capacitor_bank",
+      "model": "voltaic:block/capacitor_bank_4",
       "y": 270
     }
   }
