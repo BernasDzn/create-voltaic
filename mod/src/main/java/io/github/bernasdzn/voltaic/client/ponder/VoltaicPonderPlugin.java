@@ -20,8 +20,10 @@ package io.github.bernasdzn.voltaic.client.ponder;
 import io.github.bernasdzn.voltaic.Voltaic;
 import net.createmod.ponder.api.registration.PonderPlugin;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
+import net.createmod.ponder.api.scene.PonderStoryBoard;
 import net.minecraft.resources.ResourceLocation;
 
+/** Which Ponder scenes belong to which blocks and items. Every Voltaic item has at least one. */
 public class VoltaicPonderPlugin implements PonderPlugin {
     @Override
     public String getModId() {
@@ -30,12 +32,43 @@ public class VoltaicPonderPlugin implements PonderPlugin {
 
     @Override
     public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
-        helper.forComponents(Voltaic.asResource("dynamo"), Voltaic.asResource("knife_switch"),
-                Voltaic.asResource("incandescent_lamp"), Voltaic.asResource("copper_wire_light"),
-                Voltaic.asResource("copper_wire_medium"), Voltaic.asResource("copper_wire_heavy"))
-            .addStoryBoard("dynamo/circuit", VoltaicPonderScenes::dynamoCircuit);
-        helper.forComponents(Voltaic.asResource("alternator"), Voltaic.asResource("power_transformer"),
-                Voltaic.asResource("induction_motor"))
-            .addStoryBoard("alternator/ac_power", VoltaicPonderScenes::acPower);
+        PonderSceneRegistrationHelper<String> h = helper.withKeyFunction(Voltaic::asResource);
+        scene(h, "dynamo/circuit", VoltaicPonderScenes::dynamoCircuit, "dynamo", "knife_switch", "incandescent_lamp",
+            "copper_wire_light", "copper_wire_medium", "copper_wire_heavy", "engineers_handbook");
+        scene(h, "battery/bank", VoltaicPonderScenes::battery, "lead_acid_battery");
+        scene(h, "wiring/terminals", VoltaicPonderScenes::wiring, "copper_wire_light", "copper_wire_medium",
+            "copper_wire_heavy", "wire_connector", "lead_acid_battery");
+        scene(h, "loads/electric_heater", VoltaicPonderScenes::heater, "electric_heater");
+        scene(h, "generation/station_dynamo", VoltaicPonderScenes::stationDynamo, "station_dynamo",
+            "electric_heater");
+        scene(h, "loads/dc_motor", VoltaicPonderScenes::dcMotor, "dc_motor");
+        scene(h, "protection/fuse_box", VoltaicPonderScenes::fuseBox, "fuse_box", "fuse", "dc_motor");
+        scene(h, "protection/circuit_breaker", VoltaicPonderScenes::circuitBreaker, "circuit_breaker");
+        scene(h, "control/resistor_bank", VoltaicPonderScenes::resistorBank, "resistor_bank", "dc_motor");
+        scene(h, "control/relay", VoltaicPonderScenes::relay, "solenoid_switch", "relay", "contactor");
+        scene(h, "machines/refinery", VoltaicPonderScenes::refinery, "electrolytic_refinery", "machine_frame");
+        scene(h, "instruments/meters", VoltaicPonderScenes::meters, "ammeter", "voltmeter", "multimeter");
+        scene(h, "instruments/oscilloscope", VoltaicPonderScenes::oscilloscope, "oscilloscope", "scope_probe");
+        scene(h, "alternator/ac_power", VoltaicPonderScenes::acPower, "alternator", "power_transformer",
+            "induction_motor");
+        scene(h, "ac/synchroscope", VoltaicPonderScenes::synchroscope, "synchroscope", "alternator",
+            "frequency_meter", "circuit_breaker");
+        scene(h, "ac/rectifier", VoltaicPonderScenes::rectifier, "rectifier", "capacitor_bank",
+            "power_transformer");
+        scene(h, "ac/arc_furnace", VoltaicPonderScenes::arcFurnace, "arc_furnace", "capacitor_bank");
+        scene(h, "pcb/card_frame", VoltaicPonderScenes::cardFrame, "card_frame", "circuit_card", "drafting_table",
+            "creative_pcb_table", "blank_circuit_card");
+        scene(h, "pcb/fab_line", VoltaicPonderScenes::fabLine, "cnc_router", "laminator", "uv_exposure_unit",
+            "process_tank", "screen_printer", "assembly_bench", "test_fixture", "photomask", "drilled_board",
+            "laminated_board", "exposed_board", "developed_board", "etched_board", "bare_board", "masked_board",
+            "assembled_card", "circuit_card", "blank_circuit_card", "phenolic_resin", "acetate_film",
+            "photoresist_roll", "green_mask_ink", "white_legend_ink", "kelp_ash", "soda_ash", "resistor",
+            "capacitor", "inductor", "diode", "n_mosfet", "p_mosfet", "jumper", "developer_bucket", "etchant_bucket",
+            "stripper_bucket", "spent_etchant_bucket");
+    }
+
+    private static void scene(PonderSceneRegistrationHelper<String> h, String schematic, PonderStoryBoard board,
+                              String... items) {
+        h.forComponents(items).addStoryBoard(schematic, board);
     }
 }

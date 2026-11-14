@@ -17,105 +17,951 @@
  */
 package io.github.bernasdzn.voltaic.client.ponder;
 
+import com.simibubi.create.AllItems;
+import com.simibubi.create.content.kinetics.mechanicalArm.ArmBlockEntity;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import io.github.bernasdzn.voltaic.VoltaicItems;
-import io.github.bernasdzn.voltaic.content.lamp.LampBlock;
-import io.github.bernasdzn.voltaic.content.switches.KnifeSwitchBlock;
-import io.github.bernasdzn.voltaic.util.Facing;
+import java.util.Optional;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
+import net.createmod.ponder.api.scene.Selection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Ponder scenes. The Ponder world has no electrical grid, so cables are drawn as overlay
- * lines and electrical effects are shown by changing block states.
+ * Ponder scenes. The Ponder world has no electrical grid, so wires are drawn as sagging
+ * lines between the blocks' real terminal anchors ({@link WireInstruction}) and electrical
+ * effects are shown by changing block states. Structures: tools/ponder/gen_structures.py.
+ * Every scene text is a plain {@code .text("...")} literal: tools/ponder/gen_lang.py reads
+ * them, in order, into the lang file.
  */
 public final class VoltaicPonderScenes {
     private VoltaicPonderScenes() {}
+
+    private static final int FOREVER = 2000;
+
+    // ---- helpers ----
+
+    private static void wire(CreateSceneBuilder scene, BlockPos a, int ta, BlockPos b, int tb, int color) {
+        scene.addInstruction(new WireInstruction(a, ta, b, tb, color, FOREVER));
+    }
+
+    private static void wire(CreateSceneBuilder scene, BlockPos a, int ta, BlockPos b, int tb, int color, int ticks) {
+        scene.addInstruction(new WireInstruction(a, ta, b, tb, color, ticks));
+    }
+
+    /** Sets a block state property by name (leaves the state alone if the block has no such property). */
+    private static void prop(CreateSceneBuilder scene, BlockPos pos, String name, String value) {
+        scene.world().modifyBlock(pos, s -> with(s, name, value), false);
+    }
+
+    static BlockState with(BlockState state, String name, String value) {
+        Property<?> p = state.getBlock().getStateDefinition().getProperty(name);
+        return p == null ? state : set(state, p, value);
+    }
+
+    private static <T extends Comparable<T>> BlockState set(BlockState state, Property<T> p, String value) {
+        Optional<T> v = p.getValue(value);
+        return v.map(t -> state.setValue(p, t)).orElse(state);
+    }
+
+    private static void lamp(CreateSceneBuilder scene, BlockPos pos, int light) {
+        prop(scene, pos, "light", String.valueOf(light));
+        prop(scene, pos, "lit", String.valueOf(light > 0));
+    }
+
+    private static void smoke(CreateSceneBuilder scene, Vec3 at, int cycles) {
+        scene.effects().emitParticles(at, scene.effects().simpleParticleEmitter(ParticleTypes.SMOKE, new Vec3(0, 0.04, 0)), 2, cycles);
+        scene.effects().emitParticles(at, scene.effects().simpleParticleEmitter(ParticleTypes.ELECTRIC_SPARK, Vec3.ZERO), 3, 2);
+    }
+
+    private static void show(CreateSceneBuilder scene, SceneBuildingUtil util, BlockPos pos) {
+        scene.world().showSection(util.select().position(pos), Direction.DOWN);
+    }
+
+    private static void spoolClick(CreateSceneBuilder scene, Vec3 at, ItemStack spool) {
+        scene.overlay().showControls(at, Pointing.DOWN, 25).rightClick().withItem(spool);
+    }
+
+    private static void base(CreateSceneBuilder scene, SceneBuildingUtil util) {
+        scene.world().showSection(util.select().layer(0), Direction.UP);
+        scene.idle(10);
+    }
+
+    private static void spin(CreateSceneBuilder scene, Selection sel, float rpm) {
+        scene.world().setKineticSpeed(sel, rpm);
+    }
+
+    private static ItemStack light() {
+        return new ItemStack(VoltaicItems.COPPER_WIRE_LIGHT.get());
+    }
+
+    // ---- generation ----
 
     public static void dynamoCircuit(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("dynamo_circuit", "Generating electricity and wiring a circuit");
         scene.configureBasePlate(0, 0, 5);
-        scene.world().showSection(util.select().layer(0), Direction.UP);
-        scene.idle(10);
+        base(scene, util);
 
         BlockPos motor = util.grid().at(4, 1, 2);
         BlockPos dynamo = util.grid().at(3, 1, 2);
         BlockPos knife = util.grid().at(2, 1, 2);
         BlockPos lamp = util.grid().at(1, 1, 2);
-        BlockPos ceiling = util.grid().at(1, 2, 2);
 
-        scene.world().showSection(util.select().position(motor), Direction.DOWN);
+        show(scene, util, motor);
         scene.idle(5);
-        scene.world().showSection(util.select().position(dynamo), Direction.DOWN);
+        show(scene, util, dynamo);
         scene.idle(10);
-        scene.world().setKineticSpeed(util.select().fromTo(motor, dynamo), -64);
-        scene.idle(10);
+        spin(scene, util.select().fromTo(motor, dynamo), -128);
         scene.overlay().showText(70)
-            .text("Dynamos turn shaft rotation into electricity")
+            .text("Dynamos turn shaft rotation into direct current")
             .pointAt(util.vector().topOf(dynamo))
             .placeNearTarget();
         scene.idle(80);
-        scene.overlay().showText(70)
-            .text("Their voltage rises with speed: 120 V at 128 RPM")
-            .pointAt(util.vector().topOf(dynamo))
-            .placeNearTarget();
-        scene.idle(80);
-
-        scene.world().showSection(util.select().position(ceiling), Direction.DOWN);
-        scene.world().showSection(util.select().position(lamp), Direction.DOWN);
-        scene.idle(5);
-        scene.world().showSection(util.select().position(knife), Direction.DOWN);
-        scene.idle(15);
-
-        // stringing the cables: dynamo -> switch hinge, switch jaws -> lamp
-        Vec3 dynamoTerminal = util.vector().of(3.5, 1 + 14 / 16.0, 2.5);
-        Vec3 hinge = util.vector().of(2 + 15 / 16.0, 1.25, 2.5);
-        Vec3 jaws = util.vector().of(2 + 1 / 16.0, 1.25, 2.5);
-        Vec3 lampTop = util.vector().of(1.5, 1 + 15.5 / 16, 2.5);
-        scene.overlay().showControls(util.vector().topOf(dynamo), Pointing.DOWN, 30).rightClick()
-            .withItem(new ItemStack(VoltaicItems.COPPER_WIRE_LIGHT.get()));
-        scene.idle(35);
-        scene.overlay().showControls(hinge, Pointing.DOWN, 30).rightClick()
-            .withItem(new ItemStack(VoltaicItems.COPPER_WIRE_LIGHT.get()));
-        scene.idle(10);
-        cable(scene, dynamoTerminal, hinge, 400);
-        scene.idle(25);
         scene.overlay().showText(80)
-            .text("Use a wire spool on one block, then on another, to string a cable between them")
-            .pointAt(hinge)
-            .placeNearTarget()
-            .attachKeyFrame();
-        scene.idle(30);
-        cable(scene, jaws, lampTop, 370);
-        scene.idle(60);
+            .text("Their voltage follows the speed: 120 V at 128 RPM. The power drawn comes back as stress on the shaft")
+            .pointAt(util.vector().topOf(dynamo))
+            .placeNearTarget();
+        scene.idle(90);
 
-        scene.overlay().showControls(util.vector().topOf(knife), Pointing.DOWN, 30).rightClick();
-        scene.idle(10);
-        scene.world().modifyBlock(knife, s -> s.setValue(KnifeSwitchBlock.OPEN, false), false);
-        scene.idle(8);
-        scene.world().modifyBlock(lamp, s -> s.setValue(LampBlock.LIGHT, 15).setValue(LampBlock.LIT, true), false);
-        scene.effects().indicateSuccess(lamp);
-        scene.idle(10);
+        show(scene, util, lamp);
+        scene.idle(5);
+        show(scene, util, knife);
+        scene.idle(15);
+        spoolClick(scene, util.vector().topOf(dynamo), light());
+        scene.idle(30);
+        spoolClick(scene, util.vector().topOf(knife), light());
+        scene.idle(5);
+        wire(scene, dynamo, 0, knife, 0, WireInstruction.PLUS);
+        scene.idle(20);
         scene.overlay().showText(90)
-            .text("Close the switch and current flows: the lamp lights, and the dynamo pushes back on the shaft as stress")
-            .pointAt(util.vector().centerOf(lamp))
+            .text("Each wire joins two terminals. Use a wire spool on one terminal, then on the other")
+            .pointAt(util.vector().topOf(knife))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
+        wire(scene, knife, 2, lamp, 0, WireInstruction.PLUS);
+        scene.idle(10);
+        wire(scene, lamp, 1, dynamo, 1, WireInstruction.MINUS);
+        scene.idle(10);
+        scene.overlay().showText(90)
+            .text("A circuit is a loop: from the source's + through the load and back to its -. A switch goes into one wire")
+            .pointAt(util.vector().centerOf(lamp))
+            .placeNearTarget();
+        scene.idle(100);
+
+        scene.overlay().showControls(util.vector().topOf(knife), Pointing.DOWN, 30).rightClick();
+        scene.idle(10);
+        prop(scene, knife, "open", "false");
+        scene.idle(6);
+        lamp(scene, lamp, 15);
+        scene.effects().indicateSuccess(lamp);
         scene.overlay().showText(80)
-            .text("Engineer's goggles show the volts, amps and watts of every electrical block")
+            .text("Close the switch with an empty hand and current flows: the lamp lights")
+            .pointAt(util.vector().centerOf(lamp))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(90);
+        spin(scene, util.select().fromTo(motor, dynamo), -64);
+        lamp(scene, lamp, 7);
+        scene.overlay().showText(80)
+            .text("Slow the dynamo and the voltage drops with it: the lamp dims")
+            .pointAt(util.vector().centerOf(lamp))
+            .placeNearTarget();
+        scene.idle(90);
+        scene.overlay().showText(80)
+            .text("Engineer's Goggles show the volts, amps and watts of every electrical block")
             .pointAt(util.vector().topOf(dynamo))
             .placeNearTarget();
         scene.idle(90);
         scene.markAsFinished();
     }
+
+    public static void stationDynamo(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("station_dynamo", "The station dynamo");
+        scene.configureBasePlate(0, 0, 7);
+        base(scene, util);
+        BlockPos dyn = util.grid().at(3, 2, 2);
+        BlockPos shaft = util.grid().at(3, 2, 3);
+        BlockPos motor = util.grid().at(3, 2, 4);
+        BlockPos h1 = util.grid().at(1, 1, 5);
+        BlockPos h2 = util.grid().at(5, 1, 5);
+
+        show(scene, util, dyn);
+        scene.idle(15);
+        scene.overlay().showText(80)
+            .text("The station dynamo is a power-station generator: 240 V and up to 30 kW at 128 RPM")
+            .pointAt(util.vector().topOf(dyn))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(90);
+        scene.overlay().showText(90)
+            .text("Place it on the ground facing you: it fills 3 x 3 blocks and 2 deep, standing on the block you clicked")
+            .pointAt(util.vector().centerOf(dyn))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.world().showSection(util.select().fromTo(3, 1, 3, 3, 1, 4), Direction.DOWN);
+        scene.world().showSection(util.select().fromTo(shaft, motor), Direction.NORTH);
+        scene.idle(15);
+        spin(scene, util.select().fromTo(dyn, motor), 128);
+        scene.overlay().showText(80)
+            .text("Only the middle of its front face takes a shaft. A steam engine or a large windmill suits it")
+            .pointAt(util.vector().centerOf(shaft))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(90);
+        show(scene, util, h1);
+        show(scene, util, h2);
+        scene.idle(10);
+        wire(scene, dyn, 0, h1, 0, WireInstruction.PLUS);
+        wire(scene, h1, 1, dyn, 1, WireInstruction.MINUS);
+        wire(scene, dyn, 0, h2, 0, WireInstruction.PLUS);
+        wire(scene, h2, 1, dyn, 1, WireInstruction.MINUS);
+        scene.idle(10);
+        scene.overlay().showText(90)
+            .text("Its terminals are on top; clicking any part of the machine reaches them. Feeders this heavy need heavy cable")
+            .pointAt(util.vector().topOf(dyn).add(0, 1, 0))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.markAsFinished();
+    }
+
+    public static void battery(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("battery_bank", "Storing energy in batteries");
+        scene.configureBasePlate(0, 0, 5);
+        base(scene, util);
+        BlockPos motor = util.grid().at(4, 1, 1);
+        BlockPos dyn = util.grid().at(3, 1, 1);
+        BlockPos b1 = util.grid().at(1, 1, 2);
+        BlockPos b2 = util.grid().at(1, 1, 3);
+        BlockPos b3 = util.grid().at(1, 1, 4);
+        BlockPos comp = util.grid().at(0, 1, 3);
+        BlockPos lamp = util.grid().at(3, 1, 4);
+
+        show(scene, util, b1);
+        scene.idle(10);
+        scene.overlay().showText(80)
+            .text("A lead-acid battery stores about 4.8 kWh at 120 V. A new one is half charged")
+            .pointAt(util.vector().topOf(b1))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(90);
+        show(scene, util, b2);
+        scene.idle(5);
+        show(scene, util, b3);
+        scene.idle(10);
+        scene.overlay().showText(90)
+            .text("Batteries placed one behind another with the same facing strap together into a bank. Wire to any one of them")
+            .pointAt(util.vector().topOf(b3))
+            .placeNearTarget();
+        scene.idle(100);
+        show(scene, util, motor);
+        show(scene, util, dyn);
+        scene.idle(10);
+        wire(scene, dyn, 0, b1, 0, WireInstruction.PLUS);
+        wire(scene, dyn, 1, b1, 1, WireInstruction.MINUS);
+        spin(scene, util.select().fromTo(motor, dyn), -128);
+        scene.overlay().showText(90)
+            .text("While the circuit voltage is above the battery's own, it charges; below, it gives power back")
+            .pointAt(util.vector().topOf(dyn))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        show(scene, util, lamp);
+        scene.idle(5);
+        wire(scene, b1, 0, lamp, 0, WireInstruction.PLUS);
+        wire(scene, b1, 1, lamp, 1, WireInstruction.MINUS);
+        lamp(scene, lamp, 15);
+        scene.idle(20);
+        spin(scene, util.select().fromTo(motor, dyn), 0);
+        scene.overlay().showText(80)
+            .text("Stop the dynamo and the bank keeps the lamp lit")
+            .pointAt(util.vector().centerOf(lamp))
+            .placeNearTarget();
+        scene.idle(90);
+        show(scene, util, comp);
+        scene.idle(10);
+        scene.overlay().showText(80)
+            .text("A comparator reads the bank's charge, and a Display Link can show it as a percentage")
+            .pointAt(util.vector().topOf(comp))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(90);
+        scene.overlay().showText(80)
+            .text("Breaking a battery keeps its charge on the item")
+            .pointAt(util.vector().topOf(b2))
+            .placeNearTarget();
+        scene.idle(90);
+        scene.markAsFinished();
+    }
+
+    // ---- wiring ----
+
+    public static void wiring(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("wiring", "Wires, terminals and connectors");
+        scene.configureBasePlate(0, 0, 7);
+        base(scene, util);
+        BlockPos bat = util.grid().at(1, 1, 2);
+        BlockPos post = util.grid().at(3, 1, 1);
+        BlockPos conn = util.grid().at(3, 2, 1);
+        BlockPos lamp = util.grid().at(5, 1, 2);
+
+        show(scene, util, bat);
+        scene.idle(10);
+        scene.addInstruction(new TerminalOutline(bat, 0, PonderPalette.RED.getColor(), 80));
+        scene.addInstruction(new TerminalOutline(bat, 1, PonderPalette.BLUE.getColor(), 80));
+        scene.overlay().showText(80)
+            .text("Hold a spool and look at a block: its terminals light up, + in red and - in blue")
+            .pointAt(util.vector().topOf(bat))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(90);
+        scene.overlay().showText(80)
+            .text("Inline parts like switches and fuses have a line and a load terminal instead, outlined in brass")
+            .pointAt(util.vector().topOf(bat))
+            .placeNearTarget();
+        scene.idle(90);
+        show(scene, util, lamp);
+        scene.idle(10);
+        spoolClick(scene, util.vector().topOf(bat), light());
+        scene.idle(30);
+        spoolClick(scene, util.vector().topOf(lamp), light());
+        wire(scene, bat, 0, lamp, 0, WireInstruction.PLUS, 120);
+        wire(scene, bat, 1, lamp, 1, WireInstruction.MINUS, 120);
+        lamp(scene, lamp, 15);
+        scene.overlay().showText(90)
+            .text("Each wire is one conductor, so a circuit needs two: one on + and one on -")
+            .pointAt(util.vector().centerOf(lamp))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showText(90)
+            .text("A spool holds 8 m of wire and one wire reaches 24 blocks. Sneak-click a terminal with a spool to cut its wires")
+            .pointAt(util.vector().centerOf(lamp))
+            .placeNearTarget();
+        scene.idle(30);
+        lamp(scene, lamp, 0);
+        scene.idle(70);
+        scene.world().showSection(util.select().fromTo(post, conn), Direction.DOWN);
+        scene.idle(10);
+        wire(scene, bat, 0, conn, 0, WireInstruction.PLUS);
+        wire(scene, bat, 1, conn, 1, WireInstruction.MINUS);
+        wire(scene, conn, 0, lamp, 0, WireInstruction.PLUS);
+        wire(scene, conn, 1, lamp, 1, WireInstruction.MINUS);
+        lamp(scene, lamp, 15);
+        scene.overlay().showText(90)
+            .text("Wire connectors carry lines along walls and poles and past the span limit. One connector takes a whole + and - pair")
+            .pointAt(util.vector().topOf(conn))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showText(80)
+            .text("Light wire carries 16 A, medium cable 40 A and heavy cable 100 A. Long thin runs lose voltage")
+            .pointAt(util.vector().topOf(conn))
+            .placeNearTarget();
+        scene.idle(90);
+        Vec3 plus = util.vector().topOf(bat);
+        wire(scene, bat, 0, bat, 1, WireInstruction.LINE, 30);
+        scene.idle(10);
+        smoke(scene, plus, 20);
+        lamp(scene, lamp, 2);
+        scene.overlay().showText(90)
+            .text("Shorts are real: a wire straight from + to - glows, smokes and burns through in under a second")
+            .pointAt(plus)
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(30);
+        lamp(scene, lamp, 15);
+        scene.idle(70);
+        scene.markAsFinished();
+    }
+
+    // ---- protection ----
+
+    public static void fuseBox(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("fuse_box", "Protecting a circuit with a fuse");
+        scene.configureBasePlate(0, 0, 7);
+        base(scene, util);
+        BlockPos cm = util.grid().at(6, 1, 2);
+        BlockPos dyn = util.grid().at(5, 1, 2);
+        BlockPos fuse = util.grid().at(3, 1, 2);
+        BlockPos motor = util.grid().at(1, 1, 2);
+        BlockPos shaft = util.grid().at(0, 1, 2);
+        BlockPos depot = util.grid().at(3, 1, 0);
+        BlockPos arm = util.grid().at(3, 1, 1);
+        BlockPos cog = util.grid().at(4, 1, 1);
+
+        scene.world().showSection(util.select().fromTo(cm, dyn), Direction.DOWN);
+        scene.world().showSection(util.select().fromTo(motor, shaft), Direction.DOWN);
+        scene.idle(10);
+        show(scene, util, fuse);
+        scene.idle(10);
+        wire(scene, dyn, 0, fuse, 0, WireInstruction.PLUS);
+        wire(scene, fuse, 2, motor, 0, WireInstruction.PLUS);
+        wire(scene, motor, 1, dyn, 1, WireInstruction.MINUS);
+        spin(scene, util.select().fromTo(cm, dyn), -128);
+        spin(scene, util.select().fromTo(motor, shaft), 128);
+        scene.overlay().showText(90)
+            .text("A fuse box goes in the + wire right after the source: supply on the top gland, load on the bottom")
+            .pointAt(util.vector().topOf(fuse))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showText(80)
+            .text("Sneak-click it with an empty hand to change the rating, from 2 A to 100 A")
+            .pointAt(util.vector().topOf(fuse))
+            .placeNearTarget();
+        scene.idle(90);
+        spin(scene, util.select().fromTo(motor, shaft), 16);
+        scene.idle(10);
+        smoke(scene, util.vector().centerOf(fuse), 10);
+        prop(scene, fuse, "blown", "true");
+        spin(scene, util.select().fromTo(motor, shaft), 0);
+        scene.overlay().showText(90)
+            .text("Too much current for too long and it heats up and blows. Short surges like a motor start get through")
+            .pointAt(util.vector().centerOf(fuse))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showControls(util.vector().topOf(fuse), Pointing.DOWN, 30).rightClick()
+            .withItem(new ItemStack(VoltaicItems.FUSE.get()));
+        scene.idle(10);
+        prop(scene, fuse, "blown", "false");
+        spin(scene, util.select().fromTo(motor, shaft), 128);
+        scene.overlay().showText(80)
+            .text("Use a cartridge fuse on a blown box to replace it")
+            .pointAt(util.vector().topOf(fuse))
+            .placeNearTarget();
+        scene.idle(90);
+        show(scene, util, depot);
+        show(scene, util, arm);
+        show(scene, util, cog);
+        scene.idle(10);
+        spin(scene, util.select().fromTo(arm, cog), 32);
+        scene.world().createItemOnBeltLike(depot, Direction.UP, new ItemStack(VoltaicItems.FUSE.get(), 8));
+        scene.overlay().showText(90)
+            .text("Funnels and mechanical arms can re-fuse it too: a fuse goes in only while the box is blown")
+            .pointAt(util.vector().topOf(arm))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(60);
+        spin(scene, util.select().fromTo(motor, shaft), 0);
+        prop(scene, fuse, "blown", "true");
+        smoke(scene, util.vector().centerOf(fuse), 8);
+        scene.idle(20);
+        scene.world().instructArm(arm, ArmBlockEntity.Phase.MOVE_TO_INPUT, ItemStack.EMPTY, 0);
+        scene.idle(20);
+        scene.world().instructArm(arm, ArmBlockEntity.Phase.SEARCH_OUTPUTS, new ItemStack(VoltaicItems.FUSE.get()), -1);
+        scene.idle(5);
+        scene.world().instructArm(arm, ArmBlockEntity.Phase.MOVE_TO_OUTPUT, new ItemStack(VoltaicItems.FUSE.get()), 1);
+        scene.idle(20);
+        scene.world().instructArm(arm, ArmBlockEntity.Phase.SEARCH_INPUTS, ItemStack.EMPTY, -1);
+        prop(scene, fuse, "blown", "false");
+        spin(scene, util.select().fromTo(motor, shaft), 128);
+        scene.effects().indicateSuccess(fuse);
+        scene.idle(40);
+        scene.markAsFinished();
+    }
+
+    public static void circuitBreaker(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("circuit_breaker", "Circuit breakers");
+        scene.configureBasePlate(0, 0, 5);
+        base(scene, util);
+        BlockPos cm = util.grid().at(4, 1, 2);
+        BlockPos dyn = util.grid().at(3, 1, 2);
+        BlockPos br = util.grid().at(2, 1, 2);
+        BlockPos button = util.grid().at(2, 1, 3);
+        BlockPos lamp = util.grid().at(0, 1, 2);
+        BlockPos comp = util.grid().at(2, 1, 1);
+        BlockPos rl = util.grid().at(2, 1, 0);
+
+        scene.world().showSection(util.select().fromTo(cm, dyn), Direction.DOWN);
+        show(scene, util, lamp);
+        scene.idle(5);
+        show(scene, util, br);
+        scene.idle(10);
+        spin(scene, util.select().fromTo(cm, dyn), -128);
+        wire(scene, dyn, 0, br, 0, WireInstruction.PLUS);
+        wire(scene, br, 2, lamp, 0, WireInstruction.PLUS);
+        wire(scene, lamp, 1, dyn, 1, WireInstruction.MINUS);
+        scene.overlay().showText(90)
+            .text("A circuit breaker is a fuse you can reset. Line on the top studs, load on the bottom bars")
+            .pointAt(util.vector().topOf(br))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showControls(util.vector().topOf(br), Pointing.DOWN, 30).rightClick();
+        scene.idle(10);
+        prop(scene, br, "open", "false");
+        lamp(scene, lamp, 15);
+        scene.overlay().showText(80)
+            .text("It starts open. Close the lever with an empty hand")
+            .pointAt(util.vector().topOf(br))
+            .placeNearTarget();
+        scene.idle(90);
+        smoke(scene, util.vector().topOf(br), 5);
+        prop(scene, br, "open", "true");
+        prop(scene, br, "tripped", "true");
+        lamp(scene, lamp, 0);
+        scene.overlay().showText(90)
+            .text("On overcurrent it trips open. Sneak-click it to set the trip current, 10 A to 160 A")
+            .pointAt(util.vector().topOf(br))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        show(scene, util, button);
+        scene.idle(10);
+        scene.overlay().showControls(util.vector().topOf(button), Pointing.DOWN, 20).rightClick();
+        scene.idle(5);
+        scene.effects().indicateRedstone(button);
+        prop(scene, br, "tripped", "false");
+        prop(scene, br, "open", "false");
+        lamp(scene, lamp, 15);
+        scene.overlay().showText(90)
+            .text("A rising redstone signal closes it remotely, through Redstone Links too. Redstone never opens it")
+            .pointAt(util.vector().topOf(button))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        show(scene, util, comp);
+        show(scene, util, rl);
+        scene.idle(10);
+        scene.overlay().showText(80)
+            .text("A comparator reads how close it is to tripping")
+            .pointAt(util.vector().topOf(comp))
+            .placeNearTarget();
+        scene.idle(90);
+        scene.markAsFinished();
+    }
+
+    // ---- control ----
+
+    public static void resistorBank(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("resistor_bank", "Controlling current with a resistor bank");
+        scene.configureBasePlate(0, 0, 6);
+        base(scene, util);
+        BlockPos cm = util.grid().at(5, 1, 2);
+        BlockPos dyn = util.grid().at(4, 1, 2);
+        BlockPos res = util.grid().at(2, 1, 2);
+        BlockPos lever = util.grid().at(2, 1, 3);
+        BlockPos motor = util.grid().at(0, 1, 1);
+        BlockPos shaft = util.grid().at(0, 1, 0);
+
+        scene.world().showSection(util.select().fromTo(cm, dyn), Direction.DOWN);
+        scene.world().showSection(util.select().fromTo(motor, shaft), Direction.DOWN);
+        show(scene, util, res);
+        scene.idle(10);
+        spin(scene, util.select().fromTo(cm, dyn), -128);
+        wire(scene, dyn, 0, res, 0, WireInstruction.PLUS);
+        wire(scene, res, 2, motor, 0, WireInstruction.PLUS);
+        wire(scene, motor, 1, dyn, 1, WireInstruction.MINUS);
+        spin(scene, util.select().fromTo(motor, shaft), 48);
+        scene.overlay().showText(90)
+            .text("A resistor bank goes into one wire. It limits the current, so a motor behind it runs slower")
+            .pointAt(util.vector().topOf(res))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showText(80)
+            .text("Sneak-click it with an empty hand to set 0.5 to 100 ohms. It glows hot with power")
+            .pointAt(util.vector().topOf(res))
+            .placeNearTarget();
+        prop(scene, res, "hot", "true");
+        scene.idle(90);
+        show(scene, util, lever);
+        scene.idle(10);
+        scene.overlay().showControls(util.vector().topOf(lever), Pointing.DOWN, 20).rightClick();
+        scene.idle(5);
+        scene.world().toggleRedstonePower(util.select().position(lever));
+        scene.effects().indicateRedstone(lever);
+        spin(scene, util.select().fromTo(motor, shaft), 120);
+        prop(scene, res, "hot", "false");
+        scene.overlay().showText(90)
+            .text("Redstone shorts out sections: the stronger the signal, the lower the resistance. A redstone speed control")
+            .pointAt(util.vector().topOf(lever))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.markAsFinished();
+    }
+
+    public static void relay(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("relay", "Redstone, solenoid switches and relays");
+        scene.configureBasePlate(0, 0, 7);
+        base(scene, util);
+        BlockPos batA = util.grid().at(1, 1, 1);
+        BlockPos sol = util.grid().at(3, 1, 1);
+        BlockPos lever = util.grid().at(3, 1, 0);
+        BlockPos relay = util.grid().at(5, 1, 2);
+        BlockPos contactor = util.grid().at(5, 1, 4);
+        BlockPos batB = util.grid().at(1, 1, 4);
+        BlockPos lamp = util.grid().at(3, 1, 4);
+
+        show(scene, util, batA);
+        show(scene, util, sol);
+        scene.idle(5);
+        show(scene, util, lever);
+        scene.idle(10);
+        scene.overlay().showText(90)
+            .text("A solenoid switch is where redstone meets the grid: an inline switch that is closed while powered")
+            .pointAt(util.vector().topOf(sol))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        show(scene, util, relay);
+        scene.idle(10);
+        wire(scene, batA, 0, sol, 0, WireInstruction.PLUS);
+        wire(scene, sol, 2, relay, 0, WireInstruction.PLUS);
+        wire(scene, relay, 1, batA, 1, WireInstruction.MINUS);
+        scene.overlay().showText(90)
+            .text("A relay's coil (the bottom studs) pulls in a contact on a separate circuit (the top studs)")
+            .pointAt(util.vector().topOf(relay))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        show(scene, util, batB);
+        show(scene, util, lamp);
+        scene.idle(10);
+        wire(scene, batB, 0, relay, 2, WireInstruction.PLUS);
+        wire(scene, relay, 4, lamp, 0, WireInstruction.PLUS);
+        wire(scene, lamp, 1, batB, 1, WireInstruction.MINUS);
+        scene.idle(10);
+        scene.overlay().showControls(util.vector().topOf(lever), Pointing.DOWN, 20).rightClick();
+        scene.idle(5);
+        scene.world().toggleRedstonePower(util.select().position(lever));
+        prop(scene, sol, "powered", "true");
+        scene.idle(5);
+        prop(scene, relay, "powered", "true");
+        lamp(scene, lamp, 15);
+        scene.overlay().showText(90)
+            .text("Pull the lever: the solenoid closes, the coil pulls in, and the contact lights the lamp on the other battery")
+            .pointAt(util.vector().centerOf(lamp))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showText(90)
+            .text("Coil and contact never share a circuit, so a tiny control circuit can switch a big one, even AC from DC")
+            .pointAt(util.vector().topOf(relay))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.overlay().showText(80)
+            .text("Sneak-click a relay to swap its contact between normally open and normally closed")
+            .pointAt(util.vector().topOf(relay))
+            .placeNearTarget();
+        scene.idle(90);
+        show(scene, util, contactor);
+        scene.idle(10);
+        scene.overlay().showText(90)
+            .text("A contactor is the heavy version: a 30 W coil and a 100 A contact. Overload a contact and it can weld shut")
+            .pointAt(util.vector().topOf(contactor))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.overlay().showText(80)
+            .text("A pulled-in relay gives out a redstone signal, and a comparator reads its coil current")
+            .pointAt(util.vector().topOf(relay))
+            .placeNearTarget();
+        scene.idle(90);
+        scene.markAsFinished();
+    }
+
+    // ---- loads ----
+
+    public static void dcMotor(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("dc_motor", "DC motors");
+        scene.configureBasePlate(0, 0, 5);
+        base(scene, util);
+        BlockPos b1 = util.grid().at(4, 1, 1);
+        BlockPos b2 = util.grid().at(4, 1, 2);
+        BlockPos motor = util.grid().at(2, 1, 2);
+        BlockPos shaft = util.grid().at(1, 1, 2);
+        BlockPos fan = util.grid().at(0, 1, 2);
+
+        show(scene, util, b1);
+        show(scene, util, b2);
+        scene.idle(5);
+        show(scene, util, motor);
+        scene.idle(10);
+        wire(scene, b2, 0, motor, 0, WireInstruction.PLUS);
+        wire(scene, b2, 1, motor, 1, WireInstruction.MINUS);
+        spin(scene, util.select().position(motor), 128);
+        scene.overlay().showText(90)
+            .text("A DC motor turns current into rotation: 128 RPM on 120 V, twice that on 240 V")
+            .pointAt(util.vector().topOf(motor))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.world().showSection(util.select().fromTo(fan, shaft), Direction.DOWN);
+        scene.idle(10);
+        spin(scene, util.select().fromTo(motor, fan), 112);
+        scene.overlay().showText(90)
+            .text("Load it and it slows a little and draws more current. The stress on the shaft is what it pulls from the grid")
+            .pointAt(util.vector().topOf(fan))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.overlay().showText(90)
+            .text("Stalled, it draws about 20 times its rated current: always protect a motor with a fuse or breaker")
+            .pointAt(util.vector().topOf(motor))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showText(80)
+            .text("Like a dynamo, it points any of six ways; the wrench turns it")
+            .pointAt(util.vector().topOf(motor))
+            .placeNearTarget();
+        scene.idle(90);
+        scene.markAsFinished();
+    }
+
+    public static void heater(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("electric_heater", "Heating basins with electricity");
+        scene.configureBasePlate(0, 0, 5);
+        base(scene, util);
+        BlockPos cm = util.grid().at(4, 1, 2);
+        BlockPos dyn = util.grid().at(3, 1, 2);
+        BlockPos heater = util.grid().at(1, 1, 2);
+        BlockPos basin = util.grid().at(1, 2, 2);
+        BlockPos mixer = util.grid().at(1, 4, 2);
+        BlockPos cog = util.grid().at(1, 4, 3);
+
+        show(scene, util, heater);
+        scene.idle(5);
+        show(scene, util, basin);
+        scene.idle(10);
+        scene.overlay().showText(80)
+            .text("An electric heater stands in for a blaze burner under a basin")
+            .pointAt(util.vector().centerOf(heater))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(90);
+        scene.world().showSection(util.select().fromTo(cm, dyn), Direction.DOWN);
+        scene.idle(10);
+        spin(scene, util.select().fromTo(cm, dyn), -128);
+        wire(scene, dyn, 0, heater, 0, WireInstruction.PLUS);
+        wire(scene, dyn, 1, heater, 1, WireInstruction.MINUS);
+        prop(scene, heater, "blaze", "kindled");
+        scene.overlay().showText(90)
+            .text("Its terminals are at the back. On 120 V it heats the basin with 2 kW")
+            .pointAt(util.vector().centerOf(heater))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.world().showSection(util.select().fromTo(mixer, cog), Direction.DOWN);
+        scene.idle(10);
+        spin(scene, util.select().fromTo(mixer, cog), 64);
+        scene.overlay().showText(80)
+            .text("Heated mixing and compacting run on it like on a blaze burner")
+            .pointAt(util.vector().topOf(basin))
+            .placeNearTarget();
+        scene.idle(90);
+        scene.overlay().showControls(util.vector().centerOf(heater), Pointing.RIGHT, 30).rightClick();
+        scene.idle(10);
+        prop(scene, heater, "superheat", "true");
+        prop(scene, heater, "blaze", "seething");
+        scene.overlay().showText(90)
+            .text("Sneak-click it with an empty hand to superheat: 8 kW, 67 A at 120 V. Feed it from a big source on heavy cable")
+            .pointAt(util.vector().centerOf(heater))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showText(80)
+            .text("If the supply sags, it can't stay hot enough and the recipe waits. It never heats boilers")
+            .pointAt(util.vector().centerOf(heater))
+            .placeNearTarget();
+        scene.idle(90);
+        scene.markAsFinished();
+    }
+
+    public static void refinery(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("electrolytic_refinery", "Refining ore with electrolysis");
+        scene.configureBasePlate(0, 0, 7);
+        base(scene, util);
+        BlockPos ref = util.grid().at(3, 1, 2);
+        BlockPos funnel = util.grid().at(3, 3, 2);
+        BlockPos depot = util.grid().at(1, 1, 1);
+        BlockPos out = util.grid().at(2, 1, 1);
+
+        show(scene, util, ref);
+        scene.idle(15);
+        scene.overlay().showText(90)
+            .text("The electrolytic refinery is a 3 x 2 x 2 tank. It turns each crushed ore into an ingot and three nuggets")
+            .pointAt(util.vector().topOf(ref).add(0, 1, 0))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.world().showSection(util.select().fromTo(6, 1, 1, 6, 1, 3), Direction.DOWN);
+        scene.idle(10);
+        BlockPos bat = util.grid().at(6, 1, 2);
+        wire(scene, bat, 0, ref, 0, WireInstruction.PLUS);
+        wire(scene, bat, 1, ref, 1, WireInstruction.MINUS);
+        scene.overlay().showText(90)
+            .text("It takes 120 V DC and up to 5 kW: about 4 seconds per ore at full power")
+            .pointAt(util.vector().topOf(bat))
+            .placeNearTarget();
+        scene.idle(100);
+        show(scene, util, funnel);
+        scene.idle(10);
+        scene.overlay().showText(90)
+            .text("Funnels, chutes and mechanical arms put ore into any part of it and take out only the metal")
+            .pointAt(util.vector().topOf(funnel))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(30);
+        scene.world().showSection(util.select().fromTo(depot, out), Direction.DOWN);
+        scene.idle(20);
+        scene.world().createItemOnBeltLike(depot, Direction.EAST, new ItemStack(Items.COPPER_INGOT));
+        scene.idle(60);
+        scene.world().createItemOnBeltLike(depot, Direction.EAST, new ItemStack(AllItems.COPPER_NUGGET.get(), 3));
+        scene.idle(60);
+        scene.markAsFinished();
+    }
+
+    // ---- instruments ----
+
+    public static void meters(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("meters", "Measuring voltage and current");
+        scene.configureBasePlate(0, 0, 7);
+        base(scene, util);
+        BlockPos cm = util.grid().at(6, 1, 2);
+        BlockPos dyn = util.grid().at(5, 1, 2);
+        BlockPos am = util.grid().at(3, 1, 2);
+        BlockPos lamp = util.grid().at(1, 1, 2);
+        BlockPos vm = util.grid().at(1, 1, 4);
+        BlockPos link = util.grid().at(5, 2, 2);
+        BlockPos n1 = util.grid().at(5, 1, 0);
+        BlockPos n2 = util.grid().at(4, 1, 0);
+
+        scene.world().showSection(util.select().fromTo(cm, dyn), Direction.DOWN);
+        show(scene, util, lamp);
+        scene.idle(5);
+        show(scene, util, am);
+        scene.idle(10);
+        spin(scene, util.select().fromTo(cm, dyn), -128);
+        wire(scene, dyn, 0, am, 0, WireInstruction.PLUS);
+        wire(scene, am, 2, lamp, 0, WireInstruction.PLUS);
+        wire(scene, lamp, 1, dyn, 1, WireInstruction.MINUS);
+        lamp(scene, lamp, 15);
+        scene.overlay().showText(90)
+            .text("An ammeter goes into the wire, in series: all the current passes through it")
+            .pointAt(util.vector().topOf(am))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        show(scene, util, vm);
+        scene.idle(10);
+        wire(scene, vm, 0, lamp, 0, WireInstruction.PLUS);
+        wire(scene, vm, 1, lamp, 1, WireInstruction.MINUS);
+        scene.overlay().showText(90)
+            .text("A voltmeter goes across two points, in parallel, and reads the voltage between them")
+            .pointAt(util.vector().topOf(vm))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showText(80)
+            .text("Click a meter with an empty hand to change its range. A comparator reads the needle")
+            .pointAt(util.vector().topOf(vm))
+            .placeNearTarget();
+        scene.idle(90);
+        scene.overlay().showControls(util.vector().topOf(dyn), Pointing.DOWN, 30).rightClick()
+            .withItem(new ItemStack(VoltaicItems.MULTIMETER.get()));
+        scene.idle(10);
+        scene.overlay().showText(90)
+            .text("A multimeter used on any electrical block prints every terminal's voltage, the current, power and wire temperatures")
+            .pointAt(util.vector().topOf(dyn))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        show(scene, util, n1);
+        show(scene, util, n2);
+        scene.idle(5);
+        show(scene, util, link);
+        scene.idle(15);
+        scene.world().flashDisplayLink(link);
+        scene.world().modifyBlockEntityNBT(util.select().fromTo(n2, n1),
+            com.simibubi.create.content.redstone.nixieTube.NixieTubeBlockEntity.class, nbt -> {
+                nbt.putString("RawCustomText", "\"120 V\"");
+                nbt.putInt("CustomTextIndex", 0);
+            });
+        scene.overlay().showText(90)
+            .text("A Display Link on an electrical block can show its voltage, current or power on nixie tubes and display boards")
+            .pointAt(util.vector().topOf(link))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.markAsFinished();
+    }
+
+    public static void oscilloscope(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("oscilloscope", "Watching waveforms with the oscilloscope");
+        scene.configureBasePlate(0, 0, 6);
+        base(scene, util);
+        BlockPos cm = util.grid().at(5, 1, 2);
+        BlockPos dyn = util.grid().at(4, 1, 2);
+        BlockPos scope = util.grid().at(1, 1, 2);
+        BlockPos lamp = util.grid().at(3, 1, 4);
+
+        scene.world().showSection(util.select().fromTo(cm, dyn), Direction.DOWN);
+        show(scene, util, lamp);
+        scene.idle(10);
+        spin(scene, util.select().fromTo(cm, dyn), -128);
+        wire(scene, dyn, 0, lamp, 0, WireInstruction.PLUS);
+        wire(scene, lamp, 1, dyn, 1, WireInstruction.MINUS);
+        lamp(scene, lamp, 15);
+        show(scene, util, scope);
+        scene.idle(10);
+        scene.overlay().showText(90)
+            .text("The oscilloscope draws voltage and current against time for any circuit within reach. It needs no wiring of its own")
+            .pointAt(util.vector().topOf(scope))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        ItemStack probe = new ItemStack(VoltaicItems.SCOPE_PROBE.get());
+        scene.overlay().showControls(util.vector().topOf(dyn), Pointing.DOWN, 25).rightClick().withItem(probe);
+        scene.idle(30);
+        scene.overlay().showControls(util.vector().topOf(dyn).add(0, 0, 0.2), Pointing.DOWN, 25).rightClick().withItem(probe);
+        scene.idle(30);
+        scene.overlay().showText(90)
+            .text("With a scope probe, click a terminal for the tip, then another for the ground lead. Sneak-click to clamp round a wire for current")
+            .pointAt(util.vector().topOf(dyn))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showControls(util.vector().topOf(scope), Pointing.DOWN, 25).rightClick().withItem(probe);
+        scene.idle(30);
+        scene.overlay().showText(90)
+            .text("Then use the probe on the scope to plug it into a channel. Four channels, and it remembers the last 5 minutes")
+            .pointAt(util.vector().topOf(scope))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.overlay().showText(90)
+            .text("Right-click the scope to open its screen: AUTO fits the traces, MATH multiplies a voltage by a current to give power")
+            .pointAt(util.vector().centerOf(scope))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.markAsFinished();
+    }
+
+    // ---- AC ----
 
     public static void acPower(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
@@ -134,7 +980,7 @@ public final class VoltaicPonderScenes {
         scene.idle(5);
         scene.world().showSection(util.select().position(alternator), Direction.DOWN);
         scene.idle(10);
-        scene.world().setKineticSpeed(util.select().fromTo(motor, alternator), 128);
+        spin(scene, util.select().fromTo(motor, alternator), 128);
         scene.idle(10);
         scene.overlay().showText(80)
             .text("Alternators turn shaft rotation into alternating current: 2400 V at 128 RPM")
@@ -151,25 +997,23 @@ public final class VoltaicPonderScenes {
 
         scene.world().showSection(util.select().position(transformer), Direction.DOWN);
         scene.idle(15);
-        Vec3 altTerminal = at(alternator, 8, 32, 22, Direction.EAST);
-        Vec3 hv = at(transformer, 16, 32, 14, Direction.NORTH);
-        Vec3 lv = at(transformer, 16, 28, 6.75, Direction.NORTH);
-        cable(scene, altTerminal, hv, 520);
+        wire(scene, alternator, 0, transformer, 0, WireInstruction.AC);
+        wire(scene, alternator, 1, transformer, 1, WireInstruction.AC);
         scene.idle(10);
         scene.overlay().showText(90)
             .text("High voltage carries power a long way on thin cable. A power transformer steps it down to 240 V "
                 + "for machines; its tap handle trims the voltage by 5% a step")
-            .pointAt(hv)
+            .pointAt(util.vector().topOf(transformer))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
 
         scene.world().showSection(util.select().fromTo(shaft, induction), Direction.DOWN);
         scene.idle(15);
-        Vec3 motorTerminal = at(induction, 14.75, 5.25, 7, Direction.WEST);
-        cable(scene, lv, motorTerminal, 380);
+        wire(scene, transformer, 2, induction, 0, WireInstruction.AC);
+        wire(scene, transformer, 3, induction, 1, WireInstruction.AC);
         scene.idle(10);
-        scene.world().setKineticSpeed(util.select().fromTo(shaft, induction), -124);
+        spin(scene, util.select().fromTo(shaft, induction), -124);
         scene.effects().indicateSuccess(induction);
         scene.overlay().showText(90)
             .text("Induction motors need no brushes or field supply. They run just under 128 RPM, "
@@ -187,15 +1031,387 @@ public final class VoltaicPonderScenes {
         scene.markAsFinished();
     }
 
-    /** A point given in a block model's pixels, turned with the block's facing. */
-    private static Vec3 at(BlockPos pos, double x, double y, double z, Direction facing) {
-        return Vec3.atLowerCornerOf(pos).add(Facing.pixel(x, y, z, facing));
+    public static void synchroscope(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("synchroscope", "Paralleling alternators");
+        scene.configureBasePlate(0, 0, 9);
+        base(scene, util);
+        BlockPos a1 = util.grid().at(2, 2, 2);
+        BlockPos a2 = util.grid().at(6, 2, 2);
+        BlockPos syn = util.grid().at(4, 1, 6);
+        BlockPos br = util.grid().at(6, 1, 6);
+        BlockPos fm = util.grid().at(2, 1, 6);
+
+        scene.world().showSection(util.select().fromTo(1, 1, 1, 3, 3, 3), Direction.DOWN);
+        scene.idle(10);
+        spin(scene, util.select().fromTo(2, 2, 2, 2, 2, 3), 128);
+        show(scene, util, fm);
+        scene.idle(10);
+        wire(scene, a1, 0, fm, 0, WireInstruction.AC);
+        wire(scene, a1, 1, fm, 1, WireInstruction.AC);
+        scene.overlay().showText(80)
+            .text("A frequency meter across the bus reads its frequency: 50 Hz when the alternator turns at 128 RPM")
+            .pointAt(util.vector().topOf(fm))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(90);
+        scene.world().showSection(util.select().fromTo(5, 1, 1, 7, 3, 3), Direction.DOWN);
+        show(scene, util, br);
+        show(scene, util, syn);
+        scene.idle(10);
+        spin(scene, util.select().fromTo(6, 2, 2, 6, 2, 3), 132);
+        wire(scene, a2, 0, br, 2, WireInstruction.AC);
+        wire(scene, br, 0, a1, 0, WireInstruction.AC);
+        wire(scene, a2, 1, a1, 1, WireInstruction.AC);
+        wire(scene, syn, 0, a1, 0, WireInstruction.AC);
+        wire(scene, syn, 2, a2, 0, WireInstruction.AC);
+        scene.overlay().showText(90)
+            .text("To add a second alternator, join it through a circuit breaker and wire a synchroscope across the two sides")
+            .pointAt(util.vector().topOf(syn))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showText(90)
+            .text("The needle spins clockwise when the incoming machine runs fast. Trim its speed until the needle stands at 12 o'clock")
+            .pointAt(util.vector().topOf(syn))
+            .placeNearTarget();
+        spin(scene, util.select().fromTo(6, 2, 2, 6, 2, 3), 128);
+        scene.idle(100);
+        scene.overlay().showControls(util.vector().topOf(br), Pointing.DOWN, 25).rightClick();
+        scene.idle(10);
+        prop(scene, br, "open", "false");
+        scene.effects().indicateSuccess(br);
+        scene.overlay().showText(90)
+            .text("Close the breaker when it reads in step. Close it out of phase and the surge trips it")
+            .pointAt(util.vector().topOf(br))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showText(90)
+            .text("The synchroscope's comparator output peaks in phase, so a comparator into the breaker makes an automatic synchroniser")
+            .pointAt(util.vector().topOf(syn))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.overlay().showControls(util.vector().topOf(a2).add(0, 1, 0), Pointing.DOWN, 25).rightClick();
+        scene.idle(10);
+        scene.overlay().showText(90)
+            .text("Sneak-click an alternator with an empty hand to step its field from 80 to 120 %: more field, more voltage and reactive power")
+            .pointAt(util.vector().topOf(a2).add(0, 1, 0))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.markAsFinished();
     }
 
-    /** A two-conductor cable as overlay lines, slightly apart so both conductors read. */
-    private static void cable(CreateSceneBuilder scene, Vec3 a, Vec3 b, int duration) {
-        Vec3 off = new Vec3(0, 0, 0.04);
-        scene.overlay().showLine(PonderPalette.RED, a.add(off), b.add(off), duration);
-        scene.overlay().showLine(PonderPalette.BLACK, a.subtract(off), b.subtract(off), duration);
+    public static void rectifier(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("rectifier", "Rectifiers and capacitor banks");
+        scene.configureBasePlate(0, 0, 9);
+        base(scene, util);
+        BlockPos tr = util.grid().at(1, 1, 2);
+        BlockPos rect = util.grid().at(4, 1, 2);
+        BlockPos lamp = util.grid().at(7, 1, 2);
+        BlockPos cap = util.grid().at(4, 1, 4);
+
+        show(scene, util, tr);
+        show(scene, util, rect);
+        scene.idle(10);
+        wire(scene, tr, 2, rect, 0, WireInstruction.AC);
+        wire(scene, tr, 3, rect, 1, WireInstruction.AC);
+        prop(scene, rect, "lit", "true");
+        scene.overlay().showText(90)
+            .text("A mercury-arc rectifier turns 240 V AC into DC. AC goes to the anodes on top, DC comes out of the cathode bus below")
+            .pointAt(util.vector().topOf(rect))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        show(scene, util, lamp);
+        scene.idle(10);
+        wire(scene, rect, 2, lamp, 0, WireInstruction.PLUS);
+        wire(scene, lamp, 1, rect, 3, WireInstruction.MINUS);
+        lamp(scene, lamp, 15);
+        scene.overlay().showText(80)
+            .text("It is the only way to feed DC machines and to charge batteries from the AC grid")
+            .pointAt(util.vector().centerOf(lamp))
+            .placeNearTarget();
+        scene.idle(90);
+        show(scene, util, cap);
+        scene.idle(10);
+        wire(scene, cap, 0, tr, 0, WireInstruction.AC);
+        wire(scene, cap, 1, tr, 1, WireInstruction.AC);
+        scene.overlay().showText(90)
+            .text("A capacitor bank on a 2400 V line supplies reactive power, so motors and furnaces draw less current and the voltage holds up")
+            .pointAt(util.vector().topOf(cap))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showControls(util.vector().topOf(cap), Pointing.DOWN, 25).rightClick();
+        scene.idle(10);
+        prop(scene, cap, "steps", "2");
+        scene.overlay().showText(80)
+            .text("Click it with an empty hand to switch steps in or out. Each step raises the line voltage a little")
+            .pointAt(util.vector().topOf(cap))
+            .placeNearTarget();
+        scene.idle(90);
+        scene.markAsFinished();
+    }
+
+    public static void arcFurnace(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("arc_furnace", "The electric arc furnace");
+        scene.configureBasePlate(0, 0, 7);
+        base(scene, util);
+        BlockPos furnace = util.grid().at(3, 1, 2);
+        BlockPos tr = util.grid().at(1, 1, 5);
+        BlockPos cap = util.grid().at(5, 1, 5);
+        BlockPos funnel = util.grid().at(3, 3, 2);
+
+        show(scene, util, furnace);
+        scene.idle(15);
+        scene.overlay().showText(90)
+            .text("The arc furnace melts ore and scrap with an arc between carbon electrodes. It runs on the 2400 V AC line")
+            .pointAt(util.vector().topOf(furnace).add(0, 1, 0))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        show(scene, util, tr);
+        scene.idle(10);
+        wire(scene, tr, 0, furnace, 0, WireInstruction.AC);
+        wire(scene, tr, 1, furnace, 1, WireInstruction.AC);
+        prop(scene, furnace, "lit", "true");
+        scene.overlay().showText(90)
+            .text("It draws tens of kilowatts and an unsteady current: lamps on the same line flicker")
+            .pointAt(util.vector().topOf(furnace).add(0, 1, 0))
+            .placeNearTarget();
+        scene.idle(100);
+        show(scene, util, cap);
+        scene.idle(10);
+        wire(scene, cap, 0, furnace, 0, WireInstruction.AC);
+        wire(scene, cap, 1, furnace, 1, WireInstruction.AC);
+        scene.overlay().showText(90)
+            .text("Its power factor is poor; a capacitor bank beside it takes the reactive load off the line")
+            .pointAt(util.vector().topOf(cap))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        show(scene, util, funnel);
+        scene.idle(10);
+        scene.overlay().showText(80)
+            .text("Feed it with funnels, chutes or mechanical arms on any part of the machine")
+            .pointAt(util.vector().topOf(funnel))
+            .placeNearTarget();
+        scene.idle(90);
+        scene.markAsFinished();
+    }
+
+    // ---- circuit cards ----
+
+    public static void cardFrame(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("card_frame", "Designing and running circuit cards");
+        scene.configureBasePlate(0, 0, 7);
+        base(scene, util);
+        BlockPos table = util.grid().at(1, 1, 1);
+        BlockPos creative = util.grid().at(3, 1, 1);
+        BlockPos frame = util.grid().at(3, 1, 4);
+        BlockPos bat = util.grid().at(5, 1, 4);
+        BlockPos lamp = util.grid().at(1, 1, 4);
+        BlockPos sol = util.grid().at(3, 1, 3);
+        BlockPos lever = util.grid().at(4, 1, 3);
+        BlockPos arm = util.grid().at(3, 1, 5);
+        BlockPos depot = util.grid().at(4, 1, 5);
+        BlockPos cog = util.grid().at(2, 1, 5);
+
+        show(scene, util, table);
+        scene.idle(10);
+        scene.overlay().showText(90)
+            .text("Circuits are drawn at the drafting table: traces, resistors, capacitors, diodes and transistors on a grid")
+            .pointAt(util.vector().topOf(table))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showText(90)
+            .text("The design runs live while you draw. It is simulated part by part, many steps per tick")
+            .pointAt(util.vector().topOf(table))
+            .placeNearTarget();
+        scene.idle(100);
+        show(scene, util, creative);
+        scene.idle(10);
+        scene.overlay().showText(80)
+            .text("In survival, plot a photomask and fabricate the card. In creative, the creative PCB table prints it")
+            .pointAt(util.vector().topOf(creative))
+            .placeNearTarget();
+        scene.idle(90);
+        show(scene, util, frame);
+        show(scene, util, bat);
+        scene.idle(10);
+        ItemStack card = new ItemStack(VoltaicItems.CIRCUIT_CARD.get());
+        scene.overlay().showControls(util.vector().topOf(frame), Pointing.DOWN, 25).rightClick().withItem(card);
+        scene.idle(10);
+        prop(scene, frame, "card", "ok");
+        wire(scene, bat, 0, frame, 0, WireInstruction.PLUS);
+        wire(scene, bat, 1, frame, 1, WireInstruction.MINUS);
+        scene.overlay().showText(90)
+            .text("A card frame runs one card. Power goes to the + and - at the back, at the supply voltage the card was designed for")
+            .pointAt(util.vector().topOf(frame))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        show(scene, util, sol);
+        show(scene, util, lever);
+        show(scene, util, lamp);
+        scene.idle(10);
+        wire(scene, bat, 0, sol, 0, WireInstruction.PLUS);
+        wire(scene, sol, 2, frame, 2, WireInstruction.PLUS);
+        wire(scene, frame, 4, lamp, 0, WireInstruction.PLUS);
+        wire(scene, lamp, 1, bat, 1, WireInstruction.MINUS);
+        lamp(scene, lamp, 15);
+        scene.overlay().showText(90)
+            .text("Its four signal pins are along the front. Drive an input with a voltage; an output can light a lamp or pull in a relay")
+            .pointAt(util.vector().topOf(frame))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.world().toggleRedstonePower(util.select().position(lever));
+        prop(scene, sol, "powered", "true");
+        lamp(scene, lamp, 0);
+        scene.overlay().showText(80)
+            .text("This card is an inverter: input high, output low")
+            .pointAt(util.vector().centerOf(lamp))
+            .placeNearTarget();
+        scene.idle(90);
+        scene.overlay().showText(80)
+            .text("Over 1.5 times its supply voltage, or too much power, burns a card out for good")
+            .pointAt(util.vector().topOf(frame))
+            .placeNearTarget();
+        prop(scene, frame, "card", "burnt");
+        smoke(scene, util.vector().topOf(frame), 10);
+        scene.idle(90);
+        show(scene, util, depot);
+        show(scene, util, arm);
+        show(scene, util, cog);
+        scene.idle(10);
+        spin(scene, util.select().fromTo(cog, arm), 32);
+        scene.world().createItemOnBeltLike(depot, Direction.UP, card);
+        scene.overlay().showText(90)
+            .text("Funnels and arms can feed cards: a card goes into an empty frame, and only burnt cards come out")
+            .pointAt(util.vector().topOf(arm))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(20);
+        prop(scene, frame, "card", "none");
+        scene.world().instructArm(arm, ArmBlockEntity.Phase.MOVE_TO_INPUT, ItemStack.EMPTY, 0);
+        scene.idle(20);
+        scene.world().instructArm(arm, ArmBlockEntity.Phase.SEARCH_OUTPUTS, card, -1);
+        scene.world().removeItemsFromBelt(depot);
+        scene.idle(5);
+        scene.world().instructArm(arm, ArmBlockEntity.Phase.MOVE_TO_OUTPUT, card, 1);
+        scene.idle(20);
+        scene.world().instructArm(arm, ArmBlockEntity.Phase.SEARCH_INPUTS, ItemStack.EMPTY, -1);
+        prop(scene, frame, "card", "ok");
+        scene.effects().indicateSuccess(frame);
+        scene.idle(60);
+        scene.markAsFinished();
+    }
+
+    public static void fabLine(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("fab_line", "Fabricating circuit cards");
+        scene.configureBasePlate(0, 0, 9);
+        base(scene, util);
+        BlockPos cnc = util.grid().at(7, 1, 2);
+        BlockPos lam = util.grid().at(5, 1, 2);
+        BlockPos uv = util.grid().at(3, 1, 2);
+        BlockPos tank = util.grid().at(1, 1, 2);
+        BlockPos printer = util.grid().at(7, 1, 5);
+        BlockPos bench = util.grid().at(5, 1, 5);
+        BlockPos fixture = util.grid().at(3, 1, 5);
+
+        scene.overlay().showText(90)
+            .text("Survival cards are made on a fabrication line, one machine per step, the way real boards are")
+            .pointAt(util.vector().topOf(util.grid().at(4, 0, 3)))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(60);
+        show(scene, util, cnc);
+        scene.idle(10);
+        scene.overlay().showControls(util.vector().topOf(cnc), Pointing.DOWN, 25).rightClick()
+            .withItem(new ItemStack(VoltaicItems.PHOTOMASK.get()));
+        scene.idle(10);
+        scene.overlay().showText(90)
+            .text("The CNC router drills copper-clad laminate from the photomask, one hole per lead. Shaft at the back")
+            .pointAt(util.vector().topOf(cnc))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        show(scene, util, lam);
+        scene.idle(10);
+        scene.overlay().showText(80)
+            .text("The laminator presses photoresist film on, once its 120 V rollers are hot")
+            .pointAt(util.vector().topOf(lam))
+            .placeNearTarget();
+        scene.idle(90);
+        show(scene, util, uv);
+        scene.idle(10);
+        prop(scene, uv, "lit", "true");
+        scene.overlay().showText(80)
+            .text("The UV exposure unit prints the mask onto the resist")
+            .pointAt(util.vector().topOf(uv))
+            .placeNearTarget();
+        scene.idle(90);
+        show(scene, util, tank);
+        scene.idle(10);
+        scene.overlay().showText(90)
+            .text("Process tanks of developer, etchant and stripper, heated and stirred, turn it into bare copper traces. Pipes fill them")
+            .pointAt(util.vector().topOf(tank))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        show(scene, util, printer);
+        show(scene, util, bench);
+        show(scene, util, fixture);
+        scene.idle(10);
+        scene.overlay().showText(90)
+            .text("The screen printer adds the solder mask, the assembly bench solders the parts on, and the test fixture checks the card")
+            .pointAt(util.vector().topOf(bench))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        prop(scene, fixture, "result", "pass");
+        scene.effects().indicateSuccess(fixture);
+        scene.overlay().showText(90)
+            .text("Every machine takes boards and supplies from funnels, chutes and mechanical arms, and gives back only finished boards")
+            .pointAt(util.vector().topOf(fixture))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.overlay().showText(90)
+            .text("Shortcuts cost quality: cold rollers, weak etchant or no solder mask leave faults the test fixture writes on the card")
+            .pointAt(util.vector().topOf(fixture))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.markAsFinished();
+    }
+
+    /** Outlines one terminal of a block, the way a spool in hand highlights it. */
+    static class TerminalOutline extends net.createmod.ponder.foundation.instruction.TickingInstruction {
+        private final BlockPos pos;
+        private final int t;
+        private final int color;
+        private final Object slot = new Object();
+
+        TerminalOutline(BlockPos pos, int t, int color, int ticks) {
+            super(false, ticks);
+            this.pos = pos;
+            this.t = t;
+            this.color = color;
+        }
+
+        @Override
+        public void tick(net.createmod.ponder.foundation.PonderScene scene) {
+            super.tick(scene);
+            Vec3 c = WireInstruction.terminal(scene, pos, t);
+            double r = 1.5 / 16;
+            scene.getOutliner().chaseAABB(slot, new AABB(c.subtract(r, r, r), c.add(r, r, r)))
+                .lineWidth(1 / 32f).colored(color);
+        }
     }
 }
