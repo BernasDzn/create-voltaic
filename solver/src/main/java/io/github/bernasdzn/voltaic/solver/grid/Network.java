@@ -380,6 +380,32 @@ public final class Network {
         return ac < 0.5 * Math.abs(mean) ? mean : Math.sqrt(mean * mean + ac * ac);
     }
 
+    /**
+     * Driving-point resistance between each pair of a device's terminals
+     * ({@code a[k]}, {@code b[k]}), with the network's sources at rest and reactive
+     * parts counted over {@code timeScale} seconds; NaN where it can't be told (see
+     * {@link Circuit#drivingPointResistances}). Call between ticks.
+     */
+    public double[] drivingPointResistances(Device device, int[] a, int[] b, double timeScale) {
+        int[] na = new int[a.length], nb = new int[b.length];
+        for (int k = 0; k < a.length; k++) {
+            na[k] = Math.max(0, nodeOf(device, a[k]));
+            nb[k] = Math.max(0, nodeOf(device, b[k]));
+        }
+        if (circuit == null) {
+            double[] out = new double[a.length];
+            java.util.Arrays.fill(out, Double.NaN);
+            return out;
+        }
+        return circuit.drivingPointResistances(na, nb, timeScale);
+    }
+
+    /** Mean voltage across a device's port over the last tick, or NaN if it wasn't measured. */
+    public double meanPortVoltage(Device device, int port) {
+        Signal s = portSignal(device, port);
+        return s == null ? Double.NaN : s.mean();
+    }
+
     private int nodeOf(Device device, int terminal) {
         Integer node = nodes.get(new Terminal(device.id(), terminal));
         if (node == null) {

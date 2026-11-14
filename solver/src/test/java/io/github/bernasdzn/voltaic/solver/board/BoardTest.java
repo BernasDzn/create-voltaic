@@ -215,6 +215,102 @@ class BoardTest {
         assertEquals(bat.terminalVoltage(), card.portVoltage(1), 0.05);
     }
 
+    /** VCC at (2,1), a 1k-1k divider down column 2 to GND at (2,3), the midpoint an output. */
+    private static BoardDesign dividerOutput() {
+        BoardDesign d = new BoardDesign();
+        d.addPart(new Part(Kind.RESISTOR, 2, 1, 1, 1000));
+        d.addPart(new Part(Kind.RESISTOR, 2, 2, 1, 1000));
+        d.addPin(new Pin(PinKind.VCC, 0, 2, 1));
+        d.addPin(new Pin(PinKind.OUT, 1, 2, 2));
+        d.addPin(new Pin(PinKind.GND, 0, 2, 3));
+        return d;
+    }
+
+    /** An analog level crosses out of the board as its Thevenin equivalent: 6 V behind 510 ohms. */
+    @Test
+    void anAnalogOutputDrivesALoadAsOneCircuitWould() {
+        ElectricalGrid g = new ElectricalGrid();
+        BatteryDevice bat = new BatteryDevice(1, 12, 10, 0.01, 1);
+        BoardDevice card = new BoardDevice(2, dividerOutput(), false);
+        ResistorDevice load = new ResistorDevice(3, 1000);
+        g.addDevice(bat);
+        g.addDevice(card);
+        g.addDevice(load);
+        g.connect(bat.terminal(1), card.terminal(0), Wire.Gauge.LIGHT, 1);
+        g.connect(bat.terminal(0), card.terminal(1), Wire.Gauge.LIGHT, 1);
+        g.connect(card.terminal(2), load.terminal(0), Wire.Gauge.LIGHT, 1);
+        g.connect(card.terminal(3), load.terminal(1), Wire.Gauge.LIGHT, 1);
+        BoardHost host = new BoardHost(g);
+        for (int i = 0; i < 6; i++) {
+            host.tick(DT);
+        }
+        double vcc = card.supplyVoltage();
+        double expected = vcc / 2 * 1000 / (1000 + 500 + Board.OUTPUT_RESISTANCE);
+        assertEquals(expected, Math.abs(load.voltage()), 0.02);
+        // and it stays put: the exchange has settled, not merely passed through
+        double before = load.voltage();
+        host.tick(DT);
+        assertEquals(before, load.voltage(), 1e-4);
+    }
+
+    /** A divider on the grid feeding an input: the board's pull-down loads it, as it would. */
+    @Test
+    void anAnalogInputIsLoadedByTheBoard() {
+        BoardDesign d = new BoardDesign();
+        d.addPart(new Part(Kind.RESISTOR, 2, 1, 1, 10_000)); // a 10k load across the supply
+        d.addPin(new Pin(PinKind.VCC, 0, 2, 1));
+        d.addPin(new Pin(PinKind.GND, 0, 2, 2));
+        d.addPin(new Pin(PinKind.IN, 1, 5, 5));
+        ElectricalGrid g = new ElectricalGrid();
+        BatteryDevice bat = new BatteryDevice(1, 12, 10, 0.01, 1);
+        BoardDevice card = new BoardDevice(2, d, false);
+        ResistorDevice upper = new ResistorDevice(3, 10_000), lower = new ResistorDevice(4, 10_000);
+        g.addDevice(bat);
+        g.addDevice(card);
+        g.addDevice(upper);
+        g.addDevice(lower);
+        g.connect(bat.terminal(1), card.terminal(0), Wire.Gauge.LIGHT, 1);
+        g.connect(bat.terminal(0), card.terminal(1), Wire.Gauge.LIGHT, 1);
+        g.connect(bat.terminal(1), upper.terminal(0), Wire.Gauge.LIGHT, 1);
+        g.connect(upper.terminal(1), card.terminal(2), Wire.Gauge.LIGHT, 1);
+        g.connect(card.terminal(2), lower.terminal(0), Wire.Gauge.LIGHT, 1);
+        g.connect(lower.terminal(1), bat.terminal(0), Wire.Gauge.LIGHT, 1);
+        BoardHost host = new BoardHost(g);
+        for (int i = 0; i < 6; i++) {
+            host.tick(DT);
+        }
+        double v = bat.terminalVoltage();
+        double rLow = 1 / (1 / 10_000.0 + 1 / Board.INPUT_PULLDOWN);
+        double expected = v * rLow / (10_000 + rLow);
+        assertEquals(expected, card.board().probe(5, 5), 0.02);
+        assertEquals(card.board().probe(5, 5), card.portVoltage(1), 0.01);
+    }
+
+    /** A supply with internal resistance sags under the board's load, inside the board too. */
+    @Test
+    void theBoardRunsOnTheVoltageItsSupplyCanHold() {
+        BoardDesign d = new BoardDesign();
+        d.addPart(new Part(Kind.RESISTOR, 2, 2, 1, 100)); // (2,2) to (2,3)
+        d.addPin(new Pin(PinKind.VCC, 0, 2, 2));
+        d.addPin(new Pin(PinKind.GND, 0, 2, 3));
+        ElectricalGrid g = new ElectricalGrid();
+        BatteryDevice bat = new BatteryDevice(1, 12, 10, 2, 1);
+        BoardDevice card = new BoardDevice(2, d, false);
+        g.addDevice(bat);
+        g.addDevice(card);
+        g.connect(bat.terminal(1), card.terminal(0), Wire.Gauge.LIGHT, 1);
+        g.connect(bat.terminal(0), card.terminal(1), Wire.Gauge.LIGHT, 1);
+        BoardHost host = new BoardHost(g);
+        for (int i = 0; i < 6; i++) {
+            host.tick(DT);
+        }
+        double inside = card.board().probe(2, 2);
+        // 2 ohms inside the battery: the terminals sit 2 x I below its open-circuit voltage
+        assertEquals(bat.terminalVoltage(), inside, 0.02);
+        assertEquals(card.supplyVoltage(), inside, 0.01);
+        assertEquals(inside / 100, Math.abs(bat.current()), 1e-3);
+    }
+
     @Test
     void theGridSeesWhatTheBoardDraws() {
         BoardDesign d = new BoardDesign();

@@ -189,6 +189,19 @@ final class SparseSystem {
         baseCount = slotCount;
     }
 
+    /**
+     * Adds to {@code target} what the matrix holds beyond its saved linear part: the
+     * stamps nonlinear elements made at the last iteration (bypassed ones included).
+     */
+    void addNonlinearPartTo(SparseSystem target) {
+        for (int s = 0; s < slotCount; s++) {
+            double x = val[s] + held[s] - (s < baseCount ? base[s] : 0);
+            if (x != 0) {
+                target.add(slotRow[s], slotCol[s], x);
+            }
+        }
+    }
+
     /** Resets every value to the saved linear part (positions added since then go to 0). */
     void restoreBase() {
         System.arraycopy(base, 0, val, 0, baseCount);

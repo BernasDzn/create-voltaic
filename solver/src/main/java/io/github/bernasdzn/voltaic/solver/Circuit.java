@@ -1155,6 +1155,115 @@ public final class Circuit {
         return bypassed;
     }
 
+    private SparseSystem probeSystem;
+
+    /**
+     * Driving-point resistance between each pair of nodes {@code a[k]}, {@code b[k]}:
+     * the voltage across the pair per ampere pushed into {@code a[k]} and out of
+     * {@code b[k]}, with every independent source at rest. Reactive elements count as
+     * they do over a step of {@code timeScale} seconds, nonlinear ones as linearized at
+     * the last step's solution. NaN where it can't be told (the circuit hasn't been
+     * stamped, or the pair floats).
+     *
+     * <p>This is the resistance half of the circuit's Thevenin equivalent at those nodes,
+     * for coupling it to another circuit solved separately. It leaves the circuit's own
+     * matrix and factorization alone. Call it between steps.
+     */
+    public double[] drivingPointResistances(int[] a, int[] b, double timeScale) {
+        double[] out = new double[a.length];
+        Arrays.fill(out, Double.NaN);
+        if (matrixSize == 0 || Double.isNaN(stampedDt) || !(timeScale > 0) || (!sparse && origMatrix == null)) {
+            return out;
+        }
+        if (probeSystem == null) {
+            probeSystem = new SparseSystem();
+        }
+        SparseSystem p = probeSystem;
+        p.reset(matrixSize);
+        int base = nodeCount;
+        Stamper into = new Stamper() {
+            @Override
+            public void stampMatrix(int row, int col, double x) {
+                if (row > 0 && col > 0) {
+                    p.add(row - 1, col - 1, x);
+                }
+            }
+
+            @Override
+            public void stampRightSide(int row, double x) {
+            }
+
+            @Override
+            public int voltageSourceIndex(int vs) {
+                return base + vs;
+            }
+        };
+        Stamper discard = new Stamper() {
+            @Override
+            public void stampMatrix(int row, int col, double x) {
+            }
+
+            @Override
+            public void stampRightSide(int row, double x) {
+            }
+
+            @Override
+            public int voltageSourceIndex(int vs) {
+                return base + vs;
+            }
+        };
+        for (int n = 1; n < nodeCount; n++) {
+            p.add(n - 1, n - 1, gmin);
+        }
+        try {
+            for (Element e : elements) {
+                e.stamp(into, timeScale);
+            }
+        } finally {
+            // stamping leaves step-size state in some elements (a capacitor's companion
+            // resistance): put it back as the next step expects
+            for (Element e : elements) {
+                e.stamp(discard, stampedDt);
+            }
+        }
+        if (nonLinear) {
+            if (sparse) {
+                sparseSystem.addNonlinearPartTo(p);
+            } else {
+                for (int i = 0; i < matrixSize; i++) {
+                    for (int j = 0; j < matrixSize; j++) {
+                        double x = matrix[i][j] - origMatrix[i][j];
+                        if (x != 0) {
+                            p.add(i, j, x);
+                        }
+                    }
+                }
+            }
+        }
+        if (!p.factor()) {
+            return out;
+        }
+        double[] rhs = new double[matrixSize];
+        for (int k = 0; k < a.length; k++) {
+            if (a[k] == b[k]) {
+                out[k] = 0;
+                continue;
+            }
+            Arrays.fill(rhs, 0);
+            if (a[k] > 0) {
+                rhs[a[k] - 1] += 1;
+            }
+            if (b[k] > 0) {
+                rhs[b[k] - 1] -= 1;
+            }
+            p.solve(rhs);
+            double va = a[k] > 0 ? rhs[a[k] - 1] : 0, vb = b[k] > 0 ? rhs[b[k] - 1] : 0;
+            double r = va - vb;
+            out[k] = Double.isFinite(r) ? r : Double.NaN;
+        }
+        return out;
+    }
+
     private boolean factor() {
         return sparse ? sparseSystem.factor() : LuDecomposition.factor(matrix, matrixSize, permute);
     }

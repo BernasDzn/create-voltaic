@@ -37,10 +37,13 @@ import java.util.List;
  * behaves exactly as its schematic does, with no truth tables anywhere.
  *
  * <p>Wires join grid points into nets. The net of the GND pin is the board's
- * ground; the VCC pin is fed by a voltage source at the supply voltage, each IN pin
- * by a voltage source at its input voltage, and each OUT pin drives the outside world
- * through {@link #OUTPUT_RESISTANCE} into a voltage source at the voltage the
- * outside holds that terminal at (see {@link BoardDevice}).
+ * ground. The outside world meets the board at its VCC pin and at each IN or OUT
+ * pin as a Thevenin equivalent, a voltage source behind a resistance
+ * ({@link #setEdge}); an OUT pin reaches its edge through {@link #OUTPUT_RESISTANCE}
+ * of trace and connector, and an IN pin is held low by {@link #INPUT_PULLDOWN} when
+ * nothing drives it. {@link #takeEdgeEquivalents} gives the board's own
+ * equivalent at each edge back, so the grid can be told what it is connected to
+ * (see {@link BoardDevice}).
  *
  * <p>The board runs on its own (on a {@link io.github.bernasdzn.voltaic.solver.lockstep.LockstepSimulator}
  * or in the drafting table's preview), so it can be stepped far faster than the game ticks.
@@ -54,6 +57,11 @@ public final class Board {
      * enough that a card can drive a relay coil, if its driver transistor is big enough.
      */
     public static final double OUTPUT_RESISTANCE = 10;
+    /**
+     * Pull-down from each input pin to the board's ground, in the edge connector, so an
+     * input left open (a switch opened, a wire cut) reads low instead of floating.
+     */
+    public static final double INPUT_PULLDOWN = 100_000;
     /** What an output with nothing on it sees. */
     public static final double OPEN = 1e8;
     /** Smallest outside resistance an output can see. */
@@ -85,12 +93,20 @@ public final class Board {
     private final Resistor[] potFarHalf;
     /** Where each hand control stands: 0 or 1 for a switch or button, 0..1 for a potentiometer. */
     private final double[] controls;
-    private SupplySource supply;
-    private final VoltageSource[] inputs = new VoltageSource[BoardDesign.SIGNAL_PORTS + 1];
-    private final VoltageSource[] outsides = new VoltageSource[BoardDesign.SIGNAL_PORTS + 1];
-    private final Resistor[] outputResistors = new Resistor[BoardDesign.SIGNAL_PORTS + 1];
-    private final Resistor[] outsideResistors = new Resistor[BoardDesign.SIGNAL_PORTS + 1];
-    private final int[] outputNode = new int[BoardDesign.SIGNAL_PORTS + 1];
+    private static final int PORTS = BoardDesign.SIGNAL_PORTS + 1;
+    /** The supply: the outside source feeding port 0. */
+    private EdgeSource supply;
+    /*
+     * The outside world at each port (0 power, 1..4 the signal pins), as a Thevenin
+     * equivalent: a source behind a resistance, from the edge node to ground.
+     */
+    private final EdgeSource[] edgeSources = new EdgeSource[PORTS];
+    private final Resistor[] edgeResistors = new Resistor[PORTS];
+    private final int[] edgeNode = new int[PORTS];
+    private final boolean[] isInput = new boolean[PORTS];
+    private final Resistor[] outputResistors = new Resistor[PORTS];
+    private final int[] outputNode = new int[PORTS];
+    private final double[] meanEdgeCurrent = new double[PORTS];
 
     public Board(BoardDesign design) {
         this.design = design.copy();
@@ -197,19 +213,28 @@ public final class Board {
         for (int i = 0; i < parts.size(); i++) {
             partElements[i] = addPart(parts.get(i), i);
         }
-        supply = circuit.add(new SupplySource(Circuit.GROUND, nodeOfNet[vcc], d.supplyVoltage()));
+        addEdge(0, nodeOfNet[vcc], d.supplyVoltage(), SHORT);
+        supply = edgeSources[0];
         for (int k = 1; k <= BoardDesign.SIGNAL_PORTS; k++) {
             if (inNet[k] >= 0) {
-                inputs[k] = circuit.add(new VoltageSource(Circuit.GROUND, nodeOfNet[inNet[k]], 0));
+                isInput[k] = true;
+                circuit.add(new Resistor(nodeOfNet[inNet[k]], Circuit.GROUND, INPUT_PULLDOWN));
+                addEdge(k, nodeOfNet[inNet[k]], 0, SHORT);
             } else if (outNet[k] >= 0) {
                 int out = nodeOfNet[outNet[k]];
-                int edge = circuit.addNode(), far = circuit.addNode();
+                int edge = circuit.addNode();
                 outputNode[k] = out;
                 outputResistors[k] = circuit.add(new Resistor(out, edge, OUTPUT_RESISTANCE));
-                outsideResistors[k] = circuit.add(new Resistor(edge, far, OPEN));
-                outsides[k] = circuit.add(new VoltageSource(Circuit.GROUND, far, 0));
+                addEdge(k, edge, 0, OPEN);
             }
         }
+    }
+
+    private void addEdge(int port, int node, double voltage, double resistance) {
+        int far = circuit.addNode();
+        edgeNode[port] = node;
+        edgeResistors[port] = circuit.add(new Resistor(node, far, resistance));
+        edgeSources[port] = circuit.add(new EdgeSource(Circuit.GROUND, far, voltage));
     }
 
     private Element addPart(BoardDesign.Part p, int index) {
@@ -372,10 +397,9 @@ public final class Board {
         return supply == null ? 0 : supply.voltage();
     }
 
+    /** Feeds the board from an ideal supply of {@code v} volts. */
     public void setSupplyVoltage(double v) {
-        if (supply != null) {
-            supply.setVoltage(v);
-        }
+        setEdge(0, v, SHORT);
     }
 
     /** Current the supply delivers right now. */
@@ -384,44 +408,125 @@ public final class Board {
     }
 
     /**
-     * Mean supply current since the last call, weighting every sub-step by its length,
-     * so a short burst of switching current counts for what it is. Resets the mean.
+     * Mean supply current over the sub-steps since the last
+     * {@link #takeEdgeEquivalents}, weighting each by its length, so a short burst of
+     * switching current counts for what it is.
      */
-    public double takeMeanSupplyCurrent() {
-        if (supply == null) {
-            return 0;
-        }
-        double i = supply.time > 0 ? supply.charge / supply.time : supply.current();
-        supply.charge = 0;
-        supply.time = 0;
-        return i;
+    public double meanSupplyCurrent() {
+        return -meanEdgeCurrent[0];
     }
 
-    /** Sets the voltage on input pin {@code port} (1..4). Ignored if the port isn't an input. */
+    /** Drives input pin {@code port} (1..4) from an ideal source. Ignored if the port isn't an input. */
     public void setInput(int port, double v) {
-        if (inputs[port] != null) {
-            inputs[port].setVoltage(v);
+        if (isInput[port]) {
+            setEdge(port, v, SHORT);
         }
     }
 
     public double input(int port) {
-        return inputs[port] == null ? 0 : inputs[port].voltage();
+        return isInput[port] ? edgeSources[port].voltage() : 0;
     }
 
     /**
      * Sets what output pin {@code port} drives: {@code resistance} ohms into a source
-     * of {@code voltage} volts (a Thevenin equivalent of the outside). The resistance is
-     * clamped to [{@link #SHORT}, {@link #OPEN}].
+     * of {@code voltage} volts (a Thevenin equivalent of the outside). Ignored if the
+     * port isn't an output.
      */
     public void setOutside(int port, double voltage, double resistance) {
-        if (outsides[port] != null) {
-            outsides[port].setVoltage(voltage);
-            double r = Math.max(SHORT, Math.min(OPEN, resistance));
-            double old = outsideResistors[port].resistance();
-            if (Math.abs(r - old) > 1e-3 * old) { // a new resistance means refactoring the board
-                outsideResistors[port].setResistance(r);
-            }
+        if (outputResistors[port] != null) {
+            setEdge(port, voltage, resistance);
         }
+    }
+
+    /** Whether port {@code port} (0 power, 1..4 a pin) meets the outside world. */
+    public boolean hasEdge(int port) {
+        return edgeSources[port] != null;
+    }
+
+    /**
+     * Sets the outside world at port {@code port} (0 power, 1..4 an input or output
+     * pin): a source of {@code voltage} volts behind {@code resistance} ohms, clamped
+     * to [{@link #SHORT}, {@link #OPEN}].
+     */
+    public void setEdge(int port, double voltage, double resistance) {
+        if (edgeSources[port] == null) {
+            return;
+        }
+        edgeSources[port].setVoltage(voltage);
+        double r = Math.max(SHORT, Math.min(OPEN, resistance));
+        double old = edgeResistors[port].resistance();
+        if (Math.abs(r - old) > 1e-3 * old) { // a new resistance means refactoring the board
+            edgeResistors[port].setResistance(r);
+        }
+    }
+
+    public double edgeVoltage(int port) {
+        return edgeSources[port] == null ? 0 : edgeSources[port].voltage();
+    }
+
+    public double edgeResistance(int port) {
+        return edgeResistors[port] == null ? OPEN : edgeResistors[port].resistance();
+    }
+
+    /**
+     * The board as the outside world sees it at each port, over the sub-steps since the
+     * last call: {@code {volts, ohms}} of a Thevenin equivalent (the board with that
+     * port's outside branch taken away), or null for a port with no edge. Resistances
+     * count capacitors and inductors as they behave over {@code timeScale} seconds and
+     * are clamped to [{@link #SHORT}, {@link #OPEN}]. Resets the means.
+     */
+    public double[][] takeEdgeEquivalents(double timeScale) {
+        double[][] out = new double[PORTS][];
+        if (circuit == null) {
+            return out;
+        }
+        int[] a = new int[PORTS], b = new int[PORTS];
+        for (int k = 0; k < PORTS; k++) {
+            a[k] = edgeSources[k] == null ? 0 : edgeNode[k];
+        }
+        double[] parallel = circuit.drivingPointResistances(a, b, timeScale);
+        double lo = 0, hi = 0;
+        for (int n = 1; n < circuit.nodeCount(); n++) {
+            lo = Math.min(lo, circuit.nodeVoltage(n));
+            hi = Math.max(hi, circuit.nodeVoltage(n));
+        }
+        for (int k = 0; k < PORTS; k++) {
+            EdgeSource src = edgeSources[k];
+            if (src == null) {
+                continue;
+            }
+            // mean current from the board into the outside branch
+            double i = -(src.time > 0 ? src.charge / src.time : src.current());
+            src.charge = 0;
+            src.time = 0;
+            meanEdgeCurrent[k] = i;
+            double rg = edgeResistors[k].resistance();
+            double rb = without(parallel[k], rg);
+            if (Double.isNaN(rb)) {
+                out[k] = null;
+                continue;
+            }
+            // the edge sits at Vg + i Rg; the board alone would hold it at that plus i Rb
+            double v = src.voltage() + i * (rg + rb);
+            // a board makes no voltage of its own beyond what its sources and charged
+            // parts hold: anything far past them is rounding, magnified by a large Rb
+            double margin = hi - lo;
+            out[k] = new double[] {Math.max(lo - margin, Math.min(hi + margin, v)), rb};
+        }
+        return out;
+    }
+
+    /**
+     * What's left of a driving-point resistance {@code parallel} once a branch of
+     * {@code branch} ohms across the same nodes is taken away, clamped to
+     * [{@link #SHORT}, {@link #OPEN}]; NaN if {@code parallel} is.
+     */
+    public static double without(double parallel, double branch) {
+        if (!(parallel > 0) || Double.isInfinite(parallel)) {
+            return Double.NaN;
+        }
+        double g = 1 / parallel - 1 / branch;
+        return g <= 1 / OPEN ? OPEN : Math.max(SHORT, 1 / g);
     }
 
     /** Voltage of output pin {@code port}'s net, before the output resistance; 0 if it isn't an output. */
@@ -434,12 +539,12 @@ public final class Board {
         return outputResistors[port] == null ? 0 : outputResistors[port].current();
     }
 
-    /** The supply: a voltage source that also counts the charge it delivers. */
-    private static final class SupplySource extends VoltageSource {
+    /** The outside at a port: a voltage source that also counts the charge it delivers. */
+    private static final class EdgeSource extends VoltageSource {
         double charge;
         double time;
 
-        SupplySource(int negative, int positive, double voltage) {
+        EdgeSource(int negative, int positive, double voltage) {
             super(negative, positive, voltage);
         }
 

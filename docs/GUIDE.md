@@ -444,7 +444,7 @@ You design a circuit at the drafting table, fabricate it into a card, and lay th
 
 **Supply:** a card is designed for a supply voltage (set in the drafting table, default 12 V). Below 80 % it browns out; **above 1.5× it burns out for good**, and more than 25 W of dissipation burns it too (a 60 W lamp straight off an output pin will do it: drive a relay coil instead). Since the grid is 120 V, set your design's supply to 120 V to run it straight off a battery or dynamo.
 
-**Pins:** an input pin looks like 100 kΩ to the grid; drive it with a voltage (e.g. battery → solenoid switch → pin). An output pin is a source behind the board's output resistance; wire it to a relay coil, a meter, or another board's input.
+**Pins:** each pin couples to the grid as a real circuit would. Once a tick the board and the grid each hand the other their Thevenin equivalent (a voltage behind a resistance), so analog levels cross the edge correctly: a pot divider on the board loads down under a lamp, a weak supply sags inside the board too, and a grid divider on an input is loaded by the board. An input pin has a 100 kΩ pull-down to the board's GND, so an open input reads low; drive it with a voltage (e.g. battery → solenoid switch → pin). An output pin is whatever the board drives it with (a transistor, a divider) behind 10 Ω of trace; wire it to a relay coil, a meter, or another board's input.
 
 **Old card frames** turn into boards the first time they load, keeping the card, the facing and the wires (pin returns move onto GND). An empty frame comes apart into its brass, copper and iron.
 
