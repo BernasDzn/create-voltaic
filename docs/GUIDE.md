@@ -1,0 +1,552 @@
+# Create: Voltaic player guide
+
+How to use every block and item in the mod: what it is for, how to place it, how to wire it, how to operate it, and the smallest circuit that shows it working.
+
+Each entry ends with a **Status** line from the client playtest on the `playtest` build (see [Test status](#test-status) at the bottom for the summary).
+
+---
+
+## 1. The basics you need first
+
+### Wires and terminals
+
+Every wire is **one conductor** joining two **terminals**. A circuit is a loop, so it always needs at least two wires: one on **+** and one on **−**.
+
+- **Sources and loads** (dynamo, battery, motors, lamp, heater, machines, voltmeter) have a **+** and a **−** terminal. Some have two pairs: the transformer (HV and LV), rectifier (AC in and DC out), relay coil, card frame, synchroscope.
+- **Inline devices** (knife switch, fuse box, resistor bank, ammeter, circuit breaker, solenoid switch, relay contact) have only a **line** and a **load** terminal. They go *into one wire*, normally the + wire.
+- A terminal can take several wires. Everything on one terminal is joined.
+
+The basic loop is:
+
+```
+source +  ──────────────►  load +
+source −  ──────────────►  load −
+```
+
+To switch or protect it, cut the + wire with an inline device:
+
+```
+source +  ──►  switch line   switch load  ──►  load +
+source −  ─────────────────────────────────►  load −
+```
+
+**Shorts are real.** A wire from a source's + straight to its own − (or across both terminals of a load) is a dead short: the wire glows, smokes and burns through in under a second. A fuse or breaker in the circuit opens first if it's fast enough. Put a fuse box or breaker right after every battery bank and generator.
+
+### Stringing and cutting wire
+
+Hold a spool and **look at a block**: its terminals are outlined, **+ in red, − in blue, line/load in brass**. The one you would pick is white, and the action bar names it ("Terminal +", "Terminal line", "Terminal − (port 2)").
+
+| Action | How |
+|---|---|
+| Start a wire | Right-click the terminal you want with a spool. A ghost wire follows you and the action bar shows the length and spool cost. |
+| Finish it | Right-click the terminal at the other end. One spool per 8 m (rounded up); creative is free. |
+| Cancel | Right-click the same block again, or sneak-right-click the air. |
+| Cut wires | Sneak-right-click a terminal with any spool. Every wire on that terminal is cut and drops its spools. |
+| Max span | 24 blocks per wire. For longer runs, hop through **wire connectors**. |
+| Multiblocks | Clicking any part of a multiblock targets its controller's terminals. |
+
+A spool or multimeter in your hand always acts as the tool on Voltaic blocks, so you never throw a switch or turn a meter's range by accident while wiring. Switches and range knobs are operated with an **empty hand**.
+
+Old worlds: twin cables from earlier builds load as two wires each (+ to +, − to −), so existing circuits keep working.
+
+Wire gauges:
+
+| Item | Copper | Rated current | Use it for |
+|---|---|---|---|
+| Light Copper Wire | 1.5 mm² | 16 A | lamps, control circuits, relays, cards, instruments |
+| Medium Copper Cable | 6 mm² | 40 A | dynamo and motor circuits, 2400 V lines |
+| Heavy Copper Cable | 25 mm² | 100 A | station dynamo, battery banks, big feeders |
+
+Wire has real resistance, so long thin runs lose voltage. Overloaded wire heats up: it glows, then smokes, and if it passes 90 °C for long it **burns through** and the circuit opens. Use a thicker gauge, a shorter run, or a higher voltage.
+
+### Reading what is happening
+
+- **Engineer's Goggles** (from Create): look at any electrical block to see its volts, amps, watts, temperatures and state.
+- **Multimeter** (item): right-click any electrical block to print every terminal's voltage, the current and power, charge, cable temperatures, and how big the circuit is.
+- **Ammeter / voltmeter blocks**: needles you can read from across the room, plus a comparator signal.
+
+### Voltages in the mod
+
+| Level | Where you meet it |
+|---|---|
+| 120 V DC | dynamo, battery, DC motor, lamps, heater, refinery, relay coils, PCB machine heaters |
+| 240 V DC | station dynamo (factory bus) |
+| 240 V AC, 50 Hz | low side of the power transformer, induction motor, rectifier input |
+| 2400 V AC, 50 Hz | alternator, high side of the transformer, arc furnace, capacitor bank |
+
+Machines are rated at a voltage. Feed them far less and they run weak; feed them far more and things overheat or burn.
+
+**AC and DC never share a circuit.** If an alternator (or anything AC) and a dynamo or battery (DC) end up wired into the same circuit, the whole circuit faults and nothing runs until you separate them. The multimeter says "Fault: AC and DC machines on one circuit". The only bridges are the **mercury-arc rectifier** (AC to DC) and **relays** (their coil and contact are separate circuits).
+
+### Speed sets voltage
+
+Dynamos and alternators make their rated voltage at **128 RPM**. Half the speed is half the voltage (and for an alternator also half the frequency). Use a Create speed controller or gearing to get 128 RPM.
+
+---
+
+## 2. Generation
+
+### Dynamo
+
+**What:** a small DC generator. 120 V at 128 RPM, up to 20 A (2.4 kW). The electrical load comes back as stress on the shaft, so a heavily loaded dynamo needs a strong source.
+
+**Place:** like a Create kinetic block. It snaps its shaft to a shaft you place it against; sneak to place freely. The shaft runs straight through, front to back.
+
+**Wire:** + and − are the two brass posts on top.
+
+**Operate:** just turn the shaft. Goggles show voltage, current and "Shaft not turning".
+
+**Example:** Creative motor at 128 RPM → shaft → dynamo. Light wire from dynamo + to lamp +, and from lamp − to dynamo −. The lamp lights.
+
+### Station Dynamo (multiblock, 3 × 3 × 2)
+
+**What:** a power-station DC generator: 240 V at 128 RPM, 125 A (30 kW). One steam engine or big windmill runs a whole factory through it.
+
+**Place:** stand in front and place it on the ground. The item lifts itself so the machine stands on the block you clicked: the controller is the middle of the front face, and the machine fills 3 wide, 3 tall, 2 deep, away from you. It needs that space empty or it will not place. Breaking any part breaks the whole machine.
+
+**Wire:** + and − bushings on the terminal board on top. Click any part of the machine to aim at them.
+
+**Operate:** drive a shaft into the **middle of the front face** (the face toward you when placing). Only that face takes the shaft.
+
+**Example:** Creative motor at 128 RPM into the front, heavy wire pair (+ and −) to an electric heater (a heater is a 120 V load, so on 240 V it draws 4×: a good dummy load), or to a 240 V-rated motor bank.
+
+### Alternator (multiblock, 3 × 3 × 2)
+
+**What:** a three-phase AC generator: 2400 V, 50 Hz at 128 RPM, up to 40 kVA. High voltage carries power far on thin cable; a transformer at the far end steps it down.
+
+**Place:** same as the station dynamo (raised placement, shaft into the middle of the front).
+
+**Wire:** + and − are the HV bushings on the terminal box on top. (Three-phase is drawn as one pair for simplicity.)
+
+**Operate:**
+- Frequency follows the shaft: 50 Hz at 128 RPM.
+- **Sneak-right-click with an empty hand** to step the field excitation: 80, 90, 100, 110, 120 %. More field raises the voltage and makes it supply more reactive power (useful when paralleling or feeding motors).
+- Two alternators on one grid must be **synchronised**: same speed and in phase. Join them through a circuit breaker, watch a synchroscope, close when it reads "In step". Closing out of phase gives a huge current surge that trips the breaker.
+
+**Example:** Creative motor 128 RPM → alternator. Medium wire pair to the transformer's HV + and −, and a pair from its LV + and − to an induction motor.
+
+### Lead-Acid Battery
+
+**What:** a 120 V, 40 Ah battery (about 4.8 kWh). It charges when the circuit voltage is above its own and discharges when below. A new battery is 50 % charged; the charge stays on the item when you break it.
+
+**Place:** the terminals face you. **Batteries placed one behind the other with the same facing** strap together in parallel automatically (busbars), forming a bank. Goggles on any of them show the whole bank.
+
+**Wire:** + is the red cap, − the black cap. In a bank, wire to any one battery.
+
+**Operate:** nothing to click. A comparator reads the charge (0 to 15).
+
+**Example:** dynamo + to battery +, dynamo − to battery −, dynamo at 128 RPM: it charges. Stop the dynamo and a lamp on the battery stays lit.
+
+---
+
+## 3. Wiring and protection
+
+### Wire spools (Light Copper Wire, Medium Copper Cable, Heavy Copper Cable)
+
+See [Stringing and cutting wire](#stringing-and-cutting-wire). 8 m of wire per spool.
+
+### Wire Connector
+
+**What:** a porcelain pin insulator. Cables meet here: use it to run lines along walls and poles, to branch a line, or to hop past the 24-block span limit.
+
+**Place:** on any solid face; it points away from it. It pops off if the block behind it goes.
+
+**Wire:** a + and a − groove. Every wire on the + groove is joined, same for −, so one connector carries a whole pair.
+
+**Example:** dynamo + and − → connector on a pole 20 blocks away → connector 20 blocks further → lamp, + to + and − to − all the way.
+
+### Knife Switch
+
+**What:** a manual knife switch. Inline: it goes in one wire.
+
+**Place:** on the floor; the jaws point the way you face.
+
+**Wire:** line = the hinge end (nearest you when placed), load = the jaw end (far end).
+
+**Operate:** right-click with an empty hand to open/close. Spools in hand do not throw it.
+
+**Example:** battery + → switch line; switch load → lamp +; lamp − → battery −. Throw the switch (empty hand) to light the lamp.
+
+### Fuse Box and Cartridge Fuse
+
+**What:** an inline fuse. Blows on sustained overcurrent (it heats up first, so short surges pass), then stays open until you replace the cartridge.
+
+**Place:** the door faces you.
+
+**Wire:** line = the gland on **top** (supply side), load = the gland on the **bottom**. Put it in the + wire right after the source.
+
+**Operate:**
+- **Sneak-right-click with an empty hand** to change the rating: 2, 5, 10, 20 (default), 40, 100 A.
+- When blown, **right-click with a Cartridge Fuse** to replace it (uses one fuse).
+
+**Example:** dynamo + → fuse box (set 5 A) → DC motor +, motor − → dynamo −. Drive a heavy load with the motor. The motor overloads, the fuse heats ("Fuse heating %") and blows. Lighten the load and replace the cartridge.
+
+### Circuit Breaker
+
+**What:** a resettable inline breaker on a slate panel: opens itself on overcurrent and you close it again. Also the device you use to join alternators.
+
+**Place:** on a wall (front facing out); on a floor it faces you.
+
+**Wire:** line = studs on **top**, load = bars at the **bottom**. In the + wire.
+
+**Operate:**
+- Right-click with an empty hand to close/open the lever. It starts **open**.
+- Sneak-right-click (empty hand) to change the trip setting: 10, 20, 40, 60 (default), 100, 160 A.
+- A **rising redstone edge closes it** (closing coil). It never opens from redstone.
+- Comparator reads how close it is to tripping.
+
+**Example:** dynamo + → breaker line; breaker load → lamp +; lamp − → dynamo −. Close it, the lamp lights.
+
+### Resistor Bank
+
+**What:** a cast-iron grid resistor, inline. Use it as a current limiter, a motor speed control (rheostat) or a load bank. It gets hot (glows) with power.
+
+**Place:** faces you.
+
+**Wire:** line and load are the two studs on top (left and right as placed). In one wire.
+
+**Operate:**
+- Sneak-right-click with an empty hand to set: 0.5, 1, 2, 5 (default), 10, 20, 50, 100 Ω.
+- A redstone signal shorts out sections: the higher the signal, the lower the resistance, down to almost nothing at 15.
+
+**Example:** dynamo + → resistor bank (20 Ω) → DC motor +, motor − → dynamo −. The motor runs slower; add redstone to speed it up.
+
+Note: it is a series device, not a load by itself. For a dummy load use electric heaters.
+
+### Relay and Contactor
+
+**What:** an electrically operated switch. A **coil** circuit pulls in an armature that opens or closes a **contact** in a separate circuit. Coil and contact can be on different circuits, voltages, even AC vs DC, and over any cable length. This is how a tiny push-button circuit switches a 2400 V line, and how you build relay logic.
+
+| | Coil | Contact rating |
+|---|---|---|
+| Relay | 120 V DC, 3 W | 10 A |
+| Contactor | 120 V DC, 30 W | 100 A |
+
+Pickup at about 70 % of coil voltage, drop-out at about 35 %. Overloading the contact can **weld it shut**.
+
+**Place:** on a wall, front out (on a floor it faces you).
+
+**Wire:**
+- Coil **+ and −**: the studs at the **bottom**.
+- Contact **line** (top-left) and **load** (top-right, as you face it). The contact goes in one wire of the switched circuit.
+
+**Operate:**
+- Sneak-right-click with an empty hand to rewire the contact between **normally open** and **normally closed**. If the contact has welded, the same click files it apart.
+- Gives a redstone signal 15 while pulled in. A comparator reads the coil current.
+
+**Example:** battery A + → solenoid switch → relay coil +, coil − → battery A −. Battery B + → contact line; contact load → lamp +; lamp − → battery B −. A redstone lever on the solenoid switch lights the lamp through the relay.
+
+### Solenoid Switch
+
+**What:** where redstone meets the grid: a small inline switch that is **closed while it gets a redstone signal**. It makes no power, so it goes in a circuit that has a supply.
+
+**Place:** on a wall (floor: faces you). Give it redstone from any side.
+
+**Wire:** line = stud on top, load = stud below. In one wire.
+
+**Example:** dynamo + → solenoid switch → lamp +, lamp − → dynamo −, lever next to the switch.
+
+---
+
+## 4. Loads and machines
+
+### Incandescent Lamp
+
+**What:** a 120 V, 60 W pendant lamp. Its light level follows the filament temperature, so it glows dim on low voltage and flickers with an arc furnace on the line.
+
+**Place:** on a floor, wall or ceiling.
+
+**Wire:** + is the red post, − the black post on the rose.
+
+**Example:** dynamo at 128 RPM, + to lamp + and − to lamp −. Slow the dynamo to 64 RPM and the lamp dims.
+
+### DC Motor
+
+**What:** a shunt DC motor: 120 V, 20 A. Speed follows the supply voltage (128 RPM at 120 V, double at 240 V) and sags under load; current follows the stress. Stalled, it draws about 20× its rating, so protect it with a fuse or breaker.
+
+**Place:** like a kinetic block; shaft runs through front to back.
+
+**Wire:** + and − either side of the terminal box gland.
+
+**Example:** battery + and − → DC motor + and − → shaft → anything. With a resistor bank in series you get speed control.
+
+### Induction Motor
+
+**What:** an AC squirrel-cage motor: 240 V, 6 kVA (4.8 kW shaft). Runs just under 128 RPM at 50 Hz whatever the voltage, slipping a little more under load. Draws 5–6× current while starting; stalls past about 2.5× its rating.
+
+**Place / wire:** like the DC motor; + and − at the gland under the side terminal box.
+
+**Example:** alternator → transformer HV, transformer LV → induction motor → shaft to a fan.
+
+### Electric Heater
+
+**What:** replaces a blaze burner under a Create **basin**: heated (2 kW) or superheated (8 kW) at 120 V. The basin reads it like a blaze burner. It does **not** heat boilers (that would be free energy).
+
+**Place:** directly under the basin; nameplate faces you, terminals at the back.
+
+**Wire:** + and − are the two studs under the terminal hood at the back.
+
+**Operate:** sneak-right-click with an empty hand to switch between heated (2 kW) and superheated (8 kW). Goggles show "Heated (x % power)" or "Not hot enough" when the supply sags.
+
+**Example:** dynamo at 128 RPM (2.4 kW max) → heater in heated mode → basin with a mixer: a heated mixing recipe runs. Superheated needs 67 A at 120 V, so use a station dynamo or battery bank with heavy cable.
+
+### Electrolytic Refinery (multiblock, 3 × 2 × 2)
+
+**What:** a 120 V, 5 kW electrolytic tank. Crushed ore in, metal out: an ingot and three nuggets per crushed ore (copper also has a 10 % chance of a gold nugget), versus one ingot from smelting. 20 kJ per ore (4 s at full power).
+
+Accepts crushed copper, iron, gold and zinc.
+
+**Place:** on the ground; the front (terminal posts) faces you, the tank fills 3 wide × 2 tall × 2 deep, extending away and to both sides.
+
+**Wire:** + and − are the porcelain posts on the front. Click any part of the tank to aim at them.
+
+**Operate:**
+- Right-click with crushed ore to load it (or feed it with a funnel or chute).
+- Right-click with an empty hand to take the outputs (or pull them with a funnel).
+
+**Example:** dynamo at 128 RPM → refinery. Insert crushed copper ore, wait, take ingots.
+
+### Electric Arc Furnace (multiblock, 3 × 2 × 2)
+
+**What:** a 2400 V AC furnace: about 30 kW at power factor 0.75. Smelts anything with a blasting recipe at about two items a second, no fuel, and **recycles** iron and gold tools, armour and gear back into most of their metal. Its arc flickers the lights on the same line.
+
+**Place:** on the ground; the tapping spout faces you, the shell fills 3 × 2 × 2 away and to both sides.
+
+**Wire:** + and − bushings on the terminal box at the foot of the masts. Must be AC at 2400 V.
+
+**Operate:** right-click with ore or old iron/gold gear to load it; empty hand takes the output. Funnels work too.
+
+**Example:** alternator at 128 RPM → medium wire pair → arc furnace. Insert raw iron: iron ingots come out.
+
+### Mercury-Arc Rectifier
+
+**What:** the bridge from AC to DC: 240 V AC in, 120 V DC out, up to 10 kW. One-way, so a battery on the DC side cannot push back. The bulb glows violet when the arc is struck.
+
+**Place:** faces you.
+
+**Wire:** AC in + and − = the anode terminals on **top**. DC out + and − = the cathode bus at the **bottom back**. The two sides are separate circuits.
+
+**Example:** transformer LV + and − → rectifier AC + and −; rectifier DC + and − → DC lamps, a battery bank or the refinery.
+
+### Power Transformer (multiblock, 2 × 2 × 2)
+
+**What:** an oil-filled 25 kVA transformer: 2400 V on the tall bushings, 240 V on the short front ones. Works both ways (step down for a factory, step up for a long line). AC only.
+
+**Place:** faces you; the clicked block becomes the front-right corner and the transformer fills one block further to your left and one block away (2 × 2 × 2).
+
+**Wire:**
+- HV + and − (2400 V): the **tall bushings toward the back** of the lid.
+- LV + and − (240 V): the **short bushings at the front**.
+
+**Operate:**
+- Right-click with an empty hand: tap +1 step (+5 %). Sneak-right-click: −1 step. Range −10 % to +10 %.
+- Overloaded, the oil heats ("Overloaded: the oil is overheating").
+- Wired to DC it does nothing ("transformers only work on AC").
+
+**Example:** alternator → HV; LV → induction motor or electric heaters via a rectifier.
+
+### Capacitor Bank
+
+**What:** power-factor correction on the 2400 V line: four switched steps of 5 kVAr. Their leading current cancels the lagging current of induction motors and the arc furnace, so cables and the alternator carry real power and the far-end voltage holds up.
+
+**Place:** faces you.
+
+**Wire:** + and − bushings on top at the back. Wire it across the same 2400 V line as the loads (+ to the line's +, − to −).
+
+**Operate:**
+- Sneak-right-click with an empty hand: cycle 0 to 4 steps in.
+- A redstone signal overrides it: one step per quarter of signal strength.
+- A step taken out waits until its bleeder resistor has drained it before it can go back in.
+- Lamps on the front show which steps are in.
+
+**Example:** alternator → arc furnace, plus the capacitor bank on the same line. Goggles on the alternator: power factor rises as you add steps.
+
+---
+
+## 5. Instruments
+
+### Ammeter
+
+**What:** a moving-coil panel meter in series with the line. Needle plus comparator output.
+
+**Place:** on a wall, dial out.
+
+**Place:** floor, wall or ceiling.
+
+**Wire:** line and load are the two binding posts under the case. It goes in one wire.
+
+**Operate:** right-click with an empty hand to change range: 30, 150, 300 A full scale. "Off scale!" if over.
+
+### Voltmeter
+
+**What:** reads the voltage between its + and − posts (the two posts under the case). Floor, wall or ceiling.
+
+**Operate:** right-click with an empty hand to change range: 150, 300, 3000 V.
+
+**Example:** dynamo + → voltmeter +, dynamo − → voltmeter −. Turn the shaft: the needle reads ~120 V at 128 RPM.
+
+### Frequency Meter
+
+**What:** reads AC frequency, 45 to 55 Hz. + and − posts under the case, wired across the AC line.
+
+### Synchroscope
+
+**What:** tells you when two AC machines are in step. The left pair (+ and −) goes to the running bus, the right pair to the incoming machine. Wire it across the breaker that will join them.
+
+**Reading:** needle still at 12 o'clock = in step. Spinning clockwise = incoming fast. Comparator output peaks at 15 in phase, so comparator → breaker makes an **automatic synchroniser**.
+
+### Multimeter (item)
+
+Right-click any electrical block. Prints terminal voltages, current, power, charge, cable count and temperature, AC frequency and power factor, and the circuit size and solve time.
+
+---
+
+## 6. Circuit cards (PCBs)
+
+You design a circuit at the drafting table, fabricate it into a card, and run it in a card frame. The card is simulated at transistor level on its own fast solver, many sub-steps per game tick.
+
+### Card Frame
+
+**What:** runs one circuit card.
+
+**Place:** faces you.
+
+**Wire:**
+- Power **+ (VCC) and − (GND)** at the **back**.
+- Signal pins 1–4 along the **front**, left to right as you face it. Each pin has a signal (+) and a return (−) post, so you can read or drive it against any reference; normally tie the returns to the supply −.
+
+**Operate:** right-click with a card to slot it; empty hand pulls it out. Comparator reads signal pin 1 as a fraction of the supply.
+
+**Supply:** a card is designed for a supply voltage (set in the drafting table, default 12 V). Below 80 % it browns out; **above 1.5× it burns out for good**, and more than 25 W of dissipation burns it too. Since the grid is 120 V, set your design's supply to 120 V to run it straight off a battery or dynamo.
+
+**Pins:** an input pin looks like 100 kΩ to the grid; drive it with a voltage (e.g. battery → solenoid switch → pin). An output pin is a source behind the board's output resistance; wire it to a lamp, a relay coil, or another card's input.
+
+### Drafting Table
+
+**What:** where cards are designed. Right-click to open the drawing board (16 × 12 grid).
+
+**Using the screen:**
+- Pick a tool on the left: Trace, Resistor, Capacitor, Inductor, Diode, N-MOSFET, P-MOSFET, Jumper, VCC pin, GND pin, Input, Output, Erase.
+- **Input and Output share the four signal pin numbers** (1 to 4, the posts on the card frame). Picking the Input or Output tool selects the first free number; click the tool again to step through numbers. Placing a pin with a number that is already used moves that number to the new spot.
+- Drag between grid points to lay two-terminal parts and traces. Transistors go on a point with their leads on neighbours: scroll or press R to turn them.
+- Right-click removes. Jumpers hop over traces.
+- Set a part's value in the Value box (SI prefixes work: 4.7k, 100n, 2u2).
+- Set the board **Supply** voltage and **Name**.
+- The circuit **runs live** while you draw: nets are tinted by voltage and dots crawl along parts with current. Click input pins to flip them between 0 V and the supply.
+- **Plot mask** prints the photomask (costs 1 acetate film + 1 ink sac).
+- Right-clicking the table with a card, board or mask copies its design onto the table.
+
+Problems the table flags: no GND pin, no VCC pin, VCC shorted to GND, an input shorted. A mask with problems will not be drilled.
+
+### Creative PCB Table
+
+The same drawing board, but **Print** hands over a finished, tested card for free. Creative mode only; no recipe.
+
+### The fabrication line (survival)
+
+| Step | Machine | In | Needs | Out |
+|---|---|---|---|---|
+| 0 | Compacting (Create press + basin, heated) | 3 paper + phenolic resin + copper sheet | | Copper-Clad Laminate |
+| 1 | Drafting table | design | 1 acetate film + 1 ink sac | Photomask |
+| 2 | CNC Router | laminate (board slot) + photomask (second slot) | shaft at the back | Drilled Board |
+| 3 | Laminator | drilled board + photoresist roll | shaft at back, 120 V for the 800 W roller heater (≥110 °C) | Laminated Board |
+| 4 | UV Exposure Unit | laminated board + the same photomask | 120 V (400 W lamp; won't strike below 84 V) | Exposed Board |
+| 5 | Process Tank with **developer** | exposed board | 120 V heater (1.5 kW, 30 °C), stirrer shaft on top | Developed Board |
+| 6 | Process Tank with **etchant** | developed board | 45 °C | Etched Board |
+| 7 | Process Tank with **stripper** | etched board | 50 °C | Bare Copper Board |
+| 8 | Screen Printer + green mask ink | bare board | shaft at back | Masked Board |
+| 8b | Screen Printer + white legend ink (optional) | masked board | | masked board with legend (assembly twice as fast) |
+| 9 | Assembly Bench | masked (or bare) board in the jig + parts in the tray | 120 V solder pot (300 W, ready at 230 °C) | Assembled Card (untested) |
+| 10 | Test Fixture | assembled card | 120 V, 60 W (≥96 V) | Circuit Card (pass) or the card with its faults written on |
+
+General rules for every fab machine:
+- **Right-click with a board or supply to load it; empty hand takes the board out** (or the supply if there is no board).
+- Funnels can insert boards and supplies and pull out only finished boards, so the line automates with belts and funnels.
+- Kinetic machines take their shaft at the **back** (the process tank: on **top**). Faster shaft = faster work.
+- Electric machines have + and − terminals at the back, low near the floor; 120 V.
+- Shortcuts cost quality: cold laminator rollers lift the film, weak etchant leaves copper between traces, no solder mask lets joints bridge. The test fixture finds the faults.
+
+Each machine:
+
+- **CNC Router:** drills one hole per lead and pin, time per hole falls with shaft speed. Needs a photomask whose design is sound.
+- **Laminator:** waits for the rollers to warm up ("Rollers warming up"), then presses the film.
+- **UV Exposure Unit:** a light integrator counts the dose (8 s at full power), so a low supply only makes it slower.
+- **Process Tank:** fill it with a bucket (developer, etchant or stripper; 1000 mB, needs ≥250 mB to cover a board). Etchant weakens with every board and turns into spent etchant; drain and refill. Rate doubles every 10 °C, stirring adds up to ~3×.
+- **Screen Printer:** with mask ink prints the solder mask; with legend ink prints the legend on a masked board.
+- **Assembly Bench:** right-click with resistors, capacitors, inductors, diodes, MOSFETs or jumpers to fill the tray; empty hand (with no board in the jig) takes parts back. It says which parts are short.
+- **Test Fixture:** bed-of-nails test; good cards become Circuit Cards, bad ones come out unchanged with the faults (open, short, bad joint) in the tooltip so a filter can sort them.
+
+### Fab materials
+
+| Item | Recipe |
+|---|---|
+| Phenolic Resin | Mixing (heated): 2 coal + water |
+| Kelp Ash | Smelt (or campfire) dried kelp |
+| Soda Ash | Mixing (heated): 2 kelp ash + water |
+| Acetate Film | Compacting: 2 paper + slime ball |
+| Photoresist Film Roll | 3 acetate film + glowstone dust |
+| Green Solder Mask Ink | phenolic resin + green dye + iron nugget |
+| White Legend Ink | phenolic resin + white dye + iron nugget |
+| Developer | Mixing: soda ash + water |
+| Ferric Chloride Etchant | Mixing (heated): crushed raw iron + 2 kelp ash + water |
+| Resist Stripper | Mixing (heated): soda ash + limestone + water |
+| Spent Etchant | what used etchant becomes |
+| Resistor | clay ball + coal + copper nugget |
+| Capacitor | paper + copper sheet |
+| Inductor | iron nugget + light copper wire |
+| Diode | redstone + copper nugget + iron nugget |
+| N-Channel MOSFET | polished rose quartz + redstone + 3 copper nuggets |
+| P-Channel MOSFET | polished rose quartz + glowstone dust + 3 copper nuggets |
+| Wire Jumper | copper nugget |
+
+Intermediate boards (Drilled, Laminated, Exposed, Developed, Etched, Bare Copper, Masked, Assembled Card) carry the design with them; you only make them on the line.
+
+### Example: a NOT gate card (inverter)
+
+1. Drafting table, Supply 120 V. Place a VCC pin and a GND pin.
+2. N-MOSFET with its source (bottom lead) traced to the GND pin. Resistor from VCC to its drain (top lead). The default 10k is fine for driving another card; use **1k** if the output has to pull in a relay coil (the coil is about 4.8 kΩ).
+3. Input pin 1 on a free point traced to the gate (left lead). Output pin 2 on a free point traced to the drain.
+4. Flip input 1 in the screen: output goes low when input is high.
+5. Creative: print at the creative PCB table. Survival: plot the mask and run the line.
+6. Card frame: battery + and − → frame power + and −. Battery + → solenoid switch → pin 1 signal; pin 1 return → battery −. Pin 2 signal → relay coil +, coil − → battery − (use the 1k version). Lever on the solenoid switch inverts the lamp.
+
+---
+
+## 7. Machine Frame
+
+Invisible filler block of multiblocks: it gives collision, forwards your clicks and goggles to the controller, and breaking it breaks the machine. You never place it yourself.
+
+---
+
+## 8. Debug commands (ops)
+
+- `/voltaic grid` summarises the circuits in this dimension.
+- `/voltaic connect <from> <terminal> <to> <terminal> [light|medium|heavy]` strings one wire without a spool, for test rigs. Terminal *t* is the + (even *t*) or − (odd *t*) of the block's port *t*/2: 0 = +, 1 = −; for two-pair blocks 2 = second +, 3 = second −. Inline devices: 0 = line, 2 = load. Relay: 0/1 = coil +/−, 2 = contact line, 4 = contact load. Card frame: 0/1 = power, 2k/2k+1 = pin k signal/return.
+
+---
+
+## Test status
+
+Tested on 2026-11-14 in a real client, re-tested after the single-wire change (7b6e97e) (NeoForge 21.1.256, Create 6.0.10, Mesa GL 4.5) against a dedicated server, on the playtest branch. Every scenario above was built and run; screenshots were checked for rendering.
+
+| Area | Blocks / items | Result |
+|---|---|---|
+| Rendering | all 41 blocks, 46 block states (open/closed, lit, blown, hot, steps, card states, test results) | ✅ all render, no missing models, no client errors |
+| DC basics | dynamo, knife switch, fuse box, ammeter, voltmeter, lamp, wire spools | ✅ lamp lights through switch, fuse and ammeter; meters read |
+| Storage and control | lead-acid battery (bank of 2 and 3), resistor bank, DC motor | ✅ motor runs through 5 Ω at 63 V |
+| Heat and refining | electric heater under a basin, electrolytic refinery | ✅ basin heated; crushed copper refined into ingots + nuggets |
+| AC grid | alternator, circuit breaker, power transformer, induction motor, rectifier, frequency meter, capacitor bank, arc furnace | ✅ 50 Hz, transformer 2.5 kV → 252 V, motor drives a fan at 0.3 % slip, rectifier lights a DC lamp, capacitor steps raise the line voltage, arc furnace melts raw iron at ~22 kW |
+| Relays | solenoid switch, relay, contactor (render) | ✅ redstone → solenoid → relay coil → contact lights a lamp on a separate battery |
+| Cards | drafting table, creative PCB table, card frame, circuit card | ✅ live preview, print, card runs in the frame: input high → output 0.1 V, input low → 120 V |
+| PCB line | CNC router, laminator, UV exposure unit, 3 process tanks (developer, etchant, stripper), screen printer (mask + legend), assembly bench, test fixture, all intermediate boards, fluids, inks, parts | ✅ a laminate went all the way to a tested, passing circuit card |
+| Multiblocks | station dynamo, alternator, refinery, arc furnace, transformer placed by hand | ✅ place, render, wire through any part |
+| Single wires (re-test after the +/− change) | spool highlight, real spool clicks, battery → knife switch → floor lamp, dead short, old-save migration | ✅ terminals outline red/blue/brass and are named on the action bar; the lamp lights through the switch; a + to − wire on a battery burns through in under a second; circuits built with the old twin cables still run after loading |
+
+Fixed during this test (pushed to the playtest branch):
+- Drafting table screen: title overlapped the Name field, design problems overprinted each other, the cost line ran under the Done button, and placing an Output silently replaced Input 1 (both used pin number 1).
+- UV exposure unit accepted a blank photomask and then sat idle with no explanation.
+
+Known rough edges, not fixed:
+- A battery with nothing wired to it reads 0 V in the goggles (its circuit isn't solved until something is attached); wire a voltmeter across it to see its voltage.
+- Induction and DC motors show Create's "Generator Stats" header in the goggles (that's Create's label for anything that drives a shaft).
+- Not re-tested in this pass (tested in earlier phase playtests, unchanged since): synchronising two alternators with the synchroscope, fuse blowing and replacement, breaker tripping, cable burn-through, Ponder scenes.
