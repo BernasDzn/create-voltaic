@@ -17,6 +17,11 @@
  */
 package io.github.bernasdzn.voltaic.content.switchboard;
 
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
@@ -24,8 +29,6 @@ import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice;
-import io.github.bernasdzn.voltaic.util.Facing;
-import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -59,41 +62,43 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * power of its own, so the circuit still needs a supply. Port 0 is the line stud on
  * top, port 1 the load stud below.
  */
-public class SolenoidSwitchBlock extends Block implements IBE<SolenoidSwitchBlockEntity>, ElectricalBlock {
+public class SolenoidSwitchBlock extends Block implements IBE<SolenoidSwitchBlockEntity>, ElectricalBlock, PlacedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    /** Floor, wall or ceiling; old saves (which had no face) load as a wall. */
+    public static final EnumProperty<AttachFace> FACE = Placement.FACE;
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 
-    private static final Map<Direction, VoxelShape> SHAPES = WallInstrument.shapes(4, 2, 11, 12, 14, 16);
+    private static final Placement.ShapeCache SHAPES = new Placement.ShapeCache(Placement.SURFACE, new double[] {4, 2, 11, 12, 14, 16});
 
     public SolenoidSwitchBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(POWERED, false));
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(FACE, AttachFace.WALL).setValue(POWERED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, POWERED);
+        builder.add(FACING, FACE, POWERED);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, WallInstrument.facingFor(context))
+        return placement().place(defaultBlockState(), context)
             .setValue(POWERED, context.getLevel().hasNeighborSignal(context.getClickedPos()));
     }
 
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
-        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+        return placement().rotate(state, rotation);
     }
 
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        return placement().mirror(state, mirror);
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPES.get(state.getValue(FACING));
+        return SHAPES.get(state);
     }
 
     @Override
@@ -127,6 +132,11 @@ public class SolenoidSwitchBlock extends Block implements IBE<SolenoidSwitchBloc
     }
 
     @Override
+    public Placement placement() {
+        return Placement.SURFACE;
+    }
+
+    @Override
     public Device createDevice(long id, BlockState state) {
         return new SwitchDevice(id, state.getValue(POWERED), true);
     }
@@ -146,8 +156,7 @@ public class SolenoidSwitchBlock extends Block implements IBE<SolenoidSwitchBloc
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        Direction facing = state.getValue(FACING);
-        return port == 0 ? Facing.pixel(8, 13.5, 12.5, facing) : Facing.pixel(8, 2.5, 12.5, facing);
+        return port == 0 ? placement().pixel(state, 8, 13.5, 12.5) : placement().pixel(state, 8, 2.5, 12.5);
     }
 
     @Override

@@ -18,7 +18,7 @@
 package io.github.bernasdzn.voltaic.content.acmachines;
 
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
-import com.simibubi.create.content.kinetics.base.HorizontalKineticBlock;
+import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.grid.device.InductionMotorDevice;
@@ -60,7 +60,7 @@ public class InductionMotorBlockEntity extends GeneratingKineticBlockEntity {
     }
 
     private Direction facing() {
-        return getBlockState().getValue(HorizontalKineticBlock.HORIZONTAL_FACING);
+        return getBlockState().getValue(DirectionalKineticBlock.FACING);
     }
 
     @Override

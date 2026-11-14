@@ -17,6 +17,9 @@
  */
 package io.github.bernasdzn.voltaic.content.capacitor;
 
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
+
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
@@ -53,7 +56,7 @@ import net.minecraft.world.phys.Vec3;
  * redstone signal (from a relay, say) overrides it, one step per quarter of the signal.
  * A step that has just come out stays out until its bleeder has drained it.
  */
-public class CapacitorBankBlock extends Block implements IBE<CapacitorBankBlockEntity>, ElectricalBlock {
+public class CapacitorBankBlock extends Block implements IBE<CapacitorBankBlockEntity>, ElectricalBlock, PlacedBlock {
     public static final double RATED_VOLTAGE = 2400;
     public static final double RATED_HZ = 50;
     public static final double STEP_VAR = 5000;
@@ -132,5 +135,10 @@ public class CapacitorBankBlock extends Block implements IBE<CapacitorBankBlockE
     @Override
     public BlockEntityType<? extends CapacitorBankBlockEntity> getBlockEntityType() {
         return VoltaicBlockEntityTypes.CAPACITOR_BANK.get();
+    }
+
+    @Override
+    public Placement placement() {
+        return Placement.HORIZONTAL;
     }
 }

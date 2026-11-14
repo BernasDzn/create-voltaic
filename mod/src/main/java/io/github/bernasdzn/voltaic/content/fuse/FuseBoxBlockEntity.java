@@ -17,12 +17,13 @@
  */
 package io.github.bernasdzn.voltaic.content.fuse;
 
+import io.github.bernasdzn.voltaic.util.Placement;
+
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
 import io.github.bernasdzn.voltaic.solver.grid.device.FuseDevice;
-import io.github.bernasdzn.voltaic.util.Facing;
 import io.github.bernasdzn.voltaic.util.Units;
 import java.util.List;
 import java.util.Locale;
@@ -85,7 +86,7 @@ public class FuseBoxBlockEntity extends SmartBlockEntity implements IHaveGoggleI
 
     private void blowEffects(ServerLevel serverLevel, BlockState state) {
         Vec3 door = Vec3.atLowerCornerOf(worldPosition)
-            .add(Facing.pixel(8, 8.5, 0, state.getValue(FuseBoxBlock.FACING)));
+            .add(Placement.SURFACE.pixel(state, 8, 8.5, 0));
         serverLevel.playSound(null, worldPosition, SoundEvents.GENERIC_EXTINGUISH_FIRE, SoundSource.BLOCKS, 0.7f,
             1.6f);
         serverLevel.playSound(null, worldPosition, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.BLOCKS, 0.4f,

@@ -17,6 +17,9 @@
  */
 package io.github.bernasdzn.voltaic.content.battery;
 
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
+
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
@@ -52,7 +55,7 @@ import net.minecraft.world.phys.Vec3;
  * other with the same facing are strapped together in parallel by busbars, forming a bank.
  * The charge travels with the item when the battery is broken.
  */
-public class BatteryBlock extends Block implements IBE<BatteryBlockEntity>, ElectricalBlock {
+public class BatteryBlock extends Block implements IBE<BatteryBlockEntity>, ElectricalBlock, PlacedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
     public static final double NOMINAL_VOLTAGE = 120;
@@ -153,5 +156,10 @@ public class BatteryBlock extends Block implements IBE<BatteryBlockEntity>, Elec
     @Override
     public BlockEntityType<? extends BatteryBlockEntity> getBlockEntityType() {
         return VoltaicBlockEntityTypes.BATTERY.get();
+    }
+
+    @Override
+    public Placement placement() {
+        return Placement.HORIZONTAL;
     }
 }

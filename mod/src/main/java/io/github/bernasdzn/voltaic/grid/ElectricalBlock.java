@@ -17,6 +17,9 @@
  */
 package io.github.bernasdzn.voltaic.grid;
 
+import io.github.bernasdzn.voltaic.util.Placement;
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -83,17 +86,24 @@ public interface ElectricalBlock {
         if (!hasTerminal(state, terminal ^ 1)) {
             return mid;
         }
-        Direction side = Direction.EAST;
-        for (var prop : state.getProperties()) {
-            if (prop.getValueClass() == Direction.class && "facing".equals(prop.getName())) {
-                Direction f = (Direction) state.getValue(prop);
-                if (f.getAxis().isHorizontal()) {
-                    side = f.getClockWise();
+        // + and - sit either side of the port along the model's X axis, wherever the block points
+        Vec3 side = new Vec3(1, 0, 0);
+        if (this instanceof PlacedBlock placed) {
+            Placement p = placed.placement();
+            side = p.toBlock(state, new Vec3(1, 0.5, 0.5)).subtract(p.toBlock(state, new Vec3(0, 0.5, 0.5)));
+        } else {
+            for (var prop : state.getProperties()) {
+                if (prop.getValueClass() == Direction.class && "facing".equals(prop.getName())) {
+                    Direction f = (Direction) state.getValue(prop);
+                    if (f.getAxis().isHorizontal()) {
+                        Direction cw = f.getClockWise();
+                        side = new Vec3(cw.getStepX(), 0, cw.getStepZ());
+                    }
                 }
             }
         }
         double k = (terminal % 2 == 0 ? -2.5 : 2.5) / 16;
-        return mid.add(side.getStepX() * k, 0, side.getStepZ() * k);
+        return mid.add(side.scale(k));
     }
 
     /** The visible terminal nearest {@code hit} (world coordinates). */

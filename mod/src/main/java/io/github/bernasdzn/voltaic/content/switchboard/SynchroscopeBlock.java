@@ -17,13 +17,16 @@
  */
 package io.github.bernasdzn.voltaic.content.switchboard;
 
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.SynchroscopeDevice;
-import io.github.bernasdzn.voltaic.util.Facing;
-import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -50,38 +53,40 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * so a comparator and a redstone pulse to the breaker make an automatic
  * synchroniser.
  */
-public class SynchroscopeBlock extends Block implements IBE<SynchroscopeBlockEntity>, ElectricalBlock {
+public class SynchroscopeBlock extends Block implements IBE<SynchroscopeBlockEntity>, ElectricalBlock, PlacedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    private static final Map<Direction, VoxelShape> SHAPES = WallInstrument.shapes(0.5, 0.5, 11.5, 15.5, 14, 16);
+    /** Floor, wall or ceiling; old saves (which had no face) load as a wall. */
+    public static final EnumProperty<AttachFace> FACE = Placement.FACE;
+    private static final Placement.ShapeCache SHAPES = new Placement.ShapeCache(Placement.SURFACE, new double[] {0.5, 0.5, 11.5, 15.5, 14, 16});
 
     public SynchroscopeBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(FACE, AttachFace.WALL));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, FACE);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, WallInstrument.facingFor(context));
+        return placement().place(defaultBlockState(), context);
     }
 
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
-        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+        return placement().rotate(state, rotation);
     }
 
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        return placement().mirror(state, mirror);
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPES.get(state.getValue(FACING));
+        return SHAPES.get(state);
     }
 
     @Override
@@ -100,6 +105,11 @@ public class SynchroscopeBlock extends Block implements IBE<SynchroscopeBlockEnt
     }
 
     @Override
+    public Placement placement() {
+        return Placement.SURFACE;
+    }
+
+    @Override
     public Device createDevice(long id, BlockState state) {
         return new SynchroscopeDevice(id);
     }
@@ -112,8 +122,7 @@ public class SynchroscopeBlock extends Block implements IBE<SynchroscopeBlockEnt
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        Direction facing = state.getValue(FACING);
-        return port == 0 ? Facing.pixel(5.25, 1, 14.5, facing) : Facing.pixel(10.75, 1, 14.5, facing);
+        return port == 0 ? placement().pixel(state, 5.25, 1, 14.5) : placement().pixel(state, 10.75, 1, 14.5);
     }
 
     @Override

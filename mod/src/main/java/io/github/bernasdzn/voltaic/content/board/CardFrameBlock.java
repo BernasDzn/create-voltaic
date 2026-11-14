@@ -17,6 +17,9 @@
  */
 package io.github.bernasdzn.voltaic.content.board;
 
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
+
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
@@ -59,7 +62,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <p>The comparator reads signal pin 1 as a fraction of the supply, so a card can
  * talk to redstone.
  */
-public class CardFrameBlock extends Block implements IBE<CardFrameBlockEntity>, ElectricalBlock {
+public class CardFrameBlock extends Block implements IBE<CardFrameBlockEntity>, ElectricalBlock, PlacedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<Card> CARD = EnumProperty.create("card", Card.class);
     private static final VoxelShape SHAPE = Block.box(0.5, 0, 0.5, 15.5, 12, 15.5);
@@ -200,5 +203,10 @@ public class CardFrameBlock extends Block implements IBE<CardFrameBlockEntity>, 
     @Override
     public BlockEntityType<? extends CardFrameBlockEntity> getBlockEntityType() {
         return VoltaicBlockEntityTypes.CARD_FRAME.get();
+    }
+
+    @Override
+    public Placement placement() {
+        return Placement.HORIZONTAL;
     }
 }

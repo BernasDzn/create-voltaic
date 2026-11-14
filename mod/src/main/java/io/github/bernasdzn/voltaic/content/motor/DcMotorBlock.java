@@ -17,16 +17,16 @@
  */
 package io.github.bernasdzn.voltaic.content.motor;
 
-import com.simibubi.create.content.kinetics.base.HorizontalKineticBlock;
+import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.DcMachineDevice;
-import io.github.bernasdzn.voltaic.util.Facing;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -40,7 +40,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * and the current it draws follows the stress on its kinetic network. Stalled, it
  * draws its locked-rotor current: about twenty times the rating.
  */
-public class DcMotorBlock extends HorizontalKineticBlock implements IBE<DcMotorBlockEntity>, ElectricalBlock {
+public class DcMotorBlock extends DirectionalKineticBlock implements PlacedBlock, IBE<DcMotorBlockEntity>, ElectricalBlock {
     /** No-load speed at {@link #RATED_VOLTAGE}; twice the voltage gives twice the speed. */
     public static final double RATED_RPM = 128;
     public static final double RATED_VOLTAGE = 120;
@@ -50,24 +50,17 @@ public class DcMotorBlock extends HorizontalKineticBlock implements IBE<DcMotorB
     /** Bearing and brush friction, as a fraction of the rated current. */
     public static final double NO_LOAD_FRACTION = 0.04;
 
-    private static final VoxelShape SHAPE = box(1.25, 0, 1, 14.75, 16, 15);
+    private static final Placement.ShapeCache SHAPES =
+        new Placement.ShapeCache(Placement.DIRECTIONAL, new double[] {1.25, 0, 1, 14.75, 16, 15});
 
     public DcMotorBlock(Properties properties) {
         super(properties);
     }
 
-    @Override
-    public BlockState getStateForPlacement(BlockPlaceContext context) {
-        Direction preferred = getPreferredHorizontalFacing(context);
-        if (preferred != null && (context.getPlayer() == null || !context.getPlayer().isShiftKeyDown())) {
-            return defaultBlockState().setValue(HORIZONTAL_FACING, preferred);
-        }
-        return super.getStateForPlacement(context);
-    }
 
     @Override
     public Direction.Axis getRotationAxis(BlockState state) {
-        return state.getValue(HORIZONTAL_FACING).getAxis();
+        return state.getValue(FACING).getAxis();
     }
 
     @Override
@@ -77,7 +70,12 @@ public class DcMotorBlock extends HorizontalKineticBlock implements IBE<DcMotorB
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return SHAPES.get(state);
+    }
+
+    @Override
+    public Placement placement() {
+        return Placement.DIRECTIONAL;
     }
 
     @Override
@@ -88,7 +86,7 @@ public class DcMotorBlock extends HorizontalKineticBlock implements IBE<DcMotorB
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         // the conduit gland on the side of the terminal box
-        return Facing.pixel(12.25, 14.75, 8.5, state.getValue(HORIZONTAL_FACING));
+        return Placement.DIRECTIONAL.pixel(state, 12.25, 14.75, 8.5);
     }
 
     @Override

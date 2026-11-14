@@ -17,6 +17,11 @@
  */
 package io.github.bernasdzn.voltaic.content.switchboard;
 
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
@@ -24,9 +29,7 @@ import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.BreakerDevice;
-import io.github.bernasdzn.voltaic.util.Facing;
 import io.github.bernasdzn.voltaic.util.Units;
-import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -63,8 +66,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * setting. A redstone pulse energises the closing coil, so a synchroscope's
  * comparator can close it automatically when the machines are in phase.
  */
-public class CircuitBreakerBlock extends Block implements IBE<CircuitBreakerBlockEntity>, ElectricalBlock {
+public class CircuitBreakerBlock extends Block implements IBE<CircuitBreakerBlockEntity>, ElectricalBlock, PlacedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    /** Floor, wall or ceiling; old saves (which had no face) load as a wall. */
+    public static final EnumProperty<AttachFace> FACE = Placement.FACE;
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
     public static final BooleanProperty TRIPPED = BooleanProperty.create("tripped");
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
@@ -72,38 +77,38 @@ public class CircuitBreakerBlock extends Block implements IBE<CircuitBreakerBloc
     public static final double[] RATINGS = {10, 20, 40, 60, 100, 160};
     public static final double DEFAULT_RATING = 60;
 
-    private static final Map<Direction, VoxelShape> SHAPES = WallInstrument.shapes(1, 0, 6, 15, 16, 16);
+    private static final Placement.ShapeCache SHAPES = new Placement.ShapeCache(Placement.SURFACE, new double[] {1, 0, 6, 15, 16, 16});
 
     public CircuitBreakerBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(OPEN, true)
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(FACE, AttachFace.WALL).setValue(OPEN, true)
             .setValue(TRIPPED, false).setValue(POWERED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, OPEN, TRIPPED, POWERED);
+        builder.add(FACING, FACE, OPEN, TRIPPED, POWERED);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, WallInstrument.facingFor(context))
+        return placement().place(defaultBlockState(), context)
             .setValue(POWERED, context.getLevel().hasNeighborSignal(context.getClickedPos()));
     }
 
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
-        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+        return placement().rotate(state, rotation);
     }
 
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        return placement().mirror(state, mirror);
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPES.get(state.getValue(FACING));
+        return SHAPES.get(state);
     }
 
     @Override
@@ -182,6 +187,11 @@ public class CircuitBreakerBlock extends Block implements IBE<CircuitBreakerBloc
     }
 
     @Override
+    public Placement placement() {
+        return Placement.SURFACE;
+    }
+
+    @Override
     public Device createDevice(long id, BlockState state) {
         return new BreakerDevice(id, DEFAULT_RATING, !state.getValue(OPEN));
     }
@@ -201,8 +211,7 @@ public class CircuitBreakerBlock extends Block implements IBE<CircuitBreakerBloc
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        Direction facing = state.getValue(FACING);
-        return port == 0 ? Facing.pixel(8, 16, 10.75, facing) : Facing.pixel(8, 0, 9.75, facing);
+        return port == 0 ? placement().pixel(state, 8, 16, 10.75) : placement().pixel(state, 8, 0, 9.75);
     }
 
     @Override

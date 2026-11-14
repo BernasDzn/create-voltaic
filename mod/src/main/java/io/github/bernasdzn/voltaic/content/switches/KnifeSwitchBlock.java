@@ -17,6 +17,11 @@
  */
 package io.github.bernasdzn.voltaic.content.switches;
 
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalTool;
@@ -24,9 +29,6 @@ import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice;
-import io.github.bernasdzn.voltaic.util.Facing;
-import java.util.EnumMap;
-import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -52,56 +54,49 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * A double-pole knife switch on a slate base. It sits in the positive line
  * between its two ports: the hinge end (port 0) and the jaw end (port 1).
  */
-public class KnifeSwitchBlock extends Block implements IBE<KnifeSwitchBlockEntity>, ElectricalBlock {
+public class KnifeSwitchBlock extends Block implements IBE<KnifeSwitchBlockEntity>, ElectricalBlock, PlacedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    /** Floor, wall or ceiling; old saves (which had no face) load as the floor. */
+    public static final EnumProperty<AttachFace> FACE = Placement.FACE;
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
 
-    private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
-
-    static {
-        for (Direction d : Direction.Plane.HORIZONTAL) {
-            Vec3 a = Facing.pixel(2, 0, 0, d);
-            Vec3 b = Facing.pixel(14, 5, 16, d);
-            SHAPES.put(d, Shapes.box(Math.min(a.x, b.x), 0, Math.min(a.z, b.z), Math.max(a.x, b.x), b.y,
-                Math.max(a.z, b.z)));
-        }
-    }
+    private static final Placement.ShapeCache SHAPES =
+        new Placement.ShapeCache(Placement.SURFACE_FLAT, new double[] {2, 0, 0, 14, 5, 16});
 
     public KnifeSwitchBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(OPEN, true));
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(FACE, AttachFace.FLOOR).setValue(OPEN, true));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, OPEN);
+        builder.add(FACING, FACE, OPEN);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection());
+        return placement().place(defaultBlockState(), context);
     }
 
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
-        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+        return placement().rotate(state, rotation);
     }
 
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        return placement().mirror(state, mirror);
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPES.get(state.getValue(FACING));
+        return SHAPES.get(state);
     }
 
     @Override
@@ -135,6 +130,11 @@ public class KnifeSwitchBlock extends Block implements IBE<KnifeSwitchBlockEntit
     }
 
     @Override
+    public Placement placement() {
+        return Placement.SURFACE_FLAT;
+    }
+
+    @Override
     public Device createDevice(long id, BlockState state) {
         return new SwitchDevice(id, !state.getValue(OPEN), true);
     }
@@ -153,9 +153,8 @@ public class KnifeSwitchBlock extends Block implements IBE<KnifeSwitchBlockEntit
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        Direction facing = state.getValue(FACING);
         // brass terminal studs at either end of the slate base
-        return port == 0 ? Facing.pixel(8, 4, 15, facing) : Facing.pixel(8, 4, 1, facing);
+        return port == 0 ? placement().pixel(state, 8, 4, 15) : placement().pixel(state, 8, 4, 1);
     }
 
     @Override

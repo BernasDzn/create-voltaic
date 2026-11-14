@@ -20,9 +20,8 @@ package io.github.bernasdzn.voltaic.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 import io.github.bernasdzn.voltaic.client.VoltaicPartialModels;
-import io.github.bernasdzn.voltaic.content.switchboard.SynchroscopeBlock;
 import io.github.bernasdzn.voltaic.content.switchboard.SynchroscopeBlockEntity;
-import io.github.bernasdzn.voltaic.util.Facing;
+import io.github.bernasdzn.voltaic.util.Placement;
 import net.createmod.catnip.render.CachedBuffers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -42,9 +41,9 @@ public class SynchroscopeRenderer extends SafeBlockEntityRenderer<SynchroscopeBl
     protected void renderSafe(SynchroscopeBlockEntity be, float partialTicks, PoseStack ms, MultiBufferSource buffer,
                               int light, int overlay) {
         BlockState state = be.getBlockState();
-        Direction facing = state.getValue(SynchroscopeBlock.FACING);
         CachedBuffers.partial(VoltaicPartialModels.SYNCHROSCOPE_NEEDLE, state)
-            .rotateCentered(Facing.yRotRadians(facing), Direction.UP)
+            .rotateCentered(Placement.SURFACE.yRotRadians(state), Direction.UP)
+            .rotateCentered(Placement.SURFACE.xRotRadians(state), Direction.EAST)
             .translate(PIVOT_X, PIVOT_Y, PIVOT_Z)
             .rotate((float) Math.toRadians(be.needle(partialTicks)), Direction.SOUTH)
             .translate(-PIVOT_X, -PIVOT_Y, -PIVOT_Z)

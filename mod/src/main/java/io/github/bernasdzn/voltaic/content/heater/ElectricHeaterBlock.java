@@ -17,6 +17,9 @@
  */
 package io.github.bernasdzn.voltaic.content.heater;
 
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
+
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel;
 import com.simibubi.create.foundation.block.IBE;
@@ -61,7 +64,7 @@ import net.minecraft.world.phys.Vec3;
  * It deliberately doesn't heat boilers: a steam engine turns heat into far more
  * shaft power than the heater consumes, which would make a perpetual motion loop.
  */
-public class ElectricHeaterBlock extends Block implements IBE<ElectricHeaterBlockEntity>, ElectricalBlock {
+public class ElectricHeaterBlock extends Block implements IBE<ElectricHeaterBlockEntity>, ElectricalBlock, PlacedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty SUPERHEAT = BooleanProperty.create("superheat");
 
@@ -162,5 +165,10 @@ public class ElectricHeaterBlock extends Block implements IBE<ElectricHeaterBloc
     @Override
     public BlockEntityType<? extends ElectricHeaterBlockEntity> getBlockEntityType() {
         return VoltaicBlockEntityTypes.ELECTRIC_HEATER.get();
+    }
+
+    @Override
+    public Placement placement() {
+        return Placement.HORIZONTAL;
     }
 }

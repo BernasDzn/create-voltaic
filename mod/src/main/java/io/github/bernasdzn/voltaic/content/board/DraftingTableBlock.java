@@ -17,6 +17,9 @@
  */
 package io.github.bernasdzn.voltaic.content.board;
 
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
+
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import net.minecraft.core.BlockPos;
@@ -45,7 +48,7 @@ import net.neoforged.fml.loading.FMLEnvironment;
  * fabrication line works from. Use it while holding a card, a board or a mask to copy
  * that design onto the table.
  */
-public class DraftingTableBlock extends Block implements IBE<DraftingTableBlockEntity> {
+public class DraftingTableBlock extends Block implements IBE<DraftingTableBlockEntity>, PlacedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
     public DraftingTableBlock(Properties properties) {
@@ -122,5 +125,10 @@ public class DraftingTableBlock extends Block implements IBE<DraftingTableBlockE
     @Override
     public BlockEntityType<? extends DraftingTableBlockEntity> getBlockEntityType() {
         return VoltaicBlockEntityTypes.DRAFTING_TABLE.get();
+    }
+
+    @Override
+    public Placement placement() {
+        return Placement.HORIZONTAL;
     }
 }

@@ -1,34 +1,110 @@
 {
   "variants": {
-    "facing=north,blown=false": {
+    "face=wall,facing=north,blown=false": {
       "model": "voltaic:block/fuse_box"
     },
-    "facing=east,blown=false": {
+    "face=floor,facing=north,blown=false": {
+      "model": "voltaic:block/fuse_box",
+      "x": 270
+    },
+    "face=ceiling,facing=north,blown=false": {
+      "model": "voltaic:block/fuse_box",
+      "x": 90
+    },
+    "face=wall,facing=east,blown=false": {
       "model": "voltaic:block/fuse_box",
       "y": 90
     },
-    "facing=south,blown=false": {
+    "face=floor,facing=east,blown=false": {
+      "model": "voltaic:block/fuse_box",
+      "y": 90,
+      "x": 270
+    },
+    "face=ceiling,facing=east,blown=false": {
+      "model": "voltaic:block/fuse_box",
+      "y": 90,
+      "x": 90
+    },
+    "face=wall,facing=south,blown=false": {
       "model": "voltaic:block/fuse_box",
       "y": 180
     },
-    "facing=west,blown=false": {
+    "face=floor,facing=south,blown=false": {
+      "model": "voltaic:block/fuse_box",
+      "y": 180,
+      "x": 270
+    },
+    "face=ceiling,facing=south,blown=false": {
+      "model": "voltaic:block/fuse_box",
+      "y": 180,
+      "x": 90
+    },
+    "face=wall,facing=west,blown=false": {
       "model": "voltaic:block/fuse_box",
       "y": 270
     },
-    "facing=north,blown=true": {
+    "face=floor,facing=west,blown=false": {
+      "model": "voltaic:block/fuse_box",
+      "y": 270,
+      "x": 270
+    },
+    "face=ceiling,facing=west,blown=false": {
+      "model": "voltaic:block/fuse_box",
+      "y": 270,
+      "x": 90
+    },
+    "face=wall,facing=north,blown=true": {
       "model": "voltaic:block/fuse_box_blown"
     },
-    "facing=east,blown=true": {
+    "face=floor,facing=north,blown=true": {
+      "model": "voltaic:block/fuse_box_blown",
+      "x": 270
+    },
+    "face=ceiling,facing=north,blown=true": {
+      "model": "voltaic:block/fuse_box_blown",
+      "x": 90
+    },
+    "face=wall,facing=east,blown=true": {
       "model": "voltaic:block/fuse_box_blown",
       "y": 90
     },
-    "facing=south,blown=true": {
+    "face=floor,facing=east,blown=true": {
+      "model": "voltaic:block/fuse_box_blown",
+      "y": 90,
+      "x": 270
+    },
+    "face=ceiling,facing=east,blown=true": {
+      "model": "voltaic:block/fuse_box_blown",
+      "y": 90,
+      "x": 90
+    },
+    "face=wall,facing=south,blown=true": {
       "model": "voltaic:block/fuse_box_blown",
       "y": 180
     },
-    "facing=west,blown=true": {
+    "face=floor,facing=south,blown=true": {
+      "model": "voltaic:block/fuse_box_blown",
+      "y": 180,
+      "x": 270
+    },
+    "face=ceiling,facing=south,blown=true": {
+      "model": "voltaic:block/fuse_box_blown",
+      "y": 180,
+      "x": 90
+    },
+    "face=wall,facing=west,blown=true": {
       "model": "voltaic:block/fuse_box_blown",
       "y": 270
+    },
+    "face=floor,facing=west,blown=true": {
+      "model": "voltaic:block/fuse_box_blown",
+      "y": 270,
+      "x": 270
+    },
+    "face=ceiling,facing=west,blown=true": {
+      "model": "voltaic:block/fuse_box_blown",
+      "y": 270,
+      "x": 90
     }
   }
 }

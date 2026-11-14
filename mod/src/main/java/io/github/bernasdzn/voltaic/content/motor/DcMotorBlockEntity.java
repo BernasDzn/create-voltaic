@@ -18,7 +18,7 @@
 package io.github.bernasdzn.voltaic.content.motor;
 
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
-import com.simibubi.create.content.kinetics.base.HorizontalKineticBlock;
+import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
@@ -59,7 +59,7 @@ public class DcMotorBlockEntity extends GeneratingKineticBlockEntity {
     }
 
     private Direction facing() {
-        return getBlockState().getValue(HorizontalKineticBlock.HORIZONTAL_FACING);
+        return getBlockState().getValue(DirectionalKineticBlock.FACING);
     }
 
     @Override

@@ -14,6 +14,14 @@
     "facing=west": {
       "model": "voltaic:block/induction_motor",
       "y": 270
+    },
+    "facing=up": {
+      "model": "voltaic:block/induction_motor",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "voltaic:block/induction_motor",
+      "x": 90
     }
   }
 }

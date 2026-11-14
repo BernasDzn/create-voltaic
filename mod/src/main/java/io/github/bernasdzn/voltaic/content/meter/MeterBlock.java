@@ -17,6 +17,9 @@
  */
 package io.github.bernasdzn.voltaic.content.meter;
 
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
+
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
@@ -57,7 +60,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * (its two studs are line and load); the voltmeter reads across one cable. Both give a
  * comparator signal proportional to the needle's deflection.
  */
-public class MeterBlock extends Block implements IBE<MeterBlockEntity>, ElectricalBlock {
+public class MeterBlock extends Block implements IBE<MeterBlockEntity>, ElectricalBlock, PlacedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** Wall (the default, so older saves keep their meters), floor or ceiling. */
     public static final EnumProperty<AttachFace> FACE = BlockStateProperties.ATTACH_FACE;
@@ -185,6 +188,11 @@ public class MeterBlock extends Block implements IBE<MeterBlockEntity>, Electric
     @Override
     protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
         return getBlockEntityOptional(level, pos).map(MeterBlockEntity::comparatorLevel).orElse(0);
+    }
+
+    @Override
+    public Placement placement() {
+        return Placement.SURFACE;
     }
 
     @Override

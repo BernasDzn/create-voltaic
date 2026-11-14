@@ -17,6 +17,9 @@
  */
 package io.github.bernasdzn.voltaic.content.acmachines;
 
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
+
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
@@ -48,7 +51,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * conducts one way, so a battery on the DC side can't drive it backwards. The
  * bulb glows violet while the arc is struck.
  */
-public class RectifierBlock extends Block implements IBE<RectifierBlockEntity>, ElectricalBlock {
+public class RectifierBlock extends Block implements IBE<RectifierBlockEntity>, ElectricalBlock, PlacedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     public static final double AC_VOLTAGE = 240;
@@ -129,5 +132,10 @@ public class RectifierBlock extends Block implements IBE<RectifierBlockEntity>, 
     @Override
     public BlockEntityType<? extends RectifierBlockEntity> getBlockEntityType() {
         return VoltaicBlockEntityTypes.RECTIFIER.get();
+    }
+
+    @Override
+    public Placement placement() {
+        return Placement.HORIZONTAL;
     }
 }

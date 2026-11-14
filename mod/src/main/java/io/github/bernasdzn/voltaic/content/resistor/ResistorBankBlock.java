@@ -17,6 +17,9 @@
  */
 package io.github.bernasdzn.voltaic.content.resistor;
 
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
+
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalTool;
@@ -50,7 +53,7 @@ import net.minecraft.world.phys.Vec3;
  * rheostat for a motor's speed. Sneak-use with an empty hand picks the resistance;
  * a redstone signal shorts out sections of the grid, down to almost nothing at 15.
  */
-public class ResistorBankBlock extends Block implements IBE<ResistorBankBlockEntity>, ElectricalBlock {
+public class ResistorBankBlock extends Block implements IBE<ResistorBankBlockEntity>, ElectricalBlock, PlacedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty HOT = BooleanProperty.create("hot");
 
@@ -152,5 +155,10 @@ public class ResistorBankBlock extends Block implements IBE<ResistorBankBlockEnt
     @Override
     public BlockEntityType<? extends ResistorBankBlockEntity> getBlockEntityType() {
         return VoltaicBlockEntityTypes.RESISTOR_BANK.get();
+    }
+
+    @Override
+    public Placement placement() {
+        return Placement.HORIZONTAL;
     }
 }

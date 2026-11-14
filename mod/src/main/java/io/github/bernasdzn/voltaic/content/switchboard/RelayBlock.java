@@ -17,6 +17,11 @@
  */
 package io.github.bernasdzn.voltaic.content.switchboard;
 
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
@@ -24,8 +29,6 @@ import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
-import io.github.bernasdzn.voltaic.util.Facing;
-import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -66,8 +69,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * closed, or dresses a contact that overcurrent has welded shut. While the armature is
  * pulled in the relay gives a redstone signal, and a comparator reads the coil current.
  */
-public class RelayBlock extends Block implements IBE<RelayBlockEntity>, ElectricalBlock {
+public class RelayBlock extends Block implements IBE<RelayBlockEntity>, ElectricalBlock, PlacedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    /** Floor, wall or ceiling; old saves (which had no face) load as a wall. */
+    public static final EnumProperty<AttachFace> FACE = Placement.FACE;
     /** The armature is pulled in. */
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
     public static final BooleanProperty NORMALLY_CLOSED = BooleanProperty.create("normally_closed");
@@ -90,14 +95,14 @@ public class RelayBlock extends Block implements IBE<RelayBlockEntity>, Electric
     public static final Kind CONTACTOR = new Kind("contactor", 120, 30, 0.05, 100, true);
 
     private final Kind kind;
-    private final Map<Direction, VoxelShape> shapes;
+    private final Placement.ShapeCache shapes;
 
     public RelayBlock(Properties properties, Kind kind) {
         super(properties);
         this.kind = kind;
-        this.shapes = kind.heavy() ? WallInstrument.shapes(1, 0, 6, 15, 16, 16)
-            : WallInstrument.shapes(2, 1, 8, 14, 15, 16);
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(POWERED, false)
+        this.shapes = kind.heavy() ? new Placement.ShapeCache(Placement.SURFACE, new double[] {1, 0, 6, 15, 16, 16})
+            : new Placement.ShapeCache(Placement.SURFACE, new double[] {2, 1, 8, 14, 15, 16});
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(FACE, AttachFace.WALL).setValue(POWERED, false)
             .setValue(NORMALLY_CLOSED, false));
     }
 
@@ -115,27 +120,27 @@ public class RelayBlock extends Block implements IBE<RelayBlockEntity>, Electric
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, POWERED, NORMALLY_CLOSED);
+        builder.add(FACING, FACE, POWERED, NORMALLY_CLOSED);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, WallInstrument.facingFor(context));
+        return placement().place(defaultBlockState(), context);
     }
 
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
-        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+        return placement().rotate(state, rotation);
     }
 
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        return placement().mirror(state, mirror);
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return shapes.get(state.getValue(FACING));
+        return shapes.get(state);
     }
 
     @Override
@@ -202,6 +207,11 @@ public class RelayBlock extends Block implements IBE<RelayBlockEntity>, Electric
     }
 
     @Override
+    public Placement placement() {
+        return Placement.SURFACE;
+    }
+
+    @Override
     public Device createDevice(long id, BlockState state) {
         throw new UnsupportedOperationException("a relay has two devices");
     }
@@ -233,12 +243,11 @@ public class RelayBlock extends Block implements IBE<RelayBlockEntity>, Electric
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        Direction facing = state.getValue(FACING);
         double z = kind.heavy() ? 12 : 13;
         return switch (port) {
-            case 0 -> Facing.pixel(8, kind.heavy() ? 1 : 2, z, facing);
-            case 1 -> Facing.pixel(3.75, kind.heavy() ? 15 : 14, z, facing);
-            default -> Facing.pixel(12.25, kind.heavy() ? 15 : 14, z, facing);
+            case 0 -> placement().pixel(state, 8, kind.heavy() ? 1 : 2, z);
+            case 1 -> placement().pixel(state, 3.75, kind.heavy() ? 15 : 14, z);
+            default -> placement().pixel(state, 12.25, kind.heavy() ? 15 : 14, z);
         };
     }
 

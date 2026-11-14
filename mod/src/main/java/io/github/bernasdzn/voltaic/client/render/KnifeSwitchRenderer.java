@@ -20,9 +20,8 @@ package io.github.bernasdzn.voltaic.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 import io.github.bernasdzn.voltaic.client.VoltaicPartialModels;
-import io.github.bernasdzn.voltaic.content.switches.KnifeSwitchBlock;
 import io.github.bernasdzn.voltaic.content.switches.KnifeSwitchBlockEntity;
-import io.github.bernasdzn.voltaic.util.Facing;
+import io.github.bernasdzn.voltaic.util.Placement;
 import net.createmod.catnip.render.CachedBuffers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -42,10 +41,10 @@ public class KnifeSwitchRenderer extends SafeBlockEntityRenderer<KnifeSwitchBloc
     protected void renderSafe(KnifeSwitchBlockEntity be, float partialTicks, PoseStack ms, MultiBufferSource buffer,
                               int light, int overlay) {
         BlockState state = be.getBlockState();
-        Direction facing = state.getValue(KnifeSwitchBlock.FACING);
         float angle = (float) Math.toRadians(be.bladeAngle(partialTicks));
         CachedBuffers.partial(VoltaicPartialModels.KNIFE_SWITCH_BLADE, state)
-            .rotateCentered(Facing.yRotRadians(facing), Direction.UP)
+            .rotateCentered(Placement.SURFACE_FLAT.yRotRadians(state), Direction.UP)
+            .rotateCentered(Placement.SURFACE_FLAT.xRotRadians(state), Direction.EAST)
             .translate(0, PIVOT_Y, PIVOT_Z)
             .rotate(angle, Direction.EAST)
             .translate(0, -PIVOT_Y, -PIVOT_Z)

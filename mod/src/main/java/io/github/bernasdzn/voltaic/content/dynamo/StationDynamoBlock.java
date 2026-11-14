@@ -146,4 +146,11 @@ public class StationDynamoBlock extends HorizontalKineticBlock
     public BlockEntityType<? extends DynamoBlockEntity> getBlockEntityType() {
         return VoltaicBlockEntityTypes.STATION_DYNAMO.get();
     }
+
+    /** A wrench can't turn a multiblock machine (it would tear the frame apart); sneak-wrench still picks it up. */
+    @Override
+    public net.minecraft.world.InteractionResult onWrenched(BlockState state,
+                                                           net.minecraft.world.item.context.UseOnContext context) {
+        return net.minecraft.world.InteractionResult.PASS;
+    }
 }

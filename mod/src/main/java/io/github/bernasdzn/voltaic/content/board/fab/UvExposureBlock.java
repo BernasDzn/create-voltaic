@@ -17,6 +17,9 @@
  */
 package io.github.bernasdzn.voltaic.content.board.fab;
 
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
+
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
@@ -51,7 +54,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * dose and switches the lamp off when the board has had enough, so a sagging supply
  * only makes exposures slower; below about 70% of its rating the arc won't strike.
  */
-public class UvExposureBlock extends Block implements IBE<UvExposureBlockEntity>, ElectricalBlock {
+public class UvExposureBlock extends Block implements IBE<UvExposureBlockEntity>, ElectricalBlock, PlacedBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
@@ -116,5 +119,20 @@ public class UvExposureBlock extends Block implements IBE<UvExposureBlockEntity>
     @Override
     public BlockEntityType<? extends UvExposureBlockEntity> getBlockEntityType() {
         return VoltaicBlockEntityTypes.UV_EXPOSURE_UNIT.get();
+    }
+
+    @Override
+    public Placement placement() {
+        return Placement.HORIZONTAL;
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        return placement().rotate(state, rotation);
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        return placement().mirror(state, mirror);
     }
 }

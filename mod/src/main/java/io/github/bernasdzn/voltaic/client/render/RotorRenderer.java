@@ -19,6 +19,7 @@ package io.github.bernasdzn.voltaic.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.content.kinetics.base.HorizontalKineticBlock;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
@@ -88,7 +89,10 @@ public class RotorRenderer<T extends KineticBlockEntity> extends SafeBlockEntity
     protected void renderSafe(T be, float partialTicks, PoseStack ms, MultiBufferSource buffer, int light,
                               int overlay) {
         BlockState state = be.getBlockState();
-        Direction facing = state.getValue(HorizontalKineticBlock.HORIZONTAL_FACING);
+        // small machines point any way (FACING); multiblock ones stand level (HORIZONTAL_FACING)
+        boolean directional = state.hasProperty(DirectionalKineticBlock.FACING);
+        Direction facing = directional ? state.getValue(DirectionalKineticBlock.FACING)
+            : state.getValue(HorizontalKineticBlock.HORIZONTAL_FACING);
         Direction.Axis axis = facing.getAxis();
         VertexConsumer solid = buffer.getBuffer(RenderType.solid());
 
@@ -96,12 +100,21 @@ public class RotorRenderer<T extends KineticBlockEntity> extends SafeBlockEntity
             light);
 
         // the rotor is modelled facing north, spinning about +Z; turn it to the block's facing
+        // the same way the blockstate turns the housing: tip about X for up/down, then turn about Y
         float angle = KineticBlockEntityRenderer.getAngleForBe(be, be.getBlockPos(), axis);
-        if (facing == Direction.EAST || facing == Direction.SOUTH) {
+        float xRot = 0;
+        if (facing == Direction.UP) {
+            xRot = (float) Math.toRadians(90); // model +Z ends up pointing down
+            angle = -angle;
+        } else if (facing == Direction.DOWN) {
+            xRot = (float) Math.toRadians(-90); // model +Z ends up pointing up
+        } else if (facing == Direction.EAST || facing == Direction.SOUTH) {
             angle = -angle; // model +Z ends up pointing along the negative world axis
         }
+        float yRot = axis.isVertical() ? 0 : Facing.yRotRadians(facing);
         SuperByteBuffer buf = CachedBuffers.partial(rotor, state);
-        buf.rotateCentered(Facing.yRotRadians(facing), Direction.UP)
+        buf.rotateCentered(yRot, Direction.UP)
+            .rotateCentered(xRot, Direction.EAST)
             .rotateCentered(angle, Direction.SOUTH)
             .light(light)
             .renderInto(ms, buffer.getBuffer(RenderType.cutout()));

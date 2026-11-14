@@ -17,6 +17,11 @@
  */
 package io.github.bernasdzn.voltaic.content.fuse;
 
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.VoltaicItems;
@@ -25,7 +30,6 @@ import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.FuseDevice;
-import io.github.bernasdzn.voltaic.util.Facing;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -58,8 +62,10 @@ import net.minecraft.world.phys.Vec3;
  * load leaves at the bottom. Sneak-use with an empty hand to change the rating; use a
  * fuse on a blown box to replace the cartridge.
  */
-public class FuseBoxBlock extends Block implements IBE<FuseBoxBlockEntity>, ElectricalBlock {
+public class FuseBoxBlock extends Block implements IBE<FuseBoxBlockEntity>, ElectricalBlock, PlacedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    /** Floor, wall or ceiling; old saves (which had no face) load as a wall. */
+    public static final EnumProperty<AttachFace> FACE = Placement.FACE;
     public static final BooleanProperty BLOWN = BooleanProperty.create("blown");
 
     /** Cartridge ratings in amps, in the order sneak-use cycles them. */
@@ -68,28 +74,28 @@ public class FuseBoxBlock extends Block implements IBE<FuseBoxBlockEntity>, Elec
 
     public FuseBoxBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(BLOWN, false));
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(FACE, AttachFace.WALL).setValue(BLOWN, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, BLOWN);
+        builder.add(FACING, FACE, BLOWN);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         // the door faces the player
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+        return placement().place(defaultBlockState(), context);
     }
 
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
-        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+        return placement().rotate(state, rotation);
     }
 
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        return placement().mirror(state, mirror);
     }
 
     @Override
@@ -151,6 +157,11 @@ public class FuseBoxBlock extends Block implements IBE<FuseBoxBlockEntity>, Elec
     }
 
     @Override
+    public Placement placement() {
+        return Placement.SURFACE;
+    }
+
+    @Override
     public Device createDevice(long id, BlockState state) {
         FuseDevice fuse = new FuseDevice(id, DEFAULT_RATING, true);
         fuse.restore(0, state.getValue(BLOWN));
@@ -172,8 +183,7 @@ public class FuseBoxBlock extends Block implements IBE<FuseBoxBlockEntity>, Elec
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         // supply glands on the top and bottom of the box, behind the door
-        Direction facing = state.getValue(FACING);
-        return port == 0 ? Facing.pixel(8, 16, 9.5, facing) : Facing.pixel(8, 0, 9.5, facing);
+        return port == 0 ? placement().pixel(state, 8, 16, 9.5) : placement().pixel(state, 8, 0, 9.5);
     }
 
     @Override

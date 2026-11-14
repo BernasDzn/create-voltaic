@@ -17,6 +17,9 @@
  */
 package io.github.bernasdzn.voltaic.content.board.fab;
 
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
+
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
@@ -46,7 +49,7 @@ import net.minecraft.world.phys.Vec3;
  * into the tray (by hand or funnel) and a board into the jig; once the pot is up to
  * heat it solders in every part the design calls for.
  */
-public class AssemblyBenchBlock extends Block implements IBE<AssemblyBenchBlockEntity>, ElectricalBlock {
+public class AssemblyBenchBlock extends Block implements IBE<AssemblyBenchBlockEntity>, ElectricalBlock, PlacedBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
     public AssemblyBenchBlock(Properties properties) {
@@ -122,5 +125,20 @@ public class AssemblyBenchBlock extends Block implements IBE<AssemblyBenchBlockE
     @Override
     public BlockEntityType<? extends AssemblyBenchBlockEntity> getBlockEntityType() {
         return VoltaicBlockEntityTypes.ASSEMBLY_BENCH.get();
+    }
+
+    @Override
+    public Placement placement() {
+        return Placement.HORIZONTAL;
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        return placement().rotate(state, rotation);
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        return placement().mirror(state, mirror);
     }
 }

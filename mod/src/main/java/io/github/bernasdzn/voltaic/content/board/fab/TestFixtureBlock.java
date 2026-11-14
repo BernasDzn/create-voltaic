@@ -17,6 +17,9 @@
  */
 package io.github.bernasdzn.voltaic.content.board.fab;
 
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
+
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
@@ -49,7 +52,7 @@ import net.minecraft.world.phys.Vec3;
  * in, against the card's design. Good cards come out as tested circuit cards; bad ones
  * come out as they went in, with the faults written on them, so a filter can sort them.
  */
-public class TestFixtureBlock extends Block implements IBE<TestFixtureBlockEntity>, ElectricalBlock {
+public class TestFixtureBlock extends Block implements IBE<TestFixtureBlockEntity>, ElectricalBlock, PlacedBlock {
     public enum Result implements StringRepresentable {
         NONE, PASS, FAIL;
 
@@ -114,5 +117,20 @@ public class TestFixtureBlock extends Block implements IBE<TestFixtureBlockEntit
     @Override
     public BlockEntityType<? extends TestFixtureBlockEntity> getBlockEntityType() {
         return VoltaicBlockEntityTypes.TEST_FIXTURE.get();
+    }
+
+    @Override
+    public Placement placement() {
+        return Placement.HORIZONTAL;
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        return placement().rotate(state, rotation);
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        return placement().mirror(state, mirror);
     }
 }
