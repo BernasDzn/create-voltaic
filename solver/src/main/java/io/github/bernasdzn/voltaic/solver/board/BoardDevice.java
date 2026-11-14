@@ -194,7 +194,9 @@ public final class BoardDevice extends Device {
      */
     private boolean passiveOutside(int k) {
         double v = portVoltage[k], i = portCurrent[k];
-        return Math.abs(i) < 1e-9 || v / i >= 0;
+        // near zero the sign of V/I is solver noise (microvolts against nanoamps of
+        // insulation leakage), not a source: only a clear reverse reading counts
+        return Math.abs(i) < 1e-6 || Math.abs(v) < 1e-3 || v / i >= 0;
     }
 
     private double outsideVoltage(int k) {

@@ -76,9 +76,9 @@ public final class Network {
         circuit = new Circuit();
         circuit.setIntegration(Circuit.Integration.TRAPEZOIDAL);
         circuit.setJacobianReuse(true);
-        // insulation leakage, a megohm from every node to earth: real, and it gives
+        // insulation leakage, a gigohm from every node to earth: real, and it gives
         // floating parts of a network (a transformer's secondary) a reference
-        circuit.setGmin(1e-6);
+        circuit.setGmin(1e-9);
         circuit.setStepTolerance(0.05, 0.005);
         nodes.clear();
         signals.clear();
