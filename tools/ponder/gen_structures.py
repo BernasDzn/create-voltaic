@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Writes the Ponder scene structures (mod/src/main/resources/assets/voltaic/ponder/**.nbt).
+
+Each scene is a base plate plus the blocks listed below, at the positions the scene code in
+VoltaicPonderScenes uses. Edit a layout here and rerun; the scene code only shows sections.
+Usage: python3 tools/ponder/gen_structures.py
+"""
+import gzip, io, os, struct
+
+OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'mod', 'src', 'main', 'resources', 'assets', 'voltaic', 'ponder')
+DATA_VERSION = 3955  # 1.21.1
+PLATE = 'minecraft:smooth_stone'
+
+# ---- minimal NBT writer ----
+def _s(b, s):
+    e = s.encode('utf-8'); b.write(struct.pack('>H', len(e))); b.write(e)
+def _payload(b, v):
+    t = _tag(v)
+    if t == 3: b.write(struct.pack('>i', v))
+    elif t == 8: _s(b, v)
+    elif t == 11:
+        b.write(struct.pack('>i', len(v)))
+        for x in v: b.write(struct.pack('>i', x))
+    elif t == 9:
+        et = _tag(v[0]) if v else 0
+        b.write(bytes([et])); b.write(struct.pack('>i', len(v)))
+        for x in v: _payload(b, x)
+    elif t == 10:
+        for k, x in v.items():
+            b.write(bytes([_tag(x)])); _s(b, k); _payload(b, x)
+        b.write(b'\0')
+class IntArray(list):
+    pass
+def _tag(v):
+    if isinstance(v, bool): raise TypeError
+    if isinstance(v, IntArray): return 11
+    if isinstance(v, int): return 3
+    if isinstance(v, str): return 8
+    if isinstance(v, list): return 9
+    if isinstance(v, dict): return 10
+    raise TypeError(v)
+def write_nbt(path, root):
+    b = io.BytesIO(); b.write(b'\x0a'); _s(b, ''); _payload(b, root)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with gzip.open(path, 'wb') as f: f.write(b.getvalue())
+
+def parse(spec):
+    """'voltaic:dynamo[facing=west]' -> palette entry"""
+    if '[' in spec:
+        name, props = spec[:-1].split('[', 1)
+        p = dict(kv.split('=') for kv in props.split(','))
+        return {'Name': name, 'Properties': p}
+    return {'Name': spec}
+
+def structure(name, size, blocks):
+    """size = (x, y, z); blocks = {(x, y, z): 'id[props]'}; layer 0 is the plate unless overridden."""
+    sx, sy, sz = size
+    world = {}
+    for x in range(sx):
+        for z in range(sz):
+            world[(x, 0, z)] = PLATE
+    world.update(blocks)
+    palette, index, out = [], {}, []
+    for pos in sorted(world, key=lambda p: (p[1], p[2], p[0])):
+        spec = world[pos]
+        nbt = None
+        if isinstance(spec, tuple):
+            spec, nbt = spec
+        if spec not in index:
+            index[spec] = len(palette); palette.append(parse(spec))
+        entry = {'pos': list(pos), 'state': index[spec]}
+        if nbt is not None:
+            entry['nbt'] = nbt
+        out.append(entry)
+    write_nbt(os.path.join(OUT, name + '.nbt'),
+              {'size': [sx, sy, sz], 'palette': palette, 'blocks': out, 'entities': [], 'DataVersion': DATA_VERSION})
+    print('wrote', name, size, len(blocks), 'blocks')
+
+def arm(*points):
+    """A mechanical arm with interaction points: (dx, dy, dz, type, mode)."""
+    return (C + 'mechanical_arm', {'id': C + 'mechanical_arm', 'InteractionPoints': [
+        {'Type': t, 'Pos': IntArray([dx, dy, dz]), 'Mode': m} for dx, dy, dz, t, m in points]})
+
+V = 'voltaic:'
+C = 'create:'
+
+SCENES = {}
+def scene(name, size):
+    def deco(fn):
+        SCENES[name] = (size, fn())
+        return fn
+    return deco
+
+@scene('dynamo/circuit', (5, 3, 5))
+def _():
+    return {(4, 1, 2): C + 'creative_motor[facing=west]', (3, 1, 2): V + 'dynamo[facing=west]',
+            (2, 1, 2): V + 'knife_switch[face=floor,facing=west]', (1, 1, 2): V + 'incandescent_lamp[facing=up]'}
+
+@scene('wiring/terminals', (7, 4, 5))
+def _():
+    return {(1, 1, 2): V + 'lead_acid_battery[facing=south]',
+            (3, 1, 1): 'minecraft:andesite_wall', (3, 2, 1): V + 'wire_connector[facing=up]',
+            (5, 1, 2): V + 'incandescent_lamp[facing=up]'}
+
+@scene('battery/bank', (5, 3, 6))
+def _():
+    return {(4, 1, 1): C + 'creative_motor[facing=west]', (3, 1, 1): V + 'dynamo[facing=west]',
+            (1, 1, 2): V + 'lead_acid_battery[facing=north]', (1, 1, 3): V + 'lead_acid_battery[facing=north]',
+            (1, 1, 4): V + 'lead_acid_battery[facing=north]',
+            (0, 1, 3): 'minecraft:comparator[facing=east]', (3, 1, 4): V + 'incandescent_lamp[facing=up]'}
+
+@scene('protection/fuse_box', (7, 3, 5))
+def _():
+    return {(6, 1, 2): C + 'creative_motor[facing=west]', (5, 1, 2): V + 'dynamo[facing=west]',
+            (3, 1, 2): V + 'fuse_box[face=floor,facing=north]',
+            (1, 1, 2): V + 'dc_motor[facing=west]', (0, 1, 2): C + 'shaft[axis=x]',
+            (3, 1, 0): C + 'depot', (4, 1, 1): C + 'cogwheel[axis=y]',
+            (3, 1, 1): arm((0, 0, -1, 'create:depot', 'TAKE'), (0, 0, 1, 'voltaic:machine', 'DEPOSIT'))}
+
+@scene('protection/circuit_breaker', (5, 3, 5))
+def _():
+    return {(4, 1, 2): C + 'creative_motor[facing=west]', (3, 1, 2): V + 'dynamo[facing=west]',
+            (2, 1, 2): V + 'circuit_breaker[face=floor,facing=north]', (2, 1, 3): 'minecraft:stone_button[face=floor,facing=north]',
+            (0, 1, 2): V + 'incandescent_lamp[facing=up]', (2, 1, 1): 'minecraft:comparator[facing=south]',
+            (2, 1, 0): 'minecraft:redstone_lamp'}
+
+@scene('control/resistor_bank', (6, 3, 5))
+def _():
+    return {(5, 1, 2): C + 'creative_motor[facing=west]', (4, 1, 2): V + 'dynamo[facing=west]',
+            (2, 1, 2): V + 'resistor_bank[facing=south]', (2, 1, 3): 'minecraft:lever[face=floor,facing=south]',
+            (0, 1, 1): V + 'dc_motor[facing=north]', (0, 1, 0): C + 'shaft[axis=z]'}
+
+@scene('control/relay', (7, 3, 6))
+def _():
+    return {(1, 1, 1): V + 'lead_acid_battery[facing=south]', (3, 1, 1): V + 'solenoid_switch[face=floor,facing=south]',
+            (3, 1, 0): 'minecraft:lever[face=floor,facing=north]',
+            (5, 1, 2): V + 'relay[face=floor,facing=west]', (5, 1, 4): V + 'contactor[face=floor,facing=west]',
+            (1, 1, 4): V + 'lead_acid_battery[facing=north]', (3, 1, 4): V + 'incandescent_lamp[facing=up]'}
+
+@scene('loads/dc_motor', (5, 3, 5))
+def _():
+    return {(4, 1, 1): V + 'lead_acid_battery[facing=west]', (4, 1, 2): V + 'lead_acid_battery[facing=west]',
+            (2, 1, 2): V + 'dc_motor[facing=west]', (1, 1, 2): C + 'shaft[axis=x]', (0, 1, 2): C + 'encased_fan[facing=west]'}
+
+@scene('loads/electric_heater', (5, 5, 5))
+def _():
+    return {(4, 1, 2): C + 'creative_motor[facing=west]', (3, 1, 2): V + 'dynamo[facing=west]',
+            (1, 1, 2): V + 'electric_heater[facing=south]', (1, 2, 2): C + 'basin',
+            (1, 4, 2): C + 'mechanical_mixer', (1, 4, 3): C + 'cogwheel[axis=y]'}
+
+@scene('machines/refinery', (7, 4, 6))
+def _():
+    return {(3, 1, 2): V + 'electrolytic_refinery[facing=north]', (6, 1, 1): V + 'lead_acid_battery[facing=west]',
+            (6, 1, 2): V + 'lead_acid_battery[facing=west]', (6, 1, 3): V + 'lead_acid_battery[facing=west]',
+            (3, 3, 2): C + 'andesite_funnel[facing=up]', (1, 1, 1): C + 'depot', (1, 2, 1): 'minecraft:air',
+            (2, 1, 1): C + 'andesite_funnel[facing=west]'}
+
+@scene('generation/station_dynamo', (7, 5, 6))
+def _():
+    return {(3, 2, 2): V + 'station_dynamo[facing=south]', (3, 2, 3): C + 'shaft[axis=z]', (3, 2, 4): C + 'creative_motor[facing=north]',
+            (3, 1, 3): 'minecraft:andesite', (3, 1, 4): 'minecraft:andesite',
+            (1, 1, 5): V + 'electric_heater[facing=south]', (5, 1, 5): V + 'electric_heater[facing=south]'}
+
+@scene('ac/synchroscope', (9, 5, 9))
+def _():
+    return {(2, 2, 2): V + 'alternator[facing=south]', (2, 2, 3): C + 'creative_motor[facing=north]', (2, 1, 3): 'minecraft:andesite',
+            (6, 2, 2): V + 'alternator[facing=south]', (6, 2, 3): C + 'creative_motor[facing=north]', (6, 1, 3): 'minecraft:andesite',
+            (4, 1, 6): V + 'synchroscope[face=floor,facing=north]', (6, 1, 6): V + 'circuit_breaker[face=floor,facing=north]',
+            (2, 1, 6): V + 'frequency_meter[face=floor,facing=north]'}
+
+@scene('ac/rectifier', (9, 3, 6))
+def _():
+    return {(1, 1, 2): V + 'power_transformer[facing=north]', (4, 1, 2): V + 'rectifier[facing=north]',
+            (7, 1, 2): V + 'incandescent_lamp[facing=up]', (4, 1, 4): V + 'capacitor_bank[facing=north]'}
+
+@scene('ac/arc_furnace', (7, 4, 6))
+def _():
+    return {(3, 1, 2): V + 'arc_furnace[facing=south]', (1, 1, 5): V + 'power_transformer[facing=south]',
+            (5, 1, 5): V + 'capacitor_bank[facing=south]', (3, 3, 2): C + 'andesite_funnel[facing=up]'}
+
+@scene('instruments/meters', (7, 3, 5))
+def _():
+    return {(6, 1, 2): C + 'creative_motor[facing=west]', (5, 1, 2): V + 'dynamo[facing=west]',
+            (3, 1, 2): V + 'ammeter[face=floor,facing=south]', (1, 1, 2): V + 'incandescent_lamp[facing=up]',
+            (1, 1, 4): V + 'voltmeter[face=floor,facing=south]',
+            (5, 2, 2): C + 'display_link[facing=up]', (5, 1, 0): C + 'nixie_tube[facing=south]', (4, 1, 0): C + 'nixie_tube[facing=south]'}
+
+@scene('instruments/oscilloscope', (6, 3, 5))
+def _():
+    return {(5, 1, 2): C + 'creative_motor[facing=west]', (4, 1, 2): V + 'dynamo[facing=west]',
+            (1, 1, 2): V + 'oscilloscope[facing=south]', (3, 1, 4): V + 'incandescent_lamp[facing=up]'}
+
+@scene('pcb/circuit_board', (7, 3, 6))
+def _():
+    return {(1, 1, 1): V + 'drafting_table[facing=south]', (3, 1, 1): V + 'creative_pcb_table[facing=south]',
+            (3, 1, 4): V + 'circuit_board[face=floor,facing=south]', (5, 1, 4): V + 'lead_acid_battery[facing=west]',
+            (1, 1, 4): V + 'incandescent_lamp[facing=up]', (3, 1, 3): V + 'solenoid_switch[face=floor,facing=south]',
+            (4, 1, 3): 'minecraft:lever[face=floor,facing=south]'}
+
+@scene('pcb/fab_line', (9, 3, 7))
+def _():
+    m = {}
+    for i, b in enumerate(['cnc_router', 'laminator', 'uv_exposure_unit', 'process_tank']):
+        m[(7 - i * 2, 1, 2)] = V + b + '[facing=north]'
+    for i, b in enumerate(['screen_printer', 'assembly_bench', 'test_fixture']):
+        m[(7 - i * 2, 1, 5)] = V + b + '[facing=south]'
+    return m
+
+if __name__ == '__main__':
+    for name, (size, blocks) in SCENES.items():
+        structure(name, size, blocks)

@@ -123,8 +123,13 @@ public class CapacitorBankBlock extends Block implements IBE<CapacitorBankBlockE
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        // bushings on top at the back
-        return Facing.pixel(8, 16, 12, state.getValue(FACING));
+        // between the two back bushings on the lid (art/tools/create_style)
+        return Placement.HORIZONTAL.pixel(state, 8, 18.75, 11);
+    }
+
+    @Override
+    public Vec3 terminalAnchor(BlockState state, int terminal) {
+        return Placement.HORIZONTAL.pixel(state, terminal == 0 ? 5 : 11, 18.75, 11);
     }
 
     @Override
