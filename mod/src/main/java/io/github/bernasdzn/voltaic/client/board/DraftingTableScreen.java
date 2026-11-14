@@ -136,7 +136,13 @@ public class DraftingTableScreen extends Screen {
         top = (height - H) / 2;
         toolButtons.clear();
 
-        nameBox = new EditBox(font, left + GRID_X + 34, top + 4, 90, 12, Component.translatable("voltaic.drafting.name"));
+        // the name box starts right after the title (which differs in length between the
+        // two tables) and shows "Name" as a hint instead of a label that the title overlapped
+        int nameX = 4 + font.width(title) + 6;
+        int nameEnd = GRID_X + 124;
+        nameBox = new EditBox(font, left + nameX, top + 4, Math.max(40, nameEnd - nameX), 12,
+            Component.translatable("voltaic.drafting.name"));
+        nameBox.setHint(Component.translatable("voltaic.drafting.name").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
         nameBox.setMaxLength(32);
         nameBox.setValue(design.name());
         nameBox.setResponder(s -> design.setName(s));
@@ -193,6 +199,15 @@ public class DraftingTableScreen extends Screen {
     private void pickTool(Tool t) {
         if (t == tool && t.pin != null && t.pin != PinKind.VCC && t.pin != PinKind.GND) {
             pinIndex = pinIndex % BoardDesign.SIGNAL_PORTS + 1;
+        } else if (t != tool && (t == Tool.INPUT || t == Tool.OUTPUT) && design.portKind(pinIndex) != null) {
+            // a fresh pick starts on the first unused signal pin, so a new pin never
+            // silently replaces one already on the board; clicking again still cycles
+            for (int k = 1; k <= BoardDesign.SIGNAL_PORTS; k++) {
+                if (design.portKind(k) == null) {
+                    pinIndex = k;
+                    break;
+                }
+            }
         }
         tool = t;
         updateLabels();
@@ -590,7 +605,6 @@ public class DraftingTableScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
-        g.drawString(font, Component.translatable("voltaic.drafting.name"), left + GRID_X, top + 6, DIM, false);
         g.drawString(font, Component.translatable("voltaic.drafting.supply"), left + GRID_X + 130, top + 6, DIM, false);
         g.drawString(font, "V", left + GRID_X + 201, top + 6, DIM, false);
         g.drawString(font, title, left + 4, top + 6, TEXT, false);
@@ -658,10 +672,13 @@ public class DraftingTableScreen extends Screen {
         if (simError != null) {
             g.drawString(font, Component.translatable("voltaic.drafting.sim_error"), x, y, BAD, false);
         } else if (preview != null && !preview.problems().isEmpty()) {
-            for (Board.Problem p : preview.problems()) {
-                g.drawWordWrap(font, Component.translatable("voltaic.board.problem." + p.name().toLowerCase(Locale.ROOT)),
-                    x, y, PANEL_W, BAD);
-                y += 18;
+            // only the first problem fits above the pin list; the rest follow once it's fixed
+            Board.Problem first = preview.problems().get(0);
+            Component text = Component.translatable("voltaic.board.problem." + first.name().toLowerCase(Locale.ROOT));
+            g.drawWordWrap(font, text, x, y, PANEL_W, BAD);
+            int more = preview.problems().size() - 1;
+            if (more > 0) {
+                g.drawString(font, "+" + more + " more", x, y + font.split(text, PANEL_W).size() * 9, BAD, false);
             }
         } else if (design.parts().isEmpty()) {
             g.drawWordWrap(font, Component.translatable("voltaic.drafting.hint"), x, y, PANEL_W, DIM);
@@ -707,8 +724,8 @@ public class DraftingTableScreen extends Screen {
             bom.append(bom.isEmpty() ? "" : "  ").append(e.getValue()).append(' ').append(e.getKey().code);
         }
         g.drawString(font, Component.translatable(creative ? "voltaic.drafting.cost_creative" : "voltaic.drafting.cost"),
-            left + GRID_X + 130, top + H - 22, DIM, false);
-        g.drawString(font, bom.isEmpty() ? "-" : bom.toString(), left + GRID_X + 130, top + H - 12, DIM, false);
+            left + GRID_X, top + GRID_Y + GH + 3, DIM, false);
+        g.drawString(font, bom.isEmpty() ? "-" : bom.toString(), left + GRID_X, top + GRID_Y + GH + 13, DIM, false);
 
         // hover readout
         if (inGrid(mouseX, mouseY)) {
