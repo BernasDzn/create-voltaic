@@ -26,49 +26,111 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * Oscilloscope samples for a player with the scope screen open: {@code count} ticks from
- * index {@code first}, four channels each, plus where the screen's right edge is.
- * {@code reset} starts a fresh history (the first packet after opening).
+ * Oscilloscope data for a player with the scope screen open: tick summaries
+ * ({@code tickCount} ticks from {@code firstTick}, end time and min/max/mean/RMS per
+ * channel) and raw sub-step samples (per channel: times as offsets from {@code base},
+ * values). {@code reset} starts a fresh history (the first packet after opening).
  */
-public record ScopeDataPayload(BlockPos pos, long first, int count, float[] data, double viewEnd, boolean reset)
+public record ScopeDataPayload(BlockPos pos, long firstTick, double[] tickEnds, float[] stats, double base,
+                               float[][] rawTimes, float[][] rawValues, double viewEnd, boolean reset)
     implements CustomPacketPayload {
     public static final Type<ScopeDataPayload> TYPE = new Type<>(Voltaic.asResource("scope_data"));
     public static final StreamCodec<FriendlyByteBuf, ScopeDataPayload> CODEC =
         StreamCodec.ofMember(ScopeDataPayload::write, ScopeDataPayload::read);
-    /** Floats per channel per sample: re, im, frequency, theta. */
-    public static final int STRIDE = 4;
+    private static final int CH = ScopeHistory.CHANNELS;
+    /** Raw samples per channel sent live in one tick at most; a busier channel sends its newest. */
+    public static final int MAX_LIVE_RAW = 2048;
+    private static final float[] NONE = new float[0];
 
-    public static ScopeDataPayload of(BlockPos pos, ScopeHistory h, long first, int count, double viewEnd,
-                                      boolean reset) {
-        int ch = ScopeHistory.CHANNELS;
-        float[] data = new float[count * ch * STRIDE];
-        int i = 0;
-        for (long k = first; k < first + count; k++) {
-            for (int c = 0; c < ch; c++) {
-                float re = h.re(c, k);
-                data[i++] = re;
-                boolean ok = !Float.isNaN(re);
-                data[i++] = ok ? h.im(c, k) : 0;
-                data[i++] = ok ? h.freq(c, k) : 0;
-                data[i++] = ok ? h.theta(c, k) : 0;
-            }
-        }
-        return new ScopeDataPayload(pos, first, count, data, viewEnd, reset);
+    /** Tick summaries only (history on open). */
+    public static ScopeDataPayload ticks(BlockPos pos, ScopeHistory h, long first, int count, double viewEnd,
+                                         boolean reset) {
+        return new ScopeDataPayload(pos, first, tickEnds(h, first, count), stats(h, first, count), 0, empty(),
+            empty(), viewEnd, reset);
     }
 
-    /** Writes the samples into a client-side history. */
+    /** Raw samples of one channel (history on open). */
+    public static ScopeDataPayload raw(BlockPos pos, ScopeHistory h, int c, long from, int n, double viewEnd) {
+        float[][] times = empty(), values = empty();
+        double base = n > 0 ? h.rawTime(c, from) : 0;
+        times[c] = new float[n];
+        values[c] = new float[n];
+        for (int i = 0; i < n; i++) {
+            times[c][i] = (float) (h.rawTime(c, from + i) - base);
+            values[c][i] = h.rawValue(c, from + i);
+        }
+        return new ScopeDataPayload(pos, 0, new double[0], NONE, base, times, values, viewEnd, false);
+    }
+
+    /** The newest tick and every raw sample since {@code sent} (which is advanced). */
+    public static ScopeDataPayload latest(BlockPos pos, ScopeHistory h, long[] sent, double viewEnd) {
+        long k = h.nextTick() - 1;
+        float[][] times = empty(), values = empty();
+        double base = h.tickStart(k);
+        for (int c = 0; c < CH; c++) {
+            long from = Math.max(Math.max(sent[c], h.rawFirst(c)), h.rawNext(c) - MAX_LIVE_RAW);
+            int n = (int) Math.max(0, h.rawNext(c) - from);
+            times[c] = new float[n];
+            values[c] = new float[n];
+            for (int i = 0; i < n; i++) {
+                times[c][i] = (float) (h.rawTime(c, from + i) - base);
+                values[c][i] = h.rawValue(c, from + i);
+            }
+            sent[c] = h.rawNext(c);
+        }
+        return new ScopeDataPayload(pos, k, tickEnds(h, k, 1), stats(h, k, 1), base, times, values, viewEnd, false);
+    }
+
+    private static float[][] empty() {
+        float[][] a = new float[CH][];
+        for (int c = 0; c < CH; c++) {
+            a[c] = NONE;
+        }
+        return a;
+    }
+
+    private static double[] tickEnds(ScopeHistory h, long first, int count) {
+        double[] e = new double[count];
+        for (int i = 0; i < count; i++) {
+            e[i] = h.tickEnd(first + i);
+        }
+        return e;
+    }
+
+    private static float[] stats(ScopeHistory h, long first, int count) {
+        float[] s = new float[count * CH * 4];
+        int j = 0;
+        for (int i = 0; i < count; i++) {
+            long k = first + i;
+            for (int c = 0; c < CH; c++) {
+                s[j++] = h.tickMean(c, k);
+                s[j++] = h.tickMin(c, k);
+                s[j++] = h.tickMax(c, k);
+                s[j++] = h.tickRms(c, k);
+            }
+        }
+        return s;
+    }
+
+    /** Writes the data into a client-side history. */
     public void apply(ScopeHistory h) {
         if (reset) {
-            h.clear(first);
+            h.clear(firstTick);
         }
-        int i = 0;
-        for (long k = first; k < first + count; k++) {
-            h.ensure(k);
-            for (int c = 0; c < ScopeHistory.CHANNELS; c++) {
-                float re = data[i], im = data[i + 1], f = data[i + 2], th = data[i + 3];
-                i += STRIDE;
-                if (!Float.isNaN(re)) {
-                    h.put(k, c, re, im, f, th);
+        for (int c = 0; c < CH; c++) {
+            for (int i = 0; i < rawTimes[c].length; i++) {
+                h.addRaw(c, base + rawTimes[c][i], rawValues[c][i]);
+            }
+        }
+        int j = 0;
+        for (int i = 0; i < tickEnds.length; i++) {
+            long k = firstTick + i;
+            h.putTick(k, tickEnds[i]);
+            for (int c = 0; c < CH; c++) {
+                float mean = stats[j], min = stats[j + 1], max = stats[j + 2], rms = stats[j + 3];
+                j += 4;
+                if (!Float.isNaN(mean)) {
+                    h.putStats(k, c, min, max, mean, rms);
                 }
             }
         }
@@ -76,30 +138,57 @@ public record ScopeDataPayload(BlockPos pos, long first, int count, float[] data
 
     private static ScopeDataPayload read(FriendlyByteBuf buf) {
         BlockPos pos = buf.readBlockPos();
-        long first = buf.readVarLong();
-        int count = buf.readVarInt();
-        double viewEnd = buf.readDouble();
-        boolean reset = buf.readBoolean();
-        int n = count * ScopeHistory.CHANNELS * STRIDE;
-        if (count < 0 || n > 4 * 1024 * 1024) {
+        long firstTick = buf.readVarLong();
+        int ticks = buf.readVarInt();
+        if (ticks < 0 || ticks > 20000) {
             throw new IllegalArgumentException("scope packet too large");
         }
-        float[] data = new float[n];
-        for (int i = 0; i < n; i++) {
-            data[i] = buf.readFloat();
+        double[] ends = new double[ticks];
+        for (int i = 0; i < ticks; i++) {
+            ends[i] = buf.readDouble();
         }
-        return new ScopeDataPayload(pos, first, count, data, viewEnd, reset);
+        float[] stats = new float[ticks * CH * 4];
+        for (int i = 0; i < stats.length; i++) {
+            stats[i] = buf.readFloat();
+        }
+        double base = buf.readDouble();
+        float[][] times = new float[CH][], values = new float[CH][];
+        for (int c = 0; c < CH; c++) {
+            int n = buf.readVarInt();
+            if (n < 0 || n > ScopeHistory.RAW) {
+                throw new IllegalArgumentException("scope packet too large");
+            }
+            times[c] = new float[n];
+            values[c] = new float[n];
+            for (int i = 0; i < n; i++) {
+                times[c][i] = buf.readFloat();
+                values[c][i] = buf.readFloat();
+            }
+        }
+        return new ScopeDataPayload(pos, firstTick, ends, stats, base, times, values, buf.readDouble(),
+            buf.readBoolean());
     }
 
     private void write(FriendlyByteBuf buf) {
         buf.writeBlockPos(pos);
-        buf.writeVarLong(first);
-        buf.writeVarInt(count);
-        buf.writeDouble(viewEnd);
-        buf.writeBoolean(reset);
-        for (float f : data) {
+        buf.writeVarLong(firstTick);
+        buf.writeVarInt(tickEnds.length);
+        for (double e : tickEnds) {
+            buf.writeDouble(e);
+        }
+        for (float f : stats) {
             buf.writeFloat(f);
         }
+        buf.writeDouble(base);
+        for (int c = 0; c < CH; c++) {
+            buf.writeVarInt(rawTimes[c].length);
+            for (int i = 0; i < rawTimes[c].length; i++) {
+                buf.writeFloat(rawTimes[c][i]);
+                buf.writeFloat(rawValues[c][i]);
+            }
+        }
+        buf.writeDouble(viewEnd);
+        buf.writeBoolean(reset);
     }
 
     @Override

@@ -17,15 +17,8 @@
  */
 package io.github.bernasdzn.voltaic.content.scope;
 
-import io.github.bernasdzn.voltaic.grid.LevelGrid;
-import io.github.bernasdzn.voltaic.solver.ac.Complex;
-import io.github.bernasdzn.voltaic.solver.grid.Connection;
-import io.github.bernasdzn.voltaic.solver.grid.Device;
-import io.github.bernasdzn.voltaic.solver.grid.Network;
-import io.github.bernasdzn.voltaic.solver.grid.Terminal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -50,44 +43,6 @@ public record ScopeProbe(Kind kind, BlockPos posA, int termA, BlockPos posB, int
         Kind(String unit) {
             this.unit = unit;
         }
-    }
-
-    /** A solved reading: the value (a phasor on AC) and the network it came from. */
-    public record Reading(Complex value, Network network) {}
-
-    /** Reads the probe from the grid, or null if its terminals are gone or not solved. */
-    @Nullable
-    public Reading read(ServerLevel level, LevelGrid grid) {
-        if (!level.isLoaded(posA) || (kind == Kind.VOLTAGE && !level.isLoaded(posB))) {
-            return null;
-        }
-        Terminal a = ProbeTargets.solverTerminal(level, grid, posA, termA);
-        if (a == null) {
-            return null;
-        }
-        Device da = grid.grid().device(a.device());
-        if (da == null || da.network() == null || da.network().lastResult() == null) {
-            return null;
-        }
-        Network net = da.network();
-        if (kind == Kind.CURRENT) {
-            Complex in = Complex.ZERO;
-            for (Connection c : net.connections()) {
-                if (c.b().equals(a)) {
-                    in = in.plus(c.currentPhasor());
-                }
-                if (c.a().equals(a)) {
-                    in = in.minus(c.currentPhasor());
-                }
-            }
-            return new Reading(in, net);
-        }
-        Terminal b = ProbeTargets.solverTerminal(level, grid, posB, termB);
-        Device db = b == null ? null : grid.grid().device(b.device());
-        if (db == null || db.network() != net) {
-            return null;
-        }
-        return new Reading(net.phasor(da, a.index()).minus(net.phasor(db, b.index())), net);
     }
 
     /** "Lamp + to Lamp −" for a voltage probe, "into Lamp +" for a current clamp. */

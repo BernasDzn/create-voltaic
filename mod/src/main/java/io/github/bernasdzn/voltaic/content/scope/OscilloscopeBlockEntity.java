@@ -21,10 +21,10 @@ import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.network.ScopeDataPayload;
-import io.github.bernasdzn.voltaic.solver.ac.Complex;
-import io.github.bernasdzn.voltaic.solver.grid.Network;
+import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
+import io.github.bernasdzn.voltaic.solver.grid.Tap;
+import io.github.bernasdzn.voltaic.solver.grid.Terminal;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -53,7 +53,8 @@ public class OscilloscopeBlockEntity extends SmartBlockEntity {
     /** Columns of the trace drawn on the block's face. */
     public static final int FACE_COLUMNS = 48;
     private static final int FACE_INTERVAL = 2;
-    private static final int CHUNK = 400;
+    private static final int CHUNK = 1000;
+    private static final int RAW_CHUNK = 2048;
 
     private final ScopeProbe[] probes = new ScopeProbe[ScopeHistory.CHANNELS];
     private final ScopeSettings settings = new ScopeSettings();
@@ -62,10 +63,11 @@ public class OscilloscopeBlockEntity extends SmartBlockEntity {
     private double viewEnd;
     /** When SINGLE was armed: only a trigger after this counts. */
     private double armedAt = Double.NaN;
-    private long sampleIndex;
-    /** Reference phase and frequency of each AC network at the start of the current tick. */
-    private Map<Network, double[]> phase = new IdentityHashMap<>();
-    private final Network[] lastNetwork = new Network[ScopeHistory.CHANNELS];
+    private long tickIndex;
+    /** Solver taps feeding each channel (server only; made lazily, dropped with the probe). */
+    private final Tap[] taps = new Tap[ScopeHistory.CHANNELS];
+    /** Raw samples sent to viewers so far, per channel. */
+    private final long[] sentRaw = new long[ScopeHistory.CHANNELS];
     private final Map<UUID, ServerPlayer> viewers = new HashMap<>();
     /** Face traces (min, max per column in quarter divisions; Byte.MIN_VALUE = blank), client and server. */
     private final byte[][] face = new byte[ScopeMath.MATH + 1][];
@@ -119,7 +121,7 @@ public class OscilloscopeBlockEntity extends SmartBlockEntity {
         }
         probes[channel] = probe;
         settings.on[channel] = true;
-        lastNetwork[channel] = null;
+        dropTap(channel);
         changed();
         return channel;
     }
@@ -127,6 +129,7 @@ public class OscilloscopeBlockEntity extends SmartBlockEntity {
     public void detach(int channel) {
         if (channel >= 0 && channel < probes.length && probes[channel] != null) {
             probes[channel] = null;
+            dropTap(channel);
             changed();
         }
     }
@@ -177,50 +180,47 @@ public class OscilloscopeBlockEntity extends SmartBlockEntity {
      * of the first AC channel (or ten seconds of DC), and triggers on it at zero.
      */
     public void autoset() {
-        long k = history.next() - 1;
+        double end = history.endTime();
+        ScopeSettings probe = settings.copy();
+        probe.timebase = 8; // look at the last five seconds
         int acChannel = -1;
-        boolean anyAc = false;
+        double acFreq = 0;
+        boolean[] wasAc = new boolean[probes.length];
+        double[] peak = new double[probes.length];
         for (int c = 0; c < probes.length; c++) {
             if (probes[c] == null) {
                 continue;
             }
+            ScopeMath.Measure m = ScopeMath.measure(history, probe, c, end);
             settings.on[c] = true;
             settings.offset[c] = 0;
-            double maxAbs = 0;
-            for (long i = Math.max(history.first(), k - 200); i <= k; i++) {
-                double p = history.peak(c, i);
-                if (!Double.isNaN(p)) {
-                    maxAbs = Math.max(maxAbs, p);
+            if (!m.valid()) {
+                continue;
+            }
+            peak[c] = Math.max(Math.abs(m.min()), Math.abs(m.max()));
+            wasAc[c] = m.ac();
+            if (m.ac()) {
+                settings.scale[c] = ScopeSettings.fitScale(m.max() - m.min());
+                settings.offset[c] = (int) Math.round(-(m.max() + m.min()) / 2
+                    / ScopeSettings.scaleValue(settings.scale[c]) * 4);
+                if (acChannel < 0 && m.freq() > 0) {
+                    acChannel = c;
+                    acFreq = m.freq();
                 }
-            }
-            boolean ac = history.isAc(c, k) && history.freq(c, k) > 0;
-            anyAc |= ac;
-            if (ac && acChannel < 0) {
-                acChannel = c;
-            }
-            if (ac) {
-                settings.scale[c] = ScopeSettings.fitScale(2 * maxAbs);
             } else {
                 // a DC level sits on one side of zero: put zero three divisions off centre
-                settings.scale[c] = ScopeSettings.fitScale(maxAbs);
-                double level = history.re(c, history.lastValid(c, k));
-                settings.offset[c] = Double.isNaN(level) || level == 0 ? 0 : level > 0 ? -12 : 12;
+                settings.scale[c] = ScopeSettings.fitScale(Math.max(Math.abs(m.min()), Math.abs(m.max())));
+                settings.offset[c] = m.mean() == 0 ? 0 : m.mean() > 0 ? -12 : 12;
             }
+            settings.offset[c] = Math.max(-ScopeSettings.OFFSET_LIMIT, Math.min(ScopeSettings.OFFSET_LIMIT,
+                settings.offset[c]));
         }
         if (settings.math != ScopeSettings.MathMode.OFF && probes[settings.math.a] != null
             && probes[settings.math.b] != null) {
-            double peak = 0;
-            for (long i = Math.max(history.first(), k - 200); i <= k; i++) {
-                double pa = history.peak(settings.math.a, i), pb = history.peak(settings.math.b, i);
-                if (!Double.isNaN(pa) && !Double.isNaN(pb)) {
-                    peak = Math.max(peak, pa * pb);
-                }
-            }
-            settings.mathScale = ScopeSettings.fitScale(2 * peak);
+            settings.mathScale = ScopeSettings.fitScale(2 * peak[settings.math.a] * peak[settings.math.b]);
         }
-        if (anyAc) {
-            double f = history.freq(acChannel, k);
-            double want = 2.5 / f / ScopeSettings.DIVS_X;
+        if (acChannel >= 0) {
+            double want = 2.5 / acFreq / ScopeSettings.DIVS_X;
             settings.timebase = 0;
             for (int i = 0; i < ScopeSettings.TIMEBASES.length; i++) {
                 if (ScopeSettings.TIMEBASES[i] <= want) {
@@ -228,7 +228,7 @@ public class OscilloscopeBlockEntity extends SmartBlockEntity {
                 }
             }
             settings.trigSource = acChannel;
-            settings.trigLevel = 0;
+            settings.trigLevel = -settings.offset[acChannel] / 4.0 * ScopeSettings.scaleValue(settings.scale[acChannel]);
             settings.trigFalling = false;
             settings.wave = true;
         } else {
@@ -250,12 +250,17 @@ public class OscilloscopeBlockEntity extends SmartBlockEntity {
     /** A player opened the screen: send them the whole history, then keep them updated. */
     public void addViewer(ServerPlayer player) {
         viewers.put(player.getUUID(), player);
-        long from = history.first();
         boolean reset = true;
-        for (long k = from; k < history.next() || reset; k += CHUNK) {
-            int count = (int) Math.max(0, Math.min(CHUNK, history.next() - k));
-            PacketDistributor.sendToPlayer(player, ScopeDataPayload.of(worldPosition, history, k, count, viewEnd, reset));
+        for (long k = history.firstTick(); k < history.nextTick() || reset; k += CHUNK) {
+            int count = (int) Math.max(0, Math.min(CHUNK, history.nextTick() - k));
+            PacketDistributor.sendToPlayer(player, ScopeDataPayload.ticks(worldPosition, history, k, count, viewEnd, reset));
             reset = false;
+        }
+        for (int c = 0; c < probes.length; c++) {
+            for (long i = history.rawFirst(c); i < history.rawNext(c); i += RAW_CHUNK) {
+                int n = (int) Math.min(RAW_CHUNK, history.rawNext(c) - i);
+                PacketDistributor.sendToPlayer(player, ScopeDataPayload.raw(worldPosition, history, c, i, n, viewEnd));
+            }
         }
     }
 
@@ -275,10 +280,13 @@ public class OscilloscopeBlockEntity extends SmartBlockEntity {
         if (settings.running) {
             updateView();
         }
+        for (int c = 0; c < sentRaw.length; c++) {
+            sentRaw[c] = Math.max(sentRaw[c], history.rawNext(c) - ScopeDataPayload.MAX_LIVE_RAW);
+        }
         if (!viewers.isEmpty()) {
             viewers.values().removeIf(p -> p.isRemoved() || p.level() != level
                 || p.distanceToSqr(Vec3.atCenterOf(worldPosition)) > 24 * 24);
-            ScopeDataPayload data = ScopeDataPayload.of(worldPosition, history, sampleIndex - 1, 1, viewEnd, false);
+            ScopeDataPayload data = ScopeDataPayload.latest(worldPosition, history, sentRaw, viewEnd);
             for (ServerPlayer p : viewers.values()) {
                 PacketDistributor.sendToPlayer(p, data);
             }
@@ -290,45 +298,59 @@ public class OscilloscopeBlockEntity extends SmartBlockEntity {
     }
 
     private void sample(ServerLevel server) {
-        LevelGrid grid = LevelGrid.get(server);
-        long k = sampleIndex++;
-        history.ensure(k);
-        Map<Network, double[]> nextPhase = new IdentityHashMap<>();
-        for (int c = 0; c < probes.length; c++) {
-            ScopeProbe probe = probes[c];
-            if (probe == null) {
-                lastNetwork[c] = null;
-                continue;
-            }
-            ScopeProbe.Reading r = probe.read(server, grid);
-            if (r == null) {
-                lastNetwork[c] = null;
-                continue;
-            }
-            Complex v = r.value();
-            Network net = r.network();
-            if (!net.isAc()) {
-                history.put(k, c, (float) v.re(), 0, -1, 0);
-                lastNetwork[c] = net;
-                continue;
-            }
-            double f = net.frequency();
-            double[] ph = nextPhase.get(net);
-            if (ph == null) {
-                // carry the reference phase on from last tick, also across a network rebuild
-                double[] old = phase.get(net);
-                if (old == null && lastNetwork[c] != null) {
-                    old = phase.get(lastNetwork[c]);
-                }
-                double theta = old == null ? 0 : Math.IEEEremainder(old[0] + 2 * Math.PI * old[1] * ScopeHistory.DT,
-                    2 * Math.PI);
-                ph = new double[] {theta, f};
-                nextPhase.put(net, ph);
-            }
-            history.put(k, c, (float) v.re(), (float) v.im(), (float) f, (float) ph[0]);
-            lastNetwork[c] = net;
+        ElectricalGrid grid = LevelGrid.get(server).grid();
+        double start = history.endTime();
+        double end = grid.time();
+        if (end <= start && tickIndex > 0) {
+            end = start + 1e-6; // the grid did not advance (paused or running slow)
         }
-        phase = nextPhase;
+        for (int c = 0; c < probes.length; c++) {
+            Tap tap = tap(server, c);
+            if (tap != null) {
+                final int ch = c;
+                tap.drain((t, v) -> history.addRaw(ch, t, (float) v));
+            }
+        }
+        long k = tickIndex++;
+        history.putTick(k, end);
+        for (int c = 0; c < probes.length; c++) {
+            if (probes[c] != null && taps[c] != null && taps[c].isLive()) {
+                history.summarise(k, c, start, end);
+            }
+        }
+    }
+
+    /** The channel's tap, made on first use once its terminals exist. */
+    @Nullable
+    private Tap tap(ServerLevel server, int c) {
+        ScopeProbe p = probes[c];
+        if (p == null) {
+            dropTap(c);
+            return null;
+        }
+        if (taps[c] == null && server.getGameTime() % 10 == Math.floorMod(c, 10)) {
+            LevelGrid lg = LevelGrid.get(server);
+            if (!server.isLoaded(p.posA()) || !server.isLoaded(p.posB())) {
+                return null;
+            }
+            Terminal a = ProbeTargets.solverTerminal(server, lg, p.posA(), p.termA());
+            Terminal b = p.kind() == ScopeProbe.Kind.VOLTAGE
+                ? ProbeTargets.solverTerminal(server, lg, p.posB(), p.termB()) : null;
+            if (a == null || (p.kind() == ScopeProbe.Kind.VOLTAGE && b == null)) {
+                return null;
+            }
+            taps[c] = p.kind() == ScopeProbe.Kind.VOLTAGE ? lg.grid().tapVoltage(a, b) : lg.grid().tapCurrent(a);
+        }
+        return taps[c];
+    }
+
+    private void dropTap(int c) {
+        if (taps[c] != null) {
+            if (level instanceof ServerLevel server) {
+                LevelGrid.get(server).grid().removeTap(taps[c]);
+            }
+            taps[c] = null;
+        }
     }
 
     private void updateView() {
@@ -373,9 +395,20 @@ public class OscilloscopeBlockEntity extends SmartBlockEntity {
     }
 
     @Override
+    public void invalidate() {
+        super.invalidate();
+        for (int c = 0; c < taps.length; c++) {
+            dropTap(c);
+        }
+    }
+
+    @Override
     public void remove() {
         super.remove();
         viewers.clear();
+        for (int c = 0; c < taps.length; c++) {
+            dropTap(c);
+        }
     }
 
     // ---- saving and syncing -------------------------------------------------------------

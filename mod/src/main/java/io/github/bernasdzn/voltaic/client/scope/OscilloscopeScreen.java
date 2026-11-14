@@ -524,24 +524,35 @@ public class OscilloscopeScreen extends Screen {
             }
         }
         OscilloscopeBlockEntity be = scope();
+        ScopeMath.Measure[] ms = new ScopeMath.Measure[ScopeSettings.CHANNELS];
+        for (int c = 0; c < ScopeSettings.CHANNELS; c++) {
+            if (has[c]) {
+                ms[c] = ScopeMath.measure(history, s, c, end);
+            }
+        }
         for (int c = 0; c < ScopeSettings.CHANNELS; c++) {
             int x = x0 + (c % 2) * colW, y = y0 + (c / 2) * 10;
             if (!has[c] || be == null) {
                 continue;
             }
             String unit = be.probe(c).kind().unit;
-            ScopeMath.Measure m = ScopeMath.measure(history, s, c, ref, end);
+            ScopeMath.Measure m = ms[c];
             String text;
             if (!m.valid()) {
                 text = (c + 1) + ": " + Component.translatable("voltaic.scope.no_signal").getString();
             } else if (m.ac()) {
-                text = (c + 1) + ": " + Units.si(m.rms(), unit) + "~ " + String.format(Locale.ROOT, "%.1fHz", m.freq());
-                if (!Double.isNaN(m.phaseDeg()) && c != ref) {
-                    long deg = Math.round(m.phaseDeg());
-                    text += " " + (deg > 0 ? "+" : "") + deg + "°";
+                text = (c + 1) + ": " + Units.si(m.rms(), unit) + "~";
+                if (m.freq() > 0) {
+                    text += String.format(Locale.ROOT, " %.1fHz", m.freq());
+                }
+                double ph = c != ref && ref >= 0 ? ScopeMath.phase(m, ms[ref]) : Double.NaN;
+                if (!Double.isNaN(ph)) {
+                    long deg = Math.round(ph);
+                    text += " " + (deg > 0 ? "+" : "") + deg + "\u00B0";
                 }
             } else if (m.max() - m.min() > Math.abs(m.mean()) * 0.02 + 1e-9) {
-                text = (c + 1) + ": " + Units.si(m.min(), "") + "…" + Units.si(m.max(), unit);
+                text = (c + 1) + ": " + Units.si(m.mean(), unit) + " (" + Units.si(m.min(), "") + "\u2026"
+                    + Units.si(m.max(), "") + ")";
             } else {
                 text = (c + 1) + ": " + Units.si(m.mean(), unit) + " DC";
             }
@@ -550,7 +561,8 @@ public class OscilloscopeScreen extends Screen {
         int y = y0 + 20;
         if (ScopeMath.enabled(s, ScopeMath.MATH, has) && be != null) {
             double p = ScopeMath.meanPower(history, s, end);
-            double va = ScopeMath.apparentPower(history, s, end);
+            ScopeMath.Measure ma = ms[s.math.a], mb = ms[s.math.b];
+            double va = ma != null && mb != null && ma.valid() && mb.valid() ? ma.rms() * mb.rms() : Double.NaN;
             boolean vi = be.probe(s.math.a).kind() != be.probe(s.math.b).kind();
             String text;
             if (Double.isNaN(p)) {
