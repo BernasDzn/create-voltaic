@@ -93,10 +93,10 @@ public class WireSpoolItem extends Item implements ElectricalTool {
         }
         ItemStack stack = context.getItemInHand();
         LevelGrid grid = LevelGrid.get(serverLevel);
-        int port = block.portAt(state, pos, context.getClickLocation());
+        int term = block.terminalAt(state, pos, context.getClickLocation());
 
         if (player.isShiftKeyDown()) {
-            cut(serverLevel, grid, pos, port, player);
+            cut(serverLevel, grid, pos, term, player);
             clearSelection(stack);
             return InteractionResult.SUCCESS;
         }
@@ -105,20 +105,21 @@ public class WireSpoolItem extends Item implements ElectricalTool {
         if (selection == null || !selection.getString("Dim").equals(level.dimension().location().toString())) {
             CompoundTag tag = new CompoundTag();
             tag.putLong("Pos", pos.asLong());
-            tag.putInt("Port", port);
+            tag.putInt("Term", term);
             tag.putString("Dim", level.dimension().location().toString());
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
             grid.ensureDevice(pos, state);
-            message(player, Component.translatable("voltaic.wire.first_end"), ChatFormatting.GRAY);
+            message(player, Component.translatable("voltaic.wire.first_end", terminalName(state, block, term)),
+                ChatFormatting.GRAY);
             level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.6f, 1.4f);
             return InteractionResult.SUCCESS;
         }
 
         BlockPos from = BlockPos.of(selection.getLong("Pos"));
-        int fromPort = selection.getInt("Port");
+        int fromTerm = selection.getInt("Term");
         BlockState fromState = level.getBlockState(from);
         clearSelection(stack);
-        if (from.equals(pos)) {
+        if (from.equals(pos) && fromTerm == term) {
             message(player, Component.translatable("voltaic.wire.cancelled"), ChatFormatting.GRAY);
             return InteractionResult.SUCCESS;
         }
@@ -126,14 +127,14 @@ public class WireSpoolItem extends Item implements ElectricalTool {
             message(player, Component.translatable("voltaic.wire.first_end_gone"), ChatFormatting.RED);
             return InteractionResult.FAIL;
         }
-        Vec3 a = Vec3.atLowerCornerOf(from).add(fromBlock.portAnchor(fromState, fromPort));
-        Vec3 b = Vec3.atLowerCornerOf(pos).add(block.portAnchor(state, port));
+        Vec3 a = Vec3.atLowerCornerOf(from).add(fromBlock.terminalAnchor(fromState, fromTerm));
+        Vec3 b = Vec3.atLowerCornerOf(pos).add(block.terminalAnchor(state, term));
         double length = cableLength(a, b);
         if (length > MAX_SPAN) {
             message(player, Component.translatable("voltaic.wire.too_long", (int) MAX_SPAN), ChatFormatting.RED);
             return InteractionResult.FAIL;
         }
-        if (grid.findCable(from, fromPort, pos, port) != null) {
+        if (grid.findCable(from, fromTerm, pos, term) != null) {
             message(player, Component.translatable("voltaic.wire.already_connected"), ChatFormatting.RED);
             return InteractionResult.FAIL;
         }
@@ -144,7 +145,7 @@ public class WireSpoolItem extends Item implements ElectricalTool {
         }
         grid.ensureDevice(from, fromState);
         grid.ensureDevice(pos, state);
-        grid.connect(from, fromPort, pos, port, gauge, length);
+        grid.connect(from, fromTerm, pos, term, gauge, length);
         if (!player.getAbilities().instabuild) {
             stack.shrink(cost);
         }
@@ -154,12 +155,10 @@ public class WireSpoolItem extends Item implements ElectricalTool {
         return InteractionResult.SUCCESS;
     }
 
-    private static void cut(ServerLevel level, LevelGrid grid, BlockPos pos, int port, Player player) {
+    private static void cut(ServerLevel level, LevelGrid grid, BlockPos pos, int term, Player player) {
         int cut = 0;
         for (CableLink c : grid.cablesAt(pos)) {
-            boolean atThisPort = (c.a() == pos.asLong() && c.portA() == port)
-                || (c.b() == pos.asLong() && c.portB() == port);
-            if (!atThisPort || c.busbar()) {
+            if (!c.endsAt(pos.asLong(), term) || c.busbar()) {
                 continue;
             }
             grid.disconnect(c);
@@ -202,7 +201,20 @@ public class WireSpoolItem extends Item implements ElectricalTool {
             .withStyle(ChatFormatting.DARK_GRAY));
     }
 
-    /** The first end stored on a spool (keys Pos, Port, Dim), or null. */
+    /** How a terminal is shown to the player: "+" or "-", with the port number on multi-port blocks. */
+    public static Component terminalName(BlockState state, ElectricalBlock block, int term) {
+        String pole = term % 2 == 0 ? "+" : "\u2212";
+        if (!block.hasTerminal(state, term ^ 1)) {
+            // an inline device: its terminals are line and load
+            return Component.translatable(term / 2 == 0 ? "voltaic.wire.terminal.line" : "voltaic.wire.terminal.load");
+        }
+        if (block.portCount(state) > 1) {
+            return Component.translatable("voltaic.wire.terminal.port", pole, term / 2 + 1);
+        }
+        return Component.literal(pole);
+    }
+
+    /** The first end stored on a spool (keys Pos, Term, Dim), or null. */
     @Nullable
     public static CompoundTag selection(ItemStack stack) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
@@ -210,7 +222,7 @@ public class WireSpoolItem extends Item implements ElectricalTool {
             return null;
         }
         CompoundTag tag = data.copyTag();
-        return tag.contains("Pos") ? tag : null;
+        return tag.contains("Pos") && tag.contains("Term") ? tag : null;
     }
 
     private static void clearSelection(ItemStack stack) {

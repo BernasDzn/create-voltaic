@@ -22,7 +22,9 @@ import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
-import io.github.bernasdzn.voltaic.util.Facing;
+import io.github.bernasdzn.voltaic.util.Mount;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import io.github.bernasdzn.voltaic.util.Units;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -48,25 +50,27 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A moving-coil panel meter on a wall. The ammeter goes in series with the positive line
+ * A moving-coil panel meter on a wall, a floor or a ceiling. The ammeter goes in series with the positive line
  * (its two studs are line and load); the voltmeter reads across one cable. Both give a
  * comparator signal proportional to the needle's deflection.
  */
 public class MeterBlock extends Block implements IBE<MeterBlockEntity>, ElectricalBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    /** Wall (the default, so older saves keep their meters), floor or ceiling. */
+    public static final EnumProperty<AttachFace> FACE = BlockStateProperties.ATTACH_FACE;
 
-    private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
+    private static final Map<AttachFace, Map<Direction, VoxelShape>> SHAPES = new EnumMap<>(AttachFace.class);
 
     static {
-        for (Direction d : Direction.Plane.HORIZONTAL) {
-            Vec3 a = Facing.pixel(0.5, 0.5, 11.5, d);
-            Vec3 b = Facing.pixel(15.5, 14, 16, d);
-            SHAPES.put(d, Shapes.box(Math.min(a.x, b.x), a.y, Math.min(a.z, b.z), Math.max(a.x, b.x), b.y,
-                Math.max(a.z, b.z)));
+        for (AttachFace f : AttachFace.values()) {
+            Map<Direction, VoxelShape> m = new EnumMap<>(Direction.class);
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                m.put(d, Mount.box(0.5, 0.5, 11.5, 15.5, 14, 16, f, d));
+            }
+            SHAPES.put(f, m);
         }
     }
 
@@ -75,7 +79,7 @@ public class MeterBlock extends Block implements IBE<MeterBlockEntity>, Electric
     public MeterBlock(Properties properties, MeterDevice.Kind kind) {
         super(properties);
         this.kind = kind;
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(FACE, AttachFace.WALL));
     }
 
     public MeterDevice.Kind kind() {
@@ -109,7 +113,7 @@ public class MeterBlock extends Block implements IBE<MeterBlockEntity>, Electric
         return r[Math.floorMod(range, r.length)];
     }
 
-    /** Using the meter by hand turns its range switch. */
+    /** Using the meter with an empty hand turns its range switch (a wire spool strings a cable instead). */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
                                                BlockHitResult hit) {
@@ -137,15 +141,20 @@ public class MeterBlock extends Block implements IBE<MeterBlockEntity>, Electric
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, FACE);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        // hang on the clicked wall, dial facing out; on floors and ceilings, face the player
+        // hang on the clicked wall, dial facing out; on a floor, dial up and the scale reading
+        // the right way for the player; on a ceiling, dial down, likewise
         Direction face = context.getClickedFace();
-        Direction facing = face.getAxis().isHorizontal() ? face : context.getHorizontalDirection().getOpposite();
-        return defaultBlockState().setValue(FACING, facing);
+        Direction look = context.getHorizontalDirection();
+        return switch (face) {
+            case UP -> defaultBlockState().setValue(FACE, AttachFace.FLOOR).setValue(FACING, look.getOpposite());
+            case DOWN -> defaultBlockState().setValue(FACE, AttachFace.CEILING).setValue(FACING, look);
+            default -> defaultBlockState().setValue(FACE, AttachFace.WALL).setValue(FACING, face);
+        };
     }
 
     @Override
@@ -160,7 +169,7 @@ public class MeterBlock extends Block implements IBE<MeterBlockEntity>, Electric
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPES.get(state.getValue(FACING));
+        return SHAPES.get(state.getValue(FACE)).get(state.getValue(FACING));
     }
 
     @Override
@@ -183,24 +192,36 @@ public class MeterBlock extends Block implements IBE<MeterBlockEntity>, Electric
         return new MeterDevice(id, kind, kind == MeterDevice.Kind.AMMETER);
     }
 
+
     @Override
-    public int portAt(BlockState state, BlockPos pos, Vec3 hit) {
-        if (kind != MeterDevice.Kind.AMMETER) {
-            return 0;
+    public int portCount(BlockState state) {
+        return kind == MeterDevice.Kind.AMMETER ? 2 : 1;
+    }
+
+    /** The ammeter sits in one conductor: line and load terminals only. */
+    @Override
+    public boolean hasTerminal(BlockState state, int terminal) {
+        return kind != MeterDevice.Kind.AMMETER || terminal % 2 == 0;
+    }
+
+    /** Voltmeter and frequency meter: + and - on the two binding posts under the case. */
+    @Override
+    public Vec3 terminalAnchor(BlockState state, int terminal) {
+        if (kind == MeterDevice.Kind.AMMETER) {
+            return portAnchor(state, terminal / 2);
         }
-        Direction east = state.getValue(FACING).getClockWise();
-        Vec3 local = hit.subtract(Vec3.atCenterOf(pos));
-        return local.x * east.getStepX() + local.z * east.getStepZ() > 0 ? 1 : 0;
+        return Mount.pixel(terminal == 0 ? 5.25 : 10.75, 1, 14.5, state.getValue(FACE), state.getValue(FACING));
     }
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         // binding posts under the case
         Direction facing = state.getValue(FACING);
+        AttachFace face = state.getValue(FACE);
         if (kind != MeterDevice.Kind.AMMETER) {
-            return Facing.pixel(8, 1, 14.5, facing);
+            return Mount.pixel(8, 1, 14.5, face, facing);
         }
-        return port == 0 ? Facing.pixel(5.25, 1, 14.5, facing) : Facing.pixel(10.75, 1, 14.5, facing);
+        return port == 0 ? Mount.pixel(5.25, 1, 14.5, face, facing) : Mount.pixel(10.75, 1, 14.5, face, facing);
     }
 
     @Override

@@ -49,7 +49,7 @@ public class UvExposureBlockEntity extends SmartBlockEntity implements FabMachin
     public static final double DOSE = 3200;
 
     private final BoardSlots slots = new BoardSlots(s -> s.is(VoltaicItems.LAMINATED_BOARD.get()),
-        s -> s.is(VoltaicItems.PHOTOMASK.get()), this::changed);
+        s -> s.is(VoltaicItems.PHOTOMASK.get()) && DesignItem.design(s) != null, this::changed);
     private double dose;
     private float voltage;
     private float power;

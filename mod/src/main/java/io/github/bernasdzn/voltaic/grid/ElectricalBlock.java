@@ -19,6 +19,7 @@ package io.github.bernasdzn.voltaic.grid;
 
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -44,13 +45,72 @@ public interface ElectricalBlock {
         throw new UnsupportedOperationException();
     }
 
-    /** Which port a cable attaches to when the player clicks {@code hit} (in world coordinates). */
-    default int portAt(BlockState state, BlockPos pos, Vec3 hit) {
-        return 0;
-    }
-
-    /** Where cables for {@code port} attach, relative to the block's origin corner. */
+    /** Where the block's {@code port} sits, relative to the block's origin corner: between its two terminals. */
     default Vec3 portAnchor(BlockState state, int port) {
         return new Vec3(0.5, 0.5, 0.5);
+    }
+
+    // ---- terminals ------------------------------------------------------------------
+    //
+    // A wire joins two terminals. Block terminal t is the positive (t even) or negative
+    // (t odd) pole of port t / 2, so terminals 0 and 1 are a one-port device's + and -.
+
+    /** Number of ports (pairs of terminals). */
+    default int portCount(BlockState state) {
+        return 1;
+    }
+
+    /** Number of terminals, visible or not. */
+    default int terminalCount(BlockState state) {
+        return portCount(state) * 2;
+    }
+
+    /**
+     * Whether wires can be attached to {@code terminal}. An inline device (switch, fuse,
+     * ammeter, breaker) sits in one conductor: only its line and load terminals (0 and 2)
+     * are real; the return terminals 1 and 3 only carry wires from older saves.
+     */
+    default boolean hasTerminal(BlockState state, int terminal) {
+        return true;
+    }
+
+    /**
+     * Where wires on {@code terminal} land, relative to the block's origin corner. The default
+     * puts + and - 2.5 px either side of {@link #portAnchor}, across the block's facing.
+     */
+    default Vec3 terminalAnchor(BlockState state, int terminal) {
+        Vec3 mid = portAnchor(state, terminal / 2);
+        if (!hasTerminal(state, terminal ^ 1)) {
+            return mid;
+        }
+        Direction side = Direction.EAST;
+        for (var prop : state.getProperties()) {
+            if (prop.getValueClass() == Direction.class && "facing".equals(prop.getName())) {
+                Direction f = (Direction) state.getValue(prop);
+                if (f.getAxis().isHorizontal()) {
+                    side = f.getClockWise();
+                }
+            }
+        }
+        double k = (terminal % 2 == 0 ? -2.5 : 2.5) / 16;
+        return mid.add(side.getStepX() * k, 0, side.getStepZ() * k);
+    }
+
+    /** The visible terminal nearest {@code hit} (world coordinates). */
+    default int terminalAt(BlockState state, BlockPos pos, Vec3 hit) {
+        Vec3 local = hit.subtract(Vec3.atLowerCornerOf(pos));
+        int best = 0;
+        double bestD = Double.MAX_VALUE;
+        for (int t = 0; t < terminalCount(state); t++) {
+            if (!hasTerminal(state, t)) {
+                continue;
+            }
+            double d = terminalAnchor(state, t).distanceToSqr(local);
+            if (d < bestD) {
+                bestD = d;
+                best = t;
+            }
+        }
+        return best;
     }
 }

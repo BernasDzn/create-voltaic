@@ -109,9 +109,10 @@ public class RectifierBlock extends Block implements IBE<RectifierBlockEntity>, 
     }
 
     /** Port 0 (AC) at the anode terminals up top; port 1 (DC) at the cathode bus below. */
+
     @Override
-    public int portAt(BlockState state, BlockPos pos, Vec3 hit) {
-        return hit.y - pos.getY() > 0.5 ? 0 : 1;
+    public int portCount(BlockState state) {
+        return 2;
     }
 
     @Override

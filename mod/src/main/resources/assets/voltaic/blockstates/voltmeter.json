@@ -1,18 +1,56 @@
 {
   "variants": {
-    "facing=north": {
+    "face=wall,facing=north": {
       "model": "voltaic:block/voltmeter"
     },
-    "facing=east": {
+    "face=wall,facing=east": {
       "model": "voltaic:block/voltmeter",
       "y": 90
     },
-    "facing=south": {
+    "face=wall,facing=south": {
       "model": "voltaic:block/voltmeter",
       "y": 180
     },
-    "facing=west": {
+    "face=wall,facing=west": {
       "model": "voltaic:block/voltmeter",
+      "y": 270
+    },
+    "face=floor,facing=north": {
+      "model": "voltaic:block/voltmeter",
+      "x": 270
+    },
+    "face=floor,facing=east": {
+      "model": "voltaic:block/voltmeter",
+      "x": 270,
+      "y": 90
+    },
+    "face=floor,facing=south": {
+      "model": "voltaic:block/voltmeter",
+      "x": 270,
+      "y": 180
+    },
+    "face=floor,facing=west": {
+      "model": "voltaic:block/voltmeter",
+      "x": 270,
+      "y": 270
+    },
+    "face=ceiling,facing=north": {
+      "model": "voltaic:block/voltmeter",
+      "x": 90
+    },
+    "face=ceiling,facing=east": {
+      "model": "voltaic:block/voltmeter",
+      "x": 90,
+      "y": 90
+    },
+    "face=ceiling,facing=south": {
+      "model": "voltaic:block/voltmeter",
+      "x": 90,
+      "y": 180
+    },
+    "face=ceiling,facing=west": {
+      "model": "voltaic:block/voltmeter",
+      "x": 90,
       "y": 270
     }
   }

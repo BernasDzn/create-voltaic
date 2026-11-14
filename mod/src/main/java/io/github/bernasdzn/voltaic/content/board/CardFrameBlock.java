@@ -170,22 +170,17 @@ public class CardFrameBlock extends Block implements IBE<CardFrameBlockEntity>, 
         return new BoardDevice(id, new BoardDesign(), false); // an empty frame is an open circuit
     }
 
+
     @Override
-    public int portAt(BlockState state, BlockPos pos, Vec3 hit) {
-        Vec3 local = Facing.unrotate(hit.subtract(Vec3.atLowerCornerOf(pos)), state.getValue(FACING));
-        if (local.z > 0.5) {
-            return 0; // the back: power
-        }
-        // the front of a north-facing model is z = 0, seen from the north, so the
-        // viewer's left is +x
-        double fromLeft = 16 - local.x * 16;
-        int best = 0;
-        for (int k = 1; k < POST_X.length; k++) {
-            if (Math.abs(fromLeft - POST_X[k]) < Math.abs(fromLeft - POST_X[best])) {
-                best = k;
-            }
-        }
-        return best + 1;
+    public int portCount(BlockState state) {
+        return BoardDevice.PORTS;
+    }
+
+    /** Each post pair: the pin (+) above its return (-), so neighbouring posts don't crowd. */
+    @Override
+    public Vec3 terminalAnchor(BlockState state, int terminal) {
+        Vec3 mid = portAnchor(state, terminal / 2);
+        return mid.add(0, (terminal % 2 == 0 ? 1.5 : -1.5) / 16, 0);
     }
 
     @Override

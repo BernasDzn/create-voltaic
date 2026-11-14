@@ -191,6 +191,17 @@ def m_brass(ctx):
     return ramp(BRASS, t) + (255,)
 
 
+def m_post(ctx):
+    """Brass binding post; the polarity is marked by a red or black lacquer band on the down face."""
+    x, y, z = ctx["pos"]
+    t = 0.6 + side_light(ctx) * 1.4 + 0.05 * hnoise(x, y, z)
+    if ctx["dir"] == "down":
+        return ((150, 34, 26) if ctx["el"].get("pol") == "+" else (28, 26, 26)) + (255,)
+    if ctx["dir"] not in ("up", "down") and y < 13.75:
+        return ((132, 30, 24) if ctx["el"].get("pol") == "+" else (34, 32, 32)) + (255,)
+    return ramp(BRASS, t) + (255,)
+
+
 def m_iron_wire(ctx):
     x, y, z = ctx["pos"]
     t = 0.58 + 0.1 * hnoise(x, y, z) + (0.15 if ctx["dir"] == "up" else 0)
@@ -370,10 +381,17 @@ def spool(kind):
 def lamp(on):
     BR, GL, FI, IR = "brass", "glass", "filament", "iron"
     lit = {"shade": False, "light": 15} if on else {}
+    PO, PB = "porcelain", "post_brass"
     els = [
-        el("canopy", (5, 15, 5), (11, 16, 11), BR, screws=[(5.5, 8), (10.5, 8)]),
-        el("canopy_rim", (5.5, 14.5, 5.5), (10.5, 15, 10.5), BR, faces=["north", "east", "south", "west", "down"]),
-        el("stem", (7.5, 12, 7.5), (8.5, 14.5, 8.5), BR, faces=["north", "east", "south", "west"]),
+        # porcelain ceiling rose with two brass binding posts: the twin flex lands
+        # one conductor on each post (+ at low x, - at high x, see LampBlock)
+        el("rose", (3.5, 15, 3.5), (12.5, 16, 12.5), PO),
+        el("rose_dome", (5, 14, 5), (11, 15, 11), PO, faces=["north", "east", "south", "west", "down"]),
+        el("post_pos", (3.75, 13, 7.25), (5.25, 15, 8.75), PB, faces=["north", "east", "south", "west", "down"], pol="+"),
+        el("post_neg", (10.75, 13, 7.25), (12.25, 15, 8.75), PB, faces=["north", "east", "south", "west", "down"], pol="-"),
+        el("nut_pos", (3.5, 13.5, 7), (5.5, 14.25, 9), BR, faces=["north", "east", "south", "west", "down"]),
+        el("nut_neg", (10.5, 13.5, 7), (12.5, 14.25, 9), BR, faces=["north", "east", "south", "west", "down"]),
+        el("stem", (7.5, 12, 7.5), (8.5, 14, 8.5), BR, faces=["north", "east", "south", "west"]),
         el("socket", (6.5, 10.5, 6.5), (9.5, 12, 9.5), BR, ribbed=True),
         el("collar", (6, 9.5, 6), (10, 10.5, 10), BR),
         # glass bulb
@@ -409,7 +427,7 @@ def lamp(on):
         el("cage_spoke_w", (4.625, 9.05, 7.75), (6, 9.45, 8.25), IR, faces=["north", "south", "up", "down"]),
         el("cage_spoke_e", (10, 9.05, 7.75), (11.375, 9.45, 8.25), IR, faces=["north", "south", "up", "down"]),
     ]
-    mats = {BR: m_brass, GL: m_glass(on), FI: m_filament(on), IR: m_iron_wire}
+    mats = {BR: m_brass, GL: m_glass(on), FI: m_filament(on), IR: m_iron_wire, PO: m_porcelain, PB: m_post}
     return els, mats
 
 

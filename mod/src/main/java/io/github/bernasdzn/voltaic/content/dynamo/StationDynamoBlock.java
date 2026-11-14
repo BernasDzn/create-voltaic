@@ -124,6 +124,13 @@ public class StationDynamoBlock extends HorizontalKineticBlock
         return DcMachineDevice.fromRating(id, RATED_VOLTAGE, RATED_RPM, RATED_CURRENT, COPPER_LOSS);
     }
 
+    /** The + and - bushings on the terminal board. */
+    @Override
+    public Vec3 terminalAnchor(BlockState state, int terminal) {
+        Direction facing = state.getValue(HORIZONTAL_FACING);
+        return terminal == 0 ? Facing.pixel(4.5, 32, 13.5, facing) : Facing.pixel(11.5, 32, 13.5, facing);
+    }
+
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         // the terminal board on top of the yoke

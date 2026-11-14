@@ -132,9 +132,16 @@ public class SolenoidSwitchBlock extends Block implements IBE<SolenoidSwitchBloc
     }
 
     /** Port 0: the line stud on top. Port 1: the load stud below. */
+
     @Override
-    public int portAt(BlockState state, BlockPos pos, Vec3 hit) {
-        return hit.y - pos.getY() > 0.5 ? 0 : 1;
+    public int portCount(BlockState state) {
+        return 2;
+    }
+
+    /** An inline device: line and load terminals only. */
+    @Override
+    public boolean hasTerminal(BlockState state, int terminal) {
+        return terminal % 2 == 0;
     }
 
     @Override

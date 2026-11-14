@@ -1,10 +1,56 @@
 {
   "variants": {
-    "lit=false": {
+    "facing=down,lit=false": {
       "model": "voltaic:block/incandescent_lamp"
     },
-    "lit=true": {
+    "facing=down,lit=true": {
       "model": "voltaic:block/incandescent_lamp_on"
+    },
+    "facing=up,lit=false": {
+      "model": "voltaic:block/incandescent_lamp",
+      "x": 180
+    },
+    "facing=up,lit=true": {
+      "model": "voltaic:block/incandescent_lamp_on",
+      "x": 180
+    },
+    "facing=south,lit=false": {
+      "model": "voltaic:block/incandescent_lamp",
+      "x": 90
+    },
+    "facing=south,lit=true": {
+      "model": "voltaic:block/incandescent_lamp_on",
+      "x": 90
+    },
+    "facing=west,lit=false": {
+      "model": "voltaic:block/incandescent_lamp",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,lit=true": {
+      "model": "voltaic:block/incandescent_lamp_on",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north,lit=false": {
+      "model": "voltaic:block/incandescent_lamp",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,lit=true": {
+      "model": "voltaic:block/incandescent_lamp_on",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,lit=false": {
+      "model": "voltaic:block/incandescent_lamp",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,lit=true": {
+      "model": "voltaic:block/incandescent_lamp_on",
+      "x": 90,
+      "y": 270
     }
   }
 }

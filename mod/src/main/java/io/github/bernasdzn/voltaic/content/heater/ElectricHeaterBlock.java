@@ -141,6 +141,13 @@ public class ElectricHeaterBlock extends Block implements IBE<ElectricHeaterBloc
         return new ResistorDevice(id, resistance(state.getValue(SUPERHEAT)));
     }
 
+    /** The two studs under the terminal hood at the back. */
+    @Override
+    public Vec3 terminalAnchor(BlockState state, int terminal) {
+        Direction facing = state.getValue(FACING);
+        return terminal == 0 ? Facing.pixel(5, 8, 16, facing) : Facing.pixel(11, 8, 16, facing);
+    }
+
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         // between the two studs under the terminal hood at the back
