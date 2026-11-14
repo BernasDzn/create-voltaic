@@ -314,7 +314,7 @@ Accepts crushed copper, iron, gold and zinc.
 
 **Place:** on the ground; the tapping spout faces you, the shell fills 3 × 2 × 2 away and to both sides.
 
-**Wire:** + and − bushings on the terminal box at the foot of the masts. Must be AC at 2400 V.
+**Wire:** the + (red cap) and − (blue cap) posts at either end of the terminal box at the foot of the masts. Must be AC at 2400 V.
 
 **Operate:** right-click with ore or old iron/gold gear to load it; empty hand takes the output. Funnels work too.
 
