@@ -85,8 +85,13 @@ public class DcMotorBlock extends DirectionalKineticBlock implements PlacedBlock
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        // the conduit gland on the side of the terminal box
-        return Placement.DIRECTIONAL.pixel(state, 12.25, 14.75, 8.5);
+        // between the two posts on the terminal box (art/tools/create_style)
+        return Placement.DIRECTIONAL.pixel(state, 8, 18.25, 8);
+    }
+
+    @Override
+    public Vec3 terminalAnchor(BlockState state, int terminal) {
+        return Placement.DIRECTIONAL.pixel(state, terminal == 0 ? 6.5 : 9.5, 18.25, 8);
     }
 
     @Override

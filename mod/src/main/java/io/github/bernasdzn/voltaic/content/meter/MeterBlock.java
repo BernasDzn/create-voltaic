@@ -212,24 +212,32 @@ public class MeterBlock extends Block implements IBE<MeterBlockEntity>, Electric
         return kind != MeterDevice.Kind.AMMETER || terminal % 2 == 0;
     }
 
-    /** Voltmeter and frequency meter: + and - on the two binding posts under the case. */
+    /** Voltmeter and frequency meter: + and - on the two binding posts either side of the case. */
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
         if (kind == MeterDevice.Kind.AMMETER) {
             return portAnchor(state, terminal / 2);
+        }
+        if (kind == MeterDevice.Kind.VOLTMETER) {
+            return Mount.pixel(postX(terminal == 0), 8, 15, state.getValue(FACE), state.getValue(FACING));
         }
         return Mount.pixel(terminal == 0 ? 5.25 : 10.75, 1, 14.5, state.getValue(FACE), state.getValue(FACING));
     }
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        // binding posts under the case
+        // binding posts leave the case sideways (art/tools/create_style); the frequency meter
+        // keeps its older case with the posts underneath
         Direction facing = state.getValue(FACING);
         AttachFace face = state.getValue(FACE);
         if (kind != MeterDevice.Kind.AMMETER) {
-            return Mount.pixel(8, 1, 14.5, face, facing);
+            return kind == MeterDevice.Kind.VOLTMETER ? Mount.pixel(8, 8, 15, face, facing) : Mount.pixel(8, 1, 14.5, face, facing);
         }
-        return port == 0 ? Mount.pixel(5.25, 1, 14.5, face, facing) : Mount.pixel(10.75, 1, 14.5, face, facing);
+        return Mount.pixel(postX(port == 0), 8, 15, face, facing);
+    }
+
+    private double postX(boolean plus) {
+        return plus ? 0 : 16;
     }
 
     @Override
