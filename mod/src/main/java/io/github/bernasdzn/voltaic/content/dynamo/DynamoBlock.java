@@ -49,7 +49,7 @@ public class DynamoBlock extends DirectionalKineticBlock implements PlacedBlock,
     public static final double COPPER_LOSS = 0.05;
 
     private static final Placement.ShapeCache SHAPES =
-        new Placement.ShapeCache(Placement.DIRECTIONAL, new double[] {1, 0, 1, 15, 14, 15});
+        new Placement.ShapeCache(Placement.DIRECTIONAL, new double[] {0, 0, 0, 16, 15.5, 16});
 
     public DynamoBlock(Properties properties) {
         super(properties);
@@ -81,16 +81,16 @@ public class DynamoBlock extends DirectionalKineticBlock implements PlacedBlock,
         return DcMachineDevice.fromRating(id, RATED_VOLTAGE, RATED_RPM, RATED_CURRENT, COPPER_LOSS);
     }
 
-    /** The two brass terminal posts on top of the field frame: + west, - east. */
+    /** The two terminal posts on the bakelite box above the commutator (art/tools/create_style/gen_andesite.py). */
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
-        return terminal == 0 ? Placement.DIRECTIONAL.pixel(state, 3.5, 16, 6) : Placement.DIRECTIONAL.pixel(state, 12.5, 16, 6);
+        return Placement.DIRECTIONAL.pixel(state, terminal == 0 ? 6 : 10, 17.25, 3);
     }
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        // brass terminal posts on top of the field frame
-        return Placement.DIRECTIONAL.pixel(state, 8, 14, 8);
+        // between the two posts on the terminal box
+        return Placement.DIRECTIONAL.pixel(state, 8, 17.25, 3);
     }
 
     @Override

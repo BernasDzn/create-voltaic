@@ -182,8 +182,8 @@ public class FuseBoxBlock extends Block implements IBE<FuseBoxBlockEntity>, Elec
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        // supply glands on the top and bottom of the box, behind the door
-        return port == 0 ? placement().pixel(state, 8, 16, 9.5) : placement().pixel(state, 8, 0, 9.5);
+        // brass posts on the top and bottom of the box (art/tools/create_style/gen_andesite.py)
+        return placement().pixel(state, 8, port == 0 ? 16.25 : -0.25, 10.5);
     }
 
     @Override

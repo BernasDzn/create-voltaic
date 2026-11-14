@@ -26,7 +26,6 @@ import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
-import io.github.bernasdzn.voltaic.util.Facing;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -142,9 +141,8 @@ public class ResistorBankBlock extends Block implements IBE<ResistorBankBlockEnt
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        // the two brass studs on the terminal strip on top
-        Direction facing = state.getValue(FACING);
-        return port == 0 ? Facing.pixel(5, 16, 8, facing) : Facing.pixel(11, 16, 8, facing);
+        // the two brass posts on the bakelite strip on the lid (art/tools/create_style/gen_andesite.py)
+        return Placement.HORIZONTAL.pixel(state, port == 0 ? 5 : 11, 18.75, 8);
     }
 
     @Override
