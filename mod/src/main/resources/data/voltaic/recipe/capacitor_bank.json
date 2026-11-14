@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CPC",
+    "CPC",
+    "IKI"
+  ],
+  "key": {
+    "C": {
+      "item": "create:copper_sheet"
+    },
+    "P": {
+      "item": "minecraft:paper"
+    },
+    "I": {
+      "item": "create:iron_sheet"
+    },
+    "K": {
+      "item": "voltaic:capacitor"
+    }
+  },
+  "result": {
+    "id": "voltaic:capacitor_bank",
+    "count": 1
+  }
+}

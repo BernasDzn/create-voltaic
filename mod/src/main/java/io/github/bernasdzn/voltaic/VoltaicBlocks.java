@@ -22,6 +22,7 @@ import io.github.bernasdzn.voltaic.content.board.CreativePcbTableBlock;
 import io.github.bernasdzn.voltaic.content.board.DraftingTableBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.CncRouterBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.LaminatorBlock;
+import io.github.bernasdzn.voltaic.content.capacitor.CapacitorBankBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.TestFixtureBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.ScreenPrinterBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.AssemblyBenchBlock;
@@ -385,6 +386,16 @@ public final class VoltaicBlocks {
             .initialProperties(SharedProperties::softMetal)
             .properties(p -> p.mapColor(MapColor.COLOR_GREEN).noOcclusion().strength(2.5f).sound(SoundType.METAL)
                 .lightLevel(s -> s.getValue(TestFixtureBlock.RESULT) == TestFixtureBlock.Result.NONE ? 0 : 4))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<CapacitorBankBlock> CAPACITOR_BANK =
+        REGISTRATE.block("capacitor_bank", CapacitorBankBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.COLOR_GRAY).noOcclusion().strength(3.0f).sound(SoundType.METAL))
             .transform(pickaxeOnly())
             .blockstate((c, p) -> {})
             .loot((lt, b) -> {})

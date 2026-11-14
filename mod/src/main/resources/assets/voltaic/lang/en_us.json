@@ -256,5 +256,10 @@
   "voltaic.fab.instrument_low": "Supply too low for the instrument",
   "voltaic.card.tooltip.passed": "Tested: pass",
   "voltaic.card.tooltip.failed": "Failed test: %s open, %s short, %s bad joint",
-  "voltaic.card.tooltip.untested": "Untested"
+  "voltaic.card.tooltip.untested": "Untested",
+  "block.voltaic.capacitor_bank": "Capacitor Bank",
+  "voltaic.capacitor.setting": "%s steps in (%s at 2400 V)",
+  "voltaic.capacitor.steps": "%s of %s steps in",
+  "voltaic.capacitor.supplying": "Supplying %s",
+  "voltaic.capacitor.bleeding": "%s step(s) waiting to discharge"
 }

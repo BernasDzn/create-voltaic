@@ -19,6 +19,7 @@ package io.github.bernasdzn.voltaic.grid;
 
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.CapacitorBankDevice;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.AlternatorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.ArcFurnaceDevice;
@@ -170,6 +171,30 @@ public final class DeviceCodecs {
             t.putDouble("VA", d.ratedVa());
             t.putDouble("Hz", d.ratedHz());
         }, (id, t) -> new ArcFurnaceDevice(id, t.getDouble("V"), t.getDouble("VA"), t.getDouble("Hz"))),
+
+        new Codec<>("capacitor_bank", CapacitorBankDevice.class, (d, t) -> {
+            t.putDouble("V", d.ratedVoltage());
+            t.putDouble("Hz", d.ratedHz());
+            t.putDouble("Step", d.stepVar());
+            t.putInt("Max", d.maxSteps());
+            t.putInt("Steps", d.steps());
+            double[] v = d.stepVoltages();
+            long[] bits = new long[v.length];
+            for (int i = 0; i < v.length; i++) {
+                bits[i] = Double.doubleToLongBits(v[i]);
+            }
+            t.putLongArray("StepV", bits);
+        }, (id, t) -> {
+            CapacitorBankDevice d = new CapacitorBankDevice(id, t.getDouble("V"), t.getDouble("Hz"),
+                t.getDouble("Step"), t.getInt("Max"));
+            long[] bits = t.getLongArray("StepV");
+            double[] v = new double[bits.length];
+            for (int i = 0; i < bits.length; i++) {
+                v[i] = Double.longBitsToDouble(bits[i]);
+            }
+            d.restore(t.getInt("Steps"), v);
+            return d;
+        }),
 
         new Codec<>("synchroscope", SynchroscopeDevice.class, (d, t) -> {}, (id, t) -> new SynchroscopeDevice(id)),
 

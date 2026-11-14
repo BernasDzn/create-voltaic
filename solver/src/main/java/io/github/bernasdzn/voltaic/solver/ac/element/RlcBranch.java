@@ -62,6 +62,15 @@ public class RlcBranch extends AcElement {
         inductance = l;
     }
 
+    public double capacitance() {
+        return capacitance;
+    }
+
+    /** Series capacitance in farads; 0 means none (a plain R-L branch). */
+    public void setCapacitance(double c) {
+        capacitance = c;
+    }
+
     /** Admittance at the current frequency; zero for an open (a capacitor at DC). */
     public Complex admittance() {
         double w = omega();
