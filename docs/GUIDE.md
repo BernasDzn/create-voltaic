@@ -557,7 +557,7 @@ Funnels, chutes, hoppers, **mechanical arms** and deployers all work on Voltaic 
 | Fuse box | a cartridge fuse, **only while the fuse is blown**: it is used up re-fusing the box | nothing |
 | Card frame | a circuit card into an empty frame | **burnt cards only**, so a working card is never pulled |
 
-- **Mechanical arms:** select a Voltaic machine as an input or output like a depot. An arm with a stack of fuses next to a fuse box re-fuses it every time it blows; an arm between a chest of spare cards and a card frame swaps a burnt card for a fresh one.
+- **Mechanical arms:** select a Voltaic machine as an input or output like a depot. An arm with a stack of fuses next to a fuse box re-fuses it every time it blows.
 - **Process tank:** fill and drain it with Create pipes as well as buckets.
 - **Deployers** click a machine the way a player does, so a deployer holding a board loads it.
 
@@ -580,7 +580,7 @@ A control room of Display Boards showing every generator's output is the Create-
 Every redstone input and output works through **Redstone Links** too, so control can be wireless.
 
 - **Inputs:** a solenoid switch closes while powered; a resistor bank shorts out sections with signal strength; a rising edge closes a circuit breaker.
-- **Comparator outputs:** battery charge, ammeter and voltmeter readings, breaker heat (how close to tripping), relay coil current, synchroscope phase, card frame pin 1.
+- **Comparator outputs:** battery charge, ammeter and voltmeter readings, breaker heat (how close to tripping), relay coil current, synchroscope phase, circuit board pin 1.
 - A relay gives signal 15 while pulled in.
 
 ### Heat and processing
