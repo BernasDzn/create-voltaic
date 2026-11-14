@@ -83,7 +83,8 @@ public class PowerTransformerBlockEntity extends SmartBlockEntity implements IHa
             return;
         }
         Network n = t.network();
-        fault = n != null && n.kind() == Network.Kind.MIXED;
+        // DC (or a gross overvoltage) drives the core past its knee: it saturates and draws heavily
+        fault = n != null && t.saturation() > 1.5;
         hv = (float) t.primaryReading();
         lv = (float) t.secondaryReading();
         hvCurrent = (float) t.primaryCurrent();
@@ -150,7 +151,6 @@ public class PowerTransformerBlockEntity extends SmartBlockEntity implements IHa
         if (fault) {
             tooltip.add(Component.literal("     ").append(Component.translatable("voltaic.goggles.transformer_dc")
                 .withStyle(ChatFormatting.RED)));
-            return true;
         }
         tooltip.add(Component.literal("     ").append(Component.translatable("voltaic.goggles.transformer_hv",
             Units.si(hv, "V"), Units.si(hvCurrent, "A")).withStyle(ChatFormatting.AQUA)));

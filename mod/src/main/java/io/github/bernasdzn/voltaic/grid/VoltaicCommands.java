@@ -74,7 +74,7 @@ public final class VoltaicCommands {
                     if (r != null && r.status() != StepResult.Status.OK) {
                         failing++;
                     }
-                    if (n.stride() > 1) {
+                    if (n.isRunningSlow()) {
                         throttled++;
                     }
                 }
@@ -90,7 +90,7 @@ public final class VoltaicCommands {
                     "Voltaic grid: %d devices, %d wires, %d circuits (%d nodes)", devices, cables, networks,
                     nodesF)), false);
                 source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                    "Last solve: %.0f µs total, slowest circuit %.0f µs; %d throttled, %d not converging",
+                    "Last solve: %.0f µs total, slowest circuit %.0f µs; %d running slow, %d not converging",
                     total, worst, throttledF, failingF)), false);
                 return networks;
             }))

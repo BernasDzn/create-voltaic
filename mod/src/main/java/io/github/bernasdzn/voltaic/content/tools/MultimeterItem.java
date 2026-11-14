@@ -71,9 +71,11 @@ public class MultimeterItem extends Item implements ElectricalTool {
             .append(" —").withStyle(ChatFormatting.GOLD));
 
         Network network = device.network();
-        if (network != null && network.kind() == Network.Kind.MIXED) {
-            line(player, Component.translatable("voltaic.multimeter.mixed").withStyle(ChatFormatting.RED));
-        } else if (network != null && network.isAc()) {
+        if (network != null && network.isRunningSlow()) {
+            line(player, Component.translatable("voltaic.multimeter.slow",
+                String.format(Locale.ROOT, "%.0f", network.simulationSpeed() * 100)).withStyle(ChatFormatting.RED));
+        }
+        if (network != null && network.isAc()) {
             line(player, Component.translatable("voltaic.multimeter.ac",
                 String.format(Locale.ROOT, "%.1f", network.frequency())));
         }

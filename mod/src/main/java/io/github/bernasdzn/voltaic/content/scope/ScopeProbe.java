@@ -66,8 +66,7 @@ public record ScopeProbe(Kind kind, BlockPos posA, int termA, BlockPos posB, int
             return null;
         }
         Device da = grid.grid().device(a.device());
-        if (da == null || da.network() == null || da.network().kind() == Network.Kind.MIXED
-            || da.network().lastResult() == null) {
+        if (da == null || da.network() == null || da.network().lastResult() == null) {
             return null;
         }
         Network net = da.network();
