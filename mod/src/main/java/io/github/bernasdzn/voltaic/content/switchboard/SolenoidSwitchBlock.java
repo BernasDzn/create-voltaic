@@ -141,7 +141,7 @@ public class SolenoidSwitchBlock extends Block implements IBE<SolenoidSwitchBloc
         return new SwitchDevice(id, state.getValue(POWERED), true);
     }
 
-    /** Port 0: the line stud on top. Port 1: the load stud below. */
+    /** Port 0: the line post on top. Port 1: the load post below. */
 
     @Override
     public int portCount(BlockState state) {
@@ -156,7 +156,7 @@ public class SolenoidSwitchBlock extends Block implements IBE<SolenoidSwitchBloc
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        return port == 0 ? placement().pixel(state, 8, 13.5, 12.5) : placement().pixel(state, 8, 2.5, 12.5);
+        return port == 0 ? placement().pixel(state, 8, 15.75, 15) : placement().pixel(state, 8, 0.25, 15);
     }
 
     @Override

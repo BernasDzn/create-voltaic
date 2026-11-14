@@ -60,7 +60,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * An air circuit breaker on a slate panel: an inline switch (line studs on top,
+ * An air circuit breaker on a brass panel: an inline switch (line studs on top,
  * load bars below) that opens itself on overcurrent and can be closed again,
  * unlike a fuse. Use it to throw the lever; sneak-use to change the trip
  * setting. A redstone pulse energises the closing coil, so a synchroscope's
@@ -196,7 +196,7 @@ public class CircuitBreakerBlock extends Block implements IBE<CircuitBreakerBloc
         return new BreakerDevice(id, DEFAULT_RATING, !state.getValue(OPEN));
     }
 
-    /** Port 0: the line studs on top. Port 1: the load bars at the bottom. */
+    /** Port 0: the line post on top. Port 1: the load post underneath. */
 
     @Override
     public int portCount(BlockState state) {
@@ -211,7 +211,7 @@ public class CircuitBreakerBlock extends Block implements IBE<CircuitBreakerBloc
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        return port == 0 ? placement().pixel(state, 8, 16, 10.75) : placement().pixel(state, 8, 0, 9.75);
+        return port == 0 ? placement().pixel(state, 8, 16, 12.5) : placement().pixel(state, 8, 0, 10.5);
     }
 
     @Override

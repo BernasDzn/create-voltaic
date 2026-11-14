@@ -218,20 +218,16 @@ public class MeterBlock extends Block implements IBE<MeterBlockEntity>, Electric
         if (kind == MeterDevice.Kind.AMMETER) {
             return portAnchor(state, terminal / 2);
         }
-        if (kind == MeterDevice.Kind.VOLTMETER) {
-            return Mount.pixel(postX(terminal == 0), 8, 15, state.getValue(FACE), state.getValue(FACING));
-        }
-        return Mount.pixel(terminal == 0 ? 5.25 : 10.75, 1, 14.5, state.getValue(FACE), state.getValue(FACING));
+        return Mount.pixel(postX(terminal == 0), 8, 15, state.getValue(FACE), state.getValue(FACING));
     }
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        // binding posts leave the case sideways (art/tools/create_style); the frequency meter
-        // keeps its older case with the posts underneath
+        // binding posts leave the case sideways (art/tools/create_style)
         Direction facing = state.getValue(FACING);
         AttachFace face = state.getValue(FACE);
         if (kind != MeterDevice.Kind.AMMETER) {
-            return kind == MeterDevice.Kind.VOLTMETER ? Mount.pixel(8, 8, 15, face, facing) : Mount.pixel(8, 1, 14.5, face, facing);
+            return Mount.pixel(8, 8, 15, face, facing);
         }
         return Mount.pixel(postX(port == 0), 8, 15, face, facing);
     }

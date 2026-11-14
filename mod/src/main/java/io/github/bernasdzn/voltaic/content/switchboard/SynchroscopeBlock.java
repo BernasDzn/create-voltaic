@@ -122,7 +122,13 @@ public class SynchroscopeBlock extends Block implements IBE<SynchroscopeBlockEnt
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        return port == 0 ? placement().pixel(state, 5.25, 1, 14.5) : placement().pixel(state, 10.75, 1, 14.5);
+        return placement().pixel(state, port == 0 ? 0 : 16, 8, 15);
+    }
+
+    /** Posts leave the case sideways: running bus on the left, incoming machine on the right, + above -. */
+    @Override
+    public Vec3 terminalAnchor(BlockState state, int terminal) {
+        return placement().pixel(state, terminal < 2 ? 0 : 16, terminal % 2 == 0 ? 10 : 6, 15);
     }
 
     @Override

@@ -5,7 +5,8 @@
     "particle": "create:block/brass_casing",
     "casing": "create:block/brass_casing",
     "trim": "create:block/brass_block",
-    "parts": "voltaic:block/oscilloscope_parts"
+    "parts": "voltaic:block/oscilloscope_parts",
+    "bakelite": "voltaic:block/style/bakelite"
   },
   "elements": [
     {
@@ -632,57 +633,57 @@
       "faces": {
         "north": {
           "uv": [
-            8,
-            4,
-            11.5,
-            7.5
+            12.5,
+            6.25,
+            14.25,
+            8
           ],
-          "texture": "#parts"
+          "texture": "#bakelite"
         },
         "south": {
           "uv": [
-            8,
-            4,
-            11.5,
-            7.5
+            1.75,
+            6.25,
+            3.5,
+            8
           ],
-          "texture": "#parts"
+          "texture": "#bakelite"
         },
         "east": {
           "uv": [
-            8,
-            4,
-            11.5,
-            7.5
+            13,
+            6.25,
+            14,
+            8
           ],
-          "texture": "#parts"
+          "texture": "#bakelite"
         },
         "west": {
           "uv": [
-            8,
-            4,
-            11.5,
-            7.5
+            2,
+            6.25,
+            3,
+            8
           ],
-          "texture": "#parts"
+          "texture": "#bakelite"
         },
         "up": {
           "uv": [
-            8,
-            4,
-            11.5,
-            7.5
+            1.75,
+            2,
+            3.5,
+            3
           ],
-          "texture": "#parts"
+          "texture": "#bakelite"
         },
         "down": {
           "uv": [
-            8,
-            4,
-            11.5,
-            7.5
+            1.75,
+            13,
+            3.5,
+            14
           ],
-          "texture": "#parts"
+          "texture": "#bakelite"
         }
       }
     },
@@ -725,57 +726,57 @@
       "faces": {
         "north": {
           "uv": [
-            8,
-            4,
-            11.5,
-            7.5
+            12.5,
+            8.75,
+            14.25,
+            10.5
           ],
-          "texture": "#parts"
+          "texture": "#bakelite"
         },
         "south": {
           "uv": [
-            8,
-            4,
-            11.5,
-            7.5
+            1.75,
+            8.75,
+            3.5,
+            10.5
           ],
-          "texture": "#parts"
+          "texture": "#bakelite"
         },
         "east": {
           "uv": [
-            8,
-            4,
-            11.5,
-            7.5
+            13,
+            8.75,
+            14,
+            10.5
           ],
-          "texture": "#parts"
+          "texture": "#bakelite"
         },
         "west": {
           "uv": [
-            8,
-            4,
-            11.5,
-            7.5
+            2,
+            8.75,
+            3,
+            10.5
           ],
-          "texture": "#parts"
+          "texture": "#bakelite"
         },
         "up": {
           "uv": [
-            8,
-            4,
-            11.5,
-            7.5
+            1.75,
+            2,
+            3.5,
+            3
           ],
-          "texture": "#parts"
+          "texture": "#bakelite"
         },
         "down": {
           "uv": [
-            8,
-            4,
-            11.5,
-            7.5
+            1.75,
+            13,
+            3.5,
+            14
           ],
-          "texture": "#parts"
+          "texture": "#bakelite"
         }
       }
     },
@@ -818,57 +819,57 @@
       "faces": {
         "north": {
           "uv": [
-            8,
-            4,
-            11.5,
-            7.5
+            12.5,
+            11.25,
+            14.25,
+            13
           ],
-          "texture": "#parts"
+          "texture": "#bakelite"
         },
         "south": {
           "uv": [
-            8,
-            4,
-            11.5,
-            7.5
+            1.75,
+            11.25,
+            3.5,
+            13
           ],
-          "texture": "#parts"
+          "texture": "#bakelite"
         },
         "east": {
           "uv": [
-            8,
-            4,
-            11.5,
-            7.5
+            13,
+            11.25,
+            14,
+            13
           ],
-          "texture": "#parts"
+          "texture": "#bakelite"
         },
         "west": {
           "uv": [
-            8,
-            4,
-            11.5,
-            7.5
+            2,
+            11.25,
+            3,
+            13
           ],
-          "texture": "#parts"
+          "texture": "#bakelite"
         },
         "up": {
           "uv": [
-            8,
-            4,
-            11.5,
-            7.5
+            1.75,
+            2,
+            3.5,
+            3
           ],
-          "texture": "#parts"
+          "texture": "#bakelite"
         },
         "down": {
           "uv": [
-            8,
-            4,
-            11.5,
-            7.5
+            1.75,
+            13,
+            3.5,
+            14
           ],
-          "texture": "#parts"
+          "texture": "#bakelite"
         }
       }
     },

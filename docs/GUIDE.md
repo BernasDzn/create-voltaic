@@ -185,11 +185,11 @@ See [Stringing and cutting wire](#stringing-and-cutting-wire). 8 m of wire per s
 
 ### Circuit Breaker
 
-**What:** a resettable inline breaker on a slate panel: opens itself on overcurrent and you close it again. Also the device you use to join alternators.
+**What:** a resettable inline breaker on a brass panel: opens itself on overcurrent and you close it again. Also the device you use to join alternators.
 
 **Place:** on a wall (front facing out); on a floor it faces you.
 
-**Wire:** line = studs on **top**, load = bars at the **bottom**. In the + wire.
+**Wire:** line = brass post on **top**, load = brass post **underneath**. In the + wire.
 
 **Operate:**
 - Right-click with an empty hand to close/open the lever. It starts **open**.
@@ -229,8 +229,8 @@ Pickup at about 70 % of coil voltage, drop-out at about 35 %. Overloading the co
 **Place:** on a wall, front out (on a floor it faces you).
 
 **Wire:**
-- Coil **+ and −**: the studs at the **bottom**.
-- Contact **line** (top-left) and **load** (top-right, as you face it). The contact goes in one wire of the switched circuit.
+- Coil **+ and −**: the red and blue posts at the **bottom**, sticking out left (+) and right (−).
+- Contact **line** (brass post, top-left) and **load** (brass post, top-right, as you face it). The contact goes in one wire of the switched circuit.
 
 **Operate:**
 - Sneak-right-click with an empty hand to rewire the contact between **normally open** and **normally closed**. If the contact has welded, the same click files it apart.
@@ -244,7 +244,7 @@ Pickup at about 70 % of coil voltage, drop-out at about 35 %. Overloading the co
 
 **Place:** on a wall (floor: faces you). Give it redstone from any side.
 
-**Wire:** line = stud on top, load = stud below. In one wire.
+**Wire:** line = brass post on top, load = brass post below. In one wire.
 
 **Example:** dynamo + → solenoid switch → lamp +, lamp − → dynamo −, lever next to the switch.
 
@@ -373,13 +373,13 @@ Accepts crushed copper, iron, gold and zinc.
 
 **Place:** floor, wall or ceiling.
 
-**Wire:** line and load are the two binding posts under the case. It goes in one wire.
+**Wire:** line and load are the two posts sticking out either side of the case. It goes in one wire.
 
 **Operate:** right-click with an empty hand to change range: 30, 150, 300 A full scale. "Off scale!" if over.
 
 ### Voltmeter
 
-**What:** reads the voltage between its + and − posts (the two posts under the case). Floor, wall or ceiling.
+**What:** reads the voltage between its + and − posts (red + on the left, blue − on the right of the case). Floor, wall or ceiling.
 
 **Operate:** right-click with an empty hand to change range: 150, 300, 3000 V.
 
@@ -387,11 +387,11 @@ Accepts crushed copper, iron, gold and zinc.
 
 ### Frequency Meter
 
-**What:** reads AC frequency, 45 to 55 Hz. + and − posts under the case, wired across the AC line.
+**What:** reads AC frequency, 45 to 55 Hz. + (red, left) and − (blue, right) posts either side of the case, wired across the AC line.
 
 ### Synchroscope
 
-**What:** tells you when two AC machines are in step. The left pair (+ and −) goes to the running bus, the right pair to the incoming machine. Wire it across the breaker that will join them.
+**What:** tells you when two AC machines are in step. The left pair of posts (+ red above, − blue below) goes to the running bus, the right pair to the incoming machine. Wire it across the breaker that will join them.
 
 **Reading:** needle still at 12 o'clock = in step. Spinning clockwise = incoming fast. Comparator output peaks at 15 in phase, so comparator → breaker makes an **automatic synchroniser**.
 
