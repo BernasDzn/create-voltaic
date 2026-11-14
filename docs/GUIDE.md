@@ -457,7 +457,7 @@ You design a circuit at the drafting table, fabricate it into a card, and lay th
 - **Input and Output share the four signal pin numbers** (1 to 4, the brass posts on the board). Picking the Input or Output tool selects the first free number; click the tool again to step through numbers. Placing a pin with a number that is already used moves that number to the new spot.
 - Drag between grid points to lay two-terminal parts and traces. A potentiometer spans three points: drag from one end; the middle point is its wiper.
 - Click a switch, button or potentiometer while the circuit runs to work it, as you would on the placed board.
-- Drag between grid points Transistors go on a point with their leads on neighbours: scroll or press R to turn them.
+- Transistors go on a point with their leads on neighbours: scroll or press R to turn them.
 - Right-click removes. Jumpers hop over traces.
 - Set a part's value in the Value box (SI prefixes work: 4.7k, 100n, 2u2).
 - Set the board **Supply** voltage and **Name**.
