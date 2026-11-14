@@ -6,19 +6,25 @@ Work in progress: alpha. Expect bugs and world-breaking changes between builds.
 
 ## Installing
 
-You need:
+### Requirements
 
-| | Version |
-|---|---|
-| Minecraft | 1.21.1 |
-| NeoForge | 21.1.x (built against 21.1.256; any recent 21.1 works) |
-| Create | 6.0.10 or newer, below 6.1 (it bundles Flywheel, Ponder and Registrate) |
-| Java | 21 (the launcher normally provides it) |
+| Requirement | Version | Notes |
+|---|---|---|
+| Minecraft | 1.21.1 | exactly this version |
+| NeoForge | 21.1.x (built and tested on 21.1.256) | the mod accepts any 21.1 build; use 21.1.256 or newer |
+| Java | 21 | the Minecraft launcher ships it; you only install it yourself to build |
+| Create | 6.0.10 or newer, below 6.1 (built against 6.0.10-280) | the only mod you need to add yourself |
+| Flywheel | 1.0.6 | bundled inside Create, don't install separately |
+| Ponder | 1.0.82 | bundled inside Create, don't install separately |
+| Registrate | MC1.21-1.3.0+67 | bundled inside Create, don't install separately |
+
+The mod is required on both the client and the server.
+
+### Steps
 
 1. Install NeoForge 21.1.x for Minecraft 1.21.1 (installer from [neoforged.net](https://neoforged.net), or a launcher such as Prism or the CurseForge app).
 2. Put the Create 6.0.x jar for NeoForge 1.21.1 in the instance's `mods` folder.
 3. Download `voltaic-1.21.1-<version>.jar` from [Releases](https://github.com/BernasDzn/create-voltaic/releases) and put it in `mods` too. The **playtest** prerelease is rebuilt on every push to the playtest branch; tagged versions (`v*`) are normal releases. Don't use the `-sources.jar`.
-4. The mod is needed on both client and server.
 
 ## Builds and CI
 

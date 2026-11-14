@@ -73,10 +73,30 @@ jobs:
       group: playtest-release
       cancel-in-progress: false
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: playtest-jar
           path: dist
+      - name: Write release notes
+        run: |
+          prop() { grep "^$1=" gradle.properties | cut -d= -f2-; }
+          {
+            echo "Automatic build of \`${GITHUB_REF_NAME}\` at ${GITHUB_SHA}. Not a stable release."
+            echo
+            echo "### Requirements"
+            echo
+            echo "| Requirement | Version |"
+            echo "|---|---|"
+            echo "| Minecraft | $(prop minecraft_version) |"
+            echo "| NeoForge | 21.1.x (built on $(prop neo_version)) |"
+            echo "| Java | 21 |"
+            echo "| Create | $(prop create_version_range) (built on $(prop create_version)) |"
+            echo "| Flywheel, Ponder, Registrate | bundled inside Create ($(prop flywheel_version), $(prop ponder_version), $(prop registrate_version)); don't install separately |"
+            echo
+            echo "Put \`$(ls dist/*.jar | xargs -n1 basename)\` in your \`mods\` folder next to Create, on both client and server. See the [README](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/README.md) for details."
+          } > notes.md
+          cat notes.md
       - name: Publish prerelease
         env:
           GH_TOKEN: ${{ github.token }}
@@ -89,9 +109,7 @@ jobs:
             --prerelease \
             --target "$GITHUB_SHA" \
             --title "Playtest build (${GITHUB_REF_NAME} @ ${GITHUB_SHA::7})" \
-            --notes "Automatic build of \`${GITHUB_REF_NAME}\` at ${GITHUB_SHA}. Not a stable release.
-
-          Needs Minecraft 1.21.1, NeoForge 21.1.x and Create 6.0.10 or newer (below 6.1). Put the jar in your \`mods\` folder next to Create. See the README for details."
+            --notes-file notes.md
 
   # Pushing a tag like v0.1.0-alpha publishes a normal release with the jar.
   # Tags with a hyphen (alpha, beta, rc) are marked as prereleases.
@@ -103,10 +121,30 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: playtest-jar
           path: dist
+      - name: Write release notes
+        run: |
+          prop() { grep "^$1=" gradle.properties | cut -d= -f2-; }
+          {
+            echo "Create: Voltaic ${GITHUB_REF_NAME}."
+            echo
+            echo "### Requirements"
+            echo
+            echo "| Requirement | Version |"
+            echo "|---|---|"
+            echo "| Minecraft | $(prop minecraft_version) |"
+            echo "| NeoForge | 21.1.x (built on $(prop neo_version)) |"
+            echo "| Java | 21 |"
+            echo "| Create | $(prop create_version_range) (built on $(prop create_version)) |"
+            echo "| Flywheel, Ponder, Registrate | bundled inside Create ($(prop flywheel_version), $(prop ponder_version), $(prop registrate_version)); don't install separately |"
+            echo
+            echo "Put \`$(ls dist/*.jar | xargs -n1 basename)\` in your \`mods\` folder next to Create, on both client and server. See the [README](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/README.md) for details."
+          } > notes.md
+          cat notes.md
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -115,5 +153,5 @@ jobs:
           flags=""
           case "$GITHUB_REF_NAME" in *-*) flags="--prerelease";; esac
           gh release create "$GITHUB_REF_NAME" dist/*.jar $flags \
-            --verify-tag --generate-notes \
+            --verify-tag --notes-file notes.md --generate-notes \
             --title "Create: Voltaic ${GITHUB_REF_NAME}"
