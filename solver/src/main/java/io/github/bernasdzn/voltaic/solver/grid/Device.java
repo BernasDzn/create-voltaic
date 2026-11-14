@@ -18,7 +18,8 @@
 package io.github.bernasdzn.voltaic.solver.grid;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
-import io.github.bernasdzn.voltaic.solver.ac.AcCircuit;
+
+import java.util.function.DoubleSupplier;
 
 /**
  * Something electrical placed in the world, such as a dynamo or a lamp,
@@ -35,10 +36,11 @@ import io.github.bernasdzn.voltaic.solver.ac.AcCircuit;
  */
 public abstract class Device {
     /**
-     * Which kind of network a device works in. A network with any {@link #AC}
-     * device is solved as AC; one that mixes {@link #DC} and {@link #AC} devices
-     * is a fault and is not solved at all. {@link #ANY} devices (resistors, lamps,
-     * switches, fuses, meters, junctions) work in either.
+     * What a device is meant for: {@link #DC} (a battery, a dynamo, an electrolytic
+     * cell), {@link #AC} (an alternator, a transformer) or {@link #ANY}. It is a label
+     * for players and tools only: every network is solved in the time domain, so AC
+     * and DC devices may share one, and do what they physically would (a transformer
+     * fed DC saturates and draws a heavy current; a DC motor on AC hums and barely turns).
      */
     public enum Domain {
         DC, AC, ANY
@@ -60,21 +62,65 @@ public abstract class Device {
     /** Creates this device's elements. {@code terminalNodes[i]} is the circuit node of terminal i. */
     protected abstract void build(Circuit circuit, int[] terminalNodes);
 
-    /** Called after each converged step: copy out state and readouts that must survive a rebuild. */
+    /**
+     * Called after each tick's solve with the simulated time it covered: copy out
+     * state and readouts that must survive a rebuild.
+     */
     protected void afterStep(double dt) {}
+
+    /** Called before each tick's solve, with the tick's length: apply inputs. */
+    protected void beforeStep(double dt) {}
+
+    /**
+     * Whether {@link #subStep} should be called after every sub-step of the solve (an
+     * oscilloscope recording a waveform). Off by default: it costs time on every step.
+     */
+    protected boolean samplesSubSteps() {
+        return false;
+    }
+
+    /** Called after every accepted sub-step if {@link #samplesSubSteps}, with the grid's time. */
+    protected void subStep(double time, double dt) {}
+
+    /**
+     * Devices wired to this one inside the block, without a cable (the two halves of a
+     * rectifier). They always share its network, and {@link #build} may reach their
+     * terminals with {@link #terminalNodesOf}.
+     */
+    public Device[] linkedDevices() {
+        return NO_DEVICES;
+    }
+
+    private static final Device[] NO_DEVICES = new Device[0];
+
+    /** The circuit nodes of another device's terminals, from inside {@link #build}. */
+    protected final int[] terminalNodesOf(Device other) {
+        return network.nodesOf(other);
+    }
+
+    /**
+     * A quantity to measure over every sub-step (mean, true RMS, peak, fundamental),
+     * from inside {@link #build}. Its readings are ready in {@link #afterStep}.
+     */
+    protected final Signal measure(DoubleSupplier source) {
+        if (network == null || !network.isBuilding()) {
+            throw new IllegalStateException("measure() belongs in build()");
+        }
+        return network.newSignal(source);
+    }
+
+    /** A wattmeter on a voltage and a current, from inside {@link #build}. */
+    protected final PowerMeter measurePower(DoubleSupplier voltage, DoubleSupplier current) {
+        if (network == null || !network.isBuilding()) {
+            throw new IllegalStateException("measurePower() belongs in build()");
+        }
+        return network.newPowerMeter(voltage, current);
+    }
 
     /** The kind of network this device works in. */
     public Domain domain() {
         return Domain.DC;
     }
-
-    /** Creates this device's AC elements. Must be overridden by {@link Domain#AC} and {@link Domain#ANY} devices. */
-    protected void buildAc(AcCircuit circuit, int[] terminalNodes) {
-        throw new UnsupportedOperationException(getClass().getSimpleName() + " does not work on AC");
-    }
-
-    /** Called after each AC solve, like {@link #afterStep}. */
-    protected void afterAcStep(double dt) {}
 
     /**
      * For a machine that sets the frequency of an AC network (an alternator): its

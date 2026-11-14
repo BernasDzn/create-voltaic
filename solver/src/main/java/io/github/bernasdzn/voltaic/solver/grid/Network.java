@@ -1,154 +1,218 @@
-/*
- * Create: Voltaic - realistic electricity for Create
- * Copyright (C) 2026 BernasDzn and contributors
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
 package io.github.bernasdzn.voltaic.solver.grid;
 
+import io.github.bernasdzn.voltaic.solver.AdvanceResult;
 import io.github.bernasdzn.voltaic.solver.Circuit;
 import io.github.bernasdzn.voltaic.solver.StepResult;
-import io.github.bernasdzn.voltaic.solver.ac.AcCircuit;
 import io.github.bernasdzn.voltaic.solver.ac.Complex;
-import io.github.bernasdzn.voltaic.solver.ac.element.AcWire;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
+
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.DoubleSupplier;
 
 /**
- * One connected group of devices and wires, solved as a single {@link Circuit}.
+ * One electrically connected group of devices and wires, solved as a single circuit
+ * in the time domain. There is no separate AC solver: an alternator is a sine-wave EMF
+ * behind its reactance, a transformer is coupled windings on an iron core, a rectifier
+ * is diodes, and they all share one network with batteries, dynamos and DC loads.
  *
- * <p>If a network's solves take longer than the grid's time budget, it steps
- * less often (every 2, 4, 8... ticks) with a proportionally larger timestep, and
- * speeds back up when it gets cheap again.
+ * <p>Each game tick the circuit {@linkplain Circuit#advance advances} by the tick's
+ * length in as many sub-steps as accuracy needs (tens per tick while a 50&nbsp;Hz wave
+ * runs, one while a DC network rests), integrating with the trapezoidal rule, reusing
+ * its matrix factorization while the step size holds, and stopping at the
+ * {@linkplain ElectricalGrid#setBudgetNanos time budget}. If a network cannot keep up,
+ * its simulated time falls behind the game's: it {@linkplain #isRunningSlow runs slow}
+ * rather than switching to a cruder model.
  *
- * <p>A network is AC if any of its devices is {@link Device.Domain#AC}; it is then
- * solved as phasors by an {@link AcCircuit} at the frequency its alternators set.
- * A network mixing DC-only and AC-only devices is a {@link Kind#MIXED fault} and
- * is not solved: its devices read zero until the wiring is fixed.
+ * <p>Instruments read {@link Signal}s: mean, true RMS, peak and the fundamental's phasor
+ * of every sub-step over the last tick.
  */
 public final class Network {
-    static final int MAX_STRIDE = 16;
-
     public enum Kind {
-        DC, AC, MIXED
+        /** No running alternator: direct current (which may still ripple or ring). */
+        DC,
+        /** At least one machine sets an alternating frequency. */
+        AC
     }
+
+    /** Sub-steps never shorter than this. */
+    static final double MIN_STEP = 1e-7;
+    /** Sub-step after a switch or a kink. */
+    static final double RESTART_STEP = 2e-5;
 
     private final List<Device> devices;
     private final List<Connection> connections;
     private final Map<Terminal, Integer> nodes = new HashMap<>();
+    private final double timeOffset;
     private Kind kind = Kind.DC;
     private Circuit circuit;
-    private AcCircuit acCircuit;
     private double frequency;
-    private StepResult lastResult;
-    private long lastSolveNanos;
-    private int stride = 1;
-    private int tickCounter;
-    private double pendingDt;
+    private double referencePhase;
+    private final Metering metering = new Metering();
+    private final List<Signal> signals = new ArrayList<>();
+    private final List<PowerMeter> powerMeters = new ArrayList<>();
+    private final Map<Long, Signal[]> portSignals = new HashMap<>();
+    private Signal[] nodeSignals = new Signal[0];
+    private final List<Device> samplers = new ArrayList<>();
+    private final List<Tap> taps = new ArrayList<>();
+    private boolean building;
+    private boolean ladderSet;
 
-    Network(List<Device> devices, List<Connection> connections) {
+    private StepResult lastResult;
+    private AdvanceResult lastAdvance;
+    private long lastSolveNanos;
+    private double speed = 1;
+
+    Network(List<Device> devices, List<Connection> connections, double timeOffset) {
         this.devices = devices;
         this.connections = connections;
+        this.timeOffset = timeOffset;
     }
 
     void build() {
-        kind = kindOf(devices);
-        circuit = null;
-        acCircuit = null;
+        circuit = new Circuit();
+        circuit.setIntegration(Circuit.Integration.TRAPEZOIDAL);
+        circuit.setJacobianReuse(true);
+        circuit.setStepTolerance(0.05, 0.005);
         nodes.clear();
+        signals.clear();
+        powerMeters.clear();
+        portSignals.clear();
+        samplers.clear();
         for (Device d : devices) {
             d.network = this;
         }
-        if (kind == Kind.AC) {
-            buildAc();
-        } else if (kind == Kind.DC) {
-            buildDc();
-        }
-    }
-
-    static Kind kindOf(Iterable<Device> devices) {
-        boolean dc = false, ac = false;
+        // every terminal gets its node first, so linked devices can reach each other's
         for (Device d : devices) {
-            dc |= d.domain() == Device.Domain.DC;
-            ac |= d.domain() == Device.Domain.AC;
-        }
-        return dc && ac ? Kind.MIXED : ac ? Kind.AC : Kind.DC;
-    }
-
-    private void buildAc() {
-        acCircuit = new AcCircuit();
-        for (Device d : devices) {
-            int[] tn = new int[d.terminalCount()];
-            for (int i = 0; i < tn.length; i++) {
-                tn[i] = acCircuit.addNode();
-                nodes.put(new Terminal(d.id(), i), tn[i]);
+            for (int i = 0; i < d.terminalCount(); i++) {
+                nodes.put(new Terminal(d.id(), i), circuit.addNode());
             }
-            d.buildAc(acCircuit, tn);
         }
-        for (Connection c : connections) {
-            AcWire w = acCircuit.add(new AcWire(nodes.get(c.a()), nodes.get(c.b()), c.gauge(), c.length()));
-            w.setTemperatureC(c.temperatureC);
-            c.acElement = w;
-        }
-    }
-
-    private void buildDc() {
-        circuit = new Circuit();
-        for (Device d : devices) {
-            int[] tn = new int[d.terminalCount()];
-            for (int i = 0; i < tn.length; i++) {
-                tn[i] = circuit.addNode();
-                nodes.put(new Terminal(d.id(), i), tn[i]);
+        building = true;
+        try {
+            for (Device d : devices) {
+                d.build(circuit, nodesOf(d));
+                if (d.samplesSubSteps()) {
+                    samplers.add(d);
+                }
             }
-            d.build(circuit, tn);
+        } finally {
+            building = false;
         }
         for (Connection c : connections) {
             Wire w = circuit.add(new Wire(nodes.get(c.a()), nodes.get(c.b()), c.gauge(), c.length()));
             w.setTemperatureC(c.temperatureC);
             c.element = w;
+            c.signal = newSignal(w::current);
+        }
+        // every terminal's voltage, and every port's, for meters, goggles and phasors
+        nodeSignals = new Signal[circuit.nodeCount()];
+        for (int node : new java.util.TreeSet<>(nodes.values())) {
+            final int n = node;
+            nodeSignals[n] = newSignal(() -> circuit.nodeVoltage(n));
+        }
+        for (Device d : devices) {
+            Signal[] ports = new Signal[d.portCount()];
+            for (int p = 0; p < ports.length; p++) {
+                int pos = nodes.get(new Terminal(d.id(), d.positiveTerminal(p)));
+                int neg = nodes.get(new Terminal(d.id(), d.negativeTerminal(p)));
+                ports[p] = newSignal(() -> circuit.nodeVoltage(pos) - circuit.nodeVoltage(neg));
+            }
+            portSignals.put(d.id(), ports);
+        }
+        circuit.addStepListener(this::subStep);
+        kind = Kind.DC;
+        for (Device d : devices) {
+            if (!Double.isNaN(d.sourceFrequency())) {
+                kind = Kind.AC;
+            }
+        }
+    }
+
+    int[] nodesOf(Device d) {
+        int[] tn = new int[d.terminalCount()];
+        for (int i = 0; i < tn.length; i++) {
+            Integer n = nodes.get(new Terminal(d.id(), i));
+            if (n == null) {
+                throw new IllegalArgumentException("device " + d.id() + " is not in this network");
+            }
+            tn[i] = n;
+        }
+        return tn;
+    }
+
+    /** A measured quantity; devices make theirs while they build. */
+    Signal newSignal(DoubleSupplier source) {
+        Signal s = new Signal(source);
+        signals.add(s);
+        return s;
+    }
+
+    PowerMeter newPowerMeter(DoubleSupplier v, DoubleSupplier i) {
+        PowerMeter m = new PowerMeter(this, metering, v, i);
+        powerMeters.add(m);
+        return m;
+    }
+
+    boolean isBuilding() {
+        return building;
+    }
+
+    void attach(Tap tap) {
+        Integer a = nodes.get(tap.a());
+        tap.network = this;
+        tap.nodeA = a == null ? -1 : a;
+        if (tap.kind() == Tap.Kind.VOLTAGE) {
+            Integer b = nodes.get(tap.b());
+            tap.nodeB = b == null ? -1 : b;
+        } else {
+            List<Connection> in = new ArrayList<>(), out = new ArrayList<>();
+            for (Connection c : connections) {
+                if (c.b().equals(tap.a())) {
+                    in.add(c);
+                }
+                if (c.a().equals(tap.a())) {
+                    out.add(c);
+                }
+            }
+            tap.into = in.toArray(new Connection[0]);
+            tap.outOf = out.toArray(new Connection[0]);
+        }
+        boolean ok = tap.nodeA >= 0 && (tap.kind() == Tap.Kind.CURRENT || tap.nodeB >= 0);
+        if (ok) {
+            taps.add(tap);
+        }
+    }
+
+    void detach(Tap tap) {
+        taps.remove(tap);
+    }
+
+    private void subStep(double time, double dt) {
+        metering.sample(time, dt);
+        for (Signal s : signals) {
+            s.sample(metering);
+        }
+        double t = timeOffset + time;
+        for (Device d : samplers) {
+            d.subStep(t, dt);
+        }
+        for (Tap tap : taps) {
+            tap.sample(t, this);
         }
     }
 
     void step(double dt, long budgetNanos) {
-        pendingDt += dt;
-        if (++tickCounter % stride != 0) {
-            return;
-        }
-        double stepDt = pendingDt;
-        pendingDt = 0;
         long t0 = System.nanoTime();
-        if (kind == Kind.MIXED) {
-            lastResult = null;
-            return;
+        if (!ladderSet) {
+            // steps of the tick over powers of two tile every tick exactly
+            circuit.setStepLadder(dt);
+            circuit.setStepBounds(MIN_STEP, dt, RESTART_STEP);
+            ladderSet = true;
         }
-        if (kind == Kind.AC) {
-            stepAc(stepDt);
-        } else {
-            stepDc(stepDt);
-        }
-        lastSolveNanos = System.nanoTime() - t0;
-        if (lastSolveNanos > budgetNanos && stride < MAX_STRIDE) {
-            stride *= 2;
-        } else if (lastSolveNanos < budgetNanos / 4 && stride > 1) {
-            stride /= 2;
-        }
-    }
-
-    private void stepAc(double dt) {
         double sum = 0, weight = 0;
         for (Device d : devices) {
             double f = d.sourceFrequency();
@@ -159,35 +223,38 @@ public final class Network {
             }
         }
         frequency = weight > 0 ? Math.max(0, sum / weight) : 0;
-        acCircuit.setFrequency(frequency);
-        lastResult = acCircuit.step(dt);
-        if (lastResult.ok()) {
-            for (Device d : devices) {
-                d.afterAcStep(dt);
-            }
-            for (Connection c : connections) {
-                c.phasor = c.acElement.current();
-                c.current = c.phasor.abs();
-                c.temperatureC = c.acElement.temperatureC();
-            }
+        for (Device d : devices) {
+            d.beforeStep(dt);
         }
-    }
-
-    private void stepDc(double stepDt) {
-        lastResult = circuit.step(stepDt);
-        if (lastResult.ok()) {
+        metering.begin(frequency, referencePhase, circuit.time());
+        AdvanceResult r = circuit.advance(dt, t0 + budgetNanos);
+        lastAdvance = r;
+        referencePhase = metering.finish(circuit.time());
+        for (Signal s : signals) {
+            s.finish(metering);
+        }
+        for (PowerMeter m : powerMeters) {
+            m.finish();
+        }
+        lastResult = new StepResult(r.ok() ? StepResult.Status.OK : StepResult.Status.NOT_CONVERGED, r.iterations());
+        double covered = r.covered();
+        speed += (covered / dt - speed) * 0.2;
+        for (Tap tap : taps) {
+            tap.setLive(true);
+        }
+        if (covered > 0) {
             for (Device d : devices) {
-                d.afterStep(stepDt);
+                d.afterStep(covered);
             }
             for (Connection c : connections) {
-                c.phasor = null;
-                c.current = c.element.current();
+                c.current = c.signal.reading();
                 c.temperatureC = c.element.temperatureC();
             }
         }
+        lastSolveNanos = System.nanoTime() - t0;
     }
 
-    /** Whether this network is DC, AC or a mixed-domain fault. */
+    /** DC, or AC when a machine sets a frequency. */
     public Kind kind() {
         return kind;
     }
@@ -196,7 +263,7 @@ public final class Network {
         return kind == Kind.AC;
     }
 
-    /** Frequency of an AC network at the last solve, in hertz (0 for DC or when no alternator runs). */
+    /** Electrical frequency of the network's machines at the last solve, in hertz (0 on DC). */
     public double frequency() {
         return frequency;
     }
@@ -209,52 +276,100 @@ public final class Network {
         return Collections.unmodifiableList(connections);
     }
 
-    /** Result of the last solve, or null if it hasn't stepped yet. */
+    /** Result of the last tick's solve, or null if it hasn't stepped yet. */
     public StepResult lastResult() {
         return lastResult;
+    }
+
+    /** The last tick's sub-steps, Newton iterations and how much time they covered. */
+    public AdvanceResult lastAdvance() {
+        return lastAdvance;
     }
 
     public long lastSolveNanos() {
         return lastSolveNanos;
     }
 
-    /** How many ticks pass between solves (1 = every tick). */
-    public int stride() {
-        return stride;
+    /**
+     * Simulated time per game time, smoothed over a few ticks: 1 when the network keeps
+     * up, less when its solve runs out of budget.
+     */
+    public double simulationSpeed() {
+        return Math.min(1, speed);
+    }
+
+    /** Whether the network's simulated time is falling behind the game's. */
+    public boolean isRunningSlow() {
+        return speed < 0.98;
+    }
+
+    /** Sub-steps the last tick took. */
+    public int subSteps() {
+        return lastAdvance == null ? 0 : lastAdvance.steps();
+    }
+
+    /** Matrix factorizations since the network was built (fewer is cheaper). */
+    public long factorizations() {
+        return circuit == null ? 0 : circuit.reusingFactorizations();
     }
 
     /** Number of circuit nodes, including internal ones. */
     public int nodeCount() {
-        return circuit != null ? circuit.nodeCount() : acCircuit != null ? acCircuit.nodeCount() : 0;
+        return circuit != null ? circuit.nodeCount() : 0;
     }
 
-    /**
-     * Solved voltage of a terminal relative to the network's reference, or 0 if
-     * unknown. On AC this is the real part of the phasor; use {@link #phasor} or
-     * {@link #voltageBetween}.
-     */
+    /** Simulated time of this network, seconds, on the grid's clock. */
+    public double time() {
+        return timeOffset + (circuit == null ? 0 : circuit.time());
+    }
+
+    double nodeVoltage(int node) {
+        return node < 0 ? 0 : circuit.nodeVoltage(node);
+    }
+
+    /** Voltage of a terminal at the end of the last sub-step, relative to the network's reference. */
+    public double instantVoltage(Device device, int terminal) {
+        return circuit.nodeVoltage(nodeOf(device, terminal));
+    }
+
+    /** Mean voltage of a terminal over the last tick, relative to the network's reference. */
     public double voltage(Device device, int terminal) {
-        return phasor(device, terminal).re();
-    }
-
-    /** Solved voltage of a terminal as a phasor (a real number on DC). */
-    public Complex phasor(Device device, int terminal) {
-        if (circuit != null) {
-            return Complex.real(circuit.nodeVoltage(nodeOf(device, terminal)));
-        }
-        if (acCircuit != null) {
-            return acCircuit.nodeVoltage(nodeOf(device, terminal));
-        }
-        return Complex.ZERO;
+        Signal s = nodeSignals[nodeOf(device, terminal)];
+        return s == null ? 0 : s.mean();
     }
 
     /**
-     * What a voltmeter across two terminals reads: the signed difference on DC,
-     * the RMS magnitude on AC.
+     * Voltage of a terminal as a phasor: the fundamental (RMS, against the network's
+     * reference phase) on AC, the mean as a real number on DC.
+     */
+    public Complex phasor(Device device, int terminal) {
+        Signal s = nodeSignals[nodeOf(device, terminal)];
+        if (s == null) {
+            return Complex.ZERO;
+        }
+        return s.measuredAc() ? s.fundamental() : Complex.real(s.mean());
+    }
+
+    /** The measured voltage across one of a device's ports over the last tick. */
+    public Signal portSignal(Device device, int port) {
+        Signal[] ports = portSignals.get(device.id());
+        return ports == null || port < 0 || port >= ports.length ? null : ports[port];
+    }
+
+    /**
+     * What a multimeter across two terminals reads: the signed mean when the voltage is
+     * steady, the true RMS when it alternates.
      */
     public double voltageBetween(Device device, int a, int b) {
-        Complex v = phasor(device, a).minus(phasor(device, b));
-        return isAc() ? v.abs() : v.re();
+        for (int p = 0; p < device.portCount(); p++) {
+            if (device.positiveTerminal(p) == a && device.negativeTerminal(p) == b) {
+                return portSignal(device, p).reading();
+            }
+        }
+        Signal sa = nodeSignals[nodeOf(device, a)], sb = nodeSignals[nodeOf(device, b)];
+        double mean = sa.mean() - sb.mean();
+        double ac = sa.fundamental().minus(sb.fundamental()).abs();
+        return ac < 0.5 * Math.abs(mean) ? mean : Math.sqrt(mean * mean + ac * ac);
     }
 
     private int nodeOf(Device device, int terminal) {

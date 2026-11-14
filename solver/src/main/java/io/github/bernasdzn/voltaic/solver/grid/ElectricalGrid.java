@@ -55,8 +55,11 @@ public final class ElectricalGrid {
     private final List<Network> networks = new ArrayList<>();
     private final Set<Long> touched = new HashSet<>();
     private boolean topologyDirty;
-    private long budgetNanos = 2_000_000; // 2 ms per network per tick
+    private long budgetNanos = 20_000_000; // 20 ms per network per tick
     private CompletableFuture<Void> inFlight;
+    /** Game time solved so far, seconds: networks built later start their clocks here. */
+    private double time;
+    private final List<Tap> taps = new ArrayList<>();
 
     // ---- topology ------------------------------------------------------------
 
@@ -208,7 +211,49 @@ public final class ElectricalGrid {
         return Collections.unmodifiableList(networks);
     }
 
-    /** Per-network solve time above which a network starts skipping ticks. */
+    /**
+     * Records the voltage between two terminals at every sub-step, for an oscilloscope.
+     * Keep the tap and {@linkplain Tap#drain drain} it each tick; {@link #removeTap} when done.
+     */
+    public Tap tapVoltage(Terminal a, Terminal b) {
+        assertIdle();
+        Tap t = new Tap(Tap.Kind.VOLTAGE, a, b);
+        taps.add(t);
+        topologyDirty = true; // bind it on the next rebuild
+        forceRebind = true;
+        return t;
+    }
+
+    /** Records the current flowing into a terminal from its wires at every sub-step. */
+    public Tap tapCurrent(Terminal a) {
+        assertIdle();
+        Tap t = new Tap(Tap.Kind.CURRENT, a, null);
+        taps.add(t);
+        topologyDirty = true;
+        forceRebind = true;
+        return t;
+    }
+
+    public void removeTap(Tap tap) {
+        assertIdle();
+        taps.remove(tap);
+        if (tap.network != null) {
+            tap.network.detach(tap);
+            tap.network = null;
+        }
+    }
+
+    private boolean forceRebind;
+
+    /** Game time the grid has been solved for, in seconds. */
+    public double time() {
+        return time;
+    }
+
+    /**
+     * Wall time a network's solve may take per tick before it gives up for that tick and
+     * its simulated time falls behind (it {@linkplain Network#isRunningSlow runs slow}).
+     */
     public void setBudgetNanos(long budgetNanos) {
         this.budgetNanos = budgetNanos;
     }
@@ -222,6 +267,7 @@ public final class ElectricalGrid {
         for (Network n : networks) {
             n.step(dt, budgetNanos);
         }
+        time += dt;
     }
 
     /** Waits for solves started by {@link #endTick}. Safe to call when none are running. */
@@ -243,6 +289,7 @@ public final class ElectricalGrid {
             futures[i] = CompletableFuture.runAsync(() -> n.step(dt, budgetNanos), executor);
         }
         inFlight = CompletableFuture.allOf(futures);
+        time += dt;
     }
 
     public boolean isSolving() {
@@ -260,6 +307,15 @@ public final class ElectricalGrid {
         if (!topologyDirty) {
             return;
         }
+        if (forceRebind) {
+            forceRebind = false;
+            // only the taps changed: bind them to the networks as they are
+            if (touched.isEmpty() && !networks.isEmpty()) {
+                bindTaps();
+                topologyDirty = false;
+                return;
+            }
+        }
         // union-find over device ids
         Map<Long, Long> parent = new HashMap<>();
         for (long id : devices.keySet()) {
@@ -267,6 +323,13 @@ public final class ElectricalGrid {
         }
         for (Connection c : connections) {
             union(parent, c.a().device(), c.b().device());
+        }
+        for (Device d : devices.values()) {
+            for (Device other : d.linkedDevices()) {
+                if (devices.get(other.id()) == other) {
+                    union(parent, d.id(), other.id());
+                }
+            }
         }
         Map<Long, List<Device>> groups = new LinkedHashMap<>();
         for (Device d : devices.values()) {
@@ -283,7 +346,7 @@ public final class ElectricalGrid {
             List<Device> members = e.getValue();
             List<Connection> wires = groupConnections.getOrDefault(e.getKey(), new ArrayList<>());
             Network reuse = reusable(members);
-            Network n = reuse != null ? reuse : new Network(members, wires);
+            Network n = reuse != null ? reuse : new Network(members, wires, time);
             if (reuse == null) {
                 n.build();
             }
@@ -298,6 +361,22 @@ public final class ElectricalGrid {
         networkByDevice.putAll(nextByDevice);
         touched.clear();
         topologyDirty = false;
+        bindTaps();
+    }
+
+    private void bindTaps() {
+        for (Tap t : taps) {
+            Network n = networkByDevice.get(t.a().device());
+            if (t.network != null && t.network != n) {
+                t.network.detach(t);
+            }
+            t.network = null;
+            t.setLive(false);
+            if (n != null && (t.kind() == Tap.Kind.CURRENT || networkByDevice.get(t.b().device()) == n)) {
+                n.detach(t);
+                n.attach(t);
+            }
+        }
     }
 
     /** An existing network can be kept if none of its devices changed and the membership is identical. */

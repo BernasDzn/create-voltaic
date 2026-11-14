@@ -30,17 +30,23 @@ import io.github.bernasdzn.voltaic.solver.Stamper;
  */
 public class Inductor extends Element {
     private final double inductance;
-    private final boolean trapezoidal;
+    /** TRUE or FALSE when fixed by the caller; null follows the circuit's integration method. */
+    private final Boolean trapezoidal;
     private double compResistance;
     private double current;
     private double committed; // current at the end of the last finished step
     private double curSourceValue;
 
     public Inductor(int a, int b, double inductance) {
-        this(a, b, inductance, 0, false);
+        this(a, b, inductance, 0, null);
     }
 
-    public Inductor(int a, int b, double inductance, double initialCurrent, boolean trapezoidal) {
+    /** An inductor carrying {@code initialCurrent} that integrates the way its circuit does. */
+    public Inductor(int a, int b, double inductance, double initialCurrent) {
+        this(a, b, inductance, initialCurrent, null);
+    }
+
+    public Inductor(int a, int b, double inductance, double initialCurrent, Boolean trapezoidal) {
         super(a, b);
         if (!(inductance > 0)) {
             throw new IllegalArgumentException("inductance must be positive: " + inductance);
@@ -61,6 +67,10 @@ public class Inductor extends Element {
         return 0.5 * inductance * current * current;
     }
 
+    private boolean trap() {
+        return trapezoidal != null ? trapezoidal : trapezoidalStep();
+    }
+
     @Override
     protected boolean storesEnergy() {
         return true;
@@ -68,13 +78,13 @@ public class Inductor extends Element {
 
     @Override
     protected void stamp(Stamper s, double dt) {
-        compResistance = trapezoidal ? 2 * inductance / dt : inductance / dt;
+        compResistance = trap() ? 2 * inductance / dt : inductance / dt;
         s.stampResistor(node(0), node(1), compResistance);
     }
 
     @Override
     protected void startIteration(double dt) {
-        curSourceValue = trapezoidal ? voltageDiff() / compResistance + current : current;
+        curSourceValue = trap() ? voltageDiff() / compResistance + current : current;
     }
 
     @Override

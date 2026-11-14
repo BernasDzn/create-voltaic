@@ -18,12 +18,11 @@
 package io.github.bernasdzn.voltaic.solver.grid.device;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
-import io.github.bernasdzn.voltaic.solver.ac.AcCircuit;
 import io.github.bernasdzn.voltaic.solver.ac.Complex;
-import io.github.bernasdzn.voltaic.solver.ac.element.RlcBranch;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.Network;
+import io.github.bernasdzn.voltaic.solver.grid.Signal;
 
 /**
  * A synchroscope: compares the incoming machine's voltage (port 1) with the
@@ -63,28 +62,15 @@ public class SynchroscopeDevice extends Device {
     }
 
     @Override
-    protected void buildAc(AcCircuit circuit, int[] t) {
-        circuit.add(RlcBranch.resistor(t[0], t[1], INPUT_RESISTANCE));
-        circuit.add(RlcBranch.resistor(t[2], t[3], INPUT_RESISTANCE));
-    }
-
-    @Override
     protected void afterStep(double dt) {
-        busVoltage = network().voltageBetween(this, 0, 1);
-        incomingVoltage = network().voltageBetween(this, 2, 3);
-        live = false;
-        angle = 0;
-        slipHz = 0;
-    }
-
-    @Override
-    protected void afterAcStep(double dt) {
         Network n = network();
-        Complex bus = n.phasor(this, 0).minus(n.phasor(this, 1));
-        Complex in = n.phasor(this, 2).minus(n.phasor(this, 3));
-        busVoltage = bus.abs();
-        incomingVoltage = in.abs();
-        live = busVoltage > 1 && incomingVoltage > 1;
+        Signal busSignal = n.portSignal(this, 0), inSignal = n.portSignal(this, 1);
+        busVoltage = busSignal.rms();
+        incomingVoltage = inSignal.rms();
+        Complex bus = busSignal.fundamental();
+        Complex in = inSignal.fundamental();
+        // both sides must alternate: on DC there is no phase to compare
+        live = n.isAc() && bus.abs() > 1 && in.abs() > 1;
         if (!live) {
             slipHz = 0;
             return;

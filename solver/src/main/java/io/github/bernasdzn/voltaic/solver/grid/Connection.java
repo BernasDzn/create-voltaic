@@ -18,7 +18,6 @@
 package io.github.bernasdzn.voltaic.solver.grid;
 
 import io.github.bernasdzn.voltaic.solver.ac.Complex;
-import io.github.bernasdzn.voltaic.solver.ac.element.AcWire;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 
 /** A wire run between two terminals. Its temperature survives network rebuilds. */
@@ -29,10 +28,9 @@ public final class Connection {
     private final double length;
     double temperatureC = Wire.AMBIENT_C;
     double current;
-    /** Current phasor from the last AC solve, or null on DC. */
-    Complex phasor;
+    /** The wire's current over the last tick, measured sub-step by sub-step. */
+    Signal signal;
     Wire element;
-    AcWire acElement;
 
     Connection(Terminal a, Terminal b, Wire.Gauge gauge, double length) {
         this.a = a;
@@ -57,18 +55,35 @@ public final class Connection {
         return length;
     }
 
-    /** Current from {@link #a()} to {@link #b()} at the last solved step (RMS magnitude on AC). */
+    /**
+     * Current from {@link #a()} to {@link #b()} over the last tick as a multimeter reads
+     * it: the signed mean when it is steady, the true RMS when it alternates.
+     */
     public double current() {
         return current;
     }
 
+    /** Current from {@link #a()} to {@link #b()} at the end of the last sub-step. */
+    public double instantCurrent() {
+        Wire w = element;
+        return w == null ? 0 : w.current();
+    }
+
+    /** The full measurement of the wire's current over the last tick, or null before the first. */
+    public Signal signal() {
+        return signal;
+    }
+
     /**
-     * Current from {@link #a()} to {@link #b()} as a phasor (RMS, at the network's
-     * reference phase) on AC, or as a real number on DC.
+     * Current from {@link #a()} to {@link #b()} as a phasor: the fundamental (RMS, at the
+     * network's reference phase) on AC, the mean as a real number on DC.
      */
     public Complex currentPhasor() {
-        Complex p = phasor;
-        return p != null ? p : Complex.real(current);
+        Signal s = signal;
+        if (s == null) {
+            return Complex.ZERO;
+        }
+        return s.measuredAc() ? s.fundamental() : Complex.real(s.mean());
     }
 
     public double temperatureC() {

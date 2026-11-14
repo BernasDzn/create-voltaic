@@ -261,6 +261,23 @@ final class SparseSystem {
         return diag == 0 ? Double.POSITIVE_INFINITY : r / diag;
     }
 
+    /** Whether positions were added since the last factorization laid the pattern out. */
+    boolean patternChanged() {
+        return patternChanged;
+    }
+
+    /** {@code out = b - A x} with the matrix as it stands (pattern laid out by {@link #factor}). */
+    void residual(double[] x, double[] b, double[] out) {
+        for (int i = 0; i < n; i++) {
+            double r = b[i];
+            for (int p = rp[i]; p < rp[i + 1]; p++) {
+                int s = rowSlot[p];
+                r -= (val[s] + held[s]) * x[slotCol[s]];
+            }
+            out[i] = r;
+        }
+    }
+
     /** Factors the matrix as it stands. Returns false if it is singular. */
     boolean factor() {
         if (patternChanged) {

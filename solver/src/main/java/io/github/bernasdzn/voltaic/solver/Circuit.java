@@ -128,6 +128,31 @@ public final class Circuit {
     private final Iteration iteration = new Iteration();
     private final StamperImpl stamper = new StamperImpl();
 
+    // integration method (see setIntegration)
+    private Integration integration = Integration.BACKWARD_EULER;
+    /** The next step integrates with backward Euler whatever the method: something just jumped. */
+    private boolean dampNext = true;
+    private boolean stepTrap;
+    private boolean stampedTrap;
+
+    // step-size ladder (see setStepLadder)
+    private double ladder;
+
+    // Jacobian reuse (see setJacobianReuse)
+    private boolean reuseJacobian;
+    /** A factorization exists that may still serve as the chord iteration's matrix. */
+    private boolean factorValid;
+    private double[][] luMatrix;
+    private int[] luPermute;
+    private double[] residual = new double[0];
+    private double[] previousSolution = new double[0];
+    /** The whole solution vector of the last solve (node voltages, then source currents). */
+    private double[] solved = new double[0];
+    private double[] lastGoodSolved = new double[0];
+    private long factorizations;
+
+    private StepListener[] listeners = new StepListener[0];
+
     // ---- building -----------------------------------------------------------
 
     /** Creates a new node and returns its index. */
@@ -229,11 +254,23 @@ public final class Circuit {
         if (!(dt > 0)) {
             throw new IllegalArgumentException("dt must be positive: " + dt);
         }
-        if (dirty || dt != stampedDt) {
+        boolean trap = integration == Integration.TRAPEZOIDAL && !dampNext;
+        if (!dirty && trap == stampedTrap && Math.abs(dt - stampedDt) <= 1e-9 * stampedDt) {
+            dt = stampedDt; // a sub-step that lands on a target differs from the ladder by rounding only
+        }
+        if (dirty) {
+            // a switch flipped or a value changed: the waveform kinks here
+            trap = false;
+        }
+        stepTrap = trap;
+        if (dirty || dt != stampedDt || trap != stampedTrap) {
             build(dt);
         }
         if (singular) {
             return new StepResult(StepResult.Status.SINGULAR, 0);
+        }
+        if (reuseJacobian && nonLinear) {
+            return stepReusing(dt, acceptor);
         }
 
         System.arraycopy(nodeVoltages, 0, lastGoodNodeVoltages, 0, nodeCount);
@@ -325,11 +362,257 @@ public final class Circuit {
             restoreLastGood();
             return new StepResult(StepResult.Status.REJECTED, iter + 1);
         }
+        finishStep(dt);
+        return new StepResult(StepResult.Status.OK, iter + 1);
+    }
+
+    private void finishStep(double dt) {
         for (Element e : elements) {
             e.stepFinished(dt);
         }
         time += dt;
+        dampNext = false;
+        for (StepListener l : listeners) {
+            l.stepped(time, dt);
+        }
+    }
+
+    /**
+     * A step of a nonlinear circuit by chord (modified Newton) iteration: each iteration
+     * stamps the elements as usual, but solves for the correction with the last
+     * factorization, x += F<sup>-1</sup>(b - A x), and factors again only when that
+     * stops converging quickly. Elements whose matrix part drifts slowly from step to
+     * step (a lamp filament warming, a motor speeding up, a transformer core moving
+     * along its curve) then cost a back-substitution per iteration instead of a
+     * factorization, and a circuit whose step size holds still reuses one
+     * factorization for many steps.
+     */
+    private StepResult stepReusing(double dt, Acceptor acceptor) {
+        System.arraycopy(nodeVoltages, 0, lastGoodNodeVoltages, 0, nodeCount);
+        if (acceptor != null) {
+            acceptor.predict(nodeVoltages);
+        }
+        stepEndTime = time + dt;
+        for (Element e : elements) {
+            e.startIteration(dt);
+        }
+        if (residual.length != matrixSize) {
+            residual = new double[matrixSize];
+            previousSolution = new double[matrixSize];
+        }
+        double[] x = previousSolution;
+        int nodes = nodeCount - 1;
+        for (int i = 0; i < matrixSize; i++) {
+            x[i] = i < nodes ? nodeVoltages[i + 1] : 0;
+        }
+        if (solved.length == matrixSize) {
+            System.arraycopy(solved, nodes, x, nodes, matrixSize - nodes); // source currents
+        }
+        if (lastGoodSolved.length != matrixSize) {
+            lastGoodSolved = new double[matrixSize];
+        }
+        System.arraycopy(solved.length == matrixSize ? solved : x, 0, lastGoodSolved, 0, matrixSize);
+        boolean converged = false;
+        boolean fresh = false; // the factorization was made this iteration
+        double lastCorrection = Double.POSITIVE_INFINITY;
+        boolean small = false;
+        int sinceFactor = 0;
+        int iter;
+        for (iter = 0; iter < maxIterations; iter++) {
+            iteration.index = iter;
+            iteration.converged = true;
+            System.arraycopy(origRightSide, 0, rightSide, 0, matrixSize);
+            if (sparse) {
+                sparseSystem.restoreBase();
+            } else {
+                for (int i = 0; i < matrixSize; i++) {
+                    System.arraycopy(origMatrix[i], 0, matrix[i], 0, matrixSize);
+                }
+            }
+            if (bypass && sparse) {
+                stepElementsWithBypass();
+            } else {
+                if (sparse && !heldStale) {
+                    sparseSystem.clearHeld();
+                    heldStale = true;
+                }
+                for (Element e : elements) {
+                    e.doStep(stamper, iteration);
+                }
+            }
+            if (iteration.converged && iter > 0 && small) {
+                converged = true;
+                break;
+            }
+            if (sparse && sparseSystem.patternChanged()) {
+                factorValid = false; // the residual needs the new pattern's layout
+            }
+            fresh = false;
+            if (!factorValid || sinceFactor >= 8) {
+                if (!factorReusable()) {
+                    restoreLastGood();
+                    return new StepResult(StepResult.Status.SINGULAR, iter + 1);
+                }
+                fresh = true;
+                sinceFactor = 0;
+            }
+            // r = b - A x, then the correction F^-1 r
+            if (sparse) {
+                sparseSystem.residual(x, rightSide, residual);
+                sparseSystem.solve(residual);
+            } else {
+                for (int i = 0; i < matrixSize; i++) {
+                    double[] row = matrix[i];
+                    double r = rightSide[i];
+                    for (int j = 0; j < matrixSize; j++) {
+                        r -= row[j] * x[j];
+                    }
+                    residual[i] = r;
+                }
+                LuDecomposition.solve(luMatrix, matrixSize, luPermute, residual);
+            }
+            double worst = 0;
+            boolean finite = true;
+            for (int i = 0; i < matrixSize; i++) {
+                double d = residual[i];
+                if (!Double.isFinite(d)) {
+                    finite = false;
+                    break;
+                }
+                double scale = Math.abs(x[i] + d);
+                worst = Math.max(worst, Math.abs(d) / (1e-6 + 1e-6 * scale));
+            }
+            if (!finite) {
+                if (fresh) {
+                    break;
+                }
+                factorValid = false; // the old factorization led astray: try again with a new one
+                continue;
+            }
+            sinceFactor++;
+            if (!fresh && iter > 0 && worst > 0.25 * lastCorrection && worst > 1) {
+                // converging too slowly: the matrix has moved on from the factorization
+                factorValid = false;
+            }
+            lastCorrection = worst;
+            small = worst <= 1;
+            for (int i = 0; i < matrixSize; i++) {
+                x[i] += residual[i];
+            }
+            System.arraycopy(x, 0, rightSide, 0, matrixSize);
+            applySolution(rightSide);
+        }
+        if (!converged) {
+            factorValid = false;
+            System.arraycopy(lastGoodSolved, 0, solved, 0, matrixSize);
+            restoreLastGood();
+            return new StepResult(StepResult.Status.NOT_CONVERGED, iter);
+        }
+        for (Element e : elementArray) {
+            e.calculateCurrent();
+        }
+        if (acceptor != null && !acceptor.accept(nodeVoltages)) {
+            System.arraycopy(lastGoodSolved, 0, solved, 0, matrixSize);
+            restoreLastGood();
+            return new StepResult(StepResult.Status.REJECTED, iter + 1);
+        }
+        finishStep(dt);
         return new StepResult(StepResult.Status.OK, iter + 1);
+    }
+
+    /** Factors the matrix as stamped into a copy kept for later steps. */
+    private boolean factorReusable() {
+        factorizations++;
+        if (sparse) {
+            factorValid = sparseSystem.factor();
+        } else {
+            if (luMatrix == null || luMatrix.length != matrixSize) {
+                luMatrix = new double[matrixSize][matrixSize];
+                luPermute = new int[matrixSize];
+            }
+            for (int i = 0; i < matrixSize; i++) {
+                System.arraycopy(matrix[i], 0, luMatrix[i], 0, matrixSize);
+            }
+            factorValid = LuDecomposition.factor(luMatrix, matrixSize, luPermute);
+        }
+        return factorValid;
+    }
+
+    /** Matrix factorizations done by Jacobian-reusing steps since this circuit was made. */
+    public long reusingFactorizations() {
+        return factorizations;
+    }
+
+    // ---- integration method, ladder and listeners ---------------------------
+
+    /** How energy-storing elements that follow their circuit integrate. */
+    public enum Integration {
+        /**
+         * First order and heavily damped: robust at long steps and through switching,
+         * but it eats into oscillations (an LC tank rings down, a 50&nbsp;Hz wave loses
+         * amplitude and lags a little every step).
+         */
+        BACKWARD_EULER,
+        /**
+         * Second order and lossless: waves keep their amplitude and phase, which AC
+         * needs. Right after anything jumps (a switch, a breakpoint, a failed step) one
+         * backward-Euler step is taken instead, which damps the ringing the trapezoidal
+         * rule would otherwise make there.
+         */
+        TRAPEZOIDAL
+    }
+
+    public void setIntegration(Integration integration) {
+        this.integration = integration;
+        dampNext = true;
+    }
+
+    public Integration integration() {
+        return integration;
+    }
+
+    boolean trapezoidalStep() {
+        return stepTrap;
+    }
+
+    /**
+     * Restricts {@link #advance}'s sub-steps to {@code base}&middot;2<sup>k</sup>, kept
+     * aligned to multiples of themselves from where each advance starts, so a circuit
+     * whose steps settle keeps exactly the same step (and its factorization) and every
+     * advance of a multiple of {@code base} ends without a sliver. 0 turns it off.
+     */
+    public void setStepLadder(double base) {
+        if (!(base >= 0)) {
+            throw new IllegalArgumentException("bad ladder " + base);
+        }
+        ladder = base;
+    }
+
+    /**
+     * Whether nonlinear steps reuse the last factorization while it still converges
+     * (see {@link #stepReusing}); it also turns latency off, which it replaces.
+     */
+    public void setJacobianReuse(boolean reuse) {
+        reuseJacobian = reuse;
+        factorValid = false;
+        if (reuse) {
+            setLatencyEnabled(false);
+        }
+    }
+
+    /** Called after every accepted step or sub-step, with the new time and the step's length. */
+    @FunctionalInterface
+    public interface StepListener {
+        void stepped(double time, double dt);
+    }
+
+    public void addStepListener(StepListener l) {
+        listeners = Arrays.copyOf(listeners, listeners.length + 1);
+        listeners[listeners.length - 1] = l;
+    }
+
+    public void removeStepListener(StepListener l) {
+        listeners = Arrays.stream(listeners).filter((x) -> x != l).toArray(StepListener[]::new);
     }
 
     /** Simulated time at the end of the step being solved (see {@link Element#stepTime}). */
@@ -398,6 +681,9 @@ public final class Circuit {
                 break;
             }
             h = Math.max(minStep, Math.min(h, maxStep));
+            if (ladder > 0) {
+                h = onLadder(h, time - start);
+            }
             double breakpoint = nextBreakpoint(time);
             double target = Math.min(end, breakpoint);
             double dt = h;
@@ -436,6 +722,7 @@ public final class Circuit {
             }
             if (!r.ok()) {
                 failures++;
+                dampNext = true;
                 if (shortest) {
                     // even the shortest step fails: give up on this span, keep the last good state
                     ok = false;
@@ -464,6 +751,7 @@ public final class Circuit {
                 // the waveform kinks here: history is no guide to what comes next
                 next = Math.min(next, restartStep);
                 control.forget();
+                dampNext = true;
             }
             h = next;
         }
@@ -472,6 +760,30 @@ public final class Circuit {
     }
 
     private final ErrorControl errorControl = new ErrorControl();
+
+    /**
+     * The longest ladder step no longer than {@code h} that keeps sub-steps aligned to
+     * their own multiples, counted from {@code sinceStart} into the advance.
+     */
+    private double onLadder(double h, double sinceStart) {
+        double rung = ladder;
+        while (rung > h * 1.0000001) {
+            rung *= 0.5;
+        }
+        while (rung * 2 <= h * 1.0000001) {
+            rung *= 2;
+        }
+        double fine = rung / 64; // past this, alignment is lost (after a breakpoint): give it up
+        double r = rung;
+        while (r >= fine && r >= minStep) {
+            double k = sinceStart / r;
+            if (Math.abs(k - Math.rint(k)) < 1e-6) {
+                return r;
+            }
+            r *= 0.5;
+        }
+        return Math.max(rung, minStep);
+    }
 
     /**
      * Local error estimate for {@link #advance}. With the last two solutions known, the
@@ -484,8 +796,13 @@ public final class Circuit {
         private static final double MAX_GROWTH = 4;
         private double[] before = new double[0];  // solution at the start of the step
         private double[] earlier = new double[0]; // solution one step before that
+        private double[] earliest = new double[0]; // and one before that
         private double prevDt;
+        private double prevDt2;
         private boolean history;
+        private boolean history2;
+        /** The order of the last estimate: 2 for backward Euler, 3 for trapezoidal. */
+        private int order = 2;
         private double dt;
         private boolean mustAccept;
         private double ratio;
@@ -497,7 +814,9 @@ public final class Circuit {
             if (before.length != n) {
                 before = new double[n];
                 earlier = new double[n];
+                earliest = new double[n];
                 history = false;
+                history2 = false;
             }
             if (watchedFor != elements.size()) {
                 // the nodes of energy-storing elements
@@ -545,6 +864,26 @@ public final class Circuit {
         @Override
         public boolean accept(double[] v) {
             double worst = 0;
+            order = 2;
+            if (stepTrap && history2) {
+                // trapezoidal: error ~ h^3 v'''/12, from how far the new solution strays
+                // from the parabola through the last three
+                double h = dt, h1 = prevDt, h2 = prevDt2;
+                double t0 = 0, t1 = -h1, t2 = -h1 - h2;
+                double l0 = (h - t1) * (h - t2) / ((t0 - t1) * (t0 - t2));
+                double l1 = (h - t0) * (h - t2) / ((t1 - t0) * (t1 - t2));
+                double l2 = (h - t0) * (h - t1) / ((t2 - t0) * (t2 - t1));
+                double w = h * h / (2 * (h + h1) * (h + h1 + h2));
+                for (int i : watched) {
+                    double predicted = l0 * before[i] + l1 * earlier[i] + l2 * earliest[i];
+                    double err = w * Math.abs(v[i] - predicted);
+                    double tol = absTolerance + relTolerance * Math.max(Math.abs(v[i]), Math.abs(before[i]));
+                    worst = Math.max(worst, err / tol);
+                }
+                ratio = worst;
+                order = 3;
+                return worst <= 4 || mustAccept;
+            }
             if (history) {
                 double k = dt / prevDt;
                 double w = dt / (dt + prevDt);
@@ -571,19 +910,24 @@ public final class Circuit {
             if (ratio <= 0) {
                 return MAX_GROWTH;
             }
-            return Math.min(MAX_GROWTH, Math.max(0.25, 0.9 / Math.sqrt(ratio)));
+            double f = order == 3 ? 0.9 / Math.cbrt(ratio) : 0.9 / Math.sqrt(ratio);
+            return Math.min(MAX_GROWTH, Math.max(0.25, f));
         }
 
         void accept(double dt) {
-            double[] t = earlier;
+            double[] t = earliest;
+            earliest = earlier;
             earlier = before;
             before = t;
+            prevDt2 = prevDt;
             prevDt = dt;
+            history2 = history;
             history = true;
         }
 
         void forget() {
             history = false;
+            history2 = false;
         }
     }
 
@@ -846,6 +1190,10 @@ public final class Circuit {
         }
         nodeVoltages[0] = 0;
         System.arraycopy(x, 0, nodeVoltages, 1, nodeCount - 1);
+        if (solved.length != matrixSize) {
+            solved = new double[matrixSize];
+        }
+        System.arraycopy(x, 0, solved, 0, matrixSize);
         int vsBase = nodeCount - 1;
         for (Element e : sourceElements) {
             int[] vs = e.voltageSourceNumbers();

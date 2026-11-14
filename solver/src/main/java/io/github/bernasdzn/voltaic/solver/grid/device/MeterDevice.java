@@ -18,9 +18,6 @@
 package io.github.bernasdzn.voltaic.solver.grid.device;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
-import io.github.bernasdzn.voltaic.solver.ac.AcCircuit;
-import io.github.bernasdzn.voltaic.solver.ac.AcElement;
-import io.github.bernasdzn.voltaic.solver.ac.element.RlcBranch;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
 
 /**
@@ -61,11 +58,6 @@ public class MeterDevice extends TwoTerminalDevice<Resistor> {
     @Override
     public Domain domain() {
         return Domain.ANY;
-    }
-
-    @Override
-    protected AcElement createAcElement(AcCircuit circuit, int a, int b) {
-        return circuit.add(RlcBranch.resistor(a, b, kind.resistance));
     }
 
     /** What the meter shows: amps, volts, or hertz (0 when unpowered or on DC). */

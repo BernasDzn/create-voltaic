@@ -179,6 +179,15 @@ public abstract class Element {
         return circuit == null ? 0 : circuit.stepEndTime();
     }
 
+    /**
+     * Whether the step being solved integrates with the trapezoidal rule rather than
+     * backward Euler (see {@link Circuit#setIntegration}). Energy-storing elements
+     * that follow the circuit's method read it in {@link #stamp} and {@link #startIteration}.
+     */
+    protected final boolean trapezoidalStep() {
+        return circuit != null && circuit.trapezoidalStep();
+    }
+
     /** Solved voltage at local node {@code i}. */
     protected final double volts(int i) {
         return circuit == null ? 0 : circuit.nodeVoltage(nodes[i]);

@@ -18,9 +18,6 @@
 package io.github.bernasdzn.voltaic.solver.grid.device;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
-import io.github.bernasdzn.voltaic.solver.ac.AcCircuit;
-import io.github.bernasdzn.voltaic.solver.ac.AcElement;
-import io.github.bernasdzn.voltaic.solver.ac.element.AcFuse;
 import io.github.bernasdzn.voltaic.solver.element.Fuse;
 
 /** A fuse holder. Remembers a blown fuse across rebuilds and world reloads. */
@@ -63,29 +60,11 @@ public class FuseDevice extends TwoTerminalDevice<Fuse> {
         if (element != null) {
             element.restore(heat, blown);
         }
-        if (acElement instanceof AcFuse f) {
-            f.restore(heat, blown);
-        }
     }
 
     @Override
     public Domain domain() {
         return Domain.ANY;
-    }
-
-    @Override
-    protected AcElement createAcElement(AcCircuit circuit, int a, int b) {
-        AcFuse f = circuit.add(new AcFuse(a, b, rating));
-        f.restore(heat, blown);
-        return f;
-    }
-
-    @Override
-    protected void afterAcStep(double dt) {
-        super.afterAcStep(dt);
-        AcFuse f = (AcFuse) acElement;
-        heat = f.heat();
-        blown = f.isBlown();
     }
 
     /** Puts in a fresh fuse. */

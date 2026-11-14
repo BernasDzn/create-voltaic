@@ -18,44 +18,55 @@
 package io.github.bernasdzn.voltaic.solver.grid.device;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
-import io.github.bernasdzn.voltaic.solver.ac.AcCircuit;
-import io.github.bernasdzn.voltaic.solver.ac.AcElement;
-import io.github.bernasdzn.voltaic.solver.ac.Complex;
-import io.github.bernasdzn.voltaic.solver.ac.element.Admittance;
 import io.github.bernasdzn.voltaic.solver.element.Diode;
-import io.github.bernasdzn.voltaic.solver.element.Resistor;
-import io.github.bernasdzn.voltaic.solver.element.VoltageSource;
+import io.github.bernasdzn.voltaic.solver.element.IdealTransformer;
+import io.github.bernasdzn.voltaic.solver.element.SeriesRl;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
+import io.github.bernasdzn.voltaic.solver.grid.PowerMeter;
+
+import java.util.function.DoubleSupplier;
 
 /**
- * A mercury-arc rectifier, which joins an AC network to a DC one. It is two
- * devices, one in each network, that exchange their operating point once a tick:
- * <ul>
- *   <li>the {@link #acSide() AC side} is a load drawing the DC side's power plus
- *   the arc losses, at a lagging power factor;</li>
- *   <li>the {@link #dcSide() DC side} is a source whose EMF follows the AC
- *   voltage, behind a valve that only lets current out of its positive terminal.</li>
- * </ul>
- * The one-tick lag is invisible in play and keeps each network's solve independent.
- * The two sides may be solved on different threads, so the exchanged values are volatile.
+ * A mercury-arc rectifier set: its transformer, four valves in a bridge and a
+ * smoothing reactor, joining an AC side and a DC side that share one network.
+ *
+ * <p>Nothing here is a rule about power: the valves are real one-way conductors with a
+ * steady arc drop of about {@link #ARC_DROP} volts, the transformer's leakage makes
+ * the valves overlap as they hand over (commutation), and the reactor smooths the
+ * pulsing output. So the DC voltage falls as the load rises, the AC side draws a
+ * squarish, lagging current full of harmonics, and nothing flows back from DC to AC.
+ *
+ * <p>The block is two devices, {@link AcSide} (terminals: line, return) and
+ * {@link DcSide} (terminals: +, -), linked so they always share a network.
  */
 public final class RectifierLink {
-    public static final double EFFICIENCY = 0.96;
-    public static final double POWER_FACTOR = 0.9;
-    /** Internal resistance in per unit of the DC rating. */
-    public static final double RESISTANCE_PU = 0.03;
-    private static final double SMOOTHING_SECONDS = 0.25;
+    /** Arc drop of each valve at rated current. */
+    public static final double ARC_DROP = 18;
+    /** Leakage reactance of the rectifier transformer, per unit. */
+    public static final double LEAKAGE_PU = 0.06;
+    /** Resistance of the transformer and reactor, per unit of the DC rating. */
+    public static final double RESISTANCE_PU = 0.02;
+    /** Smoothing reactor: its reactance at the supply frequency over the rated load resistance. */
+    public static final double REACTOR_PU = 1.0;
+    private static final double RATED_HZ = 50;
 
     private final double ratedAcVoltage;
     private final double ratedDcVoltage;
     private final double ratedWatts;
     private final AcSide acSide;
     private final DcSide dcSide;
-    private volatile double acVoltage;
-    private volatile double acFrequency;
     private volatile double dcPower;
+    private PowerMeter acMeter;
+    private PowerMeter dcMeter;
+    private SeriesRl reactor;
+    private SeriesRl leakage;
+    private double reactorCurrent;
+    private double leakageCurrent;
 
     public RectifierLink(long acId, long dcId, double ratedAcVoltage, double ratedDcVoltage, double ratedWatts) {
+        if (!(ratedAcVoltage > 0) || !(ratedDcVoltage > 0) || !(ratedWatts > 0)) {
+            throw new IllegalArgumentException("bad rectifier rating");
+        }
         this.ratedAcVoltage = ratedAcVoltage;
         this.ratedDcVoltage = ratedDcVoltage;
         this.ratedWatts = ratedWatts;
@@ -83,7 +94,7 @@ public final class RectifierLink {
         return ratedWatts;
     }
 
-    /** DC power delivered at the last step, in watts. */
+    /** DC power delivered over the last tick, in watts. */
     public double dcPower() {
         return dcPower;
     }
@@ -93,15 +104,41 @@ public final class RectifierLink {
         return dcPower / ratedWatts;
     }
 
-    /** EMF of the DC side for the AC voltage last seen. No frequency means no AC: nothing to rectify. */
-    double dcEmf() {
-        return acFrequency > 0 ? ratedDcVoltage * acVoltage / ratedAcVoltage : 0;
+    /** Builds the whole set, from the DC side, once both halves have their nodes. */
+    private void buildSet(Circuit circuit, int[] ac, int[] dc) {
+        double ratedCurrent = ratedWatts / ratedDcVoltage;
+        double rLoad = ratedDcVoltage / ratedCurrent;
+        double w = 2 * Math.PI * RATED_HZ;
+        // secondary voltage for rated DC at rated load: a bridge gives 0.9 V rms, less
+        // two arc drops, the commutation overlap and the resistance
+        double secondary = (ratedDcVoltage * (1 + RESISTANCE_PU + LEAKAGE_PU * 0.9) + 2 * ARC_DROP) / 0.9;
+        double zs = secondary * secondary / (ratedWatts * 1.11);
+        int p = circuit.addNode(), q = circuit.addNode(), plus = circuit.addNode();
+        IdealTransformer transformer = circuit.add(new IdealTransformer(ac[0], ac[1], p, q,
+            ratedAcVoltage / secondary));
+        int pl = circuit.addNode();
+        leakage = circuit.add(new SeriesRl(p, pl, 0.5 * RESISTANCE_PU * rLoad, LEAKAGE_PU * zs / w, leakageCurrent));
+        // the valves: arc drop ~ARC_DROP volts at rated current, next to nothing backward
+        double n = 30;
+        double is = ratedCurrent / Math.exp(ARC_DROP / (n * Diode.VT));
+        circuit.add(new Diode(pl, plus, is, n, 0));
+        circuit.add(new Diode(q, plus, is, n, 0));
+        circuit.add(new Diode(dc[1], pl, is, n, 0));
+        circuit.add(new Diode(dc[1], q, is, n, 0));
+        reactor = circuit.add(new SeriesRl(plus, dc[0], 0.5 * RESISTANCE_PU * rLoad, REACTOR_PU * rLoad / w,
+            reactorCurrent));
+        acMeter = acSide.measurePowerHere(() -> circuit.nodeVoltage(ac[0]) - circuit.nodeVoltage(ac[1]),
+            transformer::current);
+        dcMeter = dcSide.measurePowerHere(() -> circuit.nodeVoltage(dc[0]) - circuit.nodeVoltage(dc[1]),
+            reactor::current);
     }
 
-    /** The AC half: a constant-power load following the DC side's demand. */
-    public final class AcSide extends TwoTerminalDevice<Resistor> {
-        private Admittance load;
-        private double demand;
+    /** The AC half: the rectifier transformer's primary. */
+    public final class AcSide extends Device {
+        private double voltage;
+        private double current;
+        private double power;
+        private double powerFactor = 1;
 
         AcSide(long id) {
             super(id);
@@ -112,40 +149,60 @@ public final class RectifierLink {
         }
 
         @Override
+        public int terminalCount() {
+            return 2;
+        }
+
+        @Override
         public Domain domain() {
             return Domain.AC;
         }
 
         @Override
-        protected AcElement createAcElement(AcCircuit circuit, int a, int b) {
-            load = circuit.add(new Admittance(a, b, admittance()));
-            return load;
-        }
-
-        private Complex admittance() {
-            double v = acVoltage;
-            if (v < 1) {
-                return Complex.ZERO;
-            }
-            double g = demand / EFFICIENCY / (v * v);
-            double b = g * Math.tan(Math.acos(POWER_FACTOR));
-            return new Complex(g, -b);
+        public Device[] linkedDevices() {
+            return new Device[] {dcSide};
         }
 
         @Override
-        protected void afterAcStep(double dt) {
-            super.afterAcStep(dt);
-            acVoltage = voltage();
-            acFrequency = network() == null ? 0 : network().frequency();
-            demand += (Math.max(0, dcPower) - demand) * (1 - Math.exp(-dt / SMOOTHING_SECONDS));
-            load.setAdmittance(admittance());
+        protected void build(Circuit circuit, int[] t) {
+            // the DC side builds the set
+        }
+
+        PowerMeter measurePowerHere(DoubleSupplier v, DoubleSupplier i) {
+            return measurePower(v, i);
+        }
+
+        @Override
+        protected void afterStep(double dt) {
+            voltage = acMeter.voltage().rms();
+            current = acMeter.current().rms();
+            power = acMeter.power();
+            powerFactor = acMeter.powerFactor();
+        }
+
+        /** RMS supply voltage over the last tick. */
+        public double voltage() {
+            return voltage;
+        }
+
+        /** RMS current drawn from the supply over the last tick. */
+        public double current() {
+            return current;
+        }
+
+        /** Real power drawn from the supply, watts. */
+        public double power() {
+            return power;
+        }
+
+        /** True power factor at the supply (harmonics lower it too). */
+        public double powerFactor() {
+            return powerFactor;
         }
     }
 
-    /** The DC half: EMF, internal resistance and the valve. */
+    /** The DC half: valves, reactor and output. */
     public final class DcSide extends Device {
-        private VoltageSource emf;
-        private Diode valve;
         private double voltage;
         private double current;
 
@@ -163,28 +220,39 @@ public final class RectifierLink {
         }
 
         @Override
+        public Domain domain() {
+            return Domain.DC;
+        }
+
+        @Override
+        public Device[] linkedDevices() {
+            return new Device[] {acSide};
+        }
+
+        PowerMeter measurePowerHere(DoubleSupplier v, DoubleSupplier i) {
+            return measurePower(v, i);
+        }
+
+        @Override
         protected void build(Circuit circuit, int[] t) {
-            int x = circuit.addNode(), y = circuit.addNode();
-            double r = RESISTANCE_PU * ratedDcVoltage * ratedDcVoltage / ratedWatts;
-            emf = circuit.add(new VoltageSource(t[1], x, dcEmf()));
-            circuit.add(new Resistor(x, y, r));
-            valve = circuit.add(new Diode(y, t[0], 1e-9, 2, 0));
+            buildSet(circuit, terminalNodesOf(acSide), t);
         }
 
         @Override
         protected void afterStep(double dt) {
-            current = valve.current();
-            voltage = network().voltage(this, 0) - network().voltage(this, 1);
-            dcPower = voltage * current;
-            emf.setVoltage(dcEmf());
+            reactorCurrent = reactor.current();
+            leakageCurrent = leakage.current();
+            voltage = dcMeter.voltage().mean();
+            current = dcMeter.current().mean();
+            dcPower = dcMeter.power();
         }
 
-        /** Output voltage at the last step. */
+        /** Mean output voltage over the last tick. */
         public double voltage() {
             return voltage;
         }
 
-        /** Output current at the last step, out of the positive terminal. */
+        /** Mean output current over the last tick, out of the positive terminal. */
         public double current() {
             return current;
         }

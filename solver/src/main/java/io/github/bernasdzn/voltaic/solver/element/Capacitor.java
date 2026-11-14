@@ -33,7 +33,8 @@ import io.github.bernasdzn.voltaic.solver.Stamper;
  */
 public class Capacitor extends Element {
     private final double capacitance;
-    private final boolean trapezoidal;
+    /** TRUE or FALSE when fixed by the caller; null follows the circuit's integration method. */
+    private final Boolean trapezoidal;
     private double compResistance;
     private double voltdiff;
     private double current;
@@ -43,10 +44,15 @@ public class Capacitor extends Element {
     private double curSourceValue;
 
     public Capacitor(int a, int b, double capacitance) {
-        this(a, b, capacitance, 0, false);
+        this(a, b, capacitance, 0, null);
     }
 
-    public Capacitor(int a, int b, double capacitance, double initialVoltage, boolean trapezoidal) {
+    /** A capacitor charged to {@code initialVoltage} that integrates the way its circuit does. */
+    public Capacitor(int a, int b, double capacitance, double initialVoltage) {
+        this(a, b, capacitance, initialVoltage, null);
+    }
+
+    public Capacitor(int a, int b, double capacitance, double initialVoltage, Boolean trapezoidal) {
         super(a, b);
         if (!(capacitance > 0)) {
             throw new IllegalArgumentException("capacitance must be positive: " + capacitance);
@@ -66,6 +72,10 @@ public class Capacitor extends Element {
         return 0.5 * capacitance * voltdiff * voltdiff;
     }
 
+    private boolean trap() {
+        return trapezoidal != null ? trapezoidal : trapezoidalStep();
+    }
+
     @Override
     protected boolean storesEnergy() {
         return true;
@@ -73,13 +83,13 @@ public class Capacitor extends Element {
 
     @Override
     protected void stamp(Stamper s, double dt) {
-        compResistance = trapezoidal ? dt / (2 * capacitance) : dt / capacitance;
+        compResistance = trap() ? dt / (2 * capacitance) : dt / capacitance;
         s.stampResistor(node(0), node(1), compResistance);
     }
 
     @Override
     protected void startIteration(double dt) {
-        curSourceValue = trapezoidal
+        curSourceValue = trap()
             ? -voltdiff / compResistance - current
             : -voltdiff / compResistance;
     }

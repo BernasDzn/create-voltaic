@@ -18,9 +18,6 @@
 package io.github.bernasdzn.voltaic.solver.grid.device;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
-import io.github.bernasdzn.voltaic.solver.ac.AcCircuit;
-import io.github.bernasdzn.voltaic.solver.ac.AcElement;
-import io.github.bernasdzn.voltaic.solver.ac.element.RlcBranch;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
 
 /** A fixed resistor, e.g. a resistor bank. */
@@ -64,14 +61,6 @@ public class ResistorDevice extends TwoTerminalDevice<Resistor> {
         if (element != null) {
             element.setResistance(resistance);
         }
-        if (acElement instanceof RlcBranch b) {
-            b.setResistance(resistance);
-        }
-    }
-
-    @Override
-    protected AcElement createAcElement(AcCircuit circuit, int a, int b) {
-        return circuit.add(RlcBranch.resistor(a, b, resistance));
     }
 
     @Override

@@ -18,13 +18,11 @@
 package io.github.bernasdzn.voltaic.solver.grid.device;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
-import io.github.bernasdzn.voltaic.solver.ac.AcCircuit;
-import io.github.bernasdzn.voltaic.solver.ac.Complex;
-import io.github.bernasdzn.voltaic.solver.ac.element.RlcBranch;
 import io.github.bernasdzn.voltaic.solver.element.Capacitor;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
 import io.github.bernasdzn.voltaic.solver.element.Switch;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
+import io.github.bernasdzn.voltaic.solver.grid.PowerMeter;
 import java.util.Arrays;
 
 /**
@@ -52,7 +50,7 @@ public class CapacitorBankDevice extends Device {
 
     private final Switch[] switches;
     private final Capacitor[] capacitors;
-    private RlcBranch bank;
+    private PowerMeter meter;
     private double voltage;
     private double current;
     private double power;
@@ -116,10 +114,6 @@ public class CapacitorBankDevice extends Device {
                 switches[i].setClosed(i < steps);
             }
         }
-        if (bank != null) {
-            bank.setCapacitance(steps * stepCapacitance);
-            bank.setResistance(steps > 0 ? ESR : bleeder / maxSteps);
-        }
     }
 
     public double[] stepVoltages() {
@@ -133,48 +127,34 @@ public class CapacitorBankDevice extends Device {
 
     @Override
     protected void build(Circuit circuit, int[] t) {
-        bank = null;
         for (int i = 0; i < maxSteps; i++) {
             int n = circuit.addNode();
-            switches[i] = circuit.add(new Switch(t[0], n, i < steps));
-            capacitors[i] = circuit.add(new Capacitor(n, t[1], stepCapacitance, stepVoltage[i], false));
+            int k = circuit.addNode();
+            switches[i] = circuit.add(new Switch(t[0], k, i < steps));
+            circuit.add(new Resistor(k, n, ESR)); // limits the inrush when a step switches in
+            capacitors[i] = circuit.add(new Capacitor(n, t[1], stepCapacitance, stepVoltage[i]));
             circuit.add(new Resistor(n, t[1], bleeder));
         }
+        meter = measurePower(() -> circuit.nodeVoltage(t[0]) - circuit.nodeVoltage(t[1]), () -> {
+            double i = 0;
+            for (Switch s : switches) {
+                i += s.current();
+            }
+            return i;
+        });
     }
 
     @Override
     protected void afterStep(double dt) {
-        voltage = 0;
-        current = 0;
         for (int i = 0; i < maxSteps; i++) {
             stepVoltage[i] = capacitors[i].voltageDiff();
-            current += switches[i].current();
         }
-        voltage = switches[0].voltageDiff() + capacitors[0].voltageDiff();
-        power = voltage * current;
-        reactivePower = 0;
+        voltage = meter.voltage().reading();
+        current = meter.current().reading();
+        power = meter.power();
+        reactivePower = meter.reactivePower();
     }
 
-    @Override
-    protected void buildAc(AcCircuit circuit, int[] t) {
-        Arrays.fill(switches, null);
-        Arrays.fill(capacitors, null);
-        Arrays.fill(stepVoltage, 0);
-        // with no step in, the bleeders are all that's left across the terminals
-        bank = circuit.add(new RlcBranch(t[0], t[1], steps > 0 ? ESR : bleeder / maxSteps, 0,
-            steps * stepCapacitance));
-    }
-
-    @Override
-    protected void afterAcStep(double dt) {
-        Complex s = bank.power();
-        voltage = bank.voltageDiff().abs();
-        current = bank.current().abs();
-        power = s.re();
-        reactivePower = s.im();
-    }
-
-    /** Terminal voltage at the last step (RMS on AC). */
     public double voltage() {
         return voltage;
     }

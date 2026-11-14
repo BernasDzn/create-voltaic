@@ -19,12 +19,9 @@ package io.github.bernasdzn.voltaic.solver.grid.device;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
 import io.github.bernasdzn.voltaic.solver.Element;
-import io.github.bernasdzn.voltaic.solver.ac.AcCircuit;
-import io.github.bernasdzn.voltaic.solver.ac.AcElement;
-import io.github.bernasdzn.voltaic.solver.ac.Complex;
-import io.github.bernasdzn.voltaic.solver.ac.element.RlcBranch;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
+import io.github.bernasdzn.voltaic.solver.grid.PowerMeter;
 
 /**
  * Base for devices backed by one two-terminal solver element. Keeps the last
@@ -36,9 +33,10 @@ import io.github.bernasdzn.voltaic.solver.grid.Device;
  * line between terminals 0 and 2, and the negative line passes straight
  * through from 1 to 3.
  *
- * <p>Devices that also work on AC override {@link #createAcElement}. On AC,
- * {@link #voltage()} and {@link #current()} read RMS magnitudes and
- * {@link #power()} the real power.
+ * <p>Readings cover the last tick, measured every sub-step: {@link #voltage()} and
+ * {@link #current()} are what a multimeter on auto shows (the signed mean of a steady
+ * quantity, the true RMS of an alternating one), {@link #power()} the true mean power
+ * and {@link #reactivePower()} the fundamental's.
  */
 public abstract class TwoTerminalDevice<E extends Element> extends Device {
     /** Resistance of the pass-through negative conductor of an inline device. */
@@ -46,11 +44,14 @@ public abstract class TwoTerminalDevice<E extends Element> extends Device {
 
     private final boolean inline;
     protected E element;
-    protected AcElement acElement;
+    protected PowerMeter meter;
     private double voltage;
     private double current;
     private double power;
     private double reactivePower;
+    private double peakCurrent;
+    private boolean alternating;
+    private double powerFactor = 1;
 
     protected TwoTerminalDevice(long id) {
         this(id, false);
@@ -70,81 +71,83 @@ public abstract class TwoTerminalDevice<E extends Element> extends Device {
         return inline ? 4 : 2;
     }
 
-    /** Adds this device's element between nodes {@code a} and {@code b}, restoring saved state. */
-    protected E createElement(Circuit circuit, int a, int b) {
-        throw new UnsupportedOperationException(getClass().getSimpleName() + " does not work on DC");
-    }
-
-    /**
-     * Adds this device's AC element between nodes {@code a} and {@code b}. Devices
-     * that work on AC must override this and report {@link Domain#ANY} or {@link Domain#AC}.
-     */
-    protected AcElement createAcElement(AcCircuit circuit, int a, int b) {
-        throw new UnsupportedOperationException(getClass().getSimpleName() + " does not work on AC");
-    }
-
-    @Override
-    protected final void buildAc(AcCircuit circuit, int[] t) {
-        element = null;
-        if (inline) {
-            acElement = createAcElement(circuit, t[0], t[2]);
-            circuit.add(RlcBranch.resistor(t[1], t[3], RETURN_RESISTANCE));
-        } else {
-            acElement = createAcElement(circuit, t[0], t[1]);
-        }
-    }
-
-    @Override
-    protected void afterAcStep(double dt) {
-        Complex s = acElement.power();
-        voltage = acElement.voltageDiff().abs();
-        current = acElement.current().abs();
-        power = s.re();
-        reactivePower = s.im();
-    }
+    /** Creates the element between nodes a (positive) and b. */
+    protected abstract E createElement(Circuit circuit, int a, int b);
 
     @Override
     protected final void build(Circuit circuit, int[] t) {
-        acElement = null;
-        reactivePower = 0;
         if (inline) {
             element = createElement(circuit, t[0], t[2]);
             circuit.add(new Resistor(t[1], t[3], RETURN_RESISTANCE));
         } else {
             element = createElement(circuit, t[0], t[1]);
         }
+        meter = measurePower(this::elementVoltage, this::elementCurrent);
+        builtExtra(circuit, t);
     }
+
+    /** Voltage across the element (positive terminal over negative), for the meter. */
+    protected double elementVoltage() {
+        return element.voltageDiff();
+    }
+
+    /** Current through the element from the positive terminal, for the meter. */
+    protected double elementCurrent() {
+        return element.current();
+    }
+
+    /** Hook for subclasses that add more elements or measurements after the main one. */
+    protected void builtExtra(Circuit circuit, int[] t) {}
 
     @Override
     protected void afterStep(double dt) {
-        voltage = element.voltageDiff();
-        current = element.current();
-        power = element.power();
+        PowerMeter m = meter;
+        voltage = m.voltage().reading();
+        current = m.current().reading();
+        power = m.power();
+        reactivePower = m.reactivePower();
+        peakCurrent = m.current().peak();
+        alternating = m.current().isAlternating() || m.voltage().isAlternating();
+        powerFactor = m.powerFactor();
     }
 
-    /** Voltage of terminal 0 relative to terminal 1 at the last step. */
+    /** Voltage across the device over the last tick: signed mean if steady, true RMS if alternating. */
     public double voltage() {
         return voltage;
     }
 
-    /** Current through the device from terminal 0 to terminal 1 at the last step. */
+    /** Current through the device over the last tick: signed mean if steady, true RMS if alternating. */
     public double current() {
         return current;
     }
 
-    /** Power absorbed at the last step (negative for sources). */
+    /** Largest instantaneous current during the last tick. */
+    public double peakCurrent() {
+        return peakCurrent;
+    }
+
+    /** Whether the readings are RMS values of something alternating. */
+    public boolean isAlternating() {
+        return alternating;
+    }
+
+    /** Mean power absorbed over the last tick, watts (negative when delivering). */
     public double power() {
         return power;
     }
 
-    /** Reactive power absorbed on AC, in VAr (positive for inductive loads); 0 on DC. */
+    /** Reactive power of the fundamental, vars: positive when the current lags. */
     public double reactivePower() {
         return reactivePower;
     }
 
-    /** Power factor on AC (1 for a pure resistance); 1 on DC. */
+    /** The full measurement, or null before the first solve. */
+    public PowerMeter meter() {
+        return meter;
+    }
+
+    /** True power factor: mean power over RMS volts times RMS amps (harmonics lower it too). */
     public double powerFactor() {
-        double s = Math.hypot(power, reactivePower);
-        return s == 0 ? 1 : Math.abs(power) / s;
+        return powerFactor;
     }
 }

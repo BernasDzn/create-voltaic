@@ -18,13 +18,11 @@
 package io.github.bernasdzn.voltaic.solver.grid.device;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
-import io.github.bernasdzn.voltaic.solver.ac.AcCircuit;
-import io.github.bernasdzn.voltaic.solver.ac.AcElement;
-import io.github.bernasdzn.voltaic.solver.ac.element.RlcBranch;
 import io.github.bernasdzn.voltaic.solver.element.Inductor;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
 import io.github.bernasdzn.voltaic.solver.element.Switch;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
+import io.github.bernasdzn.voltaic.solver.grid.Signal;
 
 /**
  * An electromagnetic relay or contactor: a coil that pulls in an armature, and a
@@ -132,7 +130,8 @@ public final class RelayLink {
     public final class Coil extends Device {
         private Resistor resistor;
         private Inductor inductor;
-        private RlcBranch acBranch;
+        private Signal coilCurrent;
+        private double force; // RMS current: the armature's pull goes with i squared
         private double current;
         private double voltage;
 
@@ -156,39 +155,27 @@ public final class RelayLink {
 
         @Override
         protected void build(Circuit circuit, int[] t) {
-            acBranch = null;
             int mid = circuit.addNode();
             double r = coilResistance();
             resistor = circuit.add(new Resistor(t[0], mid, r));
             // keep the current through rebuilds: a network rebuild must not drop a held relay
-            inductor = circuit.add(new Inductor(mid, t[1], timeConstant * r, current, false));
+            inductor = circuit.add(new Inductor(mid, t[1], timeConstant * r, held));
+            coilCurrent = measure(inductor::current);
         }
 
-        @Override
-        protected void buildAc(AcCircuit circuit, int[] t) {
-            resistor = null;
-            inductor = null;
-            double r = coilResistance();
-            acBranch = circuit.add(new RlcBranch(t[0], t[1], r, timeConstant * r, 0));
-        }
+        private double held; // coil current at the end of the last tick, kept through rebuilds
 
         @Override
         protected void afterStep(double dt) {
-            current = inductor.current();
+            held = inductor.current();
+            current = coilCurrent.reading();
+            force = coilCurrent.rms();
             voltage = network().voltageBetween(this, 0, 1);
             update();
         }
 
-        @Override
-        protected void afterAcStep(double dt) {
-            AcElement e = acBranch;
-            current = e.current().abs();
-            voltage = e.voltageDiff().abs();
-            update();
-        }
-
         private void update() {
-            double i = Math.abs(current);
+            double i = force;
             double rated = ratedCoilCurrent();
             if (!pickedUp && i >= PICKUP * rated) {
                 pickedUp = true;
@@ -268,16 +255,9 @@ public final class RelayLink {
             return welded || (pickedUp != normallyClosed);
         }
 
-        private double resistance() {
-            return isClosed() ? Switch.DEFAULT_ON_RESISTANCE : Switch.DEFAULT_OFF_RESISTANCE;
-        }
-
         void apply() {
             if (element != null) {
                 element.setClosed(isClosed());
-            }
-            if (acElement instanceof RlcBranch b) {
-                b.setResistance(resistance());
             }
         }
 
@@ -287,19 +267,8 @@ public final class RelayLink {
         }
 
         @Override
-        protected AcElement createAcElement(AcCircuit circuit, int a, int b) {
-            return circuit.add(RlcBranch.resistor(a, b, resistance()));
-        }
-
-        @Override
         protected void afterStep(double dt) {
             super.afterStep(dt);
-            protect(dt);
-        }
-
-        @Override
-        protected void afterAcStep(double dt) {
-            super.afterAcStep(dt);
             protect(dt);
         }
 

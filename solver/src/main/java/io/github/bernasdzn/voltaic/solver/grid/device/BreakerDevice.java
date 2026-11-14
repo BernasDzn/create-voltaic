@@ -18,9 +18,6 @@
 package io.github.bernasdzn.voltaic.solver.grid.device;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
-import io.github.bernasdzn.voltaic.solver.ac.AcCircuit;
-import io.github.bernasdzn.voltaic.solver.ac.AcElement;
-import io.github.bernasdzn.voltaic.solver.ac.element.RlcBranch;
 import io.github.bernasdzn.voltaic.solver.element.Switch;
 
 /**
@@ -94,16 +91,9 @@ public class BreakerDevice extends TwoTerminalDevice<Switch> {
         return heat;
     }
 
-    private double resistance() {
-        return closed ? Switch.DEFAULT_ON_RESISTANCE : Switch.DEFAULT_OFF_RESISTANCE;
-    }
-
     private void apply() {
         if (element != null) {
             element.setClosed(closed);
-        }
-        if (acElement instanceof RlcBranch b) {
-            b.setResistance(resistance());
         }
     }
 
@@ -112,10 +102,6 @@ public class BreakerDevice extends TwoTerminalDevice<Switch> {
         return circuit.add(new Switch(a, b, closed));
     }
 
-    @Override
-    protected AcElement createAcElement(AcCircuit circuit, int a, int b) {
-        return circuit.add(RlcBranch.resistor(a, b, resistance()));
-    }
 
     @Override
     protected void afterStep(double dt) {
@@ -123,21 +109,18 @@ public class BreakerDevice extends TwoTerminalDevice<Switch> {
         protect(dt);
     }
 
-    @Override
-    protected void afterAcStep(double dt) {
-        super.afterAcStep(dt);
-        protect(dt);
-    }
 
     private void protect(double dt) {
         double i = Math.abs(current());
+        // the magnetic trip acts on the instantaneous current, within the cycle
+        boolean magnetic = peakCurrent() > MAGNETIC_TRIP * rating * Math.sqrt(2);
         double limit = TRIP_SECONDS * rating * rating;
         if (i > rating) {
             heat += (i * i - rating * rating) * dt;
         } else {
             heat *= Math.exp(-dt / COOLING_SECONDS);
         }
-        if (closed && (i > MAGNETIC_TRIP * rating || heat >= limit)) {
+        if (closed && (magnetic || heat >= limit)) {
             closed = false;
             tripped = true;
             apply();
