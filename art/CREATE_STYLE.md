@@ -1,0 +1,37 @@
+# Voltaic × Create style guide
+
+Goal: every Voltaic block should look like it shipped with Create, while still reading as electrical gear.
+This replaces the earlier "early industrial, green cast iron" direction.
+
+## 1. Borrow Create's materials, don't copy them
+- Casings and plain metals are **referenced** from Create by resource location, never copied into Voltaic:
+  `create:block/andesite_casing`, `create:block/brass_casing`, `create:block/copper_casing`,
+  `create:block/brass_block`, `create:block/industrial_iron_block`, `create:block/railway_casing_side`.
+  Create is a required dependency, so these always exist, and resource packs that retexture Create retexture Voltaic too.
+- UVs are world-aligned (Blockbench auto UV), the way Create maps its casings: a 2 px slab shows the casing's
+  frame band, a hole cut through a plate keeps the pattern continuous.
+
+## 2. One casing per tier
+| Tier | Casing | Blocks |
+|---|---|---|
+| Andesite: basic DC gear | `andesite_casing` | dynamo, DC motor, knife switch, fuse box, resistor bank, heater, wire connector |
+| Brass: precision and control | `brass_casing`, `brass_block` trim | ammeter, voltmeter, frequency meter, synchroscope, relay, contactor, solenoid switch, circuit breaker, oscilloscope, PCB machines and logic |
+| Copper: storage and AC power | `copper_casing` | battery, capacitor bank, rectifier, induction motor, alternator, refinery |
+| Industrial iron: heavy multiblocks | `industrial_iron_block` + `railway_casing_side` | station dynamo, power transformer, arc furnace |
+
+## 3. Voltaic's own textures are only the electrical bits
+Kept in `textures/block/style/`, painted from a palette sampled from Create's casings
+(see the constants in `art/tools/create_style/gen_create_style.py`):
+copper windings (`coil`), porcelain, bakelite, capacitor cans, cream meter dials, step lamps, terminals.
+Shading like Create: flat fill, 1 px light top-left edge, 1 px dark bottom-right edge, no pure black, no fine noise.
+
+## 4. Shape language
+- Full-block machines are a casing shell (2–3 px frame, plinth or lid slabs) with the working part
+  (windings, cans, cells, coils) visible through openings, like Create's encased fan or mechanical press.
+- Shaft bores are 5×5 px (0.5 px around Create's 4×4 shaft). Moving partials and their pivots stay as they are.
+- Wall gear (meters) is a brass-casing back panel with a 1 px brass bezel and corner bolts, like Create's gauges.
+
+## 5. Terminals (shared with every block)
+- 2×2 px brass stem, then a 2.5×2.5×0.75 px cap: **red = +**, **dark blue-black = −** (matches the spool highlight).
+- Floor machines: posts on top. Wall gear: posts leave the case sideways, + on the viewer's left.
+- The cap's outer centre is the block's `terminalAnchor`. The generator prints anchors for each model.
