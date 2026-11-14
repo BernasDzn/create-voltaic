@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic;
 
 import io.github.bernasdzn.voltaic.content.board.CardFrameBlockEntity;
+import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.DraftingTableBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.fab.CncRouterBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.fab.LaminatorBlockEntity;
@@ -91,6 +92,12 @@ public final class VoltaicBlockEntityTypes {
     public static final BlockEntityEntry<CardFrameBlockEntity> CARD_FRAME = REGISTRATE
         .blockEntity("card_frame", CardFrameBlockEntity::new)
         .validBlocks(VoltaicBlocks.CARD_FRAME)
+        .register();
+
+    public static final BlockEntityEntry<CircuitBoardBlockEntity> CIRCUIT_BOARD = REGISTRATE
+        .blockEntity("circuit_board", CircuitBoardBlockEntity::new)
+        .validBlocks(VoltaicBlocks.CIRCUIT_BOARD)
+        .renderer(() -> io.github.bernasdzn.voltaic.client.render.CircuitBoardRenderer::new)
         .register();
 
     public static final BlockEntityEntry<DraftingTableBlockEntity> DRAFTING_TABLE = REGISTRATE

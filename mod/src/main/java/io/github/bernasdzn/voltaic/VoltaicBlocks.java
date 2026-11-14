@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic;
 
 import io.github.bernasdzn.voltaic.content.board.CardFrameBlock;
+import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlock;
 import io.github.bernasdzn.voltaic.content.board.CreativePcbTableBlock;
 import io.github.bernasdzn.voltaic.content.board.DraftingTableBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.CncRouterBlock;
@@ -300,6 +301,7 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    /** Retired: old frames turn into placed boards when they load (see CardFrameBlockEntity). */
     public static final BlockEntry<CardFrameBlock> CARD_FRAME =
         REGISTRATE.block("card_frame", CardFrameBlock::new)
             .initialProperties(SharedProperties::softMetal)
@@ -307,7 +309,17 @@ public final class VoltaicBlocks {
             .transform(pickaxeOnly())
             .blockstate((c, p) -> {})
             .loot((lt, b) -> {})
-            .item().model((c, p) -> {}).build()
+            .item().model((c, p) -> {}).removeTab(VoltaicCreativeTabs.MAIN.getKey()).build()
+            .register();
+
+    /** A finished circuit card laid in the world. It has no item of its own: the card is its item. */
+    public static final BlockEntry<CircuitBoardBlock> CIRCUIT_BOARD =
+        REGISTRATE.block("circuit_board", CircuitBoardBlock::new)
+            .initialProperties(SharedProperties::wooden)
+            .properties(p -> p.mapColor(MapColor.COLOR_GREEN).noOcclusion().strength(0.5f).sound(SoundType.WOOD)
+                .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY))
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
             .register();
 
     public static final BlockEntry<DraftingTableBlock> DRAFTING_TABLE =

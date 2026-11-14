@@ -306,4 +306,36 @@ class BoardTest {
         d.addPart(new Part(Kind.WIRE, 4, 3, 0, 0));
         assertEquals(1, BoardFaults.compare(inverter(), d).shorts());
     }
+
+    /**
+     * A switch from VCC (0,0) to (1,0), then a 10 k potentiometer from (1,0) down to GND at
+     * (1,2), its wiper (1,1) on output pin 1. Flipping the switch and turning
+     * the knob must move the wiper's voltage as a real divider would.
+     */
+    @Test
+    void handControlsSwitchAndDivide() {
+        BoardDesign d = new BoardDesign();
+        d.addPart(new Part(Kind.SWITCH, 0, 0, 0, 0));
+        d.addPart(new Part(Kind.POT, 1, 0, 1, 10_000));
+        d.addPin(new Pin(PinKind.VCC, 0, 0, 0));
+        d.addPin(new Pin(PinKind.GND, 0, 1, 2));
+        d.addPin(new Pin(PinKind.OUT, 1, 1, 1));
+        BoardDesign back = BoardDesign.decode(d.encode());
+        assertEquals(d.encode(), back.encode());
+        assertEquals(3, back.parts().get(1).terminals().length);
+
+        Board b = new Board(back);
+        assertTrue(b.runnable());
+        b.circuit().advance(DT, Long.MAX_VALUE);
+        assertEquals(0, b.outputVoltage(1), 1e-3); // switch open
+        b.setControl(0, 1);
+        b.circuit().advance(DT, Long.MAX_VALUE);
+        assertEquals(6, b.outputVoltage(1), 0.05); // knob at half way
+        b.setControl(1, 0.25);
+        b.circuit().advance(DT, Long.MAX_VALUE);
+        assertEquals(9, b.outputVoltage(1), 0.05); // wiper a quarter from the top
+        assertEquals(1, b.control(0));
+        assertEquals(1, b.partIndexAt(Kind.POT, 1, 0));
+        assertFalse(Kind.SWITCH.hasValue());
+    }
 }

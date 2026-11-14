@@ -1,0 +1,57 @@
+{
+  "variants": {
+    "face=floor,facing=north": {
+      "model": "voltaic:block/circuit_board"
+    },
+    "face=floor,facing=east": {
+      "model": "voltaic:block/circuit_board",
+      "y": 90
+    },
+    "face=floor,facing=south": {
+      "model": "voltaic:block/circuit_board",
+      "y": 180
+    },
+    "face=floor,facing=west": {
+      "model": "voltaic:block/circuit_board",
+      "y": 270
+    },
+    "face=wall,facing=north": {
+      "model": "voltaic:block/circuit_board",
+      "x": 90
+    },
+    "face=wall,facing=east": {
+      "model": "voltaic:block/circuit_board",
+      "y": 90,
+      "x": 90
+    },
+    "face=wall,facing=south": {
+      "model": "voltaic:block/circuit_board",
+      "y": 180,
+      "x": 90
+    },
+    "face=wall,facing=west": {
+      "model": "voltaic:block/circuit_board",
+      "y": 270,
+      "x": 90
+    },
+    "face=ceiling,facing=north": {
+      "model": "voltaic:block/circuit_board",
+      "x": 180
+    },
+    "face=ceiling,facing=east": {
+      "model": "voltaic:block/circuit_board",
+      "y": 90,
+      "x": 180
+    },
+    "face=ceiling,facing=south": {
+      "model": "voltaic:block/circuit_board",
+      "y": 180,
+      "x": 180
+    },
+    "face=ceiling,facing=west": {
+      "model": "voltaic:block/circuit_board",
+      "y": 270,
+      "x": 180
+    }
+  }
+}

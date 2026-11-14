@@ -24,6 +24,7 @@ import io.github.bernasdzn.voltaic.solver.element.Diode;
 import io.github.bernasdzn.voltaic.solver.element.Inductor;
 import io.github.bernasdzn.voltaic.solver.element.Mosfet;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
+import io.github.bernasdzn.voltaic.solver.element.Switch;
 import io.github.bernasdzn.voltaic.solver.element.VoltageSource;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -80,6 +81,10 @@ public final class Board {
     private final Circuit circuit;
     private final int[] nodeOfNet;
     private final Element[] partElements;
+    /** The wiper-to-far-end half of each potentiometer's track, by part index. */
+    private final Resistor[] potFarHalf;
+    /** Where each hand control stands: 0 or 1 for a switch or button, 0..1 for a potentiometer. */
+    private final double[] controls;
     private SupplySource supply;
     private final VoltageSource[] inputs = new VoltageSource[BoardDesign.SIGNAL_PORTS + 1];
     private final VoltageSource[] outsides = new VoltageSource[BoardDesign.SIGNAL_PORTS + 1];
@@ -174,6 +179,11 @@ public final class Board {
         }
 
         partElements = new Element[d.parts().size()];
+        potFarHalf = new Resistor[d.parts().size()];
+        controls = new double[d.parts().size()];
+        for (int i = 0; i < controls.length; i++) {
+            controls[i] = d.parts().get(i).kind() == BoardDesign.Kind.POT ? 0.5 : 0;
+        }
         nodeOfNet = new int[netCount];
         if (!problems.isEmpty()) {
             circuit = null;
@@ -185,7 +195,7 @@ public final class Board {
         }
         List<BoardDesign.Part> parts = d.parts();
         for (int i = 0; i < parts.size(); i++) {
-            partElements[i] = addPart(parts.get(i));
+            partElements[i] = addPart(parts.get(i), i);
         }
         supply = circuit.add(new SupplySource(Circuit.GROUND, nodeOfNet[vcc], d.supplyVoltage()));
         for (int k = 1; k <= BoardDesign.SIGNAL_PORTS; k++) {
@@ -202,7 +212,7 @@ public final class Board {
         }
     }
 
-    private Element addPart(BoardDesign.Part p) {
+    private Element addPart(BoardDesign.Part p, int index) {
         int[][] t = p.terminals();
         int[] n = new int[t.length];
         for (int i = 0; i < t.length; i++) {
@@ -218,7 +228,68 @@ public final class Board {
                 : circuit.add(Diode.withForwardDrop(n[0], n[1], 0.7, 1.0, p.kind().clampValue(v)));
             case NMOS -> circuit.add(Mosfet.nChannel(n[0], n[1], n[2], THRESHOLD, p.kind().clampValue(v)));
             case PMOS -> circuit.add(Mosfet.pChannel(n[0], n[1], n[2], THRESHOLD, p.kind().clampValue(v)));
+            case SWITCH, BUTTON -> n[0] == n[1] ? null : circuit.add(new Switch(n[0], n[1], false));
+            case POT -> {
+                double r = p.kind().clampValue(v);
+                potFarHalf[index] = circuit.add(new Resistor(n[1], n[2], potHalf(r, 1 - controls[index])));
+                yield circuit.add(new Resistor(n[0], n[1], potHalf(r, controls[index])));
+            }
         };
+    }
+
+    /** One side of a potentiometer's track: never quite zero, as a real wiper has contact resistance. */
+    private static double potHalf(double track, double fraction) {
+        return Math.max(POT_CONTACT, track * fraction);
+    }
+
+    /** Contact resistance of a potentiometer's wiper. */
+    public static final double POT_CONTACT = 0.5;
+
+    /**
+     * Sets hand control {@code index} (a part of the design): a switch or button closes at
+     * 0.5 and above; a potentiometer's wiper goes to that fraction of its track, from the
+     * first end. Ignored for other parts. Only between advances.
+     */
+    public void setControl(int index, double value) {
+        if (index < 0 || index >= controls.length) {
+            return;
+        }
+        BoardDesign.Kind kind = design.parts().get(index).kind();
+        if (!kind.isControl()) {
+            return;
+        }
+        double v = Math.max(0, Math.min(1, value));
+        if (kind != BoardDesign.Kind.POT) {
+            v = v >= 0.5 ? 1 : 0;
+        }
+        if (v == controls[index]) {
+            return;
+        }
+        controls[index] = v;
+        if (partElements[index] instanceof Switch sw) {
+            sw.setClosed(v >= 0.5);
+        } else if (kind == BoardDesign.Kind.POT && partElements[index] instanceof Resistor near) {
+            double r = kind.clampValue(design.parts().get(index).value());
+            near.setResistance(potHalf(r, v));
+            potFarHalf[index].setResistance(potHalf(r, 1 - v));
+        }
+    }
+
+    /** Where hand control {@code index} stands (see {@link #setControl}). */
+    public double control(int index) {
+        return index < 0 || index >= controls.length ? 0 : controls[index];
+    }
+
+    /** Index of the part of {@code kind} placed at (x, y) in the design, or -1. */
+    public int partIndexAt(BoardDesign.Kind kind, int x, int y) {
+        List<BoardDesign.Part> parts = design.parts();
+        for (int i = 0; i < parts.size(); i++) {
+            BoardDesign.Part p = parts.get(i);
+            if (p.kind() == kind && p.x() == x && p.y() == y) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /** A hole at {@code point}: it joins every layer there. */

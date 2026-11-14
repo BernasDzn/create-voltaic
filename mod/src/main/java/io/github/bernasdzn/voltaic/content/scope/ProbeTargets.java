@@ -81,7 +81,10 @@ public final class ProbeTargets {
     public static String label(Level level, BlockPos pos, int term) {
         BlockState state = level.getBlockState(pos);
         String name;
-        if (state.getBlock() instanceof ElectricalBlock eb && !eb.hasTerminal(state, term ^ 1)) {
+        String custom = state.getBlock() instanceof ElectricalBlock eb0 ? eb0.terminalLabel(state, term) : null;
+        if (custom != null) {
+            name = custom;
+        } else if (state.getBlock() instanceof ElectricalBlock eb && !eb.hasTerminal(state, term ^ 1)) {
             name = term / 2 == 0 ? "voltaic.wire.terminal.line" : "voltaic.wire.terminal.load";
         } else {
             int ports = state.getBlock() instanceof ElectricalBlock eb ? eb.portCount(state) : 1;

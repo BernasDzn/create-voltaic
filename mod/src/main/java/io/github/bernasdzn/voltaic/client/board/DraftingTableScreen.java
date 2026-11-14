@@ -75,7 +75,8 @@ public class DraftingTableScreen extends Screen {
     enum Tool {
         WIRE(Kind.WIRE, null), RESISTOR(Kind.RESISTOR, null), CAPACITOR(Kind.CAPACITOR, null),
         INDUCTOR(Kind.INDUCTOR, null), DIODE(Kind.DIODE, null), NMOS(Kind.NMOS, null), PMOS(Kind.PMOS, null),
-        JUMPER(Kind.JUMPER, null), VCC(null, PinKind.VCC), GND(null, PinKind.GND), INPUT(null, PinKind.IN), OUTPUT(null, PinKind.OUT),
+        JUMPER(Kind.JUMPER, null), SWITCH(Kind.SWITCH, null), BUTTON(Kind.BUTTON, null), POT(Kind.POT, null),
+        VCC(null, PinKind.VCC), GND(null, PinKind.GND), INPUT(null, PinKind.IN), OUTPUT(null, PinKind.OUT),
         ERASE(null, null);
 
         final Kind kind;
@@ -99,6 +100,8 @@ public class DraftingTableScreen extends Screen {
     private Part selected;
     private Board preview;
     private final boolean[] inputHigh = new boolean[BoardDesign.SIGNAL_PORTS + 1];
+    /** Push buttons held down in the preview: part index to the time they let go. */
+    private final java.util.Map<Integer, Double> buttonsDown = new java.util.HashMap<>();
     private double animTime;
     private double realtime = 1;
     private String simError;
@@ -164,7 +167,7 @@ public class DraftingTableScreen extends Screen {
         for (int i = 0; i < tools.length; i++) {
             Tool t = tools[i];
             Button b = Button.builder(Component.empty(), btn -> pickTool(t))
-                .bounds(left + 4, top + GRID_Y + i * 13, 64, 12).build();
+                .bounds(left + 4, top + GRID_Y + i * 12, 64, 11).build();
             toolButtons.add(addRenderableWidget(b));
         }
 
@@ -329,6 +332,13 @@ public class DraftingTableScreen extends Screen {
         }
         double vcc = design.supplyVoltage();
         preview.setSupplyVoltage(vcc);
+        buttonsDown.entrySet().removeIf(e -> {
+            if (animTime < e.getValue()) {
+                return false;
+            }
+            preview.setControl(e.getKey(), 0);
+            return true;
+        });
         for (int k = 1; k <= BoardDesign.SIGNAL_PORTS; k++) {
             preview.setInput(k, inputHigh[k] ? vcc : 0);
             preview.setOutside(k, 0, Board.OPEN);
@@ -407,7 +417,7 @@ public class DraftingTableScreen extends Screen {
                 continue;
             }
             int[][] t = p.terminals();
-            if (t.length < 2 || p.kind() == Kind.JUMPER) {
+            if (t.length != 2 || p.kind() == Kind.JUMPER) {
                 continue;
             }
             if (t[0][0] == ax && t[0][1] == ay && t[1][0] == bx && t[1][1] == by
@@ -491,7 +501,11 @@ public class DraftingTableScreen extends Screen {
         int x1 = Math.max(0, Math.min(BoardDesign.WIDTH - 1, pointX(mx)));
         int y1 = Math.max(0, Math.min(BoardDesign.HEIGHT - 1, pointY(my)));
         if (x1 == x0 && y1 == y0) {
-            select(partAt(mx, my));
+            Part p = partAt(mx, my);
+            if (p != null && p.kind().isControl() && live()) {
+                work(p);
+            }
+            select(p);
             return true;
         }
         if (x1 != x0 && y1 != y0) {
@@ -503,6 +517,15 @@ public class DraftingTableScreen extends Screen {
             }
         }
         int dir = dirOf(x1 - x0, y1 - y0);
+        if (tool == Tool.POT) {
+            Part pot = new Part(Kind.POT, x0, y0, dir, Kind.POT.defaultValue);
+            if (BoardDesign.fits(pot)) {
+                design.addPart(pot);
+                select(pot);
+                rebuild();
+            }
+            return true;
+        }
         if (tool == Tool.JUMPER) {
             int span = Math.max(2, Math.min(5, Math.abs(x1 - x0) + Math.abs(y1 - y0)));
             Part j = new Part(Kind.JUMPER, x0, y0, dir, span);
@@ -533,6 +556,21 @@ public class DraftingTableScreen extends Screen {
             rebuild();
         }
         return true;
+    }
+
+    /** Works a hand control in the live preview, as a hand would on the placed board. */
+    private void work(Part p) {
+        int index = design.parts().indexOf(p);
+        double now = preview.control(index);
+        switch (p.kind()) {
+            case SWITCH -> preview.setControl(index, now >= 0.5 ? 0 : 1);
+            case BUTTON -> {
+                preview.setControl(index, 1);
+                buttonsDown.put(index, animTime + 0.5);
+            }
+            case POT -> preview.setControl(index, now >= 0.95 ? 0 : Math.round((now + 0.1) * 10) / 10.0);
+            default -> {}
+        }
     }
 
     private void erase(double mx, double my, int x, int y) {
@@ -808,6 +846,10 @@ public class DraftingTableScreen extends Screen {
             g.renderOutline(sx(p.x()) - 2, sy(p.y()) - 2, 5, 5, pointColor(p.x(), p.y()));
             return;
         }
+        if (p.kind() == Kind.POT) {
+            drawPot(g, p, t, index);
+            return;
+        }
         int ax = sx(t[0][0]), ay = sy(t[0][1]), bx = sx(t[1][0]), by = sy(t[1][1]);
         int ca = pointColor(t[0][0], t[0][1]), cb = pointColor(t[1][0], t[1][1]);
         int ux = Integer.signum(bx - ax), uy = Integer.signum(by - ay);
@@ -852,11 +894,59 @@ public class DraftingTableScreen extends Screen {
                 }
                 plate(g, cx + 2 * ux, cy + 2 * uy, ux, uy, 3, 0xFFE8E8E8);
             }
+            case SWITCH, BUTTON -> {
+                boolean closed = live() && preview.control(index) >= 0.5;
+                line(g, ax, ay, cx - 3 * ux, cy - 3 * uy, ca, 1);
+                line(g, cx + 3 * ux, cy + 3 * uy, bx, by, cb, 1);
+                g.fill(cx - 3 * ux - 1, cy - 3 * uy - 1, cx - 3 * ux + 2, cy - 3 * uy + 2, ca);
+                g.fill(cx + 3 * ux - 1, cy + 3 * uy - 1, cx + 3 * ux + 2, cy + 3 * uy + 2, cb);
+                int blade = 0xFFE8E8E8;
+                if (p.kind() == Kind.SWITCH) {
+                    // the blade from the first contact, flat when closed, tipped up when open
+                    int ex = cx + 3 * ux, ey = cy + 3 * uy;
+                    if (!closed) {
+                        if (ux != 0) {
+                            ey -= 3;
+                        } else {
+                            ex += 3;
+                        }
+                    }
+                    for (int k = 0; k <= 6; k++) {
+                        int px = cx - 3 * ux + (ex - (cx - 3 * ux)) * k / 6, py = cy - 3 * uy + (ey - (cy - 3 * uy)) * k / 6;
+                        g.fill(px, py, px + 1, py + 1, blade);
+                    }
+                } else {
+                    // a push button: a bar above the gap on a plunger, pressed onto the contacts when held
+                    int off = closed ? 1 : 3;
+                    plate(g, cx - (ux != 0 ? 0 : off), cy - (uy != 0 ? 0 : off), uy, ux, 4, blade);
+                    line(g, cx - (ux != 0 ? 0 : off), cy - (uy != 0 ? 0 : off), cx - (ux != 0 ? 0 : off + 3),
+                        cy - (uy != 0 ? 0 : off + 3), blade, 1);
+                }
+            }
             default -> {}
         }
-        if (p.kind().hasValue()) {
+        if (p.kind().hasValue() || p.kind() == Kind.SWITCH || p.kind() == Kind.BUTTON) {
             dots(g, ax, ay, bx, by, index);
         }
+    }
+
+    /** A potentiometer: a resistor along its ends, with the wiper's arrow pointing in at the middle point. */
+    private void drawPot(GuiGraphics g, Part p, int[][] t, int index) {
+        int ax = sx(t[0][0]), ay = sy(t[0][1]), wx = sx(t[1][0]), wy = sy(t[1][1]), bx = sx(t[2][0]), by = sy(t[2][1]);
+        int ux = Integer.signum(bx - ax), uy = Integer.signum(by - ay);
+        line(g, ax, ay, wx - 5 * ux, wy - 5 * uy, pointColor(t[0][0], t[0][1]), 1);
+        line(g, wx + 5 * ux, wy + 5 * uy, bx, by, pointColor(t[2][0], t[2][1]), 1);
+        g.fill(Math.min(wx - 5 * ux - uy * 2, wx + 5 * ux + uy * 2), Math.min(wy - 5 * uy - ux * 2, wy + 5 * uy + ux * 2),
+            Math.max(wx - 5 * ux - uy * 2, wx + 5 * ux + uy * 2) + 1, Math.max(wy - 5 * uy - ux * 2, wy + 5 * uy + ux * 2) + 1,
+            0xFFC8A060);
+        // the wiper: where it stands along the track, an arrow onto it from the side
+        double f = live() ? preview.control(index) : 0.5;
+        int px = (int) Math.round(wx + (f - 0.5) * 8 * ux), py = (int) Math.round(wy + (f - 0.5) * 8 * uy);
+        int sx = uy != 0 ? 1 : 0, sy = ux != 0 ? -1 : 0;
+        line(g, px + sx * 3, py + sy * 3, px + sx * 6, py + sy * 6, 0xFFE8E8E8, 1);
+        g.fill(px + sx * 3 - 1, py + sy * 3 - 1, px + sx * 3 + 2, py + sy * 3 + 2, 0xFFE8E8E8);
+        g.fill(wx - 1, wy - 1, wx + 2, wy + 2, pointColor(t[1][0], t[1][1]));
+        dots(g, ax, ay, wx, wy, index);
     }
 
     /** A bar across the line direction (ux, uy), {@code half} pixels each side of (x, y). */

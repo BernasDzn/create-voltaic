@@ -35,11 +35,45 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * A printed circuit card: a board design etched onto a blank card at the drafting
- * table. Slot it into a card frame to run it.
+ * table, or made on the PCB line. Use it on a floor, wall or ceiling to lay it down as a
+ * {@link CircuitBoardBlock}, where it runs.
  */
 public class CircuitCardItem extends Item {
     public CircuitCardItem(Properties properties) {
         super(properties);
+    }
+
+    /** Lays the card down as a placed circuit board on the clicked face. */
+    @Override
+    public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext context) {
+        ItemStack stack = context.getItemInHand();
+        if (!isCard(stack)) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+        var place = new net.minecraft.world.item.context.BlockPlaceContext(context);
+        if (!place.canPlace()) {
+            return net.minecraft.world.InteractionResult.FAIL;
+        }
+        var level = context.getLevel();
+        var pos = place.getClickedPos();
+        var block = io.github.bernasdzn.voltaic.VoltaicBlocks.CIRCUIT_BOARD.get();
+        var state = block.getStateForPlacement(place);
+        if (state == null || !level.isUnobstructed(state, pos, net.minecraft.world.phys.shapes.CollisionContext.empty())) {
+            return net.minecraft.world.InteractionResult.FAIL;
+        }
+        if (!level.isClientSide) {
+            level.setBlock(pos, state, net.minecraft.world.level.block.Block.UPDATE_ALL_IMMEDIATE);
+            if (level.getBlockEntity(pos) instanceof CircuitBoardBlockEntity be) {
+                be.setCard(stack.copyWithCount(1));
+            }
+            var sound = state.getSoundType(level, pos, context.getPlayer());
+            level.playSound(null, pos, sound.getPlaceSound(), net.minecraft.sounds.SoundSource.BLOCKS,
+                (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8f);
+            level.gameEvent(net.minecraft.world.level.gameevent.GameEvent.BLOCK_PLACE, pos,
+                net.minecraft.world.level.gameevent.GameEvent.Context.of(context.getPlayer(), state));
+            stack.consume(1, context.getPlayer());
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     /** A finished, tested card carrying {@code design}. */
@@ -67,7 +101,7 @@ public class CircuitCardItem extends Item {
         return BoardFaults.apply(d, q.filmLift(), q.residue(), q.coldJoints());
     }
 
-    /** Whether a stack is a card that can go in a frame: assembled (tested or not). */
+    /** Whether a stack is a card that can be laid down as a board: assembled (tested or not). */
     public static boolean isCard(ItemStack stack) {
         return stack.getItem() instanceof CircuitCardItem && design(stack) != null;
     }
@@ -117,6 +151,7 @@ public class CircuitCardItem extends Item {
         } else if (stack.is(VoltaicItems.ASSEMBLED_CARD.get())) {
             tooltip.add(Component.translatable("voltaic.card.tooltip.untested").withStyle(ChatFormatting.GRAY));
         }
+        tooltip.add(Component.translatable("voltaic.card.tooltip.place").withStyle(ChatFormatting.DARK_GRAY));
     }
 
     /** The parts a design needs, kind by kind (traces and vias are copper, not parts). */
