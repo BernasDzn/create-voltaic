@@ -17,6 +17,9 @@
  */
 package io.github.bernasdzn.voltaic.content.scope;
 
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
+
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.util.Facing;
@@ -52,7 +55,7 @@ import net.neoforged.fml.loading.FMLEnvironment;
  * sneak for a current clamp), use the probe on the scope to plug it into a channel, then
  * use the scope to open its screen. It loads nothing: probes are ideal.
  */
-public class OscilloscopeBlock extends Block implements IBE<OscilloscopeBlockEntity> {
+public class OscilloscopeBlock extends Block implements IBE<OscilloscopeBlockEntity>, PlacedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
 
@@ -126,5 +129,10 @@ public class OscilloscopeBlock extends Block implements IBE<OscilloscopeBlockEnt
     @Override
     public BlockEntityType<? extends OscilloscopeBlockEntity> getBlockEntityType() {
         return VoltaicBlockEntityTypes.OSCILLOSCOPE.get();
+    }
+
+    @Override
+    public Placement placement() {
+        return Placement.HORIZONTAL;
     }
 }
