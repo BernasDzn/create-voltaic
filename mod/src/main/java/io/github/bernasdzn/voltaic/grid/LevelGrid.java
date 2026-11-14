@@ -144,6 +144,20 @@ public final class LevelGrid extends SavedData {
         throw new IllegalStateException("too many two-device blocks in one column at " + pos);
     }
 
+    /** Grid terminal behind block terminal {@code term} (the + or - pole of port term / 2). */
+    private Terminal deviceTerminal(BlockPos pos, int term) {
+        long[] dp = devicePort(pos, term / 2);
+        Device d = grid.device(dp[0]);
+        if (d == null) {
+            throw new IllegalArgumentException("no device at " + pos);
+        }
+        int port = (int) dp[1];
+        if (port >= d.portCount()) {
+            throw new IllegalArgumentException("no terminal " + term + " at " + pos);
+        }
+        return new Terminal(dp[0], term % 2 == 0 ? d.positiveTerminal(port) : d.negativeTerminal(port));
+    }
+
     /** Grid device and port behind a block's port: the auxiliary device for its upper ports. */
     private long[] devicePort(BlockPos pos, int port) {
         BlockState state = level == null ? null : level.getBlockState(pos);
@@ -207,21 +221,25 @@ public final class LevelGrid extends SavedData {
     }
 
     @Nullable
-    public CableLink findCable(BlockPos a, int portA, BlockPos b, int portB) {
+    public CableLink findCable(BlockPos a, int termA, BlockPos b, int termB) {
         for (CableLink c : cables) {
-            if (c.joins(a.asLong(), portA, b.asLong(), portB)) {
+            if (c.joins(a.asLong(), termA, b.asLong(), termB)) {
                 return c;
             }
         }
         return null;
     }
 
-    /** Joins two ports with a cable. Both blocks must already have devices. */
-    public CableLink connect(BlockPos a, int portA, BlockPos b, int portB, Wire.Gauge gauge, double length) {
-        long[] da = devicePort(a, portA);
-        long[] db = devicePort(b, portB);
-        Cable cable = grid.connectPorts(da[0], (int) da[1], db[0], (int) db[1], gauge, length);
-        CableLink link = new CableLink(a.asLong(), portA, b.asLong(), portB, gauge, length, cable, false);
+    /**
+     * Joins two block terminals with a single wire. Both blocks must already have devices. The
+     * two ends may be on the same block: a wire from a source's + to its own - is a dead short.
+     */
+    public CableLink connect(BlockPos a, int termA, BlockPos b, int termB, Wire.Gauge gauge, double length) {
+        if (a.equals(b) && termA == termB) {
+            throw new IllegalArgumentException("a wire needs two different terminals");
+        }
+        Connection wire = grid.connect(deviceTerminal(a, termA), deviceTerminal(b, termB), gauge, length);
+        CableLink link = new CableLink(a.asLong(), termA, b.asLong(), termB, gauge, length, wire, false);
         cables.add(link);
         setDirty();
         syncCables();
@@ -232,21 +250,24 @@ public final class LevelGrid extends SavedData {
     public static final double BUSBAR_LENGTH = 0.5;
 
     /**
-     * Joins two blocks of a multiblock with an internal busbar on port 0, unless they're
-     * already joined. Both blocks must already have devices.
+     * Joins two blocks of a multiblock with internal busbars, + to + and - to - on port 0,
+     * unless they're already joined. Both blocks must already have devices.
      */
     public void connectBusbar(BlockPos a, BlockPos b) {
-        if (findCable(a, 0, b, 0) != null) {
-            return;
+        for (int t = 0; t < 2; t++) {
+            if (findCable(a, t, b, t) != null) {
+                continue;
+            }
+            Connection wire = grid.connect(deviceTerminal(a, t), deviceTerminal(b, t), Wire.Gauge.HEAVY,
+                BUSBAR_LENGTH);
+            cables.add(new CableLink(a.asLong(), t, b.asLong(), t, Wire.Gauge.HEAVY, BUSBAR_LENGTH, wire, true));
         }
-        Cable cable = grid.connectPorts(a.asLong(), 0, b.asLong(), 0, Wire.Gauge.HEAVY, BUSBAR_LENGTH);
-        cables.add(new CableLink(a.asLong(), 0, b.asLong(), 0, Wire.Gauge.HEAVY, BUSBAR_LENGTH, cable, true));
         setDirty();
     }
 
     public void disconnect(CableLink link) {
         if (cables.remove(link)) {
-            grid.disconnect(link.cable());
+            grid.disconnect(link.wire());
             setDirty();
             syncCables();
         }
@@ -278,7 +299,7 @@ public final class LevelGrid extends SavedData {
             if (c.busbar()) {
                 continue;
             }
-            double t = c.cable().temperatureC();
+            double t = c.wire().temperatureC();
             temps.add((short) Math.round(Math.max(-100, Math.min(3000, t))));
             if (t > c.gauge().maxTemperatureC) {
                 anyHot = true;
@@ -306,12 +327,13 @@ public final class LevelGrid extends SavedData {
     }
 
     private Vec3 midpoint(CableLink c) {
-        return anchor(c.posA(), c.portA()).add(anchor(c.posB(), c.portB())).scale(0.5).subtract(0, 0.3, 0);
+        return anchor(c.posA(), c.termA()).add(anchor(c.posB(), c.termB())).scale(0.5).subtract(0, 0.3, 0);
     }
 
-    private Vec3 anchor(BlockPos pos, int port) {
+    private Vec3 anchor(BlockPos pos, int term) {
         BlockState state = level.getBlockState(pos);
-        Vec3 local = state.getBlock() instanceof ElectricalBlock eb ? eb.portAnchor(state, port) : new Vec3(.5, .5, .5);
+        Vec3 local = state.getBlock() instanceof ElectricalBlock eb ? eb.terminalAnchor(state, term)
+            : new Vec3(.5, .5, .5);
         return Vec3.atLowerCornerOf(pos).add(local);
     }
 
@@ -372,7 +394,7 @@ public final class LevelGrid extends SavedData {
             if (c.busbar()) {
                 continue; // drawn by the multiblock's own renderer
             }
-            entries.add(new CableSyncPayload.Entry(c.a(), c.portA(), c.b(), c.portB(), c.gauge().ordinal()));
+            entries.add(new CableSyncPayload.Entry(c.a(), c.termA(), c.b(), c.termB(), c.gauge().ordinal()));
         }
         return new CableSyncPayload(entries);
     }
@@ -400,24 +422,21 @@ public final class LevelGrid extends SavedData {
         for (CableLink c : cables) {
             CompoundTag ct = new CompoundTag();
             ct.putLong("A", c.a());
-            ct.putInt("PortA", c.portA());
+            ct.putInt("TermA", c.termA());
             ct.putLong("B", c.b());
-            ct.putInt("PortB", c.portB());
+            ct.putInt("TermB", c.termB());
             ct.putString("Gauge", c.gauge().name());
             ct.putDouble("Length", c.length());
             ct.putBoolean("Busbar", c.busbar());
-            ct.putDouble("TempPos", c.cable().positive().temperatureC());
-            ct.putDouble("TempNeg", c.cable().negative().temperatureC());
+            ct.putDouble("Temp", c.wire().temperatureC());
             // the grid ends, which differ from the block ends for two-device blocks
-            ct.putLong("DevA", c.cable().positive().a().device());
-            ct.putInt("TermA", c.cable().positive().a().index());
-            ct.putInt("TermNegA", c.cable().negative().a().index());
-            ct.putLong("DevB", c.cable().positive().b().device());
-            ct.putInt("TermB", c.cable().positive().b().index());
-            ct.putInt("TermNegB", c.cable().negative().b().index());
+            ct.putLong("DevA", c.wire().a().device());
+            ct.putInt("DevTermA", c.wire().a().index());
+            ct.putLong("DevB", c.wire().b().device());
+            ct.putInt("DevTermB", c.wire().b().index());
             cableTags.add(ct);
         }
-        tag.put("Cables", cableTags);
+        tag.put("Wires", cableTags);
         ListTag auxTags = new ListTag();
         for (Map.Entry<Long, Long> e : auxIds.entrySet()) {
             CompoundTag at = new CompoundTag();
@@ -440,13 +459,29 @@ public final class LevelGrid extends SavedData {
                 lg.grid.addDevice(d);
             }
         }
+        for (Tag t : tag.getList("Wires", Tag.TAG_COMPOUND)) {
+            CompoundTag ct = (CompoundTag) t;
+            try {
+                Wire.Gauge gauge = Wire.Gauge.valueOf(ct.getString("Gauge"));
+                double len = ct.getDouble("Length");
+                Connection wire = lg.grid.connect(new Terminal(ct.getLong("DevA"), ct.getInt("DevTermA")),
+                    new Terminal(ct.getLong("DevB"), ct.getInt("DevTermB")), gauge, len);
+                restoreTemp(wire, ct.getDouble("Temp"));
+                lg.cables.add(new CableLink(ct.getLong("A"), ct.getInt("TermA"), ct.getLong("B"), ct.getInt("TermB"),
+                    gauge, len, wire, ct.getBoolean("Busbar")));
+            } catch (IllegalArgumentException e) {
+                Voltaic.LOGGER.warn("Dropping invalid wire {}: {}", ct, e.getMessage());
+            }
+        }
+        // saves from before single wires: each twin cable becomes two wires, + to + and - to -
         for (Tag t : tag.getList("Cables", Tag.TAG_COMPOUND)) {
             CompoundTag ct = (CompoundTag) t;
             try {
                 Wire.Gauge gauge = Wire.Gauge.valueOf(ct.getString("Gauge"));
+                double len = ct.getDouble("Length");
+                int portA = ct.getInt("PortA"), portB = ct.getInt("PortB");
                 Cable cable;
                 if (ct.contains("DevA")) {
-                    double len = ct.getDouble("Length");
                     long devA = ct.getLong("DevA"), devB = ct.getLong("DevB");
                     cable = new Cable(
                         lg.grid.connect(new Terminal(devA, ct.getInt("TermA")), new Terminal(devB, ct.getInt("TermB")),
@@ -454,13 +489,15 @@ public final class LevelGrid extends SavedData {
                         lg.grid.connect(new Terminal(devA, ct.getInt("TermNegA")),
                             new Terminal(devB, ct.getInt("TermNegB")), gauge, len));
                 } else {
-                    cable = lg.grid.connectPorts(ct.getLong("A"), ct.getInt("PortA"), ct.getLong("B"),
-                        ct.getInt("PortB"), gauge, ct.getDouble("Length"));
+                    cable = lg.grid.connectPorts(ct.getLong("A"), portA, ct.getLong("B"), portB, gauge, len);
                 }
                 restoreTemp(cable.positive(), ct.getDouble("TempPos"));
                 restoreTemp(cable.negative(), ct.getDouble("TempNeg"));
-                lg.cables.add(new CableLink(ct.getLong("A"), ct.getInt("PortA"), ct.getLong("B"),
-                    ct.getInt("PortB"), gauge, ct.getDouble("Length"), cable, ct.getBoolean("Busbar")));
+                boolean busbar = ct.getBoolean("Busbar");
+                lg.cables.add(new CableLink(ct.getLong("A"), portA * 2, ct.getLong("B"), portB * 2, gauge, len,
+                    cable.positive(), busbar));
+                lg.cables.add(new CableLink(ct.getLong("A"), portA * 2 + 1, ct.getLong("B"), portB * 2 + 1, gauge, len,
+                    cable.negative(), busbar));
             } catch (IllegalArgumentException e) {
                 Voltaic.LOGGER.warn("Dropping invalid cable {}: {}", ct, e.getMessage());
             }

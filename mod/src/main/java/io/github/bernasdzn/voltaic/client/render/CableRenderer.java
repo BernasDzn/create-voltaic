@@ -45,13 +45,15 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Vector3f;
 
 /**
- * Draws every cable in the dimension as a sagging line between its two
- * anchors: two crossed ribbons per segment, textured and lit like the world.
+ * Draws every wire in the dimension as a sagging line between the two terminals it joins, and
+ * highlights the terminals of the block the player aims a spool at.
  */
 public final class CableRenderer {
     private static final double MAX_DISTANCE_SQR = 160 * 160;
@@ -83,8 +85,8 @@ public final class CableRenderer {
         PoseStack.Pose pose = ms.last();
         for (int index = 0; index < cables.size(); index++) {
             CableSyncPayload.Entry c = cables.get(index);
-            Vec3 a = anchor(level, BlockPos.of(c.a()), c.portA());
-            Vec3 b = anchor(level, BlockPos.of(c.b()), c.portB());
+            Vec3 a = anchor(level, BlockPos.of(c.a()), c.termA());
+            Vec3 b = anchor(level, BlockPos.of(c.b()), c.termB());
             Vec3 mid = a.add(b).scale(0.5);
             if (mid.distanceToSqr(cam) > MAX_DISTANCE_SQR) {
                 continue;
@@ -98,12 +100,84 @@ public final class CableRenderer {
         for (ResourceLocation tex : TEXTURES) {
             buffers.endBatch(RenderType.entitySolid(tex));
         }
+        ms.pushPose();
+        ms.translate(-cam.x, -cam.y, -cam.z);
+        renderTerminals(mc, level, ms, buffers);
+        ms.popPose();
+    }
+
+    /** The spool held in either hand, or empty. */
+    private static ItemStack heldSpool(LocalPlayer player) {
+        ItemStack stack = player.getMainHandItem();
+        if (!(stack.getItem() instanceof WireSpoolItem)) {
+            stack = player.getOffhandItem();
+        }
+        return stack.getItem() instanceof WireSpoolItem ? stack : ItemStack.EMPTY;
+    }
+
+    /** The electrical block under the crosshair (a multiblock's controller), or null. */
+    @Nullable
+    private static BlockPos target(Minecraft mc, ClientLevel level) {
+        BlockPos pos = mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
+            ? MachineFrameBlock.resolve(level, hit.getBlockPos()) : null;
+        return pos != null && level.getBlockState(pos).getBlock() instanceof ElectricalBlock ? pos : null;
+    }
+
+    /** Half the size of a terminal marker, and of the one under the crosshair, in blocks. */
+    private static final double MARK = 1.25 / 16;
+    private static final double MARK_HOT = 2.0 / 16;
+
+    /**
+     * While the player holds a spool and looks at an electrical block, outlines each of its
+     * terminals: red for +, blue for -, brass for an inline device's line and load. The one a
+     * click would pick is drawn bigger and white, and named on the action bar.
+     */
+    private static void renderTerminals(Minecraft mc, ClientLevel level, PoseStack ms,
+                                        MultiBufferSource.BufferSource buffers) {
+        LocalPlayer player = mc.player;
+        if (player == null || heldSpool(player).isEmpty()) {
+            return;
+        }
+        BlockPos pos = target(mc, level);
+        if (pos == null) {
+            return;
+        }
+        BlockState state = level.getBlockState(pos);
+        ElectricalBlock eb = (ElectricalBlock) state.getBlock();
+        int hot = eb.terminalAt(state, pos, mc.hitResult.getLocation());
+        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+        for (int t = 0; t < eb.terminalCount(state); t++) {
+            if (!eb.hasTerminal(state, t)) {
+                continue;
+            }
+            Vec3 p = Vec3.atLowerCornerOf(pos).add(eb.terminalAnchor(state, t));
+            boolean inline = !eb.hasTerminal(state, t ^ 1);
+            float r, g, b;
+            if (t == hot) {
+                r = g = b = 1f;
+            } else if (inline) {
+                r = 0.95f; g = 0.75f; b = 0.3f;
+            } else if (t % 2 == 0) {
+                r = 1f; g = 0.2f; b = 0.15f;
+            } else {
+                r = 0.25f; g = 0.45f; b = 1f;
+            }
+            double m = t == hot ? MARK_HOT : MARK;
+            LevelRenderer.renderLineBox(ms, lines, new AABB(p.subtract(m, m, m), p.add(m, m, m)), r, g, b, 1f);
+        }
+        buffers.endBatch(RenderType.lines());
+        CompoundTag selection = WireSpoolItem.selection(heldSpool(player));
+        if (selection == null && level.getGameTime() % 4 == 0) {
+            mc.gui.setOverlayMessage(Component.translatable("voltaic.wire.target",
+                WireSpoolItem.terminalName(state, eb, hot)).withStyle(hot % 2 == 0 && eb.hasTerminal(state, hot ^ 1)
+                    ? ChatFormatting.RED : hot % 2 == 1 ? ChatFormatting.BLUE : ChatFormatting.GOLD), false);
+        }
     }
 
     /**
-     * While the player holds a spool with its first end attached, draws the cable that the
+     * While the player holds a spool with its first end attached, draws the wire that the
      * next click would string: white when it can be made, red when it's too long or the
-     * player is short of wire. The action bar shows its length and cost.
+     * player is short of wire. The action bar shows the target terminal, length and cost.
      */
     private static void renderPreview(Minecraft mc, ClientLevel level, PoseStack.Pose pose,
                                       MultiBufferSource.BufferSource buffers) {
@@ -111,10 +185,7 @@ public final class CableRenderer {
         if (player == null) {
             return;
         }
-        ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof WireSpoolItem)) {
-            stack = player.getOffhandItem();
-        }
+        ItemStack stack = heldSpool(player);
         if (!(stack.getItem() instanceof WireSpoolItem spool)) {
             return;
         }
@@ -122,13 +193,16 @@ public final class CableRenderer {
         if (selection == null || !selection.getString("Dim").equals(level.dimension().location().toString())) {
             return;
         }
-        Vec3 a = anchor(level, BlockPos.of(selection.getLong("Pos")), selection.getInt("Port"));
+        Vec3 a = anchor(level, BlockPos.of(selection.getLong("Pos")), selection.getInt("Term"));
         Vec3 b;
-        BlockPos target = mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
-            ? MachineFrameBlock.resolve(level, hit.getBlockPos()) : null;
-        if (target != null && level.getBlockState(target).getBlock() instanceof ElectricalBlock eb) {
+        BlockPos target = target(mc, level);
+        Component name = null;
+        if (target != null) {
             BlockState state = level.getBlockState(target);
-            b = Vec3.atLowerCornerOf(target).add(eb.portAnchor(state, eb.portAt(state, target, mc.hitResult.getLocation())));
+            ElectricalBlock eb = (ElectricalBlock) state.getBlock();
+            int t = eb.terminalAt(state, target, mc.hitResult.getLocation());
+            b = Vec3.atLowerCornerOf(target).add(eb.terminalAnchor(state, t));
+            name = WireSpoolItem.terminalName(state, eb, t);
         } else {
             b = player.getEyePosition().add(player.getViewVector(1).scale(2.5)).subtract(0, 0.4, 0);
         }
@@ -139,15 +213,19 @@ public final class CableRenderer {
         VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(TEXTURES[g]));
         drawCable(vc, pose, level, a, b, THICKNESS[g] * 0.8f, ok ? 0 : 0.8f);
         if (level.getGameTime() % 4 == 0) {
-            mc.gui.setOverlayMessage(Component.translatable("voltaic.wire.preview",
-                String.format(Locale.ROOT, "%.1f", length), cost)
-                .withStyle(ok ? ChatFormatting.GRAY : ChatFormatting.RED), false);
+            Component msg = Component.translatable("voltaic.wire.preview", String.format(Locale.ROOT, "%.1f", length),
+                cost);
+            if (name != null) {
+                msg = Component.translatable("voltaic.wire.target", name).append("  ").append(msg);
+            }
+            mc.gui.setOverlayMessage(msg.copy().withStyle(ok ? ChatFormatting.GRAY : ChatFormatting.RED), false);
         }
     }
 
-    private static Vec3 anchor(ClientLevel level, BlockPos pos, int port) {
+    private static Vec3 anchor(ClientLevel level, BlockPos pos, int term) {
         BlockState state = level.getBlockState(pos);
-        Vec3 local = state.getBlock() instanceof ElectricalBlock eb ? eb.portAnchor(state, port) : new Vec3(.5, .5, .5);
+        Vec3 local = state.getBlock() instanceof ElectricalBlock eb ? eb.terminalAnchor(state, term)
+            : new Vec3(.5, .5, .5);
         return Vec3.atLowerCornerOf(pos).add(local);
     }
 
@@ -192,15 +270,15 @@ public final class CableRenderer {
             }
             float v0 = (float) ((i - 1) * length / segments);
             float v1 = (float) (i * length / segments);
-            ribbon(vc, pose, prev, next, side, up, light, v0, v1, glow);
-            ribbon(vc, pose, prev, next, up, side, light, v0, v1, glow);
+            ribbon(vc, pose, prev, next, side, up, light, v0, v1, glow, 1f);
+            ribbon(vc, pose, prev, next, up, side, light, v0, v1, glow, 1f);
             prev = next;
         }
     }
 
     /** A double-sided quad spanning {@code offset} either side of the segment, facing {@code normal}. */
     private static void ribbon(VertexConsumer vc, PoseStack.Pose pose, Vec3 p0, Vec3 p1, Vec3 offset, Vec3 normal,
-                               int light, float v0, float v1, float glow) {
+                               int light, float v0, float v1, float glow, float tint) {
         Vector3f n = new Vector3f((float) normal.x, (float) normal.y, (float) normal.z).normalize();
         Vec3 a = p0.add(offset);
         Vec3 b = p0.subtract(offset);
@@ -208,23 +286,24 @@ public final class CableRenderer {
         Vec3 d = p1.add(offset);
         float u0 = 0;
         float u1 = 2f / 16; // a thin strip of the texture
-        vertex(vc, pose, a, u0, v0, light, n, glow);
-        vertex(vc, pose, b, u1, v0, light, n, glow);
-        vertex(vc, pose, c, u1, v1, light, n, glow);
-        vertex(vc, pose, d, u0, v1, light, n, glow);
+        vertex(vc, pose, a, u0, v0, light, n, glow, tint);
+        vertex(vc, pose, b, u1, v0, light, n, glow, tint);
+        vertex(vc, pose, c, u1, v1, light, n, glow, tint);
+        vertex(vc, pose, d, u0, v1, light, n, glow, tint);
         n.negate();
-        vertex(vc, pose, d, u0, v1, light, n, glow);
-        vertex(vc, pose, c, u1, v1, light, n, glow);
-        vertex(vc, pose, b, u1, v0, light, n, glow);
-        vertex(vc, pose, a, u0, v0, light, n, glow);
+        vertex(vc, pose, d, u0, v1, light, n, glow, tint);
+        vertex(vc, pose, c, u1, v1, light, n, glow, tint);
+        vertex(vc, pose, b, u1, v0, light, n, glow, tint);
+        vertex(vc, pose, a, u0, v0, light, n, glow, tint);
     }
 
     private static void vertex(VertexConsumer vc, PoseStack.Pose pose, Vec3 p, float u, float v, int light,
-                               Vector3f n, float glow) {
+                               Vector3f n, float glow, float tint) {
         // blend towards a hot orange-red as the cable overheats
-        int r = 255;
-        int g = (int) (255 - glow * 165);
-        int b = (int) (255 - glow * 225);
+        float k = tint + (1 - tint) * glow;
+        int r = (int) (255 * k);
+        int g = (int) ((255 - glow * 165) * k);
+        int b = (int) ((255 - glow * 225) * k);
         vc.addVertex(pose, (float) p.x, (float) p.y, (float) p.z)
             .setColor(r, g, b, 255)
             .setUv(u, v % 1f)

@@ -26,13 +26,14 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** The full list of cables in the player's dimension, sent whenever it changes. */
+/** The full list of wires in the player's dimension, sent whenever it changes. */
 public record CableSyncPayload(List<Entry> cables) implements CustomPacketPayload {
     public static final Type<CableSyncPayload> TYPE = new Type<>(Voltaic.asResource("cables"));
     public static final StreamCodec<FriendlyByteBuf, CableSyncPayload> CODEC =
         StreamCodec.ofMember(CableSyncPayload::write, CableSyncPayload::read);
 
-    public record Entry(long a, int portA, long b, int portB, int gauge) {}
+    /** A wire from terminal {@code termA} of block {@code a} to terminal {@code termB} of block {@code b}. */
+    public record Entry(long a, int termA, long b, int termB, int gauge) {}
 
     private static CableSyncPayload read(FriendlyByteBuf buf) {
         int n = buf.readVarInt();
@@ -47,9 +48,9 @@ public record CableSyncPayload(List<Entry> cables) implements CustomPacketPayloa
         buf.writeVarInt(cables.size());
         for (Entry e : cables) {
             buf.writeLong(e.a());
-            buf.writeVarInt(e.portA());
+            buf.writeVarInt(e.termA());
             buf.writeLong(e.b());
-            buf.writeVarInt(e.portB());
+            buf.writeVarInt(e.termB());
             buf.writeVarInt(e.gauge());
         }
     }

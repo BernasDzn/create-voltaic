@@ -83,6 +83,13 @@ public class DynamoBlock extends HorizontalKineticBlock implements IBE<DynamoBlo
         return DcMachineDevice.fromRating(id, RATED_VOLTAGE, RATED_RPM, RATED_CURRENT, COPPER_LOSS);
     }
 
+    /** The two brass terminal posts on top of the field frame: + west, - east. */
+    @Override
+    public Vec3 terminalAnchor(BlockState state, int terminal) {
+        Direction facing = state.getValue(HORIZONTAL_FACING);
+        return terminal == 0 ? Facing.pixel(3.5, 16, 6, facing) : Facing.pixel(12.5, 16, 6, facing);
+    }
+
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         // brass terminal posts on top of the field frame

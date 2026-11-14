@@ -139,12 +139,16 @@ public class KnifeSwitchBlock extends Block implements IBE<KnifeSwitchBlockEntit
         return new SwitchDevice(id, !state.getValue(OPEN), true);
     }
 
+
     @Override
-    public int portAt(BlockState state, BlockPos pos, Vec3 hit) {
-        Direction facing = state.getValue(FACING);
-        Vec3 local = hit.subtract(Vec3.atCenterOf(pos));
-        double along = local.x * facing.getStepX() + local.z * facing.getStepZ();
-        return along > 0 ? 1 : 0; // the jaws point the way the switch faces
+    public int portCount(BlockState state) {
+        return 2;
+    }
+
+    /** An inline device: line and load terminals only. */
+    @Override
+    public boolean hasTerminal(BlockState state, int terminal) {
+        return terminal % 2 == 0;
     }
 
     @Override

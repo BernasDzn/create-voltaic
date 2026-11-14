@@ -104,9 +104,10 @@ public class SynchroscopeBlock extends Block implements IBE<SynchroscopeBlockEnt
         return new SynchroscopeDevice(id);
     }
 
+
     @Override
-    public int portAt(BlockState state, BlockPos pos, Vec3 hit) {
-        return WallInstrument.sidePort(state.getValue(FACING), pos, hit);
+    public int portCount(BlockState state) {
+        return 2;
     }
 
     @Override

@@ -106,7 +106,7 @@ public class MultimeterItem extends Item implements ElectricalTool {
             if (!c.busbar()) {
                 visible++;
             }
-            hottest = Math.max(hottest, c.cable().temperatureC());
+            hottest = Math.max(hottest, c.wire().temperatureC());
         }
         if (!cables.isEmpty()) {
             line(player, Component.translatable("voltaic.multimeter.cables", visible,

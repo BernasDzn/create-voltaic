@@ -219,12 +219,16 @@ public class RelayBlock extends Block implements IBE<RelayBlockEntity>, Electric
     }
 
     /** Port 0: the coil studs at the bottom. Ports 1 and 2: the contact's line and load studs on top. */
+
     @Override
-    public int portAt(BlockState state, BlockPos pos, Vec3 hit) {
-        if (hit.y - pos.getY() < 0.5) {
-            return 0;
-        }
-        return 1 + WallInstrument.sidePort(state.getValue(FACING), pos, hit);
+    public int portCount(BlockState state) {
+        return 3;
+    }
+
+    /** The coil has + and -; the contact (ports 1 and 2) is inline: line and load only. */
+    @Override
+    public boolean hasTerminal(BlockState state, int terminal) {
+        return terminal < 2 || terminal % 2 == 0;
     }
 
     @Override

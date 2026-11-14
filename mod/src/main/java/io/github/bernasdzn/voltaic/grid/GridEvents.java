@@ -34,6 +34,21 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class GridEvents {
     private GridEvents() {}
 
+    /**
+     * A wire spool or multimeter used on any Voltaic block always acts as the tool (string a
+     * cable, take a reading), never as the block's own hand action such as a meter's range
+     * switch or a knife switch's blade, which take an empty hand.
+     */
+    @SubscribeEvent
+    public static void onRightClickBlock(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        if (event.getItemStack().getItem() instanceof ElectricalTool
+            && (event.getLevel().getBlockState(event.getPos()).getBlock() instanceof ElectricalBlock
+                || event.getLevel().getBlockState(event.getPos()).getBlock()
+                    instanceof io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock)) {
+            event.setUseBlock(net.neoforged.neoforge.common.util.TriState.FALSE);
+        }
+    }
+
     @SubscribeEvent
     public static void onLevelTickStart(LevelTickEvent.Pre event) {
         if (event.getLevel() instanceof ServerLevel level) {

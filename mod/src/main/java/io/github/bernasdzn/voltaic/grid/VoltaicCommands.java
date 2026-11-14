@@ -87,7 +87,7 @@ public final class VoltaicCommands {
                 int throttledF = throttled;
                 int nodesF = nodes;
                 source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                    "Voltaic grid: %d devices, %d cables, %d circuits (%d nodes)", devices, cables, networks,
+                    "Voltaic grid: %d devices, %d wires, %d circuits (%d nodes)", devices, cables, networks,
                     nodesF)), false);
                 source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
                     "Last solve: %.0f µs total, slowest circuit %.0f µs; %d throttled, %d not converging",
@@ -96,9 +96,9 @@ public final class VoltaicCommands {
             }))
             .then(Commands.literal("connect")
                 .then(Commands.argument("from", BlockPosArgument.blockPos())
-                    .then(Commands.argument("fromPort", IntegerArgumentType.integer(0))
+                    .then(Commands.argument("fromTerminal", IntegerArgumentType.integer(0))
                         .then(Commands.argument("to", BlockPosArgument.blockPos())
-                            .then(Commands.argument("toPort", IntegerArgumentType.integer(0))
+                            .then(Commands.argument("toTerminal", IntegerArgumentType.integer(0))
                                 .executes(ctx -> connect(ctx, "light"))
                                 .then(Commands.argument("gauge", StringArgumentType.word())
                                     .executes(ctx -> connect(ctx, StringArgumentType.getString(ctx, "gauge"))))))))));
@@ -116,8 +116,8 @@ public final class VoltaicCommands {
             source.sendFailure(Component.literal(e.getMessage()));
             return 0;
         }
-        int portA = IntegerArgumentType.getInteger(ctx, "fromPort");
-        int portB = IntegerArgumentType.getInteger(ctx, "toPort");
+        int termA = IntegerArgumentType.getInteger(ctx, "fromTerminal");
+        int termB = IntegerArgumentType.getInteger(ctx, "toTerminal");
         Wire.Gauge gauge;
         try {
             gauge = Wire.Gauge.valueOf(gaugeName.toUpperCase(Locale.ROOT));
@@ -132,22 +132,22 @@ public final class VoltaicCommands {
             return 0;
         }
         LevelGrid grid = LevelGrid.get(level);
-        if (grid.findCable(a, portA, b, portB) != null) {
+        if (grid.findCable(a, termA, b, termB) != null) {
             source.sendFailure(Component.literal("already connected"));
             return 0;
         }
         grid.ensureDevice(a, sa);
         grid.ensureDevice(b, sb);
-        Vec3 va = Vec3.atLowerCornerOf(a).add(ea.portAnchor(sa, portA));
-        Vec3 vb = Vec3.atLowerCornerOf(b).add(eb.portAnchor(sb, portB));
+        Vec3 va = Vec3.atLowerCornerOf(a).add(ea.terminalAnchor(sa, termA));
+        Vec3 vb = Vec3.atLowerCornerOf(b).add(eb.terminalAnchor(sb, termB));
         double length = WireSpoolItem.cableLength(va, vb);
         try {
-            grid.connect(a, portA, b, portB, gauge, length);
+            grid.connect(a, termA, b, termB, gauge, length);
         } catch (IllegalArgumentException e) {
             source.sendFailure(Component.literal(e.getMessage()));
             return 0;
         }
-        source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Connected, %.1f m of %s cable",
+        source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Connected, %.1f m of %s wire",
             length, gauge.name().toLowerCase(Locale.ROOT))), false);
         return 1;
     }

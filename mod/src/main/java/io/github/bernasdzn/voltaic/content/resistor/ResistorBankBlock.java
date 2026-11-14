@@ -125,13 +125,16 @@ public class ResistorBankBlock extends Block implements IBE<ResistorBankBlockEnt
         return new ResistorDevice(id, DEFAULT_RESISTANCE, true);
     }
 
+
     @Override
-    public int portAt(BlockState state, BlockPos pos, Vec3 hit) {
-        // the model's east is the facing's clockwise side
-        Direction east = state.getValue(FACING).getClockWise();
-        Vec3 local = hit.subtract(Vec3.atCenterOf(pos));
-        double along = local.x * east.getStepX() + local.z * east.getStepZ();
-        return along > 0 ? 1 : 0;
+    public int portCount(BlockState state) {
+        return 2;
+    }
+
+    /** An inline device: line and load terminals only. */
+    @Override
+    public boolean hasTerminal(BlockState state, int terminal) {
+        return terminal % 2 == 0;
     }
 
     @Override

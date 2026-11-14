@@ -100,6 +100,13 @@ public class BatteryBlock extends Block implements IBE<BatteryBlockEntity>, Elec
         return new BatteryDevice(id, NOMINAL_VOLTAGE, CAPACITY_AH, INTERNAL_RESISTANCE, NEW_CHARGE);
     }
 
+    /** The red (+) and black (-) terminal caps. */
+    @Override
+    public Vec3 terminalAnchor(BlockState state, int terminal) {
+        Direction facing = state.getValue(FACING);
+        return terminal == 0 ? Facing.pixel(5, 16, 4.5, facing) : Facing.pixel(11, 16, 4.5, facing);
+    }
+
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         // between the red and black terminal caps

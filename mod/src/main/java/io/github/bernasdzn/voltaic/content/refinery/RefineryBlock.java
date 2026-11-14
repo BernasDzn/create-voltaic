@@ -170,6 +170,13 @@ public class RefineryBlock extends Block implements IBE<RefineryBlockEntity>, El
         return new ResistorDevice(id, IDLE_RESISTANCE, false, Device.Domain.DC);
     }
 
+    /** The + and - porcelain terminal posts on the front of the tank. */
+    @Override
+    public Vec3 terminalAnchor(BlockState state, int terminal) {
+        Direction facing = state.getValue(FACING);
+        return terminal == 0 ? Facing.pixel(5, 27, 1.5, facing) : Facing.pixel(11, 27, 1.5, facing);
+    }
+
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         // between the porcelain terminal posts on the front of the tank

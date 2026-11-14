@@ -157,9 +157,16 @@ public class FuseBoxBlock extends Block implements IBE<FuseBoxBlockEntity>, Elec
         return fuse;
     }
 
+
     @Override
-    public int portAt(BlockState state, BlockPos pos, Vec3 hit) {
-        return hit.y - pos.getY() >= 0.5 ? 0 : 1;
+    public int portCount(BlockState state) {
+        return 2;
+    }
+
+    /** An inline device: line and load terminals only. */
+    @Override
+    public boolean hasTerminal(BlockState state, int terminal) {
+        return terminal % 2 == 0;
     }
 
     @Override

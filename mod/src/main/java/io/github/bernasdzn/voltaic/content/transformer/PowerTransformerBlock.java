@@ -196,10 +196,10 @@ public class PowerTransformerBlock extends Block
     }
 
     /** The tall HV bushings stand mid-lid (model z 14), the short LV ones near the front (z 6.75). */
+
     @Override
-    public int portAt(BlockState state, BlockPos pos, Vec3 hit) {
-        Vec3 local = Facing.unrotate(hit.subtract(Vec3.atLowerCornerOf(pos)), state.getValue(FACING));
-        return local.z * 16 > 10.5 ? 0 : 1;
+    public int portCount(BlockState state) {
+        return 2;
     }
 
     @Override
