@@ -48,3 +48,7 @@
   (+ two roller partials), UV exposure unit (closed, open, lit), creative PCB table, and the photomask /
   acetate film / photoresist roll items. Checks travel, roller sweeps, anchors and the board volume itself.
   Renders: `art/tools/render/pcb-a-jobs.json`. Notes: `art/renders/pcb_a-NOTES.md`.
+- `capacitor/gen_capacitor_bank.py`: the capacitor bank (`capacitor_bank`, `capacitor_bank_1` .. `_4`, one per
+  `steps` value; whole static models), its item model, the `capacitor_*` textures and `.bbmodel` sources. Checks
+  anchors, lamp/contactor states and strap runs itself. Renders: `art/tools/render/capacitor-jobs.json`.
+  Notes: `art/renders/capacitor_bank-NOTES.md`.
