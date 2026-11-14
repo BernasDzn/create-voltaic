@@ -35,9 +35,9 @@ import java.util.Random;
  */
 public class ArcFurnaceDevice extends TwoTerminalDevice<ArcGap> {
     /** Arc voltage at the electrodes' working length, as a fraction of the rated RMS voltage. */
-    private static final double ARC_VOLTAGE_PU = 0.83;
+    private static final double ARC_VOLTAGE_PU = 0.7;
     /** The furnace transformer's leakage reactance, per unit of the rating. */
-    private static final double REACTANCE_PU = 0.66;
+    private static final double REACTANCE_PU = 0.5;
     private static final double RESISTANCE_PU = 0.02;
     /** How much the arc length wanders each tick. */
     private static final double FLICKER = 0.12;

@@ -41,7 +41,7 @@ public class LampDevice extends TwoTerminalDevice<Lamp> {
         return ratedPower;
     }
 
-    /** Relative light output, 1.0 at rated voltage. */
+    /** Relative light output over the last tick, 1.0 at rated voltage. */
     public double brightness() {
         return brightness;
     }
@@ -74,6 +74,6 @@ public class LampDevice extends TwoTerminalDevice<Lamp> {
     protected void afterStep(double dt) {
         super.afterStep(dt);
         temperature = element.temperature();
-        brightness = element.brightness();
+        brightness = element.takeMeanBrightness();
     }
 }

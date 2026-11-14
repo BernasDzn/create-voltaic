@@ -176,6 +176,10 @@ public class AlternatorDevice extends TwoTerminalDevice<SynchronousMachine> {
         return state.shaftPower;
     }
 
+    public SynchronousMachine.State machineState() {
+        return state;
+    }
+
     /** Fraction of the rating in use (apparent power), for heating and the goggles. */
     public double loadFraction() {
         return Math.hypot(power(), reactivePower()) / ratedVa;

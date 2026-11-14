@@ -41,6 +41,7 @@ public class Diode extends Element {
     private final double vzcrit;
     private final double zoffset;
     private double lastvoltdiff;
+    private double lastGeq; // conductance stamped last iteration
 
     /**
      * @param saturationCurrent    Is, in amps (1e-14 for a small-signal silicon diode)
@@ -149,6 +150,10 @@ public class Diode extends Element {
             nc = leakage * (Math.exp(voltdiff * vdcoef)
                 - Math.exp((-voltdiff - zoffset) * VZ_COEF) - 1) + geq * (-voltdiff);
         }
+        if (Iteration.movedFar(lastGeq, geq)) {
+            it.jacobianMoved();
+        }
+        lastGeq = geq;
         s.stampConductance(node(0), node(1), geq);
         s.stampCurrentSource(node(0), node(1), nc);
     }

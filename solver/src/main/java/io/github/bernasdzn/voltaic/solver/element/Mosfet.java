@@ -94,7 +94,7 @@ public class Mosfet extends Element {
         double vgs = polarity * (volts(0) - volts(2));
         double vds = polarity * (volts(1) - volts(2));
         if (Math.abs(vgs - lastVgs) > TOLERANCE || Math.abs(vds - lastVds) > TOLERANCE) {
-            it.notConverged();
+            it.jacobianMoved(); // its gm and gds move with both; refactor rather than guess
         }
         // SPICE-style limiting, in whichever direction the device conducted last time:
         // the gate drive may not leap across the threshold, nor Vds run away

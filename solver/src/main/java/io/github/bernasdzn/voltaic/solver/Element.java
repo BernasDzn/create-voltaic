@@ -82,6 +82,16 @@ public abstract class Element {
         return false;
     }
 
+    /**
+     * Whether the energy this element stores is the current in its own voltage-source
+     * rows (an inductive branch solved for its current). {@link Circuit#advance} then
+     * sizes steps by the error in those currents rather than at its nodes, whose
+     * voltages may jump when something beside it switches.
+     */
+    protected boolean storesInBranchCurrent() {
+        return false;
+    }
+
     final void attach(Circuit circuit, int[] internalNodes, int[] voltageSources) {
         if (this.circuit != null) {
             throw new IllegalStateException("element already belongs to a circuit");

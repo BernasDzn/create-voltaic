@@ -21,7 +21,10 @@ import io.github.bernasdzn.voltaic.solver.Stamper;
  * breakdown, the double-frequency torque of a single-phase supply and running on as a
  * generator above synchronous speed all come out of the solve. The rotor obeys
  * 2H&nbsp;d&omega;/dt = T<sub>e</sub> - T<sub>load</sub>, with
- * T<sub>e</sub> = &omega;<sub>s</sub>L<sub>m</sub>(i<sub>b</sub>i<sub>r&alpha;</sub> - i<sub>a</sub>i<sub>r&beta;</sub>).
+ * T<sub>e</sub> = &omega;<sub>s</sub>L<sub>m</sub>(i<sub>a</sub>i<sub>r&beta;</sub> - i<sub>b</sub>i<sub>r&alpha;</sub>).
+ * J turns a vector a quarter turn from the main winding's axis toward the auxiliary's, so
+ * positive &omega; turns the rotor from the auxiliary axis toward the main one: the way the
+ * field turns when the auxiliary current leads, as the capacitors make it.
  */
 public class InductionMachine extends Element {
     /** Winding currents, rotor speed and the integrator history, owned by the device. */
@@ -35,6 +38,8 @@ public class InductionMachine extends Element {
         public double torquePu;
         /** Mechanical power at the shaft at the last step, watts. */
         public double shaftPower;
+        /** Running integrals of torque (per unit) and shaft power over time, for averages. */
+        public double torqueIntegral, powerIntegral, span;
     }
 
     private final double rs, rr, ls, lr, lm;
@@ -112,6 +117,11 @@ public class InductionMachine extends Element {
     }
 
     @Override
+    protected boolean storesInBranchCurrent() {
+        return true;
+    }
+
+    @Override
     protected void stamp(Stamper s, double dt) {
         boolean trap = trapezoidalStep();
         double theta = trap ? 0.5 : 1;
@@ -156,10 +166,10 @@ public class InductionMachine extends Element {
     protected void doStep(Stamper s, Iteration it) {
         int a = s.voltageSourceIndex(vs(0)), b = s.voltageSourceIndex(vs(1));
         int ra = s.voltageSourceIndex(vs(2)), rb = s.voltageSourceIndex(vs(3));
-        s.stampMatrix(ra, rb, -omega * lr);
-        s.stampMatrix(ra, b, -omega * lm);
-        s.stampMatrix(rb, ra, omega * lr);
-        s.stampMatrix(rb, a, omega * lm);
+        s.stampMatrix(ra, rb, omega * lr);
+        s.stampMatrix(ra, b, omega * lm);
+        s.stampMatrix(rb, ra, -omega * lr);
+        s.stampMatrix(rb, a, -omega * lm);
         s.stampRightSide(a, rhsA);
         s.stampRightSide(b, rhsB);
         s.stampRightSide(ra, rhsRa);
@@ -185,14 +195,16 @@ public class InductionMachine extends Element {
         double prb = lr * irb + lm * ib;
         st.ga = va - rs * ia;
         st.gb = vb - rs * ib;
-        st.gra = -rr * ira - omega * prb;
-        st.grb = -rr * irb + omega * pra;
+        st.gra = -rr * ira + omega * prb;
+        st.grb = -rr * irb - omega * pra;
         st.ia = ia;
         st.ib = ib;
         st.ira = ira;
         st.irb = irb;
         // the rotor: 2H dw/dt = Te - Tload
-        double te = ratedOmega * lm * (ib * ira - ia * irb) / ratedVa;
+        double teNow = ratedOmega * lm * (ia * irb - ib * ira) / ratedVa;
+        // torque over the step by the trapezoid rule (one end alone biases it on adaptive steps)
+        double te = 0.5 * (teNow + st.torquePu);
         double wPu = omega / ratedOmega;
         double opposing = (loadTorquePu + frictionPu) * Math.tanh(wPu / 0.005);
         double next = omega + ratedOmega * dt * (te - opposing) / (2 * inertiaH);
@@ -200,8 +212,11 @@ public class InductionMachine extends Element {
             next = 0; // friction and load stop it; they don't drive it backward
         }
         st.omega = next;
-        st.torquePu = te;
+        st.torquePu = teNow;
         st.shaftPower = te * ratedVa * wPu;
+        st.torqueIntegral += te * dt;
+        st.powerIntegral += st.shaftPower * dt;
+        st.span += dt;
     }
 
     @Override

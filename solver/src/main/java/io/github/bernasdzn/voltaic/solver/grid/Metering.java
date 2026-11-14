@@ -3,7 +3,7 @@ package io.github.bernasdzn.voltaic.solver.grid;
 /**
  * What a network's instruments share over one measuring window (a game tick): the
  * reference wave the fundamental is measured against, and the sums the least-squares
- * fit of DC + cos + sin needs. Every accepted sub-step adds one sample weighted by its
+ * fit of DC + cos + sin needs. Every accepted sub-step adds its trapezoid over its
  * length, so the readings are exact for a sine plus DC whatever fraction of a cycle the
  * window covers, and true RMS for anything else.
  */
@@ -15,10 +15,13 @@ final class Metering {
     private double phase0; // reference angle at the window's start
     private double t0;     // circuit time at the window's start
 
-    // sample of the step just taken
+    // sample of the step just taken: half its length (the trapezoid weight of each end)
+    // and the reference basis at its start and end
     double w;
     double c;
     double s;
+    double cPrev;
+    double sPrev;
 
     // basis sums
     private double sw, sc, ss, scc, sss, scs;
@@ -34,6 +37,8 @@ final class Metering {
         this.phase0 = phase;
         this.t0 = time;
         sw = sc = ss = scc = sss = scs = 0;
+        c = this.frequency > 0 ? Math.cos(phase) : 0;
+        s = this.frequency > 0 ? Math.sin(phase) : 0;
     }
 
     /** Reference angle at circuit time t. */
@@ -42,7 +47,11 @@ final class Metering {
     }
 
     void sample(double time, double dt) {
-        w = dt;
+        // every sum is the trapezoid rule over the step: adaptive steps bunch up where the
+        // waveform bends, and weighting only one end of each would bias the readings
+        w = 0.5 * dt;
+        cPrev = c;
+        sPrev = s;
         if (frequency > 0) {
             double a = angle(time);
             c = Math.cos(a);
@@ -51,12 +60,12 @@ final class Metering {
             c = 0;
             s = 0;
         }
-        sw += w;
-        sc += w * c;
-        ss += w * s;
-        scc += w * c * c;
-        sss += w * s * s;
-        scs += w * c * s;
+        sw += dt;
+        sc += w * (cPrev + c);
+        ss += w * (sPrev + s);
+        scc += w * (cPrev * cPrev + c * c);
+        sss += w * (sPrev * sPrev + s * s);
+        scs += w * (cPrev * sPrev + c * s);
     }
 
     /** Closes the window; returns the reference angle at its end, for the next one. */

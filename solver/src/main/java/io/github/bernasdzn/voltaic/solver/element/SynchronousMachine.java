@@ -34,7 +34,7 @@ public class SynchronousMachine extends Element {
         public double angle;
         /** Rotor electrical speed in rad/s; NaN until the first build sets it to the shaft's. */
         public double omega = Double.NaN;
-        /** Armature-reaction drop E - E' in the rotor's frame (RMS phasor, volts), real and imaginary. */
+                /** Armature-reaction drop E - E' in the rotor's frame (RMS phasor, volts), real and imaginary. */
         public double reactionRe;
         public double reactionIm;
         /** Fundamental of the delivered current in the rotor's frame (RMS phasor, amps). */
@@ -147,6 +147,11 @@ public class SynchronousMachine extends Element {
     }
 
     @Override
+    protected boolean storesInBranchCurrent() {
+        return true;
+    }
+
+    @Override
     protected void stamp(Stamper s, double dt) {
         trap = trapezoidalStep();
         h = dt;
@@ -206,7 +211,10 @@ public class SynchronousMachine extends Element {
         // swing equation in per unit: 2H dw/dt = Tm - Te
         double wPu = w / ratedOmega;
         double airGap = emf * current;
-        double tElectric = airGap / ratedVa / Math.max(Math.abs(wPu), 0.05);
+        // the torque over the step by the trapezoid rule, like the network itself: adaptive
+        // steps crowd where the wave bends, so one end alone would bias the mean torque
+        double gapMean = 0.5 * (airGap + state.airGapPower);
+        double tElectric = gapMean / ratedVa / Math.max(Math.abs(wPu), 0.05);
         double tShaft = (shaftOmega - w) / (droop * ratedOmega);
         double next = w + ratedOmega * dt * (tShaft - tElectric) / (2 * inertiaH);
         if (shaftOmega == 0 && next < 0) {

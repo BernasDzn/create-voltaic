@@ -62,7 +62,7 @@ class ElectricalGridTest {
         assertTrue(lamp.brightness() > 0.9, "brightness " + lamp.brightness());
         assertTrue(dynamo.torque() < 0, "the load brakes the shaft");
         // the current leaving the dynamo flows through the lamp
-        assertEquals(-dynamo.current(), lamp.current(), 1e-6);
+        assertEquals(-dynamo.current(), lamp.current(), 1e-3); // less only the insulation leakage
     }
 
     @Test
@@ -109,7 +109,8 @@ class ElectricalGridTest {
             g.tick(DT);
         }
         assertEquals(2, g.networks().size(), "battery+lamp still joined by the other wire");
-        assertEquals(0, lamp.brightness(), 1e-9);
+        assertEquals(0, lamp.current(), 1e-4); // only the insulation leakage
+        assertTrue(lamp.brightness() < 0.01, "the filament has gone dark: " + lamp.brightness());
         assertSame(untouched, other.network(), "a network nobody touched is not rebuilt");
     }
 
@@ -286,7 +287,8 @@ class ElectricalGridTest {
         }
         g.connectPorts(1, 0, 2, 0, Wire.Gauge.LIGHT, 2);
         g.connectPorts(2, 1, 3, 0, Wire.Gauge.LIGHT, 2);
-        for (int i = 0; i < 20; i++) {
+        // twice its rating: the fuse wire takes a few seconds to melt
+        for (int i = 0; i < 100 && !small.isBlown(); i++) {
             g.tick(DT);
         }
         assertTrue(small.isBlown(), "a 1 A fuse can't feed a 2 A lamp");

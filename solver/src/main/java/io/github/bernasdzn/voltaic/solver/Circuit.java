@@ -142,6 +142,8 @@ public final class Circuit {
     private boolean reuseJacobian;
     /** A factorization exists that may still serve as the chord iteration's matrix. */
     private boolean factorValid;
+    private boolean restamped;
+    private long builds;
     private double[][] luMatrix;
     private int[] luPermute;
     private double[] residual = new double[0];
@@ -261,6 +263,7 @@ public final class Circuit {
         if (dirty) {
             // a switch flipped or a value changed: the waveform kinks here
             trap = false;
+            restamped = true;
         }
         stepTrap = trap;
         if (dirty || dt != stampedDt || trap != stampedTrap) {
@@ -270,6 +273,10 @@ public final class Circuit {
             return new StepResult(StepResult.Status.SINGULAR, 0);
         }
         if (reuseJacobian && nonLinear) {
+            if (restamped) {
+                factorValid = false; // a switch or a value changed: the old matrix is no guide
+                restamped = false;
+            }
             return stepReusing(dt, acceptor);
         }
 
@@ -417,10 +424,16 @@ public final class Circuit {
         double lastCorrection = Double.POSITIVE_INFINITY;
         boolean small = false;
         int sinceFactor = 0;
+        int freshSolves = 0;
+        // a small correction from an old factorization proves nothing on its own (an old
+        // matrix stiffer than the present one makes every correction small): it counts
+        // once a fresh factorization was used, or the corrections shrink fast
+        boolean trusted = false;
         int iter;
         for (iter = 0; iter < maxIterations; iter++) {
             iteration.index = iter;
             iteration.converged = true;
+            iteration.jacobianMoved = false;
             System.arraycopy(origRightSide, 0, rightSide, 0, matrixSize);
             if (sparse) {
                 sparseSystem.restoreBase();
@@ -440,7 +453,8 @@ public final class Circuit {
                     e.doStep(stamper, iteration);
                 }
             }
-            if (iteration.converged && iter > 0 && small) {
+            if (iteration.converged && iter > 0 && (small && trusted || freshSolves >= 3 && lastCorrection < 1e3)) {
+                // (after a few fresh factorizations the corrections left are rounding noise)
                 converged = true;
                 break;
             }
@@ -448,12 +462,15 @@ public final class Circuit {
                 factorValid = false; // the residual needs the new pattern's layout
             }
             fresh = false;
-            if (!factorValid || sinceFactor >= 8) {
+            // an element whose linearization moved far (a diode switching, an arc striking)
+            // leaves the old factorization no guide: then take true Newton steps
+            if (!factorValid || sinceFactor >= 8 || iteration.jacobianMoved) {
                 if (!factorReusable()) {
                     restoreLastGood();
                     return new StepResult(StepResult.Status.SINGULAR, iter + 1);
                 }
                 fresh = true;
+                freshSolves++;
                 sinceFactor = 0;
             }
             // r = b - A x, then the correction F^-1 r
@@ -480,7 +497,7 @@ public final class Circuit {
                     break;
                 }
                 double scale = Math.abs(x[i] + d);
-                worst = Math.max(worst, Math.abs(d) / (1e-6 + 1e-6 * scale));
+                worst = Math.max(worst, Math.abs(d) / (1e-4 + 1e-5 * scale));
             }
             if (!finite) {
                 if (fresh) {
@@ -490,10 +507,12 @@ public final class Circuit {
                 continue;
             }
             sinceFactor++;
-            if (!fresh && iter > 0 && worst > 0.25 * lastCorrection && worst > 1) {
+            boolean contracting = worst <= 0.3 * lastCorrection || worst < 1e-3;
+            if (!fresh && sinceFactor > 1 && !contracting) {
                 // converging too slowly: the matrix has moved on from the factorization
                 factorValid = false;
             }
+            trusted = fresh || sinceFactor > 1 && contracting;
             lastCorrection = worst;
             small = worst <= 1;
             for (int i = 0; i < matrixSize; i++) {
@@ -536,6 +555,11 @@ public final class Circuit {
             factorValid = LuDecomposition.factor(luMatrix, matrixSize, luPermute);
         }
         return factorValid;
+    }
+
+    /** Times the matrix was stamped afresh (for a new step size, method or value) since this circuit was made. */
+    public long matrixBuilds() {
+        return builds;
     }
 
     /** Matrix factorizations done by Jacobian-reusing steps since this circuit was made. */
@@ -717,6 +741,9 @@ public final class Circuit {
             iterations += r.iterations();
             if (r.status() == StepResult.Status.REJECTED) {
                 failures++;
+                // retry damped: a too-large error is often the trapezoidal rule ringing on
+                // a node something just switched, which a backward-Euler step settles
+                dampNext = true;
                 h = dt * control.factor();
                 continue;
             }
@@ -794,9 +821,16 @@ public final class Circuit {
      */
     private final class ErrorControl implements Acceptor {
         private static final double MAX_GROWTH = 4;
-        private double[] before = new double[0];  // solution at the start of the step
-        private double[] earlier = new double[0]; // solution one step before that
-        private double[] earliest = new double[0]; // and one before that
+        /** Absolute tolerance on branch currents, in amps per volt of the voltage tolerance. */
+        private static final double AMPS_PER_VOLT = 1;
+        private double[] before = new double[0];  // node voltages at the start of the step
+        private double[] earlier = new double[0]; // one step before that
+        // the watched state (energy-storing nodes' voltages, then inductive branch currents)
+        // at the start of the step, one and two steps before, and now
+        private double[] sBefore = new double[0];
+        private double[] sEarlier = new double[0];
+        private double[] sEarliest = new double[0];
+        private double[] sNow = new double[0];
         private double prevDt;
         private double prevDt2;
         private boolean history;
@@ -807,23 +841,26 @@ public final class Circuit {
         private boolean mustAccept;
         private double ratio;
 
-        private int[] watched = new int[0];
+        private int[] watched = new int[0];  // nodes
+        private int[] branches = new int[0]; // solution rows of branch currents
         private int watchedFor = -1;
+        private int watchedSize = -1;
 
         void resize(int n) {
             if (before.length != n) {
                 before = new double[n];
                 earlier = new double[n];
-                earliest = new double[n];
                 history = false;
                 history2 = false;
             }
-            if (watchedFor != elements.size()) {
-                // the nodes of energy-storing elements
+            if (watchedFor != elements.size() || watchedSize != matrixSize) {
                 boolean[] mark = new boolean[n];
                 int count = 0;
+                int rows = 0;
                 for (Element e : elements) {
-                    if (e.storesEnergy()) {
+                    if (e.storesInBranchCurrent()) {
+                        rows += e.voltageSourceCount();
+                    } else if (e.storesEnergy()) {
                         for (int t = 0; t < e.terminalCount(); t++) {
                             int node = e.node(t);
                             if (node > 0 && node < n && !mark[node]) {
@@ -840,12 +877,46 @@ public final class Circuit {
                         watched[k++] = i;
                     }
                 }
+                branches = new int[rows];
+                k = 0;
+                for (Element e : elements) {
+                    if (e.storesInBranchCurrent()) {
+                        for (int v = 0; v < e.voltageSourceCount(); v++) {
+                            branches[k++] = nodeCount - 1 + e.vs(v);
+                        }
+                    }
+                }
+                int size = count + rows;
+                sBefore = new double[size];
+                sEarlier = new double[size];
+                sEarliest = new double[size];
+                sNow = new double[size];
+                history = false;
+                history2 = false;
                 watchedFor = elements.size();
+                watchedSize = matrixSize;
             }
+        }
+
+        private void gather(double[] v, double[] out) {
+            int nw = watched.length;
+            for (int k = 0; k < nw; k++) {
+                out[k] = v[watched[k]];
+            }
+            for (int k = 0; k < branches.length; k++) {
+                int row = branches[k];
+                out[nw + k] = row < solved.length ? solved[row] : 0;
+            }
+        }
+
+        private double tolerance(int k, double a, double b) {
+            double abs = k < watched.length ? absTolerance : AMPS_PER_VOLT * absTolerance;
+            return abs + relTolerance * Math.max(Math.abs(a), Math.abs(b));
         }
 
         void begin(double[] v, double dt, boolean mustAccept) {
             System.arraycopy(v, 0, before, 0, before.length);
+            gather(v, sBefore);
             this.dt = dt;
             this.mustAccept = mustAccept;
         }
@@ -863,10 +934,12 @@ public final class Circuit {
 
         @Override
         public boolean accept(double[] v) {
+            gather(v, sNow);
             double worst = 0;
             order = 2;
+            int size = sNow.length;
             if (stepTrap && history2) {
-                // trapezoidal: error ~ h^3 v'''/12, from how far the new solution strays
+                // trapezoidal: error ~ h^3 x'''/12, from how far the new solution strays
                 // from the parabola through the last three
                 double h = dt, h1 = prevDt, h2 = prevDt2;
                 double t0 = 0, t1 = -h1, t2 = -h1 - h2;
@@ -874,32 +947,30 @@ public final class Circuit {
                 double l1 = (h - t0) * (h - t2) / ((t1 - t0) * (t1 - t2));
                 double l2 = (h - t0) * (h - t1) / ((t2 - t0) * (t2 - t1));
                 double w = h * h / (2 * (h + h1) * (h + h1 + h2));
-                for (int i : watched) {
-                    double predicted = l0 * before[i] + l1 * earlier[i] + l2 * earliest[i];
-                    double err = w * Math.abs(v[i] - predicted);
-                    double tol = absTolerance + relTolerance * Math.max(Math.abs(v[i]), Math.abs(before[i]));
-                    worst = Math.max(worst, err / tol);
+                for (int k = 0; k < size; k++) {
+                    double predicted = l0 * sBefore[k] + l1 * sEarlier[k] + l2 * sEarliest[k];
+                    double err = w * Math.abs(sNow[k] - predicted);
+                    worst = Math.max(worst, err / tolerance(k, sNow[k], sBefore[k]));
                 }
                 ratio = worst;
                 order = 3;
                 return worst <= 4 || mustAccept;
             }
             if (history) {
-                double k = dt / prevDt;
+                double k0 = dt / prevDt;
                 double w = dt / (dt + prevDt);
-                for (int i : watched) {
-                    double predicted = before[i] + (before[i] - earlier[i]) * k;
-                    double err = w * Math.abs(v[i] - predicted);
-                    double tol = absTolerance + relTolerance * Math.max(Math.abs(v[i]), Math.abs(before[i]));
-                    worst = Math.max(worst, err / tol);
+                for (int k = 0; k < size; k++) {
+                    double predicted = sBefore[k] + (sBefore[k] - sEarlier[k]) * k0;
+                    double err = w * Math.abs(sNow[k] - predicted);
+                    worst = Math.max(worst, err / tolerance(k, sNow[k], sBefore[k]));
                 }
                 ratio = worst;
                 return worst <= 4 || mustAccept;
             }
             // no history: allow ten tolerances of movement per step
-            for (int i : watched) {
-                double tol = 10 * (absTolerance + relTolerance * Math.max(Math.abs(v[i]), Math.abs(before[i])));
-                worst = Math.max(worst, Math.abs(v[i] - before[i]) / tol);
+            for (int k = 0; k < size; k++) {
+                double tol = 10 * tolerance(k, sNow[k], sBefore[k]);
+                worst = Math.max(worst, Math.abs(sNow[k] - sBefore[k]) / tol);
             }
             ratio = worst * worst; // the same footing as an error, which grows with dt squared
             return true;
@@ -915,10 +986,13 @@ public final class Circuit {
         }
 
         void accept(double dt) {
-            double[] t = earliest;
-            earliest = earlier;
+            double[] t = earlier;
             earlier = before;
             before = t;
+            t = sEarliest;
+            sEarliest = sEarlier;
+            sEarlier = sBefore;
+            sBefore = t;
             prevDt2 = prevDt;
             prevDt = dt;
             history2 = history;
@@ -1124,6 +1198,7 @@ public final class Circuit {
     }
 
     private void build(double dt) {
+        builds++;
         matrixSize = nodeCount - 1 + voltageSourceCount;
         sparse = matrixSize > sparseThreshold;
         if (sparse && !structureDirty && sparseSystem.size() == matrixSize) {
@@ -1177,6 +1252,7 @@ public final class Circuit {
             singular = !factor();
         }
         stampedDt = dt;
+        stampedTrap = stepTrap;
         dirty = false;
         structureDirty = false;
     }

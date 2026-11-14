@@ -21,6 +21,7 @@ package io.github.bernasdzn.voltaic.solver;
 public final class Iteration {
     int index;
     boolean converged;
+    boolean jacobianMoved;
 
     /** Zero-based index of this Newton iteration within the timestep. */
     public int index() {
@@ -30,5 +31,20 @@ public final class Iteration {
     /** Called by a nonlinear element whose operating point is still moving. */
     public void notConverged() {
         converged = false;
+    }
+
+    /**
+     * Called by a nonlinear element whose linearization changed a lot since the last
+     * iteration (a diode switching, an arc striking): a factorization made before is no
+     * longer a fair guide, so the solver makes a fresh one.
+     */
+    public void jacobianMoved() {
+        converged = false;
+        jacobianMoved = true;
+    }
+
+    /** Whether a conductance went from {@code before} to {@code after} by more than a factor of two. */
+    public static boolean movedFar(double before, double after) {
+        return after > 2 * before || before > 2 * after;
     }
 }

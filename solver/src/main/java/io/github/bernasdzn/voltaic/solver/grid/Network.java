@@ -76,6 +76,9 @@ public final class Network {
         circuit = new Circuit();
         circuit.setIntegration(Circuit.Integration.TRAPEZOIDAL);
         circuit.setJacobianReuse(true);
+        // insulation leakage, a megohm from every node to earth: real, and it gives
+        // floating parts of a network (a transformer's secondary) a reference
+        circuit.setGmin(1e-6);
         circuit.setStepTolerance(0.05, 0.005);
         nodes.clear();
         signals.clear();
@@ -306,6 +309,11 @@ public final class Network {
     /** Sub-steps the last tick took. */
     public int subSteps() {
         return lastAdvance == null ? 0 : lastAdvance.steps();
+    }
+
+    /** Times the matrix was stamped afresh since the network was built. */
+    public long matrixBuilds() {
+        return circuit.matrixBuilds();
     }
 
     /** Matrix factorizations since the network was built (fewer is cheaper). */

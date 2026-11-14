@@ -67,6 +67,11 @@ public class SeriesRl extends Element {
         return inductance > 0;
     }
 
+    @Override
+    protected boolean storesInBranchCurrent() {
+        return inductance > 0;
+    }
+
     private double lk(double dt) {
         return (trap ? 2 : 1) * inductance / dt;
     }

@@ -22,6 +22,7 @@ public final class Signal {
     private double peak;
     private boolean ac;
     private double last;
+    private boolean primed;
 
     Signal(DoubleSupplier source) {
         this.source = source;
@@ -32,12 +33,14 @@ public final class Signal {
         if (!Double.isFinite(x)) {
             return;
         }
+        double p = primed ? last : x;
+        primed = true;
         last = x;
         double w = m.w;
-        sx += w * x;
-        sxc += w * x * m.c;
-        sxs += w * x * m.s;
-        sxx += w * x * x;
+        sx += w * (p + x);
+        sxc += w * (p * m.cPrev + x * m.c);
+        sxs += w * (p * m.sPrev + x * m.s);
+        sxx += w * (p * p + x * x);
         peakNow = Math.max(peakNow, Math.abs(x));
     }
 

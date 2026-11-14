@@ -20,6 +20,7 @@ public class SaturableInductor extends Element {
     private double voltage;       // across it at the end of the last finished step
     private double stepFlux;      // flux the present iterate implies
     private double lastIterVolts;
+    private double lastSlope;
     private double current;
     private boolean trap;
     private double dt;
@@ -88,6 +89,10 @@ public class SaturableInductor extends Element {
         double lambda = base + k * v;
         double i = currentFor(lambda);
         double g = slope(lambda) * k;
+        if (Iteration.movedFar(lastSlope, g)) {
+            it.jacobianMoved();
+        }
+        lastSlope = g;
         s.stampConductance(node(0), node(1), g);
         s.stampCurrentSource(node(0), node(1), i - g * v);
     }

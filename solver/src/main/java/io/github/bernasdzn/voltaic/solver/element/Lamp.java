@@ -45,6 +45,9 @@ public class Lamp extends Element {
     private final double radiationCoefficient;
     private final double thermalTimeConstant;
     private double temperature = AMBIENT_K;
+    private double light;
+    private double lastPower;
+    private double lightSpan;
     private double resistance;
 
     public Lamp(int a, int b, double ratedVoltage, double ratedPower) {
@@ -126,9 +129,33 @@ public class Lamp extends Element {
 
     @Override
     protected void stepFinished(double dt) {
-        double power = Math.max(0, power());
-        double steady = Math.pow(power / radiationCoefficient + Math.pow(AMBIENT_K, 4), 0.25);
-        temperature += (steady - temperature) * (1 - Math.exp(-dt / thermalTimeConstant));
+        // heat balance of the filament: C dT/dt = P - k (T^4 - Tamb^4), with the heat
+        // capacity set so it settles in the thermal time constant near its rated
+        // temperature. Stepped semi-implicitly, so long steps stay stable, and driven by
+        // the instantaneous power, so on AC it flickers a little at twice the frequency
+        // (the power over the step by the trapezoid rule: adaptive steps crowd where the
+        // wave bends, and sampling one end of each would bias the heating)
+        double now = Math.max(0, power());
+        double power = 0.5 * (now + lastPower);
+        lastPower = now;
+        double c = 4 * radiationCoefficient * Math.pow(RATED_FILAMENT_K, 3) * thermalTimeConstant;
+        double t3 = temperature * temperature * temperature;
+        double net = power - radiationCoefficient * (t3 * temperature - Math.pow(AMBIENT_K, 4));
+        temperature += dt * net / c / (1 + dt * 4 * radiationCoefficient * t3 / c);
+        temperature = Math.max(AMBIENT_K, temperature);
+        light += brightness() * dt;
+        lightSpan += dt;
+    }
+
+    /**
+     * Mean light output since the last call (what an eye sees through the 100 Hz
+     * flicker), or the present output if no step was taken since.
+     */
+    public double takeMeanBrightness() {
+        double mean = lightSpan > 0 ? light / lightSpan : brightness();
+        light = 0;
+        lightSpan = 0;
+        return mean;
     }
 
     @Override

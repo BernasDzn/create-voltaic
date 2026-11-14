@@ -20,6 +20,7 @@ public class ArcGap extends Element {
     private final double offConductance;
     private final double softness; // volts over which the arc strikes
     private double lastVolts;
+    private double lastSlope;
 
     public ArcGap(int a, int b, double arcVoltage, double onResistance, double offResistance) {
         super(a, b);
@@ -66,10 +67,13 @@ public class ArcGap extends Element {
     @Override
     protected void doStep(Stamper s, Iteration it) {
         double v = volts(0) - volts(1);
-        // the arc's curve is a knee: don't let Newton leap far past it in one go
+        // the arc's curve is a knee: from below it, where the gap barely conducts, Newton
+        // would leap far up the steep branch, so strike just past the knee first. Above
+        // the knee the curve is nearly straight and needs no help
         double limit = 2 * softness;
-        if (Math.abs(v) > arcVoltage && Math.abs(v - lastVolts) > limit) {
-            v = lastVolts + Math.copySign(limit, v - lastVolts);
+        boolean wasBurning = Math.abs(lastVolts) >= arcVoltage && Math.signum(lastVolts) == Math.signum(v);
+        if (arcVoltage > 0 && !wasBurning && Math.abs(v) > arcVoltage + limit) {
+            v = Math.copySign(arcVoltage + limit, v);
             it.notConverged();
         }
         if (Math.abs(v - lastVolts) > 1e-3 * (1 + Math.abs(v))) {
@@ -77,6 +81,10 @@ public class ArcGap extends Element {
         }
         lastVolts = v;
         double g = slope(v);
+        if (Iteration.movedFar(lastSlope, g)) {
+            it.jacobianMoved();
+        }
+        lastSlope = g;
         s.stampConductance(node(0), node(1), g);
         s.stampCurrentSource(node(0), node(1), currentFor(v) - g * v);
     }

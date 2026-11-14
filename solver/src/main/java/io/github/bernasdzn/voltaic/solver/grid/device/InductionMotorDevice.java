@@ -58,6 +58,7 @@ public class InductionMotorDevice extends TwoTerminalDevice<InductionMachine> {
     private final double ratedRpm;
     private final double ratedHz;
     private final InductionMachine.State state = new InductionMachine.State();
+    private double torquePu;
     private double loadPu;
     private boolean startWinding = true;
     private double runCapVolts;
@@ -153,9 +154,9 @@ public class InductionMotorDevice extends TwoTerminalDevice<InductionMachine> {
         return shaftPower;
     }
 
-    /** Electromagnetic torque, per unit of the rating's torque. */
+    /** Electromagnetic torque over the last tick, per unit of the rating's torque (on one phase it pulses at twice the supply frequency). */
     public double torquePu() {
-        return state.torquePu;
+        return torquePu;
     }
 
     /** How much load the supply voltage allows, as a multiple of rated (torque goes with V squared). */
@@ -174,8 +175,9 @@ public class InductionMotorDevice extends TwoTerminalDevice<InductionMachine> {
         double cStart = 1 / (w * START_CAP_PU * zw) - cRun;
         runCap = circuit.add(new Capacitor(a, x, cRun, runCapVolts));
         centrifugal = circuit.add(new Switch(a, y, startWinding));
-        circuit.add(new Resistor(y, x, 0.01 * zw)); // start capacitor's resistance
-        startCap = circuit.add(new Capacitor(y, x, cStart, startCapVolts));
+        int z = circuit.addNode();
+        circuit.add(new Resistor(y, z, 0.01 * zw)); // start capacitor's resistance, in series
+        startCap = circuit.add(new Capacitor(z, x, cStart, startCapVolts));
         InductionMachine m = circuit.add(new InductionMachine(a, b, x,
             RS * zw, RR * zw, (XLS + XM) * zw / w, (XLR + XM) * zw / w, XM * zw / w,
             ratedVa, ratedHz, INERTIA_SECONDS, state));
@@ -205,6 +207,10 @@ public class InductionMotorDevice extends TwoTerminalDevice<InductionMachine> {
         super.afterStep(dt);
         runCapVolts = runCap.voltageDiff();
         startCapVolts = startCap.voltageDiff();
-        shaftPower = state.shaftPower;
+        if (state.span > 0) {
+            shaftPower = state.powerIntegral / state.span;
+            torquePu = state.torqueIntegral / state.span;
+        }
+        state.powerIntegral = state.torqueIntegral = state.span = 0;
     }
 }
