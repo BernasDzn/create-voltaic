@@ -376,8 +376,10 @@ public class OscilloscopeScreen extends Screen {
             if (!ScopeMath.enabled(s, src, has)) {
                 continue;
             }
-            float[] tr = ScopeMath.trace(history, s, src, end, GW);
+            boolean[] env = new boolean[GW];
+            float[] tr = ScopeMath.trace(history, s, src, end, GW, env);
             int color = ScopeColors.trace(src);
+            int band = (color & 0x00FFFFFF) | 0x50000000;
             for (int c = 0; c < GW; c++) {
                 float lo = tr[c * 2], hi = tr[c * 2 + 1];
                 if (Float.isNaN(lo)) {
@@ -385,8 +387,15 @@ public class OscilloscopeScreen extends Screen {
                 }
                 int y0 = (int) Math.round(cy - hi * DIV), y1 = (int) Math.round(cy - lo * DIV);
                 y0 = Mth.clamp(y0, gy - 1, gy + GH);
-                y1 = Mth.clamp(y1, gy - 1, gy + GH);
-                g.fill(gx + c, y0, gx + c + 1, Math.max(y1, y0) + 1, color);
+                y1 = Mth.clamp(Math.max(y1, y0), gy - 1, gy + GH);
+                if (env[c]) {
+                    // many cycles per pixel: a translucent band between the peaks, edges bright
+                    g.fill(gx + c, y0, gx + c + 1, y1 + 1, band);
+                    g.fill(gx + c, y0, gx + c + 1, y0 + 1, color);
+                    g.fill(gx + c, y1, gx + c + 1, y1 + 1, color);
+                } else {
+                    g.fill(gx + c, y0, gx + c + 1, y1 + 1, color);
+                }
             }
         }
         g.disableScissor();
@@ -528,7 +537,8 @@ public class OscilloscopeScreen extends Screen {
             } else if (m.ac()) {
                 text = (c + 1) + ": " + Units.si(m.rms(), unit) + "~ " + String.format(Locale.ROOT, "%.1fHz", m.freq());
                 if (!Double.isNaN(m.phaseDeg()) && c != ref) {
-                    text += String.format(Locale.ROOT, " %+.0f°", m.phaseDeg());
+                    long deg = Math.round(m.phaseDeg());
+                    text += " " + (deg > 0 ? "+" : "") + deg + "°";
                 }
             } else if (m.max() - m.min() > Math.abs(m.mean()) * 0.02 + 1e-9) {
                 text = (c + 1) + ": " + Units.si(m.min(), "") + "…" + Units.si(m.max(), unit);

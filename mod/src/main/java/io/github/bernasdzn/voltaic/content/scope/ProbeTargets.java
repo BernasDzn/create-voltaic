@@ -46,13 +46,11 @@ public final class ProbeTargets {
         if (!(state.getBlock() instanceof ElectricalBlock eb)) {
             return null;
         }
-        // TODO(single-wire): use eb.terminalAt once per-terminal wiring lands
-        int port = eb.portAt(state, pos, hit);
-        Vec3 local = hit.subtract(Vec3.atLowerCornerOf(pos));
-        Vec3 anchor = eb.portAnchor(state, port);
-        // until each pole has its own post, the half of the block nearer the anchor is +
-        boolean negative = local.y < anchor.y - 0.15;
-        return new Target(pos, port * 2 + (negative ? 1 : 0));
+        int term = eb.terminalAt(state, pos, hit);
+        if (term < 0 || term >= eb.terminalCount(state) || !eb.hasTerminal(state, term)) {
+            return null;
+        }
+        return new Target(pos, term);
     }
 
     /** The solver terminal behind a block terminal, or null if the block has no device. */
@@ -76,22 +74,20 @@ public final class ProbeTargets {
     }
 
     /**
-     * A terminal's name for labels, stored as "description id TAB suffix" so each client
-     * shows it in its own language: "Incandescent Lamp +", "Power Transformer 2 −".
+     * A terminal's name for labels, stored as "description id TAB name" (the name is a
+     * translation key when it starts with "voltaic.") so each client shows it in its own
+     * language: "Incandescent Lamp +", "Power Transformer 2 −", "Fuse Box line".
      */
     public static String label(Level level, BlockPos pos, int term) {
         BlockState state = level.getBlockState(pos);
-        int ports = 1;
-        if (state.getBlock() instanceof ElectricalBlock && level instanceof ServerLevel sl) {
-            Device d = LevelGrid.get(sl).device(pos);
-            ports = d == null ? 1 : d.portCount();
-            Device aux = LevelGrid.get(sl).auxDevice(pos);
-            if (aux != null) {
-                ports += aux.portCount();
-            }
+        String name;
+        if (state.getBlock() instanceof ElectricalBlock eb && !eb.hasTerminal(state, term ^ 1)) {
+            name = term / 2 == 0 ? "voltaic.wire.terminal.line" : "voltaic.wire.terminal.load";
+        } else {
+            int ports = state.getBlock() instanceof ElectricalBlock eb ? eb.portCount(state) : 1;
+            name = (ports > 1 ? (term / 2 + 1) + " " : "") + (term % 2 == 0 ? "+" : "\u2212");
         }
-        String suffix = (ports > 1 ? " " + (term / 2 + 1) : "") + (term % 2 == 0 ? " +" : " \u2212");
-        return state.getBlock().getDescriptionId() + "\t" + suffix;
+        return state.getBlock().getDescriptionId() + "\t" + name;
     }
 
     /** Turns a {@link #label} back into text. */
@@ -100,6 +96,8 @@ public final class ProbeTargets {
         if (tab < 0) {
             return Component.literal(label);
         }
-        return Component.translatable(label.substring(0, tab)).append(label.substring(tab + 1));
+        String name = label.substring(tab + 1);
+        return Component.translatable(label.substring(0, tab)).append(" ")
+            .append(name.startsWith("voltaic.") ? Component.translatable(name) : Component.literal(name));
     }
 }

@@ -22,6 +22,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.bernasdzn.voltaic.client.ClientCables;
 import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
+import io.github.bernasdzn.voltaic.content.scope.ScopeProbeItem;
 import io.github.bernasdzn.voltaic.content.wire.WireSpoolItem;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.network.CableSyncPayload;
@@ -135,7 +136,9 @@ public final class CableRenderer {
     private static void renderTerminals(Minecraft mc, ClientLevel level, PoseStack ms,
                                         MultiBufferSource.BufferSource buffers) {
         LocalPlayer player = mc.player;
-        if (player == null || heldSpool(player).isEmpty()) {
+        boolean probe = player != null && (player.getMainHandItem().getItem() instanceof ScopeProbeItem
+            || player.getOffhandItem().getItem() instanceof ScopeProbeItem);
+        if (player == null || (heldSpool(player).isEmpty() && !probe)) {
             return;
         }
         BlockPos pos = target(mc, level);
@@ -167,7 +170,7 @@ public final class CableRenderer {
         }
         buffers.endBatch(RenderType.lines());
         CompoundTag selection = WireSpoolItem.selection(heldSpool(player));
-        if (selection == null && level.getGameTime() % 4 == 0) {
+        if (!probe && selection == null && level.getGameTime() % 4 == 0) {
             mc.gui.setOverlayMessage(Component.translatable("voltaic.wire.target",
                 WireSpoolItem.terminalName(state, eb, hot)).withStyle(hot % 2 == 0 && eb.hasTerminal(state, hot ^ 1)
                     ? ChatFormatting.RED : hot % 2 == 1 ? ChatFormatting.BLUE : ChatFormatting.GOLD), false);

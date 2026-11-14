@@ -207,6 +207,17 @@ public class OscilloscopeBlockEntity extends SmartBlockEntity {
                 settings.offset[c] = Double.isNaN(level) || level == 0 ? 0 : level > 0 ? -12 : 12;
             }
         }
+        if (settings.math != ScopeSettings.MathMode.OFF && probes[settings.math.a] != null
+            && probes[settings.math.b] != null) {
+            double peak = 0;
+            for (long i = Math.max(history.first(), k - 200); i <= k; i++) {
+                double pa = history.peak(settings.math.a, i), pb = history.peak(settings.math.b, i);
+                if (!Double.isNaN(pa) && !Double.isNaN(pb)) {
+                    peak = Math.max(peak, pa * pb);
+                }
+            }
+            settings.mathScale = ScopeSettings.fitScale(2 * peak);
+        }
         if (anyAc) {
             double f = history.freq(acChannel, k);
             double want = 2.5 / f / ScopeSettings.DIVS_X;

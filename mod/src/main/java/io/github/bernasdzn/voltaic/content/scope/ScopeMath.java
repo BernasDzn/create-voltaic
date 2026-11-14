@@ -84,6 +84,12 @@ public final class ScopeMath {
      * marks columns with no reading.
      */
     public static float[] trace(ScopeHistory h, ScopeSettings s, int src, double end, int columns) {
+        return trace(h, s, src, end, columns, null);
+    }
+
+    /** As {@link #trace(ScopeHistory, ScopeSettings, int, double, int)}, marking envelope columns in {@code envelope}. */
+    public static float[] trace(ScopeHistory h, ScopeSettings s, int src, double end, int columns,
+                                boolean[] envelope) {
         float[] out = new float[columns * 2];
         double window = s.window();
         double t0 = end - window;
@@ -95,6 +101,9 @@ public final class ScopeMath {
             double min = Double.POSITIVE_INFINITY, max = Double.NEGATIVE_INFINITY;
             long k = (long) Math.floor((a + colDt * 0.5) / ScopeHistory.DT);
             double[] env = s.wave ? envelope(h, s, src, k, colDt) : null;
+            if (envelope != null) {
+                envelope[col] = env != null;
+            }
             if (env != null) {
                 min = env[0];
                 max = env[1];
