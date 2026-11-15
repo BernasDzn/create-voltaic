@@ -20,6 +20,8 @@ package io.github.bernasdzn.voltaic.solver.element;
 import io.github.bernasdzn.voltaic.solver.Element;
 import io.github.bernasdzn.voltaic.solver.Iteration;
 import io.github.bernasdzn.voltaic.solver.Stamper;
+import io.github.bernasdzn.voltaic.solver.rf.Characteristic;
+import io.github.bernasdzn.voltaic.solver.rf.SampledDevice;
 
 /**
  * A hot-cathode tube: a heater on its last two terminals warms the cathode, and the
@@ -130,7 +132,40 @@ public abstract class VacuumTube extends Element {
     @Override
     protected final void doStep(Stamper s, Iteration it) {
         s.stampResistor(node(heaterA), node(heaterA + 1), heaterOpen ? OPEN : heaterResistance);
-        stampElectrodes(s, it, emission());
+        if (sampler == null) {
+            stampElectrodes(s, it, emission());
+        }
+    }
+
+    private SampledDevice sampler;
+
+    /**
+     * The electrodes' current law, for a circuit with a carrier band, or null if this tube
+     * can't run there. Its terminals are the electrodes, in this tube's order.
+     */
+    public Characteristic electrodeLaw() {
+        return null;
+    }
+
+    /**
+     * Hands the electrodes to {@code device}, which evaluates {@link #electrodeLaw} across
+     * the carrier cycle; this tube keeps its heater, warm-up and wear.
+     */
+    public void sampleElectrodesWith(SampledDevice device) {
+        sampler = device;
+        requestRestamp();
+    }
+
+    /** The device sampling this tube's electrodes, or null. */
+    public SampledDevice sampler() {
+        return sampler;
+    }
+
+    /** Grid conduction {current, conductance} for grid-to-cathode voltage {@code vgk}. */
+    static double[] gridLaw(double vgk, double emission) {
+        double u = vgk / GRID_KNEE;
+        return new double[] {emission * GRID_KNEE * Linear.softplus(u) / GRID_CONDUCTING + LEAK * vgk,
+            emission * Linear.logistic(u) / GRID_CONDUCTING + LEAK};
     }
 
     /** Stamps what flows between the electrodes, for a cathode giving {@code emission} of its full emission. */

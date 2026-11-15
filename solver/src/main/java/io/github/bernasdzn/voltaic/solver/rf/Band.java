@@ -1,0 +1,105 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver.rf;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The carrier band of a circuit simulated by its complex envelope.
+ *
+ * <p>Every node of the band carries an envelope {@code V = Vi + jVq}: the node's real
+ * voltage at radio frequency is {@code Re{V e^{j phi(t)}} = Vi cos phi - Vq sin phi}, where
+ * {@code phi} is the reference phase, advancing at {@link #frequency()}. The reference is a
+ * change of variables, not a model: for coils, capacitors and resistors the envelope
+ * equations are exact, so ring-up, detuning, Q and beats all come out of the solve. A
+ * circuit oscillating off the reference shows up as its envelope turning.
+ *
+ * <p>Moving the reference ({@link #setFrequency}) keeps the phase continuous, so the
+ * envelopes the elements hold stay valid: only the rate the reference turns at changes.
+ * Elements on the band are restamped.
+ */
+public final class Band {
+    /** Highest reference frequency, Hz. */
+    public static final double MAX_FREQUENCY = 30e6;
+    /** Lowest reference frequency, Hz: below it there is no carrier band. */
+    public static final double MIN_FREQUENCY = 20e3;
+
+    private double frequency;
+    /** Reference phase at {@link #changedAt}. */
+    private double phaseAtChange;
+    private double changedAt;
+    private final List<BandElement> users = new ArrayList<>();
+
+    public Band(double frequency) {
+        this.frequency = clamp(frequency);
+    }
+
+    private static double clamp(double f) {
+        if (!Double.isFinite(f)) {
+            return 1e6;
+        }
+        return Math.max(MIN_FREQUENCY, Math.min(MAX_FREQUENCY, f));
+    }
+
+    /** The reference frequency, Hz. */
+    public double frequency() {
+        return frequency;
+    }
+
+    /** The reference's angular frequency, rad/s. */
+    public double omega() {
+        return 2 * Math.PI * frequency;
+    }
+
+    /** The reference phase at simulated time {@code t} (radians, unwrapped). */
+    public double phase(double t) {
+        return phaseAtChange + 2 * Math.PI * frequency * (t - changedAt);
+    }
+
+    /**
+     * Moves the reference to {@code f} Hz from simulated time {@code t} on, keeping its
+     * phase continuous. Only between advances.
+     */
+    public void setFrequency(double f, double t) {
+        f = clamp(f);
+        if (f == frequency) {
+            return;
+        }
+        phaseAtChange = phase(t);
+        changedAt = t;
+        frequency = f;
+        for (BandElement e : users) {
+            e.bandChanged();
+        }
+    }
+
+    void register(BandElement e) {
+        users.add(e);
+    }
+
+    /** An element whose stamps depend on the reference frequency. */
+    interface BandElement {
+        void bandChanged();
+    }
+
+    /** The real voltage at radio frequency an envelope {@code (vi, vq)} stands for, at reference phase {@code phi}. */
+    public static double instantaneous(double vi, double vq, double phi) {
+        return vi * Math.cos(phi) - vq * Math.sin(phi);
+    }
+}

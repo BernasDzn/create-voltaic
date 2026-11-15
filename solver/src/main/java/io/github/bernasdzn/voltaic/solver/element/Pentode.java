@@ -19,6 +19,7 @@ package io.github.bernasdzn.voltaic.solver.element;
 
 import io.github.bernasdzn.voltaic.solver.Iteration;
 import io.github.bernasdzn.voltaic.solver.Stamper;
+import io.github.bernasdzn.voltaic.solver.rf.Characteristic;
 
 /**
  * A power pentode by Norman Koren's published model: with Vp, Vg2, Vg1 the plate,
@@ -126,11 +127,11 @@ public class Pentode extends VacuumTube {
     /** Plate current, anode to cathode. */
     @Override
     public double current() {
-        return ip;
+        return sampler() != null ? sampler().meanCurrent(0) : ip;
     }
 
     public double screenCurrent() {
-        return is;
+        return sampler() != null ? sampler().meanCurrent(1) : is;
     }
 
     @Override
@@ -138,8 +139,77 @@ public class Pentode extends VacuumTube {
         return volts(0) - volts(3);
     }
 
+    /** {ip, dip/dvp, dip/dvs, dip/dvg, is, dis/dvs, dis/dvg}, with leakage, from the cathode. */
+    private double[] law(double vp, double vs, double vg, double emission) {
+        double i = 0, gp = 0, gsP = 0, ggP = 0;
+        if (vs > 1e-3 && emission > 0) {
+            double u = kp * (1 / mu + vg / vs);
+            double l = Linear.softplus(u);
+            double sig = Linear.logistic(u);
+            double e1 = vs / kp * l;
+            if (e1 > 0 && vp > 0) {
+                double pow = Math.pow(e1, ex - 1);
+                double amp = 2 * pow * e1 / kg1;
+                double dAmp = 2 * ex * pow / kg1;
+                double b = Math.atan(vp / kvb);
+                double db = 1 / kvb / (1 + vp * vp / (kvb * kvb));
+                i = emission * amp * b;
+                gp = emission * amp * db;
+                ggP = emission * dAmp * sig * b;
+                gsP = emission * dAmp * (l / kp - sig * vg / vs) * b;
+            }
+        }
+        double arg = vg + vs / mu;
+        double i2 = LEAK * vs, gsS = LEAK, ggS = 0;
+        if (arg > 0 && emission > 0) {
+            double pow = Math.pow(arg, ex - 1);
+            i2 += emission * pow * arg / kg2;
+            ggS = emission * ex * pow / kg2;
+            gsS += ggS / mu;
+        }
+        return new double[] {i + LEAK * vp, gp + LEAK, gsP, ggP, i2, gsS, ggS};
+    }
+
+    @Override
+    public Characteristic electrodeLaw() {
+        return new Characteristic() {
+            @Override
+            public int terminals() {
+                return 4;
+            }
+
+            @Override
+            public void evaluate(double[] v, double[] i, double[] g) {
+                double em = emission();
+                double vp = v[0] - v[3], vs = v[1] - v[3], vg = v[2] - v[3];
+                double[] r = law(vp, vs, vg, em);
+                double[] grid = gridLaw(vg, em);
+                i[0] = r[0];
+                i[1] = r[4];
+                i[2] = grid[0];
+                i[3] = -r[0] - r[4] - grid[0];
+                double[][] rows = {
+                    {r[1], r[2], r[3], -(r[1] + r[2] + r[3])},
+                    {0, r[5], r[6], -(r[5] + r[6])},
+                    {0, 0, grid[1], -grid[1]},
+                };
+                for (int c = 0; c < 4; c++) {
+                    double sum = 0;
+                    for (int row = 0; row < 3; row++) {
+                        g[row * 4 + c] = rows[row][c];
+                        sum += rows[row][c];
+                    }
+                    g[12 + c] = -sum;
+                }
+            }
+        };
+    }
+
     @Override
     public double electrodePower() {
+        if (sampler() != null) {
+            return sampler().power();
+        }
         return ip * (volts(0) - volts(3)) + is * (volts(1) - volts(3)) + ig * (volts(2) - volts(3));
     }
 

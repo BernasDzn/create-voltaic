@@ -19,6 +19,7 @@ package io.github.bernasdzn.voltaic.solver.element;
 
 import io.github.bernasdzn.voltaic.solver.Iteration;
 import io.github.bernasdzn.voltaic.solver.Stamper;
+import io.github.bernasdzn.voltaic.solver.rf.Characteristic;
 
 /**
  * A triode by Norman Koren's published model (1996): with Vp, Vg the plate and grid
@@ -108,14 +109,45 @@ public class Triode extends VacuumTube {
             dIdE * vp * sig / root};
     }
 
+    @Override
+    public Characteristic electrodeLaw() {
+        return new Characteristic() {
+            @Override
+            public int terminals() {
+                return 3;
+            }
+
+            @Override
+            public void evaluate(double[] v, double[] i, double[] g) {
+                double em = emission();
+                double vp = v[0] - v[2], vg = v[1] - v[2];
+                double[] r = koren(vp, vg, mu, ex, kg1, kp, kvb);
+                double ia = em * r[0] + LEAK * vp, gp = em * r[1] + LEAK, gm = em * r[2];
+                double[] grid = gridLaw(vg, em);
+                i[0] = ia;
+                i[1] = grid[0];
+                i[2] = -ia - grid[0];
+                g[0] = gp;
+                g[1] = gm;
+                g[2] = -gp - gm;
+                g[3] = 0;
+                g[4] = grid[1];
+                g[5] = -grid[1];
+                g[6] = -gp;
+                g[7] = -gm - grid[1];
+                g[8] = gp + gm + grid[1];
+            }
+        };
+    }
+
     /** Plate current, anode to cathode. */
     @Override
     public double current() {
-        return ip;
+        return sampler() != null ? sampler().meanCurrent(0) : ip;
     }
 
     public double gridCurrent() {
-        return ig;
+        return sampler() != null ? sampler().meanCurrent(1) : ig;
     }
 
     @Override
@@ -125,6 +157,9 @@ public class Triode extends VacuumTube {
 
     @Override
     public double electrodePower() {
+        if (sampler() != null) {
+            return sampler().power();
+        }
         return ip * (volts(0) - volts(2)) + ig * (volts(1) - volts(2));
     }
 
