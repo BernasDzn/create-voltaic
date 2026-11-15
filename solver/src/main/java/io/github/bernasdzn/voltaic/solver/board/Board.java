@@ -37,6 +37,16 @@ import io.github.bernasdzn.voltaic.solver.element.Triode;
 import io.github.bernasdzn.voltaic.solver.element.Varistor;
 import io.github.bernasdzn.voltaic.solver.element.Vfet;
 import io.github.bernasdzn.voltaic.solver.element.VoltageSource;
+import io.github.bernasdzn.voltaic.solver.rf.Aerial;
+import io.github.bernasdzn.voltaic.solver.rf.Band;
+import io.github.bernasdzn.voltaic.solver.rf.Characteristic;
+import io.github.bernasdzn.voltaic.solver.rf.CoupledCoils;
+import io.github.bernasdzn.voltaic.solver.rf.DiodeLaw;
+import io.github.bernasdzn.voltaic.solver.rf.EnvCapacitor;
+import io.github.bernasdzn.voltaic.solver.rf.EnvCoupledCoils;
+import io.github.bernasdzn.voltaic.solver.rf.EnvInductor;
+import io.github.bernasdzn.voltaic.solver.rf.EnvResistor;
+import io.github.bernasdzn.voltaic.solver.rf.SampledDevice;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -123,6 +133,12 @@ public final class Board {
     private final List<Integer> edgeNodes = new ArrayList<>();
     private final List<Integer> edgeNets = new ArrayList<>();
     private double[] meanEdgeCurrent = new double[0];
+    /** The carrier band, for a board with radio parts or radio-frequency tanks; else null. */
+    private CarrierPlane plane;
+    /** What each tuning part turns, by part index: {baseband, envelope} elements. */
+    private Object[][] tuning;
+    /** The aerial on each AERIAL pin, by pin index; null elsewhere. */
+    private Aerial[] aerials = new Aerial[0];
 
     public Board(BoardDesign design) {
         this.design = design.copy();
@@ -204,7 +220,7 @@ public final class Board {
         potFarHalf = new Resistor[d.parts().size()];
         controls = new double[d.parts().size()];
         for (int i = 0; i < controls.length; i++) {
-            controls[i] = d.parts().get(i).kind() == BoardDesign.Kind.POT ? 0.5 : 0;
+            controls[i] = d.parts().get(i).kind().isContinuousControl() ? 0.5 : 0;
         }
         nodeOfNet = new int[netCount];
         if (!problems.isEmpty()) {
@@ -214,6 +230,10 @@ public final class Board {
         circuit = new Circuit();
         for (int n = 0; n < netCount; n++) {
             nodeOfNet[n] = n == gnd ? Circuit.GROUND : circuit.addNode();
+        }
+        tuning = new Object[d.parts().size()][];
+        if (wantsCarrierBand(d)) {
+            plane = new CarrierPlane(circuit, initialFrequency(gnd), d.encode().hashCode());
         }
         List<BoardDesign.Part> parts = d.parts();
         for (int i = 0; i < parts.size(); i++) {
@@ -228,7 +248,7 @@ public final class Board {
         });
         meanEdgeCurrent = new double[0];
         for (int i = 0; i < pins.size(); i++) {
-            if (i == referencePin) {
+            if (i == referencePin || isRadioPin(pins.get(i).kind())) {
                 continue;
             }
             int net = pinNet[i];
@@ -238,7 +258,7 @@ public final class Board {
             }
             int lead = -1;
             for (int j = 0; j < i; j++) {
-                if (pinNet[j] == net) {
+                if (pinNet[j] == net && !isRadioPin(pins.get(j).kind())) {
                     lead = j;
                     break;
                 }
@@ -266,6 +286,122 @@ public final class Board {
             addEdge(node, net, kind == BoardDesign.PinKind.VCC ? d.supplyVoltage() : 0, driven ? SHORT : OPEN);
         }
         meanEdgeCurrent = new double[edgeSources.size()];
+        aerials = new Aerial[pins.size()];
+        if (plane != null) {
+            int earthNode = Circuit.GROUND;
+            for (int i = 0; i < pins.size(); i++) {
+                if (pins.get(i).kind() == BoardDesign.PinKind.EARTH) {
+                    earthNode = nodeOfNet[pinNet[i]];
+                    break;
+                }
+            }
+            for (int i = 0; i < pins.size(); i++) {
+                if (pins.get(i).kind() == BoardDesign.PinKind.AERIAL) {
+                    int node = nodeOfNet[pinNet[i]];
+                    plane.tank(plane.of(node));
+                    aerials[i] = new Aerial(circuit, plane.band, plane.of(node), plane.of(earthNode));
+                }
+            }
+        }
+    }
+
+    static boolean isRadioPin(BoardDesign.PinKind k) {
+        return k == BoardDesign.PinKind.AERIAL || k == BoardDesign.PinKind.EARTH;
+    }
+
+    /**
+     * Whether a design runs a carrier band: it has a radio part or an aerial post, or a
+     * coil and a capacitor small enough to resonate above {@value Band#MIN_FREQUENCY} Hz
+     * between them.
+     */
+    public static boolean wantsCarrierBand(BoardDesign d) {
+        for (BoardDesign.Pin pin : d.pins()) {
+            if (pin.kind() == BoardDesign.PinKind.AERIAL) {
+                return true;
+            }
+        }
+        double minL = Double.POSITIVE_INFINITY, minC = Double.POSITIVE_INFINITY;
+        for (BoardDesign.Part p : d.parts()) {
+            if (p.kind().isRadio()) {
+                return true;
+            }
+            double v = p.kind().clampValue(p.value());
+            if (p.kind() == BoardDesign.Kind.INDUCTOR) {
+                minL = Math.min(minL, v);
+            } else if (p.kind() == BoardDesign.Kind.CAPACITOR) {
+                minC = Math.min(minC, v);
+            }
+        }
+        return minL <= CarrierPlane.RF_INDUCTANCE && minC <= CarrierPlane.RF_CAPACITANCE
+            && 1 / (2 * Math.PI * Math.sqrt(minL * minC)) >= Band.MIN_FREQUENCY;
+    }
+
+    /**
+     * Where the band starts: the resonance of the first coil and capacitor sharing a net
+     * other than ground (else 1 MHz). The tracker moves it onto the real carrier.
+     */
+    private double initialFrequency(int gnd) {
+        List<BoardDesign.Part> parts = design.parts();
+        for (BoardDesign.Part a : parts) {
+            double l = inductanceOf(a);
+            if (!(l > 0)) {
+                continue;
+            }
+            for (BoardDesign.Part b : parts) {
+                double c = capacitanceOf(b);
+                if (!(c > 0) || !sharesNet(a, b, gnd)) {
+                    continue;
+                }
+                double f = 1 / (2 * Math.PI * Math.sqrt(l * c));
+                if (f >= Band.MIN_FREQUENCY && f <= Band.MAX_FREQUENCY) {
+                    return f;
+                }
+            }
+        }
+        return 1e6;
+    }
+
+    private boolean sharesNet(BoardDesign.Part a, BoardDesign.Part b, int gnd) {
+        for (int[] x : a.terminals()) {
+            int nx = netAt(x[0], x[1]);
+            if (nx < 0 || nx == gnd) {
+                continue;
+            }
+            for (int[] y : b.terminals()) {
+                if (netAt(y[0], y[1]) == nx) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static double inductanceOf(BoardDesign.Part p) {
+        double v = p.kind().clampValue(p.value());
+        return switch (p.kind()) {
+            case INDUCTOR, COUPLER -> v;
+            case COIL -> v * tuned(0.5);
+            default -> 0;
+        };
+    }
+
+    private static double capacitanceOf(BoardDesign.Part p) {
+        double v = p.kind().clampValue(p.value());
+        return switch (p.kind()) {
+            case CAPACITOR -> v;
+            case VARCAP -> v * tuned(0.5);
+            default -> 0;
+        };
+    }
+
+    /** Fraction of a tuning part's full value at hand position {@code control}: a twentieth to all of it. */
+    static double tuned(double control) {
+        return 0.05 + 0.95 * Math.max(0, Math.min(1, control));
+    }
+
+    /** Coupling of a coupler at hand position {@code control}. */
+    static double coupling(double control) {
+        return 0.02 + 0.88 * Math.max(0, Math.min(1, control));
     }
 
     private void addEdge(int node, int net, double voltage, double resistance) {
@@ -283,21 +419,34 @@ public final class Board {
             n[i] = nodeOfNet[netAt(t[i][0], t[i][1])];
         }
         double v = p.kind().clampValue(p.value());
+        double ctl = controls[index];
         return switch (p.kind()) {
             case WIRE, JUMPER, VIA, LABEL -> null;
-            case RESISTOR -> n[0] == n[1] ? null : circuit.add(new Resistor(n[0], n[1], v));
-            case CAPACITOR -> n[0] == n[1] ? null : circuit.add(new Capacitor(n[0], n[1], v));
-            case INDUCTOR -> n[0] == n[1] ? null : circuit.add(new Inductor(n[0], n[1], v));
-            case DIODE -> n[0] == n[1] ? null : circuit.add(Diode.withForwardDrop(n[0], n[1], 0.7, 1.0, v));
-            case NMOS -> circuit.add(Mosfet.nChannel(n[0], n[1], n[2], THRESHOLD, v));
-            case PMOS -> circuit.add(Mosfet.pChannel(n[0], n[1], n[2], THRESHOLD, v));
-            case SWITCH, BUTTON -> n[0] == n[1] ? null : circuit.add(new Switch(n[0], n[1], false));
-            case POT -> {
-                potFarHalf[index] = circuit.add(new Resistor(n[1], n[2], potHalf(v, 1 - controls[index])));
-                yield circuit.add(new Resistor(n[0], n[1], potHalf(v, controls[index])));
+            case RESISTOR -> n[0] == n[1] ? null : res(n[0], n[1], v);
+            case CAPACITOR -> n[0] == n[1] ? null : cap(n[0], n[1], v, index);
+            case INDUCTOR -> n[0] == n[1] ? null : ind(n[0], n[1], v, index);
+            case DIODE -> n[0] == n[1] ? null : plane != null
+                ? sampled(diodeLaw(1.0 / (Math.exp(0.7 / Diode.VT) - 1), 1.0, v), 0, n[0], n[1])
+                : circuit.add(Diode.withForwardDrop(n[0], n[1], 0.7, 1.0, v));
+            case NMOS, PMOS -> {
+                Mosfet m = p.kind() == BoardDesign.Kind.NMOS ? Mosfet.nChannel(n[0], n[1], n[2], THRESHOLD, v)
+                    : Mosfet.pChannel(n[0], n[1], n[2], THRESHOLD, v);
+                yield plane != null ? sampled(m.law(), 1, n[0], n[1], n[2]) : circuit.add(m);
             }
-            case NPN, PNP -> circuit.add(Bjt.smallSignal(n[0], n[1], n[2], p.kind() == BoardDesign.Kind.PNP, v));
-            case VFET -> circuit.add(new Vfet(n[0], n[1], n[2], v));
+            case SWITCH, BUTTON, KEY -> n[0] == n[1] ? null : sw(n[0], n[1], false,
+                p.kind() == BoardDesign.Kind.KEY ? KEY_CONTACT : Switch.DEFAULT_ON_RESISTANCE, Switch.DEFAULT_OFF_RESISTANCE);
+            case POT -> {
+                potFarHalf[index] = res(n[1], n[2], potHalf(v, 1 - ctl));
+                yield res(n[0], n[1], potHalf(v, ctl));
+            }
+            case NPN, PNP -> {
+                Bjt q = Bjt.smallSignal(n[0], n[1], n[2], p.kind() == BoardDesign.Kind.PNP, v);
+                yield plane != null ? sampled(q.law(), 1, n[0], n[1], n[2]) : circuit.add(q);
+            }
+            case VFET -> {
+                Vfet f = new Vfet(n[0], n[1], n[2], v);
+                yield plane != null ? sampled(f.law(), 1, n[0], n[1], n[2]) : circuit.add(f);
+            }
             case LED -> {
                 // a junction with a slow knee (n = 2, as LEDs have) behind its bulk resistance
                 double drop = PartModel.ledDrop((int) v);
@@ -307,35 +456,68 @@ public final class Board {
                 Resistor bulk = circuit.add(new Resistor(mid, n[1], 10));
                 yield model(index, new PartModel.Led(junction, bulk, drop));
             }
-            case TRIODE -> model(index, new PartModel.Tube(
-                circuit.add(Triode.smallSignal(n[0], n[1], n[2], n[3], n[4], v)), 2.75));
-            case PENTODE -> model(index, new PartModel.Tube(
-                circuit.add(Pentode.power(n[0], n[1], n[2], n[3], n[4], n[5], v)), 12));
+            case TRIODE -> {
+                Triode tube = circuit.add(Triode.smallSignal(n[0], n[1], n[2], n[3], n[4], v));
+                if (plane != null) {
+                    tube.sampleElectrodesWith(sampled(tube.electrodeLaw(), 0, n[0], n[1], n[2]));
+                }
+                yield model(index, new PartModel.Tube(tube, 2.75));
+            }
+            case PENTODE -> {
+                Pentode tube = circuit.add(Pentode.power(n[0], n[1], n[2], n[3], n[4], n[5], v));
+                if (plane != null) {
+                    tube.sampleElectrodesWith(sampled(tube.electrodeLaw(), 0, n[0], n[1], n[2], n[3]));
+                }
+                yield model(index, new PartModel.Tube(tube, 12));
+            }
             case THYRATRON -> model(index, new PartModel.Tube(
                 circuit.add(new Thyratron(n[0], n[1], n[2], n[3], n[4], v)), 1.5));
             case NEON -> model(index, new PartModel.Glow(circuit.add(GlowTube.neon(n[0], n[1], v)), 1e-3, 0.04, 4));
             case REGULATOR -> model(index, new PartModel.Glow(circuit.add(GlowTube.regulator(n[0], n[1], v)), 0.03,
                 0.03 * v, 1.5));
-            case BARRETTER -> model(index, new PartModel.Iron(circuit.add(new Barretter(n[0], n[1], v))));
-            case BULB -> model(index, new PartModel.Bulb(circuit.add(new Lamp(n[0], n[1], v, 0.05 * v, 0.05))));
+            case BARRETTER -> {
+                Barretter b = circuit.add(new Barretter(n[0], n[1], v));
+                if (plane != null) {
+                    EnvResistor env = plane.follow(n[0], n[1], b::resistance);
+                    plane.syncs.add(() -> b.setCarrierPower(env.carrierPower()));
+                }
+                yield model(index, new PartModel.Iron(b));
+            }
+            case BULB -> {
+                Lamp l = circuit.add(new Lamp(n[0], n[1], v, 0.05 * v, 0.05));
+                if (plane != null) {
+                    EnvResistor env = plane.follow(n[0], n[1], l::resistance);
+                    plane.syncs.add(() -> l.setCarrierPower(env.carrierPower()));
+                }
+                yield model(index, new PartModel.Bulb(l));
+            }
             case VARISTOR -> model(index, new PartModel.Mov(circuit.add(new Varistor(n[0], n[1], v))));
-            case FUSE -> model(index, new PartModel.FuseLink(circuit.add(
-                new Fuse(n[0], n[1], v, Math.max(2e-3, Math.min(2, 0.1 / v)), v * v))));
+            case FUSE -> {
+                Fuse f = circuit.add(new Fuse(n[0], n[1], v, Math.max(2e-3, Math.min(2, 0.1 / v)), v * v));
+                if (plane != null) {
+                    EnvResistor env = plane.follow(n[0], n[1], f::resistance);
+                    plane.syncs.add(() -> {
+                        double a = env.currentAmplitude();
+                        f.setCarrierCurrentSquared(0.5 * a * a);
+                    });
+                }
+                yield model(index, new PartModel.FuseLink(f));
+            }
             case RELAY, RELAY_DPDT -> {
                 PartModel.Coil coil = new PartModel.Coil(circuit, n[0], n[1], v, RELAY_COIL_WATTS, 0.005);
                 int poles = p.kind() == BoardDesign.Kind.RELAY ? 1 : 2;
                 Switch[] no = new Switch[poles], nc = new Switch[poles];
                 for (int k = 0; k < poles; k++) {
                     int com = n[2 + 3 * k];
-                    no[k] = circuit.add(new Switch(com, n[3 + 3 * k], false, CONTACT_RESISTANCE, Switch.DEFAULT_OFF_RESISTANCE));
-                    nc[k] = circuit.add(new Switch(com, n[4 + 3 * k], true, CONTACT_RESISTANCE, Switch.DEFAULT_OFF_RESISTANCE));
+                    no[k] = sw(com, n[3 + 3 * k], false, CONTACT_RESISTANCE, Switch.DEFAULT_OFF_RESISTANCE);
+                    nc[k] = sw(com, n[4 + 3 * k], true, CONTACT_RESISTANCE, Switch.DEFAULT_OFF_RESISTANCE);
                 }
                 yield model(index, new PartModel.Relay(coil, no, nc, RELAY_COIL_WATTS));
             }
             case REDSTONE_RELAY -> model(index, new PartModel.Reed(
-                circuit.add(new Switch(n[0], n[1], redstone, 0.1, Switch.DEFAULT_OFF_RESISTANCE))));
-            case VOLTMETER -> model(index, new PartModel.Meter(circuit.add(new Resistor(n[0], n[1], v * 1000)), 1e-3));
-            case AMMETER -> model(index, new PartModel.Meter(circuit.add(new Resistor(n[0], n[1], 0.075 / v)), v));
+                sw(n[0], n[1], redstone, 0.1, Switch.DEFAULT_OFF_RESISTANCE)));
+            case VOLTMETER -> model(index, new PartModel.Meter(res(n[0], n[1], v * 1000), 1e-3));
+            case AMMETER -> model(index, new PartModel.Meter(res(n[0], n[1], 0.075 / v), v));
             case BUZZER -> {
                 // contact, then the coil's resistance and inductance (time constant 0.3 ms)
                 double r = v * v / BUZZER_COIL_WATTS;
@@ -348,7 +530,151 @@ public final class Board {
             case DISPLAY -> model(index, new PartModel.Stepper(
                 new PartModel.Coil(circuit, n[0], n[1], v, 1, 0.01),
                 new PartModel.Coil(circuit, n[0], n[2], v, 1, 0.01)));
+            case VARCAP -> n[0] == n[1] ? null : cap(n[0], n[1], v * tuned(ctl), index);
+            case COIL -> n[0] == n[1] ? null : ind(n[0], n[1], v * tuned(ctl), index);
+            case COUPLER -> {
+                double k = coupling(ctl);
+                CoupledCoils base = circuit.add(new CoupledCoils(n[0], n[1], n[2], n[3], v, v, k,
+                    plane != null && v <= CarrierPlane.RF_INDUCTANCE ? Boolean.FALSE : null));
+                EnvCoupledCoils env = null;
+                if (plane != null) {
+                    env = circuit.add(new EnvCoupledCoils(plane.inPhase(n[0], n[1], n[2], n[3]),
+                        plane.quadrature(n[0], n[1], n[2], n[3]), v, v, k, plane.band));
+                    for (int node : n) {
+                        plane.tank(plane.of(node));
+                        plane.noise(plane.of(node));
+                    }
+                }
+                tuning[index] = new Object[] {base, env};
+                yield base;
+            }
+            case CRYSTAL -> n[0] == n[1] ? null : plane != null
+                ? sampled(new DiodeLaw(CRYSTAL_IS, CRYSTAL_N, 1), 0, n[0], n[1])
+                : circuit.add(new Diode(n[0], n[1], CRYSTAL_IS, CRYSTAL_N, 0));
+            case HEADPHONES, SPEAKER -> {
+                boolean phones = p.kind() == BoardDesign.Kind.HEADPHONES;
+                int mid = circuit.addNode();
+                Resistor winding = res(n[0], mid, v);
+                ind(mid, n[1], v * (phones ? PHONES_TIME_CONSTANT : SPEAKER_TIME_CONSTANT), -1);
+                yield model(index, new PartModel.Transducer(winding, phones ? PHONES_WATTS : SPEAKER_WATTS,
+                    phones ? PHONES_LOUD_WATTS : SPEAKER_LOUD_WATTS));
+            }
+            case RF_AMMETER -> {
+                Resistor heater = res(n[0], n[1], 0.1 / v);
+                EnvResistor env = plane != null ? plane.lastMirror : null;
+                yield model(index, new PartModel.ThermoMeter(heater, env, v));
+            }
+            case SPARK_GAP, COHERER -> null;
         };
+    }
+
+    /** Saturation current and emission coefficient of a galena crystal: a 0.15 V knee at 1 mA. */
+    static final double CRYSTAL_N = 1.3;
+    static final double CRYSTAL_IS = 1e-3 / (Math.exp(0.15 / (CRYSTAL_N * DiodeLaw.VT)) - 1);
+    /** Contact resistance of a telegraph key. */
+    public static final double KEY_CONTACT = 0.02;
+    /** Coil time constants (L/R): telephone receivers, and a loudspeaker's voice coil. */
+    static final double PHONES_TIME_CONSTANT = 1.25e-4;
+    static final double SPEAKER_TIME_CONSTANT = 5e-5;
+    /** Power at which headphones and a board speaker are rated (they burn open past a few times it). */
+    public static final double PHONES_WATTS = 0.1;
+    public static final double SPEAKER_WATTS = 2;
+    /** Power at which they play at full volume: ten microwatts in the ear (about 90 dB), a fifth of a watt in a room. */
+    static final double PHONES_LOUD_WATTS = 1e-5;
+    static final double SPEAKER_LOUD_WATTS = 0.2;
+
+    private Resistor res(int a, int b, double r) {
+        return plane != null ? plane.resistor(a, b, r) : circuit.add(new Resistor(a, b, r));
+    }
+
+    private Capacitor cap(int a, int b, double c, int index) {
+        if (plane == null) {
+            Capacitor base = circuit.add(new Capacitor(a, b, c));
+            if (index >= 0) {
+                tuning[index] = new Object[] {base, null};
+            }
+            return base;
+        }
+        EnvCapacitor[] env = new EnvCapacitor[1];
+        Capacitor base = plane.capacitor(a, b, c, env);
+        if (index >= 0) {
+            tuning[index] = new Object[] {base, env[0]};
+        }
+        return base;
+    }
+
+    private Inductor ind(int a, int b, double l, int index) {
+        if (plane == null) {
+            Inductor base = circuit.add(new Inductor(a, b, l));
+            if (index >= 0) {
+                tuning[index] = new Object[] {base, null};
+            }
+            return base;
+        }
+        EnvInductor[] env = new EnvInductor[1];
+        Inductor base = plane.inductor(a, b, l, env);
+        if (index >= 0) {
+            tuning[index] = new Object[] {base, env[0]};
+        }
+        return base;
+    }
+
+    private Switch sw(int a, int b, boolean closed, double on, double off) {
+        Switch s = circuit.add(new Switch(a, b, closed, on, off));
+        if (plane != null) {
+            plane.follow(a, b, s::resistance);
+        }
+        return s;
+    }
+
+    /** A nonlinear part on the carrier band: its own law, sampled across the carrier cycle. */
+    private SampledDevice sampled(Characteristic law, int report, int... nodes) {
+        return circuit.add(new SampledDevice(law, nodes, plane.inPhase(nodes), plane.quadrature(nodes)))
+            .reporting(report);
+    }
+
+    /** A diode law with the board diode's knee and, for {@code zener} above 0, its breakdown. */
+    private static DiodeLaw diodeLaw(double is, double n, double zener) {
+        return new DiodeLaw(is, n, 50, zener);
+    }
+
+    // ---- radio ----------------------------------------------------------------------
+
+    /** Whether this board runs a carrier band (it has radio parts or radio-frequency tanks). */
+    public boolean hasCarrierBand() {
+        return plane != null;
+    }
+
+    /** The carrier band, or null. */
+    public Band carrierBand() {
+        return plane == null ? null : plane.band;
+    }
+
+    /** The aerial on pin {@code pin} (an AERIAL pin of a board with a carrier band), or null. */
+    public Aerial aerial(int pin) {
+        return pin >= 0 && pin < aerials.length ? aerials[pin] : null;
+    }
+
+    /**
+     * Between ticks, on a board with a carrier band: moves the band's reference onto the
+     * board's strongest carrier.
+     */
+    public void tickRadio() {
+        if (plane != null && circuit != null) {
+            plane.retune();
+        }
+    }
+
+    /** What part {@code index} (headphones, a speaker) played since the last call, at {@link Audio#RATE}; else null. */
+    public float[] takeAudio(int index) {
+        return index >= 0 && index < models.length && models[index] instanceof PartModel.Transducer t
+            ? t.audio.take() : null;
+    }
+
+    /** Envelope amplitude of the carrier on the net at (x, y), peak volts (0 without a band). */
+    public double carrierAt(int x, int y) {
+        int net = netAt(x, y);
+        return plane == null || net < 0 ? 0 : plane.amplitude(nodeOfNet[net]);
     }
 
     /** Power of a buzzer's coil at its rated voltage. */
@@ -385,19 +711,46 @@ public final class Board {
             return;
         }
         double v = Math.max(0, Math.min(1, value));
-        if (kind != BoardDesign.Kind.POT) {
+        if (!kind.isContinuousControl()) {
             v = v >= 0.5 ? 1 : 0;
         }
         if (v == controls[index]) {
             return;
         }
         controls[index] = v;
+        if (plane != null) {
+            plane.watch.wake();
+        }
         if (partElements[index] instanceof Switch sw) {
             sw.setClosed(v >= 0.5);
         } else if (kind == BoardDesign.Kind.POT && partElements[index] instanceof Resistor near) {
             double r = kind.clampValue(design.parts().get(index).value());
             near.setResistance(potHalf(r, v));
             potFarHalf[index].setResistance(potHalf(r, 1 - v));
+        } else if (tuning[index] != null) {
+            double full = kind.clampValue(design.parts().get(index).value());
+            Object[] t = tuning[index];
+            switch (kind) {
+                case VARCAP -> {
+                    ((Capacitor) t[0]).setCapacitance(full * tuned(v));
+                    if (t[1] != null) {
+                        ((EnvCapacitor) t[1]).setCapacitance(full * tuned(v));
+                    }
+                }
+                case COIL -> {
+                    ((Inductor) t[0]).setInductance(full * tuned(v));
+                    if (t[1] != null) {
+                        ((EnvInductor) t[1]).setInductance(full * tuned(v));
+                    }
+                }
+                case COUPLER -> {
+                    ((CoupledCoils) t[0]).setInductances(full, full, coupling(v));
+                    if (t[1] != null) {
+                        ((EnvCoupledCoils) t[1]).setInductances(full, full, coupling(v));
+                    }
+                }
+                default -> { }
+            }
         }
     }
 
@@ -562,6 +915,21 @@ public final class Board {
      * Current through part {@code index} of the design (from its first terminal to
      * its second; drain to source for a transistor), or 0 for a wire.
      */
+    /** The carrier plane (for tests), or null. */
+    CarrierPlane plane() {
+        return plane;
+    }
+
+    /** The circuit node of the net at (x, y) (for tests). */
+    int nodeAt(int x, int y) {
+        return nodeOfNet[netAt(x, y)];
+    }
+
+    /** The solver element behind part {@code index} (for tests), or null. */
+    Element element(int index) {
+        return partElements[index];
+    }
+
     public double partCurrent(int index) {
         Element e = partElements[index];
         return e == null ? 0 : e.current();

@@ -29,7 +29,7 @@ import io.github.bernasdzn.voltaic.solver.Stamper;
  * Backward Euler by default (see {@link Capacitor}).
  */
 public class Inductor extends Element {
-    private final double inductance;
+    private double inductance;
     /** TRUE or FALSE when fixed by the caller; null follows the circuit's integration method. */
     private final Boolean trapezoidal;
     private double compResistance;
@@ -60,6 +60,14 @@ public class Inductor extends Element {
 
     public double inductance() {
         return inductance;
+    }
+
+    /** Changes the inductance (a tuning coil turned). Only between advances. */
+    public void setInductance(double l) {
+        if (l > 0 && l != inductance) {
+            inductance = l;
+            requestRestamp();
+        }
     }
 
     /** Stored energy, &frac12;LI&sup2;, in joules. */

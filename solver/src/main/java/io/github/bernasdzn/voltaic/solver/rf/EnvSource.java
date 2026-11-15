@@ -28,7 +28,7 @@ import io.github.bernasdzn.voltaic.solver.Stamper;
  * steps (an aerial's received signal) or follows a {@link Drive} in time.
  */
 public class EnvSource extends Element {
-    private final double resistance;
+    private double resistance;
     private double ei;
     private double eq;
     private Drive drive;
@@ -51,6 +51,14 @@ public class EnvSource extends Element {
 
     public double resistance() {
         return resistance;
+    }
+
+    /** Only between advances. */
+    public void setResistance(double r) {
+        if (r > 0 && r != resistance) {
+            resistance = r;
+            requestRestamp();
+        }
     }
 
     /** Sets a constant EMF envelope (peak volts, in-phase and quadrature). */

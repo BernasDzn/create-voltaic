@@ -20,6 +20,7 @@ package io.github.bernasdzn.voltaic.solver.element;
 import io.github.bernasdzn.voltaic.solver.Element;
 import io.github.bernasdzn.voltaic.solver.Iteration;
 import io.github.bernasdzn.voltaic.solver.Stamper;
+import io.github.bernasdzn.voltaic.solver.rf.Characteristic;
 
 /**
  * Bipolar junction transistor, Ebers&ndash;Moll transport model (SPICE's Gummel&ndash;Poon
@@ -145,6 +146,62 @@ public class Bjt extends Element {
         s.stampCurrentSource(b, e, ibEq);
         ic = p * icNow;
         ib = p * ibNow;
+    }
+
+    /** e^x, continued as its tangent past x = xm so a sampled cycle can't overflow: {value, derivative}. */
+    private static double[] exp(double x, double xm) {
+        if (x <= xm) {
+            double e = Math.exp(x);
+            return new double[] {e, e};
+        }
+        double e = Math.exp(xm);
+        return new double[] {e * (1 + x - xm), e};
+    }
+
+    /**
+     * The Ebers-Moll law as a {@link Characteristic} (base, collector, emitter), for a
+     * circuit with a carrier band.
+     */
+    public Characteristic law() {
+        double xm = Math.log(10 / is);
+        return new Characteristic() {
+            @Override
+            public int terminals() {
+                return 3;
+            }
+
+            @Override
+            public void evaluate(double[] v, double[] i, double[] g) {
+                double p = pnp ? -1 : 1;
+                double vbe = p * (v[0] - v[2]);
+                double vbc = p * (v[0] - v[1]);
+                double[] be = exp(vbe / VT, xm), bc = exp(vbc / VT, xm);
+                double ebe = be[0], ebc = bc[0];
+                double q = Math.max(0.1, 1 - vbc / early);
+                double ict0 = is * (ebe - ebc);
+                double ict = ict0 * q;
+                double gmF = is / VT * be[1] * q;
+                double gmR = is / VT * bc[1] * q + (q > 0.1 ? ict0 / early : 0);
+                double gbe = is / (betaF * VT) * be[1] + GMIN;
+                double gbc = is / (betaR * VT) * bc[1] + GMIN;
+                double ibe = is / betaF * (ebe - 1) + GMIN * vbe;
+                double ibc = is / betaR * (ebc - 1) + GMIN * vbc;
+                double cBe = gmF, cBc = -(gmR + gbc), bBe = gbe, bBc = gbc;
+                i[0] = p * (ibe + ibc);
+                i[1] = p * (ict - ibc);
+                i[2] = -i[0] - i[1];
+                // rows: base, collector; columns b, c, e
+                g[0] = bBe + bBc;
+                g[1] = -bBc;
+                g[2] = -bBe;
+                g[3] = cBe + cBc;
+                g[4] = -cBc;
+                g[5] = -cBe;
+                for (int c = 0; c < 3; c++) {
+                    g[6 + c] = -g[c] - g[3 + c];
+                }
+            }
+        };
     }
 
     /** Current into the collector. */

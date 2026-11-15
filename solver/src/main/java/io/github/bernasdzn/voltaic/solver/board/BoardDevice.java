@@ -216,6 +216,7 @@ public final class BoardDevice extends Device {
                 board.setRedstone(rs);
             }
             indicators = running() ? board.takeIndicators() : new float[0];
+            board.tickRadio();
             int n = design().parts().size();
             boolean[] failed = new boolean[n];
             double[] memory = new double[n];

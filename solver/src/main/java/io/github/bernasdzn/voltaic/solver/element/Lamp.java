@@ -97,7 +97,14 @@ public class Lamp extends Element {
     }
 
     public double resistance() {
-        return resistance;
+        return broken ? 1e9 : resistance;
+    }
+
+    private double carrierPower;
+
+    /** Power a radio-frequency current puts into the filament beside what the baseband does (watts). */
+    public void setCarrierPower(double watts) {
+        carrierPower = Math.max(0, watts);
     }
 
     /**
@@ -147,7 +154,7 @@ public class Lamp extends Element {
         // the instantaneous power, so on AC it flickers a little at twice the frequency
         // (the power over the step by the trapezoid rule: adaptive steps crowd where the
         // wave bends, and sampling one end of each would bias the heating)
-        double now = Math.max(0, power());
+        double now = Math.max(0, power()) + carrierPower;
         double power = 0.5 * (now + lastPower);
         lastPower = now;
         double c = 4 * radiationCoefficient * Math.pow(RATED_FILAMENT_K, 3) * thermalTimeConstant;

@@ -204,8 +204,16 @@ public class SampledDevice extends Element {
         return power;
     }
 
+    private int reported;
+
+    /** Which terminal's mean current {@link #current()} reports (the collector or drain of a transistor). */
+    public SampledDevice reporting(int terminal) {
+        reported = terminal;
+        return this;
+    }
+
     @Override
     public double current() {
-        return ib[0];
+        return ib[reported];
     }
 }

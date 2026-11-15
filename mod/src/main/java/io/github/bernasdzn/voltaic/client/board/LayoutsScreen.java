@@ -226,6 +226,8 @@ public class LayoutsScreen extends Screen {
                 case GND -> 0xFF202020;
                 case IN -> 0xFF4070E0;
                 case OUT -> 0xFFE0C040;
+                case AERIAL -> 0xFFD9A441;
+                case EARTH -> 0xFF6E9E4A;
             };
             g.fill(px - 3, py - 3, px + 4, py + 4, 0xFFE8DCC0);
             g.fill(px - 2, py - 2, px + 3, py + 3, c);

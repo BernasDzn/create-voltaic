@@ -63,6 +63,18 @@ public class Barretter extends Element {
     }
 
     /** The wire's temperature rise above its surroundings, in kelvin. */
+    private double carrierPower;
+
+    /** Power a radio-frequency current puts into the wire beside what the baseband does (watts). */
+    public void setCarrierPower(double watts) {
+        carrierPower = Math.max(0, watts);
+    }
+
+    /** Present resistance. */
+    public double resistance() {
+        return open ? OPEN : resistance;
+    }
+
     public double rise() {
         return rise;
     }
@@ -104,7 +116,7 @@ public class Barretter extends Element {
 
     @Override
     protected void stepFinished(double dt) {
-        double now = open ? 0 : Math.max(0, power());
+        double now = open ? 0 : Math.max(0, power()) + carrierPower;
         double p = 0.5 * (now + lastPower);
         lastPower = now;
         double k = dt / TIME_CONSTANT;

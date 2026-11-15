@@ -155,6 +155,16 @@ public abstract class Element {
     }
 
     /**
+     * Until when (circuit time) {@link #maxStep} holds, or +&infin; for the whole advance.
+     * {@link Circuit#advance} lands a sub-step there and reads every element's limit
+     * again, so an element can ask for short steps for a while (an oscillator starting
+     * from noise) without a breakpoint's restart.
+     */
+    protected double maxStepUntil(double time) {
+        return Double.POSITIVE_INFINITY;
+    }
+
+    /**
      * Whether {@link #doStep}'s stamps depend only on this element's node voltages (and
      * on state that {@code doStep} itself keeps, such as Newton limiting). Then
      * {@link Circuit#advance} may skip re-evaluating it while none of its nodes has

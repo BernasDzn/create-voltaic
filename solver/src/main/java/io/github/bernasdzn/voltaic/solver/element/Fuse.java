@@ -57,6 +57,13 @@ public class Fuse extends Resistor {
         this.meltingI2t = meltingI2t;
     }
 
+    private double carrierSquared;
+
+    /** Mean square of a radio-frequency current through the link beside the baseband's (A^2). */
+    public void setCarrierCurrentSquared(double a2) {
+        carrierSquared = Math.max(0, a2);
+    }
+
     public double rating() {
         return rating;
     }
@@ -95,7 +102,7 @@ public class Fuse extends Resistor {
             return;
         }
         double i = current();
-        heat = Math.max(0, heat + (i * i - rating * rating) * dt);
+        heat = Math.max(0, heat + (i * i + carrierSquared - rating * rating) * dt);
         if (heat >= meltingI2t) {
             blown = true;
             setResistance(BLOWN_RESISTANCE);

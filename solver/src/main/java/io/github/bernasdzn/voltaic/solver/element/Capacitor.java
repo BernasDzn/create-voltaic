@@ -32,7 +32,7 @@ import io.github.bernasdzn.voltaic.solver.Stamper;
  * integration rings badly when switches open and close, as CircuitJS1 notes.
  */
 public class Capacitor extends Element {
-    private final double capacitance;
+    private double capacitance;
     /** TRUE or FALSE when fixed by the caller; null follows the circuit's integration method. */
     private final Boolean trapezoidal;
     private double compResistance;
@@ -65,6 +65,16 @@ public class Capacitor extends Element {
 
     public double capacitance() {
         return capacitance;
+    }
+
+    /** Changes the capacitance (a variable capacitor turned), keeping its charge. Only between advances. */
+    public void setCapacitance(double c) {
+        if (c > 0 && c != capacitance) {
+            voltdiff *= capacitance / c;
+            committedVoltdiff = voltdiff;
+            capacitance = c;
+            requestRestamp();
+        }
     }
 
     /** Stored energy, &frac12;CV&sup2;, in joules. */

@@ -127,6 +127,17 @@ public final class VoltaicItems {
     public static final ItemEntry<Item> PANEL_AMMETER = simple("panel_ammeter");
     public static final ItemEntry<Item> DIGIT_STEPPER = simple("digit_stepper");
     public static final ItemEntry<Item> BUZZER = simple("buzzer");
+    // radio
+    public static final ItemEntry<Item> VARIABLE_CAPACITOR = simple("variable_capacitor");
+    public static final ItemEntry<Item> TUNING_COIL = simple("tuning_coil");
+    public static final ItemEntry<Item> RF_COUPLER = simple("rf_coupler");
+    public static final ItemEntry<Item> CRYSTAL_DETECTOR = simple("crystal_detector");
+    public static final ItemEntry<Item> HEADPHONES = simple("headphones");
+    public static final ItemEntry<Item> BOARD_SPEAKER = simple("board_speaker");
+    public static final ItemEntry<Item> RF_AMMETER = simple("rf_ammeter");
+    public static final ItemEntry<Item> TELEGRAPH_KEY = simple("telegraph_key");
+    public static final ItemEntry<Item> SPARK_GAP = simple("spark_gap");
+    public static final ItemEntry<Item> COHERER = simple("coherer");
 
     /** The item a board part is made from, or null for copper (traces, vias). */
     @org.jetbrains.annotations.Nullable
@@ -162,6 +173,16 @@ public final class VoltaicItems {
             case AMMETER -> PANEL_AMMETER.get();
             case DISPLAY -> DIGIT_STEPPER.get();
             case BUZZER -> BUZZER.get();
+            case VARCAP -> VARIABLE_CAPACITOR.get();
+            case COIL -> TUNING_COIL.get();
+            case COUPLER -> RF_COUPLER.get();
+            case CRYSTAL -> CRYSTAL_DETECTOR.get();
+            case HEADPHONES -> HEADPHONES.get();
+            case SPEAKER -> BOARD_SPEAKER.get();
+            case RF_AMMETER -> RF_AMMETER.get();
+            case KEY -> TELEGRAPH_KEY.get();
+            case SPARK_GAP -> SPARK_GAP.get();
+            case COHERER -> COHERER.get();
             case WIRE, VIA, LABEL -> null;
         };
     }

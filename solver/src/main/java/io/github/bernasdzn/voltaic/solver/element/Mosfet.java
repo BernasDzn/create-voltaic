@@ -20,6 +20,7 @@ package io.github.bernasdzn.voltaic.solver.element;
 import io.github.bernasdzn.voltaic.solver.Element;
 import io.github.bernasdzn.voltaic.solver.Iteration;
 import io.github.bernasdzn.voltaic.solver.Stamper;
+import io.github.bernasdzn.voltaic.solver.rf.Characteristic;
 
 /**
  * Enhancement-mode MOSFET, square-law (Shichman&ndash;Hodges, SPICE level 1) model.
@@ -153,6 +154,57 @@ public class Mosfet extends Element {
         double ieq = polarity * (ids - gm * vgsEff - gds * vdsEff);
         s.stampCurrentSource(d, src, ieq);
         current = (swapped ? -1 : 1) * polarity * ids;
+    }
+
+    /** The square law as a {@link Characteristic} (gate, drain, source), for a circuit with a carrier band. */
+    public Characteristic law() {
+        return new Characteristic() {
+            @Override
+            public int terminals() {
+                return 3;
+            }
+
+            @Override
+            public void evaluate(double[] v, double[] i, double[] g) {
+                double pol = pChannel ? -1 : 1;
+                double vgs = pol * (v[0] - v[2]);
+                double vds = pol * (v[1] - v[2]);
+                boolean sw = vds < 0;
+                int dd = sw ? 2 : 1, ss = sw ? 1 : 2;
+                double vgsE = sw ? vgs - vds : vgs;
+                double vdsE = Math.abs(vds);
+                double ids, gm, gds;
+                double over = vgsE - threshold;
+                if (over <= 0) {
+                    ids = 0;
+                    gm = 0;
+                    gds = 0;
+                } else if (vdsE < over) {
+                    double clm = 1 + lambda * vdsE;
+                    double core = over * vdsE - vdsE * vdsE / 2;
+                    ids = beta * core * clm;
+                    gm = beta * vdsE * clm;
+                    gds = beta * ((over - vdsE) * clm + core * lambda);
+                } else {
+                    double clm = 1 + lambda * vdsE;
+                    ids = beta / 2 * over * over * clm;
+                    gm = beta * over * clm;
+                    gds = beta / 2 * over * over * lambda;
+                }
+                gds += OFF_CONDUCTANCE;
+                ids += OFF_CONDUCTANCE * vdsE;
+                java.util.Arrays.fill(g, 0);
+                i[0] = 0;
+                i[dd] = pol * ids;
+                i[ss] = -pol * ids;
+                g[dd * 3 + dd] = gds;
+                g[dd * 3 + ss] = -gds - gm;
+                g[dd * 3] = gm;
+                g[ss * 3 + dd] = -gds;
+                g[ss * 3 + ss] = gds + gm;
+                g[ss * 3] = -gm;
+            }
+        };
     }
 
     /** SPICE3's FET gate-voltage limiting: small steps near the threshold, larger far from it. */

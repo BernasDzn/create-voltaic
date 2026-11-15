@@ -29,8 +29,18 @@ public final class DiodeLaw implements Characteristic {
     private final double vmax;
     private final double emax;
     private final double gmin;
+    /** Reverse breakdown: 0 for none, else the voltage at which 5 mA flows backwards. */
+    private final double zoffset;
+    private final boolean zener;
+    private final double zmax;
+    private final double ezmax;
 
     public DiodeLaw(double saturationCurrent, double emission, double maxCurrent) {
+        this(saturationCurrent, emission, maxCurrent, 0);
+    }
+
+    /** {@code breakdown}: Zener voltage (5 mA reverse), or 0 for an ordinary junction. */
+    public DiodeLaw(double saturationCurrent, double emission, double maxCurrent, double breakdown) {
         if (!(saturationCurrent > 0) || !(emission > 0) || !(maxCurrent > saturationCurrent)) {
             throw new IllegalArgumentException("bad diode law");
         }
@@ -39,6 +49,10 @@ public final class DiodeLaw implements Characteristic {
         this.vmax = vscale * Math.log(maxCurrent / saturationCurrent + 1);
         this.emax = Math.exp(vmax / vscale);
         this.gmin = 1e-12;
+        this.zener = breakdown > 0;
+        this.zoffset = zener ? breakdown - VT * Math.log(5e-3 / saturationCurrent) : 0;
+        this.zmax = VT * Math.log(maxCurrent / saturationCurrent + 1);
+        this.ezmax = Math.exp(zmax / VT);
     }
 
     /** A diode dropping {@code drop} volts at {@code atCurrent} amps with emission coefficient n. */
@@ -71,6 +85,18 @@ public final class DiodeLaw implements Characteristic {
         } else {
             cur = is * (emax * (1 + (vd - vmax) / vscale) - 1);
             cond = is * emax / vscale;
+        }
+        if (zener) {
+            // I -= Is exp((-Vd - zoffset) / Vt), continued as its tangent
+            double x = -vd - zoffset;
+            if (x <= zmax) {
+                double e = Math.exp(x / VT);
+                cur -= is * e;
+                cond += is * e / VT;
+            } else {
+                cur -= is * ezmax * (1 + (x - zmax) / VT);
+                cond += is * ezmax / VT;
+            }
         }
         cur += gmin * vd;
         cond += gmin;

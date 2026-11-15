@@ -20,6 +20,7 @@ package io.github.bernasdzn.voltaic.solver.element;
 import io.github.bernasdzn.voltaic.solver.Element;
 import io.github.bernasdzn.voltaic.solver.Iteration;
 import io.github.bernasdzn.voltaic.solver.Stamper;
+import io.github.bernasdzn.voltaic.solver.rf.Characteristic;
 
 /**
  * A vertical junction FET (a static induction transistor): a short channel the gate
@@ -101,6 +102,45 @@ public class Vfet extends Element {
         double ij = JUNCTION_IS * (e - 1);
         s.stampConductance(g, src, gj);
         s.stampCurrentSource(g, src, ij - gj * vj);
+    }
+
+    /** The VFET's law as a {@link Characteristic} (gate, drain, source), for a circuit with a carrier band. */
+    public Characteristic law() {
+        double xm = Math.log(10 / JUNCTION_IS);
+        return new Characteristic() {
+            @Override
+            public int terminals() {
+                return 3;
+            }
+
+            @Override
+            public void evaluate(double[] v, double[] i, double[] g) {
+                double vd = v[1] - v[2], vg = v[0] - v[2];
+                double[] r = Triode.koren(vd, vg, mu, ex, kg, kp, kvb);
+                double idr = r[0] + LEAK * vd, gd = r[1] + LEAK, gm = r[2];
+                double x = vg / Diode.VT, e, de;
+                if (x <= xm) {
+                    e = Math.exp(x);
+                    de = e;
+                } else {
+                    de = Math.exp(xm);
+                    e = de * (1 + x - xm);
+                }
+                double ij = JUNCTION_IS * (e - 1) + 1e-12 * vg, gj = JUNCTION_IS / Diode.VT * de + 1e-12;
+                i[0] = ij;
+                i[1] = idr;
+                i[2] = -ij - idr;
+                g[0] = gj;
+                g[1] = 0;
+                g[2] = -gj;
+                g[3] = gm;
+                g[4] = gd;
+                g[5] = -gm - gd;
+                for (int c = 0; c < 3; c++) {
+                    g[6 + c] = -g[c] - g[3 + c];
+                }
+            }
+        };
     }
 
     /** Drain current, drain to source. */

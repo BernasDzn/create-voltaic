@@ -115,7 +115,48 @@ public final class BoardDesign {
         /** A self-interrupting electromagnetic buzzer; the value is its rated voltage. */
         BUZZER("BZ", 12, "V", 1.5, 250, "output", SPAN_TWO),
         /** Silkscreen text. No leads. */
-        LABEL("LA", 0, "", 0, 0, "other", NONE);
+        LABEL("LA", 0, "", 0, 0, "other", NONE),
+        /**
+         * An air-spaced variable capacitor, turned by hand on the placed board: from a
+         * twentieth of its value to its value. Value: its largest capacitance.
+         */
+        VARCAP("VC", 500e-12, "F", 10e-12, 10e-9, "radio", SPAN_TWO),
+        /**
+         * A tuning coil (a variometer), turned by hand: from a twentieth of its value to its
+         * value. Value: its largest inductance.
+         */
+        COIL("TC", 250e-6, "H", 1e-6, 0.1, "radio", SPAN_TWO),
+        /**
+         * Two coupled windings of equal inductance (a loose coupler, a tickler): primary
+         * 1-2, secondary 3-4, dots on 1 and 3. The hand slides the coupling from 0.02 to
+         * 0.9. Value: each winding's inductance.
+         */
+        COUPLER("CP", 250e-6, "H", 1e-6, 0.1, "radio", FOUR_SQUARE),
+        /** A crystal detector: galena under a cat's whisker, a junction with a 0.15 V knee. Anode first. */
+        CRYSTAL("XD", 0, "", 0, 0, "radio", SPAN_TWO),
+        /** Telephone headphones: a coil and a diaphragm. Value: their resistance. */
+        HEADPHONES("HP", 2000, "\u03a9", 50, 10000, "radio", SPAN_TWO),
+        /**
+         * A loudspeaker, heard by everyone nearby: a voice coil on a paper cone. Value: its
+         * impedance.
+         */
+        SPEAKER("SP", 8, "\u03a9", 2, 2000, "output", SPAN_TWO),
+        /**
+         * A thermocouple ammeter: a heater wire carrying the current warms a thermocouple
+         * that drives the needle, so it reads radio frequency as truly as direct current.
+         * Value: full-scale amps.
+         */
+        RF_AMMETER("RA", 1, "A", 0.01, 20, "radio", SPAN_TWO),
+        /** A telegraph key: a sprung lever closed while it is held down. */
+        KEY("KY", 0, "", 0, 0, "control", SPAN_TWO),
+        /** A spark gap between two brass balls. Value: the voltage it sparks over at. */
+        SPARK_GAP("SG", 3000, "V", 100, 50000, "radio", SPAN_TWO),
+        /**
+         * A coherer: metal filings in a glass tube (leads 1-2) that cling together and
+         * conduct once radio-frequency voltage across them sparks between the grains, until
+         * the tapper, whose coil is on leads 3-4, knocks them loose.
+         */
+        COHERER("CH", 0, "", 0, 0, "radio", FOUR_SQUARE);
 
         public final String code;
         public final double defaultValue;
@@ -159,7 +200,23 @@ public final class BoardDesign {
 
         /** Whether a hand works it on the placed board (a switch, button or potentiometer). */
         public boolean isControl() {
-            return this == SWITCH || this == BUTTON || this == POT;
+            return this == SWITCH || this == BUTTON || this == POT || this == KEY || isContinuousControl();
+        }
+
+        /** Whether the hand sets it anywhere from 0 to 1 (a potentiometer, a tuning knob) rather than on or off. */
+        public boolean isContinuousControl() {
+            return this == POT || this == VARCAP || this == COIL || this == COUPLER;
+        }
+
+        /** Whether it is closed only while held (a push button, a telegraph key). */
+        public boolean isMomentary() {
+            return this == BUTTON || this == KEY;
+        }
+
+        /** Whether this part only works at radio frequency: a board with one runs a carrier band. */
+        public boolean isRadio() {
+            return this == VARCAP || this == COIL || this == COUPLER || this == CRYSTAL || this == RF_AMMETER
+                || this == SPARK_GAP || this == COHERER;
         }
 
         /**
@@ -211,6 +268,9 @@ public final class BoardDesign {
                 case DISPLAY -> new String[] {"+", "-", "RST"};
                 case DIODE, LED, REGULATOR -> new String[] {"A", "K"};
                 case POT -> new String[] {"1", "W", "2"};
+                case CRYSTAL -> new String[] {"A", "K"};
+                case COUPLER -> new String[] {"1", "2", "3", "4"};
+                case COHERER -> new String[] {"1", "2", "T+", "T-"};
                 default -> footprint.length == 2 ? new String[] {"1", "2"} : new String[footprint.length];
             };
         }
@@ -241,10 +301,20 @@ public final class BoardDesign {
     private static final int[][] RELAY_LEADS = {{-1, -1}, {-1, 1}, {1, 0}, {1, 1}, {1, -1}};
     private static final int[][] RELAY_DPDT_LEADS = {{-1, -1}, {-1, 1}, {1, 0}, {1, 1}, {1, -1}, {2, 0}, {2, 1}, {2, -1}};
     /** +, -, RESET down the left; the window is at the body. */
+    /** Four leads at the corners of a 2 x 1 block: 1, 2 along the top, 3, 4 below them. */
+    private static final int[][] FOUR_SQUARE = {{0, 0}, {2, 0}, {0, 1}, {2, 1}};
     private static final int[][] DISPLAY_LEADS = {{-1, -1}, {-1, 1}, {-1, 0}};
 
     public enum PinKind {
-        VCC("V"), GND("G"), IN("I"), OUT("O");
+        VCC("V"), GND("G"), IN("I"), OUT("O"),
+        /**
+         * An aerial post: where the lead-in from an aerial in the world lands. It carries no
+         * baseband current to the grid; the aerial itself is a circuit element between it
+         * and the earth post (or the board's ground).
+         */
+        AERIAL("A"),
+        /** An earth post: where the wire to an earth stake (or a counterpoise) lands. */
+        EARTH("E");
 
         public final String code;
 

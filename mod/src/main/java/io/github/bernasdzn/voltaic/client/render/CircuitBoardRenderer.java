@@ -478,7 +478,7 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
 
     /**
      * A pin: a brass terminal post standing on its pad, capped in its kind's colour (VCC
-     * red, GND black, IN blue, OUT yellow). Wires land on the cap.
+     * red, GND black, IN blue, OUT yellow, aerial brass, earth steel). Wires land on the cap.
      */
     private static void pinPost(Draw g, Pin pin) {
         int cap = switch (pin.kind()) {
@@ -486,6 +486,8 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
             case GND -> LEAD_BLACK;
             case IN -> LEAD_BLUE;
             case OUT -> LEAD_YELLOW;
+            case AERIAL -> BRASS;
+            case EARTH -> STEEL;
         };
         double x = BoardLayout.x(pin.x()), z = BoardLayout.z(pin.y());
         double top = BoardLayout.PIN_TOP;

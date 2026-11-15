@@ -559,6 +559,105 @@ abstract class PartModel {
         }
     }
 
+    /**
+     * Headphones or a loudspeaker: a coil moving a diaphragm with the current through it.
+     * What it plays is that current's waveform, resampled at {@link Audio#RATE}; it shows
+     * its loudness on A (1 at its rated power) and the pitch of what it plays on B (kHz,
+     * from zero crossings). Too much power burns the coil open.
+     */
+    static final class Transducer extends PartModel {
+        final Resistor winding;
+        final Audio audio;
+        private final double ratedCurrent;
+        private double mean;
+        private double square;
+        private double span;
+        private int crossings;
+        private double lastAc;
+
+        /**
+         * {@code loudWatts}: the power at which it plays at full volume. Ears hear a
+         * microwatt in headphones, so this sits far below the rating.
+         */
+        Transducer(Resistor winding, double ratedWatts, double loudWatts) {
+            super(winding);
+            this.winding = winding;
+            ratedPower = ratedWatts;
+            burnRatio = 4;
+            wearSeconds = 2;
+            ratedCurrent = Math.sqrt(ratedWatts / winding.resistance());
+            audio = new Audio(Math.sqrt(loudWatts / winding.resistance()));
+        }
+
+        @Override
+        void update(double dt) {
+            double i = winding.current();
+            // a slow mean follows the DC through the coil, which a diaphragm doesn't play
+            mean += (i - mean) * Math.min(1, dt / 0.02);
+            double ac = i - mean;
+            audio.sample(dt, ac);
+            square += ac * ac * dt;
+            span += dt;
+            if (lastAc < 0 && ac >= 0 && Math.abs(ac) > 1e-3 * ratedCurrent) {
+                crossings++;
+            }
+            lastAc = ac;
+            if (span >= 0.05) {
+                showA = Math.min(2, Math.sqrt(square / span) / ratedCurrent);
+                showB = crossings / span / 1000;
+                square = 0;
+                span = 0;
+                crossings = 0;
+            }
+        }
+
+        @Override
+        void breakIt() {
+            winding.setResistance(1e9);
+        }
+    }
+
+    /**
+     * A thermocouple ammeter: its heater warms with the true mean square of the current
+     * through it, baseband and carrier alike, and the needle follows the heater's
+     * temperature (so the scale is square-law, crowded at the bottom). Shows on A.
+     */
+    static final class ThermoMeter extends PartModel {
+        final double fullScale;
+        final io.github.bernasdzn.voltaic.solver.rf.EnvResistor carrier;
+        private double heat;
+
+        ThermoMeter(Resistor heater, io.github.bernasdzn.voltaic.solver.rf.EnvResistor carrier, double fullScale) {
+            super(heater);
+            this.fullScale = fullScale;
+            this.carrier = carrier;
+            ratedPower = fullScale * fullScale * heater.resistance();
+            burnRatio = 2.2;
+            wearSeconds = 0.5;
+            meanA = false;
+        }
+
+        @Override
+        double dissipation() {
+            return main.power() + (carrier != null ? carrier.carrierPower() : 0);
+        }
+
+        @Override
+        void update(double dt) {
+            double i = main.current();
+            double rf = carrier != null ? carrier.currentAmplitude() : 0;
+            double sq = (i * i + 0.5 * rf * rf) / (fullScale * fullScale);
+            heat += (sq - heat) * Math.min(1, dt / 0.8);
+            showA = Math.min(1.08, Math.sqrt(Math.max(0, heat)));
+        }
+
+        @Override
+        void breakIt() {
+            ((Resistor) main).setResistance(1e9);
+            heat = 0;
+        }
+    }
+
     /** A reed contact closed while the placed board gets a redstone signal. Shows its contact on A. */
     static final class Reed extends PartModel {
         final Switch contact;

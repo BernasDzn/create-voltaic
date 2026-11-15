@@ -704,20 +704,38 @@ public final class Circuit {
         ErrorControl control = errorControl;
         control.resize(nodeCount);
         double longest = maxStep;
+        double horizon = Double.POSITIVE_INFINITY;
         for (Element e : elements) {
             longest = Math.min(longest, e.maxStep());
+            horizon = Math.min(horizon, e.maxStepUntil(time));
         }
         longest = Math.max(minStep, longest);
+        if (horizon <= time + minStep) {
+            horizon = Double.POSITIVE_INFINITY; // a limit that has already run out holds no further
+        }
         while (end - time > minStep * 1e-3) {
             if (steps > 0 && System.nanoTime() - deadlineNanos > 0) {
                 break;
+            }
+            if (time >= horizon - minStep * 1e-3) {
+                // an element's step limit has run out: read them all again
+                longest = maxStep;
+                horizon = Double.POSITIVE_INFINITY;
+                for (Element e : elements) {
+                    longest = Math.min(longest, e.maxStep());
+                    horizon = Math.min(horizon, e.maxStepUntil(time));
+                }
+                longest = Math.max(minStep, longest);
+                if (horizon <= time + minStep) {
+                    horizon = Double.POSITIVE_INFINITY;
+                }
             }
             h = Math.max(minStep, Math.min(h, longest));
             if (ladder > 0) {
                 h = onLadder(h, time - start);
             }
             double breakpoint = nextBreakpoint(time);
-            double target = Math.min(end, breakpoint);
+            double target = Math.min(Math.min(end, breakpoint), horizon);
             double dt = h;
             boolean landing = false;
             if (time + dt >= target - minStep * 1e-3 || target - (time + dt) < minStep) {

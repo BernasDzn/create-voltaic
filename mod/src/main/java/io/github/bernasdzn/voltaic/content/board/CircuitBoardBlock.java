@@ -242,6 +242,8 @@ public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEnt
             case GND -> TINT_NEGATIVE;
             case IN -> 0x55DDDD;
             case OUT -> TINT_INLINE;
+            case AERIAL -> 0xD9A441; // brass aerial post
+            case EARTH -> 0x6E9E4A;  // green-yellow earth
         };
     }
 

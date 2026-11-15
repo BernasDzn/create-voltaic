@@ -24,7 +24,8 @@ import io.github.bernasdzn.voltaic.solver.Circuit;
  * at whatever frequency its own circuit makes; off the reference its envelope turns,
  * and the steps must follow the turning. This measures how fast the envelope at a probe
  * node turns over each advance (summing the turn step by step, so fast turning is not
- * mistaken for slow) and moves the reference by that much between advances. The physics
+ * mistaken for slow) and moves the reference by that much between advances, or at once
+ * when the envelope turns a few whole times within one. The physics
  * does not change: the reference is only the frame the envelope is written in.
  */
 public final class CarrierTracker implements Circuit.StepListener {
@@ -75,7 +76,19 @@ public final class CarrierTracker implements Circuit.StepListener {
             time += dt;
         }
         lastPhase = ph;
+        if (Math.abs(turned) >= TURNS_TO_FOLLOW * 2 * Math.PI) {
+            // far off the reference (an oscillator just started, a station tuned in): every
+            // turn costs dozens of steps, so move now rather than at the end of the advance.
+            // The envelope is continuous across the move; only the frame turns differently.
+            double shift = turned / (2 * Math.PI * time);
+            turned = 0;
+            time = 0;
+            band.setFrequency(band.frequency() + shift, t);
+        }
     }
+
+    /** Whole turns of the envelope after which the tracker moves the reference mid-advance. */
+    private static final int TURNS_TO_FOLLOW = 3;
 
     /**
      * Between advances: moves the reference by the turning measured since the last call,
