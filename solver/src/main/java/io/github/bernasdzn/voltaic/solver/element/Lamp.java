@@ -131,6 +131,7 @@ public class Lamp extends Element {
     /** Burns the filament through: from now on the lamp is an open circuit. */
     public void breakFilament() {
         broken = true;
+        requestRestamp();
     }
 
     @Override

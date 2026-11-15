@@ -56,6 +56,7 @@ public class Varistor extends Element {
     /** Fails it short for good. */
     public void shortOut() {
         shorted = true;
+        requestRestamp();
     }
 
     @Override

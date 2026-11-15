@@ -264,6 +264,9 @@ public final class Circuit {
             // a switch flipped or a value changed: the waveform kinks here
             trap = false;
             restamped = true;
+            // an element that asked for this may have changed its own state (a part failing,
+            // a glow tube striking): stamps held for bypass are no guide to its next ones
+            heldStale = true;
         }
         stepTrap = trap;
         if (dirty || dt != stampedDt || trap != stampedTrap) {

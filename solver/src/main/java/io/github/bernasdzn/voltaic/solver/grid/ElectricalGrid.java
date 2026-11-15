@@ -55,7 +55,9 @@ public final class ElectricalGrid {
     private final List<Network> networks = new ArrayList<>();
     private final Set<Long> touched = new HashSet<>();
     private boolean topologyDirty;
-    private long budgetNanos = 20_000_000; // 20 ms per network per tick
+    // 20 ms per network per tick. Tests lift it (voltaic.grid.budgetNanos) so a slow or cold
+    // JVM can't make a network fall behind and change what they measure.
+    private long budgetNanos = Long.getLong("voltaic.grid.budgetNanos", 20_000_000L);
     private CompletableFuture<Void> inFlight;
     /** Game time solved so far, seconds: networks built later start their clocks here. */
     private double time;

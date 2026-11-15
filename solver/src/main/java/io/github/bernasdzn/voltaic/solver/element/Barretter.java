@@ -79,6 +79,7 @@ public class Barretter extends Element {
     /** Melts the wire open for good. */
     public void melt() {
         open = true;
+        requestRestamp();
     }
 
     /** How brightly it glows, 0 (below a dull red) to 1 (near melting). */

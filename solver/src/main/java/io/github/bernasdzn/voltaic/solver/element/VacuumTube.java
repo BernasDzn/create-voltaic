@@ -100,6 +100,7 @@ public abstract class VacuumTube extends Element {
     public void kill() {
         dead = true;
         heaterOpen = true;
+        requestRestamp();
     }
 
     /** Brightness of the heater's glow, 0 to about 1.3. */
