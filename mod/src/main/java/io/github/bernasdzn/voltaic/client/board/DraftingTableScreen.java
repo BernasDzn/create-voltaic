@@ -254,6 +254,12 @@ public class DraftingTableScreen extends Screen {
             .bounds(left + GRID_X, by, 60, 16).build());
         addRenderableWidget(Button.builder(Component.translatable("voltaic.drafting.clear"), b -> clear())
             .bounds(left + GRID_X + 64, by, 60, 16).build());
+        addRenderableWidget(Button.builder(Component.translatable("voltaic.drafting.save"), b -> saveLayout())
+            .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("voltaic.drafting.save.tip")))
+            .bounds(left + GRID_X + 128, by, 50, 16).build());
+        addRenderableWidget(Button.builder(Component.translatable("voltaic.drafting.load"), b -> LayoutsScreen.open(this, this::loadLayout))
+            .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("voltaic.drafting.load.tip")))
+            .bounds(left + GRID_X + 182, by, 50, 16).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
             .bounds(left + W - 64, by, 60, 16).build());
         select(selected);
@@ -432,6 +438,47 @@ public class DraftingTableScreen extends Screen {
         design = d;
         select(null);
         rebuild();
+    }
+
+    /** Saves the design to this computer's layout folder, under its name. */
+    private void saveLayout() {
+        try {
+            boolean replaced = LayoutLibrary.save(design);
+            String file = LayoutLibrary.fileName(design.name());
+            note(Component.translatable(replaced ? "voltaic.drafting.updated" : "voltaic.drafting.saved",
+                file.substring(0, file.length() - LayoutLibrary.EXTENSION.length())), GOOD);
+        } catch (java.io.IOException | RuntimeException e) {
+            note(Component.translatable("voltaic.drafting.save_failed"), BAD);
+        }
+    }
+
+    /** Puts a saved layout on the table, in place of what's drawn (the table keeps it once closed). */
+    private void loadLayout(BoardDesign loaded) {
+        if (loaded.encode().length() > io.github.bernasdzn.voltaic.content.board.DraftingTableBlockEntity.MAX_DESIGN_LENGTH) {
+            note(Component.translatable("voltaic.drafting.load_too_big"), BAD);
+            return;
+        }
+        design = loaded;
+        inputsHigh.clear();
+        buttonsDown.clear();
+        selected = null;
+        rebuild();
+        if (nameBox != null) {
+            nameBox.setValue(design.name());
+            supplyBox.setValue(BoardDesign.formatValue(design.supplyVoltage()));
+            select(null);
+        }
+        note(Component.translatable("voltaic.drafting.loaded"), GOOD);
+    }
+
+    private Component noteText;
+    private int noteColor;
+    private double noteUntil;
+
+    private void note(Component text, int color) {
+        noteText = text;
+        noteColor = color;
+        noteUntil = animTime + 3;
     }
 
     private void send(boolean print) {
@@ -857,6 +904,9 @@ public class DraftingTableScreen extends Screen {
         g.drawString(font, Component.translatable("voltaic.drafting.supply"), left + GRID_X + 130, top + 6, DIM, false);
         g.drawString(font, "V", left + GRID_X + 201, top + 6, DIM, false);
         g.drawString(font, title, left + 4, top + 6, TEXT, false);
+        if (noteText != null && animTime < noteUntil) {
+            g.drawWordWrap(font, noteText, left + LIST_X, top + H - 20, GRID_X - LIST_X - 4, noteColor);
+        }
 
         // points
         for (int i = 0; i < BoardDesign.WIDTH; i++) {

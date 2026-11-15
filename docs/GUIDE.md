@@ -464,6 +464,7 @@ You design a circuit at the drafting table, fabricate it into a card, and lay th
 - The circuit **runs live** while you draw: nets are tinted by voltage and dots crawl along parts with current. Click an input pin to flip it between the supply and 0 V; the panel lists the first few inputs and outputs with their state.
 - **Plot mask** prints the photomask (costs 1 acetate film + 1 ink sac).
 - Right-clicking the table with a card, board or mask copies its design onto the table.
+- **Save** keeps the layout on your computer, like a Create schematic: a `.pcb` file named after the board in the `pcb_layouts` folder of your game folder. Saving under the same name updates it. **Load** lists your saved layouts (search them; hover one to preview it) and puts the one you click on the table. Copy `.pcb` files to share layouts with other players or take them to another world.
 
 Problems the table flags: no GND pin (the board needs one to measure from), and a VCC pin on the GND net. A board without a VCC pin is fine: a passive board (a divider, a filter) runs off its inputs. A mask with problems will not be drilled.
 

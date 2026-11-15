@@ -485,5 +485,20 @@
   "voltaic.drafting.led_colour.4": "blue",
   "voltaic.drafting.led_colour.5": "white",
   "voltaic.drafting.failed": "failed",
-  "voltaic.goggles.board_part_failed": "Failed: %s"
+  "voltaic.goggles.board_part_failed": "Failed: %s",
+  "voltaic.drafting.save": "Save",
+  "voltaic.drafting.save.tip": "Save this layout to your computer (the pcb_layouts folder), under the board's name. Saving under the same name updates it.",
+  "voltaic.drafting.load": "Load",
+  "voltaic.drafting.load.tip": "Load a saved layout onto the table, in place of the drawing.",
+  "voltaic.drafting.saved": "Saved \"%s\"",
+  "voltaic.drafting.updated": "Updated \"%s\"",
+  "voltaic.drafting.save_failed": "Couldn't save the layout",
+  "voltaic.drafting.loaded": "Layout loaded",
+  "voltaic.drafting.load_too_big": "That layout is too big for the table",
+  "voltaic.layouts.title": "PCB Layouts",
+  "voltaic.layouts.empty": "No saved layouts yet. Press Save on a drafting table, or put .pcb files in the pcb_layouts folder.",
+  "voltaic.layouts.no_match": "No layout matches the search.",
+  "voltaic.layouts.unreadable": "can't read this file",
+  "voltaic.layouts.info": "%s parts, %s pins, %s V",
+  "voltaic.layouts.open_folder": "Open folder"
 }

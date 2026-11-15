@@ -1,0 +1,112 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.client.board;
+
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Stream;
+import net.minecraft.client.Minecraft;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Board layouts saved on this computer, as Create keeps schematics: one text file per
+ * layout ({@code .pcb}, the design's own text form) in {@code pcb_layouts} in the game
+ * folder. Files can be copied between worlds, servers and players.
+ */
+public final class LayoutLibrary {
+    public static final String EXTENSION = ".pcb";
+    /** No layout is anywhere near this; it keeps a stray big file from being read whole. */
+    private static final long MAX_BYTES = 256 * 1024;
+
+    private LayoutLibrary() {}
+
+    /** One file in the folder: its design, or null if it can't be read. */
+    public record Entry(Path path, String name, long modified, @Nullable BoardDesign design) {}
+
+    public static Path folder() {
+        return Minecraft.getInstance().gameDirectory.toPath().resolve("pcb_layouts");
+    }
+
+    /** The file name a layout called {@code name} is saved under. */
+    public static String fileName(String name) {
+        StringBuilder sb = new StringBuilder();
+        for (char c : name.trim().toCharArray()) {
+            if (Character.isLetterOrDigit(c) || c == ' ' || c == '-' || c == '_' || c == '.') {
+                sb.append(c);
+            } else {
+                sb.append('_');
+            }
+        }
+        String base = sb.toString().replaceAll("^[. ]+|[. ]+$", "");
+        if (base.isEmpty()) {
+            base = "board";
+        }
+        return base + EXTENSION;
+    }
+
+    /** Saves a design under its name. Returns true if it replaced a file of that name. */
+    public static boolean save(BoardDesign design) throws IOException {
+        Path dir = folder();
+        Files.createDirectories(dir);
+        Path file = dir.resolve(fileName(design.name()));
+        boolean existed = Files.exists(file);
+        Files.writeString(file, design.encode(), StandardCharsets.UTF_8);
+        return existed;
+    }
+
+    /** Every layout in the folder, newest first. */
+    public static List<Entry> list() {
+        List<Entry> out = new ArrayList<>();
+        Path dir = folder();
+        if (!Files.isDirectory(dir)) {
+            return out;
+        }
+        try (Stream<Path> files = Files.list(dir)) {
+            files.filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(EXTENSION))
+                .filter(Files::isRegularFile)
+                .forEach(p -> out.add(read(p)));
+        } catch (IOException e) {
+            return out;
+        }
+        out.sort(Comparator.comparingLong(Entry::modified).reversed());
+        return out;
+    }
+
+    private static Entry read(Path p) {
+        String file = p.getFileName().toString();
+        String name = file.substring(0, file.length() - EXTENSION.length());
+        long modified = 0;
+        BoardDesign design = null;
+        try {
+            modified = Files.getLastModifiedTime(p).toMillis();
+            if (Files.size(p) <= MAX_BYTES) {
+                design = BoardDesign.decode(Files.readString(p, StandardCharsets.UTF_8).trim());
+            }
+        } catch (IOException | RuntimeException e) {
+            design = null;
+        }
+        return new Entry(p, name, modified, design);
+    }
+}
