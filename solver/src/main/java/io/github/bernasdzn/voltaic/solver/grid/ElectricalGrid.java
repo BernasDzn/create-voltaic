@@ -74,8 +74,9 @@ public final class ElectricalGrid {
     }
 
     /**
-     * Swaps a device for another with the same id and terminal count, keeping
-     * its wires (e.g. a fuse holder fitted with a different rating).
+     * Swaps a device for another with the same id, keeping its wires (e.g. a fuse holder
+     * fitted with a different rating, a board given a card with more pins). Wires on
+     * terminals the replacement doesn't have are removed.
      */
     public void replaceDevice(Device device) {
         assertIdle();
@@ -83,8 +84,17 @@ public final class ElectricalGrid {
         if (old == null) {
             throw new IllegalArgumentException("no device " + device.id());
         }
-        if (old.terminalCount() != device.terminalCount()) {
-            throw new IllegalArgumentException("replacement must have the same terminals");
+        if (device.terminalCount() < old.terminalCount()) {
+            long id = device.id();
+            int n = device.terminalCount();
+            connections.removeIf(c -> {
+                boolean gone = (c.a().device() == id && c.a().index() >= n) || (c.b().device() == id && c.b().index() >= n);
+                if (gone) {
+                    touch(c.a().device());
+                    touch(c.b().device());
+                }
+                return gone;
+            });
         }
         devices.put(device.id(), device);
         old.network = null;

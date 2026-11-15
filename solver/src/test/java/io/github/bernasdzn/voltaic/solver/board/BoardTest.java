@@ -252,6 +252,27 @@ class BoardTest {
         assertEquals(before, load.voltage(), 1e-4);
     }
 
+    /**
+     * A board laid down before its card arrives is an empty two-post device; the card's
+     * design may have more pins. Swapping in a card with three pins must work (it crashed
+     * the game), and a card with fewer pins takes off only the wires on posts it lost.
+     */
+    @Test
+    void aCardWithMorePinsOrFewerReplacesTheBoardsDevice() {
+        ElectricalGrid g = new ElectricalGrid();
+        BatteryDevice bat = new BatteryDevice(1, 12, 10, 0.01, 1);
+        g.addDevice(bat);
+        g.addDevice(new BoardDevice(2, new BoardDesign(), false));
+        BoardDevice card = new BoardDevice(2, dividerOutput(), false);
+        assertEquals(4, card.terminalCount());
+        g.replaceDevice(card);
+        g.connect(bat.terminal(1), card.terminal(0), Wire.Gauge.LIGHT, 1);
+        g.connect(bat.terminal(0), card.terminal(2), Wire.Gauge.LIGHT, 1);
+        assertEquals(2, g.connectionsOf(2).size());
+        g.replaceDevice(new BoardDevice(2, new BoardDesign(), false));
+        assertEquals(1, g.connectionsOf(2).size(), "the wire on post 3 comes off, the one on post 1 stays");
+    }
+
     /** A divider on the grid feeding an input: the board's pull-down loads it, as it would. */
     @Test
     void anAnalogInputIsLoadedByTheBoard() {

@@ -43,7 +43,15 @@ public final class GridBlockEntityHelper {
         if (!(be.getLevel() instanceof ServerLevel level)) {
             return;
         }
-        for (CableLink cable : LevelGrid.get(level).removeDevice(be.getBlockPos())) {
+        dropCables(be, LevelGrid.get(level).removeDevice(be.getBlockPos()));
+    }
+
+    /** Drops the wire of cables that came off the block (busbars are part of the structure). */
+    public static void dropCables(BlockEntity be, Iterable<CableLink> cables) {
+        if (!(be.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        for (CableLink cable : cables) {
             if (cable.busbar()) {
                 continue;
             }

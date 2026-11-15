@@ -171,11 +171,27 @@ public final class LevelGrid extends SavedData {
         return new long[] {pos.asLong(), port};
     }
 
-    /** Swaps the device at the same position for another with the same terminals, keeping its cables. */
-    public void replaceDevice(Device device) {
+    /**
+     * Swaps the device at the same position for another, keeping its cables. Cables on
+     * terminals the new device doesn't have come off; they are returned (for drops).
+     */
+    public List<CableLink> replaceDevice(Device device) {
         grid.beginTick();
-        grid.replaceDevice(device);
+        List<CableLink> dropped = new ArrayList<>();
+        long id = device.id();
+        int n = device.terminalCount();
+        for (CableLink c : cables) {
+            if ((c.a() == id && c.termA() >= n) || (c.b() == id && c.termB() >= n)) {
+                dropped.add(c);
+            }
+        }
+        cables.removeAll(dropped);
+        grid.replaceDevice(device); // drops the grid side of those wires
         setDirty();
+        if (!dropped.isEmpty()) {
+            syncCables();
+        }
+        return dropped;
     }
 
     /** Removes the device at {@code pos}; returns the cables that were attached (for drops). */

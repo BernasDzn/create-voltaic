@@ -189,7 +189,10 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         boolean burnt = burnt();
         if (force || !(grid.device(worldPosition) instanceof BoardDevice d)
             || !d.design().encode().equals(want) || d.burnt() != burnt) {
-            grid.replaceDevice(new BoardDevice(worldPosition.asLong(), made == null ? new BoardDesign() : made, burnt));
+            // a card with a different number of pins changes the board's terminals; wires on
+            // posts it no longer has come off as items
+            GridBlockEntityHelper.dropCables(this,
+                grid.replaceDevice(new BoardDevice(worldPosition.asLong(), made == null ? new BoardDesign() : made, burnt)));
         }
         for (int i = 0; i < controls.length; i++) {
             pushControl(i);
