@@ -90,6 +90,14 @@ public final class BoardDevice extends Device {
     private double dissipation;
     /** Hand controls waiting for the next exchange, by part index of the design. */
     private final java.util.Map<Integer, Double> pendingControls = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Redstone at the placed board waiting for the next exchange, or null if unchanged. */
+    private volatile Boolean pendingRedstone;
+    /** What the parts showed over the last tick (see {@link Board#takeIndicators}), read from the game thread. */
+    private volatile float[] indicators = new float[0];
+    private volatile boolean[] partFailed = new boolean[0];
+    private final java.util.Map<Integer, double[]> pendingRestores = new java.util.concurrent.ConcurrentHashMap<>();
+    private volatile long exchanges;
+    private volatile double[] partMemory = new double[0];
 
     public BoardDevice(long id, BoardDesign design, boolean burnt) {
         super(id);
@@ -190,6 +198,34 @@ public final class BoardDevice extends Device {
                 board.setControl(e.getKey(), e.getValue());
                 it.remove();
             }
+            for (var it = pendingRestores.entrySet().iterator(); it.hasNext(); ) {
+                var e = it.next();
+                int i = e.getKey();
+                double[] v = e.getValue();
+                if (v[0] > 0 && !board.partFailed(i)) {
+                    board.failPart(i);
+                }
+                if (board.partHasState(i)) {
+                    board.restorePart(i, false, v[1]);
+                }
+                it.remove();
+            }
+            Boolean rs = pendingRedstone;
+            if (rs != null) {
+                pendingRedstone = null;
+                board.setRedstone(rs);
+            }
+            indicators = running() ? board.takeIndicators() : new float[0];
+            int n = design().parts().size();
+            boolean[] failed = new boolean[n];
+            double[] memory = new double[n];
+            for (int i = 0; i < n; i++) {
+                failed[i] = board.partFailed(i);
+                memory[i] = board.partMemory(i);
+            }
+            partFailed = failed;
+            partMemory = memory;
+            exchanges++;
         }
         if (!running()) {
             supplyPower = 0;
@@ -275,6 +311,45 @@ public final class BoardDevice extends Device {
      */
     public void setControl(int index, double value) {
         pendingControls.put(index, value);
+    }
+
+    /** Sets whether the placed board gets a redstone signal; safe from any thread, it takes effect at the next {@link #exchange()}. */
+    public void setRedstone(boolean powered) {
+        pendingRedstone = powered;
+    }
+
+    /**
+     * What each part showed over the last tick, two numbers a part (see
+     * {@link Board#takeIndicators}); empty while the board isn't running. Read-only.
+     */
+    public float[] indicators() {
+        return indicators;
+    }
+
+    /** Whether part {@code index} (of the design as made) had failed at the last exchange. */
+    public boolean partFailed(int index) {
+        boolean[] f = partFailed;
+        return index >= 0 && index < f.length && f[index];
+    }
+
+    /** What part {@code index} remembered at the last exchange (see {@link Board#partMemory}). */
+    public double partMemory(int index) {
+        double[] m = partMemory;
+        return index >= 0 && index < m.length ? m[index] : 0;
+    }
+
+    /**
+     * Puts back a part's saved state (see {@link Board#restorePart}): a failed part fails
+     * again, a display goes back to its digit. Safe from any thread; it takes effect at the
+     * next {@link #exchange()}, before the board runs again.
+     */
+    public void restorePart(int index, boolean failed, double memory) {
+        pendingRestores.put(index, new double[] {failed ? 1 : 0, memory});
+    }
+
+    /** How many times {@link #exchange()} has run: state read from the device is fresh once this passes a mark. */
+    public long exchangeCount() {
+        return exchanges;
     }
 
     /**

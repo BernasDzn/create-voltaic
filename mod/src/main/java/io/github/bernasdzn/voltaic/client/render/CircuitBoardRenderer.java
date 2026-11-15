@@ -27,8 +27,14 @@ import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Pin;
 import io.github.bernasdzn.voltaic.util.Placement;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.LightTexture;
+import org.joml.Matrix4f;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -56,7 +62,9 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
     static final int MASK = 0, PAD = 1, RESISTOR = 2, BAND = 3, CAP = 4, CAP_TOP = 5, EPOXY = 6, SILVER = 7,
         WINDING = 8, FERRITE = 9, BRASS = 10, RED = 11, BLUE = 12, BAKELITE = 13, STEEL = 14, KNOB = 15,
         TRACE = 16, SILK = 17, CHAR = 18, LEAD_RED = 19, LEAD_BLACK = 20, LEAD_BLUE = 21, LEAD_YELLOW = 22,
-        FR2 = 23, TRIMMER = 24, PMOS = 25;
+        FR2 = 23, TRIMMER = 24, PMOS = 25, GLASS = 26, LED_RED = 27, NEON = 32, VIOLET = 33, DIAL = 34,
+        NEEDLE = 35, RELAY_CASE = 36, ANODE = 37, HEATER = 38, MOV = 39, WARM = 40, EMBER = 41, REDSTONE = 42,
+        WHEEL = 43;
 
     private static final float TOP = (float) BoardLayout.PLATE_TOP;
 
@@ -96,8 +104,12 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
             double x = BoardLayout.x((int) (k >> 16)), z = BoardLayout.z((int) (k & 0xFFFF));
             g.box(x - 0.38, TOP, z - 0.38, x + 0.38, TOP + 0.07, z + 0.38, PAD);
         }
+        List<Glow> glows = new ArrayList<>();
+        List<Text> texts = new ArrayList<>();
         for (int i = 0; i < d.parts().size(); i++) {
-            part(g, d.parts().get(i), be.control(i));
+            Part p = d.parts().get(i);
+            part(g, p, be.control(i));
+            more(g, p, be.indicator(i, 0), be.indicator(i, 1), be.partFailed(i) || be.burnt(), glows, texts);
         }
         for (Pin pin : d.pins()) {
             pinPost(g, pin);
@@ -106,6 +118,22 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
             g.box(5, TOP + 0.02, 6, 9.5, TOP + 0.09, 10.5, CHAR);
             g.box(8, TOP + 0.02, 8, 11.5, TOP + 0.1, 12, CHAR);
             g.box(6.5, TOP + 0.02, 9.5, 8.5, TOP + 1.2, 11, CHAR);
+        }
+        // text next, then everything seen through or glowing: each pass takes its own
+        // buffer only once the last is done with (never keep a buffer across another's fetch)
+        Font font = Minecraft.getInstance().font;
+        for (Text t : texts) {
+            Matrix4f m = new Matrix4f(ms.last().pose()).mul(t.matrix);
+            font.drawInBatch(t.text, -font.width(t.text) * (t.centred ? 0.5f : 0f), -4, t.color, false, m, buffer,
+                Font.DisplayMode.POLYGON_OFFSET, 0, light);
+        }
+        if (!glows.isEmpty()) {
+            Draw t = new Draw(ms, buffer.getBuffer(RenderType.entityTranslucent(PARTS)), light);
+            for (Glow gl : glows) {
+                t.alpha = (int) Math.round(255 * Math.max(0, Math.min(1, gl.alpha)));
+                t.lightOverride = gl.emissive ? LightTexture.FULL_BRIGHT : -1;
+                t.box(gl.x0, gl.y0, gl.z0, gl.x1, gl.y1, gl.z1, gl.cell);
+            }
         }
         ms.popPose();
     }
@@ -195,6 +223,232 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         }
     }
 
+    /** A box drawn see-through ({@code emissive} false: glass) or glowing at full brightness. */
+    private record Glow(double x0, double y0, double z0, double x1, double y1, double z1, int cell, double alpha,
+                        boolean emissive) {}
+
+    /** Text lying on the board (silkscreen, a digit in a window), placed by {@code matrix} in model pixels. */
+    private record Text(String text, Matrix4f matrix, int color, boolean centred) {}
+
+    /**
+     * The newer parts, drawn from their footprint: (cx, cz) the body's middle, (ux, uz) the
+     * model step along the part's direction and (vx, vz) across it. {@code a}, {@code b}
+     * are what the part shows (see Board#takeIndicators).
+     */
+    private static void more(Draw g, Part p, float a, float b, boolean failed, List<Glow> glows, List<Text> texts) {
+        Kind k = p.kind();
+        if (k.ordinal() < Kind.LED.ordinal()) {
+            return;
+        }
+        double[] c = CircuitBoardBlockEntity.bodyCentre(p);
+        double cx = c[0], cz = c[1];
+        int[] o = p.point(0, 0), al = p.point(1, 0), ac = p.point(0, 1);
+        double ux = BoardLayout.x(al[0]) - BoardLayout.x(o[0]), uz = BoardLayout.z(al[1]) - BoardLayout.z(o[1]);
+        double vx = BoardLayout.x(ac[0]) - BoardLayout.x(o[0]), vz = BoardLayout.z(ac[1]) - BoardLayout.z(o[1]);
+        boolean alongX = Math.abs(ux) > 0.5;
+        switch (k) {
+            case LED -> {
+                int lens = LED_RED + (int) Math.max(0, Math.min(4, Math.round(p.value()) - 1));
+                g.box(cx - 0.42, TOP, cz - 0.42, cx + 0.42, TOP + 0.15, cz + 0.42, lens);   // flange
+                g.box(cx - 0.32, TOP + 0.15, cz - 0.32, cx + 0.32, TOP + 0.8, cz + 0.32, lens);
+                g.box(cx - 0.2, TOP + 0.8, cz - 0.2, cx + 0.2, TOP + 0.95, cz + 0.2, lens);  // dome
+                if (failed) {
+                    g.box(cx - 0.1, TOP + 0.95, cz - 0.1, cx + 0.1, TOP + 0.97, cz + 0.1, CHAR);
+                } else if (a > 0.01) {
+                    double r = 0.36 + 0.12 * Math.min(1.5, a);
+                    glows.add(new Glow(cx - r, TOP + 0.1, cz - r, cx + r, TOP + 1.0 + 0.1 * Math.min(1.5, a), cz + r,
+                        lens, Math.min(1, 0.35 + 0.65 * a), true));
+                }
+            }
+            case NPN, PNP -> {
+                // TO-92: a half-round package, flat face toward the base lead
+                g.box(cx - 0.4, TOP, cz - 0.4, cx + 0.4, TOP + 1.0, cz + 0.4, k == Kind.NPN ? EPOXY : PMOS);
+                g.box(cx - 0.3 * Math.abs(vx) - 0.1, TOP + 1.0, cz - 0.3 * Math.abs(vz) - 0.1,
+                    cx + 0.3 * Math.abs(vx) + 0.1, TOP + 1.03, cz + 0.3 * Math.abs(vz) + 0.1, SILK);
+            }
+            case VFET -> {
+                // a TO-39 metal can with its tab
+                g.box(cx - 0.42, TOP, cz - 0.42, cx + 0.42, TOP + 0.9, cz + 0.42, STEEL);
+                g.box(cx - 0.32, TOP + 0.9, cz - 0.32, cx + 0.32, TOP + 0.95, cz + 0.32, SILVER);
+                g.box(cx - ux * 0.5 - 0.08, TOP, cz - uz * 0.5 - 0.08, cx - ux * 0.5 + 0.08, TOP + 0.25,
+                    cz - uz * 0.5 + 0.08, STEEL);
+            }
+            case TRIODE, PENTODE, THYRATRON -> {
+                // a miniature tube standing on its base: plates inside a glass bulb, heater glowing at the foot
+                double h = k == Kind.PENTODE ? 4.2 : 3.6;
+                g.box(cx - 0.75, TOP, cz - 0.75, cx + 0.75, TOP + 0.35, cz + 0.75, BAKELITE);
+                g.box(cx - 0.45 * Math.abs(vx) - 0.12, TOP + 0.6, cz - 0.45 * Math.abs(vz) - 0.12,
+                    cx + 0.45 * Math.abs(vx) + 0.12, TOP + h - 0.7, cz + 0.45 * Math.abs(vz) + 0.12, ANODE);
+                g.box(cx - 0.05, TOP + h - 0.7, cz - 0.05, cx + 0.05, TOP + h - 0.2, cz + 0.05, STEEL); // getter post
+                if (k == Kind.THYRATRON) {
+                    g.box(cx - 0.2, TOP + h - 0.3, cz - 0.2, cx + 0.2, TOP + h, cz + 0.2, SILVER); // mercury tip
+                }
+                glows.add(new Glow(cx - 0.68, TOP + 0.35, cz - 0.68, cx + 0.68, TOP + h, cz + 0.68, GLASS, 0.3, false));
+                if (!failed && a > 0.02) {
+                    glows.add(new Glow(cx - 0.12, TOP + 0.4, cz - 0.12, cx + 0.12, TOP + 0.9, cz + 0.12, HEATER,
+                        Math.min(1, a), true));
+                }
+                if (!failed && b > 0.02) {
+                    if (k == Kind.THYRATRON) {
+                        glows.add(new Glow(cx - 0.6, TOP + 0.4, cz - 0.6, cx + 0.6, TOP + h - 0.1, cz + 0.6, VIOLET,
+                            0.45 * Math.min(1, b), true));
+                    } else {
+                        glows.add(new Glow(cx - 0.45 * Math.abs(vx) - 0.14, TOP + 0.6, cz - 0.45 * Math.abs(vz) - 0.14,
+                            cx + 0.45 * Math.abs(vx) + 0.14, TOP + h - 0.7, cz + 0.45 * Math.abs(vz) + 0.14, EMBER,
+                            0.7 * Math.min(1, b), true));
+                    }
+                }
+            }
+            case NEON -> {
+                // a little glass capsule lying along its leads, an electrode at each end
+                g.along(cx - ux * 0.25, cz - uz * 0.25, alongX, 0.3, 0.12, TOP + 0.3, TOP + 0.45, STEEL);
+                g.along(cx + ux * 0.25, cz + uz * 0.25, alongX, 0.3, 0.12, TOP + 0.3, TOP + 0.45, STEEL);
+                double hx = (alongX ? 0.6 : 0.33), hz = (alongX ? 0.33 : 0.6);
+                glows.add(new Glow(cx - hx, TOP + 0.05, cz - hz, cx + hx, TOP + 0.7, cz + hz, GLASS, 0.3, false));
+                if (!failed) {
+                    // the glow clings to whichever electrode is the cathode
+                    if (a > 0.01) {
+                        glow(glows, cx + ux * 0.25, cz + uz * 0.25, alongX, NEON, a);
+                    }
+                    if (b > 0.01) {
+                        glow(glows, cx - ux * 0.25, cz - uz * 0.25, alongX, NEON, b);
+                    }
+                }
+            }
+            case REGULATOR -> {
+                g.box(cx - 0.6, TOP, cz - 0.6, cx + 0.6, TOP + 0.3, cz + 0.6, BAKELITE);
+                g.box(cx - 0.35, TOP + 0.4, cz - 0.35, cx + 0.35, TOP + 2.6, cz + 0.35, ANODE); // the cylinder cathode
+                glows.add(new Glow(cx - 0.55, TOP + 0.3, cz - 0.55, cx + 0.55, TOP + 3.0, cz + 0.55, GLASS, 0.3, false));
+                if (!failed && a > 0.01) {
+                    glows.add(new Glow(cx - 0.42, TOP + 0.4, cz - 0.42, cx + 0.42, TOP + 0.4 + 2.2 * Math.min(1, a + 0.2),
+                        cz + 0.42, VIOLET, 0.75, true));
+                }
+            }
+            case BARRETTER, BULB -> {
+                boolean bulb = k == Kind.BULB;
+                g.box(cx - 0.45, TOP, cz - 0.45, cx + 0.45, TOP + 0.6, cz + 0.45, bulb ? BRASS : BAKELITE);
+                g.box(cx - 0.04, TOP + 0.6, cz - 0.04, cx + 0.04, TOP + (bulb ? 1.3 : 2.2), cz + 0.04, STEEL);
+                double top = bulb ? 1.9 : 2.8;
+                glows.add(new Glow(cx - 0.65, TOP + 0.6, cz - 0.65, cx + 0.65, TOP + top, cz + 0.65, GLASS, 0.3, false));
+                if (failed) {
+                    g.box(cx - 0.1, TOP + 1.2, cz - 0.1, cx + 0.1, TOP + 1.3, cz + 0.1, CHAR);
+                } else if (a > 0.02) {
+                    double s = bulb ? 0.25 : 0.12;
+                    glows.add(new Glow(cx - s, TOP + (bulb ? 1.1 : 0.9), cz - s, cx + s, TOP + (bulb ? 1.5 : 2.3), cz + s,
+                        bulb ? WARM : EMBER, Math.min(1, a), true));
+                    if (bulb) {
+                        glows.add(new Glow(cx - 0.6, TOP + 0.65, cz - 0.6, cx + 0.6, TOP + top - 0.05, cz + 0.6, WARM,
+                            0.35 * Math.min(1, a), true));
+                    }
+                }
+            }
+            case VARISTOR -> {
+                // a disc standing on its edge across the leads
+                g.box(cx - (alongX ? 0.15 : 0.5), TOP + 0.15, cz - (alongX ? 0.5 : 0.15), cx + (alongX ? 0.15 : 0.5),
+                    TOP + 1.15, cz + (alongX ? 0.5 : 0.15), failed ? CHAR : MOV);
+            }
+            case FUSE -> {
+                // a glass cartridge between two clips, its wire inside
+                for (int e = -1; e <= 1; e += 2) {
+                    g.along(cx + ux * 0.75 * e, cz + uz * 0.75 * e, alongX, 0.3, 0.5, TOP, TOP + 0.75, BRASS);
+                }
+                g.along(cx, cz, alongX, 1.2, 0.05, TOP + 0.43, TOP + 0.47, failed ? CHAR : STEEL);
+                if (failed) {
+                    g.along(cx, cz, alongX, 0.4, 0.3, TOP + 0.3, TOP + 0.6, CHAR);
+                }
+                double hx = alongX ? 0.7 : 0.25, hz = alongX ? 0.25 : 0.7;
+                glows.add(new Glow(cx - hx, TOP + 0.2, cz - hz, cx + hx, TOP + 0.7, cz + hz, GLASS, 0.35, false));
+            }
+            case RELAY, RELAY_DPDT -> {
+                double reach = k == Kind.RELAY ? 1.0 : 1.5; // the contacts' extra column
+                double mx = cx + (k == Kind.RELAY ? 0 : ux * 0.5), mz = cz + (k == Kind.RELAY ? 0 : uz * 0.5);
+                double hx = Math.abs(ux) * (reach + 0.4) + Math.abs(vx) * 1.4;
+                double hz = Math.abs(uz) * (reach + 0.4) + Math.abs(vz) * 1.4;
+                g.box(mx - hx, TOP, mz - hz, mx + hx, TOP + 0.3, mz + hz, BAKELITE);
+                // the coil on its core, and the armature that rocks onto it
+                double kx = cx - ux * 0.5, kz = cz - uz * 0.5;
+                g.box(kx - 0.45, TOP + 0.3, kz - 0.45, kx + 0.45, TOP + 1.6, kz + 0.45, WINDING);
+                double lift = a > 0.5 ? 0 : 0.3;
+                g.box(kx - 0.5, TOP + 1.65 + lift, kz - 0.5, kx + 0.5 + Math.abs(ux) * (reach + 0.4),
+                    TOP + 1.8 + lift, kz + 0.5 + Math.abs(uz) * (reach + 0.4), STEEL);
+                for (int pole = 0; pole < (k == Kind.RELAY ? 1 : 2); pole++) {
+                    double sx = cx + ux * (0.6 + pole), sz = cz + uz * (0.6 + pole);
+                    g.box(sx - 0.15, TOP + 0.3, sz - 0.15, sx + 0.15, TOP + 1.4, sz + 0.15, BRASS);
+                }
+                glows.add(new Glow(mx - hx + 0.05, TOP + 0.3, mz - hz + 0.05, mx + hx - 0.05, TOP + 2.2,
+                    mz + hz - 0.05, RELAY_CASE, 0.35, false));
+                if (failed) {
+                    g.box(kx - 0.2, TOP + 1.6, kz - 0.2, kx + 0.2, TOP + 1.64, kz + 0.2, CHAR);
+                }
+            }
+            case REDSTONE_RELAY -> {
+                g.along(cx, cz, alongX, 0.9, 0.3, TOP + 0.2, TOP + 0.5, STEEL);       // the reeds
+                g.along(cx, cz, alongX, 0.25, 0.55, TOP + 0.1, TOP + 0.6, REDSTONE);  // the coil band
+                double hx = alongX ? 0.55 : 0.2, hz = alongX ? 0.2 : 0.55;
+                glows.add(new Glow(cx - hx, TOP + 0.15, cz - hz, cx + hx, TOP + 0.55, cz + hz, GLASS, 0.35, false));
+                if (a > 0.5) {
+                    glows.add(new Glow(cx - 0.1, TOP + 0.6, cz - 0.1, cx + 0.1, TOP + 0.65, cz + 0.1, REDSTONE, 0.9, true));
+                }
+            }
+            case VOLTMETER, AMMETER -> {
+                // a round-faced panel meter lying face up, its scale toward the first lead
+                g.box(cx - 1.1, TOP, cz - 1.1, cx + 1.1, TOP + 1.2, cz + 1.1, BAKELITE);
+                g.box(cx - 0.95, TOP + 1.2, cz - 0.95, cx + 0.95, TOP + 1.24, cz + 0.95, DIAL);
+                g.box(cx - 0.15 - 0.6 * ux, TOP + 1.24, cz - 0.15 - 0.6 * uz, cx + 0.15 - 0.6 * ux, TOP + 1.27,
+                    cz + 0.15 - 0.6 * uz, k == Kind.VOLTMETER ? RED : BLUE);
+                // the needle swings from the pivot by the second lead, 100 degrees end to end
+                double angle = Math.toRadians(-50 + 100 * Math.max(-0.05, Math.min(1.08, a)));
+                double px = cx + 0.7 * ux, pz = cz + 0.7 * uz;
+                double dirX = -ux * Math.cos(angle) + vx * Math.sin(angle);
+                double dirZ = -uz * Math.cos(angle) + vz * Math.sin(angle);
+                g.prism(new Vec3(px, TOP + 1.3, pz), new Vec3(px + dirX * 1.25, TOP + 1.3, pz + dirZ * 1.25), 0.04, NEEDLE);
+                g.box(px - 0.12, TOP + 1.24, pz - 0.12, px + 0.12, TOP + 1.36, pz + 0.12, STEEL);
+                if (failed) {
+                    g.box(cx - 0.3, TOP + 1.24, cz - 0.3, cx + 0.1, TOP + 1.26, cz + 0.1, CHAR);
+                }
+                glows.add(new Glow(cx - 0.98, TOP + 1.24, cz - 0.98, cx + 0.98, TOP + 1.5, cz + 0.98, GLASS, 0.2, false));
+            }
+            case DISPLAY -> {
+                // a stepping wheel in a case: the digit shows through a window on top
+                double mx = cx + ux * 0.4, mz = cz + uz * 0.4;
+                double hx = Math.abs(ux) * 1.0 + Math.abs(vx) * 1.2, hz = Math.abs(uz) * 1.0 + Math.abs(vz) * 1.2;
+                g.box(mx - hx, TOP, mz - hz, mx + hx, TOP + 1.6, mz + hz, BAKELITE);
+                g.box(mx - 0.6, TOP + 1.6, mz - 0.6, mx + 0.6, TOP + 1.63, mz + 0.6, failed ? CHAR : WHEEL);
+                texts.add(new Text(String.valueOf(Math.floorMod(Math.round(a), 10)), flat(mx, TOP + 1.64, mz, p.dir(),
+                    0.13), 0xFF1A1612, true));
+            }
+            case LABEL -> {
+                if (!p.text().isEmpty()) {
+                    texts.add(new Text(p.text(), flat(BoardLayout.x(p.x()), TOP + 0.05, BoardLayout.z(p.y()), p.dir(),
+                        0.1), 0xFFECECE4, false));
+                }
+            }
+            default -> {}
+        }
+    }
+
+    /** A glow around a neon electrode. */
+    private static void glow(List<Glow> glows, double x, double z, boolean alongX, int cell, double a) {
+        double hx = alongX ? 0.2 : 0.22, hz = alongX ? 0.22 : 0.2;
+        glows.add(new Glow(x - hx, TOP + 0.2, z - hz, x + hx, TOP + 0.55, z + hz, cell, Math.min(1, 0.4 + 0.6 * a), true));
+    }
+
+    /**
+     * Places text flat on the board at (x, y, z), reading along the part's direction
+     * {@code dir}, glyphs {@code scale} model pixels per font pixel, facing up.
+     */
+    private static Matrix4f flat(double x, double y, double z, int dir, double scale) {
+        int r = (dir + 1) & 3;
+        float s = (float) scale;
+        // text +u runs along the direction, text +v (down the glyphs) a quarter turn clockwise
+        // from it; both mapped through BoardLayout's mirrored axes; the face's normal points up
+        return new Matrix4f(
+            -BoardDesign.DX[dir] * s, 0, -BoardDesign.DY[dir] * s, 0,
+            -BoardDesign.DX[r] * s, 0, -BoardDesign.DY[r] * s, 0,
+            0, -s, 0, 0,
+            (float) x, (float) y, (float) z, 1);
+    }
+
     /**
      * A pin: a brass terminal post standing on its pad, capped in its kind's colour (VCC
      * red, GND black, IN blue, OUT yellow). Wires land on the cap.
@@ -218,6 +472,9 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         final VertexConsumer vc;
         final int light;
         PoseStack.Pose pose;
+        int alpha = 255;
+        /** Light for the boxes drawn next, or -1 for the block's. */
+        int lightOverride = -1;
 
         Draw(PoseStack ms, VertexConsumer vc, int light) {
             this.ms = ms;
@@ -298,8 +555,9 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         }
 
         private void vertex(float x, float y, float z, float u, float v, Vector3f n) {
-            vc.addVertex(pose, x, y, z).setColor(255, 255, 255, 255).setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(n.x, n.y, n.z);
+            vc.addVertex(pose, x, y, z).setColor(255, 255, 255, alpha).setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(lightOverride >= 0 ? lightOverride : light)
+                .setNormal(n.x, n.y, n.z);
         }
     }
 }

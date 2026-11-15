@@ -19,12 +19,22 @@ package io.github.bernasdzn.voltaic.solver.board;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
 import io.github.bernasdzn.voltaic.solver.Element;
+import io.github.bernasdzn.voltaic.solver.element.Barretter;
+import io.github.bernasdzn.voltaic.solver.element.Bjt;
 import io.github.bernasdzn.voltaic.solver.element.Capacitor;
 import io.github.bernasdzn.voltaic.solver.element.Diode;
+import io.github.bernasdzn.voltaic.solver.element.Fuse;
+import io.github.bernasdzn.voltaic.solver.element.GlowTube;
 import io.github.bernasdzn.voltaic.solver.element.Inductor;
+import io.github.bernasdzn.voltaic.solver.element.Lamp;
 import io.github.bernasdzn.voltaic.solver.element.Mosfet;
+import io.github.bernasdzn.voltaic.solver.element.Pentode;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
 import io.github.bernasdzn.voltaic.solver.element.Switch;
+import io.github.bernasdzn.voltaic.solver.element.Thyratron;
+import io.github.bernasdzn.voltaic.solver.element.Triode;
+import io.github.bernasdzn.voltaic.solver.element.Varistor;
+import io.github.bernasdzn.voltaic.solver.element.Vfet;
 import io.github.bernasdzn.voltaic.solver.element.VoltageSource;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -89,6 +99,9 @@ public final class Board {
     private final Circuit circuit;
     private final int[] nodeOfNet;
     private final Element[] partElements;
+    /** Parts with state of their own (lights, meters, relays, wear), by part index; null for the rest. */
+    private final PartModel[] models;
+    private boolean redstone;
     /** The wiper-to-far-end half of each potentiometer's track, by part index. */
     private final Resistor[] potFarHalf;
     /** Where each hand control stands: 0 or 1 for a switch or button, 0..1 for a potentiometer. */
@@ -186,6 +199,7 @@ public final class Board {
         }
 
         partElements = new Element[d.parts().size()];
+        models = new PartModel[d.parts().size()];
         potFarHalf = new Resistor[d.parts().size()];
         controls = new double[d.parts().size()];
         for (int i = 0; i < controls.length; i++) {
@@ -204,6 +218,13 @@ public final class Board {
         for (int i = 0; i < parts.size(); i++) {
             partElements[i] = addPart(parts.get(i), i);
         }
+        circuit.addStepListener((time, dt) -> {
+            for (PartModel m : models) {
+                if (m != null) {
+                    m.stepped(dt);
+                }
+            }
+        });
         meanEdgeCurrent = new double[0];
         for (int i = 0; i < pins.size(); i++) {
             if (i == referencePin) {
@@ -260,23 +281,74 @@ public final class Board {
         for (int i = 0; i < t.length; i++) {
             n[i] = nodeOfNet[netAt(t[i][0], t[i][1])];
         }
-        double v = p.value();
+        double v = p.kind().clampValue(p.value());
         return switch (p.kind()) {
-            case WIRE, JUMPER, VIA -> null;
-            case RESISTOR -> n[0] == n[1] ? null : circuit.add(new Resistor(n[0], n[1], p.kind().clampValue(v)));
-            case CAPACITOR -> n[0] == n[1] ? null : circuit.add(new Capacitor(n[0], n[1], p.kind().clampValue(v)));
-            case INDUCTOR -> n[0] == n[1] ? null : circuit.add(new Inductor(n[0], n[1], p.kind().clampValue(v)));
-            case DIODE -> n[0] == n[1] ? null
-                : circuit.add(Diode.withForwardDrop(n[0], n[1], 0.7, 1.0, p.kind().clampValue(v)));
-            case NMOS -> circuit.add(Mosfet.nChannel(n[0], n[1], n[2], THRESHOLD, p.kind().clampValue(v)));
-            case PMOS -> circuit.add(Mosfet.pChannel(n[0], n[1], n[2], THRESHOLD, p.kind().clampValue(v)));
+            case WIRE, JUMPER, VIA, LABEL -> null;
+            case RESISTOR -> n[0] == n[1] ? null : circuit.add(new Resistor(n[0], n[1], v));
+            case CAPACITOR -> n[0] == n[1] ? null : circuit.add(new Capacitor(n[0], n[1], v));
+            case INDUCTOR -> n[0] == n[1] ? null : circuit.add(new Inductor(n[0], n[1], v));
+            case DIODE -> n[0] == n[1] ? null : circuit.add(Diode.withForwardDrop(n[0], n[1], 0.7, 1.0, v));
+            case NMOS -> circuit.add(Mosfet.nChannel(n[0], n[1], n[2], THRESHOLD, v));
+            case PMOS -> circuit.add(Mosfet.pChannel(n[0], n[1], n[2], THRESHOLD, v));
             case SWITCH, BUTTON -> n[0] == n[1] ? null : circuit.add(new Switch(n[0], n[1], false));
             case POT -> {
-                double r = p.kind().clampValue(v);
-                potFarHalf[index] = circuit.add(new Resistor(n[1], n[2], potHalf(r, 1 - controls[index])));
-                yield circuit.add(new Resistor(n[0], n[1], potHalf(r, controls[index])));
+                potFarHalf[index] = circuit.add(new Resistor(n[1], n[2], potHalf(v, 1 - controls[index])));
+                yield circuit.add(new Resistor(n[0], n[1], potHalf(v, controls[index])));
             }
+            case NPN, PNP -> circuit.add(Bjt.smallSignal(n[0], n[1], n[2], p.kind() == BoardDesign.Kind.PNP, v));
+            case VFET -> circuit.add(new Vfet(n[0], n[1], n[2], v));
+            case LED -> {
+                // a junction with a slow knee (n = 2, as LEDs have) behind its bulk resistance
+                double drop = PartModel.ledDrop((int) v);
+                double is = PartModel.LED_RATED / (Math.exp(drop / (2 * Diode.VT)) - 1);
+                int mid = circuit.addNode();
+                Diode junction = circuit.add(new Diode(n[0], mid, is, 2, 5));
+                Resistor bulk = circuit.add(new Resistor(mid, n[1], 10));
+                yield model(index, new PartModel.Led(junction, bulk, drop));
+            }
+            case TRIODE -> model(index, new PartModel.Tube(
+                circuit.add(Triode.smallSignal(n[0], n[1], n[2], n[3], n[4], v)), 2.75));
+            case PENTODE -> model(index, new PartModel.Tube(
+                circuit.add(Pentode.power(n[0], n[1], n[2], n[3], n[4], n[5], v)), 12));
+            case THYRATRON -> model(index, new PartModel.Tube(
+                circuit.add(new Thyratron(n[0], n[1], n[2], n[3], n[4], v)), 1.5));
+            case NEON -> model(index, new PartModel.Glow(circuit.add(GlowTube.neon(n[0], n[1], v)), 1e-3, 0.04, 4));
+            case REGULATOR -> model(index, new PartModel.Glow(circuit.add(GlowTube.regulator(n[0], n[1], v)), 0.03,
+                0.03 * v, 1.5));
+            case BARRETTER -> model(index, new PartModel.Iron(circuit.add(new Barretter(n[0], n[1], v))));
+            case BULB -> model(index, new PartModel.Bulb(circuit.add(new Lamp(n[0], n[1], v, 0.05 * v, 0.05))));
+            case VARISTOR -> model(index, new PartModel.Mov(circuit.add(new Varistor(n[0], n[1], v))));
+            case FUSE -> model(index, new PartModel.FuseLink(circuit.add(
+                new Fuse(n[0], n[1], v, Math.max(2e-3, Math.min(2, 0.1 / v)), v * v))));
+            case RELAY, RELAY_DPDT -> {
+                PartModel.Coil coil = new PartModel.Coil(circuit, n[0], n[1], v, RELAY_COIL_WATTS, 0.005);
+                int poles = p.kind() == BoardDesign.Kind.RELAY ? 1 : 2;
+                Switch[] no = new Switch[poles], nc = new Switch[poles];
+                for (int k = 0; k < poles; k++) {
+                    int com = n[2 + 3 * k];
+                    no[k] = circuit.add(new Switch(com, n[3 + 3 * k], false, CONTACT_RESISTANCE, Switch.DEFAULT_OFF_RESISTANCE));
+                    nc[k] = circuit.add(new Switch(com, n[4 + 3 * k], true, CONTACT_RESISTANCE, Switch.DEFAULT_OFF_RESISTANCE));
+                }
+                yield model(index, new PartModel.Relay(coil, no, nc, RELAY_COIL_WATTS));
+            }
+            case REDSTONE_RELAY -> model(index, new PartModel.Reed(
+                circuit.add(new Switch(n[0], n[1], redstone, 0.1, Switch.DEFAULT_OFF_RESISTANCE))));
+            case VOLTMETER -> model(index, new PartModel.Meter(circuit.add(new Resistor(n[0], n[1], v * 1000)), 1e-3));
+            case AMMETER -> model(index, new PartModel.Meter(circuit.add(new Resistor(n[0], n[1], 0.075 / v)), v));
+            case DISPLAY -> model(index, new PartModel.Stepper(
+                new PartModel.Coil(circuit, n[0], n[1], v, 1, 0.01),
+                new PartModel.Coil(circuit, n[0], n[2], v, 1, 0.01)));
         };
+    }
+
+    /** Power of a board relay's coil. */
+    public static final double RELAY_COIL_WATTS = 0.36;
+    /** Resistance of a closed relay contact. */
+    public static final double CONTACT_RESISTANCE = 0.05;
+
+    private Element model(int index, PartModel m) {
+        models[index] = m;
+        return m.main;
     }
 
     /** One side of a potentiometer's track: never quite zero, as a real wiper has contact resistance. */
@@ -320,6 +392,79 @@ public final class Board {
     /** Where hand control {@code index} stands (see {@link #setControl}). */
     public double control(int index) {
         return index < 0 || index >= controls.length ? 0 : controls[index];
+    }
+
+    // ---- what parts show, wear and remember ----------------------------------------
+
+    /**
+     * What each part has shown since the last call, two numbers a part ({@code [2i]} and
+     * {@code [2i + 1]} for part i): an LED's or bulb's brightness (1 at rating), a meter's
+     * needle (1 at full scale), a relay's armature (1 pulled in), a display's digit and step
+     * armature, a neon's glow on each electrode, a tube's heater glow and its discharge or
+     * overloaded plate, a fuse blown (1). Zeros for parts that show nothing. Between advances only.
+     */
+    public float[] takeIndicators() {
+        float[] out = new float[models.length * 2];
+        lastShown = out;
+        for (int i = 0; i < models.length; i++) {
+            if (models[i] != null) {
+                float[] ab = models[i].take();
+                out[2 * i] = ab[0];
+                out[2 * i + 1] = ab[1];
+            }
+        }
+        return out;
+    }
+
+    /** What {@link #takeIndicators} last gave for part {@code index}'s {@code channel} (0 or 1), without taking. */
+    public float lastIndicator(int index, int channel) {
+        int k = 2 * index + channel;
+        return k >= 0 && k < lastShown.length ? lastShown[k] : 0;
+    }
+
+    private float[] lastShown = new float[0];
+
+    /** Whether part {@code index} has failed (burnt, blown, melted). */
+    public boolean partFailed(int index) {
+        return index >= 0 && index < models.length && models[index] != null && models[index].failed();
+    }
+
+    /** What part {@code index} remembers besides failing (a display's digit), else 0. */
+    public double partMemory(int index) {
+        return index >= 0 && index < models.length && models[index] != null ? models[index].memory : 0;
+    }
+
+    /** Whether part {@code index} can fail or remember anything, so its state is worth saving. */
+    public boolean partHasState(int index) {
+        return index >= 0 && index < models.length && models[index] != null;
+    }
+
+    /** Puts back a part's saved state (see {@link #partFailed}, {@link #partMemory}). Before the board first runs. */
+    public void restorePart(int index, boolean failed, double memory) {
+        if (index >= 0 && index < models.length && models[index] != null) {
+            models[index].restore(failed, memory);
+        }
+    }
+
+    /** Fails part {@code index} now, as it fails in life. Between advances only. */
+    public void failPart(int index) {
+        if (index >= 0 && index < models.length && models[index] != null) {
+            models[index].fail();
+        }
+    }
+
+    /** Whether the placed board gets a redstone signal: closes its redstone relays. Between advances only. */
+    public void setRedstone(boolean powered) {
+        redstone = powered;
+        for (PartModel m : models) {
+            if (m instanceof PartModel.Reed r) {
+                r.contact.setClosed(powered);
+            }
+        }
+    }
+
+    public boolean redstone() {
+        return redstone;
     }
 
     /** Index of the part of {@code kind} placed at (x, y) in the design, or -1. */

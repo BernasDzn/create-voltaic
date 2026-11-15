@@ -1,0 +1,548 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver.board;
+
+import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.Element;
+import io.github.bernasdzn.voltaic.solver.element.Barretter;
+import io.github.bernasdzn.voltaic.solver.element.Diode;
+import io.github.bernasdzn.voltaic.solver.element.Fuse;
+import io.github.bernasdzn.voltaic.solver.element.GlowTube;
+import io.github.bernasdzn.voltaic.solver.element.Inductor;
+import io.github.bernasdzn.voltaic.solver.element.Lamp;
+import io.github.bernasdzn.voltaic.solver.element.Resistor;
+import io.github.bernasdzn.voltaic.solver.element.Switch;
+import io.github.bernasdzn.voltaic.solver.element.Thyratron;
+import io.github.bernasdzn.voltaic.solver.element.VacuumTube;
+import io.github.bernasdzn.voltaic.solver.element.Varistor;
+
+/**
+ * A board part with more to it than one element: what it shows on the placed board
+ * (an LED's light, a needle, a relay's armature, a digit), and how it wears and fails.
+ * The board calls {@link #stepped} after every finished sub-step of its circuit.
+ *
+ * <p>Wear is a heat balance: a part rated {@code ratedPower} warms towards its
+ * dissipation over {@code wearSeconds}; once it holds more than {@code burnRatio} times
+ * its rating it fails, open or short as its kind fails in life. A failed part stays
+ * failed (see {@link Board#restorePart}) until it is replaced.
+ */
+abstract class PartModel {
+    /** The element whose current the part reports (the plate, the coil, the LED's junction). */
+    final Element main;
+    double ratedPower;
+    double burnRatio = 2;
+    double wearSeconds = 1;
+    private double wear;
+    private boolean failed;
+    /** What else it remembers across a reload (a display's digit). */
+    double memory;
+    // what it shows: two channels, each a time mean or a latest value
+    double showA;
+    double showB;
+    boolean meanA = true;
+    boolean meanB = true;
+    private double sumA;
+    private double sumB;
+    private double span;
+
+    PartModel(Element main) {
+        this.main = main;
+    }
+
+    final boolean failed() {
+        return failed;
+    }
+
+    /** Called after every finished sub-step. */
+    final void stepped(double dt) {
+        if (!failed) {
+            if (ratedPower > 0) {
+                double k = dt / wearSeconds;
+                wear = (wear + k * Math.abs(dissipation()) / ratedPower) / (1 + k);
+                if (wear > burnRatio) {
+                    fail();
+                }
+            }
+            update(dt);
+            if (brokeItself()) {
+                failed = true;
+            }
+        }
+        sumA += showA * dt;
+        sumB += showB * dt;
+        span += dt;
+    }
+
+    /** The part's own state machine (an armature, a needle), and what it shows now. */
+    void update(double dt) {}
+
+    /** Whether it failed by its own physics (a fuse melting, a filament burning through). */
+    boolean brokeItself() {
+        return false;
+    }
+
+    double dissipation() {
+        return main.power();
+    }
+
+    /** Fails it now, the way its kind fails. */
+    final void fail() {
+        if (!failed) {
+            failed = true;
+            wear = 0;
+            breakIt();
+        }
+        showA = 0;
+        showB = 0;
+    }
+
+    abstract void breakIt();
+
+    /** Restores saved state: before the circuit first runs. */
+    void restore(boolean failed, double memory) {
+        this.memory = memory;
+        if (failed) {
+            fail();
+        }
+    }
+
+    /** What it showed since the last call: means, or latest values. */
+    final float[] take() {
+        float a = (float) (meanA && span > 0 ? sumA / span : showA);
+        float b = (float) (meanB && span > 0 ? sumB / span : showB);
+        sumA = sumB = span = 0;
+        return new float[] {a, b};
+    }
+
+    // ---- kinds ---------------------------------------------------------------------
+
+    /** Current an LED is rated for, at which it shows full brightness. */
+    static final double LED_RATED = 0.02;
+
+    /** An LED: a junction of its colour's forward drop behind its bulk resistance. Fails open. */
+    static final class Led extends PartModel {
+        final Resistor bulk;
+
+        Led(Diode junction, Resistor bulk, double forwardDrop) {
+            super(junction);
+            this.bulk = bulk;
+            ratedPower = forwardDrop * LED_RATED;
+            burnRatio = 2.5;
+            wearSeconds = 0.4;
+        }
+
+        @Override
+        void update(double dt) {
+            showA = Math.max(0, main.current()) / LED_RATED;
+        }
+
+        @Override
+        double dissipation() {
+            return main.power() + bulk.power();
+        }
+
+        @Override
+        void breakIt() {
+            bulk.setResistance(1e9);
+        }
+    }
+
+    /** Forward drop at 20 mA of LED colour {@code colour} (1 red, 2 yellow, 3 green, 4 blue, 5 white). */
+    static double ledDrop(int colour) {
+        return switch (colour) {
+            case 2 -> 2.0;
+            case 3 -> 2.2;
+            case 4 -> 3.0;
+            case 5 -> 3.1;
+            default -> 1.9;
+        };
+    }
+
+    static final class Glow extends PartModel {
+        final GlowTube tube;
+        final double fullCurrent;
+
+        /** A neon lamp or regulator: glows on its cathode, either electrode for a neon on AC. */
+        Glow(GlowTube tube, double fullCurrent, double ratedPower, double burnRatio) {
+            super(tube);
+            this.tube = tube;
+            this.fullCurrent = fullCurrent;
+            this.ratedPower = ratedPower;
+            this.burnRatio = burnRatio;
+            wearSeconds = 3;
+        }
+
+        @Override
+        void update(double dt) {
+            double i = tube.lit() ? tube.current() : 0;
+            showA = Math.min(1.5, Math.max(0, i) / fullCurrent);  // glow on the second electrode
+            showB = Math.min(1.5, Math.max(0, -i) / fullCurrent); // on the first
+        }
+
+        @Override
+        void breakIt() {
+            tube.breakDown();
+        }
+    }
+
+    static final class Bulb extends PartModel {
+        /** Filament temperature at which tungsten bulbs burn through within moments. */
+        static final double BURN_K = 3400;
+        final Lamp lamp;
+
+        Bulb(Lamp lamp) {
+            super(lamp);
+            this.lamp = lamp;
+        }
+
+        @Override
+        void update(double dt) {
+            showA = Math.min(2, lamp.brightness());
+        }
+
+        @Override
+        boolean brokeItself() {
+            if (lamp.temperature() > BURN_K) {
+                lamp.breakFilament();
+                showA = 0;
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        void breakIt() {
+            lamp.breakFilament();
+        }
+    }
+
+    static final class Iron extends PartModel {
+        final Barretter wire;
+
+        Iron(Barretter wire) {
+            super(wire);
+            this.wire = wire;
+        }
+
+        @Override
+        void update(double dt) {
+            showA = wire.glow();
+        }
+
+        @Override
+        boolean brokeItself() {
+            return wire.isOpen();
+        }
+
+        @Override
+        void breakIt() {
+            wire.melt();
+        }
+    }
+
+    static final class FuseLink extends PartModel {
+        final Fuse fuse;
+
+        FuseLink(Fuse fuse) {
+            super(fuse);
+            this.fuse = fuse;
+            meanA = false;
+        }
+
+        @Override
+        void update(double dt) {
+            showA = 0;
+        }
+
+        @Override
+        boolean brokeItself() {
+            if (fuse.isBlown()) {
+                showA = 1;
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        void breakIt() {
+            fuse.restore(0, true);
+        }
+
+        @Override
+        void restore(boolean failed, double memory) {
+            super.restore(failed, memory);
+            showA = failed() ? 1 : 0;
+        }
+    }
+
+    static final class Mov extends PartModel {
+        final Varistor varistor;
+
+        Mov(Varistor varistor) {
+            super(varistor);
+            this.varistor = varistor;
+            ratedPower = 0.25;
+            burnRatio = 4;
+            wearSeconds = 3;
+        }
+
+        @Override
+        void breakIt() {
+            varistor.shortOut();
+        }
+    }
+
+    /** A tube: heater glow on A, and on B the discharge glow (a thyratron) or the plate's red heat when overloaded. */
+    static final class Tube extends PartModel {
+        final VacuumTube tube;
+
+        Tube(VacuumTube tube, double plateRating) {
+            super(tube);
+            this.tube = tube;
+            ratedPower = plateRating;
+            burnRatio = 1.6;
+            wearSeconds = 6;
+        }
+
+        @Override
+        double dissipation() {
+            return tube.electrodePower();
+        }
+
+        @Override
+        void update(double dt) {
+            showA = tube.heaterGlow();
+            if (tube instanceof Thyratron t) {
+                showB = t.fired() ? 1 : 0;
+            } else {
+                showB = Math.max(0, Math.min(1, tube.electrodePower() / ratedPower - 1));
+            }
+        }
+
+        @Override
+        boolean brokeItself() {
+            return tube.isDead();
+        }
+
+        @Override
+        void breakIt() {
+            tube.kill();
+        }
+    }
+
+    /** A relay's coil: a winding (resistance and inductance through an internal node). */
+    static final class Coil {
+        final Resistor winding;
+        final Inductor inductance;
+        final double pickup;
+        final double dropout;
+
+        Coil(Circuit c, int a, int b, double volts, double watts, double timeConstant) {
+            double r = volts * volts / watts;
+            int mid = c.addNode();
+            winding = c.add(new Resistor(a, mid, r));
+            inductance = c.add(new Inductor(mid, b, r * timeConstant));
+            pickup = 0.7 * volts / r;
+            dropout = 0.25 * volts / r;
+        }
+
+        double current() {
+            return Math.abs(inductance.current());
+        }
+
+        double power() {
+            return winding.power();
+        }
+
+        void open() {
+            winding.setResistance(1e9);
+        }
+    }
+
+    /** An armature that pulls in after a moment above pickup current and falls out below dropout. */
+    static final class Armature {
+        static final double OPERATE = 0.006;
+        static final double RELEASE = 0.003;
+        boolean in;
+        private double timer;
+
+        /** Steps it; true when it moved. */
+        boolean step(double current, double pickup, double dropout, double dt) {
+            boolean want = in ? current > dropout : current >= pickup;
+            if (want == in) {
+                timer = 0;
+                return false;
+            }
+            timer += dt;
+            if (timer >= (in ? RELEASE : OPERATE)) {
+                in = want;
+                timer = 0;
+                return true;
+            }
+            return false;
+        }
+    }
+
+    /** A relay of one or two poles. Its armature shows on A. The coil burns open when overdriven. */
+    static final class Relay extends PartModel {
+        final Coil coil;
+        final Switch[] normallyOpen;
+        final Switch[] normallyClosed;
+        final Armature armature = new Armature();
+
+        Relay(Coil coil, Switch[] no, Switch[] nc, double coilWatts) {
+            super(coil.inductance);
+            this.coil = coil;
+            this.normallyOpen = no;
+            this.normallyClosed = nc;
+            ratedPower = coilWatts;
+            burnRatio = 3;
+            wearSeconds = 20;
+            meanA = false;
+        }
+
+        @Override
+        double dissipation() {
+            return coil.power();
+        }
+
+        @Override
+        void update(double dt) {
+            if (armature.step(coil.current(), coil.pickup, coil.dropout, dt)) {
+                for (Switch s : normallyOpen) {
+                    s.setClosed(armature.in);
+                }
+                for (Switch s : normallyClosed) {
+                    s.setClosed(!armature.in);
+                }
+            }
+            showA = armature.in ? 1 : 0;
+        }
+
+        @Override
+        void breakIt() {
+            coil.open();
+        }
+    }
+
+    /**
+     * A stepping digit indicator: the wheel moves one digit on each time the step armature
+     * falls back (its spring drives the ratchet), and the reset armature, pulled in, sends
+     * it home to 0. The digit shows on A, the step armature on B.
+     */
+    static final class Stepper extends PartModel {
+        final Coil step;
+        final Coil reset;
+        final Armature stepArm = new Armature();
+        final Armature resetArm = new Armature();
+
+        Stepper(Coil step, Coil reset) {
+            super(step.inductance);
+            this.step = step;
+            this.reset = reset;
+            meanA = false;
+            meanB = false;
+        }
+
+        @Override
+        void update(double dt) {
+            if (stepArm.step(step.current(), step.pickup, step.dropout, dt) && !stepArm.in && !resetArm.in) {
+                memory = (memory + 1) % 10;
+            }
+            resetArm.step(reset.current(), reset.pickup, reset.dropout, dt);
+            if (resetArm.in) {
+                memory = 0;
+            }
+            showA = memory;
+            showB = stepArm.in ? 1 : 0;
+        }
+
+        @Override
+        void restore(boolean failed, double memory) {
+            super.restore(failed, Math.floorMod((int) Math.round(memory), 10));
+            showA = this.memory;
+        }
+
+        @Override
+        void breakIt() {
+            step.open();
+            reset.open();
+        }
+    }
+
+    /**
+     * A moving-coil meter: the needle is a damped mass on a spring, driven by the coil's
+     * current; it reads the mean of what flows (so AC reads near zero), pegs against its
+     * stops, and the coil burns open when held far over full scale. The needle shows on A.
+     */
+    static final class Meter extends PartModel {
+        static final double OMEGA = 2 * Math.PI * 1.2;
+        static final double DAMPING = 0.7;
+        final double fullScale;
+        double position;
+        double velocity;
+
+        Meter(Resistor coil, double fullScaleCurrent) {
+            super(coil);
+            this.fullScale = fullScaleCurrent;
+            ratedPower = fullScaleCurrent * fullScaleCurrent * coil.resistance();
+            burnRatio = 6;
+            wearSeconds = 3;
+            meanA = false;
+        }
+
+        @Override
+        void update(double dt) {
+            double target = main.current() / fullScale;
+            // semi-implicit Euler on x'' = w^2 (target - x) - 2 z w x'
+            velocity = (velocity + dt * OMEGA * OMEGA * (target - position)) / (1 + dt * 2 * DAMPING * OMEGA);
+            position += dt * velocity;
+            if (position > 1.08 || position < -0.05) { // the stops
+                position = Math.max(-0.05, Math.min(1.08, position));
+                velocity = 0;
+            }
+            showA = position;
+        }
+
+        @Override
+        void breakIt() {
+            ((Resistor) main).setResistance(1e9);
+            position = 0;
+            velocity = 0;
+        }
+    }
+
+    /** A reed contact closed while the placed board gets a redstone signal. Shows its contact on A. */
+    static final class Reed extends PartModel {
+        final Switch contact;
+
+        Reed(Switch contact) {
+            super(contact);
+            this.contact = contact;
+            meanA = false;
+        }
+
+        @Override
+        void update(double dt) {
+            showA = contact.isClosed() ? 1 : 0;
+        }
+
+        @Override
+        void breakIt() {}
+    }
+}

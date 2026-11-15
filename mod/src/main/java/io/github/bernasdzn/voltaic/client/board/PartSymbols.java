@@ -18,7 +18,11 @@
 package io.github.bernasdzn.voltaic.client.board;
 
 import io.github.bernasdzn.voltaic.solver.board.Board;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
+import io.github.bernasdzn.voltaic.util.Units;
+import net.minecraft.network.chat.Component;
 import java.util.function.IntBinaryOperator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -47,7 +51,412 @@ public final class PartSymbols {
      */
     public static boolean draw(GuiGraphics g, Part p, int index, @Nullable Board live, int x0, int y0, int cell,
                                IntBinaryOperator pointColor, double animTime) {
-        return false;
+        Kind k = p.kind();
+        if (k.ordinal() < Kind.LED.ordinal()) {
+            return false;
+        }
+        Sym s = new Sym(g, p, x0, y0, cell, pointColor);
+        float a = live == null ? 0 : live.lastIndicator(index, 0);
+        float b = live == null ? 0 : live.lastIndicator(index, 1);
+        boolean failed = live != null && live.partFailed(index);
+        switch (k) {
+            case LED -> {
+                int col = LED_COLOURS[(int) Math.max(0, Math.min(4, Math.round(p.value()) - 1))];
+                s.leads(3);
+                s.diode(col);
+                // two little arrows of light leaving it
+                int[] m = s.mid();
+                int ox = s.vy * 4, oy = -s.vx * 4;
+                if (ox == 0 && oy == 0) {
+                    oy = -4;
+                }
+                for (int e = -1; e <= 1; e += 2) {
+                    s.line(m[0] + e * s.vx * 2 + ox / 2, m[1] + e * s.vy * 2 + oy / 2, m[0] + e * s.vx * 2 + ox,
+                        m[1] + e * s.vy * 2 + oy, col);
+                }
+                if (failed) {
+                    s.cross(m[0], m[1], BAD);
+                } else if (a > 0.02) {
+                    s.glow(m[0], m[1], 5, col, a);
+                }
+            }
+            case NPN, PNP -> s.bipolar(k == Kind.NPN);
+            case VFET -> s.vfet();
+            case TRIODE, PENTODE, THYRATRON -> {
+                s.tube(k);
+                int[] c = s.at(p.x(), p.y());
+                if (failed) {
+                    s.cross(c[0], c[1], BAD);
+                } else {
+                    if (a > 0.05) {
+                        s.glow(c[0], c[1] + s.cell / 3, 2, HEAT, Math.min(1, a));
+                    }
+                    if (b > 0.05) {
+                        s.glow(c[0], c[1], s.cell - 2, k == Kind.THYRATRON ? VIOLET : HEAT, 0.5 * Math.min(1, b));
+                    }
+                }
+            }
+            case NEON, REGULATOR -> {
+                s.leads(4);
+                int[] m = s.mid();
+                s.ring(m[0], m[1], 4, GLASS);
+                s.dot(m[0] - s.vx * 2, m[1] - s.vy * 2, EDGE);
+                s.dot(m[0] + s.vx * 2, m[1] + s.vy * 2, EDGE);
+                int glow = k == Kind.NEON ? NEON : VIOLET;
+                if (failed) {
+                    s.cross(m[0], m[1], BAD);
+                } else {
+                    if (a > 0.01) {
+                        s.glow(m[0] + s.vx * 2, m[1] + s.vy * 2, 2, glow, Math.min(1, a));
+                    }
+                    if (b > 0.01) {
+                        s.glow(m[0] - s.vx * 2, m[1] - s.vy * 2, 2, glow, Math.min(1, b));
+                    }
+                }
+            }
+            case BARRETTER, BULB -> {
+                s.leads(5);
+                int[] m = s.mid();
+                s.ring(m[0], m[1], 5, GLASS);
+                // the filament: a loop across the bulb
+                s.line(m[0] - s.vx * 3, m[1] - s.vy * 3, m[0] + s.vx * 3, m[1] + s.vy * 3, k == Kind.BULB ? EDGE : HEAT);
+                if (failed) {
+                    s.cross(m[0], m[1], BAD);
+                } else if (a > 0.02) {
+                    s.glow(m[0], m[1], 4, k == Kind.BULB ? WARM : HEAT, Math.min(1, a));
+                }
+            }
+            case VARISTOR -> {
+                s.leads(4);
+                int[] m = s.mid();
+                s.box(m[0], m[1], 4, 2, failed ? BAD : MOV);
+                s.line(m[0] - 4 * s.vx - 2 * s.vy, m[1] - 4 * s.vy + 2 * s.vx, m[0] + 4 * s.vx + 2 * s.vy,
+                    m[1] + 4 * s.vy - 2 * s.vx, EDGE);
+            }
+            case FUSE -> {
+                s.leads(6);
+                int[] m = s.mid();
+                s.outline(m[0], m[1], 6, 2, GLASS);
+                if (failed) {
+                    s.line(m[0] - 6 * s.vx, m[1] - 6 * s.vy, m[0] - 2 * s.vx, m[1] - 2 * s.vy, EDGE);
+                    s.line(m[0] + 2 * s.vx, m[1] + 2 * s.vy, m[0] + 6 * s.vx, m[1] + 6 * s.vy, EDGE);
+                    s.dot(m[0], m[1], BAD);
+                } else {
+                    s.line(m[0] - 6 * s.vx, m[1] - 6 * s.vy, m[0] + 6 * s.vx, m[1] + 6 * s.vy, EDGE);
+                }
+            }
+            case RELAY, RELAY_DPDT -> s.relay(k == Kind.RELAY ? 1 : 2, a > 0.5, failed);
+            case REDSTONE_RELAY -> {
+                boolean closed = live != null && live.redstone();
+                s.leads(3);
+                int[] m = s.mid();
+                s.blade(closed);
+                s.box(m[0] - s.vy * 3, m[1] + s.vx * 3, 2, 1, REDSTONE);
+            }
+            case VOLTMETER, AMMETER -> {
+                s.leads(5);
+                int[] m = s.mid();
+                s.ring(m[0], m[1], 6, EDGE);
+                g.fill(m[0] - 4, m[1] - 4, m[0] + 5, m[1] + 5, DIAL);
+                double angle = Math.toRadians(-50 + 100 * Math.max(-0.05, Math.min(1.08, a)));
+                int nx = (int) Math.round(Math.sin(angle) * 5), ny = (int) Math.round(-Math.cos(angle) * 5);
+                s.line(m[0], m[1] + 3, m[0] + nx, m[1] + 3 + ny, failed ? BAD : NEEDLE);
+                s.text(k == Kind.VOLTMETER ? "V" : "A", m[0], m[1] - 1, NEEDLE);
+            }
+            case DISPLAY -> {
+                int[][] t = p.terminals();
+                int[] c = s.at(p.x(), p.y());
+                for (int[] pt : t) {
+                    int[] q = s.at(pt[0], pt[1]);
+                    s.line(q[0], q[1], (q[0] + c[0]) / 2, (q[1] + c[1]) / 2, pointColor.applyAsInt(pt[0], pt[1]));
+                }
+                int half = cell * 2 / 3;
+                g.fill(c[0] - half, c[1] - half, c[0] + half + 1, c[1] + half + 1, EDGE);
+                g.fill(c[0] - half + 1, c[1] - half + 1, c[0] + half, c[1] + half, BODY);
+                g.fill(c[0] - 3, c[1] - 4, c[0] + 4, c[1] + 5, failed ? BAD : DIAL);
+                int digit = live == null ? 0 : Math.floorMod(Math.round(a), 10);
+                s.text(String.valueOf(digit), c[0], c[1], NEEDLE);
+            }
+            case LABEL -> {
+                int[] c = s.at(p.x(), p.y());
+                String text = p.text().isEmpty() ? "Aa" : p.text();
+                Font font = Minecraft.getInstance().font;
+                g.pose().pushPose();
+                g.pose().translate(c[0], c[1] - 2, 0);
+                g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(90 * p.dir()));
+                g.pose().scale(0.5f, 0.5f, 1);
+                g.drawString(font, text, 0, 0, p.text().isEmpty() ? 0xFF808080 : 0xFFECECE4, false);
+                g.pose().popPose();
+            }
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** What to show beside a selected part's value box: its unit, or an LED's colour. */
+    public static Component valueNote(Part p) {
+        if (p.kind() == Kind.LED) {
+            return Component.translatable("voltaic.drafting.led_colour." + (int) Math.round(p.value()));
+        }
+        return Component.literal(p.kind().unit);
+    }
+
+    /** The hover text for a part: name, value, and when live its current and what it shows. */
+    public static String describe(Part p, int index, @Nullable Board live, String nameKey) {
+        StringBuilder sb = new StringBuilder(Component.translatable(nameKey).getString());
+        Kind k = p.kind();
+        if (k.hasText()) {
+            sb.append(" \"").append(p.text()).append('"');
+        } else if (k == Kind.LED) {
+            sb.append(' ').append(valueNote(p).getString());
+        } else if (k.hasValue()) {
+            sb.append(' ').append(BoardDesign.formatValue(p.value())).append(k.unit);
+        }
+        if (live != null && k != Kind.LABEL) {
+            if (live.partFailed(index)) {
+                sb.append(", ").append(Component.translatable("voltaic.drafting.failed").getString());
+            } else {
+                sb.append(", ").append(Units.si(Math.abs(live.partCurrent(index)), "A"));
+            }
+        }
+        return sb.toString();
+    }
+
+    private static final int[] LED_COLOURS = {0xFFE03028, 0xFFF0C828, 0xFF40D850, 0xFF3C7CF0, 0xFFF4F6FA};
+    private static final int BAD = 0xFFE06050;
+    private static final int HEAT = 0xFFFF9030;
+    private static final int VIOLET = 0xFFB070FF;
+    private static final int NEON = 0xFFFF7828;
+    private static final int WARM = 0xFFFFE296;
+    private static final int GLASS = 0xFF9AB4C0;
+    private static final int MOV = 0xFFC46030;
+    private static final int DIAL = 0xFFECE4CC;
+    private static final int NEEDLE = 0xFF1E1A18;
+    private static final int REDSTONE = 0xFFC0201A;
+    private static final int COIL = 0xFFE09040;
+
+    /** Drawing helpers for one part, in screen pixels. */
+    private static final class Sym {
+        final GuiGraphics g;
+        final Part p;
+        final int x0;
+        final int y0;
+        final int cell;
+        final IntBinaryOperator pointColor;
+        /** Screen unit step along the part's direction. */
+        final int vx;
+        final int vy;
+
+        Sym(GuiGraphics g, Part p, int x0, int y0, int cell, IntBinaryOperator pointColor) {
+            this.g = g;
+            this.p = p;
+            this.x0 = x0;
+            this.y0 = y0;
+            this.cell = cell;
+            this.pointColor = pointColor;
+            this.vx = BoardDesign.DX[p.dir()];
+            this.vy = BoardDesign.DY[p.dir()];
+        }
+
+        int[] at(int i, int j) {
+            return new int[] {x0 + cell / 2 + i * cell, y0 + cell / 2 + j * cell};
+        }
+
+        /** Middle of a two-terminal part. */
+        int[] mid() {
+            int[][] t = p.terminals();
+            int[] a = at(t[0][0], t[0][1]), b = at(t[1][0], t[1][1]);
+            return new int[] {(a[0] + b[0]) / 2, (a[1] + b[1]) / 2};
+        }
+
+        /** Leads of a two-terminal part from its points to {@code gap} pixels short of its middle. */
+        void leads(int gap) {
+            int[][] t = p.terminals();
+            int[] a = at(t[0][0], t[0][1]), b = at(t[1][0], t[1][1]), m = mid();
+            line(a[0], a[1], m[0] - vx * gap, m[1] - vy * gap, pointColor.applyAsInt(t[0][0], t[0][1]));
+            line(m[0] + vx * gap, m[1] + vy * gap, b[0], b[1], pointColor.applyAsInt(t[1][0], t[1][1]));
+        }
+
+        void line(int ax, int ay, int bx, int by, int color) {
+            int n = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
+            for (int k = 0; k <= n; k++) {
+                int x = ax + Math.round((bx - ax) * k / (float) Math.max(1, n));
+                int y = ay + Math.round((by - ay) * k / (float) Math.max(1, n));
+                g.fill(x, y, x + 1, y + 1, color);
+            }
+        }
+
+        void dot(int x, int y, int color) {
+            g.fill(x - 1, y - 1, x + 2, y + 2, color);
+        }
+
+        void cross(int x, int y, int color) {
+            line(x - 2, y - 2, x + 2, y + 2, color);
+            line(x - 2, y + 2, x + 2, y - 2, color);
+        }
+
+        /** A filled box {@code along} pixels each way along the part and {@code across} each way across. */
+        void box(int x, int y, int along, int across, int color) {
+            int hx = Math.abs(vx) * along + Math.abs(vy) * across, hy = Math.abs(vy) * along + Math.abs(vx) * across;
+            g.fill(x - hx, y - hy, x + hx + 1, y + hy + 1, color);
+        }
+
+        void outline(int x, int y, int along, int across, int color) {
+            int hx = Math.abs(vx) * along + Math.abs(vy) * across, hy = Math.abs(vy) * along + Math.abs(vx) * across;
+            g.renderOutline(x - hx, y - hy, 2 * hx + 1, 2 * hy + 1, color);
+        }
+
+        /** An octagon of radius {@code r}. */
+        void ring(int x, int y, int r, int color) {
+            int c = Math.max(1, r * 2 / 5);
+            line(x - r + c, y - r, x + r - c, y - r, color);
+            line(x - r + c, y + r, x + r - c, y + r, color);
+            line(x - r, y - r + c, x - r, y + r - c, color);
+            line(x + r, y - r + c, x + r, y + r - c, color);
+            line(x - r, y - r + c, x - r + c, y - r, color);
+            line(x + r - c, y - r, x + r, y - r + c, color);
+            line(x - r, y + r - c, x - r + c, y + r, color);
+            line(x + r - c, y + r, x + r, y + r - c, color);
+        }
+
+        /** A soft square of light: {@code alpha} 0..1 of {@code color}. */
+        void glow(int x, int y, int r, int color, double alpha) {
+            int al = (int) Math.round(255 * Math.max(0, Math.min(1, alpha)));
+            int c = al << 24 | color & 0xFFFFFF;
+            g.fill(x - r, y - r, x + r + 1, y + r + 1, c);
+            int inner = Math.min(255, al + 60) << 24 | color & 0xFFFFFF;
+            g.fill(x - r / 2, y - r / 2, x + r / 2 + 1, y + r / 2 + 1, inner);
+        }
+
+        /** A diode's triangle and bar at the middle, pointing to the second point. */
+        void diode(int color) {
+            int[] m = mid();
+            for (int k = 0; k < 4; k++) {
+                int half = 3 - k;
+                int cx = m[0] + (k - 2) * vx, cy = m[1] + (k - 2) * vy;
+                g.fill(cx - half * Math.abs(vy), cy - half * Math.abs(vx), cx + half * Math.abs(vy) + 1,
+                    cy + half * Math.abs(vx) + 1, color);
+            }
+            int bx = m[0] + 2 * vx, by = m[1] + 2 * vy;
+            g.fill(bx - 3 * Math.abs(vy), by - 3 * Math.abs(vx), bx + 3 * Math.abs(vy) + 1, by + 3 * Math.abs(vx) + 1, EDGE);
+        }
+
+        /** Base to a bar beside the body, collector and emitter slanting off it, the emitter's arrow. */
+        void bipolar(boolean npn) {
+            int[][] t = p.terminals();
+            int[] c = at(p.x(), p.y()), base = at(t[0][0], t[0][1]), col = at(t[1][0], t[1][1]), em = at(t[2][0], t[2][1]);
+            int ux = Integer.signum(base[0] - c[0]), uy = Integer.signum(base[1] - c[1]);
+            line(base[0], base[1], c[0] + 2 * ux, c[1] + 2 * uy, pointColor.applyAsInt(t[0][0], t[0][1]));
+            int bx = c[0] + 2 * ux, by = c[1] + 2 * uy;
+            line(bx - 4 * Math.abs(uy), by - 4 * Math.abs(ux), bx + 4 * Math.abs(uy), by + 4 * Math.abs(ux), EDGE);
+            int cx2 = (col[0] + c[0]) / 2 - ux * 2, cy2 = (col[1] + c[1]) / 2 - uy * 2;
+            int ex2 = (em[0] + c[0]) / 2 - ux * 2, ey2 = (em[1] + c[1]) / 2 - uy * 2;
+            line(bx, by, cx2, cy2, pointColor.applyAsInt(t[1][0], t[1][1]));
+            line(cx2, cy2, col[0], col[1], pointColor.applyAsInt(t[1][0], t[1][1]));
+            line(bx, by, ex2, ey2, pointColor.applyAsInt(t[2][0], t[2][1]));
+            line(ex2, ey2, em[0], em[1], pointColor.applyAsInt(t[2][0], t[2][1]));
+            // the arrow: out of the emitter for NPN, into it for PNP
+            int ax = npn ? ex2 : (bx + ex2) / 2, ay = npn ? ey2 : (by + ey2) / 2;
+            g.fill(ax - 1, ay - 1, ax + 2, ay + 2, npn ? 0xFF60A0F0 : 0xFFF0A050);
+            ring(c[0], c[1], cell / 2 + 1, 0x80E8DCC0);
+        }
+
+        /** A junction FET: gate meeting the channel bar, the arrow on the gate. */
+        void vfet() {
+            int[][] t = p.terminals();
+            int[] c = at(p.x(), p.y()), gate = at(t[0][0], t[0][1]);
+            int ux = Integer.signum(gate[0] - c[0]), uy = Integer.signum(gate[1] - c[1]);
+            line(gate[0], gate[1], c[0], c[1], pointColor.applyAsInt(t[0][0], t[0][1]));
+            for (int k = 1; k <= 2; k++) {
+                int[] q = at(t[k][0], t[k][1]);
+                line(q[0], q[1], c[0] - ux, c[1] - uy, pointColor.applyAsInt(t[k][0], t[k][1]));
+            }
+            line(c[0] - 4 * Math.abs(uy), c[1] - 4 * Math.abs(ux), c[0] + 4 * Math.abs(uy), c[1] + 4 * Math.abs(ux), EDGE);
+            g.fill(c[0] + 2 * ux - 1, c[1] + 2 * uy - 1, c[0] + 2 * ux + 2, c[1] + 2 * uy + 2, 0xFF60A0F0);
+        }
+
+        /** A tube: its envelope round the body, each lead to its electrode. */
+        void tube(Kind k) {
+            int[][] t = p.terminals();
+            int[] c = at(p.x(), p.y());
+            int r = cell - 2;
+            for (int[] pt : t) {
+                int[] q = at(pt[0], pt[1]);
+                line(q[0], q[1], c[0] + (q[0] - c[0]) * 2 / 3, c[1] + (q[1] - c[1]) * 2 / 3, pointColor.applyAsInt(pt[0], pt[1]));
+            }
+            ring(c[0], c[1], r, GLASS);
+            int[] an = at(t[0][0], t[0][1]);
+            int ux = Integer.signum(an[0] - c[0]), uy = Integer.signum(an[1] - c[1]);
+            // anode plate, grid (dashed), cathode
+            int px = c[0] + ux * 4, py = c[1] + uy * 4;
+            line(px - 3 * Math.abs(uy), py - 3 * Math.abs(ux), px + 3 * Math.abs(uy), py + 3 * Math.abs(ux), EDGE);
+            for (int d = -3; d <= 3; d += 2) {
+                g.fill(c[0] + d * Math.abs(uy), c[1] + d * Math.abs(ux), c[0] + d * Math.abs(uy) + 1,
+                    c[1] + d * Math.abs(ux) + 1, EDGE);
+            }
+            if (k == Kind.PENTODE) {
+                for (int d = -3; d <= 3; d += 2) {
+                    g.fill(c[0] + ux * 2 + d * Math.abs(uy), c[1] + uy * 2 + d * Math.abs(ux),
+                        c[0] + ux * 2 + d * Math.abs(uy) + 1, c[1] + uy * 2 + d * Math.abs(ux) + 1, EDGE);
+                }
+            }
+            int kx = c[0] - ux * 3, ky = c[1] - uy * 3;
+            line(kx - 2 * Math.abs(uy), ky - 2 * Math.abs(ux), kx + 2 * Math.abs(uy), ky + 2 * Math.abs(ux), EDGE);
+            if (k == Kind.THYRATRON) {
+                g.fill(c[0] + 2, c[1] + 2, c[0] + 4, c[1] + 4, EDGE); // the gas dot
+            }
+        }
+
+        /** A coil box down the left, a blade from COM to NO or NC for each pole. */
+        void relay(int poles, boolean energised, boolean failed) {
+            int[][] t = p.terminals();
+            int[] c = at(p.x(), p.y());
+            for (int[] pt : t) {
+                int[] q = at(pt[0], pt[1]);
+                g.fill(q[0] - 1, q[1] - 1, q[0] + 2, q[1] + 2, pointColor.applyAsInt(pt[0], pt[1]));
+            }
+            int[] c1 = at(t[0][0], t[0][1]), c2 = at(t[1][0], t[1][1]);
+            int kx = (c1[0] + c2[0]) / 2, ky = (c1[1] + c2[1]) / 2;
+            line(c1[0], c1[1], c2[0], c2[1], pointColor.applyAsInt(t[0][0], t[0][1]));
+            g.fill(kx - 3, ky - 3, kx + 4, ky + 4, failed ? BAD : COIL);
+            for (int pole = 0; pole < poles; pole++) {
+                int[] com = at(t[2 + 3 * pole][0], t[2 + 3 * pole][1]);
+                int[] to = at(t[(energised ? 3 : 4) + 3 * pole][0], t[(energised ? 3 : 4) + 3 * pole][1]);
+                int[] other = at(t[(energised ? 4 : 3) + 3 * pole][0], t[(energised ? 4 : 3) + 3 * pole][1]);
+                line(com[0], com[1], (com[0] + to[0] * 3) / 4, (com[1] + to[1] * 3) / 4, EDGE);
+                g.fill(other[0] - 1, other[1] - 1, other[0] + 2, other[1] + 2, 0x80E8DCC0);
+            }
+            // the mechanical link from coil to blades
+            for (int d = 0; d <= Math.abs(c[0] - kx) + Math.abs(c[1] - ky); d += 3) {
+                double f = d / (double) Math.max(1, Math.abs(c[0] - kx) + Math.abs(c[1] - ky));
+                int x = (int) Math.round(kx + (c[0] - kx) * f), y = (int) Math.round(ky + (c[1] - ky) * f);
+                g.fill(x, y, x + 1, y + 1, 0xA0E8DCC0);
+            }
+        }
+
+        /** A switch blade at the middle, flat when closed. */
+        void blade(boolean closed) {
+            int[] m = mid();
+            int sx = m[0] - 3 * vx, sy = m[1] - 3 * vy;
+            int ex = m[0] + 3 * vx + (closed ? 0 : vy * -3), ey = m[1] + 3 * vy + (closed ? 0 : vx * -3);
+            if (!closed && vx == 0 && vy == 0) {
+                ey -= 3;
+            }
+            line(sx, sy, ex, ey, EDGE);
+            dot(sx, sy, EDGE);
+        }
+
+        /** Text centred on (x, y) at half scale. */
+        void text(String text, int x, int y, int color) {
+            Font font = Minecraft.getInstance().font;
+            g.pose().pushPose();
+            g.pose().translate(x - font.width(text) * 0.25f + 0.5f, y - 1.5f, 0);
+            g.pose().scale(0.5f, 0.5f, 1);
+            g.drawString(font, text, 0, 0, color, false);
+            g.pose().popPose();
+        }
     }
 
     /** The fallback symbol: a labelled body with a lead to each terminal. */

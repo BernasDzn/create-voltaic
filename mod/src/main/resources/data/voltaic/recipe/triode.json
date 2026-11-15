@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "create:electron_tube"
+    },
+    {
+      "item": "minecraft:iron_nugget"
+    },
+    {
+      "item": "create:copper_nugget"
+    }
+  ],
+  "result": {
+    "id": "voltaic:triode",
+    "count": 1
+  }
+}

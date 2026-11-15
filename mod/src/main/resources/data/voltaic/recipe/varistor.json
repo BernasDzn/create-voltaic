@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "create:zinc_nugget"
+    },
+    {
+      "item": "minecraft:lapis_lazuli"
+    },
+    {
+      "item": "create:copper_nugget"
+    }
+  ],
+  "result": {
+    "id": "voltaic:varistor",
+    "count": 4
+  }
+}

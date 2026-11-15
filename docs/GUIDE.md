@@ -453,7 +453,7 @@ You design a circuit at the drafting table, fabricate it into a card, and lay th
 **What:** where cards are designed. Right-click to open the drawing board (16 × 16 grid, one point per pixel of the placed board).
 
 **Using the screen:**
-- Pick a tool on the left: Trace, Resistor, Capacitor, Inductor, Diode, N-MOSFET, P-MOSFET, Jumper, Switch, Button, Potentiometer, VCC pin, GND pin, Input, Output, Erase.
+- Pick a tool from the list on the left: type to search it, scroll for more. Besides traces, pins and the basic parts it has every part under **Board parts** below.
 - **Pins go anywhere, as many as you like** (up to 32): VCC, GND, Input and Output. Each new pin takes the lowest free number of its kind (IN 1, IN 2, ...). Click a pin with its own tool again to remove it. Each pin becomes a terminal post at that spot on the placed board.
 - Drag between grid points to lay two-terminal parts and traces. A potentiometer spans three points: drag from one end; the middle point is its wiper.
 - Click a switch, button or potentiometer while the circuit runs to work it, as you would on the placed board.
@@ -529,6 +529,33 @@ Each machine:
 | Wire Jumper | copper nugget |
 
 Intermediate boards (Drilled, Laminated, Exposed, Developed, Etched, Bare Copper, Masked, Assembled Card) carry the design with them; you only make them on the line.
+
+### Board parts
+
+Every part is simulated as the real device, so it works (and fails) the way the real one does; nothing is a fixed number. Hover a lead of a part with three or more leads in the drafting table to see which lead it is. Parts that light up or move do so on the placed board too.
+
+| Part | What it does | Value | Recipe |
+|---|---|---|---|
+| LED | Lights when forward current flows (about 2 V drop; blue and white about 3 V). Needs a series resistor: past about 3× its 20 mA rating it burns out open. | colour (1 red, 2 yellow, 3 green, 4 blue, 5 white) | redstone + glowstone dust + copper nugget + glass pane (×4) |
+| NPN / PNP Transistor | Bipolar transistor: collector current is about hFE times the base current, until it saturates. Leads: base (left), collector (top), emitter (bottom). | gain hFE | polished rose quartz + redstone + copper nugget + iron nugget (NPN) or zinc nugget (PNP) (×4) |
+| Power VFET | Vertical-channel power FET with triode-like curves: the drain current falls smoothly as the gate goes negative. Leads as the MOSFET. | μ | polished rose quartz + iron sheet + redstone + 2 copper nuggets (×2) |
+| Triode | Valve amplifier. Leads: anode, grid, cathode and two heater leads. Needs about 6.3 V on the heater and takes a few seconds to warm up before it conducts. | μ (amplification) | electron tube + iron nugget + copper nugget |
+| Power Pentode | Power valve with a flat plate curve (a current source for the anode). Leads as the triode plus a screen grid. | μ | electron tube + iron sheet + copper nugget |
+| Thyratron | Gas-filled valve that latches: once the grid lets it fire it conducts with about 15 V across it until the anode current stops. | control ratio | electron tube + glowstone dust + copper nugget |
+| Neon Bulb | Strikes at its rated voltage, glows orange, keeps glowing down to about two thirds of it. With a resistor and capacitor it blinks on its own. | strike volts | glass pane + glowstone dust + iron nugget (×2) |
+| Voltage Regulator Tube | Glow tube that holds a steady voltage across itself over a wide range of current, glowing violet. | volts | glass pane + glowstone dust + iron nugget + brass nugget |
+| Barretter | Iron wire in hydrogen: its resistance climbs as it heats, so it passes a nearly constant current over a range of voltages. | amps | glass pane + 2 iron nuggets + zinc nugget |
+| Miniature Bulb | Tungsten filament lamp: low resistance cold, glows when hot, burns out well above its rating. | rated volts | glass pane + brass nugget + iron nugget (×2) |
+| Varistor | Almost no current below its rating, then clamps hard. Protects against surges; a big enough surge fails it short. | clamp volts | zinc nugget + lapis lazuli + copper nugget (×4) |
+| Glass Fuse | A thin wire that heats with current squared; it blows open after too much current for too long. | amps | glass pane + zinc nugget + iron nugget (×4) |
+| Signal Relay | A real coil (resistance and inductance) pulls in an armature with a few ms delay and clicks. Leads: coil +, coil −, common, normally open, normally closed. | coil volts | light copper wire + iron nugget + copper nugget + glass pane |
+| DPDT Relay | The same with two sets of contacts. | coil volts | signal relay + 2 copper nuggets |
+| Redstone Reed Relay | A switch closed by redstone: give the placed board a redstone signal (a lever, button or redstone dust beside it) and it closes. | | glass pane + redstone + iron nugget + copper nugget |
+| Panel Voltmeter / Ammeter | Moving-coil meters with a needle that swings and settles. The voltmeter draws 1 mA at full scale; the ammeter has a small shunt. They read on the placed board, and the highest reading goes to the comparator. | full scale | brass nugget + glass pane + iron nugget + resistor (volt) or copper nugget (amp) |
+| Digit Stepper | A stepping-relay counter showing 0 to 9. Each pulse on the step coil advances it one digit when the pulse ends; the reset coil returns it to 0. Leads: +, − (step), reset. Keeps its count when the world reloads. | coil volts | cogwheel + light copper wire + iron nugget + paper |
+| Label | Text printed on the board, nothing electrical. | text | (drafting table only) |
+
+**Burnt-out parts** smoke and stay dead (a fused LED, a blown fuse, a cooked valve). Goggles list them. Right-click the dead part on the placed board with a new one of the same kind to swap it in.
 
 ### Example: a NOT gate card (inverter)
 

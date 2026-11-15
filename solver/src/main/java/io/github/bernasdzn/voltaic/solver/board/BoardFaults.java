@@ -79,7 +79,7 @@ public final class BoardFaults {
             // one roll per part whatever happens, so faults don't shift when rates change
             double roll = rng.nextDouble();
             if (p.kind().isTrace() ? roll < filmLift * OPEN_PER_SEGMENT
-                : p.kind() != BoardDesign.Kind.VIA && roll < coldJoints * BAD_JOINT_PER_PART) {
+                : p.kind() != BoardDesign.Kind.VIA && p.kind() != BoardDesign.Kind.LABEL && roll < coldJoints * BAD_JOINT_PER_PART) {
                 out.removePart(p);
             }
         }

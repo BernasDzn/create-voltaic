@@ -46,25 +46,74 @@ public final class BoardDesign {
     private static final String MAGIC_V1 = "VB1";
 
     public enum Kind {
-        WIRE("W", 0, "", 0, 0), RESISTOR("R", 10_000, "\u03a9", 1, 1e9), CAPACITOR("C", 1e-6, "F", 1e-12, 1),
-        INDUCTOR("L", 0.1, "H", 1e-6, 10),
+        WIRE("W", 0, "", 0, 0, "traces", TWO), RESISTOR("R", 10_000, "\u03a9", 1, 1e9, "passive", TWO),
+        CAPACITOR("C", 1e-6, "F", 1e-12, 1, "passive", TWO),
+        INDUCTOR("L", 0.1, "H", 1e-6, 10, "passive", TWO),
         /** Value: breakdown voltage, 0 for an ordinary diode, else a Zener. */
-        DIODE("D", 0, "V", 0, 1000),
+        DIODE("D", 0, "V", 0, 1000, "semiconductor", TWO),
         /** Value: transconductance parameter beta, in A/V\u00b2. */
-        NMOS("N", 1e-3, "A/V\u00b2", 1e-5, 10), PMOS("P", 1e-3, "A/V\u00b2", 1e-5, 10),
+        NMOS("N", 1e-3, "A/V\u00b2", 1e-5, 10, "semiconductor", TRANSISTOR),
+        PMOS("P", 1e-3, "A/V\u00b2", 1e-5, 10, "semiconductor", TRANSISTOR),
         /** A wire link that hops over the traces between its ends. Value: its span, 2 to 5 points. */
-        JUMPER("J", 2, "", 2, 5),
+        JUMPER("J", 2, "", 2, 5, "traces", TWO),
         /** A plated hole joining every copper layer at its point (double-sided and multilayer boards). */
-        VIA("X", 0, "", 0, 0),
+        VIA("X", 0, "", 0, 0, "traces", ONE),
         /** A toggle switch between its two points, thrown by hand on the placed board. Starts open. */
-        SWITCH("S", 0, "", 0, 0),
+        SWITCH("S", 0, "", 0, 0, "control", TWO),
         /** A push button between its two points: closed only while it is held down. */
-        BUTTON("B", 0, "", 0, 0),
+        BUTTON("B", 0, "", 0, 0, "control", TWO),
         /**
          * A potentiometer: a track of {@code value} ohms from its first point to its third,
          * two steps along its direction, with the wiper on the point between. Turned by hand.
          */
-        POT("T", 10_000, "\u03a9", 10, 1e7);
+        POT("T", 10_000, "\u03a9", 10, 1e7, "control", THREE_IN_LINE),
+        /** A light-emitting diode, anode first. Value: its colour, 1 red, 2 yellow, 3 green, 4 blue, 5 white. */
+        LED("E", 1, "", 1, 5, "output", TWO),
+        /** Bipolar transistors: base, collector, emitter where a MOSFET has gate, drain, source. Value: current gain. */
+        NPN("Q", 100, "hFE", 10, 1000, "semiconductor", TRANSISTOR),
+        PNP("K", 100, "hFE", 10, 1000, "semiconductor", TRANSISTOR),
+        /**
+         * A vertical (static induction) FET: gate, drain, source like a MOSFET, but with a
+         * triode's unsaturated curves. Value: its amplification factor.
+         */
+        VFET("F", 10, "\u03bc", 1, 100, "semiconductor", TRANSISTOR),
+        /** Vacuum tubes, heated through their last two leads (6.3 V). Value: amplification factor. */
+        TRIODE("TR", 20, "\u03bc", 2, 100, "tubes", TUBE),
+        PENTODE("PE", 11, "\u03bc", 2, 100, "tubes", PENTODE_LEADS),
+        /** A gas-filled, grid-triggered tube that latches on. Value: its control ratio. */
+        THYRATRON("TY", 20, "", 5, 200, "tubes", TUBE),
+        /** A neon glow lamp. Value: the voltage it strikes at. */
+        NEON("NE", 90, "V", 40, 300, "output", TWO),
+        /** A cold-cathode voltage regulator tube, anode first. Value: the voltage it holds. */
+        REGULATOR("VR", 150, "V", 50, 500, "tubes", TWO),
+        /** A barretter: an iron-wire current regulator in hydrogen. Value: the current it holds. */
+        BARRETTER("BA", 0.3, "A", 0.01, 3, "tubes", SPAN_TWO),
+        /** A miniature incandescent bulb. Value: its rated voltage. */
+        BULB("LB", 12, "V", 1, 250, "output", SPAN_TWO),
+        /** A metal-oxide varistor. Value: its voltage at 1 mA. */
+        VARISTOR("MV", 33, "V", 5, 1000, "protection", TWO),
+        /** A glass cartridge fuse. Value: its rated current. */
+        FUSE("FU", 1, "A", 0.05, 20, "protection", SPAN_TWO),
+        /**
+         * A relay: coil +, coil -, common, normally open, normally closed. Value: coil voltage.
+         */
+        RELAY("RL", 12, "V", 1.5, 250, "control", RELAY_LEADS),
+        /** A two-pole relay: coil +, coil -, then common, normally open, normally closed of each pole. */
+        RELAY_DPDT("R2", 12, "V", 1.5, 250, "control", RELAY_DPDT_LEADS),
+        /** A reed contact closed while the placed board gets a redstone signal. */
+        REDSTONE_RELAY("RS", 0, "", 0, 0, "control", TWO),
+        /** A moving-coil voltmeter, 1 k\u03a9 per volt. Value: full-scale volts. */
+        VOLTMETER("VM", 15, "V", 0.1, 1000, "output", SPAN_TWO),
+        /** A moving-coil ammeter on a 75 mV shunt. Value: full-scale amps. */
+        AMMETER("AM", 1, "A", 1e-4, 20, "output", SPAN_TWO),
+        /**
+         * A stepping digit indicator: a pulse on its step coil (+ to -) moves the wheel one
+         * digit on, current through its reset coil (+ to RESET) sends it home to 0.
+         * Leads +, -, RESET. Value: coil voltage.
+         */
+        DISPLAY("DM", 12, "V", 1.5, 250, "output", DISPLAY_LEADS),
+        /** Silkscreen text. No leads. */
+        LABEL("LA", 0, "", 0, 0, "other", NONE);
 
         public final String code;
         public final double defaultValue;
@@ -72,18 +121,38 @@ public final class BoardDesign {
         public final String unit;
         public final double minValue;
         public final double maxValue;
+        /** Category in the drafting table's part list (lang key voltaic.drafting.category.&lt;category&gt;). */
+        public final String category;
+        /**
+         * Where each lead sits, as {along, across} steps from the part's point, turned by its
+         * direction (along is the direction, across is a quarter turn clockwise from it).
+         */
+        private final int[][] footprint;
 
-        Kind(String code, double defaultValue, String unit, double minValue, double maxValue) {
+        Kind(String code, double defaultValue, String unit, double minValue, double maxValue, String category,
+             int[][] footprint) {
             this.code = code;
             this.defaultValue = defaultValue;
             this.unit = unit;
             this.minValue = minValue;
             this.maxValue = maxValue;
+            this.category = category;
+            this.footprint = footprint;
+        }
+
+        /** Lang key of the part's name. */
+        public String displayName() {
+            return "voltaic.drafting.tool." + name().toLowerCase(Locale.ROOT);
         }
 
         /** Whether the part has a value to set. */
         public boolean hasValue() {
-            return this != WIRE && this != JUMPER && this != VIA && this != SWITCH && this != BUTTON;
+            return maxValue > 0 && this != JUMPER;
+        }
+
+        /** Whether the part carries text (a label). */
+        public boolean hasText() {
+            return this == LABEL;
         }
 
         /** Whether a hand works it on the placed board (a switch, button or potentiometer). */
@@ -104,14 +173,47 @@ public final class BoardDesign {
             if (this == DIODE && v < 1) {
                 return 0;
             }
-            return Math.max(minValue, Math.min(maxValue, v));
+            double c = Math.max(minValue, Math.min(maxValue, v));
+            return this == LED ? Math.round(c) : c;
         }
 
+        /** Three leads round a body point: gate (base), drain (collector), source (emitter). */
         public boolean isTransistor() {
-            return this == NMOS || this == PMOS;
+            return footprint == TRANSISTOR;
         }
 
-        static Kind of(String code) {
+        /** Whether the part's point is its body rather than one of its leads. */
+        public boolean hasBody() {
+            for (int[] f : footprint) {
+                if (f[0] == 0 && f[1] == 0) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /** Number of leads. */
+        public int leads() {
+            return footprint.length;
+        }
+
+        /** Names of the leads, in terminal order, for display. */
+        public String[] leadNames() {
+            return switch (this) {
+                case NMOS, PMOS, VFET -> new String[] {"G", "D", "S"};
+                case NPN, PNP -> new String[] {"B", "C", "E"};
+                case TRIODE, THYRATRON -> new String[] {"A", "G", "K", "H", "H"};
+                case PENTODE -> new String[] {"A", "G2", "G1", "K", "H", "H"};
+                case RELAY -> new String[] {"+", "-", "COM", "NO", "NC"};
+                case RELAY_DPDT -> new String[] {"+", "-", "COM", "NO", "NC", "COM", "NO", "NC"};
+                case DISPLAY -> new String[] {"+", "-", "RST"};
+                case DIODE, LED, REGULATOR -> new String[] {"A", "K"};
+                case POT -> new String[] {"1", "W", "2"};
+                default -> footprint.length == 2 ? new String[] {"1", "2"} : new String[footprint.length];
+            };
+        }
+
+        public static Kind of(String code) {
             for (Kind k : values()) {
                 if (k.code.equals(code)) {
                     return k;
@@ -120,6 +222,24 @@ public final class BoardDesign {
             throw new IllegalArgumentException("unknown part " + code);
         }
     }
+
+    // footprints, as {along, across} steps (see Kind#footprint)
+    private static final int[][] NONE = {};
+    private static final int[][] ONE = {{0, 0}};
+    private static final int[][] TWO = {{0, 0}, {1, 0}};
+    private static final int[][] SPAN_TWO = {{0, 0}, {2, 0}};
+    private static final int[][] THREE_IN_LINE = {{0, 0}, {1, 0}, {2, 0}};
+    /** Gate, drain, source: left, up and down of the body when the direction is right. */
+    private static final int[][] TRANSISTOR = {{-1, 0}, {0, -1}, {0, 1}};
+    /** Anode above, grid left, cathode below, heater right and right-below. */
+    private static final int[][] TUBE = {{0, -1}, {-1, 0}, {0, 1}, {1, 0}, {1, 1}};
+    /** As {@link #TUBE}, with the screen grid right of the anode. */
+    private static final int[][] PENTODE_LEADS = {{0, -1}, {1, -1}, {-1, 0}, {0, 1}, {1, 0}, {1, 1}};
+    /** Coil down the left, the contacts down the right: NC, COM, NO from the top. */
+    private static final int[][] RELAY_LEADS = {{-1, -1}, {-1, 1}, {1, 0}, {1, 1}, {1, -1}};
+    private static final int[][] RELAY_DPDT_LEADS = {{-1, -1}, {-1, 1}, {1, 0}, {1, 1}, {1, -1}, {2, 0}, {2, 1}, {2, -1}};
+    /** +, -, RESET down the left; the window is at the body. */
+    private static final int[][] DISPLAY_LEADS = {{-1, -1}, {-1, 1}, {-1, 0}};
 
     public enum PinKind {
         VCC("V"), GND("G"), IN("I"), OUT("O");
@@ -145,13 +265,17 @@ public final class BoardDesign {
     public static final int[] DY = {0, 1, 0, -1};
 
     /**
-     * A part. For a two-terminal part, terminal 0 is at (x, y) and terminal 1 one step in
-     * direction {@code dir}. For a transistor, (x, y) is its body and its gate, drain and
-     * source are the neighbours at directions dir+2, dir+3 and dir+1 (left, up and down
-     * when dir is 0). A potentiometer's ends are at (x, y) and two steps along {@code dir},
-     * its wiper one step along.
+     * A part. Its leads sit by its kind's footprint around (x, y), turned by {@code dir}:
+     * for a two-terminal part, terminal 0 is at (x, y) and terminal 1 one step (two for the
+     * longer parts) in direction {@code dir}; for a transistor, (x, y) is its body and its
+     * gate, drain and source are the neighbours at directions dir+2, dir+3 and dir+1 (left,
+     * up and down when dir is 0). A potentiometer's ends are at (x, y) and two steps along
+     * {@code dir}, its wiper one step along. {@code text} is a label's words, else empty.
      */
-    public record Part(Kind kind, int x, int y, int dir, double value, int layer) {
+    public record Part(Kind kind, int x, int y, int dir, double value, int layer, String text) {
+        /** Longest text a label holds. */
+        public static final int MAX_TEXT = 24;
+
         public Part {
             if (dir < 0 || dir > 3) {
                 throw new IllegalArgumentException("direction " + dir);
@@ -159,31 +283,63 @@ public final class BoardDesign {
             if (layer < 0 || layer >= MAX_LAYERS || layer > 0 && !kind.isTrace()) {
                 throw new IllegalArgumentException("layer " + layer);
             }
+            text = kind.hasText() ? cleanText(text) : "";
         }
 
         /** A part on layer 0 (the only layer of a single-sided board). */
         public Part(Kind kind, int x, int y, int dir, double value) {
-            this(kind, x, y, dir, value, 0);
+            this(kind, x, y, dir, value, 0, "");
         }
 
-        /** Grid points of its terminals: two for a two-terminal part, gate, drain, source for a transistor. */
+        public Part(Kind kind, int x, int y, int dir, double value, int layer) {
+            this(kind, x, y, dir, value, layer, "");
+        }
+
+        /** The same part with another value. */
+        public Part withValue(double v) {
+            return new Part(kind, x, y, dir, v, layer, text);
+        }
+
+        /** The same part turned a quarter clockwise about its point. */
+        public Part turned() {
+            return new Part(kind, x, y, (dir + 1) & 3, value, layer, text);
+        }
+
+        /** The same label with other words. */
+        public Part withText(String t) {
+            return new Part(kind, x, y, dir, value, layer, t);
+        }
+
+        /** Grid point {@code along} steps in its direction and {@code across} a quarter turn clockwise from it. */
+        public int[] point(int along, int across) {
+            int r = (dir + 1) & 3;
+            return new int[] {x + along * DX[dir] + across * DX[r], y + along * DY[dir] + across * DY[r]};
+        }
+
+        /** Grid points of its terminals, in the order its kind lists its leads. */
         public int[][] terminals() {
-            if (kind.isTransistor()) {
-                int g = (dir + 2) & 3, d = (dir + 3) & 3, s = (dir + 1) & 3;
-                return new int[][] {{x + DX[g], y + DY[g]}, {x + DX[d], y + DY[d]}, {x + DX[s], y + DY[s]}};
-            }
-            if (kind == Kind.VIA) {
-                return new int[][] {{x, y}};
-            }
-            if (kind == Kind.POT) {
-                return new int[][] {{x, y}, {x + DX[dir], y + DY[dir]}, {x + 2 * DX[dir], y + 2 * DY[dir]}};
-            }
             if (kind == Kind.JUMPER) {
                 int span = (int) Math.round(kind.clampValue(value));
                 return new int[][] {{x, y}, {x + DX[dir] * span, y + DY[dir] * span}};
             }
-            return new int[][] {{x, y}, {x + DX[dir], y + DY[dir]}};
+            int[][] f = kind.footprint;
+            int[][] out = new int[f.length][];
+            for (int i = 0; i < f.length; i++) {
+                out[i] = point(f[i][0], f[i][1]);
+            }
+            return out;
         }
+    }
+
+    /** Text as a label may hold it: printable, without the design format's separators, at most {@link Part#MAX_TEXT} long. */
+    public static String cleanText(String t) {
+        StringBuilder sb = new StringBuilder();
+        for (char c : (t == null ? "" : t).toCharArray()) {
+            if (c >= 0x20 && c != ',' && c != ';' && c != '|' && c != 0x7f && sb.length() < Part.MAX_TEXT) {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
     }
 
     /**
@@ -294,7 +450,7 @@ public final class BoardDesign {
                 return false;
             }
         }
-        return !p.kind().isTransistor() || inBounds(p.x(), p.y());
+        return inBounds(p.x(), p.y());
     }
 
     /** Pin at a point, or null. */
@@ -392,8 +548,11 @@ public final class BoardDesign {
             }
             sb.append(p.kind().code).append(',').append(p.x()).append(',').append(p.y()).append(',')
                 .append(p.dir()).append(',').append(String.format(Locale.ROOT, "%s", p.value()));
-            if (p.layer() != 0) {
+            if (p.layer() != 0 || !p.text().isEmpty()) {
                 sb.append(',').append(p.layer());
+            }
+            if (!p.text().isEmpty()) {
+                sb.append(',').append(p.text());
             }
         }
         sb.append('|');
@@ -427,7 +586,8 @@ public final class BoardDesign {
                 for (String s : f[3].split(";")) {
                     String[] p = s.split(",");
                     Part part = new Part(Kind.of(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]),
-                        Integer.parseInt(p[3]), Double.parseDouble(p[4]), p.length > 5 ? Integer.parseInt(p[5]) : 0);
+                        Integer.parseInt(p[3]), Double.parseDouble(p[4]), p.length > 5 ? Integer.parseInt(p[5]) : 0,
+                        p.length > 6 ? p[6] : "");
                     if (part.layer() >= d.layers) {
                         throw new IllegalArgumentException("part on a missing layer: " + s);
                     }

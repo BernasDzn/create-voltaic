@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "create:polished_rose_quartz"
+    },
+    {
+      "item": "minecraft:redstone"
+    },
+    {
+      "item": "create:copper_nugget"
+    },
+    {
+      "item": "create:zinc_nugget"
+    }
+  ],
+  "result": {
+    "id": "voltaic:pnp_transistor",
+    "count": 4
+  }
+}

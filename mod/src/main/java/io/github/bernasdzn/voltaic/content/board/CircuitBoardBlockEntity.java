@@ -21,6 +21,8 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import io.github.bernasdzn.voltaic.VoltaicDataComponents;
+import io.github.bernasdzn.voltaic.VoltaicItems;
+import io.github.bernasdzn.voltaic.network.BoardIndicatorsPayload;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
@@ -48,7 +50,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -73,6 +77,15 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     private float realtime = 1;
     private String problem = "";
     private int comparator;
+    /** Parts of the design that have failed (burnt, blown, melted), by part index; saved and synced. */
+    private boolean[] failed = new boolean[0];
+    /** What parts remember besides failing (a display's digit), by part index; saved. */
+    private double[] memory = new double[0];
+    /** What the parts show, two values a part in thousandths (see Board#takeIndicators); synced by packet. */
+    private short[] indicators = new short[0];
+    private boolean redstone;
+    /** The device's exchange count when saved state was last pushed into it: before that, its own state is stale. */
+    private long restoredAt = Long.MAX_VALUE;
     // client cache
     @Nullable
     private BoardDesign design;
@@ -108,10 +121,29 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         return index >= 0 && index < controls.length ? controls[index] : 0;
     }
 
+    /** Whether part {@code index} of the design has failed. */
+    public boolean partFailed(int index) {
+        return index >= 0 && index < failed.length && failed[index];
+    }
+
+    /** Indicator {@code channel} (0 or 1) of part {@code index}: see Board#takeIndicators. */
+    public float indicator(int index, int channel) {
+        int k = 2 * index + channel;
+        return k >= 0 && k < indicators.length ? indicators[k] / 1000f : 0;
+    }
+
+    /** Client: what the parts show now, from the server. */
+    public void receiveIndicators(short[] values, boolean[] failedParts) {
+        indicators = values;
+        failed = failedParts;
+    }
+
     /** Lays {@code stack} (one card) in this board: right after the block is placed. */
     public void setCard(ItemStack stack) {
         card = stack;
         designRead = false;
+        failed = new boolean[0];
+        memory = new double[0];
         resetControls();
         syncDevice(true);
         setChanged();
@@ -123,6 +155,13 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         int n = d == null ? 0 : d.parts().size();
         controls = new double[n];
         buttonTimers = new int[n];
+        if (failed.length != n) {
+            failed = new boolean[n];
+            memory = new double[n];
+        }
+        if (indicators.length != 2 * n) {
+            indicators = new short[2 * n];
+        }
         for (int i = 0; i < n; i++) {
             controls[i] = d.parts().get(i).kind() == BoardDesign.Kind.POT ? 0.5 : 0;
         }
@@ -155,6 +194,32 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         for (int i = 0; i < controls.length; i++) {
             pushControl(i);
         }
+        pushPartStates();
+        if (GridBlockEntityHelper.device(this) instanceof BoardDevice device) {
+            redstone = level.hasNeighborSignal(worldPosition);
+            device.setRedstone(redstone);
+        }
+    }
+
+    /** Hands the device what the parts remember: failures and digits, matched by place. */
+    private void pushPartStates() {
+        BoardDesign d = design();
+        if (d == null || !(GridBlockEntityHelper.device(this) instanceof BoardDevice device)) {
+            return;
+        }
+        for (int i = 0; i < Math.min(d.parts().size(), failed.length); i++) {
+            int made = madeIndex(device, i);
+            if (made >= 0 && device.board().partHasState(made)) {
+                device.restorePart(made, failed[i], memory[i]);
+            }
+        }
+        restoredAt = device.exchangeCount();
+    }
+
+    /** Index in the board as made of part {@code index} of the design, or -1 if it isn't there (a bad joint). */
+    private int madeIndex(BoardDevice device, int index) {
+        BoardDesign.Part p = design().parts().get(index);
+        return device.board().partIndexAt(p.kind(), p.x(), p.y());
     }
 
     /** Sends control {@code index} to the device, matched by place (the card as made may differ in parts). */
@@ -210,6 +275,72 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         double gx = p.kind() == BoardDesign.Kind.POT ? t[1][0] : (t[0][0] + t[1][0]) / 2.0;
         double gy = p.kind() == BoardDesign.Kind.POT ? t[1][1] : (t[0][1] + t[1][1]) / 2.0;
         return new double[] {BoardLayout.x(gx), BoardLayout.z(gy)};
+    }
+
+    /** The part (any but traces and labels) whose body is nearest {@code hit} (world coordinates), or -1. */
+    public int partAt(Vec3 hit) {
+        BoardDesign d = design();
+        if (d == null) {
+            return -1;
+        }
+        Vec3 local = hit.subtract(Vec3.atLowerCornerOf(worldPosition));
+        BlockState state = getBlockState();
+        int best = -1;
+        double bestD = Double.MAX_VALUE;
+        for (int i = 0; i < d.parts().size(); i++) {
+            BoardDesign.Part p = d.parts().get(i);
+            if (VoltaicItems.component(p.kind()) == null) {
+                continue;
+            }
+            double[] c = bodyCentre(p);
+            AABB box = Placement.SURFACE_FLAT.box(state, c[0] - 1.2, 0, c[1] - 1.2, c[0] + 1.2, 5, c[1] + 1.2).bounds();
+            if (box.inflate(0.01).contains(local)) {
+                double dist = box.getCenter().distanceToSqr(local);
+                if (dist < bestD) {
+                    bestD = dist;
+                    best = i;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** Model pixel x, z of the middle of a part's body. */
+    public static double[] bodyCentre(BoardDesign.Part p) {
+        if (p.kind().hasBody()) {
+            return new double[] {BoardLayout.x(p.x()), BoardLayout.z(p.y())};
+        }
+        int[][] t = p.terminals();
+        double gx = 0, gy = 0;
+        for (int[] pt : t) {
+            gx += pt[0];
+            gy += pt[1];
+        }
+        return new double[] {BoardLayout.x(gx / t.length), BoardLayout.z(gy / t.length)};
+    }
+
+    /**
+     * Swaps a failed part (a blown fuse, a burnt-out LED) for a new one from {@code stack},
+     * if {@code hit} is on one and {@code stack} is that part. The board restarts with it.
+     */
+    public boolean replacePart(Player player, ItemStack stack, Vec3 hit) {
+        int index = partAt(hit);
+        if (index < 0 || !partFailed(index)
+            || !stack.is(VoltaicItems.component(design().parts().get(index).kind()))) {
+            return false;
+        }
+        if (level.isClientSide) {
+            return true;
+        }
+        if (!player.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
+        failed[index] = false;
+        level.playSound(null, worldPosition, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.5f, 1.4f);
+        syncDevice(true);
+        setChanged();
+        sendIndicators();
+        return true;
     }
 
     InteractionResult use(Player player, Vec3 hit) {
@@ -295,13 +426,92 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             realtime = entry == null ? 1 : (float) entry.realtimeFactor();
             sendData();
         }
+        boolean powered = level.hasNeighborSignal(worldPosition);
+        if (powered != redstone) {
+            redstone = powered;
+            device.setRedstone(powered);
+        }
+        double gauge = readParts(serverLevel, device);
         double rated = device.design().supplyVoltage();
         int out = firstPin(device.design(), BoardDesign.PinKind.OUT);
-        int newComparator = device.running() && rated > 0 && out >= 0
-            ? (int) Math.round(Math.max(0, Math.min(1, pinVoltage[out] / rated)) * 15) : 0;
+        double level01 = device.running() && rated > 0 && out >= 0 ? Math.max(0, Math.min(1, pinVoltage[out] / rated)) : 0;
+        int newComparator = (int) Math.round(Math.max(level01, gauge) * 15);
         if (newComparator != comparator) {
             comparator = newComparator;
             level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+        }
+    }
+
+    /**
+     * Picks up what the parts show and remember from the device, saves failures and digits,
+     * sounds relays and failures, and sends the indicators to watching players when they
+     * changed. Returns the highest meter reading (0 to 1), for the comparator.
+     */
+    private double readParts(ServerLevel serverLevel, BoardDevice device) {
+        BoardDesign d = design();
+        if (d == null) {
+            return 0;
+        }
+        int n = d.parts().size();
+        float[] shown = device.indicators();
+        boolean fresh = device.exchangeCount() > restoredAt;
+        boolean changed = false;
+        boolean saved = false;
+        double gauge = 0;
+        for (int i = 0; i < n; i++) {
+            int made = madeIndex(device, i);
+            short a = 0, b = 0;
+            if (made >= 0 && 2 * made + 1 < shown.length) {
+                a = (short) Math.round(Math.max(-30, Math.min(30, shown[2 * made])) * 1000);
+                b = (short) Math.round(Math.max(-30, Math.min(30, shown[2 * made + 1])) * 1000);
+            }
+            BoardDesign.Kind kind = d.parts().get(i).kind();
+            if (kind == BoardDesign.Kind.VOLTMETER || kind == BoardDesign.Kind.AMMETER) {
+                gauge = Math.max(gauge, Math.min(1, a / 1000.0));
+            }
+            if (a != indicators[2 * i] || b != indicators[2 * i + 1]) {
+                boolean moved = (kind == BoardDesign.Kind.RELAY || kind == BoardDesign.Kind.RELAY_DPDT)
+                    && (a > 500) != (indicators[2 * i] > 500)
+                    || kind == BoardDesign.Kind.DISPLAY && (b > 500) != (indicators[2 * i + 1] > 500);
+                if (moved) {
+                    serverLevel.playSound(null, worldPosition, SoundEvents.COPPER_BULB_TURN_ON, SoundSource.BLOCKS, 0.15f,
+                        a > 500 || b > 500 ? 1.9f : 1.6f);
+                }
+                indicators[2 * i] = a;
+                indicators[2 * i + 1] = b;
+                changed = true;
+            }
+            if (made < 0 || !fresh) {
+                continue;
+            }
+            if (device.partFailed(made) && !failed[i]) {
+                failed[i] = true;
+                changed = saved = true;
+                double[] at = bodyCentre(d.parts().get(i));
+                Vec3 c = Placement.SURFACE_FLAT.pixel(getBlockState(), at[0], 2, at[1]).add(Vec3.atLowerCornerOf(worldPosition));
+                serverLevel.sendParticles(ParticleTypes.SMOKE, c.x, c.y, c.z, 6, 0.03, 0.02, 0.03, 0.01);
+                serverLevel.playSound(null, worldPosition, kind == BoardDesign.Kind.FUSE ? SoundEvents.FIRE_EXTINGUISH
+                    : SoundEvents.REDSTONE_TORCH_BURNOUT, SoundSource.BLOCKS, 0.3f, 1.6f);
+            }
+            double m = device.partMemory(made);
+            if (m != memory[i]) {
+                memory[i] = m;
+                saved = true;
+            }
+        }
+        if (saved) {
+            setChanged();
+        }
+        if (changed) {
+            sendIndicators();
+        }
+        return gauge;
+    }
+
+    private void sendIndicators() {
+        if (level instanceof ServerLevel serverLevel) {
+            PacketDistributor.sendToPlayersTrackingChunk(serverLevel, new ChunkPos(worldPosition),
+                new BoardIndicatorsPayload(worldPosition, indicators.clone(), failed.clone()));
         }
     }
 
@@ -337,6 +547,24 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             c[i] = (int) Math.round(controls[i] * 1000);
         }
         tag.putIntArray("Controls", c);
+        ListTag parts = new ListTag();
+        for (int i = 0; i < failed.length; i++) {
+            if (failed[i] || memory[i] != 0) {
+                CompoundTag t = new CompoundTag();
+                t.putInt("Part", i);
+                t.putBoolean("Failed", failed[i]);
+                t.putDouble("Memory", memory[i]);
+                parts.add(t);
+            }
+        }
+        tag.put("PartStates", parts);
+        if (clientPacket) {
+            int[] shown = new int[indicators.length];
+            for (int i = 0; i < shown.length; i++) {
+                shown[i] = indicators[i];
+            }
+            tag.putIntArray("Shown", shown);
+        }
         if (clientPacket) {
             tag.putFloat("SupplyV", supplyVoltage);
             tag.putFloat("SupplyW", supplyPower);
@@ -358,7 +586,24 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         if (!ItemStack.isSameItemSameComponents(before, card)) {
             designRead = false;
         }
+        failed = new boolean[0];
+        memory = new double[0];
         resetControls();
+        ListTag parts = tag.getList("PartStates", Tag.TAG_COMPOUND);
+        for (int k = 0; k < parts.size(); k++) {
+            CompoundTag t = parts.getCompound(k);
+            int i = t.getInt("Part");
+            if (i >= 0 && i < failed.length) {
+                failed[i] = t.getBoolean("Failed");
+                memory[i] = t.getDouble("Memory");
+            }
+        }
+        if (clientPacket) {
+            int[] shown = tag.getIntArray("Shown");
+            for (int i = 0; i < Math.min(shown.length, indicators.length); i++) {
+                indicators[i] = (short) shown[i];
+            }
+        }
         int[] c = tag.getIntArray("Controls");
         BoardDesign d = design();
         for (int i = 0; i < Math.min(c.length, controls.length); i++) {
@@ -408,6 +653,14 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
                     tooltip.add(line(Component.translatable("voltaic.goggles.board_pin", pin.label(),
                         Units.si(pinVoltage[i], "V"))
                         .withStyle(pin.kind() == BoardDesign.PinKind.IN ? ChatFormatting.GRAY : ChatFormatting.GOLD)));
+                }
+            }
+        }
+        if (d != null) {
+            for (int i = 0; i < Math.min(failed.length, d.parts().size()); i++) {
+                if (failed[i]) {
+                    tooltip.add(line(Component.translatable("voltaic.goggles.board_part_failed",
+                        Component.translatable(d.parts().get(i).kind().displayName())).withStyle(ChatFormatting.RED)));
                 }
             }
         }

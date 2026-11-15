@@ -107,6 +107,25 @@ public final class VoltaicItems {
     public static final ItemEntry<Item> PUSH_BUTTON = simple("push_button");
     public static final ItemEntry<Item> POTENTIOMETER = simple("potentiometer");
     public static final ItemEntry<Item> JUMPER = simple("jumper");
+    public static final ItemEntry<Item> LED = simple("led");
+    public static final ItemEntry<Item> NPN_TRANSISTOR = simple("npn_transistor");
+    public static final ItemEntry<Item> PNP_TRANSISTOR = simple("pnp_transistor");
+    public static final ItemEntry<Item> VFET = simple("vfet");
+    public static final ItemEntry<Item> TRIODE = simple("triode");
+    public static final ItemEntry<Item> PENTODE = simple("pentode");
+    public static final ItemEntry<Item> THYRATRON = simple("thyratron");
+    public static final ItemEntry<Item> NEON_BULB = simple("neon_bulb");
+    public static final ItemEntry<Item> REGULATOR_TUBE = simple("regulator_tube");
+    public static final ItemEntry<Item> BARRETTER = simple("barretter");
+    public static final ItemEntry<Item> MINIATURE_BULB = simple("miniature_bulb");
+    public static final ItemEntry<Item> VARISTOR = simple("varistor");
+    public static final ItemEntry<Item> GLASS_FUSE = simple("glass_fuse");
+    public static final ItemEntry<Item> SIGNAL_RELAY = simple("signal_relay");
+    public static final ItemEntry<Item> DPDT_RELAY = simple("dpdt_relay");
+    public static final ItemEntry<Item> REED_RELAY = simple("reed_relay");
+    public static final ItemEntry<Item> PANEL_VOLTMETER = simple("panel_voltmeter");
+    public static final ItemEntry<Item> PANEL_AMMETER = simple("panel_ammeter");
+    public static final ItemEntry<Item> DIGIT_STEPPER = simple("digit_stepper");
 
     /** The item a board part is made from, or null for copper (traces, vias). */
     @org.jetbrains.annotations.Nullable
@@ -122,7 +141,26 @@ public final class VoltaicItems {
             case SWITCH -> TOGGLE_SWITCH.get();
             case BUTTON -> PUSH_BUTTON.get();
             case POT -> POTENTIOMETER.get();
-            case WIRE, VIA -> null;
+            case LED -> LED.get();
+            case NPN -> NPN_TRANSISTOR.get();
+            case PNP -> PNP_TRANSISTOR.get();
+            case VFET -> VFET.get();
+            case TRIODE -> TRIODE.get();
+            case PENTODE -> PENTODE.get();
+            case THYRATRON -> THYRATRON.get();
+            case NEON -> NEON_BULB.get();
+            case REGULATOR -> REGULATOR_TUBE.get();
+            case BARRETTER -> BARRETTER.get();
+            case BULB -> MINIATURE_BULB.get();
+            case VARISTOR -> VARISTOR.get();
+            case FUSE -> GLASS_FUSE.get();
+            case RELAY -> SIGNAL_RELAY.get();
+            case RELAY_DPDT -> DPDT_RELAY.get();
+            case REDSTONE_RELAY -> REED_RELAY.get();
+            case VOLTMETER -> PANEL_VOLTMETER.get();
+            case AMMETER -> PANEL_AMMETER.get();
+            case DISPLAY -> DIGIT_STEPPER.get();
+            case WIRE, VIA, LABEL -> null;
         };
     }
 

@@ -30,6 +30,7 @@ import io.github.bernasdzn.voltaic.util.Units;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -134,13 +135,7 @@ public class DraftingTableScreen extends Screen {
 
     /** The category a part kind is listed under. */
     static String categoryOf(Kind k) {
-        return switch (k) {
-            case WIRE, JUMPER, VIA -> "traces";
-            case RESISTOR, CAPACITOR, INDUCTOR, POT -> "passive";
-            case DIODE, NMOS, PMOS -> "semiconductor";
-            case SWITCH, BUTTON -> "control";
-            default -> "other";
-        };
+        return k.category;
     }
 
     /** Lang key of a part kind's name: the drafting tool's, else the part's own. */
@@ -378,15 +373,27 @@ public class DraftingTableScreen extends Screen {
             return;
         }
         settingValue = true;
-        valueBox.visible = p != null && p.kind().hasValue();
+        valueBox.visible = p != null && (p.kind().hasValue() || p.kind().hasText());
         if (valueBox.visible) {
-            valueBox.setValue(BoardDesign.formatValue(p.value()));
+            valueBox.setMaxLength(p.kind().hasText() ? Part.MAX_TEXT : 10);
+            valueBox.setValue(p.kind().hasText() ? p.text() : BoardDesign.formatValue(p.value()));
         }
         settingValue = false;
     }
 
     private void applyValue(String text) {
-        if (settingValue || selected == null || !selected.kind().hasValue()) {
+        if (settingValue || selected == null) {
+            return;
+        }
+        if (selected.kind().hasText()) {
+            Part next = selected.withText(text);
+            if (!next.equals(selected)) {
+                replacePart(selected, next);
+                selected = next;
+            }
+            return;
+        }
+        if (!selected.kind().hasValue()) {
             return;
         }
         double v = BoardDesign.parseValue(text);
@@ -397,7 +404,7 @@ public class DraftingTableScreen extends Screen {
         if (v == selected.value()) {
             return;
         }
-        Part next = new Part(selected.kind(), selected.x(), selected.y(), selected.dir(), v);
+        Part next = selected.withValue(v);
         replacePart(selected, next);
         selected = next;
         rebuild();
@@ -475,6 +482,7 @@ public class DraftingTableScreen extends Screen {
         try {
             AdvanceResult r = preview.circuit().advance(0.05, System.nanoTime() + 10_000_000L);
             realtime += (r.covered() / 0.05 - realtime) * 0.3;
+            preview.takeIndicators(); // what LEDs, needles and relays show, for PartSymbols
         } catch (RuntimeException e) {
             simError = String.valueOf(e.getMessage());
             preview = null;
@@ -616,7 +624,7 @@ public class DraftingTableScreen extends Screen {
         if (placedByClick(tool.kind)) {
             Part there = transistorAt(x, y);
             if (there != null) {
-                Part turned = new Part(there.kind(), x, y, (there.dir() + 1) & 3, there.value());
+                Part turned = there.turned();
                 if (BoardDesign.fits(turned)) {
                     replacePart(there, turned);
                     select(turned);
@@ -669,6 +677,8 @@ public class DraftingTableScreen extends Screen {
             Part p = partAt(mx, my);
             if (p != null && p.kind().isControl() && live()) {
                 work(p);
+            } else if (p != null && live() && poke(p)) {
+                return true;
             }
             select(p);
             return true;
@@ -747,6 +757,27 @@ public class DraftingTableScreen extends Screen {
             case POT -> preview.setControl(index, now >= 0.95 ? 0 : Math.round((now + 0.1) * 10) / 10.0);
             default -> {}
         }
+    }
+
+    /**
+     * A click on a part in the live preview that isn't a hand control: a redstone relay
+     * stands in for the placed board's redstone signal; a failed part is swapped for a new
+     * one (the preview restarts). Returns whether it did anything.
+     */
+    private boolean poke(Part p) {
+        int index = design.parts().indexOf(p);
+        if (index < 0) {
+            return false;
+        }
+        if (preview.partFailed(index)) {
+            rebuild();
+            return true;
+        }
+        if (p.kind() == Kind.REDSTONE_RELAY) {
+            preview.setRedstone(!preview.redstone());
+            return true;
+        }
+        return false;
     }
 
     private void erase(double mx, double my, int x, int y) {
@@ -945,7 +976,7 @@ public class DraftingTableScreen extends Screen {
             g.drawString(font, Component.translatable(labelKeyOf(selected.kind())),
                 x, sy, TEXT, false);
             if (selected.kind().hasValue()) {
-                g.drawString(font, selected.kind().unit, x + 60, top + GRID_Y + 124, DIM, false);
+                g.drawString(font, PartSymbols.valueNote(selected), x + 60, top + GRID_Y + 124, DIM, false);
             }
             int index = design.parts().indexOf(selected);
             if (live() && index >= 0) {
@@ -968,11 +999,17 @@ public class DraftingTableScreen extends Screen {
         if (inGrid(mouseX, mouseY)) {
             String text = null;
             Part p = partAt(mouseX, mouseY);
+            if (p == null || p.kind() == Kind.WIRE) {
+                Part owner = leadOwner(pointX(mouseX), pointY(mouseY));
+                p = owner != null ? owner : p;
+            }
             int index = p == null ? -1 : design.parts().indexOf(p);
             if (p != null && p.kind() != Kind.WIRE) {
-                text = Component.translatable(labelKeyOf(p.kind())).getString()
-                    + " " + BoardDesign.formatValue(p.value()) + p.kind().unit
-                    + (live() ? ", " + Units.si(Math.abs(preview.partCurrent(index)), "A") : "");
+                text = PartSymbols.describe(p, index, live() ? preview : null, labelKeyOf(p.kind()));
+                String lead = leadUnder(p, pointX(mouseX), pointY(mouseY));
+                if (lead != null) {
+                    text += " [" + lead + "]";
+                }
             } else if (live()) {
                 double v = preview.probe(pointX(mouseX), pointY(mouseY));
                 if (!Double.isNaN(v)) {
@@ -983,6 +1020,33 @@ public class DraftingTableScreen extends Screen {
                 g.renderTooltip(font, Component.literal(text), mouseX, mouseY);
             }
         }
+    }
+
+    /** A part with three or more leads that has one at grid point (x, y). */
+    @Nullable
+    private Part leadOwner(int x, int y) {
+        for (Part p : design.parts()) {
+            if (leadUnder(p, x, y) != null) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    /** The name of the lead of a three-or-more-lead part at grid point (x, y), if there is one. */
+    @Nullable
+    private static String leadUnder(Part p, int x, int y) {
+        if (p.kind().leads() < 3 || p.kind() == Kind.POT) {
+            return null;
+        }
+        String[] names = p.kind().leadNames();
+        int[][] t = p.terminals();
+        for (int i = 0; i < t.length && i < names.length; i++) {
+            if (t[i][0] == x && t[i][1] == y && names[i] != null) {
+                return names[i];
+            }
+        }
+        return null;
     }
 
     private int netColor(int net) {

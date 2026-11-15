@@ -40,6 +40,24 @@ CELLS = [
     ("fr2", (178, 132, 76)),        # 23 FR-2 paper phenolic edge
     ("trimmer", (52, 92, 170)),     # 24 trimmer pot body
     ("pmos", (64, 56, 52)),         # 25 P-channel package, brown-black
+    ("glass", (200, 222, 230)),     # 26 tube and bulb glass (drawn translucent)
+    ("led_red", (214, 40, 36)),     # 27 LED lenses, by colour
+    ("led_yellow", (236, 196, 40)), # 28
+    ("led_green", (60, 200, 70)),   # 29
+    ("led_blue", (50, 110, 236)),   # 30
+    ("led_white", (236, 240, 246)), # 31
+    ("neon", (255, 120, 40)),       # 32 neon glow, orange
+    ("violet", (170, 110, 255)),    # 33 regulator / thyratron discharge glow
+    ("dial", (236, 228, 204)),      # 34 meter dial face, cream
+    ("needle", (30, 26, 24)),       # 35 meter needle
+    ("relay_case", (120, 170, 220)),# 36 clear relay cover (drawn translucent)
+    ("anode", (96, 98, 104)),       # 37 tube anode, dull nickel
+    ("heater", (255, 150, 60)),     # 38 hot heater / filament glow
+    ("mov", (196, 96, 44)),         # 39 varistor disc, orange-brown
+    ("warm", (255, 226, 150)),      # 40 bulb glow, warm white
+    ("ember", (255, 70, 30)),       # 41 red heat: barretter wire, overloaded anode
+    ("redstone", (170, 18, 12)),    # 42 redstone band on the reed relay
+    ("wheel", (246, 244, 236)),     # 43 digit wheel window
 ]
 
 
@@ -49,12 +67,20 @@ def jitter(c, amount):
 
 def parts():
     img = Image.new("RGBA", (64, 64), (255, 0, 255, 255))
+    saved = None
     for i, (name, base) in enumerate(CELLS):
+        if i == 26:
+            # cells added later draw from their own sequence, so the plate textures after
+            # the sheet keep the look they had with the first 26 cells
+            saved = random.getstate()
+            random.seed(1026)
         ox, oy = (i % 8) * 8, (i // 8) * 8
         for y in range(8):
             for x in range(8):
                 c = jitter(base, 6)
-                if name in ("brass", "steel", "silver", "pad", "cap_top"):
+                if name in ("glass", "relay_case", "neon", "violet", "heater", "warm", "ember") or name.startswith("led_"):
+                    c = jitter(base, 2)  # smooth: these glow or are seen through
+                if name in ("brass", "steel", "silver", "pad", "cap_top", "anode"):
                     # metal: a highlight down the top-left, darker bottom-right
                     k = 14 - 4 * (x + y) // 2
                     c = tuple(max(0, min(255, v + k)) for v in c)
@@ -63,6 +89,8 @@ def parts():
                 if name == "mask" and (x + 2 * y) % 5 == 0:
                     c = tuple(int(v * 0.93) for v in c)  # glass weave under the mask
                 img.putpixel((ox + x, oy + y), c + (255,))
+    if saved:
+        random.setstate(saved)
     img.save(OUT + "block/circuit_board/parts.png")
 
 

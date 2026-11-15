@@ -132,9 +132,15 @@ public class CircuitCardItem extends Item {
         }
         tooltip.add(Component.translatable("voltaic.card.tooltip.supply",
             String.format(Locale.ROOT, "%s", BoardDesign.formatValue(d.supplyVoltage()))).withStyle(ChatFormatting.GOLD));
-        int semis = d.partCount(BoardDesign.Kind.NMOS) + d.partCount(BoardDesign.Kind.PMOS)
-            + d.partCount(BoardDesign.Kind.DIODE);
-        int passives = d.parts().size() - semis - d.partCount(BoardDesign.Kind.WIRE);
+        int semis = 0;
+        int passives = 0;
+        for (BoardDesign.Part p : d.parts()) {
+            if (p.kind().category.equals("semiconductor") || p.kind().category.equals("tubes")) {
+                semis++;
+            } else if (VoltaicItems.component(p.kind()) != null) {
+                passives++;
+            }
+        }
         tooltip.add(Component.translatable("voltaic.card.tooltip.parts", passives, semis).withStyle(ChatFormatting.GRAY));
         MutableComponent pins = Component.translatable("voltaic.card.tooltip.pins");
         boolean first = true;

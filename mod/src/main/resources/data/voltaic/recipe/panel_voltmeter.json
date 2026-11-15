@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "create:brass_nugget"
+    },
+    {
+      "item": "minecraft:glass_pane"
+    },
+    {
+      "item": "minecraft:iron_nugget"
+    },
+    {
+      "item": "voltaic:resistor"
+    }
+  ],
+  "result": {
+    "id": "voltaic:panel_voltmeter",
+    "count": 1
+  }
+}

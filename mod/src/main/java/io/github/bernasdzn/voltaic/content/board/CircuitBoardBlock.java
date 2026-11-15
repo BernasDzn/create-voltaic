@@ -117,6 +117,9 @@ public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEnt
         if (stack.getItem() instanceof ElectricalTool) {
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
+        if (level.getBlockEntity(pos) instanceof CircuitBoardBlockEntity be && be.replacePart(player, stack, hit.getLocation())) {
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 

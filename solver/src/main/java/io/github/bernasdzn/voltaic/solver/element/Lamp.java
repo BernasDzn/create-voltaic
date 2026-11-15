@@ -49,6 +49,7 @@ public class Lamp extends Element {
     private double lastPower;
     private double lightSpan;
     private double resistance;
+    private boolean broken;
 
     public Lamp(int a, int b, double ratedVoltage, double ratedPower) {
         this(a, b, ratedVoltage, ratedPower, 0.08);
@@ -122,9 +123,19 @@ public class Lamp extends Element {
         resistance = coldResistance * resistanceFactor(temperature);
     }
 
+    /** Whether the filament has burnt through. */
+    public boolean isBroken() {
+        return broken;
+    }
+
+    /** Burns the filament through: from now on the lamp is an open circuit. */
+    public void breakFilament() {
+        broken = true;
+    }
+
     @Override
     protected void doStep(Stamper s, Iteration it) {
-        s.stampResistor(node(0), node(1), resistance);
+        s.stampResistor(node(0), node(1), broken ? 1e9 : resistance);
     }
 
     @Override
@@ -160,6 +171,6 @@ public class Lamp extends Element {
 
     @Override
     public double current() {
-        return voltageDiff() / resistance;
+        return voltageDiff() / (broken ? 1e9 : resistance);
     }
 }
