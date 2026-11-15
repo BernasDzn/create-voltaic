@@ -249,15 +249,30 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         switch (k) {
             case LED -> {
                 int lens = LED_RED + (int) Math.max(0, Math.min(4, Math.round(p.value()) - 1));
+                // off, the lens is dull, tinted plastic; lit, it shines at full brightness whatever
+                // the daylight, inside a see-through halo and a pool of its light on the board
+                double lit = failed ? 0 : Math.max(0, Math.min(1, a / 0.6));
+                int shade = (int) Math.round(110 + 145 * lit);
+                g.tint = shade << 16 | shade << 8 | shade;
+                g.lightOverride = lit > 0.02 ? LightTexture.FULL_BRIGHT : -1;
                 g.box(cx - 0.42, TOP, cz - 0.42, cx + 0.42, TOP + 0.15, cz + 0.42, lens);   // flange
                 g.box(cx - 0.32, TOP + 0.15, cz - 0.32, cx + 0.32, TOP + 0.8, cz + 0.32, lens);
                 g.box(cx - 0.2, TOP + 0.8, cz - 0.2, cx + 0.2, TOP + 0.95, cz + 0.2, lens);  // dome
+                g.tint = 0xFFFFFF;
+                g.lightOverride = -1;
                 if (failed) {
                     g.box(cx - 0.1, TOP + 0.95, cz - 0.1, cx + 0.1, TOP + 0.97, cz + 0.1, CHAR);
                 } else if (a > 0.01) {
-                    double r = 0.36 + 0.12 * Math.min(1.5, a);
-                    glows.add(new Glow(cx - r, TOP + 0.1, cz - r, cx + r, TOP + 1.0 + 0.1 * Math.min(1.5, a), cz + r,
-                        lens, Math.min(1, 0.35 + 0.65 * a), true));
+                    double s = Math.min(1.5, a);
+                    double r = 0.55 + 0.1 * s;
+                    glows.add(new Glow(cx - r, TOP + 0.05, cz - r, cx + r, TOP + 1.1 + 0.1 * s, cz + r,
+                        lens, Math.min(0.45, 0.12 + 0.3 * s), true));
+                    double halo = 0.85 + 0.25 * s;
+                    glows.add(new Glow(cx - halo, TOP + 0.05, cz - halo, cx + halo, TOP + 1.35 + 0.15 * s, cz + halo,
+                        lens, Math.min(0.22, 0.05 + 0.15 * s), true));
+                    double pool = 1.3 + 0.5 * s;
+                    glows.add(new Glow(cx - pool, TOP + 0.02, cz - pool, cx + pool, TOP + 0.04, cz + pool,
+                        lens, Math.min(0.35, 0.1 + 0.2 * s), true));
                 }
             }
             case NPN, PNP -> {
@@ -473,6 +488,8 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         final int light;
         PoseStack.Pose pose;
         int alpha = 255;
+        /** Colour the texture is multiplied by for the boxes drawn next (0xRRGGBB). */
+        int tint = 0xFFFFFF;
         /** Light for the boxes drawn next, or -1 for the block's. */
         int lightOverride = -1;
 
@@ -555,7 +572,7 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         }
 
         private void vertex(float x, float y, float z, float u, float v, Vector3f n) {
-            vc.addVertex(pose, x, y, z).setColor(255, 255, 255, alpha).setUv(u, v)
+            vc.addVertex(pose, x, y, z).setColor(tint >> 16 & 0xFF, tint >> 8 & 0xFF, tint & 0xFF, alpha).setUv(u, v)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(lightOverride >= 0 ? lightOverride : light)
                 .setNormal(n.x, n.y, n.z);
         }
