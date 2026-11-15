@@ -3,7 +3,8 @@
 
 LED, NPN / PNP transistors, VFET, triode, pentode, thyratron, neon bulb, regulator tube,
 barretter, miniature bulb, varistor, glass fuse, signal relay, DPDT relay, reed relay,
-panel voltmeter, panel ammeter and digit stepper. Same palettes, outline and lighting as
+panel voltmeter, panel ammeter, digit stepper and buzzer; and the toggle switch, push
+button and potentiometer, redrawn here so every board part shares one style. Same palettes, outline and lighting as
 gen_pcb_items.py (light from the top left, dark outline, opaque texels only).
 
 Run from the repo root:  python3 art/tools/pcb/gen_pcb_parts2.py
@@ -123,25 +124,108 @@ def to92(letter):
 
 
 def vfet():
-    """A power VFET in a TO-3 metal can: tinned diamond flange with mounting holes and a domed cap."""
+    """A power VFET in a TO-39 metal can, as the placed board draws it: a tinned cylinder
+    with a flat top, the orientation tab at the lower left, three legs."""
     im = blank()
-    for v in range(2, 13):
-        for u in range(1, 15):
-            d = abs(u - 7.5) / 7.0 + abs(v - 7.0) / 5.5
-            if d > 1.0:
-                continue
-            t = 0.65 - (u - 1) * 0.02 - (v - 2) * 0.025
+    x0, x1, top, bottom = 4, 11, 2, 11
+    for v in range(top, bottom + 1):
+        for u in range(x0, x1 + 1):
+            if v in (top, bottom) and u in (x0, x1):
+                continue                           # rounded corners
+            if v <= top + 2:                       # the top face, seen from above
+                t = 0.85 - (u - x0) * 0.04 - (v - top) * 0.06
+            else:                                  # the side: lit down the left, shadowed right
+                t = {x0: 0.35, x0 + 1: 0.8, x0 + 2: 0.65}.get(u, 0.5 - (u - x0 - 3) * 0.05)
+                if v == top + 3:
+                    t -= 0.25                      # the lip under the top
             im.putpixel((u, v), ramp(TIN, t))
-    for u, v in ((2, 7), (13, 7)):                 # mounting holes
-        im.putpixel((u, v), (0, 0, 0, 0))
-    for v in range(4, 11):                         # domed cap
-        for u in range(5, 11):
-            if (u - 7.5) ** 2 + (v - 7.0) ** 2 > 10.5:
-                continue
-            t = 0.8 - (u - 5) * 0.06 - (v - 4) * 0.05
-            im.putpixel((u, v), ramp(BRASS, t + 0.1))
+    for u in range(x0 - 1, x1 + 2):                # the flange at the foot
+        im.putpixel((u, bottom + 1), ramp(TIN, 0.55 - (u - x0) * 0.04))
+    for u, v in ((x0 - 2, bottom + 1), (x0 - 2, bottom), (x0 - 1, bottom)):
+        im.putpixel((u, v), ramp(TIN, 0.75))       # the tab
     outline(im)
-    legs(im, (6, 9), 13)
+    legs(im, (5, 8, 10), bottom + 2)
+    return im
+
+
+# ----------------------------------------------------------------- controls
+def toggle_switch():
+    """A bat-lever toggle switch: brown bakelite body, a tinned bushing and nut, the steel bat tipped over."""
+    im = blank()
+    for v in range(8, 13):                         # body, top face lighter
+        for u in range(3, 13):
+            if v == 12 and u in (3, 12):
+                continue
+            t = 0.75 if v == 8 else 0.55 - (u - 3) * 0.035 - (0.15 if v == 12 else 0)
+            if u == 4 and v > 8:
+                t = 0.8
+            im.putpixel((u, v), ramp(BAKELITE, t))
+    for v in range(6, 8):                          # nut and bushing
+        for u in range(5, 11):
+            if v == 6 and u in (5, 10):
+                continue
+            im.putpixel((u, v), ramp(TIN, (0.8 if v == 6 else 0.5) - (u - 5) * 0.05))
+    bat = [(7, 5), (8, 5), (8, 4), (9, 4), (9, 3), (10, 3), (10, 2), (11, 2), (11, 1), (12, 1)]
+    for k, (u, v) in enumerate(bat):               # the bat, lit along its upper edge
+        im.putpixel((u, v), ramp(TIN, 0.9 if k % 2 else 0.6))
+        if im.getpixel((u, v + 1))[3] == 0:
+            put(im, u, v + 1, ramp(TIN, 0.35))
+    outline(im)
+    legs(im, (5, 10), 13)
+    return im
+
+
+def push_button():
+    """A push button: a red cap on a tinned collar, over a square bakelite body."""
+    im = blank()
+    RED = ["#4a0d0b", "#7a1712", "#a8231b", "#c8352a", "#e05a48", "#f28c78"]
+    for v in range(8, 13):
+        for u in range(3, 13):
+            if v == 12 and u in (3, 12):
+                continue
+            t = 0.75 if v == 8 else 0.55 - (u - 3) * 0.035 - (0.15 if v == 12 else 0)
+            if u == 4 and v > 8:
+                t = 0.8
+            im.putpixel((u, v), ramp(BAKELITE, t))
+    for u in range(4, 12):                         # the collar
+        im.putpixel((u, 7), ramp(TIN, 0.75 - (u - 4) * 0.06))
+    for v in range(2, 7):                          # the cap, domed
+        for u in range(5, 11):
+            if v == 2 and u in (5, 10):
+                continue
+            t = 0.5 - (u - 5) * 0.06 + (0.25 if v == 2 else 0) - (0.15 if v == 6 else 0)
+            if u == 6 and 3 <= v <= 5:
+                t = 0.9
+            im.putpixel((u, v), ramp(RED, t))
+    outline(im)
+    legs(im, (5, 10), 13)
+    return im
+
+
+def potentiometer():
+    """A trimmer potentiometer: blue body, a cream knob with its pointer slot, three legs."""
+    im = blank()
+    BLUE = ["#0e2240", "#16345e", "#20497e", "#2e60a0", "#4a80c0", "#7aa8dc"]
+    for v in range(8, 13):
+        for u in range(2, 14):
+            if v == 12 and u in (2, 13):
+                continue
+            t = 0.8 if v == 8 else 0.55 - (u - 2) * 0.03 - (0.15 if v == 12 else 0)
+            if u == 3 and v > 8:
+                t = 0.85
+            im.putpixel((u, v), ramp(BLUE, t))
+    KNOB = [hexc(CREAM["deep"]), hexc(CREAM["shade"]), hexc(CREAM["base"]), hexc("#fbf5e2")]
+    for v in range(2, 9):                          # the knob, round, lit from the top left
+        for u in range(4, 12):
+            d = (u - 7.5) ** 2 + (v - 5.0) ** 2 * 1.2
+            if d > 13:
+                continue
+            t = 0.6 - (u - 7.5) * 0.07 - (v - 5) * 0.07
+            im.putpixel((u, v), KNOB[int(max(0, min(0.999, t)) * len(KNOB))])
+    for v in range(3, 7):                          # the pointer slot
+        im.putpixel((8, v), hexc(CREAM["arc"]))
+    outline(im)
+    legs(im, (4, 8, 11), 13)
     return im
 
 
@@ -440,6 +524,9 @@ TEXTURES = {
     "panel_ammeter": panel_meter("A"),
     "digit_stepper": digit_stepper(),
     "buzzer": buzzer(),
+    "toggle_switch": toggle_switch(),
+    "push_button": push_button(),
+    "potentiometer": potentiometer(),
 }
 
 

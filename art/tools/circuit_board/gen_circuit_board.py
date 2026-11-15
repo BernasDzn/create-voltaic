@@ -53,7 +53,7 @@ CELLS = [
     ("relay_case", (120, 170, 220)),# 36 clear relay cover (drawn translucent)
     ("anode", (96, 98, 104)),       # 37 tube anode, dull nickel
     ("heater", (255, 150, 60)),     # 38 hot heater / filament glow
-    ("mov", (196, 96, 44)),         # 39 varistor disc, orange-brown
+    ("mov", (46, 96, 160)),         # 39 varistor disc, blue epoxy (as its item)
     ("warm", (255, 226, 150)),      # 40 bulb glow, warm white
     ("ember", (255, 70, 30)),       # 41 red heat: barretter wire, overloaded anode
     ("redstone", (170, 18, 12)),    # 42 redstone band on the reed relay
@@ -129,48 +129,6 @@ def plate_bottom():
     img.save(OUT + "block/circuit_board/plate_bottom.png")
 
 
-def item(name, draw):
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    draw(img)
-    img.save(OUT + f"item/{name}.png")
-
-
-def rect(img, x0, y0, x1, y1, c):
-    for y in range(y0, y1 + 1):
-        for x in range(x0, x1 + 1):
-            img.putpixel((x, y), c + (255,))
-
-
-def toggle(img):
-    rect(img, 7, 11, 7, 15, (170, 170, 176))   # legs
-    rect(img, 9, 11, 9, 15, (170, 170, 176))
-    rect(img, 4, 7, 12, 11, (58, 42, 34))      # body
-    rect(img, 4, 7, 12, 7, (84, 64, 52))
-    rect(img, 6, 5, 10, 6, (190, 194, 200))    # bushing
-    for k in range(5):                         # bat lever, tipped
-        rect(img, 8 + k // 2, 4 - k, 9 + k // 2, 4 - k, (210, 214, 220))
-
-
-def button(img):
-    rect(img, 6, 12, 6, 15, (170, 170, 176))
-    rect(img, 10, 12, 10, 15, (170, 170, 176))
-    rect(img, 4, 8, 12, 12, (58, 42, 34))
-    rect(img, 4, 8, 12, 8, (84, 64, 52))
-    rect(img, 6, 4, 10, 7, (186, 44, 38))
-    rect(img, 6, 4, 10, 4, (224, 90, 80))
-
-
-def pot(img):
-    rect(img, 5, 12, 5, 15, (170, 170, 176))
-    rect(img, 8, 12, 8, 15, (170, 170, 176))
-    rect(img, 11, 12, 11, 15, (170, 170, 176))
-    rect(img, 3, 8, 13, 12, (52, 92, 170))
-    rect(img, 3, 8, 13, 8, (80, 120, 200))
-    rect(img, 5, 3, 11, 7, (226, 214, 186))
-    rect(img, 5, 3, 11, 3, (246, 238, 214))
-    rect(img, 8, 3, 8, 6, (60, 50, 40))       # pointer
-
-
 if __name__ == "__main__":
     import os
     os.makedirs(OUT + "block/circuit_board", exist_ok=True)
@@ -178,9 +136,8 @@ if __name__ == "__main__":
     plate_top()
     plate_side()
     plate_bottom()
-    item("toggle_switch", toggle)
-    item("push_button", button)
-    item("potentiometer", pot)
+    # the toggle switch, push button and potentiometer items are drawn with the other
+    # board parts in art/tools/pcb/gen_pcb_parts2.py
 
 
 # ---- static block model: the plate ----------------------------------------------------------

@@ -249,7 +249,7 @@ public final class PartSymbols {
     private static final int NEON = 0xFFFF7828;
     private static final int WARM = 0xFFFFE296;
     private static final int GLASS = 0xFF9AB4C0;
-    private static final int MOV = 0xFFC46030;
+    private static final int MOV = 0xFF3A70B8; // blue epoxy, as the item and the placed part
     private static final int DIAL = 0xFFECE4CC;
     private static final int NEEDLE = 0xFF1E1A18;
     private static final int REDSTONE = 0xFFC0201A;
