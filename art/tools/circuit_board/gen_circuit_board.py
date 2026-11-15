@@ -2,7 +2,7 @@
 """Textures for the placed circuit board (original art, Create-like palette).
 
 parts.png is a 64x64 sheet of 8x8 material swatches, one material per cell, used by the
-board's static model (plate, terminal strip, posts) and by its renderer (components):
+board's static model (the plate) and by its renderer (components and pin terminals):
 cell i sits at column i % 8, row i // 8. Keep CELLS in step with BoardSwatch.java.
 
 Run from the repo root: python3 art/tools/circuit_board/gen_circuit_board.py
@@ -155,12 +155,10 @@ if __name__ == "__main__":
     item("potentiometer", pot)
 
 
-# ---- static block model: plate, terminal strip, the six posts -----------------------------
-# Floor-authored (Placement.SURFACE_FLAT). The strip runs along the near edge (z = 0 faces
-# the player who placed it). Post centres must match BoardLayout.POST_X / POST_Z.
-POST_X = [14, 11.5, 9, 6.5, 4, 1.5]
-POST_Z = 2.0
-POST_CAPS = ["red", "blue", "brass", "brass", "brass", "brass"]
+# ---- static block model: the plate ----------------------------------------------------------
+# Floor-authored (Placement.SURFACE_FLAT). Everything on the plate, the pin terminals
+# included, is drawn by CircuitBoardRenderer from the board's design, since each board's
+# pins sit wherever its design puts them.
 
 
 def cell_uv(name):
@@ -193,10 +191,6 @@ def model():
     for f in ("south", "east", "west"):
         plate["faces"][f]["uv"] = [0, 0, 16, 1]
     els.append(plate)
-    els.append(box([0.5, 1, 0.75], [15.5, 2.5, 3.25], "#parts", "bakelite"))
-    for x, cap in zip(POST_X, POST_CAPS):
-        els.append(box([x - 0.4, 2.5, POST_Z - 0.4], [x + 0.4, 3.4, POST_Z + 0.4], "#parts", "brass"))
-        els.append(box([x - 0.75, 3.4, POST_Z - 0.75], [x + 0.75, 4.1, POST_Z + 0.75], "#parts", cap))
     m = {
         "parent": "minecraft:block/block",
         "textures": {

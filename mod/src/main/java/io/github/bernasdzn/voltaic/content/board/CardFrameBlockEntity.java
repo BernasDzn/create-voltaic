@@ -57,7 +57,6 @@ public class CardFrameBlockEntity extends SmartBlockEntity implements IHaveGoggl
     // readouts, synced to clients for goggles
     private float supplyVoltage;
     private float supplyPower;
-    private final float[] pinVoltage = new float[BoardDevice.PORTS];
     private float realtime = 1;
     private String problem = "";
     private int comparator;
@@ -193,9 +192,6 @@ public class CardFrameBlockEntity extends SmartBlockEntity implements IHaveGoggl
         }
         supplyVoltage = (float) device.supplyVoltage();
         supplyPower = (float) device.supplyPower();
-        for (int k = 0; k < BoardDevice.PORTS; k++) {
-            pinVoltage[k] = (float) device.portVoltage(k);
-        }
         problem = device.board().problems().isEmpty() ? ""
             : device.board().problems().get(0).name().toLowerCase(Locale.ROOT);
         if (level.getGameTime() % 10 == 0) {
@@ -203,13 +199,7 @@ public class CardFrameBlockEntity extends SmartBlockEntity implements IHaveGoggl
             realtime = entry == null ? 1 : (float) entry.realtimeFactor();
             sendData();
         }
-        double rated = device.design().supplyVoltage();
-        int newComparator = device.running() && rated > 0
-            ? (int) Math.round(Math.max(0, Math.min(1, pinVoltage[1] / rated)) * 15) : 0;
-        if (newComparator != comparator) {
-            comparator = newComparator;
-            level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
-        }
+        // (a frame turns into a placed board as soon as it loads: its comparator stays at 0)
     }
 
     int comparatorLevel() {
@@ -233,9 +223,6 @@ public class CardFrameBlockEntity extends SmartBlockEntity implements IHaveGoggl
         if (clientPacket) {
             tag.putFloat("SupplyV", supplyVoltage);
             tag.putFloat("SupplyW", supplyPower);
-            for (int k = 1; k < BoardDevice.PORTS; k++) {
-                tag.putFloat("Pin" + k, pinVoltage[k]);
-            }
             tag.putFloat("Realtime", realtime);
             tag.putString("Problem", problem);
         }
@@ -248,9 +235,6 @@ public class CardFrameBlockEntity extends SmartBlockEntity implements IHaveGoggl
         if (clientPacket) {
             supplyVoltage = tag.getFloat("SupplyV");
             supplyPower = tag.getFloat("SupplyW");
-            for (int k = 1; k < BoardDevice.PORTS; k++) {
-                pinVoltage[k] = tag.getFloat("Pin" + k);
-            }
             realtime = tag.getFloat("Realtime");
             problem = tag.getString("Problem");
         }
@@ -277,16 +261,6 @@ public class CardFrameBlockEntity extends SmartBlockEntity implements IHaveGoggl
         tooltip.add(line(Component.translatable("voltaic.goggles.card_supply", Units.si(supplyVoltage, "V"),
             Units.si(rated, "V"), Units.si(supplyPower, "W"))
             .withStyle(supplyVoltage < rated * 0.8 ? ChatFormatting.RED : ChatFormatting.AQUA)));
-        if (design != null) {
-            for (int k = 1; k < BoardDevice.PORTS; k++) {
-                BoardDesign.PinKind kind = design.portKind(k);
-                if (kind != null) {
-                    tooltip.add(line(Component.translatable(kind == BoardDesign.PinKind.IN
-                        ? "voltaic.goggles.card_in" : "voltaic.goggles.card_out", k, Units.si(pinVoltage[k], "V"))
-                        .withStyle(kind == BoardDesign.PinKind.IN ? ChatFormatting.GRAY : ChatFormatting.GOLD)));
-                }
-            }
-        }
         if (realtime < 0.95) {
             tooltip.add(line(Component.translatable("voltaic.goggles.card_slow",
                 String.format(Locale.ROOT, "%.0f", realtime * 100)).withStyle(ChatFormatting.YELLOW)));

@@ -62,9 +62,8 @@ class BoardTest {
         BoardDesign back = BoardDesign.decode(text);
         assertEquals(text, back.encode());
         assertEquals(4, back.parts().size());
-        assertEquals(PinKind.IN, back.portKind(1));
-        assertEquals(PinKind.OUT, back.portKind(2));
-        assertEquals(null, back.portKind(3));
+        assertEquals(new Pin(PinKind.IN, 1, 4, 3), back.pinAt(4, 3));
+        assertEquals("OUT 2", back.pinAt(5, 3).label());
         assertThrows(IllegalArgumentException.class, () -> BoardDesign.decode("VB1|12||R,15,0,0,10|"));
         assertThrows(IllegalArgumentException.class, () -> BoardDesign.decode("hello"));
     }
@@ -141,7 +140,7 @@ class BoardTest {
         e.addPart(new Part(Kind.RESISTOR, 0, 0, 0, 1000));
         Board none = new Board(e);
         assertFalse(none.runnable());
-        assertEquals(List.of(Board.Problem.NO_GROUND, Board.Problem.NO_SUPPLY), none.problems());
+        assertEquals(List.of(Board.Problem.NO_GROUND), none.problems());
     }
 
     @Test
@@ -149,11 +148,11 @@ class BoardTest {
         Board b = new Board(inverter());
         b.setSupplyVoltage(12);
         settleOpen(b);
-        assertEquals(12, b.outputVoltage(2), 0.05);
+        assertEquals(12, b.pinVoltage(3), 0.05);
         assertEquals(12, b.probe(5, 3), 0.05);
-        b.setInput(1, 12);
+        b.setInput(2, 12);
         settleOpen(b);
-        assertEquals(0, b.outputVoltage(2), 0.05);
+        assertEquals(0, b.pinVoltage(3), 0.05);
         assertTrue(Double.isNaN(b.probe(0, 0)));
     }
 
@@ -165,12 +164,12 @@ class BoardTest {
     void aShortedOutputIsLimitedByItsResistance() {
         Board b = new Board(inverter());
         b.setSupplyVoltage(12);
-        b.setOutside(2, 0, 0);
+        b.setPinDrive(3, 0, 0);
         b.circuit().advance(DT, Long.MAX_VALUE);
         // the outside holds the pin at 0 V: the PMOS saturates near beta/2 (12 - 1)^2, about 60 mA
-        double i = b.outputCurrent(2);
+        double i = b.pinCurrent(3);
         assertTrue(i > 0.04 && i < 0.2, "current " + i);
-        assertEquals(b.outputVoltage(2) / (Board.OUTPUT_RESISTANCE + Board.SHORT), i, 1e-6);
+        assertEquals(b.pinVoltage(3) / (Board.OUTPUT_RESISTANCE + Board.SHORT), i, 1e-6);
     }
 
     /** The inverter on a card, fed by a battery, read by a switch and driving a 1 kΩ load. */
@@ -192,10 +191,9 @@ class BoardTest {
         g.connect(bat.terminal(1), sw.terminal(0), Wire.Gauge.LIGHT, 2);
         g.connect(bat.terminal(0), sw.terminal(1), Wire.Gauge.LIGHT, 2);
         g.connect(sw.terminal(2), card.terminal(2), Wire.Gauge.LIGHT, 2);
-        g.connect(sw.terminal(3), card.terminal(3), Wire.Gauge.LIGHT, 2);
-        // output 2 into the load
-        g.connect(card.terminal(4), load.terminal(0), Wire.Gauge.LIGHT, 2);
-        g.connect(card.terminal(5), load.terminal(1), Wire.Gauge.LIGHT, 2);
+        // output 2 (the fourth pin) into the load, back to the battery
+        g.connect(card.terminal(3), load.terminal(0), Wire.Gauge.LIGHT, 2);
+        g.connect(load.terminal(1), bat.terminal(0), Wire.Gauge.LIGHT, 2);
 
         BoardHost host = new BoardHost(g);
         for (int i = 0; i < 10; i++) {
@@ -205,14 +203,14 @@ class BoardTest {
         // the PMOS (about 75 ohm on), the output resistance and the load share the supply
         double high = Math.abs(load.voltage());
         assertTrue(high > 10.8 && high < 12.2, "input low: output high, " + high);
-        assertEquals(load.voltage() / 1000, card.outputCurrent(2), 1e-3);
+        assertEquals(load.voltage() / 1000, -card.pinCurrent(3), 1e-3);
 
         sw.setClosed(true);
         for (int i = 0; i < 10; i++) {
             host.tick(DT);
         }
         assertEquals(0, Math.abs(load.voltage()), 0.1, "input high: output low");
-        assertEquals(bat.terminalVoltage(), card.portVoltage(1), 0.05);
+        assertEquals(bat.terminalVoltage(), card.pinVoltage(2), 0.05);
     }
 
     /** VCC at (2,1), a 1k-1k divider down column 2 to GND at (2,3), the midpoint an output. */
@@ -236,10 +234,11 @@ class BoardTest {
         g.addDevice(bat);
         g.addDevice(card);
         g.addDevice(load);
+        // pins in order: VCC, OUT, GND
         g.connect(bat.terminal(1), card.terminal(0), Wire.Gauge.LIGHT, 1);
-        g.connect(bat.terminal(0), card.terminal(1), Wire.Gauge.LIGHT, 1);
-        g.connect(card.terminal(2), load.terminal(0), Wire.Gauge.LIGHT, 1);
-        g.connect(card.terminal(3), load.terminal(1), Wire.Gauge.LIGHT, 1);
+        g.connect(bat.terminal(0), card.terminal(2), Wire.Gauge.LIGHT, 1);
+        g.connect(card.terminal(1), load.terminal(0), Wire.Gauge.LIGHT, 1);
+        g.connect(load.terminal(1), card.terminal(2), Wire.Gauge.LIGHT, 1);
         BoardHost host = new BoardHost(g);
         for (int i = 0; i < 6; i++) {
             host.tick(DT);
@@ -283,7 +282,7 @@ class BoardTest {
         double rLow = 1 / (1 / 10_000.0 + 1 / Board.INPUT_PULLDOWN);
         double expected = v * rLow / (10_000 + rLow);
         assertEquals(expected, card.board().probe(5, 5), 0.02);
-        assertEquals(card.board().probe(5, 5), card.portVoltage(1), 0.01);
+        assertEquals(card.board().probe(5, 5), card.pinVoltage(2), 0.01);
     }
 
     /** A supply with internal resistance sags under the board's load, inside the board too. */
@@ -309,6 +308,91 @@ class BoardTest {
         assertEquals(bat.terminalVoltage(), inside, 0.02);
         assertEquals(card.supplyVoltage(), inside, 0.01);
         assertEquals(inside / 100, Math.abs(bat.current()), 1e-3);
+    }
+
+    /**
+     * Two inverters on one board, each with its own VCC, GND, IN and OUT pins where it
+     * sits: any number of pins of each kind, and each is a terminal of its own.
+     */
+    @Test
+    void manyPinsOfEachKindEachWhereItSits() {
+        BoardDesign d = inverter();
+        for (Part p : inverter().parts()) {
+            d.addPart(new Part(p.kind(), p.x() + 6, p.y() + 4, p.dir(), p.value()));
+        }
+        assertEquals(new Pin(PinKind.VCC, 2, 11, 5), d.addPin(new Pin(PinKind.VCC, 0, 11, 5)));
+        assertEquals(new Pin(PinKind.GND, 2, 11, 9), d.addPin(new Pin(PinKind.GND, 0, 11, 9)));
+        assertEquals(new Pin(PinKind.IN, 2, 10, 7), d.addPin(new Pin(PinKind.IN, 0, 10, 7)));
+        assertEquals(new Pin(PinKind.OUT, 1, 11, 7), d.addPin(new Pin(PinKind.OUT, 0, 11, 7)));
+        assertEquals(d.encode(), BoardDesign.decode(d.encode()).encode());
+        // pins in order: VCC 1, GND 1, IN 1, OUT 2, VCC 2, GND 2, IN 2, OUT 1 (the lowest free number)
+        ElectricalGrid g = new ElectricalGrid();
+        BatteryDevice bat = new BatteryDevice(1, 12, 10, 0.01, 1);
+        BoardDevice card = new BoardDevice(2, d, false);
+        ResistorDevice load1 = new ResistorDevice(3, 1000), load2 = new ResistorDevice(4, 1000);
+        g.addDevice(bat);
+        g.addDevice(card);
+        g.addDevice(load1);
+        g.addDevice(load2);
+        assertEquals(8, card.terminalCount());
+        for (int vcc : new int[] {0, 4}) {
+            g.connect(bat.terminal(1), card.terminal(vcc), Wire.Gauge.LIGHT, 1);
+        }
+        for (int gnd : new int[] {1, 5}) {
+            g.connect(bat.terminal(0), card.terminal(gnd), Wire.Gauge.LIGHT, 1);
+        }
+        g.connect(bat.terminal(1), card.terminal(6), Wire.Gauge.LIGHT, 1); // IN 2 high, IN 1 pulled low
+        g.connect(card.terminal(3), load1.terminal(0), Wire.Gauge.LIGHT, 1);
+        g.connect(load1.terminal(1), bat.terminal(0), Wire.Gauge.LIGHT, 1);
+        g.connect(card.terminal(7), load2.terminal(0), Wire.Gauge.LIGHT, 1);
+        g.connect(load2.terminal(1), bat.terminal(0), Wire.Gauge.LIGHT, 1);
+        BoardHost host = new BoardHost(g);
+        for (int i = 0; i < 10; i++) {
+            host.tick(DT);
+        }
+        assertTrue(card.running());
+        assertTrue(Math.abs(load1.voltage()) > 10.5, "inverter 1 high: " + load1.voltage());
+        assertEquals(0, Math.abs(load2.voltage()), 0.1, "inverter 2 low");
+    }
+
+    /** Two pins on one net: current passes through the board's copper from one to the other. */
+    @Test
+    void pinsOnOneNetPassCurrentThrough() {
+        BoardDesign d = new BoardDesign();
+        d.addPart(new Part(Kind.WIRE, 1, 1, 0, 0)); // (1,1) to (2,1)
+        d.addPin(new Pin(PinKind.IN, 0, 1, 1));
+        d.addPin(new Pin(PinKind.OUT, 0, 2, 1));
+        d.addPin(new Pin(PinKind.GND, 0, 8, 8));
+        ElectricalGrid g = new ElectricalGrid();
+        BatteryDevice bat = new BatteryDevice(1, 12, 10, 0.01, 1);
+        BoardDevice card = new BoardDevice(2, d, false);
+        ResistorDevice load = new ResistorDevice(3, 100);
+        g.addDevice(bat);
+        g.addDevice(card);
+        g.addDevice(load);
+        g.connect(bat.terminal(0), card.terminal(2), Wire.Gauge.LIGHT, 1);
+        g.connect(bat.terminal(1), card.terminal(0), Wire.Gauge.LIGHT, 1);
+        g.connect(card.terminal(1), load.terminal(0), Wire.Gauge.LIGHT, 1);
+        g.connect(load.terminal(1), bat.terminal(0), Wire.Gauge.LIGHT, 1);
+        BoardHost host = new BoardHost(g);
+        for (int i = 0; i < 4; i++) {
+            host.tick(DT);
+        }
+        assertTrue(card.board().runnable(), "a board needs no VCC pin: " + card.board().problems());
+        assertEquals(bat.terminalVoltage(), Math.abs(load.voltage()), 0.05);
+        assertEquals(bat.terminalVoltage(), card.board().probe(1, 1), 0.05);
+    }
+
+    /** Wires saved on the old terminal strip move onto the post of the pin they were on. */
+    @Test
+    void oldStripTerminalsMoveToTheirPins() {
+        BoardDesign d = inverter(); // pins: VCC, GND, IN 1, OUT 2
+        assertEquals(0, BoardDevice.legacyTerminal(d, 0)); // VCC
+        assertEquals(1, BoardDevice.legacyTerminal(d, 1)); // GND
+        assertEquals(2, BoardDevice.legacyTerminal(d, 2)); // signal pin 1
+        assertEquals(1, BoardDevice.legacyTerminal(d, 3)); // pin 1's return: the ground
+        assertEquals(3, BoardDevice.legacyTerminal(d, 4)); // signal pin 2
+        assertEquals(-1, BoardDevice.legacyTerminal(d, 6)); // signal pin 3: not on this card
     }
 
     @Test
@@ -423,13 +507,13 @@ class BoardTest {
         Board b = new Board(back);
         assertTrue(b.runnable());
         b.circuit().advance(DT, Long.MAX_VALUE);
-        assertEquals(0, b.outputVoltage(1), 1e-3); // switch open
+        assertEquals(0, b.pinVoltage(2), 1e-3); // switch open
         b.setControl(0, 1);
         b.circuit().advance(DT, Long.MAX_VALUE);
-        assertEquals(6, b.outputVoltage(1), 0.05); // knob at half way
+        assertEquals(6, b.pinVoltage(2), 0.05); // knob at half way
         b.setControl(1, 0.25);
         b.circuit().advance(DT, Long.MAX_VALUE);
-        assertEquals(9, b.outputVoltage(1), 0.05); // wiper a quarter from the top
+        assertEquals(9, b.pinVoltage(2), 0.05); // wiper a quarter from the top
         assertEquals(1, b.control(0));
         assertEquals(1, b.partIndexAt(Kind.POT, 1, 0));
         assertFalse(Kind.SWITCH.hasValue());

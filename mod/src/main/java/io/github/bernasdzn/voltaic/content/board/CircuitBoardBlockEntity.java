@@ -35,6 +35,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.FloatTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -65,7 +68,8 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     // readouts, synced to clients for goggles
     private float supplyVoltage;
     private float supplyPower;
-    private final float[] pinVoltage = new float[BoardDevice.PORTS];
+    /** Each pin's voltage from the reference pin, by pin index of the design. */
+    private float[] pinVoltage = new float[0];
     private float realtime = 1;
     private String problem = "";
     private int comparator;
@@ -277,8 +281,12 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         }
         supplyVoltage = (float) device.supplyVoltage();
         supplyPower = (float) device.supplyPower();
-        for (int k = 0; k < BoardDevice.PORTS; k++) {
-            pinVoltage[k] = (float) device.portVoltage(k);
+        int pins = device.design().pins().size();
+        if (pinVoltage.length != pins) {
+            pinVoltage = new float[pins];
+        }
+        for (int i = 0; i < pins; i++) {
+            pinVoltage[i] = (float) device.pinVoltage(i);
         }
         problem = device.board().problems().isEmpty() ? ""
             : device.board().problems().get(0).name().toLowerCase(Locale.ROOT);
@@ -288,12 +296,22 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             sendData();
         }
         double rated = device.design().supplyVoltage();
-        int newComparator = device.running() && rated > 0
-            ? (int) Math.round(Math.max(0, Math.min(1, pinVoltage[1] / rated)) * 15) : 0;
+        int out = firstPin(device.design(), BoardDesign.PinKind.OUT);
+        int newComparator = device.running() && rated > 0 && out >= 0
+            ? (int) Math.round(Math.max(0, Math.min(1, pinVoltage[out] / rated)) * 15) : 0;
         if (newComparator != comparator) {
             comparator = newComparator;
             level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
         }
+    }
+
+    private static int firstPin(BoardDesign d, BoardDesign.PinKind kind) {
+        for (int i = 0; i < d.pins().size(); i++) {
+            if (d.pins().get(i).kind() == kind) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     int comparatorLevel() {
@@ -322,9 +340,11 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         if (clientPacket) {
             tag.putFloat("SupplyV", supplyVoltage);
             tag.putFloat("SupplyW", supplyPower);
-            for (int k = 1; k < BoardDevice.PORTS; k++) {
-                tag.putFloat("Pin" + k, pinVoltage[k]);
+            ListTag pins = new ListTag();
+            for (float v : pinVoltage) {
+                pins.add(FloatTag.valueOf(v));
             }
+            tag.put("PinVolts", pins);
             tag.putFloat("Realtime", realtime);
             tag.putString("Problem", problem);
         }
@@ -349,8 +369,10 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         if (clientPacket) {
             supplyVoltage = tag.getFloat("SupplyV");
             supplyPower = tag.getFloat("SupplyW");
-            for (int k = 1; k < BoardDevice.PORTS; k++) {
-                pinVoltage[k] = tag.getFloat("Pin" + k);
+            ListTag pins = tag.getList("PinVolts", Tag.TAG_FLOAT);
+            pinVoltage = new float[pins.size()];
+            for (int i = 0; i < pinVoltage.length; i++) {
+                pinVoltage[i] = pins.getFloat(i);
             }
             realtime = tag.getFloat("Realtime");
             problem = tag.getString("Problem");
@@ -380,12 +402,12 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             Units.si(rated, "V"), Units.si(supplyPower, "W"))
             .withStyle(supplyVoltage < rated * 0.8 ? ChatFormatting.RED : ChatFormatting.AQUA)));
         if (d != null) {
-            for (int k = 1; k < BoardDevice.PORTS; k++) {
-                BoardDesign.PinKind kind = d.portKind(k);
-                if (kind != null) {
-                    tooltip.add(line(Component.translatable(kind == BoardDesign.PinKind.IN
-                        ? "voltaic.goggles.card_in" : "voltaic.goggles.card_out", k, Units.si(pinVoltage[k], "V"))
-                        .withStyle(kind == BoardDesign.PinKind.IN ? ChatFormatting.GRAY : ChatFormatting.GOLD)));
+            for (int i = 0; i < Math.min(d.pins().size(), pinVoltage.length); i++) {
+                BoardDesign.Pin pin = d.pins().get(i);
+                if (pin.kind() == BoardDesign.PinKind.IN || pin.kind() == BoardDesign.PinKind.OUT) {
+                    tooltip.add(line(Component.translatable("voltaic.goggles.board_pin", pin.label(),
+                        Units.si(pinVoltage[i], "V"))
+                        .withStyle(pin.kind() == BoardDesign.PinKind.IN ? ChatFormatting.GRAY : ChatFormatting.GOLD)));
                 }
             }
         }

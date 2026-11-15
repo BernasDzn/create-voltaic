@@ -332,7 +332,7 @@ public final class LevelGrid extends SavedData {
 
     private Vec3 anchor(BlockPos pos, int term) {
         BlockState state = level.getBlockState(pos);
-        Vec3 local = state.getBlock() instanceof ElectricalBlock eb ? eb.terminalAnchor(state, term)
+        Vec3 local = state.getBlock() instanceof ElectricalBlock eb ? eb.terminalAnchor(level, pos, state, term)
             : new Vec3(.5, .5, .5);
         return Vec3.atLowerCornerOf(pos).add(local);
     }
@@ -453,14 +453,23 @@ public final class LevelGrid extends SavedData {
         for (Tag t : tag.getList("AuxDevices", Tag.TAG_COMPOUND)) {
             lg.auxIds.put(((CompoundTag) t).getLong("Pos"), ((CompoundTag) t).getLong("Aux"));
         }
+        // boards saved before they had a terminal per pin: their wires move to the new numbering
+        Map<Long, BoardDevice> legacyBoards = new HashMap<>();
         for (Tag t : tag.getList("Devices", Tag.TAG_COMPOUND)) {
             Device d = DeviceCodecs.load((CompoundTag) t);
             if (d != null) {
                 lg.grid.addDevice(d);
+                if (d instanceof BoardDevice b && !((CompoundTag) t).getBoolean("PinTerminals")) {
+                    legacyBoards.put(d.id(), b);
+                }
             }
         }
         for (Tag t : tag.getList("Wires", Tag.TAG_COMPOUND)) {
             CompoundTag ct = (CompoundTag) t;
+            if (!legacyBoards.isEmpty() && !remapLegacyBoardWire(ct, legacyBoards)) {
+                Voltaic.LOGGER.warn("Dropping a wire on a board terminal that no longer exists: {}", ct);
+                continue;
+            }
             try {
                 Wire.Gauge gauge = Wire.Gauge.valueOf(ct.getString("Gauge"));
                 double len = ct.getDouble("Length");
@@ -503,6 +512,29 @@ public final class LevelGrid extends SavedData {
             }
         }
         return lg;
+    }
+
+    /**
+     * Moves a saved wire's ends on legacy boards (VCC, GND, then a signal and return
+     * terminal per pin 1..4) to the board's terminal for that pin. False if an end has
+     * nowhere to go.
+     */
+    private static boolean remapLegacyBoardWire(CompoundTag ct, Map<Long, BoardDevice> legacy) {
+        for (String end : new String[] {"A", "B"}) {
+            BoardDevice board = legacy.get(ct.getLong("Dev" + end));
+            if (board == null) {
+                continue;
+            }
+            int now = BoardDevice.legacyTerminal(board.design(), ct.getInt("DevTerm" + end));
+            if (now < 0) {
+                return false;
+            }
+            ct.putInt("DevTerm" + end, now);
+            if (ct.getLong(end) == ct.getLong("Dev" + end)) {
+                ct.putInt("Term" + end, now); // a board's block terminals are its device's
+            }
+        }
+        return true;
     }
 
     private static void restoreTemp(Connection c, double temp) {

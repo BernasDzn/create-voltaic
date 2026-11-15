@@ -1279,7 +1279,7 @@ public final class VoltaicPonderScenes {
         wire(scene, bat, 0, board, 0, WireInstruction.PLUS);
         wire(scene, bat, 1, board, 1, WireInstruction.MINUS);
         scene.overlay().showText(90)
-            .text("Wires go on the terminal strip: VCC and GND at the supply voltage the card was designed for")
+            .text("Every pin of the design is a terminal post where it was drawn. Wire VCC and GND at the supply voltage the card was designed for")
             .pointAt(util.vector().topOf(board))
             .placeNearTarget();
         scene.idle(100);
@@ -1289,11 +1289,11 @@ public final class VoltaicPonderScenes {
         scene.idle(10);
         wire(scene, bat, 0, sol, 0, WireInstruction.PLUS);
         wire(scene, sol, 2, board, 2, WireInstruction.PLUS);
-        wire(scene, board, 4, lamp, 0, WireInstruction.PLUS);
+        wire(scene, board, 3, lamp, 0, WireInstruction.PLUS);
         wire(scene, lamp, 1, bat, 1, WireInstruction.MINUS);
         lamp(scene, lamp, 15);
         scene.overlay().showText(90)
-            .text("Then one wire per signal pin. Drive an input with a voltage; an output can light a lamp or pull in a relay")
+            .text("Then wire the signal pins, as many as the design has. Drive an input with a voltage; an output can light a lamp or pull in a relay")
             .pointAt(util.vector().topOf(board))
             .placeNearTarget()
             .attachKeyFrame();

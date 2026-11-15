@@ -22,6 +22,7 @@ import io.github.bernasdzn.voltaic.util.PlacedBlock;
 
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -114,6 +115,68 @@ public interface ElectricalBlock {
     @org.jetbrains.annotations.Nullable
     default String terminalLabel(BlockState state, int terminal) {
         return null;
+    }
+
+    // ---- terminals that depend on the block entity ---------------------------------
+    //
+    // A block whose terminals depend on what's inside it (a circuit board: one terminal
+    // per pin of its design, wherever the pin sits) overrides these. Every other block
+    // answers from its state alone, which is what the defaults do. Code that knows the
+    // level and position calls these.
+
+    default int portCount(BlockGetter level, BlockPos pos, BlockState state) {
+        return portCount(state);
+    }
+
+    default int terminalCount(BlockGetter level, BlockPos pos, BlockState state) {
+        return terminalCount(state);
+    }
+
+    default boolean hasTerminal(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
+        return hasTerminal(state, terminal);
+    }
+
+    default Vec3 terminalAnchor(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
+        return terminalAnchor(state, terminal);
+    }
+
+    @org.jetbrains.annotations.Nullable
+    default String terminalLabel(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
+        return terminalLabel(state, terminal);
+    }
+
+    /** Whether {@code terminal} is an inline device's line or load terminal rather than a pole. */
+    default boolean inlineTerminal(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
+        return !hasTerminal(level, pos, state, terminal ^ 1);
+    }
+
+    /** Terminal marker colours: positive, negative, inline (line or load), and neutral. */
+    int TINT_POSITIVE = 0xFF3326, TINT_NEGATIVE = 0x4073FF, TINT_INLINE = 0xF2BF4D;
+
+    /** Colour of {@code terminal}'s marker while a wire spool or probe is held, as 0xRRGGBB. */
+    default int terminalTint(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
+        if (inlineTerminal(level, pos, state, terminal)) {
+            return TINT_INLINE;
+        }
+        return terminal % 2 == 0 ? TINT_POSITIVE : TINT_NEGATIVE;
+    }
+
+    /** The visible terminal nearest {@code hit} (world coordinates), asking the block entity where it matters. */
+    default int terminalAt(BlockGetter level, BlockState state, BlockPos pos, Vec3 hit) {
+        Vec3 local = hit.subtract(Vec3.atLowerCornerOf(pos));
+        int best = 0;
+        double bestD = Double.MAX_VALUE;
+        for (int t = 0; t < terminalCount(level, pos, state); t++) {
+            if (!hasTerminal(level, pos, state, t)) {
+                continue;
+            }
+            double d = terminalAnchor(level, pos, state, t).distanceToSqr(local);
+            if (d < bestD) {
+                bestD = d;
+                best = t;
+            }
+        }
+        return best;
     }
 
     /** The visible terminal nearest {@code hit} (world coordinates). */

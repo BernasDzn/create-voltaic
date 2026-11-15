@@ -41,8 +41,8 @@ import org.joml.Vector3f;
 
 /**
  * Draws what is on a placed circuit board, from its design: traces under the solder mask,
- * tinned pads, every part in 3D, the flying leads from the design's pins to the terminal
- * strip, and the hand controls as they stand. The plate, strip and posts are the static model.
+ * tinned pads, every part in 3D, a terminal post on every pin of the design, and the hand
+ * controls as they stand. The plate is the static model.
  *
  * <p>Works in model pixels of the floor-authored model (see {@link BoardLayout}), turned the
  * way the block's state turns its model. Every material is an 8x8 cell of
@@ -100,7 +100,7 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
             part(g, d.parts().get(i), be.control(i));
         }
         for (Pin pin : d.pins()) {
-            lead(g, pin);
+            pinPost(g, pin);
         }
         if (be.burnt()) {
             g.box(5, TOP + 0.02, 6, 9.5, TOP + 0.09, 10.5, CHAR);
@@ -195,18 +195,21 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         }
     }
 
-    /** A flying lead from a pin's pad over to its post on the terminal strip. */
-    private static void lead(Draw g, Pin pin) {
-        int post = BoardLayout.postOf(pin);
-        int cell = switch (pin.kind()) {
-            case VCC -> LEAD_RED;
+    /**
+     * A pin: a brass terminal post standing on its pad, capped in its kind's colour (VCC
+     * red, GND black, IN blue, OUT yellow). Wires land on the cap.
+     */
+    private static void pinPost(Draw g, Pin pin) {
+        int cap = switch (pin.kind()) {
+            case VCC -> RED;
             case GND -> LEAD_BLACK;
             case IN -> LEAD_BLUE;
             case OUT -> LEAD_YELLOW;
         };
-        Vec3 a = new Vec3(BoardLayout.x(pin.x()), TOP + 0.1, BoardLayout.z(pin.y()));
-        Vec3 b = new Vec3(BoardLayout.POST_X[post], 3.0, BoardLayout.POST_Z + 0.35);
-        g.arc(a, b, 0.6 + 0.06 * a.distanceTo(b), 0.14, cell);
+        double x = BoardLayout.x(pin.x()), z = BoardLayout.z(pin.y());
+        double top = BoardLayout.PIN_TOP;
+        g.box(x - 0.3, TOP, z - 0.3, x + 0.3, top - 0.55, z + 0.3, BRASS);
+        g.box(x - 0.5, top - 0.55, z - 0.5, x + 0.5, top, z + 0.5, cap);
     }
 
     /** Boxes and tubes into one vertex buffer, in model pixels. */

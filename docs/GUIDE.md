@@ -14,7 +14,7 @@ Each entry ends with a **Status** line from the client playtest on the `playtest
 
 Every wire is **one conductor** joining two **terminals**. A circuit is a loop, so it always needs at least two wires: one on **+** and one on **−**.
 
-- **Sources and loads** (dynamo, battery, motors, lamp, heater, machines, voltmeter) have a **+** and a **−** terminal. Some have two pairs: the transformer (HV and LV), rectifier (AC in and DC out), relay coil, synchroscope. A circuit board has a terminal strip: VCC, GND and four signal pins.
+- **Sources and loads** (dynamo, battery, motors, lamp, heater, machines, voltmeter) have a **+** and a **−** terminal. Some have two pairs: the transformer (HV and LV), rectifier (AC in and DC out), relay coil, synchroscope. A circuit board has one terminal per pin of its design, each where the pin was drawn.
 - **Inline devices** (knife switch, fuse box, resistor bank, ammeter, circuit breaker, solenoid switch, relay contact) have only a **line** and a **load** terminal. They go *into one wire*, normally the + wire.
 - A terminal can take several wires. Everything on one terminal is joined.
 
@@ -434,19 +434,19 @@ You design a circuit at the drafting table, fabricate it into a card, and lay th
 
 ### Circuit Board
 
-**What:** a finished card laid in the world: a thin green plate with every part on it in 3D, its traces under the solder mask, and a terminal strip along one edge.
+**What:** a finished card laid in the world: a thin green plate covering the block, with every part on it in 3D, its traces under the solder mask, and a terminal post standing on every pin.
 
-**Place:** use a circuit card (tested or not) on a floor, wall or ceiling. The terminal strip ends up on the edge nearest you. The wrench turns a board on a floor or ceiling a quarter turn; sneak-wrench (or break it) to get the card back, exactly as it was (a burnt card stays burnt).
+**Place:** use a circuit card (tested or not) on a floor, wall or ceiling. The board lies the way the drafting table drew it, its top row on the far edge. The wrench turns a board on a floor or ceiling a quarter turn; sneak-wrench (or break it) to get the card back, exactly as it was (a burnt card stays burnt).
 
-**Wire:** the posts on the strip, left to right as you face it: **VCC** (red), **GND** (blue), then **signal pins 1 to 4** (brass). Coloured flying leads show which point of the board each post is wired to. Every pin is measured from the board's GND, as on a real board, so a pin needs just one wire.
+**Wire:** every pin is a terminal post right where it was drawn, capped in its kind's colour: **VCC** red, **GND** black, **IN** blue, **OUT** yellow. A design can have as many pins of each kind as it needs (up to 32 in all), so a board can take several supplies, grounds, inputs and outputs. Hold a wire spool to see each post's name (VCC 1, IN 2, OUT 1, ...). Pin voltages are measured from the first GND pin, as on a real board, so a pin needs just one wire. Pins on the same net are joined by the board's copper: current can pass through the board from one to the other.
 
-**Operate:** toggle switches, push buttons and potentiometers on the board work by hand: right-click the part. A switch flips, a button stays down for half a second, a potentiometer turns a tenth of its travel per click (sneak to turn it back). The comparator reads signal pin 1 as a fraction of the supply.
+**Operate:** toggle switches, push buttons and potentiometers on the board work by hand: right-click the part. A switch flips, a button stays down for half a second, a potentiometer turns a tenth of its travel per click (sneak to turn it back). The comparator reads the first OUT pin as a fraction of the supply.
 
 **Supply:** a card is designed for a supply voltage (set in the drafting table, default 12 V). Below 80 % it browns out; **above 1.5× it burns out for good**, and more than 25 W of dissipation burns it too (a 60 W lamp straight off an output pin will do it: drive a relay coil instead). Since the grid is 120 V, set your design's supply to 120 V to run it straight off a battery or dynamo.
 
 **Pins:** each pin couples to the grid as a real circuit would. Once a tick the board and the grid each hand the other their Thevenin equivalent (a voltage behind a resistance), so analog levels cross the edge correctly: a pot divider on the board loads down under a lamp, a weak supply sags inside the board too, and a grid divider on an input is loaded by the board. An input pin has a 100 kΩ pull-down to the board's GND, so an open input reads low; drive it with a voltage (e.g. battery → solenoid switch → pin). An output pin is whatever the board drives it with (a transistor, a divider) behind 10 Ω of trace; wire it to a relay coil, a meter, or another board's input.
 
-**Old card frames** turn into boards the first time they load, keeping the card, the facing and the wires (pin returns move onto GND). An empty frame comes apart into its brass, copper and iron.
+**Old boards and card frames** keep their wires: each moves onto the post of the pin it was on (VCC, GND, or signal pin 1 to 4; return wires move onto GND). Card frames turn into boards the first time they load. An empty frame comes apart into its brass, copper and iron.
 
 ### Drafting Table
 
@@ -454,18 +454,18 @@ You design a circuit at the drafting table, fabricate it into a card, and lay th
 
 **Using the screen:**
 - Pick a tool on the left: Trace, Resistor, Capacitor, Inductor, Diode, N-MOSFET, P-MOSFET, Jumper, Switch, Button, Potentiometer, VCC pin, GND pin, Input, Output, Erase.
-- **Input and Output share the four signal pin numbers** (1 to 4, the brass posts on the board). Picking the Input or Output tool selects the first free number; click the tool again to step through numbers. Placing a pin with a number that is already used moves that number to the new spot.
+- **Pins go anywhere, as many as you like** (up to 32): VCC, GND, Input and Output. Each new pin takes the lowest free number of its kind (IN 1, IN 2, ...). Click a pin with its own tool again to remove it. Each pin becomes a terminal post at that spot on the placed board.
 - Drag between grid points to lay two-terminal parts and traces. A potentiometer spans three points: drag from one end; the middle point is its wiper.
 - Click a switch, button or potentiometer while the circuit runs to work it, as you would on the placed board.
 - Transistors go on a point with their leads on neighbours: scroll or press R to turn them.
 - Right-click removes. Jumpers hop over traces.
 - Set a part's value in the Value box (SI prefixes work: 4.7k, 100n, 2u2).
 - Set the board **Supply** voltage and **Name**.
-- The circuit **runs live** while you draw: nets are tinted by voltage and dots crawl along parts with current. Click the HIGH/LOW button next to an input to flip it between the supply and 0 V.
+- The circuit **runs live** while you draw: nets are tinted by voltage and dots crawl along parts with current. Click an input pin to flip it between the supply and 0 V; the panel lists the first few inputs and outputs with their state.
 - **Plot mask** prints the photomask (costs 1 acetate film + 1 ink sac).
 - Right-clicking the table with a card, board or mask copies its design onto the table.
 
-Problems the table flags: no GND pin, no VCC pin, VCC shorted to GND, an input shorted. A mask with problems will not be drilled.
+Problems the table flags: no GND pin (the board needs one to measure from), and a VCC pin on the GND net. A board without a VCC pin is fine: a passive board (a divider, a filter) runs off its inputs. A mask with problems will not be drilled.
 
 ### Creative PCB Table
 

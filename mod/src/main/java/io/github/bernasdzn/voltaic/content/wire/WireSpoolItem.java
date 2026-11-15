@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -93,7 +94,7 @@ public class WireSpoolItem extends Item implements ElectricalTool {
         }
         ItemStack stack = context.getItemInHand();
         LevelGrid grid = LevelGrid.get(serverLevel);
-        int term = block.terminalAt(state, pos, context.getClickLocation());
+        int term = block.terminalAt(level, state, pos, context.getClickLocation());
 
         if (player.isShiftKeyDown()) {
             cut(serverLevel, grid, pos, term, player);
@@ -109,7 +110,7 @@ public class WireSpoolItem extends Item implements ElectricalTool {
             tag.putString("Dim", level.dimension().location().toString());
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
             grid.ensureDevice(pos, state);
-            message(player, Component.translatable("voltaic.wire.first_end", terminalName(state, block, term)),
+            message(player, Component.translatable("voltaic.wire.first_end", terminalName(level, pos, state, block, term)),
                 ChatFormatting.GRAY);
             level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.6f, 1.4f);
             return InteractionResult.SUCCESS;
@@ -127,8 +128,8 @@ public class WireSpoolItem extends Item implements ElectricalTool {
             message(player, Component.translatable("voltaic.wire.first_end_gone"), ChatFormatting.RED);
             return InteractionResult.FAIL;
         }
-        Vec3 a = Vec3.atLowerCornerOf(from).add(fromBlock.terminalAnchor(fromState, fromTerm));
-        Vec3 b = Vec3.atLowerCornerOf(pos).add(block.terminalAnchor(state, term));
+        Vec3 a = Vec3.atLowerCornerOf(from).add(fromBlock.terminalAnchor(level, from, fromState, fromTerm));
+        Vec3 b = Vec3.atLowerCornerOf(pos).add(block.terminalAnchor(level, pos, state, term));
         double length = cableLength(a, b);
         if (length > MAX_SPAN) {
             message(player, Component.translatable("voltaic.wire.too_long", (int) MAX_SPAN), ChatFormatting.RED);
@@ -202,17 +203,18 @@ public class WireSpoolItem extends Item implements ElectricalTool {
     }
 
     /** How a terminal is shown to the player: "+" or "-", with the port number on multi-port blocks. */
-    public static Component terminalName(BlockState state, ElectricalBlock block, int term) {
+    public static Component terminalName(BlockGetter level, BlockPos pos, BlockState state, ElectricalBlock block,
+                                         int term) {
         String pole = term % 2 == 0 ? "+" : "\u2212";
-        String label = block.terminalLabel(state, term);
+        String label = block.terminalLabel(level, pos, state, term);
         if (label != null) {
-            return Component.translatable(label);
+            return label.startsWith("voltaic.") ? Component.translatable(label) : Component.literal(label);
         }
-        if (!block.hasTerminal(state, term ^ 1)) {
+        if (block.inlineTerminal(level, pos, state, term)) {
             // an inline device: its terminals are line and load
             return Component.translatable(term / 2 == 0 ? "voltaic.wire.terminal.line" : "voltaic.wire.terminal.load");
         }
-        if (block.portCount(state) > 1) {
+        if (block.portCount(level, pos, state) > 1) {
             return Component.translatable("voltaic.wire.terminal.port", pole, term / 2 + 1);
         }
         return Component.literal(pole);

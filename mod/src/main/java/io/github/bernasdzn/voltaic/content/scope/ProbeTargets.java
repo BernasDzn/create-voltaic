@@ -46,8 +46,8 @@ public final class ProbeTargets {
         if (!(state.getBlock() instanceof ElectricalBlock eb)) {
             return null;
         }
-        int term = eb.terminalAt(state, pos, hit);
-        if (term < 0 || term >= eb.terminalCount(state) || !eb.hasTerminal(state, term)) {
+        int term = eb.terminalAt(level, state, pos, hit);
+        if (term < 0 || term >= eb.terminalCount(level, pos, state) || !eb.hasTerminal(level, pos, state, term)) {
             return null;
         }
         return new Target(pos, term);
@@ -81,13 +81,13 @@ public final class ProbeTargets {
     public static String label(Level level, BlockPos pos, int term) {
         BlockState state = level.getBlockState(pos);
         String name;
-        String custom = state.getBlock() instanceof ElectricalBlock eb0 ? eb0.terminalLabel(state, term) : null;
+        String custom = state.getBlock() instanceof ElectricalBlock eb0 ? eb0.terminalLabel(level, pos, state, term) : null;
         if (custom != null) {
             name = custom;
-        } else if (state.getBlock() instanceof ElectricalBlock eb && !eb.hasTerminal(state, term ^ 1)) {
+        } else if (state.getBlock() instanceof ElectricalBlock eb && eb.inlineTerminal(level, pos, state, term)) {
             name = term / 2 == 0 ? "voltaic.wire.terminal.line" : "voltaic.wire.terminal.load";
         } else {
-            int ports = state.getBlock() instanceof ElectricalBlock eb ? eb.portCount(state) : 1;
+            int ports = state.getBlock() instanceof ElectricalBlock eb ? eb.portCount(level, pos, state) : 1;
             name = (ports > 1 ? (term / 2 + 1) + " " : "") + (term % 2 == 0 ? "+" : "\u2212");
         }
         return state.getBlock().getDescriptionId() + "\t" + name;

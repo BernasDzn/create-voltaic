@@ -137,10 +137,13 @@ public class CircuitCardItem extends Item {
         int passives = d.parts().size() - semis - d.partCount(BoardDesign.Kind.WIRE);
         tooltip.add(Component.translatable("voltaic.card.tooltip.parts", passives, semis).withStyle(ChatFormatting.GRAY));
         MutableComponent pins = Component.translatable("voltaic.card.tooltip.pins");
-        for (int k = 1; k <= BoardDesign.SIGNAL_PORTS; k++) {
-            BoardDesign.PinKind kind = d.portKind(k);
-            pins.append(" " + k + ":").append(Component.translatable(kind == BoardDesign.PinKind.IN ? "voltaic.card.pin.in"
-                : kind == BoardDesign.PinKind.OUT ? "voltaic.card.pin.out" : "voltaic.card.pin.none"));
+        boolean first = true;
+        for (BoardDesign.PinKind kind : BoardDesign.PinKind.values()) {
+            long n = d.pins().stream().filter((p) -> p.kind() == kind).count();
+            if (n > 0) {
+                pins.append((first ? " " : ", ") + n + " " + kind.name());
+                first = false;
+            }
         }
         tooltip.add(pins.withStyle(ChatFormatting.DARK_AQUA));
         TestReport r = stack.get(VoltaicDataComponents.TEST_REPORT.get());

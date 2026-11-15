@@ -57,7 +57,7 @@ public class WireInstruction extends TickingInstruction {
         BlockState state = scene.getWorld().getBlockState(pos);
         if (state.getBlock() instanceof ElectricalBlock eb) {
             try {
-                return Vec3.atLowerCornerOf(pos).add(eb.terminalAnchor(state, t));
+                return Vec3.atLowerCornerOf(pos).add(eb.terminalAnchor(scene.getWorld(), pos, state, t));
             } catch (RuntimeException e) {
                 // a block mid-change: fall through to the centre
             }

@@ -93,13 +93,13 @@ public class DraftingTableScreen extends Screen {
     private BoardDesign design;
     private String savedText;
     private Tool tool = Tool.WIRE;
-    private int pinIndex = 1;
     private int rotation;
     private int dragX = -1;
     private int dragY = -1;
     private Part selected;
     private Board preview;
-    private final boolean[] inputHigh = new boolean[BoardDesign.SIGNAL_PORTS + 1];
+    /** Input pins switched high in the preview, by point (x << 16 | y); the rest are low. */
+    private final java.util.Set<Long> inputsHigh = new java.util.HashSet<>();
     /** Push buttons held down in the preview: part index to the time they let go. */
     private final java.util.Map<Integer, Double> buttonsDown = new java.util.HashMap<>();
     private double animTime;
@@ -111,7 +111,6 @@ public class DraftingTableScreen extends Screen {
     private EditBox supplyBox;
     private EditBox valueBox;
     private final List<Button> toolButtons = new ArrayList<>();
-    private final Button[] inputButtons = new Button[BoardDesign.SIGNAL_PORTS + 1];
     private boolean settingValue;
 
     public static void open(BlockPos pos, String designText, boolean creative) {
@@ -171,15 +170,6 @@ public class DraftingTableScreen extends Screen {
             toolButtons.add(addRenderableWidget(b));
         }
 
-        int py = top + GRID_Y + 52;
-        for (int k = 1; k <= BoardDesign.SIGNAL_PORTS; k++) {
-            int port = k;
-            inputButtons[k] = addRenderableWidget(Button.builder(Component.empty(), btn -> {
-                inputHigh[port] = !inputHigh[port];
-                updateLabels();
-            }).bounds(left + PANEL_X + PANEL_W - 34, py + (k - 1) * 12, 34, 11).build());
-        }
-
         valueBox = new EditBox(font, left + PANEL_X, top + GRID_Y + 122, 56, 12, Component.translatable("voltaic.drafting.value"));
         valueBox.setMaxLength(10);
         valueBox.setResponder(this::applyValue);
@@ -200,18 +190,6 @@ public class DraftingTableScreen extends Screen {
     // ---- editing --------------------------------------------------------------------
 
     private void pickTool(Tool t) {
-        if (t == tool && t.pin != null && t.pin != PinKind.VCC && t.pin != PinKind.GND) {
-            pinIndex = pinIndex % BoardDesign.SIGNAL_PORTS + 1;
-        } else if (t != tool && (t == Tool.INPUT || t == Tool.OUTPUT) && design.portKind(pinIndex) != null) {
-            // a fresh pick starts on the first unused signal pin, so a new pin never
-            // silently replaces one already on the board; clicking again still cycles
-            for (int k = 1; k <= BoardDesign.SIGNAL_PORTS; k++) {
-                if (design.portKind(k) == null) {
-                    pinIndex = k;
-                    break;
-                }
-            }
-        }
         tool = t;
         updateLabels();
     }
@@ -221,15 +199,7 @@ public class DraftingTableScreen extends Screen {
         for (int i = 0; i < tools.length; i++) {
             Tool t = tools[i];
             Component name = Component.translatable("voltaic.drafting.tool." + t.name().toLowerCase(Locale.ROOT));
-            if (t == Tool.INPUT || t == Tool.OUTPUT) {
-                name = name.copy().append(" " + pinIndex);
-            }
             toolButtons.get(i).setMessage(t == tool ? Component.literal("> ").append(name) : name);
-        }
-        for (int k = 1; k <= BoardDesign.SIGNAL_PORTS; k++) {
-            boolean isIn = design.portKind(k) == PinKind.IN;
-            inputButtons[k].visible = isIn;
-            inputButtons[k].setMessage(Component.literal(inputHigh[k] ? "HIGH" : "LOW"));
         }
     }
 
@@ -242,7 +212,7 @@ public class DraftingTableScreen extends Screen {
             preview = null;
             simError = e.getMessage();
         }
-        if (inputButtons[1] != null) {
+        if (!toolButtons.isEmpty()) {
             updateLabels();
         }
     }
@@ -339,9 +309,13 @@ public class DraftingTableScreen extends Screen {
             preview.setControl(e.getKey(), 0);
             return true;
         });
-        for (int k = 1; k <= BoardDesign.SIGNAL_PORTS; k++) {
-            preview.setInput(k, inputHigh[k] ? vcc : 0);
-            preview.setOutside(k, 0, Board.OPEN);
+        for (int i = 0; i < design.pins().size(); i++) {
+            Pin pin = design.pins().get(i);
+            if (pin.kind() == PinKind.IN) {
+                preview.setInput(i, inputHigh(pin) ? vcc : 0);
+            } else if (pin.kind() == PinKind.OUT) {
+                preview.setPinDrive(i, 0, Board.OPEN);
+            }
         }
         try {
             AdvanceResult r = preview.circuit().advance(0.05, System.nanoTime() + 10_000_000L);
@@ -350,6 +324,10 @@ public class DraftingTableScreen extends Screen {
             simError = String.valueOf(e.getMessage());
             preview = null;
         }
+    }
+
+    private boolean inputHigh(Pin pin) {
+        return inputsHigh.contains((long) pin.x() << 16 | pin.y());
     }
 
     private boolean live() {
@@ -457,12 +435,12 @@ public class DraftingTableScreen extends Screen {
             return false;
         }
         if (tool.pin != null) {
-            int index = tool.pin == PinKind.IN || tool.pin == PinKind.OUT ? pinIndex : 0;
+            // as many pins of each kind as you like, each numbered as it's laid
             Pin there = design.pinAt(x, y);
-            if (there != null && there.kind() == tool.pin && there.index() == index) {
+            if (there != null && there.kind() == tool.pin) {
                 design.removePin(there);
             } else {
-                design.addPin(new Pin(tool.pin, index, x, y));
+                design.addPin(new Pin(tool.pin, 0, x, y));
             }
             rebuild();
             return true;
@@ -501,6 +479,15 @@ public class DraftingTableScreen extends Screen {
         int x1 = Math.max(0, Math.min(BoardDesign.WIDTH - 1, pointX(mx)));
         int y1 = Math.max(0, Math.min(BoardDesign.HEIGHT - 1, pointY(my)));
         if (x1 == x0 && y1 == y0) {
+            Pin pin = design.pinAt(x0, y0);
+            if (pin != null && pin.kind() == PinKind.IN && live()) {
+                // an input pin in the preview: switch it between low and the supply
+                long key = (long) x0 << 16 | y0;
+                if (!inputsHigh.remove(key)) {
+                    inputsHigh.add(key);
+                }
+                return true;
+            }
             Part p = partAt(mx, my);
             if (p != null && p.kind().isControl() && live()) {
                 work(p);
@@ -732,14 +719,29 @@ public class DraftingTableScreen extends Screen {
         // pins
         int py = top + GRID_Y + 52;
         g.drawString(font, Component.translatable("voltaic.drafting.pins"), x, py - 11, DIM, false);
-        for (int k = 1; k <= BoardDesign.SIGNAL_PORTS; k++) {
-            PinKind kind = design.portKind(k);
-            String label = k + (kind == PinKind.IN ? " in" : kind == PinKind.OUT ? " out" : " -");
-            int row = py + (k - 1) * 12 + 2;
-            g.drawString(font, label, x, row, kind == null ? DIM : TEXT, false);
-            if (kind == PinKind.OUT && live()) {
-                g.drawString(font, Units.si(preview.outputVoltage(k), "V"), x + 30, row, 0xFFFFC060, false);
+        // the signal pins, as many as fit; click an input pin on the board to switch it
+        int rows = 0, signals = 0;
+        for (int i = 0; i < design.pins().size(); i++) {
+            Pin pin = design.pins().get(i);
+            if (pin.kind() != PinKind.IN && pin.kind() != PinKind.OUT) {
+                continue;
             }
+            signals++;
+            if (rows == 4) {
+                continue;
+            }
+            int row = py + rows++ * 12 + 2;
+            g.drawString(font, pin.label(), x, row, TEXT, false);
+            if (pin.kind() == PinKind.IN) {
+                g.drawString(font, inputHigh(pin) ? "HIGH" : "LOW", x + 40, row, inputHigh(pin) ? GOOD : DIM, false);
+            } else if (live()) {
+                g.drawString(font, Units.si(preview.pinVoltage(i), "V"), x + 40, row, 0xFFFFC060, false);
+            }
+        }
+        if (signals > rows) {
+            g.drawString(font, "+" + (signals - rows) + " more", x, py + rows * 12 + 2, DIM, false);
+        } else if (signals == 0) {
+            g.drawString(font, "-", x, py + 2, DIM, false);
         }
 
         // selected part
@@ -1021,16 +1023,16 @@ public class DraftingTableScreen extends Screen {
         int bg;
         switch (p.kind()) {
             case VCC -> {
-                label = "+";
+                label = p.index() > 1 ? "+" + p.index() : "+";
                 bg = 0xFFB03020;
             }
             case GND -> {
-                label = "G";
+                label = p.index() > 1 ? "G" + p.index() : "G";
                 bg = 0xFF303030;
             }
             case IN -> {
                 label = "I" + p.index();
-                bg = 0xFF2060A0;
+                bg = live() && inputHigh(p) ? 0xFF40A0F0 : 0xFF2060A0;
             }
             default -> {
                 label = "O" + p.index();

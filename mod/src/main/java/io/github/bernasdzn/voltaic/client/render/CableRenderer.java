@@ -147,24 +147,15 @@ public final class CableRenderer {
         }
         BlockState state = level.getBlockState(pos);
         ElectricalBlock eb = (ElectricalBlock) state.getBlock();
-        int hot = eb.terminalAt(state, pos, mc.hitResult.getLocation());
+        int hot = eb.terminalAt(level, state, pos, mc.hitResult.getLocation());
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
-        for (int t = 0; t < eb.terminalCount(state); t++) {
-            if (!eb.hasTerminal(state, t)) {
+        for (int t = 0; t < eb.terminalCount(level, pos, state); t++) {
+            if (!eb.hasTerminal(level, pos, state, t)) {
                 continue;
             }
-            Vec3 p = Vec3.atLowerCornerOf(pos).add(eb.terminalAnchor(state, t));
-            boolean inline = !eb.hasTerminal(state, t ^ 1);
-            float r, g, b;
-            if (t == hot) {
-                r = g = b = 1f;
-            } else if (inline) {
-                r = 0.95f; g = 0.75f; b = 0.3f;
-            } else if (t % 2 == 0) {
-                r = 1f; g = 0.2f; b = 0.15f;
-            } else {
-                r = 0.25f; g = 0.45f; b = 1f;
-            }
+            Vec3 p = Vec3.atLowerCornerOf(pos).add(eb.terminalAnchor(level, pos, state, t));
+            int tint = t == hot ? 0xFFFFFF : eb.terminalTint(level, pos, state, t);
+            float r = (tint >> 16 & 255) / 255f, g = (tint >> 8 & 255) / 255f, b = (tint & 255) / 255f;
             double m = t == hot ? MARK_HOT : MARK;
             LevelRenderer.renderLineBox(ms, lines, new AABB(p.subtract(m, m, m), p.add(m, m, m)), r, g, b, 1f);
         }
@@ -172,8 +163,8 @@ public final class CableRenderer {
         CompoundTag selection = WireSpoolItem.selection(heldSpool(player));
         if (!probe && selection == null && level.getGameTime() % 4 == 0) {
             mc.gui.setOverlayMessage(Component.translatable("voltaic.wire.target",
-                WireSpoolItem.terminalName(state, eb, hot)).withStyle(hot % 2 == 0 && eb.hasTerminal(state, hot ^ 1)
-                    ? ChatFormatting.RED : hot % 2 == 1 ? ChatFormatting.BLUE : ChatFormatting.GOLD), false);
+                WireSpoolItem.terminalName(level, pos, state, eb, hot)).withStyle(
+                    style(eb.terminalTint(level, pos, state, hot))), false);
         }
     }
 
@@ -203,9 +194,9 @@ public final class CableRenderer {
         if (target != null) {
             BlockState state = level.getBlockState(target);
             ElectricalBlock eb = (ElectricalBlock) state.getBlock();
-            int t = eb.terminalAt(state, target, mc.hitResult.getLocation());
-            b = Vec3.atLowerCornerOf(target).add(eb.terminalAnchor(state, t));
-            name = WireSpoolItem.terminalName(state, eb, t);
+            int t = eb.terminalAt(level, state, target, mc.hitResult.getLocation());
+            b = Vec3.atLowerCornerOf(target).add(eb.terminalAnchor(level, target, state, t));
+            name = WireSpoolItem.terminalName(level, target, state, eb, t);
         } else {
             b = player.getEyePosition().add(player.getViewVector(1).scale(2.5)).subtract(0, 0.4, 0);
         }
@@ -227,9 +218,19 @@ public final class CableRenderer {
 
     private static Vec3 anchor(ClientLevel level, BlockPos pos, int term) {
         BlockState state = level.getBlockState(pos);
-        Vec3 local = state.getBlock() instanceof ElectricalBlock eb ? eb.terminalAnchor(state, term)
+        Vec3 local = state.getBlock() instanceof ElectricalBlock eb ? eb.terminalAnchor(level, pos, state, term)
             : new Vec3(.5, .5, .5);
         return Vec3.atLowerCornerOf(pos).add(local);
+    }
+
+    /** The action-bar colour for a terminal marker's tint. */
+    private static ChatFormatting style(int tint) {
+        return switch (tint) {
+            case ElectricalBlock.TINT_POSITIVE -> ChatFormatting.RED;
+            case ElectricalBlock.TINT_NEGATIVE -> ChatFormatting.BLUE;
+            case ElectricalBlock.TINT_INLINE -> ChatFormatting.GOLD;
+            default -> ChatFormatting.WHITE;
+        };
     }
 
     /** Sag at mid-span for a cable of this length, in blocks. */

@@ -176,7 +176,7 @@ public class CardFrameBlock extends Block implements IBE<CardFrameBlockEntity>, 
 
     @Override
     public int portCount(BlockState state) {
-        return BoardDevice.PORTS;
+        return 5; // the old layout: power, then four signal pins (a frame becomes a board on load)
     }
 
     /** Each post pair: the pin (+) above its return (-), so neighbouring posts don't crowd. */

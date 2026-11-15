@@ -24,7 +24,8 @@ import java.util.Locale;
 
 /**
  * A circuit board as drawn on the drafting table: parts and wires laid on a grid of
- * points, and pins that join chosen points to the card frame's terminals.
+ * points, and pins: points that are terminals of the placed board, as many as the
+ * design needs, each where it sits on the board.
  *
  * <p>Two-terminal parts and wires lie on the edge from a point to its neighbour in
  * one of four directions; the direction also sets polarity (a diode's anode is at
@@ -37,8 +38,8 @@ import java.util.Locale;
 public final class BoardDesign {
     public static final int WIDTH = 16;
     public static final int HEIGHT = 12;
-    /** Signal ports on a card: each is either an input or an output. */
-    public static final int SIGNAL_PORTS = 4;
+    /** Most pins a board can have: each is a terminal for a wire. */
+    public static final int MAX_PINS = 32;
     /** Most copper layers a board can have. */
     public static final int MAX_LAYERS = 4;
     private static final String MAGIC = "VB2";
@@ -185,8 +186,16 @@ public final class BoardDesign {
         }
     }
 
-    /** A pin: a point joined to a terminal of the card. {@code index} is 1..4 for IN and OUT, else 0. */
-    public record Pin(PinKind kind, int index, int x, int y) {}
+    /**
+     * A pin: a terminal on the placed board at point (x, y), where wires attach.
+     * {@code index} numbers the pins of each kind from 1, for their labels ("IN 2").
+     */
+    public record Pin(PinKind kind, int index, int x, int y) {
+        /** Its label: the kind, and its number when it has one. */
+        public String label() {
+            return index > 0 ? kind.name() + " " + index : kind.name();
+        }
+    }
 
     private final List<Part> parts = new ArrayList<>();
     private final List<Pin> pins = new ArrayList<>();
@@ -210,11 +219,35 @@ public final class BoardDesign {
         return parts.remove(p);
     }
 
-    public void addPin(Pin p) {
-        pins.removeIf((q) -> q.x() == p.x() && q.y() == p.y()
-            || q.kind() == p.kind() && q.index() == p.index()
-            || p.index() > 0 && q.index() == p.index() && (q.kind() == PinKind.IN || q.kind() == PinKind.OUT));
+    /**
+     * Adds a pin, replacing any pin at its point. A pin numbered 0 takes the lowest
+     * number its kind hasn't used. Returns the pin as added, or null when the board
+     * already has {@link #MAX_PINS} pins.
+     */
+    public Pin addPin(Pin p) {
+        int px = p.x(), py = p.y();
+        pins.removeIf((q) -> q.x() == px && q.y() == py);
+        if (pins.size() >= MAX_PINS) {
+            return null;
+        }
+        if (p.index() <= 0) {
+            int n = 1;
+            while (pinNumbered(p.kind(), n)) {
+                n++;
+            }
+            p = new Pin(p.kind(), n, p.x(), p.y());
+        }
         pins.add(p);
+        return p;
+    }
+
+    private boolean pinNumbered(PinKind kind, int n) {
+        for (Pin q : pins) {
+            if (q.kind() == kind && q.index() == n) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public boolean removePin(Pin p) {
@@ -269,16 +302,6 @@ public final class BoardDesign {
         for (Pin p : pins) {
             if (p.x() == x && p.y() == y) {
                 return p;
-            }
-        }
-        return null;
-    }
-
-    /** What a signal port (1..4) is: IN, OUT, or null if unused. */
-    public PinKind portKind(int port) {
-        for (Pin p : pins) {
-            if (p.index() == port && (p.kind() == PinKind.IN || p.kind() == PinKind.OUT)) {
-                return p.kind();
             }
         }
         return null;
@@ -418,7 +441,8 @@ public final class BoardDesign {
                 for (String s : f[4].split(";")) {
                     String[] p = s.split(",");
                     Pin pin = new Pin(PinKind.of(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]));
-                    if (!inBounds(pin.x(), pin.y()) || pin.index() < 0 || pin.index() > SIGNAL_PORTS) {
+                    if (!inBounds(pin.x(), pin.y()) || pin.index() < 0 || pin.index() > 999
+                        || d.pins.size() >= MAX_PINS || d.pinAt(pin.x(), pin.y()) != null) {
                         throw new IllegalArgumentException("bad pin: " + s);
                     }
                     d.pins.add(pin);

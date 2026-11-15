@@ -60,19 +60,19 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * Use a circuit card on any face to lay it down; break it (or sneak-wrench it) to get the
  * card back, with whatever happened to it. The board runs exactly as it was made.
  *
- * <p>Wires go on the terminal strip along its near edge: VCC (red), GND (blue), then signal
- * pins 1 to 4 (brass), left to right as you face it. Pins are measured from the board's GND.
- * Toggle switches, push buttons and potentiometers on the board are worked by hand: use the
- * part itself (sneak to turn a potentiometer back). The comparator reads signal pin 1 as a
- * fraction of the supply.
+ * <p>Every pin of the design is a terminal post standing where the pin was drawn, as many of
+ * each kind as the design has: VCC (red cap), GND (black), IN (blue) and OUT (yellow). Wires go
+ * on the posts. Pin voltages are measured from the board's first GND pin. Toggle switches,
+ * push buttons and potentiometers on the board are worked by hand: use the part itself (sneak
+ * to turn a potentiometer back). The comparator reads the first OUT pin as a fraction of the
+ * supply.
  */
 public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEntity>, ElectricalBlock, PlacedBlock {
     public static final DirectionProperty FACING = Placement.HORIZONTAL_FACING;
     public static final EnumProperty<AttachFace> FACE = Placement.FACE;
 
     private static final Placement.ShapeCache SHAPES = new Placement.ShapeCache(Placement.SURFACE_FLAT,
-        new double[] {0, 0, 0, 16, 1.5, 16},
-        new double[] {0.5, 0, 0.5, 15.5, BoardLayout.POST_TOP, 3.5});
+        new double[] {0, 0, 0, 16, 1.5, 16});
 
     public CircuitBoardBlock(Properties properties) {
         super(properties);
@@ -166,42 +166,80 @@ public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEnt
         return new BoardDevice(id, new BoardDesign(), false); // until the card arrives: an open circuit
     }
 
+    /*
+     * Terminals: one per pin of the board's design, in the design's pin order, on the pin's
+     * post. Without a block entity to ask (or before its card arrives), none.
+     */
+
+    @org.jetbrains.annotations.Nullable
+    private static BoardDesign designAt(BlockGetter level, BlockPos pos) {
+        return level != null && level.getBlockEntity(pos) instanceof CircuitBoardBlockEntity be ? be.design() : null;
+    }
+
+    @org.jetbrains.annotations.Nullable
+    private static BoardDesign.Pin pinAt(BlockGetter level, BlockPos pos, int terminal) {
+        BoardDesign d = designAt(level, pos);
+        return d == null || terminal < 0 || terminal >= d.pins().size() ? null : d.pins().get(terminal);
+    }
+
     @Override
     public int portCount(BlockState state) {
-        return BoardDevice.PORTS;
+        return 1;
     }
 
-    /** VCC and GND, then one terminal per signal pin: the returns are the board's ground. */
     @Override
     public boolean hasTerminal(BlockState state, int terminal) {
-        return BoardLayout.postOf(terminal) >= 0;
+        return false;
     }
 
     @Override
-    public Vec3 terminalAnchor(BlockState state, int terminal) {
-        int post = BoardLayout.postOf(terminal);
-        if (post < 0) {
-            post = 1; // an old card frame's return wire: it lands on GND, where it now belongs
+    public int terminalCount(BlockGetter level, BlockPos pos, BlockState state) {
+        BoardDesign d = designAt(level, pos);
+        return d == null ? 0 : d.pins().size();
+    }
+
+    @Override
+    public int portCount(BlockGetter level, BlockPos pos, BlockState state) {
+        return (terminalCount(level, pos, state) + 1) / 2;
+    }
+
+    @Override
+    public boolean hasTerminal(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
+        return pinAt(level, pos, terminal) != null;
+    }
+
+    @Override
+    public boolean inlineTerminal(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
+        return false;
+    }
+
+    @Override
+    public Vec3 terminalAnchor(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
+        BoardDesign.Pin pin = pinAt(level, pos, terminal);
+        if (pin == null) {
+            return placement().pixel(state, 8, BoardLayout.PLATE_TOP, 8);
         }
-        return placement().pixel(state, BoardLayout.POST_X[post], BoardLayout.POST_TOP, BoardLayout.POST_Z);
+        return placement().pixel(state, BoardLayout.x(pin.x()), BoardLayout.PIN_TOP, BoardLayout.z(pin.y()));
     }
 
     @Override
-    public String terminalLabel(BlockState state, int terminal) {
-        return switch (BoardLayout.postOf(terminal)) {
-            case 0 -> "voltaic.board.terminal.vcc";
-            case 1 -> "voltaic.board.terminal.gnd";
-            case 2 -> "voltaic.board.terminal.pin1";
-            case 3 -> "voltaic.board.terminal.pin2";
-            case 4 -> "voltaic.board.terminal.pin3";
-            case 5 -> "voltaic.board.terminal.pin4";
-            default -> "voltaic.board.terminal.gnd";
+    public String terminalLabel(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
+        BoardDesign.Pin pin = pinAt(level, pos, terminal);
+        return pin == null ? "?" : pin.label();
+    }
+
+    @Override
+    public int terminalTint(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
+        BoardDesign.Pin pin = pinAt(level, pos, terminal);
+        if (pin == null) {
+            return TINT_INLINE;
+        }
+        return switch (pin.kind()) {
+            case VCC -> TINT_POSITIVE;
+            case GND -> TINT_NEGATIVE;
+            case IN -> 0x55DDDD;
+            case OUT -> TINT_INLINE;
         };
-    }
-
-    @Override
-    public Vec3 portAnchor(BlockState state, int port) {
-        return terminalAnchor(state, port * 2);
     }
 
     @Override

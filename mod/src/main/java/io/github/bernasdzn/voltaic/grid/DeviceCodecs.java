@@ -207,6 +207,7 @@ public final class DeviceCodecs {
         new Codec<>("board", BoardDevice.class, (d, t) -> {
             t.putString("Design", d.design().encode());
             t.putBoolean("Burnt", d.burnt());
+            t.putBoolean("PinTerminals", true); // one terminal per pin (see BoardDevice#legacyTerminal)
         }, (id, t) -> new BoardDevice(id, decodeDesign(t.getString("Design")), t.getBoolean("Burnt"))),
 
         new Codec<>("relay_coil", RelayLink.Coil.class, (d, t) -> saveRelay(d.link(), t),
