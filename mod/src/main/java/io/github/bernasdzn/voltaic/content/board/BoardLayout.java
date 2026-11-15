@@ -24,10 +24,9 @@ import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
  * (see {@link io.github.bernasdzn.voltaic.util.Placement#SURFACE_FLAT}): the near edge is
  * z = 0, and a viewer standing there has model +x on their left.
  *
- * <p>The design's 16 x 12 grid fills the board one point per pixel, row 0 at the far edge,
- * column 0 on the viewer's left, so the board reads like the drafting table's drawing; the
- * rows are centred, leaving a 2 px margin at the near and far edges. Every pin of the
- * design is a terminal post standing on its own point, where wires attach.
+ * <p>The design's 16 x 16 grid fills the board one point per pixel, row 0 at the far edge,
+ * column 0 on the viewer's left, so the board reads like the drafting table's drawing.
+ * Every pin of the design is a terminal post standing on its own point, where wires attach.
  */
 public final class BoardLayout {
     private BoardLayout() {}
@@ -44,6 +43,6 @@ public final class BoardLayout {
 
     /** Model z of grid row {@code y}. */
     public static double z(double y) {
-        return 13.5 - y;
+        return BoardDesign.HEIGHT - 0.5 - y;
     }
 }

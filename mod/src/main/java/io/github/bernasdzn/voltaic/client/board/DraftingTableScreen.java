@@ -51,15 +51,21 @@ import org.lwjgl.glfw.GLFW;
  * be flipped between 0 V and the supply to try the circuit out.
  */
 public class DraftingTableScreen extends Screen {
-    private static final int W = 384;
-    private static final int H = 228;
+    private static final int W = 408;
+    private static final int H = 238;
     private static final int CELL = 12;
-    private static final int GRID_X = 72;
+    private static final int GRID_X = 96;
     private static final int GRID_Y = 20;
     private static final int GW = BoardDesign.WIDTH * CELL;
     private static final int GH = BoardDesign.HEIGHT * CELL;
     private static final int PANEL_X = GRID_X + GW + 6;
     private static final int PANEL_W = W - PANEL_X - 4;
+    // the part list down the left: a search box, then category headings and parts
+    private static final int LIST_X = 4;
+    private static final int LIST_W = GRID_X - 8;
+    private static final int LIST_TOP = GRID_Y + 15;
+    private static final int ROW = 11;
+    private static final int LIST_ROWS = (GRID_Y + GH - LIST_TOP) / ROW;
 
     private static final int FRAME = 0xFF3B2A1C;
     private static final int FRAME_EDGE = 0xFF6B4E33;
@@ -72,20 +78,84 @@ public class DraftingTableScreen extends Screen {
     private static final int BAD = 0xFFE06050;
     private static final int UNSOLVED = 0xFFB8C4D0;
 
-    enum Tool {
-        WIRE(Kind.WIRE, null), RESISTOR(Kind.RESISTOR, null), CAPACITOR(Kind.CAPACITOR, null),
-        INDUCTOR(Kind.INDUCTOR, null), DIODE(Kind.DIODE, null), NMOS(Kind.NMOS, null), PMOS(Kind.PMOS, null),
-        JUMPER(Kind.JUMPER, null), SWITCH(Kind.SWITCH, null), BUTTON(Kind.BUTTON, null), POT(Kind.POT, null),
-        VCC(null, PinKind.VCC), GND(null, PinKind.GND), INPUT(null, PinKind.IN), OUTPUT(null, PinKind.OUT),
-        ERASE(null, null);
-
+    /**
+     * What the left-hand list offers: every part kind of {@link BoardDesign.Kind} (so new
+     * kinds appear with no screen changes), the four pin kinds, and the eraser.
+     */
+    static final class Tool {
+        static final List<Tool> ALL = new ArrayList<>();
         final Kind kind;
         final PinKind pin;
+        /** Lang key of its name. */
+        final String key;
+        /** Category heading it sits under (a lang key suffix of voltaic.drafting.category). */
+        final String category;
 
-        Tool(Kind kind, PinKind pin) {
+        private Tool(Kind kind, PinKind pin, String key, String category) {
             this.kind = kind;
             this.pin = pin;
+            this.key = key;
+            this.category = category;
         }
+
+        static {
+            for (Kind k : Kind.values()) {
+                if (k != Kind.VIA) { // vias come with layer changes, not from the list
+                    ALL.add(new Tool(k, null, labelKeyOf(k), categoryOf(k)));
+                }
+            }
+            ALL.add(new Tool(null, PinKind.VCC, "voltaic.drafting.tool.vcc", "pins"));
+            ALL.add(new Tool(null, PinKind.GND, "voltaic.drafting.tool.gnd", "pins"));
+            ALL.add(new Tool(null, PinKind.IN, "voltaic.drafting.tool.input", "pins"));
+            ALL.add(new Tool(null, PinKind.OUT, "voltaic.drafting.tool.output", "pins"));
+            ALL.add(new Tool(null, null, "voltaic.drafting.tool.erase", "tools"));
+        }
+
+        static final Tool WIRE = of(Kind.WIRE), JUMPER = of(Kind.JUMPER), POT = of(Kind.POT),
+            ERASE = ALL.get(ALL.size() - 1);
+
+        static Tool of(Kind kind) {
+            for (Tool t : ALL) {
+                if (t.kind == kind) {
+                    return t;
+                }
+            }
+            throw new IllegalArgumentException(String.valueOf(kind));
+        }
+
+        Component name() {
+            return Component.translatable(key);
+        }
+    }
+
+    /** Category headings in list order; a category not named here goes last. */
+    private static final List<String> CATEGORIES = List.of("traces", "passive", "semiconductor", "control", "output",
+        "pins", "other", "tools");
+
+    /** The category a part kind is listed under. */
+    static String categoryOf(Kind k) {
+        return switch (k) {
+            case WIRE, JUMPER, VIA -> "traces";
+            case RESISTOR, CAPACITOR, INDUCTOR, POT -> "passive";
+            case DIODE, NMOS, PMOS -> "semiconductor";
+            case SWITCH, BUTTON -> "control";
+            default -> "other";
+        };
+    }
+
+    /** Lang key of a part kind's name: the drafting tool's, else the part's own. */
+    static String labelKeyOf(Kind k) {
+        String name = k.name().toLowerCase(Locale.ROOT);
+        String tool = "voltaic.drafting.tool." + name;
+        return net.minecraft.client.resources.language.I18n.exists(tool) ? tool : "voltaic.part." + name;
+    }
+
+    /** Whether a kind is laid by clicking a point (then turned with scroll or R) rather than dragged. */
+    static boolean placedByClick(Kind k) {
+        if (k == Kind.POT || k == Kind.JUMPER) {
+            return false;
+        }
+        return k.isTransistor() || new Part(k, 8, 8, 0, k.defaultValue).terminals().length != 2;
     }
 
     private final BlockPos pos;
@@ -110,7 +180,11 @@ public class DraftingTableScreen extends Screen {
     private EditBox nameBox;
     private EditBox supplyBox;
     private EditBox valueBox;
-    private final List<Button> toolButtons = new ArrayList<>();
+    private EditBox searchBox;
+    /** The list as shown: a category heading (a String) or a {@link Tool}, filtered by the search. */
+    private final List<Object> listRows = new ArrayList<>();
+    private int listScroll;
+    private boolean draggingScrollbar;
     private boolean settingValue;
 
     public static void open(BlockPos pos, String designText, boolean creative) {
@@ -136,7 +210,6 @@ public class DraftingTableScreen extends Screen {
     protected void init() {
         left = (width - W) / 2;
         top = (height - H) / 2;
-        toolButtons.clear();
 
         // the name box starts right after the title (which differs in length between the
         // two tables) and shows "Name" as a hint instead of a label that the title overlapped
@@ -162,13 +235,18 @@ public class DraftingTableScreen extends Screen {
         });
         addRenderableWidget(supplyBox);
 
-        Tool[] tools = Tool.values();
-        for (int i = 0; i < tools.length; i++) {
-            Tool t = tools[i];
-            Button b = Button.builder(Component.empty(), btn -> pickTool(t))
-                .bounds(left + 4, top + GRID_Y + i * 12, 64, 11).build();
-            toolButtons.add(addRenderableWidget(b));
-        }
+        String query = searchBox == null ? "" : searchBox.getValue();
+        searchBox = new EditBox(font, left + LIST_X, top + GRID_Y, LIST_W, 12,
+            Component.translatable("voltaic.drafting.search"));
+        searchBox.setHint(Component.translatable("voltaic.drafting.search").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        searchBox.setMaxLength(24);
+        searchBox.setValue(query);
+        searchBox.setResponder(q -> {
+            listScroll = 0;
+            filterList();
+        });
+        addRenderableWidget(searchBox);
+        filterList();
 
         valueBox = new EditBox(font, left + PANEL_X, top + GRID_Y + 122, 56, 12, Component.translatable("voltaic.drafting.value"));
         valueBox.setMaxLength(10);
@@ -191,16 +269,95 @@ public class DraftingTableScreen extends Screen {
 
     private void pickTool(Tool t) {
         tool = t;
-        updateLabels();
+    }
+
+    /** Rebuilds the shown rows from the search: parts whose name or category matches, under their headings. */
+    private void filterList() {
+        String q = searchBox == null ? "" : searchBox.getValue().trim().toLowerCase(Locale.ROOT);
+        listRows.clear();
+        List<String> order = new ArrayList<>(CATEGORIES);
+        for (Tool t : Tool.ALL) {
+            if (!order.contains(t.category)) {
+                order.add(order.size() - 1, t.category);
+            }
+        }
+        for (String cat : order) {
+            String heading = categoryName(cat);
+            boolean headed = false;
+            for (Tool t : Tool.ALL) {
+                if (!t.category.equals(cat)) {
+                    continue;
+                }
+                String name = t.name().getString().toLowerCase(Locale.ROOT);
+                if (!q.isEmpty() && !name.contains(q) && !heading.toLowerCase(Locale.ROOT).contains(q)) {
+                    continue;
+                }
+                if (!headed) {
+                    listRows.add(heading);
+                    headed = true;
+                }
+                listRows.add(t);
+            }
+        }
+        listScroll = Math.max(0, Math.min(listScroll, listRows.size() - LIST_ROWS));
+    }
+
+    private static String categoryName(String cat) {
+        String key = "voltaic.drafting.category." + cat;
+        return net.minecraft.client.resources.language.I18n.exists(key)
+            ? net.minecraft.client.resources.language.I18n.get(key) : cat;
+    }
+
+    private boolean inList(double mx, double my) {
+        return mx >= left + LIST_X && mx < left + LIST_X + LIST_W && my >= top + LIST_TOP
+            && my < top + LIST_TOP + LIST_ROWS * ROW;
+    }
+
+    private int maxScroll() {
+        return Math.max(0, listRows.size() - LIST_ROWS);
+    }
+
+    private void scrollTo(double my) {
+        double f = (my - top - LIST_TOP) / (LIST_ROWS * ROW);
+        listScroll = (int) Math.round(Math.max(0, Math.min(1, f)) * maxScroll());
+    }
+
+    private void renderList(GuiGraphics g, int mouseX, int mouseY) {
+        int x = left + LIST_X, y0 = top + LIST_TOP;
+        g.fill(x - 1, y0 - 1, x + LIST_W + 1, y0 + LIST_ROWS * ROW + 1, 0xFF2E2116);
+        boolean bar = maxScroll() > 0;
+        int textW = LIST_W - (bar ? 5 : 2);
+        for (int r = 0; r < LIST_ROWS && listScroll + r < listRows.size(); r++) {
+            Object row = listRows.get(listScroll + r);
+            int y = y0 + r * ROW;
+            if (row instanceof String heading) {
+                g.drawString(font, font.plainSubstrByWidth(heading.toUpperCase(Locale.ROOT), textW), x + 1, y + 2, DIM, false);
+                continue;
+            }
+            Tool t = (Tool) row;
+            boolean hover = mouseX >= x && mouseX < x + textW && mouseY >= y && mouseY < y + ROW;
+            if (t == tool) {
+                g.fill(x, y, x + textW, y + ROW, 0xFF6B4E33);
+            } else if (hover) {
+                g.fill(x, y, x + textW, y + ROW, 0xFF45331F);
+            }
+            g.drawString(font, font.plainSubstrByWidth(t.name().getString(), textW - 6), x + 5, y + 2,
+                t == tool ? 0xFFFFE8B0 : TEXT, false);
+        }
+        if (listRows.isEmpty()) {
+            g.drawString(font, "-", x + 2, y0 + 2, DIM, false);
+        }
+        if (bar) {
+            int trackH = LIST_ROWS * ROW;
+            int thumbH = Math.max(10, trackH * LIST_ROWS / listRows.size());
+            int thumbY = y0 + (trackH - thumbH) * listScroll / maxScroll();
+            g.fill(x + LIST_W - 3, y0, x + LIST_W, y0 + trackH, 0xFF1C140C);
+            g.fill(x + LIST_W - 3, thumbY, x + LIST_W, thumbY + thumbH, FRAME_EDGE);
+        }
     }
 
     private void updateLabels() {
-        Tool[] tools = Tool.values();
-        for (int i = 0; i < tools.length; i++) {
-            Tool t = tools[i];
-            Component name = Component.translatable("voltaic.drafting.tool." + t.name().toLowerCase(Locale.ROOT));
-            toolButtons.get(i).setMessage(t == tool ? Component.literal("> ").append(name) : name);
-        }
+        // the list draws itself each frame from the current tool
     }
 
     /** The design changed: rebuild the live circuit. */
@@ -212,9 +369,7 @@ public class DraftingTableScreen extends Screen {
             preview = null;
             simError = e.getMessage();
         }
-        if (!toolButtons.isEmpty()) {
-            updateLabels();
-        }
+        updateLabels();
     }
 
     private void select(Part p) {
@@ -362,7 +517,7 @@ public class DraftingTableScreen extends Screen {
         double bestD = CELL * 0.6;
         for (Part p : design.parts()) {
             double cx, cy;
-            if (p.kind().isTransistor()) {
+            if (placedByClick(p.kind())) {
                 cx = sx(p.x());
                 cy = sy(p.y());
             } else {
@@ -381,7 +536,7 @@ public class DraftingTableScreen extends Screen {
 
     private Part transistorAt(int x, int y) {
         for (Part p : design.parts()) {
-            if (p.kind().isTransistor() && p.x() == x && p.y() == y) {
+            if (placedByClick(p.kind()) && p.x() == x && p.y() == y) {
                 return p;
             }
         }
@@ -391,7 +546,7 @@ public class DraftingTableScreen extends Screen {
     /** A two-terminal part already lying on the edge between two points, either way round. */
     private Part partOnEdge(int ax, int ay, int bx, int by) {
         for (Part p : design.parts()) {
-            if (p.kind().isTransistor()) {
+            if (placedByClick(p.kind())) {
                 continue;
             }
             int[][] t = p.terminals();
@@ -422,6 +577,19 @@ public class DraftingTableScreen extends Screen {
         if (super.mouseClicked(mx, my, button)) {
             return true;
         }
+        if (inList(mx, my) && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            if (maxScroll() > 0 && mx >= left + LIST_X + LIST_W - 4) {
+                draggingScrollbar = true;
+                scrollTo(my);
+                return true;
+            }
+            int r = listScroll + (int) ((my - top - LIST_TOP) / ROW);
+            if (r < listRows.size() && listRows.get(r) instanceof Tool t) {
+                setFocused(null);
+                pickTool(t);
+            }
+            return true;
+        }
         if (!inGrid(mx, my)) {
             return false;
         }
@@ -445,7 +613,7 @@ public class DraftingTableScreen extends Screen {
             rebuild();
             return true;
         }
-        if (tool.kind.isTransistor()) {
+        if (placedByClick(tool.kind)) {
             Part there = transistorAt(x, y);
             if (there != null) {
                 Part turned = new Part(there.kind(), x, y, (there.dir() + 1) & 3, there.value());
@@ -470,7 +638,17 @@ public class DraftingTableScreen extends Screen {
     }
 
     @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (draggingScrollbar) {
+            scrollTo(my);
+            return true;
+        }
+        return super.mouseDragged(mx, my, button, dx, dy);
+    }
+
+    @Override
     public boolean mouseReleased(double mx, double my, int button) {
+        draggingScrollbar = false;
         if (dragX < 0 || button != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             return super.mouseReleased(mx, my, button);
         }
@@ -519,6 +697,17 @@ public class DraftingTableScreen extends Screen {
             if (BoardDesign.fits(j)) {
                 design.addPart(j);
                 select(j);
+                rebuild();
+            }
+            return true;
+        }
+        Part laid = new Part(tool.kind, x0, y0, dir, tool.kind.defaultValue);
+        int[] far = laid.terminals()[1];
+        if (tool != Tool.WIRE && Math.abs(far[0] - x0) + Math.abs(far[1] - y0) > 1) {
+            // a part that spans more than one step (a gauge, a bulb, a fuse holder)
+            if (BoardDesign.fits(laid)) {
+                design.addPart(laid);
+                select(laid);
                 rebuild();
             }
             return true;
@@ -579,6 +768,10 @@ public class DraftingTableScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
+        if (inList(mx, my) && scrollY != 0) {
+            listScroll = Math.max(0, Math.min(maxScroll(), listScroll - (int) Math.signum(scrollY) * 2));
+            return true;
+        }
         if (inGrid(mx, my) && scrollY != 0) {
             rotation = (rotation + (scrollY > 0 ? 1 : 3)) & 3;
             return true;
@@ -673,13 +866,14 @@ public class DraftingTableScreen extends Screen {
                     int span = Math.max(2, Math.min(5, Math.abs(x1 - dragX) + Math.abs(y1 - dragY)));
                     x1 = dragX + BoardDesign.DX[d] * span;
                     y1 = dragY + BoardDesign.DY[d] * span;
-                } else if (tool != Tool.WIRE && (x1 != dragX || y1 != dragY)) {
+                } else if (tool != Tool.WIRE && tool.kind != null && (x1 != dragX || y1 != dragY)) {
                     int d = dirOf(x1 - dragX, y1 - dragY);
-                    x1 = dragX + BoardDesign.DX[d];
-                    y1 = dragY + BoardDesign.DY[d];
+                    int[][] ends = new Part(tool.kind, dragX, dragY, d, tool.kind.defaultValue).terminals();
+                    x1 = ends[ends.length - 1][0];
+                    y1 = ends[ends.length - 1][1];
                 }
                 line(g, sx(dragX), sy(dragY), sx(x1), sy(y1), 0x90FFFFFF, 1);
-            } else if (tool.kind != null && tool.kind.isTransistor()) {
+            } else if (tool.kind != null && placedByClick(tool.kind)) {
                 Part ghost = new Part(tool.kind, x, y, rotation, 0);
                 if (BoardDesign.fits(ghost)) {
                     for (int[] t : ghost.terminals()) {
@@ -688,6 +882,7 @@ public class DraftingTableScreen extends Screen {
                 }
             }
         }
+        renderList(g, mouseX, mouseY);
         renderPanel(g, mouseX, mouseY);
     }
 
@@ -747,7 +942,7 @@ public class DraftingTableScreen extends Screen {
         // selected part
         int sy = top + GRID_Y + 110;
         if (selected != null) {
-            g.drawString(font, Component.translatable("voltaic.drafting.tool." + selected.kind().name().toLowerCase(Locale.ROOT)),
+            g.drawString(font, Component.translatable(labelKeyOf(selected.kind())),
                 x, sy, TEXT, false);
             if (selected.kind().hasValue()) {
                 g.drawString(font, selected.kind().unit, x + 60, top + GRID_Y + 124, DIM, false);
@@ -763,9 +958,11 @@ public class DraftingTableScreen extends Screen {
         for (var e : CircuitCardItem.billOfMaterials(design).entrySet()) {
             bom.append(bom.isEmpty() ? "" : "  ").append(e.getValue()).append(' ').append(e.getKey().code);
         }
-        g.drawString(font, Component.translatable(creative ? "voltaic.drafting.cost_creative" : "voltaic.drafting.cost"),
-            left + GRID_X, top + GRID_Y + GH + 3, DIM, false);
-        g.drawString(font, bom.isEmpty() ? "-" : bom.toString(), left + GRID_X, top + GRID_Y + GH + 13, DIM, false);
+        int cy = top + GRID_Y + 156;
+        Component cost = Component.translatable(creative ? "voltaic.drafting.cost_creative" : "voltaic.drafting.cost");
+        g.drawWordWrap(font, cost, x, cy, PANEL_W, DIM);
+        cy += font.split(cost, PANEL_W).size() * 9;
+        g.drawWordWrap(font, Component.literal(bom.isEmpty() ? "-" : bom.toString()), x, cy, PANEL_W, DIM);
 
         // hover readout
         if (inGrid(mouseX, mouseY)) {
@@ -773,7 +970,7 @@ public class DraftingTableScreen extends Screen {
             Part p = partAt(mouseX, mouseY);
             int index = p == null ? -1 : design.parts().indexOf(p);
             if (p != null && p.kind() != Kind.WIRE) {
-                text = Component.translatable("voltaic.drafting.tool." + p.kind().name().toLowerCase(Locale.ROOT)).getString()
+                text = Component.translatable(labelKeyOf(p.kind())).getString()
                     + " " + BoardDesign.formatValue(p.value()) + p.kind().unit
                     + (live() ? ", " + Units.si(Math.abs(preview.partCurrent(index)), "A") : "");
             } else if (live()) {
@@ -838,7 +1035,15 @@ public class DraftingTableScreen extends Screen {
         return new int[] {x0, y0, x1, y1};
     }
 
+    /** Kinds this screen draws itself; the rest are drawn by {@link PartSymbols}. */
+    private static final java.util.Set<Kind> DRAWN_HERE = java.util.EnumSet.of(Kind.WIRE, Kind.JUMPER, Kind.RESISTOR,
+        Kind.CAPACITOR, Kind.INDUCTOR, Kind.DIODE, Kind.NMOS, Kind.PMOS, Kind.VIA, Kind.SWITCH, Kind.BUTTON, Kind.POT);
+
     private void drawPart(GuiGraphics g, Part p, int index) {
+        if (PartSymbols.draw(g, p, index, live() ? preview : null, left + GRID_X, top + GRID_Y, CELL,
+            this::pointColor, animTime)) {
+            return;
+        }
         int[][] t = p.terminals();
         if (p.kind().isTransistor()) {
             drawTransistor(g, p, t, index);
@@ -850,6 +1055,10 @@ public class DraftingTableScreen extends Screen {
         }
         if (p.kind() == Kind.POT) {
             drawPot(g, p, t, index);
+            return;
+        }
+        if (!DRAWN_HERE.contains(p.kind())) {
+            PartSymbols.drawGeneric(g, p, left + GRID_X, top + GRID_Y, CELL);
             return;
         }
         int ax = sx(t[0][0]), ay = sy(t[0][1]), bx = sx(t[1][0]), by = sy(t[1][1]);

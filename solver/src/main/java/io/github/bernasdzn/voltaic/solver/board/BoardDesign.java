@@ -37,7 +37,7 @@ import java.util.Locale;
  */
 public final class BoardDesign {
     public static final int WIDTH = 16;
-    public static final int HEIGHT = 12;
+    public static final int HEIGHT = 16;
     /** Most pins a board can have: each is a terminal for a wire. */
     public static final int MAX_PINS = 32;
     /** Most copper layers a board can have. */

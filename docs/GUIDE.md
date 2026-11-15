@@ -450,7 +450,7 @@ You design a circuit at the drafting table, fabricate it into a card, and lay th
 
 ### Drafting Table
 
-**What:** where cards are designed. Right-click to open the drawing board (16 × 12 grid).
+**What:** where cards are designed. Right-click to open the drawing board (16 × 16 grid, one point per pixel of the placed board).
 
 **Using the screen:**
 - Pick a tool on the left: Trace, Resistor, Capacitor, Inductor, Diode, N-MOSFET, P-MOSFET, Jumper, Switch, Button, Potentiometer, VCC pin, GND pin, Input, Output, Erase.
