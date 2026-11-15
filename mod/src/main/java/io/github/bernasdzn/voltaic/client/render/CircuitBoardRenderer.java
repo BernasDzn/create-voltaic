@@ -129,6 +129,7 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         }
         if (!glows.isEmpty()) {
             Draw t = new Draw(ms, buffer.getBuffer(RenderType.entityTranslucent(PARTS)), light);
+            t.skipBottom = true; // glows stand on the board: a face lying on it would z-fight
             for (Glow gl : glows) {
                 t.alpha = (int) Math.round(255 * Math.max(0, Math.min(1, gl.alpha)));
                 t.lightOverride = gl.emissive ? LightTexture.FULL_BRIGHT : -1;
@@ -249,9 +250,9 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         switch (k) {
             case LED -> {
                 int lens = LED_RED + (int) Math.max(0, Math.min(4, Math.round(p.value()) - 1));
-                // off, the lens is dull, tinted plastic; lit, it shines at full brightness whatever
-                // the daylight, inside a see-through halo and a pool of its light on the board
-                double lit = failed ? 0 : Math.max(0, Math.min(1, a / 0.6));
+                // off, the lens is dull, tinted plastic; lit, it shines whatever the daylight,
+                // inside a see-through shell, both following how bright the LED is
+                double lit = failed ? 0 : Math.max(0, Math.min(1, a));
                 int shade = (int) Math.round(110 + 145 * lit);
                 g.tint = shade << 16 | shade << 8 | shade;
                 g.lightOverride = lit > 0.02 ? LightTexture.FULL_BRIGHT : -1;
@@ -262,17 +263,11 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
                 g.lightOverride = -1;
                 if (failed) {
                     g.box(cx - 0.1, TOP + 0.95, cz - 0.1, cx + 0.1, TOP + 0.97, cz + 0.1, CHAR);
-                } else if (a > 0.01) {
-                    double s = Math.min(1.5, a);
-                    double r = 0.55 + 0.1 * s;
-                    glows.add(new Glow(cx - r, TOP + 0.05, cz - r, cx + r, TOP + 1.1 + 0.1 * s, cz + r,
-                        lens, Math.min(0.45, 0.12 + 0.3 * s), true));
-                    double halo = 0.85 + 0.25 * s;
-                    glows.add(new Glow(cx - halo, TOP + 0.05, cz - halo, cx + halo, TOP + 1.35 + 0.15 * s, cz + halo,
-                        lens, Math.min(0.22, 0.05 + 0.15 * s), true));
-                    double pool = 1.3 + 0.5 * s;
-                    glows.add(new Glow(cx - pool, TOP + 0.02, cz - pool, cx + pool, TOP + 0.04, cz + pool,
-                        lens, Math.min(0.35, 0.1 + 0.2 * s), true));
+                } else if (lit > 0.02) {
+                    // a see-through shell just over the lens, as opaque as the LED is bright;
+                    // open at the bottom so nothing lies flat on the board to fight it
+                    glows.add(new Glow(cx - 0.48, TOP, cz - 0.48, cx + 0.48, TOP + 1.03, cz + 0.48,
+                        lens, 0.6 * lit, true));
                 }
             }
             case NPN, PNP -> {
@@ -488,6 +483,8 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         final int light;
         PoseStack.Pose pose;
         int alpha = 255;
+        /** Leave out the bottom face of the boxes drawn next. */
+        boolean skipBottom;
         /** Colour the texture is multiplied by for the boxes drawn next (0xRRGGBB). */
         int tint = 0xFFFFFF;
         /** Light for the boxes drawn next, or -1 for the block's. */
@@ -513,7 +510,9 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         void box(double x0, double y0, double z0, double x1, double y1, double z1, int cell) {
             float a = (float) x0, b = (float) y0, c = (float) z0, d = (float) x1, e = (float) y1, f = (float) z1;
             quad(cell, 0, 1, 0, a, e, c, a, e, f, d, e, f, d, e, c);
-            quad(cell, 0, -1, 0, a, b, c, d, b, c, d, b, f, a, b, f);
+            if (!skipBottom) {
+                quad(cell, 0, -1, 0, a, b, c, d, b, c, d, b, f, a, b, f);
+            }
             quad(cell, 0, 0, -1, a, b, c, a, e, c, d, e, c, d, b, c);
             quad(cell, 0, 0, 1, a, b, f, d, b, f, d, e, f, a, e, f);
             quad(cell, -1, 0, 0, a, b, c, a, b, f, a, e, f, a, e, c);
