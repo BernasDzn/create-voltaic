@@ -24,6 +24,12 @@ import io.github.bernasdzn.voltaic.content.board.DraftingTableBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.CncRouterBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.LaminatorBlock;
 import io.github.bernasdzn.voltaic.content.capacitor.CapacitorBankBlock;
+import io.github.bernasdzn.voltaic.content.creative.CreativeFunctionGeneratorBlock;
+import io.github.bernasdzn.voltaic.content.creative.CreativeKind;
+import io.github.bernasdzn.voltaic.content.creative.CreativeSourceBlock;
+import com.tterrag.registrate.util.nullness.NonNullFunction;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import io.github.bernasdzn.voltaic.content.board.fab.TestFixtureBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.ScreenPrinterBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.AssemblyBenchBlock;
@@ -423,6 +429,39 @@ public final class VoltaicBlocks {
             .loot((lt, b) -> {})
             .item().model((c, p) -> {}).build()
             .register();
+
+    // ---- creative test instruments (creative tab only, no recipes) ------------------------
+
+    public static final BlockEntry<CreativeFunctionGeneratorBlock> CREATIVE_FUNCTION_GENERATOR =
+        creative("creative_function_generator", CreativeFunctionGeneratorBlock::new);
+    public static final BlockEntry<CreativeSourceBlock> CREATIVE_DC_SOURCE =
+        creative(CreativeKind.DC_SOURCE);
+    public static final BlockEntry<CreativeSourceBlock> CREATIVE_AC_SOURCE =
+        creative(CreativeKind.AC_SOURCE);
+    public static final BlockEntry<CreativeSourceBlock> CREATIVE_THREE_PHASE_SOURCE =
+        creative(CreativeKind.THREE_PHASE_SOURCE);
+    public static final BlockEntry<CreativeSourceBlock> CREATIVE_CURRENT_SOURCE =
+        creative(CreativeKind.CURRENT_SOURCE);
+    public static final BlockEntry<CreativeSourceBlock> CREATIVE_ELECTRONIC_LOAD =
+        creative(CreativeKind.ELECTRONIC_LOAD);
+    public static final BlockEntry<CreativeSourceBlock> CREATIVE_RF_GENERATOR =
+        creative(CreativeKind.RF_GENERATOR);
+
+    private static BlockEntry<CreativeSourceBlock> creative(CreativeKind kind) {
+        return creative(kind.id(), p -> new CreativeSourceBlock(p, kind));
+    }
+
+    private static <B extends CreativeSourceBlock> BlockEntry<B> creative(String name,
+                                                                         NonNullFunction<BlockBehaviour.Properties, B> factory) {
+        return REGISTRATE.block(name, factory)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.COLOR_MAGENTA).noOcclusion().strength(1.5f).sound(SoundType.NETHERITE_BLOCK))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().properties(p -> p.rarity(Rarity.EPIC)).model((c, p) -> {}).build()
+            .register();
+    }
 
     private VoltaicBlocks() {}
 

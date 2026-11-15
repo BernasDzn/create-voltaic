@@ -17,6 +17,8 @@
  */
 package io.github.bernasdzn.voltaic;
 
+import io.github.bernasdzn.voltaic.content.creative.CreativeSourceBlockEntity;
+
 import io.github.bernasdzn.voltaic.content.board.CardFrameBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.DraftingTableBlockEntity;
@@ -250,6 +252,14 @@ public final class VoltaicBlockEntityTypes {
     public static final BlockEntityEntry<CapacitorBankBlockEntity> CAPACITOR_BANK = REGISTRATE
         .blockEntity("capacitor_bank", CapacitorBankBlockEntity::new)
         .validBlocks(VoltaicBlocks.CAPACITOR_BANK)
+        .register();
+
+    public static final BlockEntityEntry<CreativeSourceBlockEntity> CREATIVE_SOURCE = REGISTRATE
+        .blockEntity("creative_source", CreativeSourceBlockEntity::new)
+        .validBlocks(VoltaicBlocks.CREATIVE_FUNCTION_GENERATOR, VoltaicBlocks.CREATIVE_DC_SOURCE,
+            VoltaicBlocks.CREATIVE_AC_SOURCE, VoltaicBlocks.CREATIVE_THREE_PHASE_SOURCE,
+            VoltaicBlocks.CREATIVE_CURRENT_SOURCE, VoltaicBlocks.CREATIVE_ELECTRONIC_LOAD,
+            VoltaicBlocks.CREATIVE_RF_GENERATOR)
         .register();
 
     private VoltaicBlockEntityTypes() {}

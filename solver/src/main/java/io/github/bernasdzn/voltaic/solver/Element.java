@@ -145,6 +145,16 @@ public abstract class Element {
     }
 
     /**
+     * The longest sub-step that still follows this element faithfully (a source sampling
+     * its waveform often enough), or +&infin;. {@link Circuit#advance} reads it once at the
+     * start of each call and keeps every sub-step at most this long, without the restart
+     * a {@linkplain #nextBreakpoint breakpoint} costs.
+     */
+    protected double maxStep() {
+        return Double.POSITIVE_INFINITY;
+    }
+
+    /**
      * Whether {@link #doStep}'s stamps depend only on this element's node voltages (and
      * on state that {@code doStep} itself keeps, such as Newton limiting). Then
      * {@link Circuit#advance} may skip re-evaluating it while none of its nodes has

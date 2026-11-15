@@ -20,6 +20,12 @@ package io.github.bernasdzn.voltaic.grid;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.CapacitorBankDevice;
+import io.github.bernasdzn.voltaic.solver.element.ElectronicLoad;
+import io.github.bernasdzn.voltaic.solver.element.Waveform;
+import io.github.bernasdzn.voltaic.solver.grid.device.CurrentSourceDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.ElectronicLoadDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.SignalSourceDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.ThreePhaseSourceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.AlternatorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.ArcFurnaceDevice;
@@ -214,8 +220,98 @@ public final class DeviceCodecs {
             (id, t) -> loadRelay(t).coil()),
 
         new Codec<>("relay_contact", RelayLink.Contact.class, (d, t) -> saveRelay(d.link(), t),
-            (id, t) -> loadRelay(t).contact())
+            (id, t) -> loadRelay(t).contact()),
+
+        new Codec<>("signal_source", SignalSourceDevice.class, (d, t) -> {
+            t.put("Wave", saveWave(d.waveform()));
+            t.putDouble("R", d.resistance());
+            t.putBoolean("Connected", d.isConnected());
+            t.putBoolean("Keyed", d.isKeyed());
+            t.putDouble("Weight", d.frequencyWeight());
+            t.putString("Domain", d.domain().name());
+        }, (id, t) -> {
+            SignalSourceDevice d = new SignalSourceDevice(id, loadWave(t.getCompound("Wave")), t.getDouble("R"),
+                Device.Domain.valueOf(t.getString("Domain")));
+            d.setConnected(t.getBoolean("Connected"));
+            d.setKeyed(t.getBoolean("Keyed"));
+            d.setFrequencyWeight(t.getDouble("Weight"));
+            return d;
+        }),
+
+        new Codec<>("three_phase_source", ThreePhaseSourceDevice.class, (d, t) -> {
+            t.putDouble("V", d.lineVoltage());
+            t.putDouble("Hz", d.frequency());
+            t.putDouble("Phase", d.phase());
+            t.putDouble("R", d.resistance());
+            t.putBoolean("Reversed", d.isReversed());
+            t.putBoolean("Connected", d.isConnected());
+        }, (id, t) -> {
+            ThreePhaseSourceDevice d = new ThreePhaseSourceDevice(id, t.getDouble("V"), t.getDouble("Hz"),
+                t.getDouble("Phase"), t.getDouble("R"));
+            d.configure(t.getDouble("V"), t.getDouble("Hz"), t.getDouble("Phase"), t.getDouble("R"),
+                t.getBoolean("Reversed"), t.getBoolean("Connected"));
+            return d;
+        }),
+
+        new Codec<>("current_source", CurrentSourceDevice.class, (d, t) -> {
+            t.put("Wave", saveWave(d.waveform()));
+            t.putDouble("Compliance", d.compliance());
+            t.putBoolean("Enabled", d.isEnabled());
+        }, (id, t) -> {
+            CurrentSourceDevice d = new CurrentSourceDevice(id, loadWave(t.getCompound("Wave")),
+                t.getDouble("Compliance"));
+            d.setEnabled(t.getBoolean("Enabled"));
+            return d;
+        }),
+
+        new Codec<>("electronic_load", ElectronicLoadDevice.class, (d, t) -> {
+            t.putString("Mode", d.mode().name());
+            t.putDouble("R", d.setResistance());
+            t.putDouble("I", d.setCurrent());
+            t.putDouble("P", d.setPower());
+            t.putBoolean("Enabled", d.isEnabled());
+        }, (id, t) -> {
+            ElectronicLoad.Mode mode = ElectronicLoad.Mode.valueOf(t.getString("Mode"));
+            ElectronicLoadDevice d = new ElectronicLoadDevice(id, mode, t.getDouble("R"), t.getDouble("I"),
+                t.getDouble("P"));
+            d.configure(mode, t.getDouble("R"), t.getDouble("I"), t.getDouble("P"), t.getBoolean("Enabled"));
+            return d;
+        })
     );
+
+    private static CompoundTag saveWave(Waveform w) {
+        CompoundTag t = new CompoundTag();
+        t.putString("Shape", w.shape.name());
+        t.putDouble("F", w.frequency);
+        t.putDouble("A", w.amplitude);
+        t.putDouble("Offset", w.offset);
+        t.putDouble("Duty", w.duty);
+        t.putDouble("Phase", w.phase);
+        t.putString("Mod", w.modulation.name());
+        t.putDouble("ModF", w.modFrequency);
+        t.putDouble("Depth", w.modDepth);
+        t.putDouble("Dev", w.deviation);
+        return t;
+    }
+
+    private static Waveform loadWave(CompoundTag t) {
+        Waveform w = new Waveform();
+        try {
+            w.shape = Waveform.Shape.valueOf(t.getString("Shape"));
+            w.modulation = Waveform.Modulation.valueOf(t.getString("Mod"));
+        } catch (IllegalArgumentException e) {
+            w.shape = Waveform.Shape.DC;
+        }
+        w.frequency = t.getDouble("F");
+        w.amplitude = t.getDouble("A");
+        w.offset = t.getDouble("Offset");
+        w.duty = t.getDouble("Duty");
+        w.phase = t.getDouble("Phase");
+        w.modFrequency = t.getDouble("ModF");
+        w.modDepth = t.getDouble("Depth");
+        w.deviation = t.getDouble("Dev");
+        return w;
+    }
 
     /**
      * The two halves of a rectifier are saved separately but must share one link:

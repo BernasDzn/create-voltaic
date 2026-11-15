@@ -703,11 +703,16 @@ public final class Circuit {
         boolean ok = true;
         ErrorControl control = errorControl;
         control.resize(nodeCount);
+        double longest = maxStep;
+        for (Element e : elements) {
+            longest = Math.min(longest, e.maxStep());
+        }
+        longest = Math.max(minStep, longest);
         while (end - time > minStep * 1e-3) {
             if (steps > 0 && System.nanoTime() - deadlineNanos > 0) {
                 break;
             }
-            h = Math.max(minStep, Math.min(h, maxStep));
+            h = Math.max(minStep, Math.min(h, longest));
             if (ladder > 0) {
                 h = onLadder(h, time - start);
             }
@@ -785,7 +790,7 @@ public final class Circuit {
             }
             h = next;
         }
-        nextStep = Math.max(minStep, Math.min(h, maxStep));
+        nextStep = Math.max(minStep, Math.min(h, longest));
         return new AdvanceResult(time - start, steps, iterations, failures, ok);
     }
 

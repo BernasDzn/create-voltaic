@@ -624,13 +624,68 @@ This book. Craft it from a book and a copper ingot. Use it to read; **use it on 
 
 ---
 
-## 8. Machine Frame
+## 8. Creative test equipment
+
+Creative-only instruments for building and testing circuits: no recipes, find them at the end of the Voltaic creative tab. Each is a real element of the same time-domain solver as everything else, so what it puts out is the actual waveform, with ripple, harmonics and faults included. They share one look (Create's creative casing with a lit screen) and one way of working:
+
+- **Place:** on a wall, a floor or a ceiling, like the meters; the front panel faces out. The wrench turns one on a floor or ceiling and picks it up when sneaking.
+- **Wire:** binding posts on the front panel: red + and blue −, one wire each. Hold a spool to see them highlighted.
+- **Operate:** right-click with an empty hand (or anything but a spool, multimeter or probe) to open its panel. The top shows a live preview of what it will put out, then its readings. Each setting has − / + (shift: ×10 or ten steps); scroll over a row does the same, and clicking a number lets you type one, with SI prefixes: `2.2k`, `50m`, `10u`. Hover a setting's name for what it does. **Defaults** resets everything.
+- **Output:** On, Off (an output relay opens: nothing flows), or Redstone (on only while a redstone signal reaches the block).
+- **Goggles** show the output state, volts, amps, the power delivered (or absorbed) and the frequency; a multimeter or Display Link reads them as on any block.
+- **Speed:** the solver takes at least 48 steps per period of anything that alternates, so a few kilohertz on a big network can slow it below real time. The panel says when a network is solving slower than real time.
+
+### Creative DC Supply
+
+**What:** an infinite battery: a stiff DC voltage of either polarity (−100 kV to 100 kV, default 24 V) behind an internal resistance (default 10 mΩ).
+
+**Example:** wire + and − to a 24 V lamp: it lights at full brightness and the panel reads the lamp's current. Short + to − with a light wire: kiloamps flow and the wire burns through in a moment, as it would on a real stiff supply. Raise the resistance to 1 Ω and the same short draws under 24 A.
+
+### Creative AC Supply
+
+**What:** single-phase mains: a sine of set RMS voltage (default 240 V), frequency (default 50 Hz) and phase, behind an internal resistance. It sets its network's frequency for meters and synchroscopes and holds it like an infinite bus: an alternator paralleled onto it must synchronise first.
+
+**Example:** feed an induction motor from it, or a transformer and a rectifier; turn the frequency down to 25 Hz and watch a motor slow.
+
+### Creative Three-Phase Supply
+
+**What:** three sines 120° apart in star, with the neutral brought out: four posts, read left to right from the front: **L1 (red), L2 (yellow), L3 (white), N (blue)**. The voltage is line to line (default 400 V); each line is that over √3 to neutral (231 V). **Phase sequence** swaps L2 and L3 (it reverses a three-phase motor).
+
+**Example:** three resistor banks from L1, L2 and L3 to N: equal currents and nothing in the neutral. Unbalance one and current returns through N.
+
+### Creative Function Generator
+
+**What:** a bench signal generator: sine, square, triangle, sawtooth or pulse from 10 mHz to 20 kHz; amplitude (peak), DC offset, duty (square and pulse: share of the period high; triangle: share rising), phase, and an output impedance (default 50 Ω like a real one). Square and pulse edges take 0.2 % of a period (at least 1 µs), and the solver lands on every edge. Its screen shows the wave it is set to.
+
+**Example:** probe its + and − with the oscilloscope and press AUTO. Load it with a resistor bank set to 50 Ω and the scope shows half the open-circuit amplitude. Set Pulse, 1 Hz, 120 Vpk and the impedance down to 10 mΩ: a 120 V lamp on it blinks once a second.
+
+### Creative Current Source
+
+**What:** pushes a set DC current (either direction) out of + and back into −, whatever the load, up to a **compliance voltage** (default 1 kV). If the load would need more volts than that, it holds the compliance voltage and says it is limiting; into an open circuit it simply sits at that voltage.
+
+**Example:** 2 A through a 10 Ω resistor bank reads 20 V. Turn the bank to 1000 Ω: the source would need 2 kV, so it stops at 1 kV and the panel shows "Limiting".
+
+### Creative Electronic Load
+
+**What:** a regulated sink for testing supplies, either polarity, DC or AC: **CR** draws like a resistor, **CC** draws a set current (it needs about a volt of headroom and draws less below that), **CP** draws a set true mean power (its regulation loop averages V² over 20 ms; like a real constant-power load it can pull a weak supply down until it collapses). Its preview shows its I–V curve and where it is working now.
+
+**Example:** a dynamo into the load in CC mode at 10 A: raise the setting until the dynamo's voltage sags, which shows its internal resistance. In CP mode on the creative AC supply, the panel reads the set power at any voltage.
+
+### Creative RF Signal Generator
+
+**What:** a carrier (1 Hz to 200 kHz, default 1 kHz) with optional **AM** (modulation frequency and depth) or **FM** (modulation frequency and deviation), behind 50 Ω. Its Output setting has **Redstone key (CW)** instead of plain Redstone: a redstone signal keys the carrier on and off with a 5 ms raised-cosine fade, so a lever, a button or a redstone clock sends Morse without clicks. Keyed off it still holds its output at 0 V, like a transmitter's final stage.
+
+**Example:** set AM at 50 Hz, 80 % depth, and watch the envelope on the oscilloscope; set the Output to Redstone key and tap a button wired to it.
+
+---
+
+## 9. Machine Frame
 
 Invisible filler block of multiblocks: it gives collision, forwards your clicks and goggles to the controller, and breaking it breaks the machine. You never place it yourself.
 
 ---
 
-## 9. Debug commands (ops)
+## 10. Debug commands (ops)
 
 - `/voltaic grid` summarises the circuits in this dimension.
 - `/voltaic probe <scope> <channel> voltage <a> <terminal> <b> <terminal>` or `/voltaic probe <scope> <channel> current <a> <terminal>` plugs a probe into a scope without the item. Terminal numbers are the same as for `/voltaic connect` below.
