@@ -106,6 +106,9 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         }
         List<Glow> glows = new ArrayList<>();
         List<Text> texts = new ArrayList<>();
+        if (d.partCount(Kind.BUZZER) > 0) {
+            io.github.bernasdzn.voltaic.client.board.ClientBoards.sound(be);
+        }
         for (int i = 0; i < d.parts().size(); i++) {
             Part p = d.parts().get(i);
             part(g, p, be.control(i));
@@ -160,6 +163,9 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
 
     private static void part(Draw g, Part p, double control) {
         int[][] t = p.terminals();
+        if (t.length == 0) {
+            return; // a label: nothing on leads, drawn with the text
+        }
         if (p.kind().isTransistor()) {
             double x = BoardLayout.x(p.x()), z = BoardLayout.z(p.y());
             int cell = p.kind() == Kind.NMOS ? EPOXY : PMOS;
@@ -350,6 +356,17 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
                         glows.add(new Glow(cx - 0.6, TOP + 0.65, cz - 0.6, cx + 0.6, TOP + top - 0.05, cz + 0.6, WARM,
                             0.35 * Math.min(1, a), true));
                     }
+                }
+            }
+            case BUZZER -> {
+                // a magnetic buzzer: a black round can (as a stepped box) with its sound hole on top
+                g.box(cx - 1.1, TOP, cz - 0.8, cx + 1.1, TOP + 1.5, cz + 0.8, EPOXY);
+                g.box(cx - 0.8, TOP, cz - 1.1, cx + 0.8, TOP + 1.5, cz + 1.1, EPOXY);
+                g.box(cx - 0.25, TOP + 1.5, cz - 0.25, cx + 0.25, TOP + 1.53, cz + 0.25, CHAR); // the sound hole
+                if (!failed && a > 0.02) {
+                    // the diaphragm's buzz: the cap trembles
+                    double j = 0.04 * Math.min(1, a) * ((System.currentTimeMillis() / 30) % 2 == 0 ? 1 : -1);
+                    g.box(cx - 0.7 + j, TOP + 1.5, cz - 0.7, cx + 0.7 + j, TOP + 1.52, cz + 0.7, SILVER);
                 }
             }
             case VARISTOR -> {

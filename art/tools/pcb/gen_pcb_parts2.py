@@ -396,6 +396,29 @@ def digit_stepper():
     return im
 
 
+def buzzer():
+    """A magnetic buzzer: a round black can, its sound hole and a white + mark, two legs."""
+    im = blank()
+    for v in range(2, 13):
+        for u in range(2, 14):
+            d = (u - 7.5) ** 2 + (v - 7.0) ** 2
+            if d > 30:
+                continue
+            t = 0.45 - (u - 7.5) * 0.03 - (v - 7.0) * 0.03
+            if d > 24:
+                t -= 0.15                      # the rim
+            if (u - 5.5) ** 2 + (v - 4.5) ** 2 < 2:
+                t = 0.95                       # highlight
+            im.putpixel((u, v), ramp(EPOXY, t))
+    for u, v in ((7, 6), (8, 6), (7, 7), (8, 7)):
+        im.putpixel((u, v), hexc("#050505"))   # the sound hole
+    for u, v in ((11, 4), (10, 5), (11, 5), (12, 5), (11, 6)):
+        im.putpixel((u, v), INK)               # + marking
+    outline(im)
+    legs(im, (6, 9), 13, shorter=(9,))
+    return im
+
+
 TEXTURES = {
     "led": led(),
     "npn_transistor": to92("N"),
@@ -416,6 +439,7 @@ TEXTURES = {
     "panel_voltmeter": panel_meter("V"),
     "panel_ammeter": panel_meter("A"),
     "digit_stepper": digit_stepper(),
+    "buzzer": buzzer(),
 }
 
 

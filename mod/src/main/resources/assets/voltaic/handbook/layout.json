@@ -50,7 +50,7 @@
     "Creative PCB Table": ["voltaic:creative_pcb_table"],
     "The fabrication line": ["voltaic:cnc_router", "voltaic:laminator", "voltaic:uv_exposure_unit", "voltaic:process_tank", "voltaic:screen_printer", "voltaic:assembly_bench", "voltaic:test_fixture"],
     "Fab materials": ["voltaic:phenolic_resin", "voltaic:acetate_film", "voltaic:photoresist_roll", "voltaic:green_mask_ink", "voltaic:white_legend_ink", "voltaic:kelp_ash", "voltaic:soda_ash", "voltaic:resistor", "voltaic:capacitor", "voltaic:inductor", "voltaic:diode", "voltaic:n_mosfet", "voltaic:p_mosfet", "voltaic:jumper", "voltaic:toggle_switch", "voltaic:push_button", "voltaic:potentiometer"],
-    "Board parts": ["voltaic:led", "voltaic:npn_transistor", "voltaic:pnp_transistor", "voltaic:vfet", "voltaic:triode", "voltaic:pentode", "voltaic:thyratron", "voltaic:neon_bulb", "voltaic:regulator_tube", "voltaic:barretter", "voltaic:miniature_bulb", "voltaic:varistor", "voltaic:glass_fuse", "voltaic:signal_relay", "voltaic:dpdt_relay", "voltaic:reed_relay", "voltaic:panel_voltmeter", "voltaic:panel_ammeter", "voltaic:digit_stepper"],
+    "Board parts": ["voltaic:led", "voltaic:npn_transistor", "voltaic:pnp_transistor", "voltaic:vfet", "voltaic:triode", "voltaic:pentode", "voltaic:thyratron", "voltaic:neon_bulb", "voltaic:regulator_tube", "voltaic:barretter", "voltaic:miniature_bulb", "voltaic:varistor", "voltaic:glass_fuse", "voltaic:signal_relay", "voltaic:dpdt_relay", "voltaic:reed_relay", "voltaic:panel_voltmeter", "voltaic:panel_ammeter", "voltaic:digit_stepper", "voltaic:buzzer"],
     "Example: a NOT gate card": ["voltaic:circuit_card"],
     "Machine Frame": ["voltaic:machine_frame"],
     "Automation": ["create:mechanical_arm", "create:andesite_funnel", "create:chute"],

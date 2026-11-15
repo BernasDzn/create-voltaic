@@ -109,11 +109,13 @@ public class DraftingTableScreen extends Screen {
             ALL.add(new Tool(null, PinKind.GND, "voltaic.drafting.tool.gnd", "pins"));
             ALL.add(new Tool(null, PinKind.IN, "voltaic.drafting.tool.input", "pins"));
             ALL.add(new Tool(null, PinKind.OUT, "voltaic.drafting.tool.output", "pins"));
+            ALL.add(new Tool(null, null, "voltaic.drafting.tool.interact", "tools"));
+            ALL.add(new Tool(null, null, "voltaic.drafting.tool.move", "tools"));
             ALL.add(new Tool(null, null, "voltaic.drafting.tool.erase", "tools"));
         }
 
         static final Tool WIRE = of(Kind.WIRE), JUMPER = of(Kind.JUMPER), POT = of(Kind.POT),
-            ERASE = ALL.get(ALL.size() - 1);
+            INTERACT = ALL.get(ALL.size() - 3), MOVE = ALL.get(ALL.size() - 2), ERASE = ALL.get(ALL.size() - 1);
 
         static Tool of(Kind kind) {
             for (Tool t : ALL) {
@@ -130,8 +132,8 @@ public class DraftingTableScreen extends Screen {
     }
 
     /** Category headings in list order; a category not named here goes last. */
-    private static final List<String> CATEGORIES = List.of("traces", "passive", "semiconductor", "control", "output",
-        "pins", "other", "tools");
+    private static final List<String> CATEGORIES = List.of("tools", "traces", "passive", "semiconductor", "tubes",
+        "control", "output", "protection", "pins", "other");
 
     /** The category a part kind is listed under. */
     static String categoryOf(Kind k) {
@@ -181,6 +183,11 @@ public class DraftingTableScreen extends Screen {
     private int listScroll;
     private boolean draggingScrollbar;
     private boolean settingValue;
+    /** The Move tool's grab: the part or pin picked up, and the point it was picked up at. */
+    private Part movingPart;
+    private Pin movingPin;
+    private int moveFromX = -1;
+    private int moveFromY = -1;
 
     public static void open(BlockPos pos, String designText, boolean creative) {
         Minecraft.getInstance().setScreen(new DraftingTableScreen(pos, designText, creative));
@@ -657,6 +664,19 @@ public class DraftingTableScreen extends Screen {
         if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             return false;
         }
+        if (tool == Tool.INTERACT) {
+            interact(mx, my, x, y);
+            return true;
+        }
+        if (tool == Tool.MOVE) {
+            // pick up the part under the mouse (or the pin, where there's no part)
+            movingPart = partAt(mx, my);
+            movingPin = movingPart == null ? design.pinAt(x, y) : null;
+            moveFromX = x;
+            moveFromY = y;
+            select(movingPart);
+            return true;
+        }
         if (tool.pin != null) {
             // as many pins of each kind as you like, each numbered as it's laid
             Pin there = design.pinAt(x, y);
@@ -704,6 +724,10 @@ public class DraftingTableScreen extends Screen {
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
         draggingScrollbar = false;
+        if (moveFromX >= 0 && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            drop(mx, my);
+            return true;
+        }
         if (dragX < 0 || button != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             return super.mouseReleased(mx, my, button);
         }
@@ -712,22 +736,7 @@ public class DraftingTableScreen extends Screen {
         int x1 = Math.max(0, Math.min(BoardDesign.WIDTH - 1, pointX(mx)));
         int y1 = Math.max(0, Math.min(BoardDesign.HEIGHT - 1, pointY(my)));
         if (x1 == x0 && y1 == y0) {
-            Pin pin = design.pinAt(x0, y0);
-            if (pin != null && pin.kind() == PinKind.IN && live()) {
-                // an input pin in the preview: switch it between low and the supply
-                long key = (long) x0 << 16 | y0;
-                if (!inputsHigh.remove(key)) {
-                    inputsHigh.add(key);
-                }
-                return true;
-            }
-            Part p = partAt(mx, my);
-            if (p != null && p.kind().isControl() && live()) {
-                work(p);
-            } else if (p != null && live() && poke(p)) {
-                return true;
-            }
-            select(p);
+            interact(mx, my, x0, y0);
             return true;
         }
         if (x1 != x0 && y1 != y0) {
@@ -789,6 +798,65 @@ public class DraftingTableScreen extends Screen {
             rebuild();
         }
         return true;
+    }
+
+    /**
+     * A click that doesn't draw: flips an input pin, works a switch, button or pot, pokes
+     * a part (a redstone relay, a failed part), or else selects the part to edit its value.
+     */
+    private void interact(double mx, double my, int x, int y) {
+        Pin pin = design.pinAt(x, y);
+        if (pin != null && pin.kind() == PinKind.IN && live()) {
+            // an input pin in the preview: switch it between low and the supply
+            long key = (long) x << 16 | y;
+            if (!inputsHigh.remove(key)) {
+                inputsHigh.add(key);
+            }
+            return;
+        }
+        Part p = partAt(mx, my);
+        if (p != null && p.kind().isControl() && live()) {
+            work(p);
+        } else if (p != null && live() && poke(p)) {
+            return;
+        }
+        select(p);
+    }
+
+    /** Where the Move tool would put what it holds, in points from where it was picked up. */
+    private int[] moveDelta(double mx, double my) {
+        int x = Math.max(0, Math.min(BoardDesign.WIDTH - 1, pointX(mx)));
+        int y = Math.max(0, Math.min(BoardDesign.HEIGHT - 1, pointY(my)));
+        return new int[] {x - moveFromX, y - moveFromY};
+    }
+
+    /** The part moved by (dx, dy), or null if it would leave the board. */
+    private static Part shifted(Part p, int dx, int dy) {
+        Part q = new Part(p.kind(), p.x() + dx, p.y() + dy, p.dir(), p.value(), p.layer(), p.text());
+        return BoardDesign.fits(q) ? q : null;
+    }
+
+    /** The Move tool lets go: the part or pin lands where the mouse is, if it fits there. */
+    private void drop(double mx, double my) {
+        int[] d = moveDelta(mx, my);
+        Part part = movingPart;
+        Pin pin = movingPin;
+        movingPart = null;
+        movingPin = null;
+        moveFromX = moveFromY = -1;
+        if (d[0] == 0 && d[1] == 0) {
+            return;
+        }
+        if (part != null) {
+            Part moved = shifted(part, d[0], d[1]);
+            if (moved != null) {
+                replacePart(part, moved); // same place in the list: hand controls keep their state
+                select(moved);
+                rebuild();
+            }
+        } else if (pin != null && design.movePin(pin, pin.x() + d[0], pin.y() + d[1])) {
+            rebuild();
+        }
     }
 
     /** Works a hand control in the live preview, as a hand would on the placed board. */
@@ -935,7 +1003,18 @@ public class DraftingTableScreen extends Screen {
         if (inGrid(mouseX, mouseY)) {
             int x = pointX(mouseX), y = pointY(mouseY);
             g.renderOutline(sx(x) - 3, sy(y) - 3, 7, 7, 0x80FFFFFF);
-            if (dragX >= 0) {
+            if (moveFromX >= 0 && (movingPart != null || movingPin != null)) {
+                int[] d = moveDelta(mouseX, mouseY);
+                Part moved = movingPart == null ? null : shifted(movingPart, d[0], d[1]);
+                g.pose().pushPose();
+                g.pose().translate(d[0] * CELL, d[1] * CELL, 0);
+                if (moved != null) {
+                    drawPart(g, movingPart, design.parts().indexOf(movingPart));
+                } else if (movingPin != null) {
+                    drawPin(g, movingPin);
+                }
+                g.pose().popPose();
+            } else if (dragX >= 0) {
                 int x1 = x, y1 = y;
                 if (Math.abs(x1 - dragX) >= Math.abs(y1 - dragY)) {
                     y1 = dragY;

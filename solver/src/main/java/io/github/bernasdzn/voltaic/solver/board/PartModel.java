@@ -23,6 +23,7 @@ import io.github.bernasdzn.voltaic.solver.element.Barretter;
 import io.github.bernasdzn.voltaic.solver.element.Diode;
 import io.github.bernasdzn.voltaic.solver.element.Fuse;
 import io.github.bernasdzn.voltaic.solver.element.GlowTube;
+import io.github.bernasdzn.voltaic.solver.element.Buzzer;
 import io.github.bernasdzn.voltaic.solver.element.Inductor;
 import io.github.bernasdzn.voltaic.solver.element.Lamp;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
@@ -482,6 +483,37 @@ abstract class PartModel {
         void breakIt() {
             step.open();
             reset.open();
+        }
+    }
+
+    /** A buzzer: how loud on A, its note (kHz) on B. The coil burns open when overdriven. */
+    static final class Sounder extends PartModel {
+        final Buzzer buzzer;
+        final Resistor winding;
+
+        Sounder(Buzzer buzzer, Resistor winding, double coilWatts) {
+            super(buzzer);
+            this.buzzer = buzzer;
+            this.winding = winding;
+            ratedPower = coilWatts;
+            burnRatio = 3;
+            wearSeconds = 10;
+        }
+
+        @Override
+        double dissipation() {
+            return winding.power();
+        }
+
+        @Override
+        void update(double dt) {
+            showA = buzzer.loudness();
+            showB = buzzer.pitch() / 1000;
+        }
+
+        @Override
+        void breakIt() {
+            winding.setResistance(1e9);
         }
     }
 

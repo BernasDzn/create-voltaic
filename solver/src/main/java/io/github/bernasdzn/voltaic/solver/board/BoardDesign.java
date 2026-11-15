@@ -112,6 +112,8 @@ public final class BoardDesign {
          * Leads +, -, RESET. Value: coil voltage.
          */
         DISPLAY("DM", 12, "V", 1.5, 250, "output", DISPLAY_LEADS),
+        /** A self-interrupting electromagnetic buzzer; the value is its rated voltage. */
+        BUZZER("BZ", 12, "V", 1.5, 250, "output", SPAN_TWO),
         /** Silkscreen text. No leads. */
         LABEL("LA", 0, "", 0, 0, "other", NONE);
 
@@ -408,6 +410,20 @@ public final class BoardDesign {
 
     public boolean removePin(Pin p) {
         return pins.remove(p);
+    }
+
+    /**
+     * Moves a pin to another free point, keeping its place in the pin list (and so the
+     * terminal post a placed board's wire is on) and its number. Returns whether it moved.
+     */
+    public boolean movePin(Pin p, int x, int y) {
+        int i = pins.indexOf(p);
+        Pin there = pinAt(x, y);
+        if (i < 0 || !inBounds(x, y) || (there != null && !there.equals(p))) {
+            return false;
+        }
+        pins.set(i, new Pin(p.kind(), p.index(), x, y));
+        return true;
     }
 
     /** The supply voltage the board is designed for. Below 80 % of it the board browns out. */

@@ -126,6 +126,7 @@ public final class VoltaicItems {
     public static final ItemEntry<Item> PANEL_VOLTMETER = simple("panel_voltmeter");
     public static final ItemEntry<Item> PANEL_AMMETER = simple("panel_ammeter");
     public static final ItemEntry<Item> DIGIT_STEPPER = simple("digit_stepper");
+    public static final ItemEntry<Item> BUZZER = simple("buzzer");
 
     /** The item a board part is made from, or null for copper (traces, vias). */
     @org.jetbrains.annotations.Nullable
@@ -160,6 +161,7 @@ public final class VoltaicItems {
             case VOLTMETER -> PANEL_VOLTMETER.get();
             case AMMETER -> PANEL_AMMETER.get();
             case DISPLAY -> DIGIT_STEPPER.get();
+            case BUZZER -> BUZZER.get();
             case WIRE, VIA, LABEL -> null;
         };
     }

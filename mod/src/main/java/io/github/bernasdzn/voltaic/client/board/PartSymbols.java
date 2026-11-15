@@ -114,6 +114,24 @@ public final class PartSymbols {
                     }
                 }
             }
+            case BUZZER -> {
+                // a sounder: a round body, sound arcs when it buzzes
+                s.leads(5);
+                int[] m = s.mid();
+                s.ring(m[0], m[1], 5, EDGE);
+                s.dot(m[0], m[1], failed ? BAD : EDGE);
+                if (failed) {
+                    s.cross(m[0], m[1], BAD);
+                } else if (a > 0.02) {
+                    int al = (int) Math.round(255 * Math.min(1, 0.3 + a)) << 24;
+                    int phase = (int) (System.currentTimeMillis() / 90 % 3);
+                    for (int r = 0; r < 2; r++) {
+                        int d = 7 + 2 * ((r + phase) % 3);
+                        s.line(m[0] + s.vy * d - s.vx * 2, m[1] - s.vx * d - s.vy * 2, m[0] + s.vy * d + s.vx * 2,
+                            m[1] - s.vx * d + s.vy * 2, al | WARM & 0xFFFFFF);
+                    }
+                }
+            }
             case BARRETTER, BULB -> {
                 s.leads(5);
                 int[] m = s.mid();

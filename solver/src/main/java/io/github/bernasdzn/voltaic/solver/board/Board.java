@@ -25,6 +25,7 @@ import io.github.bernasdzn.voltaic.solver.element.Capacitor;
 import io.github.bernasdzn.voltaic.solver.element.Diode;
 import io.github.bernasdzn.voltaic.solver.element.Fuse;
 import io.github.bernasdzn.voltaic.solver.element.GlowTube;
+import io.github.bernasdzn.voltaic.solver.element.Buzzer;
 import io.github.bernasdzn.voltaic.solver.element.Inductor;
 import io.github.bernasdzn.voltaic.solver.element.Lamp;
 import io.github.bernasdzn.voltaic.solver.element.Mosfet;
@@ -335,12 +336,23 @@ public final class Board {
                 circuit.add(new Switch(n[0], n[1], redstone, 0.1, Switch.DEFAULT_OFF_RESISTANCE))));
             case VOLTMETER -> model(index, new PartModel.Meter(circuit.add(new Resistor(n[0], n[1], v * 1000)), 1e-3));
             case AMMETER -> model(index, new PartModel.Meter(circuit.add(new Resistor(n[0], n[1], 0.075 / v)), v));
+            case BUZZER -> {
+                // contact, then the coil's resistance and inductance (time constant 0.3 ms)
+                double r = v * v / BUZZER_COIL_WATTS;
+                int a = circuit.addNode(), b = circuit.addNode();
+                Resistor winding = circuit.add(new Resistor(a, b, r));
+                Inductor coil = circuit.add(new Inductor(b, n[1], r * 3e-4));
+                Buzzer contact = circuit.add(new Buzzer(n[0], a, coil, v / r, 10 * r));
+                yield model(index, new PartModel.Sounder(contact, winding, BUZZER_COIL_WATTS));
+            }
             case DISPLAY -> model(index, new PartModel.Stepper(
                 new PartModel.Coil(circuit, n[0], n[1], v, 1, 0.01),
                 new PartModel.Coil(circuit, n[0], n[2], v, 1, 0.01)));
         };
     }
 
+    /** Power of a buzzer's coil at its rated voltage. */
+    public static final double BUZZER_COIL_WATTS = 0.3;
     /** Power of a board relay's coil. */
     public static final double RELAY_COIL_WATTS = 0.36;
     /** Resistance of a closed relay contact. */

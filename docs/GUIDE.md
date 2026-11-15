@@ -457,6 +457,7 @@ You design a circuit at the drafting table, fabricate it into a card, and lay th
 - **Pins go anywhere, as many as you like** (up to 32): VCC, GND, Input and Output. Each new pin takes the lowest free number of its kind (IN 1, IN 2, ...). Click a pin with its own tool again to remove it. Each pin becomes a terminal post at that spot on the placed board.
 - Drag between grid points to lay two-terminal parts and traces. A potentiometer spans three points: drag from one end; the middle point is its wiper.
 - Click a switch, button or potentiometer while the circuit runs to work it, as you would on the placed board.
+- **Interact** (under Tools) only works things: flip inputs, press buttons, turn pots, select a part to change its value, without ever placing anything. **Move** picks up a part, label or pin and drops it where you let go (pins keep their number and their wires).
 - Transistors go on a point with their leads on neighbours: scroll or press R to turn them.
 - Right-click removes. Jumpers hop over traces.
 - Set a part's value in the Value box (SI prefixes work: 4.7k, 100n, 2u2).
@@ -554,6 +555,7 @@ Every part is simulated as the real device, so it works (and fails) the way the 
 | Redstone Reed Relay | A switch closed by redstone: give the placed board a redstone signal (a lever, button or redstone dust beside it) and it closes. | | glass pane + redstone + iron nugget + copper nugget |
 | Panel Voltmeter / Ammeter | Moving-coil meters with a needle that swings and settles. The voltmeter draws 1 mA at full scale; the ammeter has a small shunt. They read on the placed board, and the highest reading goes to the comparator. | full scale | brass nugget + glass pane + iron nugget + resistor (volt) or copper nugget (amp) |
 | Digit Stepper | A stepping-relay counter showing 0 to 9. Each pulse on the step coil advances it one digit when the pulse ends; the reset coil returns it to 0. Leads: +, − (step), reset. Keeps its count when the world reloads. | coil volts | cogwheel + light copper wire + iron nugget + paper |
+| Buzzer | A real self-interrupting buzzer: the coil pulls the diaphragm, which opens its own contact and springs back, about 470 times a second at its rated voltage. Lower voltage buzzes softer; below about half it stays silent. You hear it on the placed board. | rated volts | note block + light copper wire + iron nugget (×2) |
 | Label | Text printed on the board, nothing electrical. | text | (drafting table only) |
 
 **Burnt-out parts** smoke and stay dead (a fused LED, a blown fuse, a cooked valve). Goggles list them. Right-click the dead part on the placed board with a new one of the same kind to swap it in.

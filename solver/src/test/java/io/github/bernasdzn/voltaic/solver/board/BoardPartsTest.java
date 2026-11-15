@@ -489,4 +489,37 @@ class BoardPartsTest {
         assertTrue(Kind.TRIODE.hasBody() && !Kind.LED.hasBody() && Kind.NPN.isTransistor());
         assertEquals(3, Kind.LED.clampValue(2.6), 0);
     }
+
+    /** A 12 V buzzer straight across the supply: (0,0)-(2,0), VCC at (0,0), GND at (2,0). */
+    private static BoardDesign buzzerCircuit() {
+        BoardDesign d = new BoardDesign();
+        d.addPart(new Part(Kind.BUZZER, 0, 0, 0, 12));
+        d.addPin(new Pin(PinKind.VCC, 0, 0, 0));
+        d.addPin(new Pin(PinKind.GND, 0, 2, 0));
+        return d;
+    }
+
+    @Test
+    void aBuzzerBuzzesNearItsDiaphragmsNoteAndStaysQuietStarved() {
+        BoardDesign d = buzzerCircuit();
+        Board b = run(board(d, 12), 0.5);
+        b.takeIndicators();
+        run(b, 0.2);
+        float[] shown = b.takeIndicators();
+        double loud = shown[0], hz = shown[1] * 1000;
+        assertTrue(loud > 0.3, "it sounds: " + loud);
+        assertTrue(hz > 200 && hz < 900, "a buzz, set by the diaphragm and coil: " + hz + " Hz");
+        assertTrue(b.partCurrent(0) > 0 && b.partCurrent(0) < 0.03, "pulses of coil current: " + b.partCurrent(0));
+        // a quarter of its voltage can't pull the diaphragm to the contact's lift
+        Board weak = run(board(d.copy(), 3), 0.5);
+        weak.takeIndicators();
+        run(weak, 0.2);
+        assertEquals(0, weak.takeIndicators()[0], 1e-6, "too weak to buzz");
+        // and a lower supply buzzes lower and softer than the full one
+        Board low = run(board(d.copy(), 9), 0.5);
+        low.takeIndicators();
+        run(low, 0.2);
+        float[] lowShown = low.takeIndicators();
+        assertTrue(lowShown[0] < loud, "softer: " + lowShown[0] + " vs " + loud);
+    }
 }

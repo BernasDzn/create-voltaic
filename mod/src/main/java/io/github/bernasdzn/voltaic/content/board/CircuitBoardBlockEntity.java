@@ -310,10 +310,10 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
 
     /** Model pixel x, z of the middle of a part's body. */
     public static double[] bodyCentre(BoardDesign.Part p) {
-        if (p.kind().hasBody()) {
+        int[][] t = p.terminals();
+        if (p.kind().hasBody() || t.length == 0) {
             return new double[] {BoardLayout.x(p.x()), BoardLayout.z(p.y())};
         }
-        int[][] t = p.terminals();
         double gx = 0, gy = 0;
         for (int[] pt : t) {
             gx += pt[0];

@@ -1,0 +1,11 @@
+{
+  "board.buzzer": {
+    "subtitle": "subtitles.voltaic.board.buzzer",
+    "sounds": [
+      {
+        "name": "voltaic:board/buzzer",
+        "stream": false
+      }
+    ]
+  }
+}

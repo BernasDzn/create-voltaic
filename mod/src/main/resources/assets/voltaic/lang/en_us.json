@@ -500,5 +500,10 @@
   "voltaic.layouts.no_match": "No layout matches the search.",
   "voltaic.layouts.unreadable": "can't read this file",
   "voltaic.layouts.info": "%s parts, %s pins, %s V",
-  "voltaic.layouts.open_folder": "Open folder"
+  "voltaic.layouts.open_folder": "Open folder",
+  "item.voltaic.buzzer": "Buzzer",
+  "voltaic.drafting.tool.buzzer": "Buzzer",
+  "voltaic.drafting.tool.move": "Move",
+  "voltaic.drafting.tool.interact": "Interact",
+  "subtitles.voltaic.board.buzzer": "Buzzer buzzes"
 }
