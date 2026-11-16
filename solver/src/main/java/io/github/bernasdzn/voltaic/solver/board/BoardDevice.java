@@ -65,13 +65,17 @@ import io.github.bernasdzn.voltaic.solver.grid.Network;
  * {@link #setControl} and reach the board at the next {@link #exchange()}.
  *
  * <p>A board with a pin driven past {@link #BURN_FACTOR} times its rated voltage, or
- * made to dissipate more than {@link #MAX_POWER} watts, burns out for good.
+ * made to dissipate more than {@link #MAX_POWER} watts, burns out for good. A signal pin
+ * (not VCC) only burns if what drives it past its rating could push {@link #BURN_AMPS}
+ * into it: a valve set's line out kicking up as its B+ comes on, through 100k, is harmless.
  */
 public final class BoardDevice extends Device {
     /** Resistance of a pin with nothing behind it, or of a dead board's, so it never floats. */
     public static final double OPEN_RESISTANCE = 1e9;
     public static final double BURN_FACTOR = 1.5;
     public static final double MAX_POWER = 25;
+    /** Current an over-voltage on a signal pin must be able to drive to burn the board. */
+    public static final double BURN_AMPS = 0.02;
     /** The copper between two pins on the same net. */
     public static final double TIE_RESISTANCE = 1e-3;
     /** How often the two sides swap equivalents: one game tick. */
@@ -294,7 +298,14 @@ public final class BoardDevice extends Device {
             double rated = pin.kind() == BoardDesign.PinKind.VCC ? design().supplyOf(pin) : highest;
             // the aerial and earth posts carry radio, not the grid's volts: the wire on them is
             // the aerial itself, floating as far as the grid can tell
-            over |= !Board.isRadioPin(pin.kind()) && Math.abs(pinReading[i]) > rated * BURN_FACTOR;
+            double excess = Math.abs(pinReading[i]) - rated * BURN_FACTOR;
+            if (excess > 0 && !Board.isRadioPin(pin.kind())) {
+                // a signal pin burns only if what drives it there is stiff enough to push real
+                // current into it (the grid's own resistance there)
+                double rg = gridResistors[i] == null ? Double.NaN
+                    : Board.without(gridParallel[i], gridResistors[i].resistance());
+                over |= pin.kind() == BoardDesign.PinKind.VCC || !(rg > 0) || excess / rg > BURN_AMPS;
+            }
         }
         supplyPower = supply;
         dissipation = total;

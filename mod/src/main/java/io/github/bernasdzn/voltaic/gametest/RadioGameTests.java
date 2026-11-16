@@ -416,6 +416,136 @@ public final class RadioGameTests {
         });
     }
 
+    // ---- test 6: the one-valve set through the amplifier to a horn ------------------------
+
+    /** Sets knob {@code index} of the station's design straight on its board (the test's hand). */
+    static void turn(Station s, int index, double value) {
+        BoardDesign.Part p = s.design.parts().get(index);
+        BoardDevice d = s.device();
+        int made = d.board().partIndexAt(p.kind(), p.x(), p.y());
+        d.setControl(made, value);
+    }
+
+    /**
+     * The valve transmitter keyed 60 blocks off; the one-valve set's line out wired to the
+     * audio amplifier board and that to a horn speaker. The set is brought just into
+     * oscillation and tuned to a whistle: the horn sounds it, and falls quiet with the key up.
+     */
+    @GameTest(template = "radio_field", timeoutTicks = 2400)
+    public static void ampChain(GameTestHelper h) {
+        if (skip(h, "ampChain")) {
+            return;
+        }
+        Station tx = new Station(h, "valve-tx", layout("valve_morse_transmitter.pcb"), new BlockPos(4, 1, 4), 10);
+        tx.supply(new BlockPos(2, 1, 4), tx.pin(BoardDesign.PinKind.VCC, 1), 90);
+        tx.supply(new BlockPos(6, 1, 4), tx.pin(BoardDesign.PinKind.VCC, 2), 6.3);
+        BlockPos rxAt = new BlockPos(64, 1, 4);
+        Station rx = new Station(h, "one-valve-rx", layout("one_valve_receiver.pcb"), rxAt, 10);
+        rx.supply(rxAt.offset(-2, 0, 0), rx.pin(BoardDesign.PinKind.VCC, 1), 22.5);
+        rx.supply(rxAt.offset(2, 0, 0), rx.pin(BoardDesign.PinKind.VCC, 2), 6.3);
+        BlockPos ampAt = new BlockPos(70, 1, 4);
+        Station amp = new Station(h, "amp", layout("audio_amplifier.pcb"), ampAt, 0);
+        amp.supply(ampAt.offset(2, 0, 0), amp.pin(BoardDesign.PinKind.VCC, 1), 12);
+        BlockPos hornRel = ampAt.offset(0, 0, 3);
+        h.setBlock(hornRel, VoltaicBlocks.HORN_SPEAKER.getDefaultState());
+        BlockPos horn = h.absolutePos(hornRel);
+        rx.wire(rx.board, rx.pin(BoardDesign.PinKind.OUT), amp.board, amp.pin(BoardDesign.PinKind.IN));
+        rx.wire(rx.board, rx.pin(BoardDesign.PinKind.GND), amp.board, amp.pin(BoardDesign.PinKind.GND));
+        amp.wire(amp.board, amp.pin(BoardDesign.PinKind.OUT), horn, 0);
+        amp.wire(horn, 1, amp.board, amp.pin(BoardDesign.PinKind.GND));
+        watch(h, 100, List.of(tx, rx, amp));
+        Player hand = player(h, false);
+        int key = tx.part(BoardDesign.Kind.KEY), coupler = rx.part(BoardDesign.Kind.COUPLER),
+            varcap = rx.part(BoardDesign.Kind.VARCAP), volume = amp.part(BoardDesign.Kind.POT);
+        long hornKey = SoundStreams.key(horn, 0);
+        int[] phase = {0};
+        double[] reaction = {0}, dial = {0.5};
+        long[] mark = {0};
+        Sound[] down = {null};
+        h.onEachTick(() -> {
+            long t = h.getTick();
+            if (t < 100 || t % 4 != 0 || phase[0] >= 9) {
+                return;
+            }
+            if (phase[0] <= 3) {
+                tx.click(hand, key); // held down
+            }
+            BoardDevice r = rx.device();
+            switch (phase[0]) {
+                case 0 -> {
+                    // warm up, volume full, the set's dial at half and its reaction off
+                    if (t >= 200) {
+                        turn(amp, volume, 1);
+                        turn(rx, varcap, dial[0]);
+                        turn(rx, coupler, 0);
+                        mark[0] = t;
+                        phase[0] = 1;
+                    }
+                }
+                case 1 -> {
+                    // the reaction up a step at a time until the set breaks into oscillation
+                    if (t - mark[0] >= 12) {
+                        mark[0] = t;
+                        if (r.board().largestCarrier() > 0.2) {
+                            log(h, String.format(Locale.ROOT, "oscillates at reaction %.2f", reaction[0]));
+                            phase[0] = 2;
+                        } else {
+                            reaction[0] += 0.01;
+                            turn(rx, coupler, reaction[0]);
+                        }
+                    }
+                }
+                case 2 -> {
+                    // the dial onto a whistle about 800 Hz above the transmitter
+                    if (t - mark[0] >= 8) {
+                        mark[0] = t;
+                        double fTx = tx.device().board().carrierBand().frequency();
+                        double fRx = r.board().carrierBand().frequency();
+                        double miss = fRx - (fTx + 800);
+                        if (r.board().largestCarrier() > 0.5 && Math.abs(miss) < 200) {
+                            log(h, String.format(Locale.ROOT, "tuned: dial %.4f, beat %.0f Hz", dial[0], fRx - fTx));
+                            listen(hornKey);
+                            phase[0] = 3;
+                        } else {
+                            dial[0] = Math.max(0, Math.min(1, dial[0] + Math.signum(miss) * Math.min(0.05, Math.abs(miss) / fRx)));
+                            turn(rx, varcap, dial[0]);
+                        }
+                    }
+                }
+                case 3 -> {
+                    // listen to the horn for two seconds, then let go of the key
+                    if (t - mark[0] == 12) {
+                        listen(hornKey);
+                    } else if (t - mark[0] >= 52) {
+                        down[0] = listen(hornKey);
+                        double beat = r.board().carrierBand().frequency() - tx.device().board().carrierBand().frequency();
+                        log(h, String.format(Locale.ROOT, "horn, key down: %s (beat %.0f Hz)", down[0], beat));
+                        mark[0] = t;
+                        phase[0] = 4;
+                    }
+                }
+                case 4 -> {
+                    if (t - mark[0] == 24) {
+                        listen(hornKey);
+                    } else if (t - mark[0] >= 64) {
+                        Sound up = listen(hornKey);
+                        log(h, "horn, key up: " + up + " | " + amp.report());
+                        writeWav(hornKey, "amp-horn");
+                        phase[0] = 9;
+                        if (!down[0].whistle()) {
+                            h.fail("no whistle from the horn: " + down[0]);
+                        } else if (up.rms() > down[0].rms() / 5) {
+                            h.fail("the horn doesn't fall quiet with the key up: " + up);
+                        } else {
+                            h.succeed();
+                        }
+                    }
+                }
+                default -> {}
+            }
+        });
+    }
+
     // ---- test 3: valve transmitter and one-valve receiver --------------------------------
 
     @GameTest(template = "radio_field", timeoutTicks = 2400)

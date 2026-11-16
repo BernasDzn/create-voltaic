@@ -53,8 +53,8 @@ class AmplifierLayoutTest {
      * stage, and a complementary emitter-follower pair biased by two diodes, into the
      * speaker through 1000 uF. 10k from the output's midpoint back to the NPN's base holds
      * the midpoint near half the supply and turns the MOSFET's current into volts: a gain
-     * of about 300 (its transconductance, 32 mS, times 10k), so a few millivolts of
-     * whistle fill the speaker.
+     * of about 500 (its transconductance, near 0.1 S at 2 mA, times 10k, less what the
+     * NPN's base lets by), so a millivolt of whistle sounds well in the speaker. Turn the volume down for a near station.
      */
     static BoardDesign amplifier() {
         BoardDesign d = new BoardDesign();
@@ -79,14 +79,14 @@ class AmplifierLayoutTest {
         trace(d, 4, 12, 5, 12);
         // the input stage: a MOSFET whose drain current follows the gate, its source
         // resistor bypassed for audio, its drain into the voltage stage's base
-        d.addPart(new Part(Kind.NMOS, 6, 12, 0, 0.5));             // G (5,12), D (6,11), S (6,13)
+        d.addPart(new Part(Kind.NMOS, 6, 12, 0, 2));             // G (5,12), D (6,11), S (6,13)
         trace(d, 6, 0, 6, 1);
-        d.addPart(new Part(Kind.RESISTOR, 6, 1, 1, 4700));         // drain load, (6,1)-(6,2)
+        d.addPart(new Part(Kind.RESISTOR, 6, 1, 1, 2200));         // drain load, (6,1)-(6,2)
         trace(d, 6, 2, 6, 11);
         trace(d, 6, 13, 6, 14);
-        d.addPart(new Part(Kind.RESISTOR, 6, 14, 1, 4700));        // (6,14)-(6,15)
+        d.addPart(new Part(Kind.RESISTOR, 6, 14, 1, 2200));        // (6,14)-(6,15)
         trace(d, 6, 13, 7, 13);
-        d.addPart(new Part(Kind.CAPACITOR, 7, 13, 1, 100e-6));     // source bypass, (7,13)-(7,14)
+        d.addPart(new Part(Kind.CAPACITOR, 7, 13, 1, 470e-6));     // source bypass, (7,13)-(7,14)
         trace(d, 7, 14, 7, 15);
         trace(d, 6, 10, 7, 10);
         d.addPart(new Part(Kind.CAPACITOR, 7, 10, 0, 10e-6));      // (7,10)-(8,10)
@@ -173,9 +173,9 @@ class AmplifierLayoutTest {
         assertTrue(check.runnable(), "runnable: " + check.problems());
         ElectricalGrid g = new ElectricalGrid();
         BoardDevice amp = new BoardDevice(1, d, false);
-        // a one-valve set's line out on a distant station: a few millivolts behind 2k (810 Hz,
+        // a one-valve set's line out on a distant station: a millivolt behind 2k (810 Hz,
         // clear of the tick's 20 Hz harmonics)
-        SignalSourceDevice line = new SignalSourceDevice(2, Waveform.sineRms(0.003 / Math.sqrt(2), 810, 0), 2_000,
+        SignalSourceDevice line = new SignalSourceDevice(2, Waveform.sineRms(0.001 / Math.sqrt(2), 810, 0), 2_000,
             Device.Domain.ANY);
         BatteryDevice supply = new BatteryDevice(3, 12, 100, 0.01, 1);
         ResistorDevice speaker = new ResistorDevice(4, 8);
@@ -216,7 +216,7 @@ class AmplifierLayoutTest {
             System.out.printf("amplifier at volume %.1f: %.3g V peak at 810 Hz on 8 ohms (%.3g W), third harmonic %.2g %%,"
                     + " midpoint %.3g V%n", vols[v], a, a * a / 16, 100 * h3 / a, amp.board().probe(12, 7));
         }
-        assertTrue(level[1] > 0.3, "3 mV in makes a fair sound in the speaker: " + level[1]);
+        assertTrue(level[1] > 0.4, "a millivolt in makes a fair sound in the speaker: " + level[1]);
         assertTrue(level[0] < 0.6 * level[1] && level[2] < 1e-3, "the volume knob turns it down: " + level[0] + ", " + level[2]);
         assertTrue(full3 < 0.05, "and it sounds clean: third harmonic " + full3);
         Files.createDirectories(OUT);

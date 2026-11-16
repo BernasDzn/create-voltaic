@@ -456,6 +456,39 @@ class BoardTest {
         assertEquals(null, host.entry(card));
     }
 
+    /** A 5 V inverter card on its own 5 V, its input taken to 24 V through {@code ohms}. */
+    private static boolean burnsWithInputAt24Through(double ohms) {
+        BoardDesign d = inverter();
+        d.setSupplyVoltage(5);
+        ElectricalGrid g = new ElectricalGrid();
+        BatteryDevice supply = new BatteryDevice(1, 5, 10, 0.01, 1);
+        BatteryDevice high = new BatteryDevice(2, 24, 10, 0.01, 1);
+        ResistorDevice r = new ResistorDevice(3, ohms);
+        BoardDevice card = new BoardDevice(4, d, false);
+        g.addDevice(supply);
+        g.addDevice(high);
+        g.addDevice(r);
+        g.addDevice(card);
+        g.connect(supply.terminal(1), card.terminal(0), Wire.Gauge.LIGHT, 2);
+        g.connect(supply.terminal(0), card.terminal(1), Wire.Gauge.LIGHT, 2);
+        g.connect(high.terminal(0), card.terminal(1), Wire.Gauge.LIGHT, 2);
+        g.connect(high.terminal(1), r.terminal(0), Wire.Gauge.LIGHT, 2);
+        g.connect(r.terminal(1), card.terminal(2), Wire.Gauge.LIGHT, 2);
+        BoardHost host = new BoardHost(g);
+        for (int k = 0; k < 4; k++) {
+            host.tick(DT);
+        }
+        return card.burnt();
+    }
+
+    @Test
+    void anInputOverDrivenThroughAHighResistanceSurvives() {
+        // 24 V on a 5 V card's input: through 100k only a fifth of a milliamp could flow into
+        // its protection, harmless; through 10 ohms, amps
+        assertFalse(burnsWithInputAt24Through(100_000), "24 V through 100k");
+        assertTrue(burnsWithInputAt24Through(10), "24 V through 10 ohms");
+    }
+
     @Test
     void aWellMadeBoardIsTheDesign() {
         BoardDesign d = inverter();

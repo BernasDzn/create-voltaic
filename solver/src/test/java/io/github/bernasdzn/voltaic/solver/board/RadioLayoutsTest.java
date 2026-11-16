@@ -25,7 +25,9 @@ import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Pin;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.PinKind;
 import io.github.bernasdzn.voltaic.solver.element.VacuumTube;
+import io.github.bernasdzn.voltaic.solver.rf.Aerial;
 import io.github.bernasdzn.voltaic.solver.rf.AerialGeometry;
+import io.github.bernasdzn.voltaic.solver.rf.LoopFrame;
 import io.github.bernasdzn.voltaic.solver.rf.RadioField;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -186,6 +188,10 @@ class RadioLayoutsTest {
      * anode coupled to the aerial through 47 pF.
      */
     private static BoardDesign armstrong(double leak) {
+        return armstrong(leak, 47e-12);
+    }
+
+    private static BoardDesign armstrong(double leak, double aerialCoupling) {
         BoardDesign d = new BoardDesign();
         // the tank: coupler primary 1 (3,6) plate, 2 (5,6) B+; secondary 3 (3,7) ground, 4 (5,7) grid
         d.addPart(new Part(Kind.COUPLER, 3, 6, 0, 250e-6));
@@ -197,7 +203,7 @@ class RadioLayoutsTest {
         trace(d, 3, 1, 13, 1);
         trace(d, 12, 1, 12, 5);
         d.addPart(new Part(Kind.TRIODE, 12, 6, 0, 20));             // anode (12,5), grid (11,6), cathode (12,7), heater (13,6),(13,7)
-        d.addPart(new Part(Kind.CAPACITOR, 13, 1, 0, 47e-12));       // (13,1)-(14,1)
+        d.addPart(new Part(Kind.CAPACITOR, 13, 1, 0, aerialCoupling)); // (13,1)-(14,1)
         d.addPin(new Pin(PinKind.AERIAL, 1, 14, 1));
         // B+ off the tank's top, bypassed to ground
         trace(d, 5, 3, 7, 3);
@@ -259,7 +265,34 @@ class RadioLayoutsTest {
     }
 
     static BoardDesign oneValveReceiver(double bPlus, double leak) {
-        BoardDesign d = armstrong(leak);
+        BoardDesign d = regenerative(bPlus, leak, 47e-12);
+        d.setName("One-Valve Receiver");
+        return d;
+    }
+
+    /**
+     * Loop receiver: the one-valve set with the loop aerial's own tuning capacitor (VC 2,
+     * up to 5 nF) across the loop's posts, AERIAL 1 and EARTH 1. The loop and that capacitor
+     * make a tuned circuit of their own that picks the station out and multiplies what the
+     * loop hears by its Q (about a hundred), and only 10 pF couple it to the set, so the two
+     * tunings barely pull each other. Tune the loop for the loudest signal, then the set's
+     * reaction and dial as on the one-valve set; turn the frame for the loudest (or, to find
+     * the station's bearing, the quietest). B+ 22.5 V on VCC 1, heater 6.3 V on VCC 2, line
+     * out on OUT 1.
+     */
+    static BoardDesign loopReceiver() {
+        BoardDesign d = regenerative(22.5, 1e6, 10e-12);
+        // the loop's tuning capacitor from the aerial post down to the heater's return, which
+        // is ground, jumping the heater's feed
+        d.addPart(new Part(Kind.VARCAP, 14, 1, 1, 5e-9));           // (14,1)-(14,3)
+        trace(d, 14, 3, 14, 5);
+        d.addPart(new Part(Kind.JUMPER, 14, 5, 1, 2));              // over the heater feed, (14,5)-(14,7)
+        d.setName("Loop Receiver");
+        return d;
+    }
+
+    private static BoardDesign regenerative(double bPlus, double leak, double aerialCoupling) {
+        BoardDesign d = armstrong(leak, aerialCoupling);
         d.addPart(new Part(Kind.HEADPHONES, 7, 3, 0, 2000));        // (7,3)-(9,3)
         trace(d, 9, 3, 10, 3);
         d.addPin(new Pin(PinKind.VCC, 1, 10, 3));
@@ -270,7 +303,6 @@ class RadioLayoutsTest {
         d.addPart(new Part(Kind.RESISTOR, 6, 4, 0, 100_000));       // (6,4)-(7,4)
         trace(d, 12, 7, 12, 13);
         d.setSupplyVoltage(bPlus);
-        d.setName("One-Valve Receiver");
         return d;
     }
 
@@ -328,10 +360,14 @@ class RadioLayoutsTest {
         double time;
 
         RadioField.Station add(Board b, BoardDesign d, AerialGeometry g, long seed) {
+            return add(b, d, g, seed, 25, 1e-6);
+        }
+
+        RadioField.Station add(Board b, BoardDesign d, AerialGeometry g, long seed, double earthOhms, double earthFarads) {
             boards.add(b);
             RadioField.Station s = field.add(b.circuit(), b.carrierBand(), b.aerial(pin(d, PinKind.AERIAL, -1)), seed,
                 b::naturalFrequency, b::largestCarrier);
-            s.setGeometry(g, 25, 1e-6);
+            s.setGeometry(g, earthOhms, earthFarads);
             return s;
         }
 
@@ -615,6 +651,113 @@ class RadioLayoutsTest {
         assertTrue(down[0] > 5 * up[0], "the whistle comes and goes with the key");
         write(td, "valve_morse_transmitter.pcb");
         write(rd, "one_valve_receiver.pcb");
+    }
+
+    /** The loop aerial block at (x, z), its frame turned so its null points along {@code bearingDeg}. */
+    private static AerialGeometry loopAt(double x, double z, double bearingDeg) {
+        double[] plus = {x - 0.5 + 5 / 16.0, 3 / 16.0, z - 0.5 + 3 / 16.0};
+        double[] minus = {x - 0.5 + 11 / 16.0, 3 / 16.0, z - 0.5 + 3 / 16.0};
+        return AerialGeometry.loop(LoopFrame.path(plus, minus, x - 0.5, 0, z - 0.5, Math.toRadians(bearingDeg)), 0,
+            LoopFrame.WIRE_RADIUS);
+    }
+
+    @Test
+    void theValveTransmitterWhistlesInTheLoopReceiver() {
+        // the loop aerial block 40 blocks from the transmitter's mast, side on to it
+        BoardDesign td = valveTransmitter(), rd = loopReceiver();
+        Board tx = start(td), rx = start(rd);
+        assertTrue(rx.problems().isEmpty(), "rx: " + rx.problems());
+        Link link = new Link();
+        link.add(tx, td, mast(0), 1);
+        RadioField.Station loop = link.add(rx, rd, loopAt(40, 0, 0), 2, 0.05, Aerial.LOOP_FARADS);
+        int phones = index(rd, Kind.HEADPHONES), key = index(td, Kind.KEY), reaction = index(rd, Kind.COUPLER);
+        int dial = index(rd, Kind.VARCAP), loopTune = -1;
+        for (int i = 0; i < rd.parts().size(); i++) {
+            if (rd.parts().get(i).kind() == Kind.VARCAP) {
+                loopTune = i;
+            }
+        }
+        tx.setControl(key, 1);
+        for (int k = 0; k < 6; k++) {
+            link.tick();
+        }
+        double fTx = tx.carrierBand().frequency();
+        // the reaction up until the set oscillates, its dial onto a whistle, then the loop's
+        // own capacitor turned for the loudest whistle, then the dial again
+        rx.setControl(dial, 0.5);
+        double reactionAt = Double.NaN;
+        for (double c = 0; c <= 1.0001; c += 0.01) {
+            rx.setControl(reaction, c);
+            for (int k = 0; k < 3; k++) {
+                link.tick();
+            }
+            if (rx.largestCarrier() > 0.2) {
+                reactionAt = c;
+                break;
+            }
+        }
+        tuneWhistle(link, rx, dial, fTx);
+        double loudest = 0, bestLoop = 0.5;
+        for (double c = 0.3; c <= 1.0001; c += 0.01) {
+            rx.setControl(loopTune, c);
+            link.tick();
+            rx.takeAudio(phones);
+            link.tick();
+            double[] heard = listen(rx.takeAudio(phones));
+            if (Boolean.getBoolean("rf.debug")) {
+                System.out.printf("  loop %.2f: %.3g rms at %.0f Hz, rx %.6g Hz, carrier %.3g, aerial post %.3g, emf %.3g%n", c, heard[0], heard[1],
+                    rx.carrierBand().frequency(), rx.largestCarrier(), rx.carrierAt(14, 1), loop.lastEmf());
+            }
+            if (heard[0] > loudest) {
+                loudest = heard[0];
+                bestLoop = c;
+            }
+        }
+        rx.setControl(loopTune, bestLoop);
+        double fRx = tuneWhistle(link, rx, dial, fTx);
+        System.out.printf("loop: oscillates from reaction %.2f; loop tuned at %.2f; tx %.6g Hz, rx %.6g Hz; loop emf %.3g V%n",
+            reactionAt, bestLoop, fTx, fRx, loop.lastEmf());
+        rx.takeAudio(phones);
+        link.tick();
+        double[] down = listen(rx.takeAudio(phones));
+        tx.setControl(key, 0);
+        link.tick();
+        link.tick();
+        rx.takeAudio(phones);
+        link.tick();
+        double[] up = listen(rx.takeAudio(phones));
+        // key down again, and the frame turned a quarter round puts the transmitter in its null
+        tx.setControl(key, 1);
+        loop.setGeometry(loopAt(40, 0, 90), 0.05, Aerial.LOOP_FARADS);
+        for (int k = 0; k < 4; k++) {
+            link.tick();
+        }
+        rx.takeAudio(phones);
+        link.tick();
+        double[] nulled = listen(rx.takeAudio(phones));
+        System.out.printf("valve -> loop at 40 blocks: key down %.3g rms at %.0f Hz, frame turned into the null %.3g rms,"
+            + " key up %.3g rms%n", down[0], down[1], nulled[0], up[0]);
+        assertTrue(down[0] > 5 * up[0], "the whistle comes and goes with the key");
+        assertTrue(down[0] > 5 * nulled[0], "and fades with the frame turned edge on to the transmitter");
+        write(rd, "loop_receiver.pcb");
+    }
+
+    /** Turns the set's dial until it whistles about 800 Hz above the transmitter; its frequency. */
+    private static double tuneWhistle(Link link, Board rx, int dial, double fTx) {
+        double fRx = Double.NaN;
+        for (int k = 0; k < 40; k++) {
+            link.tick();
+            fRx = rx.carrierBand().frequency();
+            double miss = fRx - (fTx + 800);
+            if (rx.largestCarrier() > 0.5 && Math.abs(miss) < 200) {
+                break;
+            }
+            if (k % 2 == 1) {
+                double c = rx.control(dial);
+                rx.setControl(dial, Math.max(0, Math.min(1, c + Math.signum(miss) * Math.min(0.05, Math.abs(miss) / fRx))));
+            }
+        }
+        return fRx;
     }
 
     @Test
