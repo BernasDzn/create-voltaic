@@ -611,7 +611,7 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
                 glows.add(new Glow(tx - hx, TOP + 0.25, tz - hz, tx + hx, TOP + 0.7, tz + hz, GLASS, 0.3, false));
                 double mx = cx + vx * 0.5, mz = cz + vz * 0.5;
                 g.box(mx - 0.35, TOP, mz - 0.35, mx + 0.35, TOP + 0.9, mz + 0.35, WINDING);
-                double lift = a > 0.5 ? 0 : 0.2;
+                double lift = a > 0 ? 0 : 0.2; // down in any tick it struck (it strikes for milliseconds)
                 g.prism(new Vec3(mx, TOP + 1.0, mz), new Vec3(tx, TOP + 0.9 + lift, tz), 0.06, STEEL);
                 g.box(tx - 0.12, TOP + 0.75 + lift, tz - 0.12, tx + 0.12, TOP + 0.95 + lift, tz + 0.12, STEEL);
             }

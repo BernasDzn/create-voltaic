@@ -574,6 +574,11 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             if (kind == BoardDesign.Kind.VOLTMETER || kind == BoardDesign.Kind.AMMETER) {
                 gauge = Math.max(gauge, Math.min(1, a / 1000.0));
             }
+            if (kind == BoardDesign.Kind.COHERER && a > 0) {
+                // the tapper's hammer struck the tube this tick: the tick an operator reads
+                serverLevel.playSound(null, worldPosition, SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.BLOCKS, 0.35f,
+                    1.7f + 0.2f * serverLevel.random.nextFloat());
+            }
             if (a != indicators[2 * i] || b != indicators[2 * i + 1]) {
                 boolean moved = (kind == BoardDesign.Kind.RELAY || kind == BoardDesign.Kind.RELAY_DPDT)
                     && (a > 500) != (indicators[2 * i] > 500)
