@@ -98,6 +98,12 @@ public final class BoardDevice extends Device {
     private final java.util.Map<Integer, double[]> pendingRestores = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile long exchanges;
     private volatile double[] partMemory = new double[0];
+    /** The aerial in the world on each aerial post, as last set from the game; null entries: bare posts. */
+    private final java.util.Map<Integer, Object[]> aerialSettings = new java.util.concurrent.ConcurrentHashMap<>();
+    private volatile long aerialVersion;
+    /** Stations of the radio field on this board's aerial posts, kept by {@link BoardHost}. */
+    io.github.bernasdzn.voltaic.solver.rf.RadioField.Station[] stations;
+    long stationsVersion = -1;
 
     public BoardDevice(long id, BoardDesign design, boolean burnt) {
         super(id);
@@ -325,6 +331,39 @@ public final class BoardDevice extends Device {
      */
     public float[] indicators() {
         return indicators;
+    }
+
+    /**
+     * The aerial wired to aerial post {@code pin} in the world (null: nothing on it) and the
+     * earth under it: an earth stake's resistance and capacitance, or a poor earth without
+     * one. Safe from any thread; takes effect at the next exchange.
+     */
+    public void setAerial(int pin, io.github.bernasdzn.voltaic.solver.rf.AerialGeometry geometry, double earthOhms,
+                          double earthFarads) {
+        Object[] old = aerialSettings.get(pin);
+        if (old != null && old[0] == geometry && (double) old[1] == earthOhms && (double) old[2] == earthFarads) {
+            return;
+        }
+        aerialSettings.put(pin, new Object[] {geometry, earthOhms, earthFarads});
+        aerialVersion++;
+    }
+
+    /** The aerial setting of post {@code pin}: {geometry, earth ohms, earth farads}, or null. */
+    Object[] aerialSetting(int pin) {
+        return aerialSettings.get(pin);
+    }
+
+    long aerialVersion() {
+        return aerialVersion;
+    }
+
+    /** What the board's aerial on post {@code pin} hears, peak volts (0 without one). */
+    public double aerialEmf(int pin) {
+        var st = stations;
+        if (st == null || pin < 0 || pin >= st.length || st[pin] == null) {
+            return 0;
+        }
+        return st[pin].lastEmf();
     }
 
     /** Whether part {@code index} (of the design as made) had failed at the last exchange. */

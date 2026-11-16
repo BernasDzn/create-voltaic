@@ -280,6 +280,35 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    // ---- radio ----
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.radio.AerialMastBlock> AERIAL_MAST =
+        REGISTRATE.block("aerial_mast", io.github.bernasdzn.voltaic.content.radio.AerialMastBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(1.5f).sound(SoundType.LANTERN))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.radio.RadioJunctionBlock> AERIAL_INSULATOR =
+        REGISTRATE.block("aerial_insulator", io.github.bernasdzn.voltaic.content.radio.RadioJunctionBlock::insulator)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.noOcclusion().strength(0.8f).sound(SoundType.DECORATED_POT))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.radio.RadioJunctionBlock> EARTH_STAKE =
+        REGISTRATE.block("earth_stake", io.github.bernasdzn.voltaic.content.radio.RadioJunctionBlock::earthStake)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.COLOR_ORANGE).noOcclusion().strength(1.0f).sound(SoundType.COPPER))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     public static final BlockEntry<RelayBlock> RELAY =
         REGISTRATE.block("relay", RelayBlock::relay)
             .initialProperties(SharedProperties::stone)

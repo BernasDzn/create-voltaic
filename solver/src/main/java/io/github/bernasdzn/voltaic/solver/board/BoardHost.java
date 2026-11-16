@@ -42,6 +42,11 @@ public final class BoardHost {
     private final ElectricalGrid grid;
     private final LockstepSimulator simulator = new LockstepSimulator();
     private final Map<BoardDevice, LockstepSimulator.Board> running = new IdentityHashMap<>();
+    private final io.github.bernasdzn.voltaic.solver.rf.RadioField radio =
+        new io.github.bernasdzn.voltaic.solver.rf.RadioField();
+    /** Game time at the end of the last tick the boards ran, s. */
+    private double time;
+    private double lastDt = BoardDevice.EXCHANGE_SECONDS;
 
     public BoardHost(ElectricalGrid grid) {
         this.grid = grid;
@@ -82,11 +87,86 @@ public final class BoardHost {
         for (BoardDevice b : present) {
             b.exchange();
         }
+        syncStations(present);
+        radio.exchange(time, lastDt);
+    }
+
+    /** The radio field the boards' aerials share. */
+    public io.github.bernasdzn.voltaic.solver.rf.RadioField radio() {
+        return radio;
+    }
+
+    /** Gives each running board with aerial posts its stations in the field, and drops the rest. */
+    private void syncStations(List<BoardDevice> present) {
+        java.util.Set<BoardDevice> live = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+        for (BoardDevice b : present) {
+            if (running.containsKey(b) && b.board().hasCarrierBand()) {
+                live.add(b);
+            }
+        }
+        for (BoardDevice b : present) {
+            boolean wanted = live.contains(b);
+            if (!wanted && b.stations != null) {
+                for (var s : b.stations) {
+                    if (s != null) {
+                        radio.remove(s);
+                    }
+                }
+                b.stations = null;
+                b.stationsVersion = -1;
+            }
+            if (!wanted) {
+                continue;
+            }
+            Board board = b.board();
+            if (b.stations == null) {
+                var st = new io.github.bernasdzn.voltaic.solver.rf.RadioField.Station[board.pinCount()];
+                for (int p = 0; p < st.length; p++) {
+                    if (board.aerial(p) != null) {
+                        st[p] = radio.add(board.circuit(), board.carrierBand(), board.aerial(p),
+                            b.id() * 31 + p, board::naturalFrequency, board::largestCarrier).at(p);
+                    }
+                }
+                b.stations = st;
+            }
+            if (b.stationsVersion != b.aerialVersion()) {
+                b.stationsVersion = b.aerialVersion();
+                for (int p = 0; p < b.stations.length; p++) {
+                    var s = b.stations[p];
+                    if (s == null) {
+                        continue;
+                    }
+                    Object[] set = b.aerialSetting(p);
+                    if (set == null) {
+                        s.setGeometry(null, 100, 30e-12);
+                    } else {
+                        s.setGeometry((io.github.bernasdzn.voltaic.solver.rf.AerialGeometry) set[0], (double) set[1],
+                            (double) set[2]);
+                    }
+                }
+            }
+        }
+        // stations of devices no longer in the grid
+        for (var s : new ArrayList<>(radio.stations())) {
+            boolean kept = false;
+            for (BoardDevice b : live) {
+                if (b.stations != null) {
+                    for (var x : b.stations) {
+                        kept |= x == s;
+                    }
+                }
+            }
+            if (!kept) {
+                radio.remove(s);
+            }
+        }
     }
 
     /** Starts every board on its next {@code dt} seconds. */
     public void endTick(double dt, Executor executor) {
         simulator.endTick(dt, executor);
+        time += dt;
+        lastDt = dt;
     }
 
     /** One whole tick of grid and boards on the calling thread, for tests. */
@@ -94,5 +174,7 @@ public final class BoardHost {
         grid.tick(dt);
         beginTick();
         simulator.tick(dt);
+        time += dt;
+        lastDt = dt;
     }
 }

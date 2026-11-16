@@ -195,6 +195,104 @@ public final class PartSymbols {
                 int digit = live == null ? 0 : Math.floorMod(Math.round(a), 10);
                 s.text(String.valueOf(digit), c[0], c[1], NEEDLE);
             }
+            case VARCAP -> {
+                // two plates with the arrow of a variable part through them
+                s.leads(2);
+                int[] m = s.mid();
+                for (int e = -1; e <= 1; e += 2) {
+                    int px = m[0] + e * s.vx * 2, py = m[1] + e * s.vy * 2;
+                    s.line(px - s.vy * 4, py - s.vx * 4, px + s.vy * 4, py + s.vx * 4, EDGE);
+                }
+                s.line(m[0] - 5 * s.vx + 5 * s.vy, m[1] - 5 * s.vy + 5 * s.vx, m[0] + 5 * s.vx - 5 * s.vy,
+                    m[1] + 5 * s.vy - 5 * s.vx, COIL);
+                s.dot(m[0] + 5 * s.vx - 5 * s.vy, m[1] + 5 * s.vy - 5 * s.vx, COIL);
+            }
+            case COIL -> {
+                s.leads(7);
+                int[] m = s.mid();
+                for (int q = -1; q <= 1; q++) {
+                    s.ring(m[0] + q * 4 * s.vx, m[1] + q * 4 * s.vy, 2, COIL);
+                }
+                // the slider
+                s.line(m[0] - 6 * s.vx - 4 * s.vy, m[1] - 6 * s.vy - 4 * s.vx, m[0] + 6 * s.vx - 4 * s.vy,
+                    m[1] + 6 * s.vy - 4 * s.vx, EDGE);
+            }
+            case COUPLER -> {
+                int[][] t = p.terminals();
+                for (int c = 0; c < 2; c++) {
+                    int[] e0 = s.at(t[2 * c][0], t[2 * c][1]), e1 = s.at(t[2 * c + 1][0], t[2 * c + 1][1]);
+                    int mx = (e0[0] + e1[0]) / 2, my = (e0[1] + e1[1]) / 2;
+                    s.line(e0[0], e0[1], mx - 6 * s.vx, my - 6 * s.vy, pointColor.applyAsInt(t[2 * c][0], t[2 * c][1]));
+                    s.line(mx + 6 * s.vx, my + 6 * s.vy, e1[0], e1[1], pointColor.applyAsInt(t[2 * c + 1][0], t[2 * c + 1][1]));
+                    for (int q = -1; q <= 1; q++) {
+                        s.ring(mx + q * 4 * s.vx, my + q * 4 * s.vy, 2, COIL);
+                    }
+                }
+                int[] c0 = s.at(t[0][0], t[0][1]), c3 = s.at(t[3][0], t[3][1]);
+                int cx = (c0[0] + c3[0]) / 2, cy = (c0[1] + c3[1]) / 2;
+                s.line(cx - 4, cy + 3, cx + 4, cy - 3, EDGE);
+                s.dot(cx + 4, cy - 3, EDGE);
+            }
+            case CRYSTAL -> {
+                s.leads(3);
+                s.diode(GLASS);
+                int[] m = s.mid();
+                s.line(m[0] - s.vy * 6 - s.vx * 3, m[1] - s.vx * 6 - s.vy * 3, m[0] - s.vy * 2, m[1] - s.vx * 2, EDGE);
+            }
+            case HEADPHONES, SPEAKER -> {
+                s.leads(5);
+                int[] m = s.mid();
+                if (k == Kind.HEADPHONES) {
+                    s.ring(m[0] - 3 * s.vx, m[1] - 3 * s.vy, 2, EDGE);
+                    s.ring(m[0] + 3 * s.vx, m[1] + 3 * s.vy, 2, EDGE);
+                    s.line(m[0] - 3 * s.vx - 3 * s.vy, m[1] - 3 * s.vy - 3 * s.vx, m[0] + 3 * s.vx - 3 * s.vy,
+                        m[1] + 3 * s.vy - 3 * s.vx, EDGE);
+                } else {
+                    s.box(m[0], m[1], 2, 2, EDGE);
+                    s.line(m[0] - 2 * s.vx - 3 * s.vy, m[1] - 2 * s.vy - 3 * s.vx, m[0] - 4 * s.vx - 6 * s.vy,
+                        m[1] - 4 * s.vy - 6 * s.vx, EDGE);
+                    s.line(m[0] + 2 * s.vx - 3 * s.vy, m[1] + 2 * s.vy - 3 * s.vx, m[0] + 4 * s.vx - 6 * s.vy,
+                        m[1] + 4 * s.vy - 6 * s.vx, EDGE);
+                }
+                if (failed) {
+                    s.cross(m[0], m[1], BAD);
+                } else if (a > 0.02) {
+                    int al = (int) Math.round(255 * Math.min(1, 0.3 + a)) << 24;
+                    int phase = (int) (System.currentTimeMillis() / 90 % 3);
+                    for (int r = 0; r < 2; r++) {
+                        int d = 8 + 2 * ((r + phase) % 3);
+                        s.line(m[0] - s.vy * d - s.vx * 2, m[1] - s.vx * d - s.vy * 2, m[0] - s.vy * d + s.vx * 2,
+                            m[1] - s.vx * d + s.vy * 2, al | WARM & 0xFFFFFF);
+                    }
+                }
+            }
+            case RF_AMMETER -> {
+                s.leads(5);
+                int[] m = s.mid();
+                s.ring(m[0], m[1], 6, EDGE);
+                g.fill(m[0] - 4, m[1] - 4, m[0] + 5, m[1] + 5, DIAL);
+                double angle = Math.toRadians(-50 + 100 * Math.max(-0.05, Math.min(1.08, a)));
+                int nx = (int) Math.round(Math.sin(angle) * 5), ny = (int) Math.round(-Math.cos(angle) * 5);
+                s.line(m[0], m[1] + 3, m[0] + nx, m[1] + 3 + ny, failed ? BAD : NEEDLE);
+                s.text("RF", m[0], m[1] - 1, BAD);
+            }
+            case KEY -> {
+                boolean closed = live != null && live.control(index) >= 0.5;
+                s.leads(3);
+                int[] m = s.mid();
+                s.blade(closed);
+                int kx = m[0] + 3 * s.vx + (closed ? 0 : -3 * s.vy), ky = m[1] + 3 * s.vy + (closed ? 0 : -3 * s.vx);
+                s.dot(kx - 2 * s.vy, ky - 2 * s.vx, 0xFF202020);
+            }
+            case SPARK_GAP -> {
+                s.leads(3);
+                int[] m = s.mid();
+                s.dot(m[0] - 2 * s.vx, m[1] - 2 * s.vy, EDGE);
+                s.dot(m[0] + 2 * s.vx, m[1] + 2 * s.vy, EDGE);
+                if (a > 0.02) {
+                    s.glow(m[0], m[1], 2, VIOLET, Math.min(1, a));
+                }
+            }
             case LABEL -> {
                 int[] c = s.at(p.x(), p.y());
                 String text = p.text().isEmpty() ? "Aa" : p.text();

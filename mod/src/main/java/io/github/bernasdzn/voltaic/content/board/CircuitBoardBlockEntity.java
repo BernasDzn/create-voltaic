@@ -64,6 +64,10 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     static final int BUTTON_TICKS = 10;
     /** One click turns a potentiometer this far. */
     static final double POT_STEP = 0.1;
+    /** Tuning knobs turn finer than a potentiometer: a station is narrow. */
+    static final double TUNE_STEP = 0.02;
+    /** Ticks a telegraph key stays down after the last press: just longer than use repeats while held. */
+    static final int KEY_TICKS = 5;
 
     private ItemStack card = ItemStack.EMPTY;
     /** Control positions by part index of the card's design (see Board#setControl). */
@@ -163,7 +167,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             indicators = new short[2 * n];
         }
         for (int i = 0; i < n; i++) {
-            controls[i] = d.parts().get(i).kind() == BoardDesign.Kind.POT ? 0.5 : 0;
+            controls[i] = d.parts().get(i).kind().isContinuousControl() ? 0.5 : 0;
         }
     }
 
@@ -259,7 +263,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
                 continue;
             }
             double[] c = controlCentre(p);
-            double r = p.kind() == BoardDesign.Kind.POT ? 1.3 : 1.0;
+            double r = p.kind().isContinuousControl() ? 1.3 : 1.0;
             AABB box = Placement.SURFACE_FLAT.box(state, c[0] - r, 0, c[1] - r, c[0] + r, 4, c[1] + r).bounds();
             if (box.inflate(0.01).contains(local)) {
                 double dist = box.getCenter().distanceToSqr(local);
@@ -275,6 +279,9 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     /** Model pixel x, z of a hand control's knob or lever. */
     public static double[] controlCentre(BoardDesign.Part p) {
         int[][] t = p.terminals();
+        if (p.kind() == BoardDesign.Kind.COUPLER) {
+            return new double[] {BoardLayout.x((t[0][0] + t[3][0]) / 2.0), BoardLayout.z((t[0][1] + t[3][1]) / 2.0)};
+        }
         double gx = p.kind() == BoardDesign.Kind.POT ? t[1][0] : (t[0][0] + t[1][0]) / 2.0;
         double gy = p.kind() == BoardDesign.Kind.POT ? t[1][1] : (t[0][1] + t[1][1]) / 2.0;
         return new double[] {BoardLayout.x(gx), BoardLayout.z(gy)};
@@ -366,6 +373,24 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
                 buttonTimers[index] = BUTTON_TICKS;
                 level.playSound(null, worldPosition, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.4f, 1.8f);
             }
+            case KEY -> {
+                // closed while the hand keeps pressing (use repeats every few ticks while held)
+                boolean wasUp = buttonTimers[index] == 0;
+                controls[index] = 1;
+                buttonTimers[index] = KEY_TICKS;
+                if (!wasUp) {
+                    return InteractionResult.SUCCESS;
+                }
+                level.playSound(null, worldPosition, SoundEvents.WOODEN_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.35f, 2.0f);
+            }
+            case VARCAP, COIL, COUPLER -> {
+                double step = (player.isShiftKeyDown() ? -1 : 1) * TUNE_STEP;
+                controls[index] = Math.round(Math.max(0, Math.min(1, controls[index] + step)) * 100) / 100.0;
+                level.playSound(null, worldPosition, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.1f,
+                    1.4f + (float) controls[index] * 0.4f);
+                player.displayClientMessage(Component.translatable("voltaic.board.tuning_position",
+                    Math.round(controls[index] * 100)), true);
+            }
             case POT -> {
                 double step = player.isShiftKeyDown() ? -POT_STEP : POT_STEP;
                 controls[index] = Math.round(Math.max(0, Math.min(1, controls[index] + step)) * 100) / 100.0;
@@ -396,7 +421,10 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             if (buttonTimers[i] > 0 && --buttonTimers[i] == 0) {
                 controls[i] = 0;
                 pushControl(i);
-                level.playSound(null, worldPosition, SoundEvents.STONE_BUTTON_CLICK_OFF, SoundSource.BLOCKS, 0.3f, 1.6f);
+                boolean key = design() != null && i < design().parts().size()
+                    && design().parts().get(i).kind() == BoardDesign.Kind.KEY;
+                level.playSound(null, worldPosition, key ? SoundEvents.WOODEN_BUTTON_CLICK_OFF
+                    : SoundEvents.STONE_BUTTON_CLICK_OFF, SoundSource.BLOCKS, 0.3f, key ? 1.9f : 1.6f);
                 setChanged();
                 sendData();
             }
@@ -429,6 +457,9 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             realtime = entry == null ? 1 : (float) entry.realtimeFactor();
             sendData();
         }
+        if (level.getGameTime() % 20 == 7) {
+            scanAerials(serverLevel, device);
+        }
         boolean powered = level.hasNeighborSignal(worldPosition);
         if (powered != redstone) {
             redstone = powered;
@@ -442,6 +473,29 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         if (newComparator != comparator) {
             comparator = newComparator;
             level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+        }
+    }
+
+    /** What each aerial post's aerial looked like at the last scan, by pin. */
+    private final java.util.Map<Integer, String> aerialSignatures = new java.util.HashMap<>();
+    private BoardDevice aerialDevice;
+
+    /** Reads the aerials wired to the board's aerial posts and hands any that changed to the board. */
+    private void scanAerials(ServerLevel serverLevel, BoardDevice device) {
+        if (device != aerialDevice) {
+            aerialDevice = device; // a new board starts with bare posts
+            aerialSignatures.clear();
+        }
+        BoardDesign d = device.design();
+        for (int p = 0; p < d.pins().size(); p++) {
+            if (d.pins().get(p).kind() != BoardDesign.PinKind.AERIAL) {
+                continue;
+            }
+            var r = io.github.bernasdzn.voltaic.content.radio.AerialScan.scan(serverLevel, worldPosition, d, p);
+            if (!r.signature().equals(aerialSignatures.get(p))) {
+                aerialSignatures.put(p, r.signature());
+                device.setAerial(p, r.geometry(), r.earthOhms(), r.earthFarads());
+            }
         }
     }
 

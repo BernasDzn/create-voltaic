@@ -150,6 +150,11 @@ public final class VoltaicBlockEntityTypes {
         .validBlocks(VoltaicBlocks.WIRE_CONNECTOR)
         .register();
 
+    public static final BlockEntityEntry<WireConnectorBlockEntity> RADIO_JUNCTION = REGISTRATE
+        .blockEntity("radio_junction", WireConnectorBlockEntity::new)
+        .validBlocks(VoltaicBlocks.AERIAL_INSULATOR, VoltaicBlocks.EARTH_STAKE)
+        .register();
+
     public static final BlockEntityEntry<SynchroscopeBlockEntity> SYNCHROSCOPE = REGISTRATE
         .blockEntity("synchroscope", SynchroscopeBlockEntity::new)
         .validBlocks(VoltaicBlocks.SYNCHROSCOPE)

@@ -109,6 +109,8 @@ public class DraftingTableScreen extends Screen {
             ALL.add(new Tool(null, PinKind.GND, "voltaic.drafting.tool.gnd", "pins"));
             ALL.add(new Tool(null, PinKind.IN, "voltaic.drafting.tool.input", "pins"));
             ALL.add(new Tool(null, PinKind.OUT, "voltaic.drafting.tool.output", "pins"));
+            ALL.add(new Tool(null, PinKind.AERIAL, "voltaic.drafting.tool.aerial", "radio"));
+            ALL.add(new Tool(null, PinKind.EARTH, "voltaic.drafting.tool.earth", "radio"));
             ALL.add(new Tool(null, null, "voltaic.drafting.tool.interact", "tools"));
             ALL.add(new Tool(null, null, "voltaic.drafting.tool.move", "tools"));
             ALL.add(new Tool(null, null, "voltaic.drafting.tool.erase", "tools"));
@@ -133,7 +135,7 @@ public class DraftingTableScreen extends Screen {
 
     /** Category headings in list order; a category not named here goes last. */
     private static final List<String> CATEGORIES = List.of("tools", "traces", "passive", "semiconductor", "tubes",
-        "control", "output", "protection", "pins", "other");
+        "control", "output", "protection", "radio", "pins", "other");
 
     /** The category a part kind is listed under. */
     static String categoryOf(Kind k) {
@@ -865,11 +867,12 @@ public class DraftingTableScreen extends Screen {
         double now = preview.control(index);
         switch (p.kind()) {
             case SWITCH -> preview.setControl(index, now >= 0.5 ? 0 : 1);
-            case BUTTON -> {
+            case BUTTON, KEY -> {
                 preview.setControl(index, 1);
-                buttonsDown.put(index, animTime + 0.5);
+                buttonsDown.put(index, animTime + (p.kind() == Kind.KEY ? 0.25 : 0.5));
             }
-            case POT -> preview.setControl(index, now >= 0.95 ? 0 : Math.round((now + 0.1) * 10) / 10.0);
+            case POT, VARCAP, COIL, COUPLER ->
+                preview.setControl(index, now >= 0.95 ? 0 : Math.round((now + 0.1) * 10) / 10.0);
             default -> {}
         }
     }

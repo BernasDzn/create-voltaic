@@ -112,7 +112,7 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         for (int i = 0; i < d.parts().size(); i++) {
             Part p = d.parts().get(i);
             part(g, p, be.control(i));
-            more(g, p, be.indicator(i, 0), be.indicator(i, 1), be.partFailed(i) || be.burnt(), glows, texts);
+            more(g, p, be.control(i), be.indicator(i, 0), be.indicator(i, 1), be.partFailed(i) || be.burnt(), glows, texts);
         }
         for (Pin pin : d.pins()) {
             pinPost(g, pin);
@@ -240,9 +240,10 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
     /**
      * The newer parts, drawn from their footprint: (cx, cz) the body's middle, (ux, uz) the
      * model step along the part's direction and (vx, vz) across it. {@code a}, {@code b}
-     * are what the part shows (see Board#takeIndicators).
+     * are what the part shows (see Board#takeIndicators), {@code control} where its hand
+     * control stands.
      */
-    private static void more(Draw g, Part p, float a, float b, boolean failed, List<Glow> glows, List<Text> texts) {
+    private static void more(Draw g, Part p, double control, float a, float b, boolean failed, List<Glow> glows, List<Text> texts) {
         Kind k = p.kind();
         if (k.ordinal() < Kind.LED.ordinal()) {
             return;
@@ -443,6 +444,176 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
                 g.box(mx - 0.6, TOP + 1.6, mz - 0.6, mx + 0.6, TOP + 1.63, mz + 0.6, failed ? CHAR : WHEEL);
                 texts.add(new Text(String.valueOf(Math.floorMod(Math.round(a), 10)), flat(mx, TOP + 1.64, mz, p.dir(),
                     0.13), 0xFF1A1612, true));
+            }
+            case VARCAP -> {
+                // an air-spaced variable capacitor: a brass frame, fixed half-moon vanes, and the
+                // rotor vanes swinging into them on the spindle (meshed at the top of the knob's travel)
+                double hx = Math.abs(ux) * 1.25 + Math.abs(vx) * 0.85, hz = Math.abs(uz) * 1.25 + Math.abs(vz) * 0.85;
+                g.box(cx - hx, TOP, cz - hz, cx + hx, TOP + 0.25, cz + hz, BAKELITE);
+                for (int e = -1; e <= 1; e += 2) {
+                    double px = cx + ux * 1.05 * e, pz = cz + uz * 1.05 * e;
+                    g.box(px - 0.12 - Math.abs(vx) * 0.6, TOP + 0.25, pz - 0.12 - Math.abs(vz) * 0.6,
+                        px + 0.12 + Math.abs(vx) * 0.6, TOP + 1.9, pz + 0.12 + Math.abs(vz) * 0.6, BRASS);
+                }
+                for (int q = 0; q < 4; q++) { // the stator, filling the half across from the rotor at rest
+                    double y = TOP + 0.45 + q * 0.34;
+                    double ex = cx - vx * 0.75, ez = cz - vz * 0.75;
+                    g.box(Math.min(cx, ex) - Math.abs(ux) * 0.9, y, Math.min(cz, ez) - Math.abs(uz) * 0.9,
+                        Math.max(cx, ex) + Math.abs(ux) * 0.9, y + 0.06, Math.max(cz, ez) + Math.abs(uz) * 0.9, BRASS);
+                }
+                g.ms.pushPose();
+                g.ms.translate(cx, 0, cz);
+                g.ms.mulPose(Axis.YP.rotationDegrees((float) (180 * control)));
+                g.refresh();
+                g.box(-0.08, TOP + 0.25, -0.08, 0.08, TOP + 2.2, 0.08, STEEL); // the spindle
+                for (int q = 0; q < 3; q++) {
+                    double y = TOP + 0.62 + q * 0.34;
+                    g.box(-0.7, y, 0, 0.7, y + 0.06, 0.7, BRASS);
+                }
+                g.box(-0.45, TOP + 2.0, -0.45, 0.45, TOP + 2.55, 0.45, BAKELITE); // the knob
+                g.box(-0.06, TOP + 2.55, 0, 0.06, TOP + 2.58, 0.45, SILK);
+                g.ms.popPose();
+                g.refresh();
+            }
+            case COIL -> {
+                // a single-layer coil on a card former between bakelite cheeks; the brass slider
+                // rides a bar along the top, standing where the tapping is
+                g.along(cx, cz, alongX, 2.0, 1.25, TOP + 0.3, TOP + 1.55, WINDING);
+                for (int e = -1; e <= 1; e += 2) {
+                    g.along(cx + ux * 1.1 * e, cz + uz * 1.1 * e, alongX, 0.2, 1.5, TOP, TOP + 2.0, BAKELITE);
+                }
+                g.along(cx, cz, alongX, 2.4, 0.16, TOP + 1.95, TOP + 2.1, BRASS);
+                double s = -0.85 + 1.7 * Math.max(0, Math.min(1, control));
+                double sx = cx + ux * s, sz = cz + uz * s;
+                g.box(sx - 0.18, TOP + 1.5, sz - 0.18, sx + 0.18, TOP + 2.2, sz + 0.18, BRASS);
+                g.box(sx - 0.12, TOP + 2.2, sz - 0.12, sx + 0.12, TOP + 2.5, sz + 0.12, KNOB);
+            }
+            case COUPLER -> {
+                // a variometer: the fixed outer coil, and the inner one turning inside it on its spindle
+                double hx = Math.abs(ux) * 1.2 + Math.abs(vx) * 1.0, hz = Math.abs(uz) * 1.2 + Math.abs(vz) * 1.0;
+                g.box(cx - hx, TOP, cz - hz, cx + hx, TOP + 0.25, cz + hz, BAKELITE);
+                g.along(cx - ux * 0.8, cz - uz * 0.8, alongX, 0.35, 1.7, TOP + 0.25, TOP + 2.0, WINDING);
+                g.along(cx + ux * 0.8, cz + uz * 0.8, alongX, 0.35, 1.7, TOP + 0.25, TOP + 2.0, WINDING);
+                g.ms.pushPose();
+                g.ms.translate(cx, 0, cz);
+                g.ms.mulPose(Axis.YP.rotationDegrees((float) (180 * control)));
+                g.refresh();
+                g.box(-0.6, TOP + 0.6, -0.22, 0.6, TOP + 1.65, 0.22, WINDING);
+                g.box(-0.07, TOP + 0.25, -0.07, 0.07, TOP + 2.3, 0.07, STEEL);
+                g.box(-0.35, TOP + 2.3, -0.35, 0.35, TOP + 2.7, 0.35, KNOB);
+                g.box(-0.05, TOP + 2.7, 0, 0.05, TOP + 2.73, 0.4, SILK); // the pointer
+                g.ms.popPose();
+                g.refresh();
+            }
+            case CRYSTAL -> {
+                // a cat's whisker: galena in a brass cup at the cathode end, the whisker's arm from the anode
+                g.along(cx, cz, alongX, 2.3, 0.9, TOP, TOP + 0.25, BAKELITE);
+                double kx = cx + ux * 0.6, kz = cz + uz * 0.6;
+                g.box(kx - 0.35, TOP + 0.25, kz - 0.35, kx + 0.35, TOP + 0.75, kz + 0.35, BRASS);
+                g.box(kx - 0.22, TOP + 0.75, kz - 0.22, kx + 0.22, TOP + 0.95, kz + 0.22, failed ? CHAR : STEEL);
+                double px = cx - ux * 0.8, pz = cz - uz * 0.8;
+                g.box(px - 0.12, TOP + 0.25, pz - 0.12, px + 0.12, TOP + 1.4, pz + 0.12, BRASS);
+                g.prism(new Vec3(px, TOP + 1.35, pz), new Vec3(kx - ux * 0.2, TOP + 1.5, kz - uz * 0.2), 0.06, STEEL);
+                g.prism(new Vec3(kx - ux * 0.2, TOP + 1.5, kz - uz * 0.2), new Vec3(kx, TOP + 0.97, kz), 0.025, SILVER);
+                g.box(px - 0.05 - ux * 0.3, TOP + 1.3, pz - 0.05 - uz * 0.3, px + 0.05 - ux * 0.3, TOP + 1.9,
+                    pz + 0.05 - uz * 0.3, KNOB); // the adjusting handle
+            }
+            case HEADPHONES -> {
+                // a pair of telephone receivers lying on the board, their steel band arched between
+                for (int e = -1; e <= 1; e += 2) {
+                    double rx = cx + ux * 0.95 * e, rz = cz + uz * 0.95 * e;
+                    g.box(rx - 0.55, TOP, rz - 0.55, rx + 0.55, TOP + 0.6, rz + 0.55, EPOXY);
+                    g.box(rx - 0.4, TOP + 0.6, rz - 0.4, rx + 0.4, TOP + 0.66, rz + 0.4, BAKELITE);
+                }
+                g.arc(new Vec3(cx - ux * 0.95, TOP + 0.6, cz - uz * 0.95), new Vec3(cx + ux * 0.95, TOP + 0.6,
+                    cz + uz * 0.95), 1.0, 0.07, STEEL);
+                if (failed) {
+                    g.box(cx + ux * 0.95 - 0.15, TOP + 0.66, cz + uz * 0.95 - 0.15, cx + ux * 0.95 + 0.15, TOP + 0.68,
+                        cz + uz * 0.95 + 0.15, CHAR);
+                }
+            }
+            case SPEAKER -> {
+                // a paper cone in a pressed steel frame, facing up; the cone moves with what it plays
+                double hx = Math.abs(ux) * 1.3 + Math.abs(vx) * 1.3, hz = Math.abs(uz) * 1.3 + Math.abs(vz) * 1.3;
+                g.box(cx - hx, TOP, cz - hz, cx + hx, TOP + 0.25, cz + hz, STEEL);
+                g.box(cx - 0.55, TOP + 0.25, cz - 0.55, cx + 0.55, TOP + 0.75, cz + 0.55, EPOXY); // the magnet
+                for (int e = -1; e <= 1; e += 2) {
+                    for (int f = -1; f <= 1; f += 2) {
+                        g.box(cx + 1.1 * e - 0.1, TOP + 0.25, cz + 1.1 * f - 0.1, cx + 1.1 * e + 0.1, TOP + 1.3,
+                            cz + 1.1 * f + 0.1, STEEL);
+                    }
+                }
+                double j = failed || a < 0.02 ? 0
+                    : 0.06 * Math.min(1, a) * ((System.currentTimeMillis() / 25) % 2 == 0 ? 1 : -1);
+                g.box(cx - 1.25, TOP + 1.3, cz - 1.25, cx + 1.25, TOP + 1.4, cz + 1.25, STEEL); // the rim
+                g.box(cx - 1.05, TOP + 1.0 + j, cz - 1.05, cx + 1.05, TOP + 1.32 + j, cz + 1.05, failed ? CHAR : DIAL);
+                g.box(cx - 0.6, TOP + 0.8 + j, cz - 0.6, cx + 0.6, TOP + 1.36 + j, cz + 0.6, DIAL);
+                g.box(cx - 0.25, TOP + 1.36 + j, cz - 0.25, cx + 0.25, TOP + 1.45 + j, cz + 0.25, EPOXY);
+            }
+            case RF_AMMETER -> {
+                // a thermocouple meter: black bezel, cream dial marked in red; square-law scale
+                g.box(cx - 1.1, TOP, cz - 1.1, cx + 1.1, TOP + 1.2, cz + 1.1, EPOXY);
+                g.box(cx - 0.95, TOP + 1.2, cz - 0.95, cx + 0.95, TOP + 1.24, cz + 0.95, DIAL);
+                g.box(cx - 0.25 - 0.55 * ux, TOP + 1.24, cz - 0.1 - 0.55 * uz, cx + 0.25 - 0.55 * ux, TOP + 1.27,
+                    cz + 0.1 - 0.55 * uz, RED);
+                double angle = Math.toRadians(-50 + 100 * Math.max(0, Math.min(1.08, a)));
+                double px = cx + 0.7 * ux, pz = cz + 0.7 * uz;
+                double dirX = -ux * Math.cos(angle) + vx * Math.sin(angle);
+                double dirZ = -uz * Math.cos(angle) + vz * Math.sin(angle);
+                g.prism(new Vec3(px, TOP + 1.3, pz), new Vec3(px + dirX * 1.25, TOP + 1.3, pz + dirZ * 1.25), 0.04, NEEDLE);
+                g.box(px - 0.12, TOP + 1.24, pz - 0.12, px + 0.12, TOP + 1.36, pz + 0.12, STEEL);
+                if (failed) {
+                    g.box(cx - 0.3, TOP + 1.24, cz - 0.3, cx + 0.1, TOP + 1.26, cz + 0.1, CHAR);
+                }
+                glows.add(new Glow(cx - 0.98, TOP + 1.24, cz - 0.98, cx + 0.98, TOP + 1.5, cz + 0.98, GLASS, 0.2, false));
+            }
+            case KEY -> {
+                // a Morse key: a brass lever on its pivot over a base, the knob at the operator's end;
+                // pressed, the lever tips down onto the contact under it
+                g.along(cx, cz, alongX, 2.8, 1.3, TOP, TOP + 0.35, FR2);
+                double px = cx - ux * 0.9, pz = cz - uz * 0.9;          // the pivot, over the first lead
+                double kx = cx + ux * 1.25, kz = cz + uz * 1.25;        // the knob, past the second
+                double tx = cx + ux * 0.5, tz = cz + uz * 0.5;          // the contact
+                for (int e = -1; e <= 1; e += 2) {
+                    g.box(px + vx * 0.4 * e - 0.1, TOP + 0.35, pz + vz * 0.4 * e - 0.1, px + vx * 0.4 * e + 0.1,
+                        TOP + 1.2, pz + vz * 0.4 * e + 0.1, BRASS);
+                }
+                g.box(tx - 0.15, TOP + 0.35, tz - 0.15, tx + 0.15, TOP + 0.6, tz + 0.15, SILVER);
+                double down = control >= 0.5 ? 0.85 : 1.2;
+                g.prism(new Vec3(px, TOP + 1.1, pz), new Vec3(kx, TOP + down + 0.2, kz), 0.11, BRASS);
+                g.box(kx - 0.35, TOP + down + 0.2, kz - 0.35, kx + 0.35, TOP + down + 0.6, kz + 0.35, EPOXY);
+            }
+            case SPARK_GAP -> {
+                // two brass balls on porcelain pillars facing each other across the gap
+                g.along(cx, cz, alongX, 2.6, 0.9, TOP, TOP + 0.25, BAKELITE);
+                for (int e = -1; e <= 1; e += 2) {
+                    double px = cx + ux * 0.85 * e, pz = cz + uz * 0.85 * e;
+                    g.box(px - 0.22, TOP + 0.25, pz - 0.22, px + 0.22, TOP + 1.4, pz + 0.22, SILK);
+                    g.prism(new Vec3(px, TOP + 1.6, pz), new Vec3(cx + ux * 0.4 * e, TOP + 1.6, cz + uz * 0.4 * e),
+                        0.06, BRASS);
+                    double bx = cx + ux * 0.3 * e, bz = cz + uz * 0.3 * e;
+                    g.box(bx - 0.2, TOP + 1.4, bz - 0.2, bx + 0.2, TOP + 1.8, bz + 0.2, BRASS);
+                }
+                if (!failed && a > 0.02) {
+                    glows.add(new Glow(cx - 0.12, TOP + 1.45, cz - 0.12, cx + 0.12, TOP + 1.75, cz + 0.12, VIOLET,
+                        Math.min(1, 0.5 + a), true));
+                }
+            }
+            case COHERER -> {
+                // a glass tube of filings between silver plugs on the first two leads, and the
+                // tapper beside it on the other two: a little coil with a hammer over the tube
+                double tx = cx - vx * 0.5, tz = cz - vz * 0.5;
+                for (int e = -1; e <= 1; e += 2) {
+                    g.along(tx + ux * 0.65 * e, tz + uz * 0.65 * e, alongX, 0.6, 0.28, TOP + 0.35, TOP + 0.6, SILVER);
+                }
+                g.along(tx, tz, alongX, 0.7, 0.2, TOP + 0.38, TOP + 0.5, STEEL); // the filings
+                double hx = alongX ? 1.1 : 0.22, hz = alongX ? 0.22 : 1.1;
+                glows.add(new Glow(tx - hx, TOP + 0.25, tz - hz, tx + hx, TOP + 0.7, tz + hz, GLASS, 0.3, false));
+                double mx = cx + vx * 0.5, mz = cz + vz * 0.5;
+                g.box(mx - 0.35, TOP, mz - 0.35, mx + 0.35, TOP + 0.9, mz + 0.35, WINDING);
+                double lift = a > 0.5 ? 0 : 0.2;
+                g.prism(new Vec3(mx, TOP + 1.0, mz), new Vec3(tx, TOP + 0.9 + lift, tz), 0.06, STEEL);
+                g.box(tx - 0.12, TOP + 0.75 + lift, tz - 0.12, tx + 0.12, TOP + 0.95 + lift, tz + 0.12, STEEL);
             }
             case LABEL -> {
                 if (!p.text().isEmpty()) {

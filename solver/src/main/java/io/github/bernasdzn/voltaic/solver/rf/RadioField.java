@@ -74,6 +74,8 @@ public final class RadioField {
         double tickStartPhase;
         double noise;
         double crackleAt = Double.NaN;
+        int pin = -1;
+        double lastEmf;
 
         Station(Circuit circuit, Band band, Aerial aerial, long seed, DoubleSupplier natural, DoubleSupplier own) {
             this.circuit = circuit;
@@ -95,6 +97,21 @@ public final class RadioField {
                 impedanceFrequency = Double.NaN;
                 version++;
             }
+        }
+
+        /** Tags it with the board pin it sits on (for whoever made it). */
+        public Station at(int pin) {
+            this.pin = pin;
+            return this;
+        }
+
+        public int pin() {
+            return pin;
+        }
+
+        /** Peak EMF it heard at the start of this tick, V. */
+        public double lastEmf() {
+            return lastEmf;
         }
 
         public AerialGeometry geometry() {
@@ -230,6 +247,7 @@ public final class RadioField {
         if (r.geometry == null) {
             r.sources = new Source[0];
             r.noise = 0;
+            r.lastEmf = 0;
             return;
         }
         // what reaches it, and how strongly
@@ -289,6 +307,7 @@ public final class RadioField {
             sources.add(new Source(rec, h[2], h[3], phase0, tickLength));
         }
         r.sources = sources.toArray(new Source[0]);
+        r.lastEmf = r.emfNow();
     }
 
     /** How a tuned circuit at {@code natural} Hz favours {@code f} Hz (1 on tune). */
