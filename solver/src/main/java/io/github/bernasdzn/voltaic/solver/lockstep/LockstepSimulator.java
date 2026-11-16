@@ -83,7 +83,28 @@ public final class LockstepSimulator {
             return realtimeFactor;
         }
 
+        /**
+         * What stopped the board for good, or null: its circuit threw (a part's law gone
+         * non-finite). The board stands still from then on instead of taking the server down.
+         */
+        public RuntimeException fault() {
+            return fault;
+        }
+
+        private volatile RuntimeException fault;
+
         void run(double dt, long deadline, long slice) {
+            if (fault != null) {
+                return;
+            }
+            try {
+                advance(dt, deadline, slice);
+            } catch (RuntimeException e) {
+                fault = e;
+            }
+        }
+
+        private void advance(double dt, long deadline, long slice) {
             long t0 = System.nanoTime();
             // a board that only got a thread late still gets a slice of its own: else, with
             // more boards than threads, the last ones in the queue made one step a tick and

@@ -335,6 +335,14 @@ public final class RadioField {
         return 1 / Math.sqrt(1 + x * x);
     }
 
+    /** Share of critical coupling the exchange lets a pair of aerials reach (see {@link #mutual}). */
+    static final double CRITICAL_SHARE = 0.5;
+
+    /** The aerial's own series resistance at f: radiation, wire and earth, ohms. */
+    private static double seriesResistance(Station s, double f) {
+        return Math.max(1e-3, s.geometry.radiationResistance(f) + s.geometry.wireResistance(f) + s.earthResistance);
+    }
+
     /** Mutual impedance from x to r at f, cached until either moves or f drifts. */
     private double[] mutual(Station x, Station r, double f) {
         long key = ((long) System.identityHashCode(x) << 32) ^ (System.identityHashCode(r) & 0xffffffffL);
@@ -344,6 +352,17 @@ public final class RadioField {
             return c;
         }
         double[] z = AerialGeometry.mutual(x.geometry, r.geometry, f);
+        // Past critical coupling (|Zm|^2 = Rx Rr, two masts a few blocks apart) the pair is one
+        // system: the receiver loads the sender, which then gives it no more than critical
+        // coupling would. Played back a tick late, as here, that load is missing, and each
+        // aerial's echo of the other's current came back stronger every tick until both
+        // valves were driven to destruction. So the coupling saturates smoothly at
+        // CRITICAL_SHARE of critical: untouched when weak (any mast more than about 15 blocks
+        // off at 1 MHz), a round trip always weaker than what went out.
+        double m2 = z[0] * z[0] + z[1] * z[1];
+        double bound = CRITICAL_SHARE * seriesResistance(x, f) * seriesResistance(r, f);
+        double k = 1 / Math.sqrt(1 + m2 / bound);
+        z = new double[] {z[0] * k, z[1] * k};
         c = new double[] {z[0], z[1], x.version, r.version, f, System.identityHashCode(x.geometry),
             System.identityHashCode(r.geometry)};
         mutuals.put(key, c);

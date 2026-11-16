@@ -122,4 +122,44 @@ class LockstepTest {
         assertTrue(fast.circuit.bypassedEvaluations() > 0);
         assertEquals(0, full.circuit.bypassedEvaluations());
     }
+
+    /** A circuit that throws mid-tick stops for good, and the tick still completes. */
+    @Test
+    void aBoardWhoseCircuitThrowsStopsWithoutTakingTheOthersDown() {
+        Circuit bad = new Circuit();
+        int n = bad.addNode();
+        bad.add(new io.github.bernasdzn.voltaic.solver.element.Resistor(n, Circuit.GROUND, 1));
+        bad.add(new io.github.bernasdzn.voltaic.solver.Element(n, Circuit.GROUND) {
+            @Override
+            public boolean isNonLinear() {
+                return true;
+            }
+
+            @Override
+            protected void doStep(io.github.bernasdzn.voltaic.solver.Stamper s, io.github.bernasdzn.voltaic.solver.Iteration it) {
+                s.stampConductance(node(0), node(1), Double.NaN);
+            }
+
+            @Override
+            public double current() {
+                return 0;
+            }
+        });
+        Circuit good = new Circuit();
+        int m = good.addNode();
+        good.add(new io.github.bernasdzn.voltaic.solver.element.Resistor(m, Circuit.GROUND, 1));
+        LockstepSimulator sim = new LockstepSimulator();
+        LockstepSimulator.Board b = sim.add(bad), ok = sim.add(good);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            sim.endTick(0.05, pool);
+            sim.beginTick();
+            sim.endTick(0.05, pool);
+            sim.beginTick();
+        } finally {
+            pool.shutdown();
+        }
+        assertTrue(b.fault() != null, "the throwing board is marked faulted");
+        assertTrue(ok.fault() == null && good.time() > 0.09, "the other board ran on: " + good.time());
+    }
 }

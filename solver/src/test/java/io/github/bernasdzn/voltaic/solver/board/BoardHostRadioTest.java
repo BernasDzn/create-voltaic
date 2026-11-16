@@ -117,4 +117,59 @@ class BoardHostRadioTest {
         host.tick(DT);
         assertEquals(1, host.radio().stations().size());
     }
+
+    private static void supply(ElectricalGrid g, BoardDevice b, BoardDesign d, int vcc, double v, long id) {
+        BatteryDevice s = new BatteryDevice(id, v, 1000, 0.01, 1);
+        g.addDevice(s);
+        int pin = -1, gnd = pin(d, BoardDesign.PinKind.GND);
+        for (int i = 0; i < d.pins().size(); i++) {
+            if (d.pins().get(i).kind() == BoardDesign.PinKind.VCC && d.pins().get(i).index() == vcc) {
+                pin = i;
+            }
+        }
+        g.connect(s.terminal(1), b.terminal(pin), Wire.Gauge.LIGHT, 2);
+        g.connect(s.terminal(0), b.terminal(gnd), Wire.Gauge.LIGHT, 2);
+    }
+
+    private static AerialGeometry mast(double x) {
+        return AerialGeometry.fedAt(x, 1, 0, 0, 1e-3).wire(x, 1, 0, x, 13, 0).build();
+    }
+
+    /**
+     * Two masts three blocks apart are coupled far past critical. Swapped a tick late, each
+     * aerial's echo of the other came back twice as strong every tick, until both valves
+     * burnt and the server crashed on a non-finite stamp (playtest, 2026-11-16).
+     */
+    @Test
+    void valveSetsOnNeighbouringMastsStaySane() {
+        ElectricalGrid g = new ElectricalGrid();
+        BoardDesign td = RadioLayoutsTest.valveTransmitter(), rd = RadioLayoutsTest.oneValveReceiver();
+        BoardDevice tx = new BoardDevice(1, td, false), rx = new BoardDevice(2, rd, false);
+        g.addDevice(tx);
+        g.addDevice(rx);
+        supply(g, tx, td, 1, 90, 3);
+        supply(g, tx, td, 2, 6.3, 4);
+        supply(g, rx, rd, 1, 22.5, 5);
+        supply(g, rx, rd, 2, 6.3, 6);
+        int txAerial = pin(td, BoardDesign.PinKind.AERIAL), rxAerial = pin(rd, BoardDesign.PinKind.AERIAL);
+        tx.setAerial(txAerial, mast(0), 25, 1e-6);
+        rx.setAerial(rxAerial, mast(3), 25, 1e-6);
+        BoardHost host = new BoardHost(g);
+        host.tick(DT);
+        int tTube = index(td, Kind.TRIODE), rTube = index(rd, Kind.TRIODE);
+        ((VacuumTube) tx.board().element(tTube)).setHeat(1);
+        ((VacuumTube) rx.board().element(rTube)).setHeat(1);
+        tx.setControl(index(td, Kind.KEY), 1);
+        double most = 0;
+        for (int k = 0; k < 80; k++) {
+            host.tick(DT);
+            if (k >= 20) {
+                most = Math.max(most, Math.max(tx.aerialEmf(txAerial), rx.aerialEmf(rxAerial)));
+            }
+        }
+        System.out.printf("neighbouring masts: largest aerial EMF %.3g V%n", most);
+        assertTrue(!tx.partFailed(tTube) && !rx.partFailed(rTube), "both valves live");
+        assertTrue(tx.running() && rx.running(), "neither board burnt");
+        assertTrue(most > 0.01 && most < 5, "the receiver hears it, within reason: " + most);
+    }
 }

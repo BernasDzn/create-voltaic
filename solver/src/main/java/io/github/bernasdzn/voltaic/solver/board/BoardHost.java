@@ -79,6 +79,12 @@ public final class BoardHost {
         for (Iterator<Map.Entry<BoardDevice, LockstepSimulator.Board>> it = running.entrySet().iterator(); it.hasNext(); ) {
             var e = it.next();
             BoardDevice b = e.getKey();
+            RuntimeException fault = e.getValue().fault();
+            if (fault != null && b.running()) {
+                // its circuit failed outright: it burns, as a board driven past all reason would
+                System.err.println("[voltaic] board " + b.id() + " (" + b.design().name() + ") failed and burnt out: " + fault);
+                b.burn();
+            }
             if (!b.running() || grid.device(b.id()) != b) {
                 simulator.remove(e.getValue());
                 it.remove();
