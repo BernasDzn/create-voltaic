@@ -13,6 +13,8 @@
 //          --views a,b,c   default front,iso_nw,iso_se,back,top (+ partial when partials given)
 //          --tag <suffix>  appended to the file names
 //          --bg <hex>      background colour (default 8fa3b3 by day, 15171c with --dark)
+//          --axis x|y|z    axis the partials turn about through (8, 8, 8) (default z)
+//          --dist <n>      camera distance (default 48); --look-y <px> raises the aim point (default 0)
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright');
 import fs from 'node:fs';
@@ -23,7 +25,7 @@ const ASSETS = path.join(ROOT, 'mod/src/main/resources/assets');
 const THREE = process.env.THREE;
 const args = process.argv.slice(2);
 const [outDir, name] = args;
-const opt = { partials: [], angle: 0, shaft: false, dark: false, views: null, tag: '', bg: null };
+const opt = { partials: [], angle: 0, shaft: false, dark: false, views: null, tag: '', bg: null, axis: 'z', dist: 48, lookY: 0 };
 for (let i = 2; i < args.length; i++) {
   const a = args[i];
   if (a === '--partial') opt.partials.push(args[++i]);
@@ -33,6 +35,9 @@ for (let i = 2; i < args.length; i++) {
   else if (a === '--views') opt.views = args[++i].split(',');
   else if (a === '--tag') opt.tag = args[++i];
   else if (a === '--bg') opt.bg = parseInt(args[++i], 16);
+  else if (a === '--axis') opt.axis = args[++i];
+  else if (a === '--dist') opt.dist = Number(args[++i]);
+  else if (a === '--look-y') opt.lookY = Number(args[++i]);
 }
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -118,7 +123,7 @@ window.render = async (block, partials, texData, view, o) => {
   const texs = {};
   for (const [k, url] of Object.entries(texData)) texs[k] = await loadTex(url);
   if (!view.partialOnly) scene.add(buildModel(block, texs, o.dark, null));
-  const rot = {axis: 'z', angle: o.angle, origin: [8, 8, 8]};
+  const rot = {axis: o.axis, angle: o.angle, origin: [8, 8, 8]};
   for (const p of partials) scene.add(buildModel(p, texs, o.dark, rot));
   if (o.shaft && !view.partialOnly) {
     const sh = new THREE.Mesh(new THREE.BoxGeometry(3.98, 3.98, 16),
@@ -129,9 +134,9 @@ window.render = async (block, partials, texData, view, o) => {
     new THREE.LineBasicMaterial({color: o.dark ? 0x3b4250 : 0x5d6b78}));
   scene.add(box);
   const cam = new THREE.PerspectiveCamera(30, 1, 1, 500);
-  const yaw = THREE.MathUtils.degToRad(view.yaw), pit = THREE.MathUtils.degToRad(view.pitch), r = 48;
-  cam.position.set(r*Math.cos(pit)*Math.sin(yaw), r*Math.sin(pit), r*Math.cos(pit)*Math.cos(yaw));
-  cam.lookAt(0, 0, 0);
+  const yaw = THREE.MathUtils.degToRad(view.yaw), pit = THREE.MathUtils.degToRad(view.pitch), r = o.dist;
+  cam.position.set(r*Math.cos(pit)*Math.sin(yaw), o.lookY + r*Math.sin(pit), r*Math.cos(pit)*Math.cos(yaw));
+  cam.lookAt(0, o.lookY, 0);
   renderer.render(scene, cam);
   return true;
 };
