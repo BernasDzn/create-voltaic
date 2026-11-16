@@ -23,6 +23,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import io.github.bernasdzn.voltaic.VoltaicDataComponents;
 import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.network.BoardIndicatorsPayload;
+import io.github.bernasdzn.voltaic.sound.SoundStreams;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
@@ -460,6 +461,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         if (level.getGameTime() % 20 == 7) {
             scanAerials(serverLevel, device);
         }
+        playAudio(serverLevel, device);
         boolean powered = level.hasNeighborSignal(worldPosition);
         if (powered != redstone) {
             redstone = powered;
@@ -473,6 +475,27 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         if (newComparator != comparator) {
             comparator = newComparator;
             level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+        }
+    }
+
+    /** Sends what the board's headphones and speakers played this tick to the players who can hear it. */
+    private void playAudio(ServerLevel serverLevel, BoardDevice device) {
+        var parts = device.design().parts();
+        for (int i = 0; i < parts.size(); i++) {
+            BoardDesign.Kind k = parts.get(i).kind();
+            if (k != BoardDesign.Kind.HEADPHONES && k != BoardDesign.Kind.SPEAKER) {
+                continue;
+            }
+            float[] samples = device.takeAudio(i);
+            if (samples.length == 0) {
+                continue;
+            }
+            double[] c = bodyCentre(parts.get(i));
+            Vec3 at = Placement.SURFACE_FLAT.pixel(getBlockState(), c[0], 2, c[1])
+                .add(Vec3.atLowerCornerOf(worldPosition));
+            SoundStreams.send(serverLevel, SoundStreams.key(worldPosition, i),
+                k == BoardDesign.Kind.HEADPHONES ? SoundStreams.Kind.HEADPHONES : SoundStreams.Kind.BOARD_SPEAKER,
+                at, samples);
         }
     }
 

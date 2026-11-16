@@ -134,6 +134,11 @@ public final class VoltaicBlockEntityTypes {
         .renderer(() -> RefineryRenderer::new)
         .register();
 
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.radio.HornSpeakerBlockEntity> HORN_SPEAKER =
+        REGISTRATE.blockEntity("horn_speaker", io.github.bernasdzn.voltaic.content.radio.HornSpeakerBlockEntity::new)
+            .validBlocks(VoltaicBlocks.HORN_SPEAKER)
+            .register();
+
     public static final BlockEntityEntry<LampBlockEntity> LAMP = REGISTRATE
         .blockEntity("incandescent_lamp", LampBlockEntity::new)
         .validBlocks(VoltaicBlocks.INCANDESCENT_LAMP)

@@ -34,6 +34,7 @@ public final class VoltaicPackets {
             .playToServer(DraftingTablePayload.TYPE, DraftingTablePayload.CODEC, DraftingTablePayload::handleServer)
             .playToClient(ScopeDataPayload.TYPE, ScopeDataPayload.CODEC, ScopeDataPayload::handleClient)
             .playToClient(BoardIndicatorsPayload.TYPE, BoardIndicatorsPayload.CODEC, BoardIndicatorsPayload::handleClient)
+            .playToClient(SoundStreamPayload.TYPE, SoundStreamPayload.CODEC, SoundStreamPayload::handleClient)
             .playToServer(ScopeActionPayload.TYPE, ScopeActionPayload.CODEC, ScopeActionPayload::handleServer)
             .playToServer(CreativeSourcePayload.TYPE, CreativeSourcePayload.CODEC, CreativeSourcePayload::handleServer);
     }

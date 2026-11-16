@@ -7,5 +7,38 @@
         "stream": false
       }
     ]
+  },
+  "stream.headphones": {
+    "subtitle": "subtitles.voltaic.stream.headphones",
+    "sounds": [
+      {
+        "name": "minecraft:note/harp",
+        "stream": true,
+        "attenuation_distance": 4,
+        "preload": false
+      }
+    ]
+  },
+  "stream.speaker": {
+    "subtitle": "subtitles.voltaic.stream.speaker",
+    "sounds": [
+      {
+        "name": "minecraft:note/harp",
+        "stream": true,
+        "attenuation_distance": 24,
+        "preload": false
+      }
+    ]
+  },
+  "stream.horn": {
+    "subtitle": "subtitles.voltaic.stream.horn",
+    "sounds": [
+      {
+        "name": "minecraft:note/harp",
+        "stream": true,
+        "attenuation_distance": 48,
+        "preload": false
+      }
+    ]
   }
 }

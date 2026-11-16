@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.solver.board;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
 import io.github.bernasdzn.voltaic.solver.element.VoltageSource;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
@@ -104,6 +105,8 @@ public final class BoardDevice extends Device {
     /** Stations of the radio field on this board's aerial posts, kept by {@link BoardHost}. */
     io.github.bernasdzn.voltaic.solver.rf.RadioField.Station[] stations;
     long stationsVersion = -1;
+    /** What each headphone and speaker part played since the game last took it, at {@link Audio#RATE}. */
+    private final java.util.Map<Integer, float[]> audio = new java.util.HashMap<>();
 
     public BoardDevice(long id, BoardDesign design, boolean burnt) {
         super(id);
@@ -223,6 +226,7 @@ public final class BoardDevice extends Device {
             }
             indicators = running() ? board.takeIndicators() : new float[0];
             board.tickRadio();
+            collectAudio();
             int n = design().parts().size();
             boolean[] failed = new boolean[n];
             double[] memory = new double[n];
@@ -364,6 +368,44 @@ public final class BoardDevice extends Device {
             return 0;
         }
         return st[pin].lastEmf();
+    }
+
+    private void collectAudio() {
+        var parts = design().parts();
+        synchronized (audio) {
+            for (int i = 0; i < parts.size(); i++) {
+                Kind k = parts.get(i).kind();
+                if (k != Kind.HEADPHONES && k != Kind.SPEAKER) {
+                    continue;
+                }
+                float[] add = board.takeAudio(i);
+                if (add == null || add.length == 0) {
+                    continue;
+                }
+                float[] old = audio.get(i);
+                if (old == null) {
+                    audio.put(i, add);
+                } else {
+                    // keep at most a second waiting, in case nobody takes it
+                    int keep = Math.min(old.length, Audio.RATE - add.length);
+                    float[] joined = new float[Math.max(0, keep) + add.length];
+                    System.arraycopy(old, old.length - Math.max(0, keep), joined, 0, Math.max(0, keep));
+                    System.arraycopy(add, 0, joined, Math.max(0, keep), add.length);
+                    audio.put(i, joined);
+                }
+            }
+        }
+    }
+
+    /**
+     * What headphone or speaker part {@code index} played since the last call, oldest
+     * first, -1..1 of its full volume, at {@link Audio#RATE}; empty if nothing. Safe from any thread.
+     */
+    public float[] takeAudio(int index) {
+        synchronized (audio) {
+            float[] a = audio.remove(index);
+            return a != null ? a : new float[0];
+        }
     }
 
     /** Whether part {@code index} (of the design as made) had failed at the last exchange. */

@@ -300,6 +300,15 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.radio.HornSpeakerBlock> HORN_SPEAKER =
+        REGISTRATE.block("horn_speaker", io.github.bernasdzn.voltaic.content.radio.HornSpeakerBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.COLOR_YELLOW).noOcclusion().strength(1.5f).sound(SoundType.COPPER))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     public static final BlockEntry<io.github.bernasdzn.voltaic.content.radio.RadioJunctionBlock> EARTH_STAKE =
         REGISTRATE.block("earth_stake", io.github.bernasdzn.voltaic.content.radio.RadioJunctionBlock::earthStake)
             .initialProperties(SharedProperties::softMetal)

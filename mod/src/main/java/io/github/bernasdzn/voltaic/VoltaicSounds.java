@@ -30,6 +30,17 @@ public final class VoltaicSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> BUZZER =
         REGISTER.register("board.buzzer", () -> SoundEvent.createVariableRangeEvent(Voltaic.asResource("board.buzzer")));
     public static final double BUZZER_BASE_HZ = 441;
+    /**
+     * Streams of samples computed by the simulation (see client/sound/ClientSoundStreams):
+     * headphones, a board's speaker and a horn loudspeaker, each carrying its own distance.
+     */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PHONES_STREAM = stream("stream.headphones");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPEAKER_STREAM = stream("stream.speaker");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HORN_STREAM = stream("stream.horn");
+
+    private static DeferredHolder<SoundEvent, SoundEvent> stream(String name) {
+        return REGISTER.register(name, () -> SoundEvent.createVariableRangeEvent(Voltaic.asResource(name)));
+    }
 
     private VoltaicSounds() {}
 
