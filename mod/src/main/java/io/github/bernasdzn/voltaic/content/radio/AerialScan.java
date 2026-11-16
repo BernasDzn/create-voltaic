@@ -22,7 +22,9 @@ import io.github.bernasdzn.voltaic.grid.CableLink;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
+import io.github.bernasdzn.voltaic.solver.rf.Aerial;
 import io.github.bernasdzn.voltaic.solver.rf.AerialGeometry;
+import io.github.bernasdzn.voltaic.solver.rf.LoopFrame;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -74,6 +76,10 @@ public final class AerialScan {
             }
         }
         Vec3 feed = anchor(level, board, aerialPin);
+        Result loop = loop(level, grid, board, aerialPin, ground);
+        if (loop != null) {
+            return loop;
+        }
         List<double[]> runs = new ArrayList<>();
         Set<CableLink> seen = new HashSet<>();
         List<long[]> frontier = new ArrayList<>();
@@ -109,6 +115,56 @@ public final class AerialScan {
         }
         return new Result(g.build(), staked ? STAKE_OHMS : POOR_OHMS, staked ? STAKE_FARADS : POOR_FARADS, sig.toString());
     }
+
+    /** Lead resistance of a loop's pair of wires to the board, ohms. */
+    private static final double LOOP_LEAD_OHMS = 0.05;
+
+    /**
+     * The loop aerial wired straight to post {@code aerialPin}, if there is one: its turns,
+     * from the post the aerial wire lands on round to the other, which must be wired back to
+     * the board (any post) for current to flow round; otherwise the loop is open and hears
+     * next to nothing.
+     */
+    @Nullable
+    private static Result loop(ServerLevel level, LevelGrid grid, BlockPos board, int aerialPin, double ground) {
+        for (CableLink c : grid.cablesAt(board)) {
+            if (c.busbar() || !c.endsAt(board.asLong(), aerialPin)) {
+                continue;
+            }
+            boolean fromA = c.a() == board.asLong() && c.termA() == aerialPin;
+            BlockPos at = fromA ? c.posB() : c.posA();
+            int term = fromA ? c.termB() : c.termA();
+            BlockState state = level.getBlockState(at);
+            if (!(state.getBlock() instanceof LoopAerialBlock)
+                || !(level.getBlockEntity(at) instanceof LoopAerialBlockEntity be)) {
+                continue;
+            }
+            int other = term % 2 == 0 ? 1 : 0;
+            boolean closed = false;
+            for (CableLink back : grid.cablesAt(at)) {
+                if (!back.busbar() && back.endsAt(at.asLong(), other)
+                    && (back.a() == board.asLong() || back.b() == board.asLong())) {
+                    closed = true;
+                    break;
+                }
+            }
+            Vec3 in = anchor(level, at, term), out = anchor(level, at, other);
+            List<double[]> path = LoopFrame.path(new double[] {in.x, in.y, in.z}, new double[] {out.x, out.y, out.z},
+                at.getX(), at.getY(), at.getZ(), Math.toRadians(be.bearing()));
+            if (term % 2 != 0) {
+                // wired the other way round: the same turns, the current the other way
+                java.util.Collections.reverse(path.subList(1, path.size() - 2));
+            }
+            AerialGeometry g = AerialGeometry.loop(path, ground, LoopFrame.WIRE_RADIUS);
+            String sig = "L" + at.asLong() + ',' + term + ',' + be.bearing() + ',' + closed + ',' + Math.round(ground * 10);
+            return closed ? new Result(g, LOOP_LEAD_OHMS, Aerial.LOOP_FARADS, sig)
+                : new Result(g, POOR_OHMS, OPEN_LOOP_FARADS, sig);
+        }
+        return null;
+    }
+
+    /** A loop whose far end goes nowhere: the stray capacitance across the gap, F. */
+    private static final double OPEN_LOOP_FARADS = 3e-12;
 
     /** Whether aerial wire carries on through this block: an aerial insulator or a wire connector. */
     private static boolean carriesAerial(BlockState s) {

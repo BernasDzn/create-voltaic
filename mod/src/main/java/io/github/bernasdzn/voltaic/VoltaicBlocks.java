@@ -300,6 +300,15 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.radio.LoopAerialBlock> LOOP_AERIAL =
+        REGISTRATE.block("loop_aerial", io.github.bernasdzn.voltaic.content.radio.LoopAerialBlock::new)
+            .initialProperties(SharedProperties::wooden)
+            .properties(p -> p.mapColor(MapColor.WOOD).noOcclusion().strength(1.5f).sound(SoundType.WOOD))
+            .transform(axeOrPickaxe())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     public static final BlockEntry<io.github.bernasdzn.voltaic.content.radio.HornSpeakerBlock> HORN_SPEAKER =
         REGISTRATE.block("horn_speaker", io.github.bernasdzn.voltaic.content.radio.HornSpeakerBlock::new)
             .initialProperties(SharedProperties::softMetal)

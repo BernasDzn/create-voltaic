@@ -61,6 +61,11 @@ public class VoltaicPonderPlugin implements PonderPlugin {
             "npn_transistor", "pnp_transistor", "vfet", "triode", "pentode", "thyratron", "neon_bulb", "regulator_tube",
             "barretter", "miniature_bulb", "varistor", "glass_fuse", "signal_relay", "dpdt_relay", "reed_relay",
             "panel_voltmeter", "panel_ammeter", "digit_stepper", "buzzer");
+        scene(h, "radio/aerial", VoltaicPonderScenes::aerial, "aerial_mast", "aerial_insulator", "earth_stake",
+            "variable_capacitor", "tuning_coil", "rf_coupler", "crystal_detector", "headphones", "board_speaker",
+            "rf_ammeter", "telegraph_key", "spark_gap", "coherer");
+        scene(h, "radio/loop_aerial", VoltaicPonderScenes::loopAerial, "loop_aerial");
+        scene(h, "radio/horn_speaker", VoltaicPonderScenes::hornSpeaker, "horn_speaker");
         scene(h, "pcb/fab_line", VoltaicPonderScenes::fabLine, "cnc_router", "laminator", "uv_exposure_unit",
             "process_tank", "screen_printer", "assembly_bench", "test_fixture", "photomask", "drilled_board",
             "laminated_board", "exposed_board", "developed_board", "etched_board", "bare_board", "masked_board",

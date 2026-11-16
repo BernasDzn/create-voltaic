@@ -206,6 +206,25 @@ def _():
         m[(7 - i * 2, 1, 5)] = V + b + '[facing=south]'
     return m
 
+@scene('radio/aerial', (8, 6, 6))
+def _():
+    m = {(2, 1, 2): V + 'circuit_board[face=floor,facing=south]',
+         (2, 1, 4): V + 'earth_stake'}
+    for y in range(1, 4):
+        m[(6, y, 2)] = V + 'aerial_mast'
+    m[(6, 4, 2)] = V + 'aerial_insulator'
+    return m
+
+@scene('radio/loop_aerial', (7, 4, 5))
+def _():
+    return {(1, 1, 2): V + 'circuit_board[face=floor,facing=south]',
+            (4, 1, 2): V + 'loop_aerial[facing=south]'}
+
+@scene('radio/horn_speaker', (7, 3, 5))
+def _():
+    return {(1, 1, 2): V + 'creative_function_generator[face=floor,facing=south]',
+            (4, 1, 2): V + 'horn_speaker[facing=south]'}
+
 if __name__ == '__main__':
     for name, (size, blocks) in SCENES.items():
         structure(name, size, blocks)

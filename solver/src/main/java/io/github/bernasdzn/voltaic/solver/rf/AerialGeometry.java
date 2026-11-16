@@ -186,6 +186,89 @@ public final class AerialGeometry {
         lossLength = loss;
     }
 
+    /** Longest piece of a loop, m: short beside the spacing of its turns. */
+    private static final double LOOP_PIECE = 0.05;
+
+    /**
+     * A loop: wire from the feed along {@code path} (points in metres, in order) to the
+     * return end, which goes straight back to the board, so the same current flows all the
+     * way round. It has no capacitance in series (its {@link #capacitance} is infinite) and
+     * its inductance is the wire's own, by Neumann's formula over its pieces.
+     */
+    private AerialGeometry(List<double[]> path, double ground, double radius) {
+        double[] start = path.get(0);
+        this.feedX = start[0];
+        this.feedY = start[1];
+        this.feedZ = start[2];
+        this.ground = ground;
+        this.radius = radius;
+        int np = 0;
+        double total = 0;
+        int[] cuts = new int[path.size() - 1];
+        for (int s = 0; s + 1 < path.size(); s++) {
+            double d = dist(path.get(s), path.get(s + 1));
+            total += d;
+            cuts[s] = d > 0 ? Math.max(1, (int) Math.ceil(d / LOOP_PIECE)) : 0;
+            np += cuts[s];
+        }
+        length = total;
+        mx = new double[np];
+        my = new double[np];
+        mz = new double[np];
+        ux = new double[np];
+        uy = new double[np];
+        uz = new double[np];
+        w = new double[np];
+        int p = 0;
+        for (int s = 0; s + 1 < path.size(); s++) {
+            double[] a = path.get(s), c = path.get(s + 1);
+            int m = cuts[s];
+            for (int i = 0; i < m; i++) {
+                double t = (i + 0.5) / m;
+                mx[p] = a[0] + (c[0] - a[0]) * t;
+                my[p] = a[1] + (c[1] - a[1]) * t;
+                mz[p] = a[2] + (c[2] - a[2]) * t;
+                ux[p] = (c[0] - a[0]) / m;
+                uy[p] = (c[1] - a[1]) / m;
+                uz[p] = (c[2] - a[2]) / m;
+                w[p] = 1;
+                p++;
+            }
+        }
+        // Neumann: L = mu0/4pi sum_ij (dl_i . dl_j) / r_ij, each piece's own part from a
+        // straight wire's self inductance, mu0 l / 2pi (ln(2l/a) - 1)
+        double l = 0;
+        for (int i = 0; i < np; i++) {
+            double li = Math.sqrt(ux[i] * ux[i] + uy[i] * uy[i] + uz[i] * uz[i]);
+            l += MU0 / (2 * Math.PI) * li * (Math.log(2 * li / radius) - 1);
+            for (int j = i + 1; j < np; j++) {
+                double dx = mx[i] - mx[j], dy = my[i] - my[j], dz = mz[i] - mz[j];
+                double r = Math.max(Math.sqrt(dx * dx + dy * dy + dz * dz), radius);
+                double dot = ux[i] * ux[j] + uy[i] * uy[j] + uz[i] * uz[j];
+                l += 2 * MU0 / (4 * Math.PI) * dot / r;
+            }
+        }
+        inductance = Math.max(l, 1e-9);
+        capacitance = Double.POSITIVE_INFINITY;
+        lossLength = total;
+    }
+
+    /**
+     * A loop aerial: the current goes from the feed (the first point) along the wire through
+     * every later point to the last, whence a wire leads it back to the board.
+     */
+    public static AerialGeometry loop(List<double[]> path, double ground, double radius) {
+        if (path.size() < 2) {
+            throw new IllegalArgumentException("a loop needs wire");
+        }
+        return new AerialGeometry(path, ground, Math.max(1e-4, radius));
+    }
+
+    /** Whether this is a loop (a closed path for current, no capacitance in series). */
+    public boolean isLoop() {
+        return Double.isInfinite(capacitance);
+    }
+
     private static int joint(List<double[]> joints, double x, double y, double z) {
         for (int i = 0; i < joints.size(); i++) {
             double[] j = joints.get(i);
@@ -241,7 +324,7 @@ public final class AerialGeometry {
         return w.length;
     }
 
-    /** Capacitance of the wire to earth, F. */
+    /** Capacitance of the wire to earth, F (infinite for a {@linkplain #loop loop}). */
     public double capacitance() {
         return capacitance;
     }

@@ -17,6 +17,8 @@
  */
 package io.github.bernasdzn.voltaic.client.ponder;
 
+import io.github.bernasdzn.voltaic.content.radio.LoopAerialBlockEntity;
+
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.kinetics.mechanicalArm.ArmBlockEntity;
 import io.github.bernasdzn.voltaic.VoltaicDataComponents;
@@ -1427,5 +1429,162 @@ public final class VoltaicPonderScenes {
             scene.getOutliner().chaseAABB(slot, new AABB(c.subtract(r, r, r), c.add(r, r, r)))
                 .lineWidth(1 / 32f).colored(color);
         }
+    }
+    // ---- radio ----
+
+    /** The crystal set layout shipped in pcb_layouts (radio/crystal_set.pcb). */
+    private static final String CRYSTAL_SET = "VB2|6.0|Crystal Set|1|TC,0,0,1,2.5E-4;VC,2,0,1,5.0E-10;W,0,0,0,0.0;W,1,0,0,0.0;W,0,2,0,0.0;W,1,2,0,0.0;W,2,2,0,0.0;W,3,2,0,0.0;W,4,2,0,0.0;XD,2,0,0,0.0;HP,4,0,1,2000.0;W,4,0,0,0.0;C,5,0,1,2.0E-9;W,5,1,1,0.0|A,1,0,0;G,1,0,2";
+
+    private static ItemStack crystalSetCard() {
+        return DesignItem.withDesign(new ItemStack(VoltaicItems.CIRCUIT_CARD.get()), BoardDesign.decode(CRYSTAL_SET));
+    }
+
+    public static void aerial(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("radio_aerial", "Aerials and earths for radio boards");
+        scene.configureBasePlate(0, 0, 8);
+        base(scene, util);
+        BlockPos board = util.grid().at(2, 1, 2);
+        BlockPos stake = util.grid().at(2, 1, 4);
+        BlockPos top = util.grid().at(6, 4, 2);
+
+        layCard(scene, util, board, crystalSetCard());
+        show(scene, util, board);
+        scene.idle(10);
+        scene.overlay().showText(90)
+            .text("A radio board has an aerial post and an earth post, drawn at the drafting table like any other pin")
+            .pointAt(util.vector().topOf(board))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        for (int y = 1; y <= 4; y++) {
+            show(scene, util, util.grid().at(6, y, 2));
+            scene.idle(4);
+        }
+        scene.overlay().showText(90)
+            .text("Stack aerial masts and cap them with an aerial insulator. Masts can stand on masts as high as you like")
+            .pointAt(util.vector().topOf(top))
+            .placeNearTarget();
+        scene.idle(100);
+        wire(scene, board, 0, top, 0, WireInstruction.LINE);
+        scene.overlay().showText(100)
+            .text("Wire the aerial post up to the insulator. The wire beyond the board is the aerial: run it on from insulator to insulator, high and long")
+            .pointAt(util.vector().topOf(top))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(110);
+        show(scene, util, stake);
+        scene.idle(10);
+        wire(scene, board, 1, stake, 0, WireInstruction.MINUS);
+        scene.overlay().showText(90)
+            .text("Drive an earth stake into the ground and wire the earth post to it. Without one, the station works poorly")
+            .pointAt(util.vector().topOf(stake))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.overlay().showText(110)
+            .text("Waves cross the world instantly and pass through blocks. What decides range is height, length, tuning and power")
+            .pointAt(util.vector().topOf(top))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(120);
+        scene.overlay().showText(90)
+            .text("Tune with the board's coil and capacitor knobs. Engineer's goggles on the board show what the aerial hears")
+            .pointAt(util.vector().topOf(board))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.markAsFinished();
+    }
+
+    public static void loopAerial(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("loop_aerial", "Finding a station with a loop aerial");
+        scene.configureBasePlate(0, 0, 7);
+        base(scene, util);
+        BlockPos board = util.grid().at(1, 1, 2);
+        BlockPos loop = util.grid().at(4, 1, 2);
+        layCard(scene, util, board, crystalSetCard());
+        show(scene, util, board);
+        show(scene, util, loop);
+        scene.idle(15);
+        scene.overlay().showText(90)
+            .text("A loop aerial is four turns of wire on a frame that turns. It is the coil of the receiver's tuned circuit")
+            .pointAt(util.vector().topOf(loop).add(0, 0.8, 0))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        wire(scene, board, 0, loop, 0, WireInstruction.PLUS);
+        wire(scene, board, 1, loop, 1, WireInstruction.MINUS);
+        scene.overlay().showText(90)
+            .text("Wire its + post to the board's aerial post and its - post back to the earth post, with a tuning capacitor across them on the board")
+            .pointAt(util.vector().topOf(loop))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.overlay().showControls(util.vector().topOf(loop).add(0, 0.8, 0), Pointing.DOWN, 40).rightClick();
+        for (int b = 5; b <= 60; b += 5) {
+            int bearing = b;
+            scene.world().modifyBlockEntityNBT(util.select().position(loop), LoopAerialBlockEntity.class,
+                nbt -> nbt.putInt("Bearing", bearing));
+            scene.idle(4);
+        }
+        scene.overlay().showText(100)
+            .text("Right-click turns the frame 5 degrees clockwise, sneak-right-click turns it back")
+            .pointAt(util.vector().topOf(loop).add(0, 0.8, 0))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(110);
+        scene.overlay().showText(110)
+            .text("A loop hears a station loudest edge-on and not at all face-on. Turn it until the station fades away: the pointer then aims at the transmitter, or straight away from it")
+            .pointAt(util.vector().topOf(loop))
+            .placeNearTarget();
+        scene.idle(120);
+        scene.overlay().showText(100)
+            .text("Take bearings from two places some way apart: where the lines cross, the transmitter stands. Goggles show the bearing")
+            .pointAt(util.vector().topOf(loop))
+            .placeNearTarget();
+        scene.idle(110);
+        scene.overlay().showText(90)
+            .text("A loop is a weak aerial, so it wants a sensitive set and a station not too far off")
+            .pointAt(util.vector().topOf(board))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.markAsFinished();
+    }
+
+    public static void hornSpeaker(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("horn_speaker", "Playing sound through a horn loudspeaker");
+        scene.configureBasePlate(0, 0, 7);
+        base(scene, util);
+        BlockPos gen = util.grid().at(1, 1, 2);
+        BlockPos horn = util.grid().at(4, 1, 2);
+        show(scene, util, horn);
+        scene.idle(10);
+        scene.overlay().showText(90)
+            .text("A horn loudspeaker plays whatever current flows through its 8 ohm coil, for everyone nearby to hear")
+            .pointAt(util.vector().topOf(horn))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        show(scene, util, gen);
+        scene.idle(10);
+        wire(scene, gen, 0, horn, 0, WireInstruction.AC);
+        wire(scene, gen, 1, horn, 1, WireInstruction.MINUS);
+        scene.overlay().showText(90)
+            .text("Feed it a waveform: a function generator's tone, an alternator's whine, mains hum")
+            .pointAt(util.vector().topOf(gen))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.overlay().showText(90)
+            .text("About 1 W is loud. It is rated 10 W: hold it far over that and the coil burns open")
+            .pointAt(util.vector().topOf(horn))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showText(100)
+            .text("Circuit boards play their own audio through the speaker and headphone parts drawn on them")
+            .pointAt(util.vector().topOf(horn))
+            .placeNearTarget();
+        scene.idle(110);
+        scene.markAsFinished();
     }
 }

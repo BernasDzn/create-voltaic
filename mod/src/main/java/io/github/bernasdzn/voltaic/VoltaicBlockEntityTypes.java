@@ -134,6 +134,12 @@ public final class VoltaicBlockEntityTypes {
         .renderer(() -> RefineryRenderer::new)
         .register();
 
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.radio.LoopAerialBlockEntity> LOOP_AERIAL =
+        REGISTRATE.blockEntity("loop_aerial", io.github.bernasdzn.voltaic.content.radio.LoopAerialBlockEntity::new)
+            .validBlocks(VoltaicBlocks.LOOP_AERIAL)
+            .renderer(() -> io.github.bernasdzn.voltaic.client.render.LoopAerialRenderer::new)
+            .register();
+
     public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.radio.HornSpeakerBlockEntity> HORN_SPEAKER =
         REGISTRATE.blockEntity("horn_speaker", io.github.bernasdzn.voltaic.content.radio.HornSpeakerBlockEntity::new)
             .validBlocks(VoltaicBlocks.HORN_SPEAKER)

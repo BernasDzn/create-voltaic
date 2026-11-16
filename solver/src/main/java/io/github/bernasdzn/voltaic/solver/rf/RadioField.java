@@ -47,6 +47,8 @@ import java.util.function.DoubleSupplier;
 public final class RadioField {
     /** Hz either side of a receiver's reference it takes carriers from. */
     public static final double WINDOW = 3000;
+    /** Sub-steps a receiver takes per cycle of the beat between a carrier it hears and its own band. */
+    static final int BEAT_POINTS = 16;
     /** Q of the selectivity used to pick a receiver's station. */
     private static final double PICK_Q = 30;
     /** Atmospheric noise field at 1 MHz, V/m (peak, over a few kHz). */
@@ -248,7 +250,7 @@ public final class RadioField {
             r.sources = new Source[0];
             r.noise = 0;
             r.lastEmf = 0;
-            r.aerial.followClosely(false);
+            r.aerial.followWithin(Double.POSITIVE_INFINITY);
             return;
         }
         // what reaches it, and how strongly
@@ -308,11 +310,19 @@ public final class RadioField {
             sources.add(new Source(rec, h[2], h[3], phase0, tickLength));
         }
         r.sources = sources.toArray(new Source[0]);
-        boolean abrupt = false;
+        // step often enough to follow what it hears: once a record sample through bursts, and
+        // BEAT_POINTS times a cycle of a carrier's offset from the band
+        double follow = Double.POSITIVE_INFINITY;
         for (Source src : r.sources) {
-            abrupt |= src.record.abrupt();
+            if (src.record.abrupt()) {
+                follow = Math.min(follow, 1.0 / AerialRecorder.RATE);
+            }
+            double beat = Math.abs(src.record.frequency() - f);
+            if (beat > 0) {
+                follow = Math.min(follow, Math.max(1.0 / AerialRecorder.RATE, 1 / (BEAT_POINTS * beat)));
+            }
         }
-        r.aerial.followClosely(abrupt);
+        r.aerial.followWithin(follow);
         r.lastEmf = r.emfNow();
     }
 

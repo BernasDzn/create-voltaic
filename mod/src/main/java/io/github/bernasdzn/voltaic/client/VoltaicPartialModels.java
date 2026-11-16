@@ -48,6 +48,7 @@ public final class VoltaicPartialModels {
     public static final PartialModel TEST_FIXTURE_NEEDLE = block("test_fixture/needle");
     public static final PartialModel SCREEN_PRINTER_SCREEN = block("screen_printer/screen");
     public static final PartialModel SCREEN_PRINTER_SQUEEGEE = block("screen_printer/squeegee");
+    public static final PartialModel LOOP_AERIAL_FRAME = block("loop_aerial_frame");
     public static final PartialModel[] BATTERY_SEGMENTS = {
         block("lead_acid_battery/seg_0"), block("lead_acid_battery/seg_1"), block("lead_acid_battery/seg_2")
     };

@@ -33,6 +33,8 @@ import io.github.bernasdzn.voltaic.solver.element.Resistor;
 public final class Aerial {
     /** Baseband leak to earth, ohms: drains static. */
     public static final double LEAK = 10e6;
+    /** Stands for "no capacitance in series" (a loop, or a direct earth), F. */
+    public static final double LOOP_FARADS = 1e-3;
 
     private final EnvInductor inductance;
     private final EnvCapacitor capacitance;
@@ -63,7 +65,8 @@ public final class Aerial {
      */
     public void setImpedance(double l, double c, double radiation, double loss, double earthC) {
         inductance.setInductance(Math.max(1e-9, l));
-        capacitance.setCapacitance(Math.max(1e-15, c));
+        // a loop has no capacitance in series: a millifarad is a short at any carrier
+        capacitance.setCapacitance(Math.min(LOOP_FARADS, Math.max(1e-15, c)));
         radiationResistance = Math.max(0, radiation);
         source.setResistance(Math.max(1e-3, radiation + loss));
         earthCapacitance.setCapacitance(Math.max(1e-15, earthC));
@@ -75,8 +78,21 @@ public final class Aerial {
      * resonates with this added to its capacitor.
      */
     public double capacitance() {
+        if (isLoop()) {
+            return 0;
+        }
         double a = capacitance.capacitance(), e = earthCapacitance.capacitance();
         return a * e / (a + e);
+    }
+
+    /** Whether the aerial is a loop: a coil of its own between its post and the earth post. */
+    public boolean isLoop() {
+        return capacitance.capacitance() >= LOOP_FARADS;
+    }
+
+    /** The aerial's own series inductance, H. */
+    public double inductance() {
+        return inductance.inductance();
     }
 
     public double radiationResistance() {
@@ -89,11 +105,12 @@ public final class Aerial {
     }
 
     /**
-     * Whether the EMF changes faster than the board's own stepping would notice (spark
-     * bursts): then every sub-step is held to one record sample.
+     * The longest sub-step that still follows the EMF (+&infin;: any): a received carrier
+     * off the band's own frequency turns in the envelope at the difference (a regenerative
+     * receiver's beat note), and spark bursts change from one record sample to the next.
      */
-    public void followClosely(boolean on) {
-        source.setMaxStep(on ? 1.0 / AerialRecorder.RATE : Double.POSITIVE_INFINITY);
+    public void followWithin(double seconds) {
+        source.setMaxStep(seconds);
     }
 
     /** Silences the induced EMF. */

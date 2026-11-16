@@ -569,6 +569,44 @@ Every part is simulated as the real device, so it works (and fails) the way the 
 5. Creative: print at the creative PCB table. Survival: plot the mask and run the line.
 6. Lay the card down as a board. Battery + and − → the board's VCC and GND posts. Battery + → solenoid switch → pin 1. Pin 2 → relay coil +, coil − → battery − (use the 1k version), and let the relay contact switch a lamp. The lamp is on until you pull the lever on the solenoid switch.
 
+### Radio
+
+Draw a radio on a card and it really is one: the board runs its tuned circuits at their carrier frequency (hundreds of kilohertz) and its aerial couples to every other aerial in the world. Waves cross the world instantly and pass through blocks; what decides whether a station is heard is power, the height and length of both aerials, their earths, tuning, and distance. Atmospheric noise hisses in the background, louder at lower frequencies.
+
+**Radio parts** (drafting table, "radio" group):
+
+| Part | What it does | Value |
+|---|---|---|
+| Tuning Coil | A coil with a slider: right-click the placed part to raise its inductance 2 %, sneak-right-click to lower it (5 % to 100 % of its value). | henries |
+| Variable Capacitor | Turning plates, worked the same way. Coil and capacitor together set the frequency a circuit rings at. | farads |
+| RF Coupler | Two coils on one former, one turning inside the other: the knob sets how tightly they couple (2 % to 90 %). In a valve set that knob is the reaction. | henries (each coil) |
+| Crystal Detector | A galena crystal and cat's whisker: rectifies the faint carrier so the headphones hear what it carries. Needs no supply. | |
+| Headphones | Very sensitive: microwatts are loud. Heard softly within about 5 blocks of the board. | ohms |
+| Board Loudspeaker | A small loudspeaker on the board, heard about 25 blocks around. Needs real audio power (an amplifier). | ohms |
+| RF Ammeter | A hot-wire meter for the carrier current: use it to tune a transmitter's aerial for the most current. | full scale amps |
+| Telegraph Key | Hold right-click on the placed key to close it; let go to open it. | |
+| Spark Gap | Two brass balls: it fires when the voltage across it reaches its rating, rings whatever capacitor and coil it discharges, and quenches when the current dies. | strike volts |
+| Coherer | A tube of metal filings: radio-frequency volts across it make it conduct, and its tapper (the coil leads, in series with a battery) knocks it loose again. | tapper volts |
+| Aerial post / Earth post | Pins for the aerial and its earth. | |
+
+**Aerials.** Stack **Aerial Masts** and cap them with an **Aerial Insulator**; wire the board's aerial post up to it, and on from insulator to insulator if you like: all the wire beyond the board is the aerial, and it counts where it really runs. Higher and longer hears and reaches further. Drive an **Earth Stake** into the ground and wire the earth post to it; without one the station has a poor earth and works badly. Goggles on a board show what its aerial hears.
+
+**Loop Aerial.** Four turns of wire on a frame that turns. Wire its + post to the aerial post and its - post back to the earth post, with a variable capacitor across those posts on the board: the loop is then the coil of the tuned circuit. It hears a station edge-on and not at all face-on, so turn it (right-click 5 degrees clockwise, sneak back) until the station fades away: its pointer then aims at the transmitter or straight away from it. Bearings from two places cross at the transmitter. It is a weak aerial: use a sensitive set and stay within a hundred blocks or so. Nulls are sharpest on a transmitter with a plain vertical aerial; a long flat top blurs them.
+
+**Horn Loudspeaker** (block). An 8 ohm horn that plays whatever current flows through it, for everyone about 50 blocks around: a function generator's tone, an alternator's whine. About 1 W is loud; it is rated 10 W and a coil held far over that burns open. A board plays its own audio through its headphone and loudspeaker parts, not through wires to a horn (boards and the grid only swap values once a tick).
+
+**Ready-made layouts.** Five tested layouts come as `.pcb` files: put them in `pcb_layouts` in your game folder and load them from the drafting table's layouts list.
+
+| Layout | Supply | Use |
+|---|---|---|
+| Spark Transmitter | 900 V DC | Hold the key: about 200 sparks a second, heard as a buzz. Turn its loading coil until the RF ammeter reads highest. |
+| Crystal Set | none | Headphones on a tuned circuit. Tune coil and capacitor for the loudest buzz from a spark transmitter. |
+| Coherer Receiver | 6 V DC | Taps when a spark transmitter keys within about 50 blocks: the hammer swings on the board. |
+| Valve Morse Transmitter | 90 V (VCC 1), 6.3 V heater (VCC 2) | A steady carrier while the key is held: silent on a crystal set, a whistle on the one-valve receiver. |
+| One-Valve Receiver | 22.5 V (VCC 1), 6.3 V heater (VCC 2) | Turn the reaction (coupler) down to about 6 %, just where it breaks into oscillation, then sweep the tuning capacitor for a whistle. |
+
+Spark transmitters are heavy to simulate: keep the spark rate in the hundreds per second.
+
 ---
 
 ## 7. Working with Create

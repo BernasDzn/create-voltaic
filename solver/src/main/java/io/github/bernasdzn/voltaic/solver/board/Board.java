@@ -384,7 +384,33 @@ public final class Board {
                 }
             }
         }
+        // a loop aerial is the coil: tuned by a capacitor across its posts
+        for (int i = 0; i < aerials.length; i++) {
+            if (aerials[i] == null || !aerials[i].isLoop() || pinNet[i] < 0) {
+                continue;
+            }
+            for (int j = 0; j < parts.size(); j++) {
+                BoardDesign.Part b = parts.get(j);
+                double c = capacitanceOf(b, atControls ? controls[j] : 0.5);
+                if (!(c > 0) || !touches(b, pinNet[i])) {
+                    continue;
+                }
+                double f = 1 / (2 * Math.PI * Math.sqrt(aerials[i].inductance() * c));
+                if (f >= Band.MIN_FREQUENCY && f <= Band.MAX_FREQUENCY) {
+                    return f;
+                }
+            }
+        }
         return Double.NaN;
+    }
+
+    private boolean touches(BoardDesign.Part p, int net) {
+        for (int[] x : p.terminals()) {
+            if (netAt(x[0], x[1]) == net) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The capacitance of the aerials on part {@code a}'s nets (not ground), farads. */
