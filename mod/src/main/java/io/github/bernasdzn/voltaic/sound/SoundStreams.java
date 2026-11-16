@@ -52,6 +52,9 @@ public final class SoundStreams {
     private SoundStreams() {}
 
     /** A key for sound {@code channel} of the block at {@code pos}. */
+    /** Sees every stream's samples before they're sent: for the game tests. */
+    public static volatile java.util.function.BiConsumer<Long, float[]> tap;
+
     public static long key(BlockPos pos, int channel) {
         return pos.asLong() * 4099 + channel;
     }
@@ -64,6 +67,10 @@ public final class SoundStreams {
     public static void send(ServerLevel level, long key, Kind kind, Vec3 at, float[] samples) {
         if (samples == null || samples.length == 0) {
             return;
+        }
+        java.util.function.BiConsumer<Long, float[]> t = tap;
+        if (t != null) {
+            t.accept(key, samples);
         }
         float peak = 0;
         for (float s : samples) {

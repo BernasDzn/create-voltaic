@@ -62,17 +62,20 @@ public final class AerialScan {
     /** Scans the aerial on post {@code aerialPin} of the board at {@code board}. */
     public static Result scan(ServerLevel level, BlockPos board, BoardDesign design, int aerialPin) {
         LevelGrid grid = LevelGrid.get(level);
-        // the earth: the first earth post with a stake at the end of its wire
+        // the earth: the first earth post with a stake at the end of its wire, or failing that a
+        // ground post wired to one (a board without an earth post is earthed through its ground)
         double ground = board.getY();
         boolean staked = false;
-        for (int p = 0; p < design.pins().size() && !staked; p++) {
-            if (design.pins().get(p).kind() != BoardDesign.PinKind.EARTH) {
-                continue;
-            }
-            BlockPos stake = findStake(level, grid, board, p);
-            if (stake != null) {
-                staked = true;
-                ground = stake.getY();
+        for (BoardDesign.PinKind kind : new BoardDesign.PinKind[] {BoardDesign.PinKind.EARTH, BoardDesign.PinKind.GND}) {
+            for (int p = 0; p < design.pins().size() && !staked; p++) {
+                if (design.pins().get(p).kind() != kind) {
+                    continue;
+                }
+                BlockPos stake = findStake(level, grid, board, p);
+                if (stake != null) {
+                    staked = true;
+                    ground = stake.getY();
+                }
             }
         }
         Vec3 feed = anchor(level, board, aerialPin);

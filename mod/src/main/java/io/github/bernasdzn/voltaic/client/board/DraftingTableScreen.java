@@ -166,6 +166,8 @@ public class DraftingTableScreen extends Screen {
     private int dragX = -1;
     private int dragY = -1;
     private Part selected;
+    /** A VCC pin picked to give it a supply voltage of its own, or null. */
+    private Pin selectedPin;
     private Board preview;
     /** Input pins switched high in the preview, by point (x << 16 | y); the rest are low. */
     private final java.util.Set<Long> inputsHigh = new java.util.HashSet<>();
@@ -384,6 +386,7 @@ public class DraftingTableScreen extends Screen {
 
     private void select(Part p) {
         selected = p;
+        selectedPin = null;
         if (valueBox == null) {
             return;
         }
@@ -396,7 +399,32 @@ public class DraftingTableScreen extends Screen {
         settingValue = false;
     }
 
+    /** Picks VCC pin {@code pin}: the value box then sets the voltage it is fed at. */
+    private void selectPin(Pin pin) {
+        select(null);
+        selectedPin = pin;
+        if (valueBox == null || pin == null) {
+            return;
+        }
+        settingValue = true;
+        valueBox.visible = true;
+        valueBox.setMaxLength(10);
+        valueBox.setValue(BoardDesign.formatValue(design.supplyOf(pin)));
+        settingValue = false;
+    }
+
     private void applyValue(String text) {
+        if (!settingValue && selectedPin != null) {
+            double v = BoardDesign.parseValue(text);
+            Pin pin = design.pinAt(selectedPin.x(), selectedPin.y());
+            if (pin == null || pin.kind() != PinKind.VCC || !(v >= 0.1) || v > 1000 || v == design.supplyOf(pin)) {
+                return;
+            }
+            design.setPinVolts(pin, v);
+            selectedPin = design.pinAt(pin.x(), pin.y());
+            rebuild();
+            return;
+        }
         if (settingValue || selected == null) {
             return;
         }
@@ -676,7 +704,11 @@ public class DraftingTableScreen extends Screen {
             movingPin = movingPart == null ? design.pinAt(x, y) : null;
             moveFromX = x;
             moveFromY = y;
-            select(movingPart);
+            if (movingPart == null && movingPin != null && movingPin.kind() == PinKind.VCC) {
+                selectPin(movingPin);
+            } else {
+                select(movingPart);
+            }
             return true;
         }
         if (tool.pin != null) {
@@ -817,6 +849,10 @@ public class DraftingTableScreen extends Screen {
             return;
         }
         Part p = partAt(mx, my);
+        if (p == null && pin != null && pin.kind() == PinKind.VCC) {
+            selectPin(pin); // to give it a supply voltage of its own
+            return;
+        }
         if (p != null && p.kind().isControl() && live()) {
             work(p);
         } else if (p != null && live() && poke(p)) {
@@ -1104,6 +1140,11 @@ public class DraftingTableScreen extends Screen {
 
         // selected part
         int sy = top + GRID_Y + 110;
+        if (selectedPin != null && design.pinAt(selectedPin.x(), selectedPin.y()) != null) {
+            Pin pin = design.pinAt(selectedPin.x(), selectedPin.y());
+            g.drawString(font, Component.translatable("voltaic.drafting.pin_supply", pin.label()), x, sy, TEXT, false);
+            g.drawString(font, "V", x + 60, top + GRID_Y + 124, DIM, false);
+        }
         if (selected != null) {
             g.drawString(font, Component.translatable(labelKeyOf(selected.kind())),
                 x, sy, TEXT, false);

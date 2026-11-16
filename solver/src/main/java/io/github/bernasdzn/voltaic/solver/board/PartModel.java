@@ -579,6 +579,9 @@ abstract class PartModel {
          * {@code loudWatts}: the power at which it plays at full volume. Ears hear a
          * microwatt in headphones, so this sits far below the rating.
          */
+        /** Time constant of the diaphragm's low-frequency roll-off, s. */
+        static final double DIAPHRAGM_SECONDS = 1e-3;
+
         Transducer(Resistor winding, double ratedWatts, double loudWatts) {
             super(winding);
             this.winding = winding;
@@ -592,8 +595,10 @@ abstract class PartModel {
         @Override
         void update(double dt) {
             double i = winding.current();
-            // a slow mean follows the DC through the coil, which a diaphragm doesn't play
-            mean += (i - mean) * Math.min(1, dt / 0.02);
+            // the mean follows the DC and the slow drift through the coil, which a small
+            // diaphragm doesn't play: it rolls off below about 150 Hz, so retuning a set or a
+            // valve warming up gives a click, not a thump
+            mean += (i - mean) * Math.min(1, dt / DIAPHRAGM_SECONDS);
             double ac = i - mean;
             audio.sample(dt, ac);
             square += ac * ac * dt;
@@ -706,8 +711,18 @@ abstract class PartModel {
         final Resistor filings;
         final io.github.bernasdzn.voltaic.solver.rf.EnvResistor carrier;
         final Coil tapper;
+        /**
+         * The hammer is a trembler: while its coil pulls it in it keeps striking the tube, so
+         * filings that re-cohere under a long signal are knocked loose again and again (the
+         * tapper buzzes for as long as the station sends).
+         */
+        static final double TAP_SECONDS = 0.05;
+        /** After a knock the filings are still settling; nothing coheres them for this long. */
+        static final double SHAKE_SECONDS = 0.008;
         final Armature hammer = new Armature();
         private boolean cohered;
+        private double sinceKnock = 1;
+        private double shake;
 
         Coherer(Resistor filings, io.github.bernasdzn.voltaic.solver.rf.EnvResistor carrier, Coil tapper,
                 double tapperWatts) {
@@ -729,14 +744,20 @@ abstract class PartModel {
 
         @Override
         void update(double dt) {
+            sinceKnock += dt;
+            shake = Math.max(0, shake - dt);
             double rf = carrier != null ? carrier.currentAmplitude() * carrier.resistance() : 0;
-            if (!cohered && (rf >= COHERE_VOLTS || Math.abs(filings.voltageDiff()) >= DC_COHERE_VOLTS)) {
+            if (!cohered && shake == 0
+                && (rf >= COHERE_VOLTS || Math.abs(filings.voltageDiff()) >= DC_COHERE_VOLTS)) {
                 cohered = true;
                 filings.setResistance(COHERED_OHMS);
             }
-            if (hammer.step(tapper.current(), tapper.pickup, tapper.dropout, dt) && hammer.in && cohered) {
+            boolean struck = hammer.step(tapper.current(), tapper.pickup, tapper.dropout, dt);
+            if (hammer.in && cohered && (struck || sinceKnock >= TAP_SECONDS)) {
                 cohered = false; // the knock
                 filings.setResistance(LOOSE_OHMS);
+                sinceKnock = 0;
+                shake = SHAKE_SECONDS;
             }
             showA = hammer.in ? 1 : 0;
             showB = cohered ? 1 : 0;

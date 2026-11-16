@@ -250,7 +250,7 @@ class BoardRadioTest {
         // key in the cathode, heater on its own supply
         d.addPart(new Part(Kind.KEY, 8, 9, 1, 0));            // (8,9)-(8,11)
         trace(d, 8, 11, 8, 12);
-        d.addPin(new Pin(PinKind.VCC, 2, 9, 8));
+        d.addPin(new Pin(PinKind.VCC, 2, 9, 8, 6.3)); // the heater, on its own 6.3 V
         trace(d, 9, 9, 9, 12);
         // aerial coupling
         trace(d, 8, 1, 9, 1);

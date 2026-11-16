@@ -419,10 +419,23 @@ public final class BoardDesign {
      * A pin: a terminal on the placed board at point (x, y), where wires attach.
      * {@code index} numbers the pins of each kind from 1, for their labels ("IN 2").
      */
-    public record Pin(PinKind kind, int index, int x, int y) {
+    public record Pin(PinKind kind, int index, int x, int y, double volts) {
+        /** A pin on the board's own supply voltage (for a VCC pin). */
+        public Pin(PinKind kind, int index, int x, int y) {
+            this(kind, index, x, y, 0);
+        }
+
         /** Its label: the kind, and its number when it has one. */
         public String label() {
             return index > 0 ? kind.name() + " " + index : kind.name();
+        }
+
+        /**
+         * This VCC pin with a supply of its own of {@code v} volts (a valve heater's 6.3 V
+         * beside the board's B+), or 0 to put it back on the board's supply voltage.
+         */
+        public Pin withVolts(double v) {
+            return new Pin(kind, index, x, y, v);
         }
     }
 
@@ -464,7 +477,7 @@ public final class BoardDesign {
             while (pinNumbered(p.kind(), n)) {
                 n++;
             }
-            p = new Pin(p.kind(), n, p.x(), p.y());
+            p = new Pin(p.kind(), n, p.x(), p.y(), p.volts());
         }
         pins.add(p);
         return p;
@@ -493,13 +506,40 @@ public final class BoardDesign {
         if (i < 0 || !inBounds(x, y) || (there != null && !there.equals(p))) {
             return false;
         }
-        pins.set(i, new Pin(p.kind(), p.index(), x, y));
+        pins.set(i, new Pin(p.kind(), p.index(), x, y, p.volts()));
         return true;
     }
 
-    /** The supply voltage the board is designed for. Below 80 % of it the board browns out. */
+    /** The supply voltage the board is designed for: every VCC pin's but those with a voltage of their own. */
     public double supplyVoltage() {
         return supplyVoltage;
+    }
+
+    /** The voltage the design expects on pin {@code p}: its own supply for a VCC pin, else 0. */
+    public double supplyOf(Pin p) {
+        if (p.kind() != PinKind.VCC) {
+            return 0;
+        }
+        return p.volts() > 0 ? p.volts() : supplyVoltage;
+    }
+
+    /** The highest voltage the design expects on any pin. */
+    public double highestSupply() {
+        double v = supplyVoltage;
+        for (Pin p : pins) {
+            v = Math.max(v, supplyOf(p));
+        }
+        return v;
+    }
+
+    /** Gives VCC pin {@code p} a supply of its own ({@code v} volts; 0 puts it back on the board's). */
+    public boolean setPinVolts(Pin p, double v) {
+        int i = pins.indexOf(p);
+        if (i < 0 || p.kind() != PinKind.VCC || !(v >= 0) || v > 1000) {
+            return false;
+        }
+        pins.set(i, p.withVolts(v == supplyVoltage ? 0 : v));
+        return true;
     }
 
     public void setSupplyVoltage(double v) {
@@ -649,6 +689,9 @@ public final class BoardDesign {
                 sb.append(';');
             }
             sb.append(p.kind().code).append(',').append(p.index()).append(',').append(p.x()).append(',').append(p.y());
+            if (p.volts() > 0) {
+                sb.append(',').append(String.format(Locale.ROOT, "%s", p.volts()));
+            }
         }
         return sb.toString();
     }
@@ -687,8 +730,10 @@ public final class BoardDesign {
             if (!f[4].isEmpty()) {
                 for (String s : f[4].split(";")) {
                     String[] p = s.split(",");
-                    Pin pin = new Pin(PinKind.of(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]));
+                    Pin pin = new Pin(PinKind.of(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]),
+                        p.length > 4 ? Double.parseDouble(p[4]) : 0);
                     if (!inBounds(pin.x(), pin.y()) || pin.index() < 0 || pin.index() > 999
+                        || !(pin.volts() >= 0) || pin.volts() > 1000 || (pin.volts() > 0 && pin.kind() != PinKind.VCC)
                         || d.pins.size() >= MAX_PINS || d.pinAt(pin.x(), pin.y()) != null) {
                         throw new IllegalArgumentException("bad pin: " + s);
                     }

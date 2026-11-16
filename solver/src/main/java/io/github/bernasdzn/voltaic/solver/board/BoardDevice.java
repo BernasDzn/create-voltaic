@@ -122,6 +122,11 @@ public final class BoardDevice extends Device {
         pinMean = new double[pins];
         pinCurrent = new double[pins];
         java.util.Arrays.fill(boardOhms, Board.OPEN);
+        // placed, a board's pins meet only what the world wires to them: none is driven at
+        // the voltage the drafting table drew it for until the first exchange says what's there
+        if (board.runnable()) {
+            board.openAllPins();
+        }
     }
 
     public Board board() {
@@ -247,16 +252,21 @@ public final class BoardDevice extends Device {
         double[][] boardSide = board.takePinEquivalents(EXCHANGE_SECONDS);
         double[] gridParallel = gridDrivingPoints();
 
-        double rated = design().supplyVoltage();
+        double highest = design().highestSupply();
         double supply = 0, total = 0;
         boolean over = false;
         for (int i = 0; i < pins; i++) {
             double p = pinMean[i] * pinCurrent[i];
             total += p;
-            if (design().pins().get(i).kind() == BoardDesign.PinKind.VCC) {
+            BoardDesign.Pin pin = design().pins().get(i);
+            if (pin.kind() == BoardDesign.PinKind.VCC) {
                 supply += p;
             }
-            over |= Math.abs(pinReading[i]) > rated * BURN_FACTOR;
+            // a pin with a supply of its own is rated for that; any other for the board's highest
+            double rated = pin.kind() == BoardDesign.PinKind.VCC ? design().supplyOf(pin) : highest;
+            // the aerial and earth posts carry radio, not the grid's volts: the wire on them is
+            // the aerial itself, floating as far as the grid can tell
+            over |= !Board.isRadioPin(pin.kind()) && Math.abs(pinReading[i]) > rated * BURN_FACTOR;
         }
         supplyPower = supply;
         dissipation = total;
@@ -479,10 +489,11 @@ public final class BoardDevice extends Device {
         return pin >= 0 && pin < pins ? pinCurrent[pin] : 0;
     }
 
-    /** Voltage at the first VCC pin over the last grid tick, or 0 without one. */
+    /** Voltage at the first VCC pin on the board's supply over the last grid tick, or 0 without one. */
     public double supplyVoltage() {
         for (int i = 0; i < pins; i++) {
-            if (design().pins().get(i).kind() == BoardDesign.PinKind.VCC) {
+            BoardDesign.Pin p = design().pins().get(i);
+            if (p.kind() == BoardDesign.PinKind.VCC && p.volts() == 0) {
                 return pinReading[i];
             }
         }

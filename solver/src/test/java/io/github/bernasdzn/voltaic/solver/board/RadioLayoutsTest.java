@@ -45,31 +45,58 @@ class RadioLayoutsTest {
 
     // ---- the layouts ----------------------------------------------------------------
 
+    /*
+     * The layouts are drawn for the placed board as much as for the circuit: every part has
+     * clear board round it, the posts sit at the edges where wires reach them, and the
+     * stages read left to right as the signal goes. All five share one band: about 620 kHz
+     * with every knob at half (the receivers count the aerial's own capacitance in), so a
+     * receiver set to the middle of its dial is near any of the transmitters.
+     */
+
+    /** The jar and the coupler's windings in the spark transmitter: the spark rings at about 620 kHz. */
+    static final double SPARK_JAR = 470e-12, SPARK_COUPLER = 140e-6;
+
     /**
      * Spark transmitter: the key and a 10 megohm charging resistor fill a 470 pF jar from
      * the supply until the 600 V gap fires, about 200 times a second. The spark rings the
-     * jar through the coupler's primary (464 kHz); the secondary drives the aerial through
+     * jar through the coupler's primary (620 kHz); the secondary drives the aerial through
      * a loading coil, turned until the aerial circuit rings at the jar's frequency too (the
-     * aerial ammeter peaks), and an RF ammeter. Heard as a 200 Hz buzz on a crystal set; it
-     * makes a coherer tap. Supply 900 V.
+     * RF ammeter peaks), and the ammeter (20 mA full scale). Heard as a buzz on a crystal
+     * set; it makes a coherer tap. Supply 900 V on VCC 1; earth post beside the ground.
      */
     static BoardDesign sparkTransmitter() {
         BoardDesign d = new BoardDesign();
-        d.addPin(new Pin(PinKind.VCC, 0, 0, 0));
-        d.addPart(new Part(Kind.KEY, 0, 0, 0, 0));               // (0,0)-(2,0)
-        d.addPart(new Part(Kind.RESISTOR, 2, 0, 0, 10e6));       // (2,0)-(3,0)
-        d.addPart(new Part(Kind.CAPACITOR, 3, 0, 1, 470e-12));   // the jar, (3,0)-(3,1)
-        d.addPart(new Part(Kind.SPARK_GAP, 3, 0, 0, 600));       // (3,0)-(5,0)
-        d.addPart(new Part(Kind.COUPLER, 5, 0, 0, 250e-6));      // primary (5,0)-(7,0), secondary (5,1)-(7,1)
-        trace(d, 7, 0, 7, 3);
-        trace(d, 3, 1, 3, 3);
-        trace(d, 3, 3, 7, 3);
-        d.addPin(new Pin(PinKind.GND, 0, 7, 3));
-        trace(d, 5, 1, 5, 2);
-        d.addPart(new Part(Kind.JUMPER, 5, 2, 1, 2));            // over the earth rail, (5,2)-(5,4)
-        d.addPart(new Part(Kind.COIL, 5, 4, 1, 1e-3));           // loading coil, (5,4)-(5,6)
-        d.addPart(new Part(Kind.RF_AMMETER, 5, 6, 1, 1));        // (5,6)-(5,8)
-        d.addPin(new Pin(PinKind.AERIAL, 0, 5, 8));
+        // the key and the charging resistor, down the left edge
+        d.addPin(new Pin(PinKind.VCC, 1, 2, 1));
+        trace(d, 2, 1, 2, 2);
+        d.addPart(new Part(Kind.KEY, 2, 2, 1, 0));                 // (2,2)-(2,4)
+        trace(d, 2, 4, 2, 5);
+        d.addPart(new Part(Kind.RESISTOR, 2, 5, 1, 10e6));         // (2,5)-(2,6)
+        trace(d, 2, 6, 2, 8);
+        // the jar, from there to the ground rail
+        trace(d, 2, 8, 2, 10);
+        d.addPart(new Part(Kind.CAPACITOR, 2, 10, 1, SPARK_JAR)); // (2,10)-(2,11)
+        trace(d, 2, 11, 2, 14);
+        // the gap into the coupler's primary
+        trace(d, 2, 8, 3, 8);
+        d.addPart(new Part(Kind.SPARK_GAP, 3, 8, 0, 600));         // (3,8)-(5,8)
+        trace(d, 5, 8, 7, 8);
+        d.addPart(new Part(Kind.COUPLER, 7, 10, 3, SPARK_COUPLER)); // primary (7,10)-(7,8), secondary (8,10)-(8,8)
+        trace(d, 7, 10, 7, 14);
+        trace(d, 8, 10, 8, 11);
+        trace(d, 8, 11, 7, 11);
+        // the secondary through the loading coil and the ammeter to the aerial
+        trace(d, 8, 8, 10, 8);
+        d.addPart(new Part(Kind.COIL, 10, 8, 0, 1.5e-3));          // loading coil, (10,8)-(12,8)
+        trace(d, 12, 8, 13, 8);
+        trace(d, 13, 8, 13, 6);
+        d.addPart(new Part(Kind.RF_AMMETER, 13, 6, 3, 0.02));      // (13,6)-(13,4)
+        trace(d, 13, 4, 13, 1);
+        d.addPin(new Pin(PinKind.AERIAL, 1, 13, 1));
+        // the ground rail, with the earth post at its far end
+        trace(d, 1, 14, 13, 14);
+        d.addPin(new Pin(PinKind.GND, 1, 1, 14));
+        d.addPin(new Pin(PinKind.EARTH, 1, 13, 14));
         d.setSupplyVoltage(900);
         d.setName("Spark Transmitter");
         return d;
@@ -77,35 +104,142 @@ class RadioLayoutsTest {
 
     /** The loading coil's setting that brings the aerial circuit onto the jar's ring. */
     private static double syntonize(BoardDesign d, AerialGeometry g) {
-        double jar = 470e-12, primary = 250e-6;
-        double w2 = 1 / (primary * jar);
-        double needed = 1 / (w2 * g.capacitance()) - primary - g.inductance();
+        double w2 = 1 / (SPARK_COUPLER * SPARK_JAR);
+        double needed = 1 / (w2 * g.capacitance()) - SPARK_COUPLER - g.inductance();
         double coil = d.parts().get(index(d, Kind.COIL)).value();
         return Math.max(0, Math.min(1, (needed / coil - 0.05) / 0.95));
     }
 
-    /** Coherer receiver: a tuned aerial tank, the coherer and its tapper on a 6 V battery. */
+    /** The receivers' tuning coil: with the dial at half and an aerial on, about 620 kHz. */
+    static final double RECEIVER_COIL = 350e-6;
+
+    /**
+     * The tuned aerial circuit both untuned-detector sets start from: the aerial post on a
+     * top rail, the tuning coil and the variable capacitor down from it to the ground rail,
+     * the earth post at the rail's left end.
+     */
+    private static BoardDesign tunedAerial() {
+        BoardDesign d = new BoardDesign();
+        d.addPin(new Pin(PinKind.AERIAL, 1, 2, 1));
+        trace(d, 2, 1, 2, 3);
+        trace(d, 2, 3, 6, 3);
+        trace(d, 2, 3, 2, 6);
+        d.addPart(new Part(Kind.COIL, 2, 6, 1, RECEIVER_COIL));     // (2,6)-(2,8)
+        trace(d, 2, 8, 2, 12);
+        trace(d, 6, 3, 6, 6);
+        d.addPart(new Part(Kind.VARCAP, 6, 6, 1, 500e-12));         // (6,6)-(6,8)
+        trace(d, 6, 8, 6, 12);
+        trace(d, 2, 12, 14, 12);
+        trace(d, 2, 12, 2, 14);
+        d.addPin(new Pin(PinKind.EARTH, 1, 2, 14));
+        return d;
+    }
+
+    /**
+     * Coherer receiver: a tuned aerial circuit, the coherer across it in series with its own
+     * tapper coil and a 6 V battery on VCC 1. A signal coheres the filings, the battery's
+     * current pulls the tapper in, and the tapper knocks them loose again, over and over
+     * while the station sends.
+     */
     static BoardDesign cohererReceiver() {
-        BoardDesign d = SparkLinkTest.cohererReceiver();
+        BoardDesign d = tunedAerial();
+        trace(d, 6, 3, 8, 3);
+        d.addPart(new Part(Kind.COHERER, 8, 3, 0, 6));               // 1 (8,3), 2 (10,3), T+ (8,4), T- (10,4)
+        trace(d, 8, 4, 8, 7);
+        d.addPin(new Pin(PinKind.VCC, 1, 8, 7));
+        trace(d, 10, 3, 12, 3);
+        trace(d, 10, 4, 11, 4);
+        trace(d, 11, 4, 11, 3);
+        trace(d, 12, 3, 12, 7);
+        d.addPart(new Part(Kind.CAPACITOR, 12, 7, 1, 10e-9));        // (12,7)-(12,8)
+        trace(d, 12, 8, 12, 12);
+        d.addPin(new Pin(PinKind.GND, 1, 14, 12));
+        d.setSupplyVoltage(6);
         d.setName("Coherer Receiver");
         return d;
     }
 
     /** Crystal set: tuning coil and variable capacitor on the aerial, a crystal into the headphones. No supply. */
     static BoardDesign crystalSet() {
-        BoardDesign d = BoardRadioTest.crystalSet();
+        BoardDesign d = tunedAerial();
+        trace(d, 6, 3, 8, 3);
+        d.addPart(new Part(Kind.CRYSTAL, 8, 3, 0, 0));               // (8,3)-(10,3)
+        trace(d, 10, 3, 14, 3);
+        trace(d, 12, 3, 12, 6);
+        d.addPart(new Part(Kind.HEADPHONES, 12, 6, 1, 2000));        // (12,6)-(12,8)
+        trace(d, 12, 8, 12, 12);
+        trace(d, 14, 3, 14, 7);
+        d.addPart(new Part(Kind.CAPACITOR, 14, 7, 1, 2e-9));         // across the phones, (14,7)-(14,8)
+        trace(d, 14, 8, 14, 12);
+        d.addPin(new Pin(PinKind.GND, 1, 14, 14));
+        trace(d, 14, 12, 14, 14);
         d.setName("Crystal Set");
         d.setSupplyVoltage(6);
         return d;
     }
 
     /**
+     * The Armstrong valve circuit both valve sets are built on: the tuned anode (the
+     * coupler's primary under the variable capacitor), its plate lead over the top to the
+     * triode, the coupler's second winding feeding the grid through 100 pF with a grid leak
+     * to ground, B+ on VCC 1 bypassed by 100 nF, the heater on VCC 2 at 6.3 V, and the
+     * anode coupled to the aerial through 47 pF.
+     */
+    private static BoardDesign armstrong(double leak) {
+        BoardDesign d = new BoardDesign();
+        // the tank: coupler primary 1 (3,6) plate, 2 (5,6) B+; secondary 3 (3,7) ground, 4 (5,7) grid
+        d.addPart(new Part(Kind.COUPLER, 3, 6, 0, 250e-6));
+        d.addPart(new Part(Kind.VARCAP, 3, 3, 0, 500e-12));          // (3,3)-(5,3)
+        trace(d, 3, 3, 3, 6);
+        trace(d, 5, 3, 5, 6);
+        // the plate lead over the top to the anode, and on to the aerial
+        trace(d, 3, 3, 3, 1);
+        trace(d, 3, 1, 13, 1);
+        trace(d, 12, 1, 12, 5);
+        d.addPart(new Part(Kind.TRIODE, 12, 6, 0, 20));             // anode (12,5), grid (11,6), cathode (12,7), heater (13,6),(13,7)
+        d.addPart(new Part(Kind.CAPACITOR, 13, 1, 0, 47e-12));       // (13,1)-(14,1)
+        d.addPin(new Pin(PinKind.AERIAL, 1, 14, 1));
+        // B+ off the tank's top, bypassed to ground
+        trace(d, 5, 3, 7, 3);
+        d.addPart(new Part(Kind.CAPACITOR, 7, 3, 1, 100e-9));        // (7,3)-(7,4)
+        trace(d, 7, 4, 7, 13);
+        // the grid: capacitor, then a jumper over the bypass's ground lead, the leak to ground
+        trace(d, 5, 7, 5, 9);
+        d.addPart(new Part(Kind.CAPACITOR, 5, 9, 1, 100e-12));       // (5,9)-(5,10)
+        trace(d, 5, 10, 6, 10);
+        d.addPart(new Part(Kind.JUMPER, 6, 10, 0, 2));               // (6,10)-(8,10)
+        trace(d, 8, 10, 9, 10);
+        trace(d, 9, 10, 9, 6);
+        trace(d, 9, 6, 11, 6);
+        trace(d, 9, 10, 9, 11);
+        d.addPart(new Part(Kind.RESISTOR, 9, 11, 1, leak));         // (9,11)-(9,12)
+        trace(d, 9, 12, 9, 13);
+        // the heater on its own 6.3 V
+        trace(d, 13, 6, 15, 6);
+        d.addPin(new Pin(PinKind.VCC, 2, 15, 6, 6.3));
+        trace(d, 13, 7, 14, 7);
+        trace(d, 14, 7, 14, 13);
+        // the ground rail
+        trace(d, 3, 7, 3, 13);
+        trace(d, 1, 13, 14, 13);
+        d.addPin(new Pin(PinKind.GND, 1, 1, 13));
+        d.addPin(new Pin(PinKind.EARTH, 1, 1, 15));
+        trace(d, 1, 13, 1, 15);
+        return d;
+    }
+
+    /**
      * Valve Morse transmitter: a keyed Armstrong oscillator (tuned anode, grid fed back from
-     * the coupler's second coil). An unmodulated carrier: a one-valve receiver set to
-     * oscillate hears it as a whistle. B+ 90 V on VCC 1, heater 6.3 V on VCC 2.
+     * the coupler's second coil), the key in the cathode. An unmodulated carrier: a
+     * one-valve receiver set to oscillate hears it as a whistle. B+ 90 V on VCC 1, heater
+     * 6.3 V on VCC 2.
      */
     static BoardDesign valveTransmitter() {
-        BoardDesign d = BoardRadioTest.transmitter();
+        BoardDesign d = armstrong(1e6);
+        d.addPin(new Pin(PinKind.VCC, 1, 7, 3));
+        trace(d, 12, 7, 12, 9);
+        d.addPart(new Part(Kind.KEY, 12, 9, 1, 0));                 // (12,9)-(12,11)
+        trace(d, 12, 11, 12, 13);
         d.setSupplyVoltage(90);
         d.setName("Valve Morse Transmitter");
         return d;
@@ -114,7 +248,7 @@ class RadioLayoutsTest {
     /**
      * One-valve receiver: the same Armstrong circuit, run as a regenerative detector. The
      * aerial couples to the tuned anode; the grid capacitor and leak detect; the headphones
-     * sit in the B+ lead below the tank's bypass. The coupler's knob is the reaction: turned
+     * sit in the B+ lead above the tank's bypass. The coupler's knob is the reaction: turned
      * up until it just oscillates, a carrier near its tune beats with it into a whistle.
      * B+ 22.5 V on VCC 1 (more makes it break into oscillation too hard to hear a weak
      * station), heater 6.3 V on VCC 2.
@@ -124,27 +258,11 @@ class RadioLayoutsTest {
     }
 
     static BoardDesign oneValveReceiver(double bPlus, double leak) {
-        BoardDesign src = BoardRadioTest.transmitter();
-        BoardDesign d = new BoardDesign();
-        for (Part p : src.parts()) {
-            if (p.kind() == Kind.KEY) {
-                continue; // the cathode goes straight to ground
-            }
-            if (p.kind() == Kind.RESISTOR) {
-                p = new Part(Kind.RESISTOR, p.x(), p.y(), p.dir(), leak);
-            }
-            d.addPart(p);
-        }
-        trace(d, 8, 9, 8, 11);
-        for (Pin pin : src.pins()) {
-            if (pin.kind() == PinKind.VCC && pin.index() == 1) {
-                continue; // B+ moves below the phones
-            }
-            d.addPin(pin);
-        }
-        trace(d, 6, 3, 7, 3);
-        d.addPart(new Part(Kind.HEADPHONES, 7, 3, 1, 2000)); // (7,3)-(7,5)
-        d.addPin(new Pin(PinKind.VCC, 1, 7, 5));
+        BoardDesign d = armstrong(leak);
+        d.addPart(new Part(Kind.HEADPHONES, 7, 3, 0, 2000));        // (7,3)-(9,3)
+        trace(d, 9, 3, 10, 3);
+        d.addPin(new Pin(PinKind.VCC, 1, 10, 3));
+        trace(d, 12, 7, 12, 13);
         d.setSupplyVoltage(bPlus);
         d.setName("One-Valve Receiver");
         return d;
@@ -187,7 +305,7 @@ class RadioLayoutsTest {
         for (int i = 0; i < d.pins().size(); i++) {
             Pin p = d.pins().get(i);
             if (p.kind() == PinKind.VCC) {
-                b.setPinDrive(i, p.index() == 2 ? 6.3 : d.supplyVoltage(), p.index() == 2 ? 0.1 : 1);
+                b.setPinDrive(i, d.supplyOf(p), p.volts() > 0 ? 0.1 : 1);
             }
         }
         for (int i = 0; i < d.parts().size(); i++) {
@@ -215,6 +333,7 @@ class RadioLayoutsTest {
             for (Board b : boards) {
                 b.circuit().advance(TICK, System.nanoTime() + 20_000_000_000L);
                 b.tickRadio();
+                b.takeIndicators();
             }
             time += TICK;
             field.exchange(time, TICK);
@@ -339,26 +458,85 @@ class RadioLayoutsTest {
         tx.setControl(index(td, Kind.COIL), syntonize(td, invertedL(0)));
         int coherer = index(rd, Kind.COHERER);
         rx.setControl(index(rd, Kind.COIL), 0.8);
+        // the tapper's pulls: each time its current rises through 20 mA (not counting the
+        // ringing of its coil in the bypass capacitor when the filings let go)
         double[] tapper = {0};
-        rx.circuit().addStepListener((t, dt) -> tapper[0] = Math.max(tapper[0], Math.abs(rx.partCurrent(coherer))));
+        int[] pulls = {0};
+        double[] lastPull = {-1};
+        rx.circuit().addStepListener((t, dt) -> {
+            double i = Math.abs(rx.partCurrent(coherer));
+            tapper[0] = Math.max(tapper[0], i);
+            if (i > 0.02 && t - lastPull[0] > 0.005) {
+                pulls[0]++;
+            }
+            if (i > 0.02) {
+                lastPull[0] = t;
+            }
+        });
         link.tick();
         tapper[0] = 0; // after the bypass capacitor's first charge
-        for (int k = 0; k < 3; k++) {
+        pulls[0] = 0;
+        // key up for longer than the jar would take to creep up to its gap through a leaky key
+        for (int k = 0; k < 12; k++) {
             link.tick();
         }
         double quiet = tapper[0];
+        int quietPulls = pulls[0];
         tx.setControl(index(td, Kind.KEY), 1);
         link.tick();
         link.tick();
         tuneTo(rx, index(rd, Kind.VARCAP), tx.carrierBand().frequency());
         tapper[0] = 0;
+        pulls[0] = 0;
         for (int k = 0; k < 8; k++) {
             link.tick();
         }
-        System.out.printf("spark -> coherer: tapper quiet %.3g A, key down %.3g A; tx %.6g Hz, rx tuned %.6g Hz, %d sparks%n",
-            quiet, tapper[0], tx.carrierBand().frequency(), rx.naturalFrequency(), sparks(tx));
-        assertTrue(tapper[0] > 0.05 && quiet < 1e-3, "it coheres and taps only with the key down");
+        int downPulls = pulls[0];
+        tx.setControl(index(td, Kind.KEY), 0);
+        // the jar, nearly charged, may still fire once more, and the field brings that to the
+        // receiver a tick later
+        for (int k = 0; k < 3; k++) {
+            link.tick();
+        }
+        pulls[0] = 0;
+        for (int k = 0; k < 4; k++) {
+            link.tick();
+        }
+        System.out.printf("spark -> coherer: tapper quiet %.3g A (%d pulls), key down %.3g A, %d pulls in 0.4 s, "
+                + "%d after key up; tx %.6g Hz, rx tuned %.6g Hz, %d sparks, cohered %.0f%n",
+            quiet, quietPulls, tapper[0], downPulls, pulls[0], tx.carrierBand().frequency(), rx.naturalFrequency(),
+            sparks(tx), rx.lastIndicator(coherer, 1));
+        assertTrue(quiet < 1e-3 && quietPulls == 0, "nothing taps with the key up");
+        assertTrue(downPulls >= 4, "the tapper keeps knocking while the spark sends: " + downPulls);
+        assertTrue(pulls[0] == 0 && rx.lastIndicator(coherer, 1) == 0, "it falls quiet, decohered, after key up");
         write(rd, "coherer_receiver.pcb");
+    }
+
+    @Test
+    void theOneValveReceiverBreaksIntoOscillationFromCold() {
+        // in the world the valve warms up over seconds while the board already runs: the
+        // set must still break into oscillation with the reaction up, whatever its noise
+        for (long seed = 1; seed <= 6; seed++) {
+            BoardDesign rd = oneValveReceiver();
+            Board rx = new Board(rd);
+            for (int i = 0; i < rd.pins().size(); i++) {
+                Pin p = rd.pins().get(i);
+                if (p.kind() == PinKind.VCC) {
+                    rx.setPinDrive(i, rd.supplyOf(p), 0.1);
+                }
+            }
+            Link link = new Link();
+            link.add(rx, rd, mast(seed * 37), seed);
+            double at = Double.NaN;
+            for (int k = 0; k < 400 && Double.isNaN(at); k++) {
+                link.tick();
+                if (rx.largestCarrier() > 0.2) {
+                    at = k * TICK;
+                }
+            }
+            System.out.printf("one-valve from cold, seed %d: oscillating after %.2f s%n", seed, at);
+            assertTrue(!Double.isNaN(at), "seed " + seed + ": never broke into oscillation");
+        }
     }
 
     @Test

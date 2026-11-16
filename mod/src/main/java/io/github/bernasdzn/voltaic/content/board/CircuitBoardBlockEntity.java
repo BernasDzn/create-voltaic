@@ -65,8 +65,24 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     static final int BUTTON_TICKS = 10;
     /** One click turns a potentiometer this far. */
     static final double POT_STEP = 0.1;
-    /** Tuning knobs turn finer than a potentiometer: a station is narrow. */
-    static final double TUNE_STEP = 0.02;
+    /** Ticks between use repeats that still count as holding a knob (use repeats every 4 while held). */
+    static final int TUNE_HOLD_TICKS = 6;
+    /** The knob last turned, when, and how many turns in a row it has had while held. */
+    private int tuneIndex = -1;
+    private long tuneAt;
+    private int tuneStreak;
+
+    /**
+     * How far a tuning knob turns on the {@code streak}th repeat of a held click: a tap
+     * turns it 0.1 % (a few hundred hertz at broadcast frequencies, fine enough to set a
+     * beat note), and holding it on keeps turning it.
+     */
+    static double tuneStep(int streak) {
+        // held, it sweeps 2 % a second: slow enough that a station's whistle sounds for about
+        // half a second as the dial passes it; held on past five seconds it runs at 6 % a
+        // second, to cross the dial without waiting
+        return streak < 5 ? 0.001 : streak < 30 ? 0.004 : 0.012;
+    }
     /** Ticks a telegraph key stays down after the last press: just longer than use repeats while held. */
     static final int KEY_TICKS = 5;
 
@@ -385,12 +401,21 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
                 level.playSound(null, worldPosition, SoundEvents.WOODEN_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.35f, 2.0f);
             }
             case VARCAP, COIL, COUPLER -> {
-                double step = (player.isShiftKeyDown() ? -1 : 1) * TUNE_STEP;
-                controls[index] = Math.round(Math.max(0, Math.min(1, controls[index] + step)) * 100) / 100.0;
-                level.playSound(null, worldPosition, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.1f,
-                    1.4f + (float) controls[index] * 0.4f);
+                // a tap turns the knob a hair (a station is only a few kHz wide); holding the
+                // button down keeps turning it, faster the longer it's held, to sweep the dial
+                long now = level.getGameTime();
+                boolean held = index == tuneIndex && now - tuneAt <= TUNE_HOLD_TICKS;
+                tuneStreak = held ? tuneStreak + 1 : 0;
+                tuneIndex = index;
+                tuneAt = now;
+                double step = (player.isShiftKeyDown() ? -1 : 1) * tuneStep(tuneStreak);
+                controls[index] = Math.round(Math.max(0, Math.min(1, controls[index] + step)) * 1000) / 1000.0;
+                if (tuneStreak % 3 == 0) {
+                    level.playSound(null, worldPosition, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.1f,
+                        1.4f + (float) controls[index] * 0.4f);
+                }
                 player.displayClientMessage(Component.translatable("voltaic.board.tuning_position",
-                    Math.round(controls[index] * 100)), true);
+                    String.format(java.util.Locale.ROOT, "%.1f", controls[index] * 100)), true);
             }
             case POT -> {
                 double step = player.isShiftKeyDown() ? -POT_STEP : POT_STEP;

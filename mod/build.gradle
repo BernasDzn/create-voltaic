@@ -38,6 +38,8 @@ neoForge {
         gameTestServer {
             type = 'gameTestServer'
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'voltaic.layouts', rootProject.file('docs/layouts/radio').absolutePath
+            if (findProperty('voltaic.gametests')) systemProperty 'voltaic.gametests', findProperty('voltaic.gametests')
         }
         data {
             data()

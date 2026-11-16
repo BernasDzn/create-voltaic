@@ -290,7 +290,7 @@ public final class Board {
             }
             pinEdge[i] = edgeSources.size();
             boolean driven = kind == BoardDesign.PinKind.VCC || kind == BoardDesign.PinKind.IN;
-            addEdge(node, net, kind == BoardDesign.PinKind.VCC ? d.supplyVoltage() : 0, driven ? SHORT : OPEN);
+            addEdge(node, net, d.supplyOf(pins.get(i)), driven ? SHORT : OPEN);
         }
         meanEdgeCurrent = new double[edgeSources.size()];
         aerials = new Aerial[pins.size()];
@@ -513,7 +513,8 @@ public final class Board {
                 yield plane != null ? sampled(m.law(), 1, n[0], n[1], n[2]) : circuit.add(m);
             }
             case SWITCH, BUTTON, KEY -> n[0] == n[1] ? null : sw(n[0], n[1], false,
-                p.kind() == BoardDesign.Kind.KEY ? KEY_CONTACT : Switch.DEFAULT_ON_RESISTANCE, Switch.DEFAULT_OFF_RESISTANCE);
+                p.kind() == BoardDesign.Kind.KEY ? KEY_CONTACT : Switch.DEFAULT_ON_RESISTANCE,
+                p.kind() == BoardDesign.Kind.KEY ? KEY_OPEN : Switch.DEFAULT_OFF_RESISTANCE);
             case POT -> {
                 potFarHalf[index] = res(n[1], n[2], potHalf(v, 1 - ctl));
                 yield res(n[0], n[1], potHalf(v, ctl));
@@ -756,14 +757,24 @@ public final class Board {
     static final double CRYSTAL_IS = 1e-3 / (Math.exp(0.15 / (CRYSTAL_N * DiodeLaw.VT)) - 1);
     /** Contact resistance of a telegraph key. */
     public static final double KEY_CONTACT = 0.02;
+    /**
+     * A telegraph key's open contacts: an air gap, as near an open circuit as anything. (At
+     * the gigohm of an ordinary switch, a spark transmitter's jar crept up to its gap through
+     * the open key and fired twice a second with the key up.)
+     */
+    public static final double KEY_OPEN = 1e14;
     /** Coil time constants (L/R): telephone receivers, and a loudspeaker's voice coil. */
     static final double PHONES_TIME_CONSTANT = 1.25e-4;
     static final double SPEAKER_TIME_CONSTANT = 5e-5;
     /** Power at which headphones and a board speaker are rated (they burn open past a few times it). */
     public static final double PHONES_WATTS = 0.1;
     public static final double SPEAKER_WATTS = 2;
-    /** Power at which they play at full volume: ten microwatts in the ear (about 90 dB), a fifth of a watt in a room. */
-    static final double PHONES_LOUD_WATTS = 1e-5;
+    /**
+     * Power at which they play at full volume: a tenth of a microwatt in the ear (about 70 dB,
+     * loud in a pair of phones; the game can't play the ear's whole range, so faint signals
+     * have to stay audible), a fifth of a watt in a room.
+     */
+    static final double PHONES_LOUD_WATTS = 1e-7;
     static final double SPEAKER_LOUD_WATTS = 0.2;
 
     private Resistor res(int a, int b, double r) {
@@ -1190,12 +1201,23 @@ public final class Board {
         return design.supplyVoltage();
     }
 
-    /** Feeds every VCC pin from an ideal supply of {@code v} volts. */
+    /**
+     * Feeds the VCC pins from ideal supplies: those on the board's supply at {@code v}
+     * volts, those with a supply of their own (a heater pin) at theirs.
+     */
     public void setSupplyVoltage(double v) {
         for (int i = 0; i < pinNet.length; i++) {
-            if (design.pins().get(i).kind() == BoardDesign.PinKind.VCC) {
-                setPinDrive(i, v, SHORT);
+            BoardDesign.Pin p = design.pins().get(i);
+            if (p.kind() == BoardDesign.PinKind.VCC) {
+                setPinDrive(i, p.volts() > 0 ? p.volts() : v, SHORT);
             }
+        }
+    }
+
+    /** Leaves every pin unconnected: how a board stands before the world tells it what its pins meet. */
+    public void openAllPins() {
+        for (int i = 0; i < pinNet.length; i++) {
+            setPinDrive(i, 0, OPEN);
         }
     }
 
