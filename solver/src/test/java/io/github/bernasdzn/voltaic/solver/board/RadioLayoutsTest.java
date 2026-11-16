@@ -250,7 +250,8 @@ class RadioLayoutsTest {
      * aerial couples to the tuned anode; the grid capacitor and leak detect; the headphones
      * sit in the B+ lead above the tank's bypass. The coupler's knob is the reaction: turned
      * up until it just oscillates, a carrier near its tune beats with it into a whistle.
-     * B+ 22.5 V on VCC 1 (more makes it break into oscillation too hard to hear a weak
+     * OUT 1 is a line out for an amplifier: the same audio, off the tank's B+ end through
+     * 100 nF. B+ 22.5 V on VCC 1 (more makes it break into oscillation too hard to hear a weak
      * station), heater 6.3 V on VCC 2.
      */
     static BoardDesign oneValveReceiver() {
@@ -262,6 +263,11 @@ class RadioLayoutsTest {
         d.addPart(new Part(Kind.HEADPHONES, 7, 3, 0, 2000));        // (7,3)-(9,3)
         trace(d, 9, 3, 10, 3);
         d.addPin(new Pin(PinKind.VCC, 1, 10, 3));
+        // the line out: the phones' audio stands on the tank's B+ end (B+ itself is ground to
+        // audio); taken off through 100 nF, with 100k to ground so it sits at 0 V
+        d.addPart(new Part(Kind.CAPACITOR, 5, 4, 0, 100e-9));       // (5,4)-(6,4)
+        d.addPin(new Pin(PinKind.OUT, 1, 6, 4));
+        d.addPart(new Part(Kind.RESISTOR, 6, 4, 0, 100_000));       // (6,4)-(7,4)
         trace(d, 12, 7, 12, 13);
         d.setSupplyVoltage(bPlus);
         d.setName("One-Valve Receiver");

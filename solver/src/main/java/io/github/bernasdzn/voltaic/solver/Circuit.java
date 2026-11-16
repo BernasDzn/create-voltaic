@@ -103,6 +103,11 @@ public final class Circuit {
     private double[] held = new double[0];
     private double[] rhsCopy = new double[0];
     private int[] quiet = new int[0];
+    // what each frozen node's equation asked it to move by in the last solve, and the sum of
+    // that over the steps it has been held: a node on a capacitor drifting slowly moves a
+    // little each step, and holding it must not lose the sum
+    private double[] latentAsk = new double[0];
+    private double[] latentOwed = new double[0];
     private boolean[] sourceRows = new boolean[0];
     private int sourceRowsFor = -1;
 
@@ -1121,7 +1126,12 @@ public final class Circuit {
         boolean woke = false;
         double wake = WAKE * absTolerance;
         for (int i = 0; i < nodes; i++) {
-            if (sparseSystem.isFrozen(i) && !(Math.abs(sparseSystem.correction(i, rightSide, rhsCopy)) <= wake)) {
+            if (!sparseSystem.isFrozen(i)) {
+                continue;
+            }
+            double ask = sparseSystem.correction(i, rightSide, rhsCopy);
+            latentAsk[i + 1] = ask;
+            if (!(Math.abs(latentOwed[i + 1] + ask) <= wake)) {
                 sparseSystem.thaw(i);
                 quiet[i + 1] = 0;
                 woke = true;
@@ -1137,18 +1147,32 @@ public final class Circuit {
         }
         if (quiet.length != nodeCount || sourceRowsFor != sparseSystem.nonzeros()) {
             quiet = new int[nodeCount];
+            latentAsk = new double[nodeCount];
+            latentOwed = new double[nodeCount];
             sourceRows = sparseSystem.rowsTouchingColumnsFrom(nodeCount - 1);
             sourceRowsFor = sparseSystem.nonzeros();
         }
         double still = STILL * absTolerance;
         for (int i = 1; i < nodeCount; i++) {
             int row = i - 1;
-            if (sparseSystem.isFrozen(row) || sourceRows[row]) {
+            if (sparseSystem.isFrozen(row)) {
+                // held through this step: it owes what its equation asked of it
+                latentOwed[i] += latentAsk[i];
+                latentAsk[i] = 0;
+                if (!(Math.abs(latentOwed[i]) <= WAKE * absTolerance)) {
+                    sparseSystem.thaw(row);
+                    quiet[i] = 0;
+                }
+                continue;
+            }
+            if (sourceRows[row]) {
                 continue;
             }
             if (Math.abs(nodeVoltages[i] - before[i]) < still) {
                 if (++quiet[i] >= QUIET_STEPS) {
                     sparseSystem.freeze(row);
+                    latentAsk[i] = 0;
+                    latentOwed[i] = 0;
                 }
             } else {
                 quiet[i] = 0;

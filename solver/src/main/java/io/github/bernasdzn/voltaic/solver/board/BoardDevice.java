@@ -20,7 +20,7 @@ package io.github.bernasdzn.voltaic.solver.board;
 import io.github.bernasdzn.voltaic.solver.Circuit;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
-import io.github.bernasdzn.voltaic.solver.element.VoltageSource;
+import io.github.bernasdzn.voltaic.solver.element.PlaybackSource;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.Network;
 
@@ -49,6 +49,13 @@ import io.github.bernasdzn.voltaic.solver.grid.Network;
  * whatever is on it, and analog levels (a divider, a pot, a sagging supply) cross the
  * edge as they would on one circuit. The tick of lag that remains is the price of
  * running boards in parallel with the grid.
+ *
+ * <p>What varies within a tick crosses too, a tick late: an OUT pin's swing about its
+ * mean (a receiver's audio, a clock's edges) is recorded on the board at
+ * {@link io.github.bernasdzn.voltaic.solver.element.PlaybackSource#RATE} and played on the
+ * grid side, and an IN pin's the other way, so an oscilloscope on an output post shows the
+ * wave and an amplifier board hears it. Only that one way, so nothing echoes back and
+ * forth a tick apart; VCC pins carry their tick's mean alone.
  *
  * <p>Pins on the same net are joined on the grid side by {@link #TIE_RESISTANCE} of
  * copper, so current can pass through the board from one to the other; the ground
@@ -79,7 +86,9 @@ public final class BoardDevice extends Device {
 
     // grid side, rebuilt with the network: the board's equivalent at each pin
     private final Resistor[] gridResistors;
-    private final VoltageSource[] gridSources;
+    private final PlaybackSource[] gridSources;
+    /** The grid's own driving-point resistance at each pin, from the last exchange (NaN: unknown). */
+    private final double[] gridOhms;
     private final double[] boardVolts;
     private final double[] boardOhms;
 
@@ -115,7 +124,9 @@ public final class BoardDevice extends Device {
         pins = board.pinCount();
         terminals = Math.max(2, pins + (pins & 1));
         gridResistors = new Resistor[pins];
-        gridSources = new VoltageSource[pins];
+        gridSources = new PlaybackSource[pins];
+        gridOhms = new double[pins];
+        java.util.Arrays.fill(gridOhms, Double.NaN);
         boardVolts = new double[pins];
         boardOhms = new double[pins];
         pinReading = new double[pins];
@@ -172,8 +183,10 @@ public final class BoardDevice extends Device {
                 circuit.add(new Resistor(t[i], t[tie], TIE_RESISTANCE));
             } else if (board.pinCoupled(i)) {
                 int x = circuit.addNode();
-                gridSources[i] = circuit.add(new VoltageSource(t[ref], x, boardVolts[i]));
+                gridSources[i] = circuit.add(new PlaybackSource(t[ref], x, boardVolts[i]));
                 gridResistors[i] = circuit.add(new Resistor(t[i], x, boardOhms[i]));
+                gridSources[i].setSeries(gridResistors[i]);
+                gridSources[i].setOwnResistance(gridOhms[i]);
             } else {
                 circuit.add(new Resistor(t[i], t[ref], OPEN_RESISTANCE));
             }
@@ -251,6 +264,21 @@ public final class BoardDevice extends Device {
         // both sides' equivalents first, from the tick just solved, before either changes
         double[][] boardSide = board.takePinEquivalents(EXCHANGE_SECONDS);
         double[] gridParallel = gridDrivingPoints();
+        // and what swung within the tick (audio, a clock's edges), to play back a tick late: an
+        // OUT pin's from the board into the grid, an IN pin's from the grid into the board.
+        // One way only, so nothing echoes back and forth a tick apart; supply pins carry only
+        // their tick's mean, so a board's ripple doesn't make the grid step finely
+        double[][] boardSwing = new double[pins][], gridSwing = new double[pins][];
+        for (int i = 0; i < pins; i++) {
+            if (gridResistors[i] != null) {
+                BoardDesign.PinKind kind = design().pins().get(i).kind();
+                if (kind == BoardDesign.PinKind.OUT) {
+                    boardSwing[i] = board.takePinSwing(i, EXCHANGE_SECONDS);
+                } else if (kind == BoardDesign.PinKind.IN) {
+                    gridSwing[i] = gridSources[i].take(EXCHANGE_SECONDS);
+                }
+            }
+        }
 
         double highest = design().highestSupply();
         double supply = 0, total = 0;
@@ -286,6 +314,10 @@ public final class BoardDevice extends Device {
             }
             double vg = rg >= Board.OPEN ? pinMean[i] : pinMean[i] + pinCurrent[i] * rg;
             board.setPinDrive(i, vg, rg);
+            board.playPinSwing(i, gridSwing[i]);
+            gridOhms[i] = rg < Board.OPEN ? rg : Double.NaN;
+            gridSources[i].setOwnResistance(gridOhms[i]);
+            gridSources[i].play(boardSwing[i]);
 
             double[] eq = boardSide[i];
             if (eq != null) {
@@ -474,6 +506,7 @@ public final class BoardDevice extends Device {
             boardOhms[i] = OPEN_RESISTANCE;
             if (gridResistors[i] != null) {
                 gridSources[i].setVoltage(0);
+                gridSources[i].play(null);
                 gridResistors[i].setResistance(OPEN_RESISTANCE);
             }
         }

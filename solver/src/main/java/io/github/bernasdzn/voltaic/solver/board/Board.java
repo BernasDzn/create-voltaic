@@ -30,6 +30,7 @@ import io.github.bernasdzn.voltaic.solver.element.Inductor;
 import io.github.bernasdzn.voltaic.solver.element.Lamp;
 import io.github.bernasdzn.voltaic.solver.element.Mosfet;
 import io.github.bernasdzn.voltaic.solver.element.Pentode;
+import io.github.bernasdzn.voltaic.solver.element.PlaybackSource;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
 import io.github.bernasdzn.voltaic.solver.element.Switch;
 import io.github.bernasdzn.voltaic.solver.element.Thyratron;
@@ -76,9 +77,10 @@ public final class Board {
     public static final double THRESHOLD = 1.0;
     /**
      * Resistance in series with each output: the trace and the edge connector. Low
-     * enough that a card can drive a relay coil, if its driver transistor is big enough.
+     * enough that a card can drive a relay coil or an 8 ohm speaker, if its driver
+     * transistor is big enough.
      */
-    public static final double OUTPUT_RESISTANCE = 10;
+    public static final double OUTPUT_RESISTANCE = 1;
     /**
      * Pull-down from each input pin to the board's ground, in the edge connector, so an
      * input left open (a switch opened, a wire cut) reads low instead of floating.
@@ -231,6 +233,11 @@ public final class Board {
             return;
         }
         circuit = new Circuit();
+        // no latency: a board's signals are small (a valve set's millivolts of audio, a
+        // MOSFET's gate), well under the tolerances a node is held still to, and holding
+        // the input of a high-gain stage still is wrong by its gain. Boards are small
+        // enough to solve whole
+        circuit.setLatencyEnabled(false);
         for (int n = 0; n < netCount; n++) {
             nodeOfNet[n] = n == gnd ? Circuit.GROUND : circuit.addNode();
         }
@@ -493,8 +500,11 @@ public final class Board {
         int far = circuit.addNode();
         edgeNodes.add(node);
         edgeNets.add(net);
-        edgeResistors.add(circuit.add(new Resistor(node, far, resistance)));
-        edgeSources.add(circuit.add(new EdgeSource(Circuit.GROUND, far, voltage)));
+        Resistor r = circuit.add(new Resistor(node, far, resistance));
+        EdgeSource src = circuit.add(new EdgeSource(Circuit.GROUND, far, voltage));
+        src.setSeries(r);
+        edgeResistors.add(r);
+        edgeSources.add(src);
     }
 
     private Element addPart(BoardDesign.Part p, int index) {
@@ -1294,6 +1304,7 @@ public final class Board {
             meanEdgeCurrent[e] = i;
             double rg = edgeResistors.get(e).resistance();
             double rb = without(parallel[e], rg);
+            src.setOwnResistance(rb);
             if (Double.isNaN(rb)) {
                 continue;
             }
@@ -1324,8 +1335,25 @@ public final class Board {
         return g <= 1 / OPEN ? OPEN : Math.max(SHORT, 1 / g);
     }
 
+    /**
+     * What pin {@code pin}'s edge recorded of the board over the last tick: the swing of
+     * the board's own voltage there about its mean, at {@link PlaybackSource#RATE}, or
+     * null if it hardly swung (or the pin has no edge). Call once a tick, with the
+     * equivalents.
+     */
+    public double[] takePinSwing(int pin, double tickLength) {
+        return circuit == null || pinEdge[pin] < 0 ? null : edgeSources.get(pinEdge[pin]).take(tickLength);
+    }
+
+    /** Plays {@code swing} (the outside's, from {@link PlaybackSource#take}) at pin {@code pin} over the next tick. */
+    public void playPinSwing(int pin, double[] swing) {
+        if (circuit != null && pinEdge[pin] >= 0) {
+            edgeSources.get(pinEdge[pin]).play(swing);
+        }
+    }
+
     /** The outside at a port: a voltage source that also counts the charge it delivers. */
-    private static final class EdgeSource extends VoltageSource {
+    private static final class EdgeSource extends PlaybackSource {
         double charge;
         double time;
 
@@ -1337,6 +1365,7 @@ public final class Board {
         protected void stepFinished(double dt) {
             charge += current() * dt;
             time += dt;
+            super.stepFinished(dt);
         }
     }
 }

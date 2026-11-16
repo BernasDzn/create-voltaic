@@ -1,0 +1,240 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver.element;
+
+import io.github.bernasdzn.voltaic.solver.Iteration;
+import io.github.bernasdzn.voltaic.solver.Stamper;
+import java.util.Arrays;
+
+/**
+ * One side's stand-in for another circuit that runs on its own clock (a board and the
+ * grid): a voltage source, in series with {@linkplain #setSeries a resistor}, that holds
+ * the other side's Thevenin voltage. Between the two sides' once-a-tick swaps of
+ * equivalents it carries what varies within a tick, as a sampled waveform played back a
+ * tick late (an amplifier's audio, a clock's edges), and records the same of its own side
+ * for the other to play.
+ *
+ * <p>What it records is its own side's open-circuit voltage at the branch: the source's
+ * voltage plus the branch current times the series resistance and
+ * {@linkplain #setOwnResistance its own side's} driving-point resistance, sampled at
+ * {@link #RATE}. Only the swing about the mean travels this way; the mean goes with the
+ * equivalents as before. A side with nothing swinging past {@link #MIN_SWING} sends
+ * nothing, and costs nothing.
+ */
+public class PlaybackSource extends VoltageSource {
+    /** Samples per second of what crosses: audio. */
+    public static final int RATE = 8000;
+    private static final double STEP = 1.0 / RATE;
+    /** Smallest swing (peak, volts) worth sending. */
+    public static final double MIN_SWING = 1e-5;
+    /** How long a side keeps stepping finely after its last swing, so the next one is caught whole. */
+    private static final double HOLD = 0.25;
+
+    private Resistor series;
+    private double ownResistance = Double.NaN;
+
+    // playback: the swing, from when it started. Where the source stood at the end of the
+    // last step (base and swing) against where the new base and swing start is faded out
+    // over the first FADE seconds, so nothing jumps at a tick's edge; a pin that carried no
+    // swing either side of the edge steps as it always did
+    private double[] playing;
+    private double playStart = Double.NaN;
+    private boolean pendingStart;
+    private double jump;
+    private double lastOffset;
+    private double lastTotal = Double.NaN;
+    private boolean hadSwing;
+    /** Seconds over which a new swing takes over from where the last one left off. */
+    private static final double FADE = 0.02;
+
+    // recording: the value at the end of every finished step
+    private double[] recT = new double[64];
+    private double[] recV = new double[64];
+    private int recN;
+    private double quietFor = HOLD;
+    /** Whether anyone takes what it records: from the first {@link #take} on. */
+    private boolean recording;
+
+    public PlaybackSource(int negative, int positive, double voltage) {
+        super(negative, positive, voltage);
+    }
+
+    /** The resistor in series with it, between it and its own side. */
+    public void setSeries(Resistor series) {
+        this.series = series;
+    }
+
+    /** Its own side's driving-point resistance at the branch (NaN: unknown, nothing is recorded). */
+    public void setOwnResistance(double ohms) {
+        ownResistance = ohms;
+    }
+
+    /**
+     * Plays {@code swing} (samples at {@link #RATE} about a zero mean, added to the
+     * voltage) from the start of the next step; null plays nothing. It takes over from
+     * wherever the last one left the source, without a jump (whatever the voltage is set
+     * to before then), and holds its last sample once it runs out until the next arrives.
+     */
+    public void play(double[] swing) {
+        playing = swing == null || swing.length == 0 ? null : swing;
+        pendingStart = true;
+        playStart = Double.NaN;
+    }
+
+    /** Whether the next start moves the source finely: something plays, or a swing fades out. */
+    private boolean moves() {
+        return playing != null || hadSwing && !Double.isNaN(lastTotal);
+    }
+
+    /** Whether it is playing anything now. */
+    public boolean isPlaying() {
+        return playing != null;
+    }
+
+    /** What it adds to its voltage at circuit time {@code t}. */
+    private double offsetAt(double t) {
+        double[] p = playing;
+        if (Double.isNaN(playStart)) {
+            return lastOffset;
+        }
+        double since = t - playStart;
+        double fade = jump == 0 ? 0 : jump * Math.max(0, 1 - since / FADE);
+        if (p == null) {
+            return fade;
+        }
+        double u = Math.max(0, since * RATE);
+        if (u >= p.length - 1) {
+            return p[p.length - 1] + fade;
+        }
+        int k = (int) u;
+        return p[k] + (p[k + 1] - p[k]) * (u - k) + fade;
+    }
+
+    /** The voltage it holds at circuit time {@code t}: the base and what it plays. */
+    public double voltageAt(double t) {
+        return voltage() + offsetAt(t);
+    }
+
+    @Override
+    protected void startIteration(double dt) {
+        if (pendingStart) {
+            pendingStart = false;
+            playStart = stepTime() - dt;
+            double first = playing == null ? 0 : playing[0];
+            jump = moves() ? lastTotal - (voltage() + first) : 0;
+            if (!Double.isFinite(jump)) {
+                jump = 0;
+            }
+            hadSwing = playing != null;
+        }
+    }
+
+    @Override
+    protected void doStep(Stamper s, Iteration it) {
+        s.updateVoltageSource(vs(0), voltageAt(stepTime()));
+    }
+
+    @Override
+    protected double maxStep() {
+        return quietFor < HOLD || pendingStart && moves() ? STEP : Double.POSITIVE_INFINITY;
+    }
+
+    @Override
+    protected double maxStepUntil(double time) {
+        if (quietFor < HOLD) {
+            return Double.POSITIVE_INFINITY;
+        }
+        if (pendingStart && moves()) {
+            // fine steps until it stops moving, then a read again
+            double len = Math.max(FADE, playing == null ? 0 : (playing.length - 1) * STEP);
+            return time + Math.max(STEP, len);
+        }
+        return Double.POSITIVE_INFINITY;
+    }
+
+    @Override
+    protected void stepFinished(double dt) {
+        double t = stepTime();
+        lastOffset = offsetAt(t);
+        lastTotal = voltage() + lastOffset;
+        if (!recording || series == null || !(ownResistance > 0) || Double.isInfinite(ownResistance)) {
+            recN = 0;
+            return;
+        }
+        // own side's open-circuit voltage: the branch current comes out of it (minus sign:
+        // current() is what the source delivers into the branch)
+        double v = voltageAt(t) - current() * (series.resistance() + ownResistance);
+        if (recN == 0) {
+            push(t - dt, v);
+        }
+        push(t, v);
+    }
+
+    private void push(double t, double v) {
+        if (recN == recT.length) {
+            recT = Arrays.copyOf(recT, recN * 2);
+            recV = Arrays.copyOf(recV, recN * 2);
+        }
+        recT[recN] = t;
+        recV[recN] = v;
+        recN++;
+    }
+
+    /**
+     * What its own side did since the last call: the swing about the mean, sampled at
+     * {@link #RATE}, or null when it hardly swung. Starts a new recording.
+     */
+    public double[] take(double tickLength) {
+        recording = true;
+        int n = recN;
+        recN = 0;
+        if (n < 2) {
+            quietFor += tickLength;
+            return null;
+        }
+        double t0 = recT[0], t1 = recT[n - 1];
+        int count = (int) Math.floor((t1 - t0) * RATE) + 1;
+        double[] out = new double[count];
+        int j = 0;
+        double mean = 0;
+        for (int k = 0; k < count; k++) {
+            double t = t0 + k * STEP;
+            while (j + 1 < n - 1 && recT[j + 1] < t) {
+                j++;
+            }
+            double ta = recT[j], tb = recT[j + 1];
+            double w = tb > ta ? Math.max(0, Math.min(1, (t - ta) / (tb - ta))) : 1;
+            out[k] = recV[j] + (recV[j + 1] - recV[j]) * w;
+            mean += out[k];
+        }
+        mean /= count;
+        double peak = 0;
+        for (int k = 0; k < count; k++) {
+            out[k] -= mean;
+            peak = Math.max(peak, Math.abs(out[k]));
+        }
+        // the next recording starts where this one ended
+        push(t1, recV[n - 1]);
+        if (!(peak >= MIN_SWING) || !Double.isFinite(peak)) {
+            quietFor += tickLength;
+            return null;
+        }
+        quietFor = 0;
+        return out;
+    }
+}
