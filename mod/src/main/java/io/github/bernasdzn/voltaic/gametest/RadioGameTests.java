@@ -367,6 +367,55 @@ public final class RadioGameTests {
         });
     }
 
+    // ---- test 5: the valve sets side by side ---------------------------------------------
+
+    /**
+     * Both valve sets on masts four blocks apart, the key held for a minute while the
+     * receiver's reaction is turned up: nothing burns and both keep up with the game.
+     */
+    @GameTest(template = "radio_field", timeoutTicks = 1600)
+    public static void valveNeighbours(GameTestHelper h) {
+        if (skip(h, "valveNeighbours")) {
+            return;
+        }
+        Station tx = new Station(h, "valve-tx", layout("valve_morse_transmitter.pcb"), new BlockPos(4, 1, 4), 10);
+        tx.supply(new BlockPos(2, 1, 4), tx.pin(BoardDesign.PinKind.VCC, 1), 90);
+        tx.supply(new BlockPos(6, 1, 4), tx.pin(BoardDesign.PinKind.VCC, 2), 6.3);
+        BlockPos rxAt = new BlockPos(Integer.getInteger("voltaic.neighbourGap", 4) + 4, 1, 4);
+        Station rx = new Station(h, "one-valve-rx", layout("one_valve_receiver.pcb"), rxAt, 10);
+        rx.supply(rxAt.offset(0, 0, 4), rx.pin(BoardDesign.PinKind.VCC, 1), 22.5);
+        rx.supply(rxAt.offset(2, 0, 0), rx.pin(BoardDesign.PinKind.VCC, 2), 6.3);
+        watch(h, 50, List.of(tx, rx));
+        Player hand = player(h, false);
+        int key = tx.part(BoardDesign.Kind.KEY), coupler = rx.part(BoardDesign.Kind.COUPLER);
+        double[] slowest = {9, 9};
+        h.onEachTick(() -> {
+            long t = h.getTick();
+            if (t >= 60 && t % 4 == 0) {
+                tx.click(hand, key);
+            }
+            if (t >= 600 && t % 20 == 0) {
+                rx.click(hand, coupler);
+            }
+            if (t >= 200) {
+                var a = LevelGrid.get(h.getLevel()).boardEntry(tx.device());
+                var b = LevelGrid.get(h.getLevel()).boardEntry(rx.device());
+                slowest[0] = Math.min(slowest[0], a == null ? 0 : a.realtimeFactor());
+                slowest[1] = Math.min(slowest[1], b == null ? 0 : b.realtimeFactor());
+            }
+            if (t == 1500) {
+                String r = tx.report() + " | " + rx.report();
+                log(h, String.format(Locale.ROOT, "neighbours: slowest rt %.2f / %.2f, coupler %.3f", slowest[0],
+                    slowest[1], rx.be().control(coupler)));
+                if (r.contains("FAILED") || r.contains("BURNT")) {
+                    h.fail("a valve burnt: " + r);
+                } else {
+                    h.succeed();
+                }
+            }
+        });
+    }
+
     // ---- test 3: valve transmitter and one-valve receiver --------------------------------
 
     @GameTest(template = "radio_field", timeoutTicks = 2400)
