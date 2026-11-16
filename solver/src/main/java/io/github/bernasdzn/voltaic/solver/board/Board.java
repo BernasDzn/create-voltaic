@@ -137,6 +137,7 @@ public final class Board {
     private CarrierPlane plane;
     /** What each tuning part turns, by part index: {baseband, envelope} elements. */
     private Object[][] tuning;
+    private int gndNet = -1;
     /** The aerial on each AERIAL pin, by pin index; null elsewhere. */
     private Aerial[] aerials = new Aerial[0];
 
@@ -208,6 +209,7 @@ public final class Board {
         if (gnd < 0) {
             problems.add(Problem.NO_GROUND);
         }
+        gndNet = gnd;
         for (int i = 0; i < pins.size(); i++) {
             if (pins.get(i).kind() == BoardDesign.PinKind.VCC && gnd >= 0 && pinNet[i] == gnd
                 && !problems.contains(Problem.SUPPLY_SHORTED)) {
@@ -341,14 +343,25 @@ public final class Board {
      * other than ground (else 1 MHz). The tracker moves it onto the real carrier.
      */
     private double initialFrequency(int gnd) {
+        double f = resonance(gnd, false);
+        return Double.isNaN(f) ? 1e6 : f;
+    }
+
+    /**
+     * The resonance of the first coil and capacitor sharing a net other than ground, Hz,
+     * at the tuning parts' hand positions ({@code atControls}) or half way; NaN if none.
+     */
+    private double resonance(int gnd, boolean atControls) {
         List<BoardDesign.Part> parts = design.parts();
-        for (BoardDesign.Part a : parts) {
-            double l = inductanceOf(a);
+        for (int i = 0; i < parts.size(); i++) {
+            BoardDesign.Part a = parts.get(i);
+            double l = inductanceOf(a, atControls ? controls[i] : 0.5);
             if (!(l > 0)) {
                 continue;
             }
-            for (BoardDesign.Part b : parts) {
-                double c = capacitanceOf(b);
+            for (int j = 0; j < parts.size(); j++) {
+                BoardDesign.Part b = parts.get(j);
+                double c = capacitanceOf(b, atControls ? controls[j] : 0.5);
                 if (!(c > 0) || !sharesNet(a, b, gnd)) {
                     continue;
                 }
@@ -358,7 +371,17 @@ public final class Board {
                 }
             }
         }
-        return 1e6;
+        return Double.NaN;
+    }
+
+    /** The frequency the board's tuned circuit sits at now, Hz, or NaN without one. */
+    public double naturalFrequency() {
+        return circuit == null ? Double.NaN : resonance(gndNet, true);
+    }
+
+    /** The largest carrier on the board's tanks, peak volts (0 without a band). */
+    public double largestCarrier() {
+        return plane == null ? 0 : plane.largestAmplitude();
     }
 
     private boolean sharesNet(BoardDesign.Part a, BoardDesign.Part b, int gnd) {
@@ -376,20 +399,20 @@ public final class Board {
         return false;
     }
 
-    private static double inductanceOf(BoardDesign.Part p) {
+    private static double inductanceOf(BoardDesign.Part p, double control) {
         double v = p.kind().clampValue(p.value());
         return switch (p.kind()) {
             case INDUCTOR, COUPLER -> v;
-            case COIL -> v * tuned(0.5);
+            case COIL -> v * tuned(control);
             default -> 0;
         };
     }
 
-    private static double capacitanceOf(BoardDesign.Part p) {
+    private static double capacitanceOf(BoardDesign.Part p, double control) {
         double v = p.kind().clampValue(p.value());
         return switch (p.kind()) {
             case CAPACITOR -> v;
-            case VARCAP -> v * tuned(0.5);
+            case VARCAP -> v * tuned(control);
             default -> 0;
         };
     }

@@ -1,0 +1,341 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver.rf;
+
+import io.github.bernasdzn.voltaic.solver.Circuit;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.DoubleSupplier;
+
+/**
+ * Radio between aerials: every aerial's current reaches every other aerial, as the
+ * coupling of their shapes says ({@link AerialGeometry#mutual}). Waves travel instantly
+ * and nothing in the world absorbs or reflects them (the radio plan's "vacuum"); each
+ * station sits over its own flat, perfect earth.
+ *
+ * <p>Boards run on their own threads, so stations swap what their aerials carried once a
+ * game tick ({@link #exchange}), as boards swap pin voltages with the grid: each receiving
+ * aerial plays back, over the next tick, the EMF the other aerials' currents of the last
+ * tick induce in it, one tick late.
+ *
+ * <p>A board's band can hold only carriers near its reference, so each receiver takes the
+ * carriers within {@link #WINDOW} Hz of it. The reference goes to the station the board
+ * is tuned to: the strongest carrier, weighed by how near it lies to the board's own
+ * resonance. Carriers further off are left out; a real receiver's tuned circuits would
+ * have attenuated them heavily anyway.
+ *
+ * <p>Atmospheric noise reaches every aerial: a hiss in proportion to its effective height,
+ * strongest at low frequencies, with now and then the crackle of a distant lightning flash.
+ */
+public final class RadioField {
+    /** Hz either side of a receiver's reference it takes carriers from. */
+    public static final double WINDOW = 3000;
+    /** Q of the selectivity used to pick a receiver's station. */
+    private static final double PICK_Q = 30;
+    /** Atmospheric noise field at 1 MHz, V/m (peak, over a few kHz). */
+    public static final double NOISE_FIELD = 15e-6;
+
+    /** A board's aerial in the field. */
+    public final class Station {
+        final Circuit circuit;
+        final Band band;
+        final Aerial aerial;
+        final AerialRecorder recorder;
+        final DoubleSupplier naturalFrequency;
+        final DoubleSupplier ownAmplitude;
+        final long seed;
+        AerialGeometry geometry;
+        double earthResistance = 100;
+        double earthCapacitance = 30e-12;
+        double impedanceFrequency = Double.NaN;
+        CarrierRecord record;
+        double noiseHeight;
+        /** What it hears this tick: the carriers in its window. */
+        Source[] sources = new Source[0];
+        double tickStartBoard;
+        double tickStartGame;
+        double tickStartPhase;
+        double noise;
+        double crackleAt = Double.NaN;
+
+        Station(Circuit circuit, Band band, Aerial aerial, long seed, DoubleSupplier natural, DoubleSupplier own) {
+            this.circuit = circuit;
+            this.band = band;
+            this.aerial = aerial;
+            this.seed = seed;
+            this.naturalFrequency = natural;
+            this.ownAmplitude = own;
+            this.recorder = new AerialRecorder(circuit, band, aerial);
+            aerial.setDrive(this::emf);
+        }
+
+        /** The aerial's shape (null: no wire on the post) and its earth. */
+        public void setGeometry(AerialGeometry g, double earthOhms, double earthFarads) {
+            if (g != geometry || earthOhms != earthResistance || earthFarads != earthCapacitance) {
+                geometry = g;
+                earthResistance = earthOhms;
+                earthCapacitance = earthFarads;
+                impedanceFrequency = Double.NaN;
+                version++;
+            }
+        }
+
+        public AerialGeometry geometry() {
+            return geometry;
+        }
+
+        /** The last tick's record of its own current. */
+        public CarrierRecord record() {
+            return record;
+        }
+
+        /** Carriers it is hearing this tick. */
+        public int hearing() {
+            return sources.length;
+        }
+
+        /** The EMF it hears now, peak volts (for tests and meters). */
+        public double emfNow() {
+            double[] o = new double[2];
+            emf(circuit.time(), o);
+            return Math.hypot(o[0], o[1]);
+        }
+
+        /** The EMF it hears at board time t: the drive of its aerial. */
+        private void emf(double t, double[] out) {
+            double re = 0, im = 0;
+            double game = tickStartGame + (t - tickStartBoard);
+            double bandTurn = band.phase(t) - tickStartPhase;
+            double[] i = scratch;
+            for (Source s : sources) {
+                s.record.at(game - s.lag, i);
+                if (i[0] == 0 && i[1] == 0) {
+                    continue;
+                }
+                double ang = s.phase0 + 2 * Math.PI * s.record.frequency() * (t - tickStartBoard) - bandTurn;
+                double c = Math.cos(ang), sn = Math.sin(ang);
+                // Z I
+                double zr = s.zr * i[0] - s.zi * i[1], zi = s.zr * i[1] + s.zi * i[0];
+                re += zr * c - zi * sn;
+                im += zr * sn + zi * c;
+            }
+            if (noise > 0) {
+                double n = noise * crackle(game);
+                re += n * smooth(seed, game);
+                im += n * smooth(seed + 7919, game);
+            }
+            out[0] = re;
+            out[1] = im;
+        }
+
+        private final double[] scratch = new double[2];
+        long version;
+
+        private double crackle(double game) {
+            if (Double.isNaN(crackleAt) || game < crackleAt) {
+                return 1;
+            }
+            double age = game - crackleAt;
+            return 1 + 25 * Math.exp(-age / 1.5e-3);
+        }
+    }
+
+    /** A carrier a station hears this tick. */
+    static final class Source {
+        final CarrierRecord record;
+        final double zr, zi;
+        final double phase0;
+        final double lag;
+
+        Source(CarrierRecord record, double zr, double zi, double phase0, double lag) {
+            this.record = record;
+            this.zr = zr;
+            this.zi = zi;
+            this.phase0 = phase0;
+            this.lag = lag;
+        }
+    }
+
+    private final List<Station> stations = new ArrayList<>();
+    private final Map<Long, double[]> mutuals = new HashMap<>();
+    private long tick;
+
+    /**
+     * Adds a board's aerial. {@code natural}: the frequency the board is tuned to now (its
+     * tank's resonance), or NaN; {@code own}: the largest carrier on the board, peak volts.
+     */
+    public Station add(Circuit circuit, Band band, Aerial aerial, long seed, DoubleSupplier natural, DoubleSupplier own) {
+        Station s = new Station(circuit, band, aerial, seed, natural, own);
+        stations.add(s);
+        return s;
+    }
+
+    public void remove(Station s) {
+        stations.remove(s);
+        s.aerial.clearDrive();
+    }
+
+    public List<Station> stations() {
+        return java.util.Collections.unmodifiableList(stations);
+    }
+
+    /**
+     * Once a game tick, while no board runs: takes every station's record of the tick
+     * that ended at game time {@code end} (lasting {@code tickLength}), and sets what each
+     * will hear over the next one.
+     */
+    public void exchange(double end, double tickLength) {
+        tick++;
+        for (Station s : stations) {
+            s.record = s.recorder.publish(end, tickLength);
+            double f = s.band.frequency();
+            if (s.geometry == null) {
+                s.aerial.setImpedance(1e-9, 1e-15, 0, 1e6, 1e-15); // a bare post: nothing there
+                s.noiseHeight = 0;
+                s.impedanceFrequency = f;
+            } else if (!(Math.abs(f - s.impedanceFrequency) <= 0.005 * f)) {
+                AerialGeometry g = s.geometry;
+                s.aerial.setImpedance(g.inductance(), g.capacitance(), g.radiationResistance(f),
+                    g.wireResistance(f) + s.earthResistance, s.earthCapacitance);
+                s.noiseHeight = g.effectiveHeight(f);
+                s.impedanceFrequency = f;
+            }
+        }
+        for (Station r : stations) {
+            listen(r, end, tickLength);
+        }
+    }
+
+    private void listen(Station r, double end, double tickLength) {
+        r.tickStartBoard = r.circuit.time();
+        r.tickStartGame = end;
+        r.tickStartPhase = r.band.phase(r.tickStartBoard);
+        if (r.geometry == null) {
+            r.sources = new Source[0];
+            r.noise = 0;
+            return;
+        }
+        // what reaches it, and how strongly
+        List<double[]> heard = new ArrayList<>(); // {station index, |E|, zr, zi}
+        for (int j = 0; j < stations.size(); j++) {
+            Station x = stations.get(j);
+            if (x == r || x.geometry == null || x.record == null || x.record.silent()) {
+                continue;
+            }
+            double[] z = mutual(x, r, x.record.frequency());
+            double e = Math.hypot(z[0], z[1]) * x.record.peak();
+            heard.add(new double[] {j, e, z[0], z[1]});
+        }
+        double f = r.band.frequency();
+        double fNoise = Math.max(Band.MIN_FREQUENCY, f);
+        r.noise = NOISE_FIELD * Math.pow(1e6 / fNoise, 1.5) * r.noiseHeight;
+        if (!Double.isNaN(r.crackleAt) && end - r.crackleAt > 0.02) {
+            r.crackleAt = Double.NaN;
+        }
+        if (Double.isNaN(r.crackleAt) && hash(r.seed, tick) % 7 == 0) {
+            r.crackleAt = end + (hash(r.seed + 1, tick) & 1023) / 1024.0 * tickLength;
+        }
+        // retune a receiver onto the station it is tuned to, unless it carries its own oscillation
+        double natural = r.naturalFrequency.getAsDouble();
+        double inWindow = 0, best = 0;
+        double bestF = f;
+        for (double[] h : heard) {
+            double fj = stations.get((int) h[0]).record.frequency();
+            double weight = h[1] * pick(fj, natural);
+            if (Math.abs(fj - f) <= WINDOW) {
+                inWindow = Math.max(inWindow, weight);
+            }
+            if (weight > best) {
+                best = weight;
+                bestF = fj;
+            }
+        }
+        boolean oscillating = r.ownAmplitude.getAsDouble() >= StartupWatch.RUNNING
+            && r.ownAmplitude.getAsDouble() > 10 * Math.max(inWindow, r.noise);
+        if (!oscillating && Math.abs(bestF - f) > WINDOW && best > 2 * inWindow) {
+            r.band.setFrequency(bestF, r.tickStartBoard);
+            f = r.band.frequency();
+            r.tickStartPhase = r.band.phase(r.tickStartBoard);
+        }
+        List<Source> sources = new ArrayList<>();
+        for (double[] h : heard) {
+            Station x = stations.get((int) h[0]);
+            CarrierRecord rec = x.record;
+            if (Math.abs(rec.frequency() - f) > WINDOW) {
+                continue;
+            }
+            // playing back the last tick: the envelope from T - tick, the carrier's phase at T
+            // (a constant turn of 2 pi f tick, which nothing can tell from the delay), written
+            // in the receiver's frame: angle = 2 pi f (T - start) - phase_r(t)
+            double phase0 = Math.IEEEremainder(2 * Math.PI * rec.frequency() * (end - rec.start()) - r.tickStartPhase,
+                2 * Math.PI);
+            sources.add(new Source(rec, h[2], h[3], phase0, tickLength));
+        }
+        r.sources = sources.toArray(new Source[0]);
+    }
+
+    /** How a tuned circuit at {@code natural} Hz favours {@code f} Hz (1 on tune). */
+    private static double pick(double f, double natural) {
+        if (!(natural > 0)) {
+            return 1;
+        }
+        double x = PICK_Q * (f / natural - natural / f);
+        return 1 / Math.sqrt(1 + x * x);
+    }
+
+    /** Mutual impedance from x to r at f, cached until either moves or f drifts. */
+    private double[] mutual(Station x, Station r, double f) {
+        long key = ((long) System.identityHashCode(x) << 32) ^ (System.identityHashCode(r) & 0xffffffffL);
+        double[] c = mutuals.get(key);
+        if (c != null && c[2] == x.version && c[3] == r.version && Math.abs(c[4] - f) <= 0.002 * f
+            && c[5] == System.identityHashCode(x.geometry) && c[6] == System.identityHashCode(r.geometry)) {
+            return c;
+        }
+        double[] z = AerialGeometry.mutual(x.geometry, r.geometry, f);
+        c = new double[] {z[0], z[1], x.version, r.version, f, System.identityHashCode(x.geometry),
+            System.identityHashCode(r.geometry)};
+        mutuals.put(key, c);
+        return c;
+    }
+
+    // ---- noise -----------------------------------------------------------------------
+
+    private static long hash(long seed, long k) {
+        long h = seed * 0x9E3779B97F4A7C15L + k * 0xC2B2AE3D27D4EB4FL;
+        h ^= h >>> 33;
+        h *= 0xFF51AFD7ED558CCDL;
+        h ^= h >>> 33;
+        return h & Long.MAX_VALUE;
+    }
+
+    private static double value(long seed, long k) {
+        return (hash(seed, k) % 2_000_001) / 1_000_000.0 - 1;
+    }
+
+    /** Smooth noise of about 4 kHz bandwidth, between -1 and 1, at game time t. */
+    static double smooth(long seed, double t) {
+        double x = t / 1.25e-4;
+        double fl = Math.floor(x);
+        long k = (long) fl;
+        double w = x - fl;
+        w = w * w * (3 - 2 * w);
+        return value(seed, k) + (value(seed, k + 1) - value(seed, k)) * w;
+    }
+}

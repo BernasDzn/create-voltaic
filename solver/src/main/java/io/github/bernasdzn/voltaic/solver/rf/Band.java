@@ -74,14 +74,15 @@ public final class Band {
 
     /**
      * Moves the reference to {@code f} Hz from simulated time {@code t} on, keeping its
-     * phase continuous. Only between advances.
+     * phase continuous. Between advances, or from a step listener (the envelopes stay
+     * valid across the move; band elements restamp).
      */
     public void setFrequency(double f, double t) {
         f = clamp(f);
         if (f == frequency) {
             return;
         }
-        phaseAtChange = phase(t);
+        phaseAtChange = Math.IEEEremainder(phase(t), 2 * Math.PI); // stays precise however long it runs
         changedAt = t;
         frequency = f;
         for (BandElement e : users) {
