@@ -23,6 +23,7 @@ test {
     systemProperty 'voltaic.bench.maxDenseGates', findProperty('voltaic.bench.maxDenseGates') ?: '256'
     systemProperty 'voltaic.bench.maxScrambledGates', findProperty('voltaic.bench.maxScrambledGates') ?: '2048'
     systemProperty 'voltaic.grid.budgetNanos', '1000000000000' // no wall-clock budget: results must not depend on speed
+    systemProperty 'voltaic.board.budgetNanos', '1000000000000'
     testLogging {
         events 'failed'
         exceptionFormat 'full'
@@ -38,6 +39,7 @@ tasks.register('testSparse', Test) {
     useJUnitPlatform()
     systemProperty 'voltaic.solver.sparseThreshold', '0'
     systemProperty 'voltaic.grid.budgetNanos', '1000000000000' // no wall-clock budget: results must not depend on speed
+    systemProperty 'voltaic.board.budgetNanos', '1000000000000'
     testLogging {
         events 'failed'
         exceptionFormat 'full'

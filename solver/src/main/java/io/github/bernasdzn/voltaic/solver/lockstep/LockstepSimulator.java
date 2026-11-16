@@ -45,7 +45,9 @@ import java.util.concurrent.Executor;
  */
 public final class LockstepSimulator {
     private final List<Board> boards = new ArrayList<>();
-    private long budgetNanos = 25_000_000; // half a tick of wall time
+    // half a tick of wall time; tests lift it (voltaic.board.budgetNanos) so results don't
+    // depend on how fast the machine is
+    private long budgetNanos = Long.getLong("voltaic.board.budgetNanos", 25_000_000L);
     private CompletableFuture<Void> inFlight;
 
     /** One circuit under simulation and how it kept up. */
