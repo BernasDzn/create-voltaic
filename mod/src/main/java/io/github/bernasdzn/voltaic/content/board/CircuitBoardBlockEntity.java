@@ -762,6 +762,16 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             }
         }
         if (d != null) {
+            // an RF ammeter's reading, for when the needle hardly leaves the stop
+            for (int i = 0; i < d.parts().size(); i++) {
+                BoardDesign.Part p = d.parts().get(i);
+                if (p.kind() == BoardDesign.Kind.RF_AMMETER && 2 * i < indicators.length && (i >= failed.length || !failed[i])) {
+                    double full = p.kind().clampValue(p.value());
+                    tooltip.add(line(Component.translatable("voltaic.goggles.board_meter",
+                        Component.translatable(p.kind().displayName()), Units.si(indicator(i, 0) * full, "A"),
+                        Units.si(full, "A")).withStyle(ChatFormatting.GRAY)));
+                }
+            }
             for (int i = 0; i < Math.min(failed.length, d.parts().size()); i++) {
                 if (failed[i]) {
                     tooltip.add(line(Component.translatable("voltaic.goggles.board_part_failed",

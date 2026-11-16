@@ -366,6 +366,7 @@
   "voltaic.drafting.led_colour.5": "white",
   "voltaic.drafting.failed": "failed",
   "voltaic.goggles.board_part_failed": "Failed: %s",
+  "voltaic.goggles.board_meter": "%s: %s of %s",
   "voltaic.drafting.save": "Save",
   "voltaic.drafting.save.tip": "Save this layout to your computer (the pcb_layouts folder), under the board's name. Saving under the same name updates it.",
   "voltaic.drafting.load": "Load",
