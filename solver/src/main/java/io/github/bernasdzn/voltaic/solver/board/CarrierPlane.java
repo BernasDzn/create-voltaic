@@ -63,6 +63,16 @@ final class CarrierPlane {
     /** The mirror {@link #resistor} made last. */
     EnvResistor lastMirror;
 
+    /**
+     * Envelopes smaller than this (peak volts) are not carriers the tracker follows. Thermal
+     * noise and atmospheric hiss sit at microvolts to tens of microvolts with a wandering
+     * phase; chasing that walked a quiet receiver's reference from 600 kHz to 13 MHz, where
+     * a start-up look (an eighth of a 13 MHz cycle per step, 32 of its cycles long) could no
+     * longer see its own oscillation grow and the set never started. A carrier worth
+     * following is millivolts: a running oscillator, or a station tuned in.
+     */
+    static final double TRACK_FLOOR = 1e-3;
+
     /** Volts of step error allowed on every node, on top of the relative part. */
     static final double ABS_TOLERANCE = 0.01;
 
@@ -70,6 +80,7 @@ final class CarrierPlane {
         this.circuit = circuit;
         this.band = new Band(frequency);
         this.tracker = new CarrierTracker(circuit, band);
+        tracker.setFloor(TRACK_FLOOR);
         this.seed = seed;
         circuit.setIntegration(Circuit.Integration.TRAPEZOIDAL);
         circuit.setStepTolerance(ABS_TOLERANCE, 0.005);
@@ -198,7 +209,7 @@ final class CarrierPlane {
         tracker.retune(2);
         if (best != null) {
             tracker.setProbe(best[0], best[1]);
-            tracker.setFloor(Math.max(1e-6, bestAmp * 0.01));
+            tracker.setFloor(Math.max(TRACK_FLOOR, bestAmp * 0.01));
         }
         watch.tick();
     }

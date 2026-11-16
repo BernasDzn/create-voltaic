@@ -83,14 +83,20 @@ public final class LockstepSimulator {
             return realtimeFactor;
         }
 
-        void run(double dt, long deadline) {
+        void run(double dt, long deadline, long slice) {
             long t0 = System.nanoTime();
-            AdvanceResult r = circuit.advance(dt, deadline);
+            // a board that only got a thread late still gets a slice of its own: else, with
+            // more boards than threads, the last ones in the queue made one step a tick and
+            // never caught up (an oscillator's start-up watch stuck mid-look for good)
+            AdvanceResult r = circuit.advance(dt, Math.max(deadline, t0 + slice));
             lastNanos = System.nanoTime() - t0;
             last = r;
             realtimeFactor += (r.covered() / dt - realtimeFactor) * 0.3;
         }
     }
+
+    /** A board that starts after the shared deadline still gets this part of the budget. */
+    private static final int MIN_SLICE_PARTS = 8;
 
     /** Wall time each board may spend on one tick before it falls behind. Default 25 ms. */
     public void setBudgetNanos(long budgetNanos) {
@@ -130,7 +136,7 @@ public final class LockstepSimulator {
         CompletableFuture<?>[] futures = new CompletableFuture<?>[boards.size()];
         for (int i = 0; i < futures.length; i++) {
             Board b = boards.get(i);
-            futures[i] = CompletableFuture.runAsync(() -> b.run(dt, deadline), executor);
+            futures[i] = CompletableFuture.runAsync(() -> b.run(dt, deadline, budgetNanos / MIN_SLICE_PARTS), executor);
         }
         inFlight = CompletableFuture.allOf(futures);
     }
@@ -140,7 +146,7 @@ public final class LockstepSimulator {
         beginTick();
         long deadline = System.nanoTime() + budgetNanos;
         for (Board b : boards) {
-            b.run(dt, deadline);
+            b.run(dt, deadline, budgetNanos / MIN_SLICE_PARTS);
         }
     }
 

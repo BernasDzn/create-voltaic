@@ -435,6 +435,12 @@ public final class Board {
         return circuit == null ? Double.NaN : resonance(gndNet, true);
     }
 
+    /** The start-up watch's state, for diagnostics: looks, watching, last growth ratio, band. */
+    public String startupReport() {
+        return plane == null ? "no band" : String.format(java.util.Locale.ROOT, "looks=%d watching=%b ratio=%.3g band=%.6g",
+            plane.watch.looks(), plane.watch.watching(), plane.watch.lastRatio(), plane.band.frequency());
+    }
+
     /** The largest carrier on the board's tanks, peak volts (0 without a band). */
     public double largestCarrier() {
         return plane == null ? 0 : plane.largestAmplitude();
@@ -636,8 +642,10 @@ public final class Board {
                 int mid = circuit.addNode();
                 Resistor winding = res(n[0], mid, v);
                 ind(mid, n[1], v * (phones ? PHONES_TIME_CONSTANT : SPEAKER_TIME_CONSTANT), -1);
-                yield model(index, new PartModel.Transducer(winding, phones ? PHONES_WATTS : SPEAKER_WATTS,
-                    phones ? PHONES_LOUD_WATTS : SPEAKER_LOUD_WATTS));
+                PartModel.Transducer sound = new PartModel.Transducer(winding, phones ? PHONES_WATTS : SPEAKER_WATTS,
+                    phones ? PHONES_LOUD_WATTS : SPEAKER_LOUD_WATTS);
+                sound.clock = circuit.add(new PartModel.AudioClock());
+                yield model(index, sound);
             }
             case RF_AMMETER -> {
                 Resistor heater = res(n[0], n[1], 0.1 / v);

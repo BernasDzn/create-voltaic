@@ -58,6 +58,7 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
     private double startAmplitude;
     private int restTicks;
     private long looks;
+    private double lastRatio = Double.NaN;
 
     /** {@code amplitude}: the band's largest envelope right now, peak volts. */
     public StartupWatch(Circuit circuit, Band band, DoubleSupplier amplitude) {
@@ -110,6 +111,11 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
         return watching;
     }
 
+    /** How the envelope moved over the last window (for tests). */
+    public double lastRatio() {
+        return lastRatio;
+    }
+
     /** Looks started since it was made (for tests). */
     public long looks() {
         return looks;
@@ -122,6 +128,7 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
         }
         double a = amplitude.getAsDouble();
         double ratio = a / startAmplitude;
+        lastRatio = ratio;
         if (a >= RUNNING || !(ratio >= GROWING)) {
             stop();
             return;

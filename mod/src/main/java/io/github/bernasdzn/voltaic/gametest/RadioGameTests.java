@@ -298,6 +298,7 @@ public final class RadioGameTests {
             sb.append(String.format(Locale.ROOT, " rt=%.2f (%d steps, %d fails, %.1f ms) f=%.6g carrier=%.3g",
                 entry == null ? -1 : entry.realtimeFactor(), adv == null ? 0 : adv.steps(), adv == null ? 0 : adv.failures(),
                 entry == null ? 0 : entry.lastNanos() / 1e6, d.board().naturalFrequency(), d.board().largestCarrier()));
+            sb.append(' ').append(d.board().startupReport());
             for (int i = 0; i < design.pins().size(); i++) {
                 sb.append(String.format(Locale.ROOT, " %s=%.3gV", design.pins().get(i).label(), d.pinVoltage(i)));
             }

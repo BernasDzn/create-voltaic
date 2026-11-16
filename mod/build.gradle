@@ -132,3 +132,10 @@ tasks.register('writeCompileClasspath') {
         out.get().asFile.text = cp.files.collect { it.absolutePath }.join('\n')
     }
 }
+
+// every game test run starts from a fresh world: the grid saves its boards with the world, so
+// the structures of earlier runs (and their radio boards, all on one field) piled up and
+// slowed and disturbed later runs
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    doFirst { delete file('run/world') }
+}

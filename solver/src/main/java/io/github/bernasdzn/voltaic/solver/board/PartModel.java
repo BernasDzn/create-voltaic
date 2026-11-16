@@ -565,9 +565,47 @@ abstract class PartModel {
      * its loudness on A (1 at its rated power) and the pitch of what it plays on B (kHz,
      * from zero crossings). Too much power burns the coil open.
      */
+    /**
+     * Holds a board to one radio-record sample a step (62.5 us) while its phones or speaker
+     * play, and for a while after. The sound is a few microamps through the winding, far
+     * finer than the volts tolerance the step control works to: on the long steps a quiet
+     * board takes, an oscillating regenerative set's plate current wandered by tens of
+     * microamps between steps and the phones clicked. So the transducer watches its own
+     * current, and the moment it moves by an audible amount on a long step (or plays at
+     * all) the steps come down to the sound's own scale. A silent board keeps its long
+     * steps. (A fixed cap of 125 us to 1 ms was worse: a silent crystal set grew a sawtooth.)
+     */
+    static final class AudioClock extends io.github.bernasdzn.voltaic.solver.Element {
+        static final double STEP = 1.0 / io.github.bernasdzn.voltaic.solver.rf.AerialRecorder.RATE;
+        /** How often the circuit asks again whether the steps must be short, s. */
+        static final double LOOK = 5e-3;
+        /** How long after the last sound the steps stay short, s. */
+        static final double HOLD = 0.1;
+        double quietFor = HOLD;
+
+        @Override
+        protected double maxStep() {
+            return quietFor < HOLD ? STEP : Double.POSITIVE_INFINITY;
+        }
+
+        @Override
+        protected double maxStepUntil(double time) {
+            return quietFor < HOLD ? Double.POSITIVE_INFINITY : time + LOOK;
+        }
+
+        @Override
+        public double current() {
+            return 0;
+        }
+    }
+
     static final class Transducer extends PartModel {
         final Resistor winding;
         final Audio audio;
+        /** Keeps the steps short while it plays (set by the board). */
+        AudioClock clock;
+        private final double loudCurrent;
+        private double lastI = Double.NaN;
         private final double ratedCurrent;
         private double mean;
         private double square;
@@ -589,7 +627,8 @@ abstract class PartModel {
             burnRatio = 4;
             wearSeconds = 2;
             ratedCurrent = Math.sqrt(ratedWatts / winding.resistance());
-            audio = new Audio(Math.sqrt(loudWatts / winding.resistance()));
+            loudCurrent = Math.sqrt(loudWatts / winding.resistance());
+            audio = new Audio(loudCurrent);
         }
 
         @Override
@@ -600,6 +639,13 @@ abstract class PartModel {
             // valve warming up gives a click, not a thump
             mean += (i - mean) * Math.min(1, dt / DIAPHRAGM_SECONDS);
             double ac = i - mean;
+            if (clock != null) {
+                // audible: a twentieth of full volume playing, or a tenth moving on one long step
+                boolean sounding = Math.abs(ac) > 0.05 * loudCurrent
+                    || dt > 1.5 * AudioClock.STEP && !Double.isNaN(lastI) && Math.abs(i - lastI) > 0.1 * loudCurrent;
+                clock.quietFor = sounding ? 0 : clock.quietFor + dt;
+            }
+            lastI = i;
             audio.sample(dt, ac);
             square += ac * ac * dt;
             span += dt;
