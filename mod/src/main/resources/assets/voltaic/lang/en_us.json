@@ -503,6 +503,7 @@
   "voltaic.drafting.tool.aerial": "Aerial post",
   "voltaic.drafting.tool.earth": "Earth post",
   "voltaic.board.tuning_position": "Tuning: %s%%",
+  "voltaic.board.repaired": "Board repaired",
   "voltaic.board.aerial_hearing": "Aerial: %s",
   "block.voltaic.loop_aerial": "Loop Aerial",
   "voltaic.goggles.loop_null": "Null bearing %s° / %s°",

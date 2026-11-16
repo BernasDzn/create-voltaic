@@ -370,7 +370,44 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         return true;
     }
 
+    /** Whether anything on it is broken: the board burnt out, or a part failed. */
+    private boolean broken() {
+        if (burnt()) {
+            return true;
+        }
+        for (boolean f : failed) {
+            if (f) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Creative: puts a burnt board and its failed parts back as they were made. */
+    private InteractionResult repair(Player player) {
+        if (level.isClientSide) {
+            return InteractionResult.SUCCESS;
+        }
+        card.remove(VoltaicDataComponents.BURNT.get());
+        java.util.Arrays.fill(failed, false);
+        syncDevice(true);
+        level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8f, 1.2f);
+        if (level instanceof ServerLevel serverLevel) {
+            Vec3 c = Placement.SURFACE_FLAT.pixel(getBlockState(), 8, 2, 9).add(Vec3.atLowerCornerOf(worldPosition));
+            serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, c.x, c.y, c.z, 10, 0.25, 0.05, 0.25, 0);
+        }
+        player.displayClientMessage(Component.translatable("voltaic.board.repaired"), true);
+        setChanged();
+        sendData();
+        sendIndicators();
+        return InteractionResult.SUCCESS;
+    }
+
     InteractionResult use(Player player, Vec3 hit) {
+        // creative: a click on a burnt board, or one with failed parts, mends it
+        if (player.getAbilities().instabuild && !card.isEmpty() && broken()) {
+            return repair(player);
+        }
         int index = controlAt(hit);
         if (index < 0) {
             return InteractionResult.PASS;
