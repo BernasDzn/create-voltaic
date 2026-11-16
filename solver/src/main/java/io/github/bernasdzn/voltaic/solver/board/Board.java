@@ -924,7 +924,7 @@ public final class Board {
             plane.watch.wake();
         }
         if (partElements[index] instanceof Switch sw) {
-            sw.setClosed(v >= 0.5);
+            sw.setClosed(v >= 0.5 || kind == BoardDesign.Kind.KEY && redstone);
         } else if (kind == BoardDesign.Kind.POT && partElements[index] instanceof Resistor near) {
             double r = kind.clampValue(design.parts().get(index).value());
             near.setResistance(potHalf(r, v));
@@ -1022,10 +1022,24 @@ public final class Board {
 
     /** Whether the placed board gets a redstone signal: closes its redstone relays. Between advances only. */
     public void setRedstone(boolean powered) {
+        if (powered == redstone) {
+            return;
+        }
         redstone = powered;
         for (PartModel m : models) {
             if (m instanceof PartModel.Reed r) {
                 r.contact.setClosed(powered);
+            }
+        }
+        // a telegraph key has a keying relay across its contacts: a redstone signal to the
+        // board keys it as a hand on the lever does, so a station can be worked from afar
+        List<BoardDesign.Part> parts = design.parts();
+        for (int i = 0; i < parts.size(); i++) {
+            if (parts.get(i).kind() == BoardDesign.Kind.KEY && partElements[i] instanceof Switch sw) {
+                sw.setClosed(powered || controls[i] >= 0.5);
+                if (plane != null) {
+                    plane.watch.wake();
+                }
             }
         }
     }

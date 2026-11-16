@@ -147,7 +147,10 @@ public final class BoardDesign {
          * Value: full-scale amps.
          */
         RF_AMMETER("RA", 1, "A", 0.01, 20, "radio", SPAN_TWO),
-        /** A telegraph key: a sprung lever closed while it is held down. */
+        /**
+         * A telegraph key: a sprung lever closed while it is held down, or while the placed
+         * board gets a redstone signal (a keying relay across its contacts).
+         */
         KEY("KY", 0, "", 0, 0, "control", SPAN_TWO),
         /** A spark gap between two brass balls. Value: the voltage it sparks over at. */
         SPARK_GAP("SG", 3000, "V", 100, 50000, "radio", SPAN_TWO),

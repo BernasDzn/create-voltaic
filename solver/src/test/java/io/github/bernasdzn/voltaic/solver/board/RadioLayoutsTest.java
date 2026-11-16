@@ -610,4 +610,29 @@ class RadioLayoutsTest {
         write(td, "valve_morse_transmitter.pcb");
         write(rd, "one_valve_receiver.pcb");
     }
+
+    @Test
+    void aRedstoneSignalKeysTheValveTransmitter() {
+        // the key's keying relay: a lever far off keys the station as a hand on the key does
+        BoardDesign td = valveTransmitter();
+        Board tx = start(td);
+        Link link = new Link();
+        link.add(tx, td, mast(0), 1);
+        for (int k = 0; k < 6; k++) {
+            link.tick();
+        }
+        double up = tx.largestCarrier();
+        tx.setRedstone(true);
+        for (int k = 0; k < 6; k++) {
+            link.tick();
+        }
+        double down = tx.largestCarrier();
+        tx.setRedstone(false);
+        for (int k = 0; k < 6; k++) {
+            link.tick();
+        }
+        double after = tx.largestCarrier();
+        System.out.printf("valve tx by redstone: %.3g V off, %.3g V on, %.3g V off again%n", up, down, after);
+        assertTrue(down > 10 && up < 0.05 * down && after < 0.05 * down, "redstone keys it: " + up + ", " + down + ", " + after);
+    }
 }
