@@ -123,6 +123,30 @@ public class EnvCapacitor extends Element implements Band.BandElement {
         iq = iq1;
     }
 
+    /**
+     * Sets the envelope across it between sub-steps (in-phase, quadrature), as if it had
+     * always been there: an event moving charge into the band. Call
+     * {@code Circuit#discontinuity} with it.
+     */
+    public void setEnvelope(double inPhase, double quadrature) {
+        vr = vr1 = vr2 = inPhase;
+        vq = vq1 = vq2 = quadrature;
+        ir = ir1 = 0;
+        iq = iq1 = 0;
+        gear.restart();
+        requestRestamp();
+    }
+
+    /** Envelope voltage across it, in-phase part. */
+    public double voltageI() {
+        return vr;
+    }
+
+    /** Envelope voltage across it, quadrature part. */
+    public double voltageQ() {
+        return vq;
+    }
+
     /** Envelope amplitude of the voltage across it (peak volts at radio frequency). */
     public double amplitude() {
         return Math.hypot(vr, vq);

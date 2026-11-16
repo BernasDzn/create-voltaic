@@ -63,13 +63,16 @@ final class CarrierPlane {
     /** The mirror {@link #resistor} made last. */
     EnvResistor lastMirror;
 
+    /** Volts of step error allowed on every node, on top of the relative part. */
+    static final double ABS_TOLERANCE = 0.01;
+
     CarrierPlane(Circuit circuit, double frequency, long seed) {
         this.circuit = circuit;
         this.band = new Band(frequency);
         this.tracker = new CarrierTracker(circuit, band);
         this.seed = seed;
         circuit.setIntegration(Circuit.Integration.TRAPEZOIDAL);
-        circuit.setStepTolerance(0.01, 0.005);
+        circuit.setStepTolerance(ABS_TOLERANCE, 0.005);
         // envelope nodes start at microvolts of noise and must grow from there: a node at
         // rest by the volts tolerance is not at rest on the band, so nothing is frozen
         circuit.setLatencyEnabled(false);
@@ -89,6 +92,7 @@ final class CarrierPlane {
         int[] p = pairs.get(node);
         if (p == null) {
             p = new int[] {node, circuit.addNode(), circuit.addNode()};
+            circuit.pairEnvelope(p[1], p[2]);
             pairs.put(node, p);
         }
         return p;

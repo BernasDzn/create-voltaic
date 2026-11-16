@@ -96,6 +96,15 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
         windowEnd = circuit.time() + window;
     }
 
+    /**
+     * The band just jumped by an event (a spark): the growth it sees is not an oscillator
+     * starting, so it stops looking and rests.
+     */
+    public void disturbed() {
+        stop();
+        restTicks = REST_TICKS;
+    }
+
     /** Whether it is holding the steps short now. */
     public boolean watching() {
         return watching;

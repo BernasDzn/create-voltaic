@@ -98,21 +98,37 @@ public final class AerialRecorder implements Circuit.StepListener {
                 ar[k] = ire[k] * c - iim[k] * s;
                 ai[k] = ire[k] * s + iim[k] * c;
             }
-            int k = 0;
-            for (int i = 0; i < n; i++) {
-                double g = i * dt;
-                while (k < count - 2 && gameT[k + 1] < g) {
-                    k++;
+            if (count == 1) {
+                Arrays.fill(re, ar[0]);
+                Arrays.fill(im, ai[0]);
+            } else {
+                // each sample is the mean over its own 1/RATE slot, not the value at its centre:
+                // a spark's ring lasts tens of microseconds and its envelope turns fast, so a
+                // point sample would miss it or alias it; the mean keeps what lies near f
+                double[] sr = new double[count], si = new double[count];
+                for (int j = 1; j < count; j++) {
+                    double w = gameT[j] - gameT[j - 1];
+                    sr[j] = sr[j - 1] + 0.5 * w * (ar[j] + ar[j - 1]);
+                    si[j] = si[j - 1] + 0.5 * w * (ai[j] + ai[j - 1]);
                 }
-                if (count == 1) {
-                    re[i] = ar[0];
-                    im[i] = ai[0];
-                    continue;
+                int[] seg = {0};
+                double lo = 0, loR = 0, loI = 0;
+                double[] at = new double[2];
+                for (int i = 0; i < n; i++) {
+                    double hi = Math.min(tick, (i + 0.5) * dt);
+                    integral(gameT, ar, ai, sr, si, hi, seg, at);
+                    double w = hi - lo;
+                    if (w > 0) {
+                        re[i] = (at[0] - loR) / w;
+                        im[i] = (at[1] - loI) / w;
+                    } else {
+                        re[i] = ar[count - 1];
+                        im[i] = ai[count - 1];
+                    }
+                    lo = hi;
+                    loR = at[0];
+                    loI = at[1];
                 }
-                double w = gameT[k + 1] > gameT[k] ? (g - gameT[k]) / (gameT[k + 1] - gameT[k]) : 1;
-                w = Math.max(0, Math.min(1, w));
-                re[i] = ar[k] + (ar[k + 1] - ar[k]) * w;
-                im[i] = ai[k] + (ai[k + 1] - ai[k]) * w;
             }
         }
         // the next tick starts from this one's last point
@@ -123,5 +139,28 @@ public final class AerialRecorder implements Circuit.StepListener {
         count = 1;
         peak = Math.hypot(ire[0], iim[0]);
         return new CarrierRecord(f, t0, dt, re, im, silent);
+    }
+    /**
+     * The integral of the piecewise straight record from its start to {@code x} (game time),
+     * into {@code out}; {@code seg[0]} is the segment to search from, moved forward.
+     */
+    private void integral(double[] g, double[] ar, double[] ai, double[] sr, double[] si, double x, int[] seg,
+                          double[] out) {
+        int k = seg[0];
+        while (k < count - 2 && g[k + 1] < x) {
+            k++;
+        }
+        seg[0] = k;
+        double span = g[k + 1] - g[k];
+        double u = Math.max(0, Math.min(x - g[k], span));
+        double fr = span > 0 ? u / span : 0;
+        double r1 = ar[k] + (ar[k + 1] - ar[k]) * fr, i1 = ai[k] + (ai[k + 1] - ai[k]) * fr;
+        out[0] = sr[k] + 0.5 * u * (ar[k] + r1);
+        out[1] = si[k] + 0.5 * u * (ai[k] + i1);
+        if (x > g[k + 1]) {
+            // past the last step: hold its value
+            out[0] += (x - g[k + 1]) * ar[k + 1];
+            out[1] += (x - g[k + 1]) * ai[k + 1];
+        }
     }
 }

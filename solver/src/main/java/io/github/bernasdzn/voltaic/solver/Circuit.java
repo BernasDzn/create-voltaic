@@ -627,6 +627,34 @@ public final class Circuit {
         }
     }
 
+    private boolean jumped;
+    /** For each node of an envelope pair, the other node of the pair; 0 for plain nodes. */
+    private int[] partner = new int[0];
+
+    /**
+     * Marks nodes {@code i} and {@code q} as the in-phase and quadrature parts of one
+     * envelope phasor. The step error is then judged against the phasor's size, not each
+     * part's: as the phasor turns, each part crosses zero, and a tolerance relative to the
+     * part alone would shrink to the absolute floor there and hold the steps far shorter
+     * than the phasor needs.
+     */
+    public void pairEnvelope(int i, int q) {
+        int n = Math.max(i, q) + 1;
+        if (partner.length < n) {
+            partner = Arrays.copyOf(partner, Math.max(n, partner.length * 2));
+        }
+        partner[i] = q;
+        partner[q] = i;
+    }
+
+    /**
+     * Tells {@link #advance} that an element's state just jumped (charge moved by an event,
+     * from a step listener): the next sub-step restarts short and damped, as after a breakpoint.
+     */
+    public void discontinuity() {
+        jumped = true;
+    }
+
     /** Called after every accepted step or sub-step, with the new time and the step's length. */
     @FunctionalInterface
     public interface StepListener {
@@ -733,6 +761,14 @@ public final class Circuit {
             h = Math.max(minStep, Math.min(h, longest));
             if (ladder > 0) {
                 h = onLadder(h, time - start);
+            }
+            if (jumped) {
+                // an element moved its state by an event (a spark gap firing): history is
+                // no guide to what comes next, as after a breakpoint
+                jumped = false;
+                control.forget();
+                dampNext = true;
+                h = Math.min(h, restartStep);
             }
             double breakpoint = nextBreakpoint(time);
             double target = Math.min(Math.min(end, breakpoint), horizon);
@@ -937,8 +973,26 @@ public final class Circuit {
 
         private double tolerance(int k, double a, double b) {
             double abs = k < watched.length ? absTolerance : AMPS_PER_VOLT * absTolerance;
+            if (k < watched.length) {
+                int node = watched[k];
+                int p = node < partner.length ? partner[node] : 0;
+                if (p > 0 && p < now.length) {
+                    // an envelope part: relative to the whole phasor, and never finer than a
+                    // tenth of the band's strongest (a phasor passing near zero in a beat
+                    // swings round fast, and following it to millivolts in a circuit ringing
+                    // at hundreds of volts buys nothing)
+                    a = Math.max(Math.hypot(now[node], now[p]), ENVELOPE_FLOOR * strongest);
+                    b = Math.hypot(before[node], before[p]);
+                }
+            }
             return abs + relTolerance * Math.max(Math.abs(a), Math.abs(b));
         }
+
+        /** The node voltages being judged (set in {@link #accept}). */
+        private double[] now = new double[0];
+        /** The largest envelope phasor among the watched nodes now. */
+        private double strongest;
+        private static final double ENVELOPE_FLOOR = 0.1;
 
         void begin(double[] v, double dt, boolean mustAccept) {
             System.arraycopy(v, 0, before, 0, before.length);
@@ -960,6 +1014,14 @@ public final class Circuit {
 
         @Override
         public boolean accept(double[] v) {
+            now = v;
+            strongest = 0;
+            for (int node : watched) {
+                int p = node < partner.length ? partner[node] : 0;
+                if (p > node && p < v.length) {
+                    strongest = Math.max(strongest, Math.hypot(v[node], v[p]));
+                }
+            }
             gather(v, sNow);
             double worst = 0;
             order = 2;

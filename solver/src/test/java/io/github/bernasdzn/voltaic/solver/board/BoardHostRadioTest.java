@@ -95,7 +95,7 @@ class BoardHostRadioTest {
         tx.setControl(index(td, Kind.KEY), 1);
         // the boards run against a time budget, so a slow machine may take a few more ticks
         double heard = 0;
-        for (int k = 0; k < 80 && (k < 14 || heard < 2e-3); k++) {
+        for (int k = 0; k < 80 && (k < 14 || heard < Math.max(2e-3, 25 * quiet)); k++) {
             host.tick(DT);
             if (k >= 8) {
                 heard = Math.max(heard, rx.aerialEmf(rxAerial));

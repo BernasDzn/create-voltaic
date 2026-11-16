@@ -77,6 +77,17 @@ public class Capacitor extends Element {
         }
     }
 
+    /**
+     * Sets the voltage across it between sub-steps (charge moved by an event, such as a
+     * spark gap handing it to the carrier band). Call {@code Circuit#discontinuity} with it.
+     */
+    public void setVoltage(double v) {
+        voltdiff = v;
+        committedVoltdiff = v;
+        current = 0;
+        committedCurrent = 0;
+    }
+
     /** Stored energy, &frac12;CV&sup2;, in joules. */
     public double energy() {
         return 0.5 * capacitance * voltdiff * voltdiff;

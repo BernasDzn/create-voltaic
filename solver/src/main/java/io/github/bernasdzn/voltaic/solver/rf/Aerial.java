@@ -47,6 +47,9 @@ public final class Aerial {
     public Aerial(Circuit c, Band band, int[] aerial, int[] earth) {
         c.add(new Resistor(aerial[0], earth[0], LEAK));
         int ai = c.addNode(), aq = c.addNode(), bi = c.addNode(), bq = c.addNode(), ci = c.addNode(), cq = c.addNode();
+        c.pairEnvelope(ai, aq);
+        c.pairEnvelope(bi, bq);
+        c.pairEnvelope(ci, cq);
         inductance = c.add(new EnvInductor(aerial[1], ai, aerial[2], aq, 1e-6, band));
         capacitance = c.add(new EnvCapacitor(ai, bi, aq, bq, 1e-12, band));
         source = c.add(new EnvSource(bi, ci, bq, cq, 1));
@@ -66,6 +69,16 @@ public final class Aerial {
         earthCapacitance.setCapacitance(Math.max(1e-15, earthC));
     }
 
+    /**
+     * The capacitance the aerial hangs on its post, farads: its own in series with its
+     * earth's (an earth stake's is huge, so then just its own). A tuned circuit on the post
+     * resonates with this added to its capacitor.
+     */
+    public double capacitance() {
+        double a = capacitance.capacitance(), e = earthCapacitance.capacitance();
+        return a * e / (a + e);
+    }
+
     public double radiationResistance() {
         return radiationResistance;
     }
@@ -73,6 +86,14 @@ public final class Aerial {
     /** The EMF the field induces, as an envelope on the circuit's band, in time. */
     public void setDrive(EnvSource.Drive drive) {
         source.setDrive(drive);
+    }
+
+    /**
+     * Whether the EMF changes faster than the board's own stepping would notice (spark
+     * bursts): then every sub-step is held to one record sample.
+     */
+    public void followClosely(boolean on) {
+        source.setMaxStep(on ? 1.0 / AerialRecorder.RATE : Double.POSITIVE_INFINITY);
     }
 
     /** Silences the induced EMF. */

@@ -154,9 +154,10 @@ public final class BoardDesign {
         /**
          * A coherer: metal filings in a glass tube (leads 1-2) that cling together and
          * conduct once radio-frequency voltage across them sparks between the grains, until
-         * the tapper, whose coil is on leads 3-4, knocks them loose.
+         * the tapper, whose coil is on leads 3-4, knocks them loose. Value: the voltage the
+         * tapper coil is wound for.
          */
-        COHERER("CH", 0, "", 0, 0, "radio", FOUR_SQUARE);
+        COHERER("CH", 6, "V", 1.5, 48, "radio", FOUR_SQUARE);
 
         public final String code;
         public final double defaultValue;

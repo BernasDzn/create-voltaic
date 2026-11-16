@@ -47,6 +47,7 @@ import io.github.bernasdzn.voltaic.solver.rf.EnvCoupledCoils;
 import io.github.bernasdzn.voltaic.solver.rf.EnvInductor;
 import io.github.bernasdzn.voltaic.solver.rf.EnvResistor;
 import io.github.bernasdzn.voltaic.solver.rf.SampledDevice;
+import io.github.bernasdzn.voltaic.solver.rf.SparkGap;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -241,6 +242,10 @@ public final class Board {
         for (int i = 0; i < parts.size(); i++) {
             partElements[i] = addPart(parts.get(i), i);
         }
+        for (Object[] g : pendingGaps) {
+            linkTank((SparkGap) g[0], (int) g[1], (int) g[2]);
+        }
+        pendingGaps.clear();
         circuit.addStepListener((time, dt) -> {
             for (PartModel m : models) {
                 if (m != null) {
@@ -359,19 +364,44 @@ public final class Board {
             if (!(l > 0)) {
                 continue;
             }
+            // an aerial on the coil's net adds its own capacitance to the tank's
+            double aerialC = aerialLoad(a, gnd);
             for (int j = 0; j < parts.size(); j++) {
                 BoardDesign.Part b = parts.get(j);
                 double c = capacitanceOf(b, atControls ? controls[j] : 0.5);
                 if (!(c > 0) || !sharesNet(a, b, gnd)) {
                     continue;
                 }
-                double f = 1 / (2 * Math.PI * Math.sqrt(l * c));
+                double f = 1 / (2 * Math.PI * Math.sqrt(l * (c + aerialC)));
+                if (f >= Band.MIN_FREQUENCY && f <= Band.MAX_FREQUENCY) {
+                    return f;
+                }
+            }
+            if (aerialC > 0) {
+                double f = 1 / (2 * Math.PI * Math.sqrt(l * aerialC));
                 if (f >= Band.MIN_FREQUENCY && f <= Band.MAX_FREQUENCY) {
                     return f;
                 }
             }
         }
         return Double.NaN;
+    }
+
+    /** The capacitance of the aerials on part {@code a}'s nets (not ground), farads. */
+    private double aerialLoad(BoardDesign.Part a, int gnd) {
+        double c = 0;
+        for (int i = 0; i < aerials.length; i++) {
+            if (aerials[i] == null || pinNet[i] < 0 || pinNet[i] == gnd) {
+                continue;
+            }
+            for (int[] x : a.terminals()) {
+                if (netAt(x[0], x[1]) == pinNet[i]) {
+                    c += aerials[i].capacitance();
+                    break;
+                }
+            }
+        }
+        return c;
     }
 
     /** The frequency the board's tuned circuit sits at now, Hz, or NaN without one. */
@@ -587,8 +617,112 @@ public final class Board {
                 EnvResistor env = plane != null ? plane.lastMirror : null;
                 yield model(index, new PartModel.ThermoMeter(heater, env, v));
             }
-            case SPARK_GAP, COHERER -> null;
+            case SPARK_GAP -> {
+                if (n[0] == n[1]) {
+                    yield null;
+                }
+                Resistor base = circuit.add(new Resistor(n[0], n[1], SparkGap.OPEN_OHMS));
+                EnvResistor env = null;
+                if (plane != null) {
+                    int[] pa = plane.of(n[0]), pb = plane.of(n[1]);
+                    env = circuit.add(new EnvResistor(pa[1], pb[1], pa[2], pb[2], SparkGap.OPEN_OHMS));
+                }
+                SparkGap gap = circuit.add(new SparkGap(circuit, base, env, plane != null ? plane.band : null, v, n[0], n[1]));
+                if (plane != null) {
+                    gap.setOnStrike(plane.watch::disturbed);
+                    // a spark rings down in tens of microseconds, hundreds of times a second:
+                    // following each ring to half a percent costs several times the steps of
+                    // two percent, and nothing a receiver or a meter shows can tell the two apart
+                    circuit.setStepTolerance(CarrierPlane.ABS_TOLERANCE, SparkGap.STEP_TOLERANCE);
+                }
+                pendingGaps.add(new Object[] {gap, n[0], n[1]});
+                yield model(index, new PartModel.Spark(base, gap));
+            }
+            case COHERER -> {
+                Resistor filings = res(n[0], n[1], PartModel.Coherer.LOOSE_OHMS);
+                EnvResistor env = plane != null ? plane.lastMirror : null;
+                PartModel.Coil tapper = new PartModel.Coil(circuit, n[2], n[3], v, TAPPER_WATTS, 0.004);
+                yield model(index, new PartModel.Coherer(filings, env, tapper, TAPPER_WATTS));
+            }
         };
+    }
+
+    /** Power the coherer's tapper coil is wound for, at its rated voltage. */
+    static final double TAPPER_WATTS = 0.3;
+
+    /** Spark gaps made by the last build, with their two nodes, waiting for their tanks. */
+    private final List<Object[]> pendingGaps = new ArrayList<>();
+
+    /**
+     * Finds the tank a spark gap discharges: every radio-sized capacitor joined to the gap's
+     * two nodes through radio-sized capacitors and coils alone (bypass capacitors, chokes,
+     * resistors and the supply are not part of the ringing).
+     */
+    private void linkTank(SparkGap gap, int a, int b) {
+        List<BoardDesign.Part> parts = design.parts();
+        java.util.Map<Integer, List<int[]>> edges = new java.util.HashMap<>();
+        List<Integer> caps = new ArrayList<>();
+        for (int i = 0; i < parts.size(); i++) {
+            BoardDesign.Part p = parts.get(i);
+            Object[] tu = tuning[i];
+            if (tu == null) {
+                continue;
+            }
+            int[][] t = p.terminals();
+            boolean rf = switch (p.kind()) {
+                case CAPACITOR, VARCAP -> tu[0] instanceof Capacitor c && c.capacitance() <= CarrierPlane.RF_CAPACITANCE;
+                case INDUCTOR, COIL -> tu[0] instanceof Inductor l && l.inductance() <= CarrierPlane.RF_INDUCTANCE;
+                case COUPLER -> p.kind().clampValue(p.value()) <= CarrierPlane.RF_INDUCTANCE;
+                default -> false;
+            };
+            if (!rf) {
+                continue;
+            }
+            for (int w = 0; w + 1 < t.length; w += 2) {
+                int x = nodeAt(t[w][0], t[w][1]), y = nodeAt(t[w + 1][0], t[w + 1][1]);
+                edges.computeIfAbsent(x, k -> new ArrayList<>()).add(new int[] {y, i, w / 2});
+                edges.computeIfAbsent(y, k -> new ArrayList<>()).add(new int[] {x, i, w / 2});
+            }
+        }
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        java.util.Set<Integer> found = new java.util.LinkedHashSet<>();
+        java.util.Set<Long> windings = new java.util.LinkedHashSet<>();
+        java.util.ArrayDeque<Integer> todo = new java.util.ArrayDeque<>();
+        todo.add(a);
+        seen.add(a);
+        while (!todo.isEmpty()) {
+            int x = todo.poll();
+            for (int[] e : edges.getOrDefault(x, List.of())) {
+                BoardDesign.Kind k = parts.get(e[1]).kind();
+                if (k == BoardDesign.Kind.CAPACITOR || k == BoardDesign.Kind.VARCAP) {
+                    found.add(e[1]);
+                } else {
+                    windings.add((long) e[1] * 2 + e[2]);
+                }
+                if (seen.add(e[0])) {
+                    todo.add(e[0]);
+                }
+            }
+        }
+        if (!seen.contains(b)) {
+            return; // no ringing loop through the gap: it just arcs
+        }
+        for (int i : found) {
+            int[][] t = parts.get(i).terminals();
+            gap.addTankCapacitor((Capacitor) tuning[i][0], (EnvCapacitor) tuning[i][1], nodeAt(t[0][0], t[0][1]),
+                nodeAt(t[1][0], t[1][1]));
+        }
+        for (long wk : windings) {
+            int i = (int) (wk / 2), w = (int) (wk % 2);
+            int[][] t = parts.get(i).terminals();
+            int x = nodeAt(t[2 * w][0], t[2 * w][1]), y = nodeAt(t[2 * w + 1][0], t[2 * w + 1][1]);
+            Object env = tuning[i][1];
+            if (env instanceof EnvInductor l) {
+                gap.addTankCoil(x, y, l::inductance, l::addCurrent);
+            } else if (env instanceof EnvCoupledCoils cc) {
+                gap.addTankCoil(x, y, () -> cc.inductance(w), (r, q) -> cc.addCurrent(w, r, q));
+            }
+        }
     }
 
     /** Saturation current and emission coefficient of a galena crystal: a 0.15 V knee at 1 mA. */

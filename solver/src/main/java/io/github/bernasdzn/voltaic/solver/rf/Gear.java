@@ -37,6 +37,11 @@ final class Gear {
     private double lastDt;
     private boolean secondOrder;
 
+    /** Forgets the history: the next step is backward Euler. */
+    void restart() {
+        history = 0;
+    }
+
     /** Sets the coefficients for a step of {@code dt}; {@code wanted}: the circuit is not damping this step. */
     void prepare(double dt, boolean wanted) {
         secondOrder = wanted && history >= 2 && lastDt > 0;

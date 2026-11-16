@@ -72,6 +72,18 @@ public class EnvSource extends Element {
         this.drive = drive;
     }
 
+    private double longest = Double.POSITIVE_INFINITY;
+
+    /** Keeps every sub-step at most {@code seconds} long (+&infin;: no limit), so the drive is followed. */
+    public void setMaxStep(double seconds) {
+        longest = seconds > 0 ? seconds : Double.POSITIVE_INFINITY;
+    }
+
+    @Override
+    protected double maxStep() {
+        return longest;
+    }
+
     @Override
     protected void stamp(Stamper s, double dt) {
         Envelope.admittance(s, node(0), node(1), node(2), node(3), 1 / resistance, 0);

@@ -658,6 +658,96 @@ abstract class PartModel {
         }
     }
 
+    /**
+     * A spark gap: shows a spark on A for a moment after each one strikes (the arc itself
+     * lasts microseconds).
+     */
+    static final class Spark extends PartModel {
+        final io.github.bernasdzn.voltaic.solver.rf.SparkGap gap;
+        private long seen;
+        private double glow;
+
+        Spark(Resistor base, io.github.bernasdzn.voltaic.solver.rf.SparkGap gap) {
+            super(base);
+            this.gap = gap;
+            meanA = false;
+        }
+
+        @Override
+        void update(double dt) {
+            if (gap.sparks() != seen) {
+                seen = gap.sparks();
+                glow = 0.06;
+            }
+            glow -= dt;
+            showA = glow > 0 || gap.arcing() ? 1 : 0;
+        }
+
+        @Override
+        void breakIt() {}
+    }
+
+    /**
+     * A coherer and its tapper. The filings (leads 1-2) are loose, near enough an open
+     * circuit, until radio-frequency voltage across them (or a stiff DC voltage) sparks
+     * between the grains and welds them into a path of a couple of hundred ohms, which
+     * stays until a knock shakes it loose. The tapper (leads 3-4) is a small coil whose
+     * hammer strikes the tube each time its armature pulls in. Wired in the coherer's own
+     * battery circuit it knocks it loose straight after every signal, the classic
+     * self-restoring receiver. Shows the hammer on A and the filings cohered on B.
+     */
+    static final class Coherer extends PartModel {
+        static final double LOOSE_OHMS = 1e6;
+        static final double COHERED_OHMS = 40;
+        /** Peak radio-frequency volts across the tube that cohere it. */
+        static final double COHERE_VOLTS = 0.3;
+        /** DC volts that cohere it too (a coherer is not a good insulator). */
+        static final double DC_COHERE_VOLTS = 30;
+        final Resistor filings;
+        final io.github.bernasdzn.voltaic.solver.rf.EnvResistor carrier;
+        final Coil tapper;
+        final Armature hammer = new Armature();
+        private boolean cohered;
+
+        Coherer(Resistor filings, io.github.bernasdzn.voltaic.solver.rf.EnvResistor carrier, Coil tapper,
+                double tapperWatts) {
+            super(tapper.inductance);
+            this.filings = filings;
+            this.carrier = carrier;
+            this.tapper = tapper;
+            ratedPower = tapperWatts;
+            burnRatio = 3;
+            wearSeconds = 20;
+            meanA = false;
+            meanB = false;
+        }
+
+        @Override
+        double dissipation() {
+            return tapper.power();
+        }
+
+        @Override
+        void update(double dt) {
+            double rf = carrier != null ? carrier.currentAmplitude() * carrier.resistance() : 0;
+            if (!cohered && (rf >= COHERE_VOLTS || Math.abs(filings.voltageDiff()) >= DC_COHERE_VOLTS)) {
+                cohered = true;
+                filings.setResistance(COHERED_OHMS);
+            }
+            if (hammer.step(tapper.current(), tapper.pickup, tapper.dropout, dt) && hammer.in && cohered) {
+                cohered = false; // the knock
+                filings.setResistance(LOOSE_OHMS);
+            }
+            showA = hammer.in ? 1 : 0;
+            showB = cohered ? 1 : 0;
+        }
+
+        @Override
+        void breakIt() {
+            tapper.open();
+        }
+    }
+
     /** A reed contact closed while the placed board gets a redstone signal. Shows its contact on A. */
     static final class Reed extends PartModel {
         final Switch contact;

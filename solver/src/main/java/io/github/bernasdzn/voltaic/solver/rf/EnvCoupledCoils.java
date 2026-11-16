@@ -48,6 +48,11 @@ public class EnvCoupledCoils extends Element implements Band.BandElement {
         band.register(this);
     }
 
+    /** Self-inductance of winding {@code w}. */
+    public double inductance(int w) {
+        return l[3 * w];
+    }
+
     public void setInductances(double l1, double l2, double k) {
         CoupledCoils.set(l, gamma, l1, l2, k);
         requestRestamp();
@@ -144,6 +149,23 @@ public class EnvCoupledCoils extends Element implements Band.BandElement {
     @Override
     public double current() {
         return ir[0];
+    }
+
+    /**
+     * Adds to the envelope current in winding {@code w} between sub-steps, as if it had
+     * always been there. Call {@code Circuit#discontinuity} with it.
+     */
+    public void addCurrent(int w, double inPhase, double quadrature) {
+        for (int a = 0; a < 2; a++) {
+            if (a == w) {
+                ir[a] += inPhase;
+                iq[a] += quadrature;
+            }
+            cir[a] = ir2[a] = ir[a];
+            ciq[a] = iq2[a] = iq[a];
+        }
+        gear.restart();
+        requestRestamp();
     }
 
     /** Envelope amplitude of the current in winding {@code w} (0 or 1). */

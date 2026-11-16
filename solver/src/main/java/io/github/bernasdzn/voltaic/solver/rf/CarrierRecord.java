@@ -46,6 +46,24 @@ public record CarrierRecord(double frequency, double start, double dt, double[] 
         out[1] = im[i] + (im[i + 1] - im[i]) * w;
     }
 
+    /**
+     * Whether the envelope jumps between neighbouring samples by more than a fifth of its
+     * peak: a spark's bursts rather than a keyed carrier's smooth edges. A receiver must
+     * then step at least once a sample, or it would step over whole bursts.
+     */
+    public boolean abrupt() {
+        if (silent) {
+            return false;
+        }
+        double limit = 0.2 * peak();
+        for (int i = 1; i < re.length; i++) {
+            if (Math.hypot(re[i] - re[i - 1], im[i] - im[i - 1]) > limit) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Peak |I| over the record. */
     public double peak() {
         double p = 0;

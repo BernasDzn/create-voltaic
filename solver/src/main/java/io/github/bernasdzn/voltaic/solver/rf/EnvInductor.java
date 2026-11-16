@@ -124,6 +124,20 @@ public class EnvInductor extends Element implements Band.BandElement {
         iq = iq1;
     }
 
+    /**
+     * Adds to the envelope current through it between sub-steps (a to b), as if it had
+     * always been there: an event moving energy into the band. Call
+     * {@code Circuit#discontinuity} with it.
+     */
+    public void addCurrent(double inPhase, double quadrature) {
+        ir += inPhase;
+        iq += quadrature;
+        ir1 = ir2 = ir;
+        iq1 = iq2 = iq;
+        gear.restart();
+        requestRestamp();
+    }
+
     /** Envelope amplitude of the current through it (peak amps at radio frequency). */
     public double currentAmplitude() {
         return Math.hypot(ir, iq);

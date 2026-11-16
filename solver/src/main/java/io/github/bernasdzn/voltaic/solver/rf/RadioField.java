@@ -248,6 +248,7 @@ public final class RadioField {
             r.sources = new Source[0];
             r.noise = 0;
             r.lastEmf = 0;
+            r.aerial.followClosely(false);
             return;
         }
         // what reaches it, and how strongly
@@ -307,6 +308,11 @@ public final class RadioField {
             sources.add(new Source(rec, h[2], h[3], phase0, tickLength));
         }
         r.sources = sources.toArray(new Source[0]);
+        boolean abrupt = false;
+        for (Source src : r.sources) {
+            abrupt |= src.record.abrupt();
+        }
+        r.aerial.followClosely(abrupt);
         r.lastEmf = r.emfNow();
     }
 
