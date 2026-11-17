@@ -6,9 +6,11 @@ TWO = [(0, 0), (1, 0)]
 SPAN_TWO = [(0, 0), (2, 0)]
 FOUR = [(0, 0), (2, 0), (0, 1), (2, 1)]
 TUBE = [(0, -1), (-1, 0), (0, 1), (1, 0), (1, 1)]
+TRANSISTOR = [(-1, 0), (0, -1), (0, 1)]
 FOOT = {'W': TWO, 'R': TWO, 'C': TWO, 'J': TWO, 'VC': SPAN_TWO, 'TC': SPAN_TWO, 'CP': FOUR, 'XD': SPAN_TWO,
         'HP': SPAN_TWO, 'SP': SPAN_TWO, 'RA': SPAN_TWO, 'KY': SPAN_TWO, 'SG': SPAN_TWO, 'CH': FOUR, 'TR': TUBE,
-        'LA': []}
+        'LA': [], 'N': TRANSISTOR, 'P': TRANSISTOR, 'Q': TRANSISTOR, 'K': TRANSISTOR,
+        'F': TRANSISTOR}
 DX, DY = [1, 0, -1, 0], [0, 1, 0, -1]
 SX, SY = 4, 2
 
@@ -43,6 +45,9 @@ def main(path):
             labels.append((x, y, q[6] if len(q) > 6 else ''))
             continue
         pts = leads(code, x, y, d)
+        if code == 'J':
+            span = int(round(float(q[4])))
+            pts = [(x, y), (x + DX[d] * span, y + DY[d] * span)]
         if code in ('W', 'J'):
             (x0, y0), (x1, y1) = pts
             ch = '=' if code == 'J' else ('-' if y0 == y1 else '|')
@@ -57,12 +62,15 @@ def main(path):
                     put(px * SX, py * SY, '+')
             continue
         for i, (px, py) in enumerate(pts):
-            put(px * SX, py * SY, code[0].lower() if i else code[0])
+            put(px * SX, py * SY, ('gds'[i] if code in ('N', 'P', 'Q', 'K', 'F') else
+                                   code[0].lower() if i else code[0]))
         # the body: code between the first two leads
         (x0, y0), (x1, y1) = pts[0], pts[1]
         mx, my = (x0 + x1) * SX // 2, (y0 + y1) * SY // 2
-        if code == 'VT':
+        if code in ('VT', 'N', 'P', 'Q', 'K', 'F'):
             mx, my = x * SX, y * SY
+            put(mx, my, code)
+            continue
         put(mx - (len(code) - 1) // 2 if y0 == y1 or code == 'VT' else mx, my, code)
     for p in filter(None, pins.split(';')):
         q = p.split(',')

@@ -607,6 +607,15 @@ Draw a radio on a card and it really is one: the board runs its tuned circuits a
 
 Spark transmitters are heavy to simulate: keep the spark rate in the hundreds per second.
 
+**Logic layouts.** Eight more in `docs/layouts/logic`, all CMOS on a 5 V supply (more than 7.5 V burns them). Inputs are IN pins (an unwired input reads low); wire one to VCC through a switch or lever to make it high. Each gate's red LED lights while its output is high.
+
+| Layout | Pins | Does |
+|---|---|---|
+| NOT Gate | IN 1, OUT 1 | OUT is high when IN is low. |
+| AND / OR / NAND / NOR Gate | IN 1, IN 2, OUT 1 | The usual two-input gates; AND and OR are a NAND or NOR followed by an inverter. |
+| XOR / XNOR Gate | IN 1, IN 2, OUT 1 | Transmission-gate XOR: high when the inputs differ (XOR) or match (XNOR). |
+| 4-Bit Register | IN 1-4 (D1-D4), IN 5 (LOAD), OUT 1-4 (Q1-Q4) | While LOAD is high each Q copies its D; when LOAD drops the four bits are kept until it rises again. |
+
 ---
 
 ## 7. Working with Create
