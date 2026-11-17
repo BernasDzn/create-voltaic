@@ -83,6 +83,11 @@ public final class SparseLu {
         ux = new double[cap];
     }
 
+    /** The column order Q this factorization was made with (shared, do not change it). */
+    int[] columnOrder() {
+        return q;
+    }
+
     public int size() {
         return n;
     }

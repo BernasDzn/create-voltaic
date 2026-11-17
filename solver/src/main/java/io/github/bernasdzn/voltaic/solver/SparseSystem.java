@@ -53,6 +53,7 @@ final class SparseSystem {
     // the same slots by row, for residuals: row r holds slots rowSlot[rp[r]..rp[r+1])
     private int[] rp;
     private int[] rowSlot;
+    private int[] rowCol;     // the column of rowSlot[p]
 
     // latency: unknowns frozen at known values and left out of the factorization
     private boolean[] frozen = new boolean[0];
@@ -283,9 +284,9 @@ final class SparseSystem {
     void residual(double[] x, double[] b, double[] out) {
         for (int i = 0; i < n; i++) {
             double r = b[i];
-            for (int p = rp[i]; p < rp[i + 1]; p++) {
+            for (int p = rp[i], end = rp[i + 1]; p < end; p++) {
                 int s = rowSlot[p];
-                r -= (val[s] + held[s]) * x[slotCol[s]];
+                r -= (val[s] + held[s]) * x[rowCol[p]];
             }
             out[i] = r;
         }
@@ -393,7 +394,18 @@ final class SparseSystem {
             }
             sap[subOf[j] + 1] = q;
         }
-        subLu = new SparseLu(m, SparseLu.minimumDegree(m, sap, sai));
+        // the full matrix's fill-reducing order, with the frozen columns left out: its fill
+        // on the remaining submatrix is no more than the full factorization's, and it
+        // spares a minimum-degree search every time the frozen set changes
+        int[] fullOrder = lu.columnOrder();
+        int[] order = new int[m];
+        int o = 0;
+        for (int col : fullOrder) {
+            if (!frozen[col]) {
+                order[o++] = subOf[col];
+            }
+        }
+        subLu = new SparseLu(m, order);
         frozenChanged = false;
     }
 
@@ -433,8 +445,11 @@ final class SparseSystem {
         }
         int[] nextRow = Arrays.copyOf(rp, n);
         rowSlot = new int[slotCount];
+        rowCol = new int[slotCount];
         for (int s = 0; s < slotCount; s++) {
-            rowSlot[nextRow[slotRow[s]]++] = s;
+            int p = nextRow[slotRow[s]]++;
+            rowSlot[p] = s;
+            rowCol[p] = slotCol[s];
         }
         patternChanged = false;
     }

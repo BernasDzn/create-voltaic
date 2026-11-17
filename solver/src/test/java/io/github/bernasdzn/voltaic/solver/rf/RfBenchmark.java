@@ -36,6 +36,7 @@ class RfBenchmark {
 
     static void board(Circuit c) {
         c.setIntegration(Circuit.Integration.TRAPEZOIDAL);
+        c.setLatencyEnabled(false); // as Board and CarrierPlane run them
         c.setStepBounds(1e-8, TICK, 1e-6);
         c.setStepTolerance(Double.parseDouble(System.getProperty("rf.abs", "0.01")), Double.parseDouble(System.getProperty("rf.rel", "0.005")));
     }
