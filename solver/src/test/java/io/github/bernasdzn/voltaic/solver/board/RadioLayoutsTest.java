@@ -784,4 +784,69 @@ class RadioLayoutsTest {
         System.out.printf("valve tx by redstone: %.3g V off, %.3g V on, %.3g V off again%n", up, down, after);
         assertTrue(down > 10 && up < 0.05 * down && after < 0.05 * down, "redstone keys it: " + up + ", " + down + ", " + after);
     }
+
+    /**
+     * Ten blocks from the transmitter, both dials at half: the station's carrier on the
+     * receiver's tank must not stop the set breaking into oscillation; a tap either side of
+     * zero beat whistles loud but clean (not a saturated roar); and off the station an
+     * oscillating set is quiet, without the phones clicking as they wake.
+     */
+    @Test
+    void aCloseStationWhistlesCleanlyEitherSideOfZeroBeat() {
+        BoardDesign td = valveTransmitter(), rd = oneValveReceiver();
+        Board tx = start(td), rx = start(rd);
+        Link link = new Link();
+        link.add(tx, td, mast(0), 1);
+        link.add(rx, rd, mast(10), 2);
+        int phones = index(rd, Kind.HEADPHONES), reaction = index(rd, Kind.COUPLER), dial = index(rd, Kind.VARCAP);
+        tx.setControl(index(td, Kind.VARCAP), 0.5);
+        tx.setControl(index(td, Kind.KEY), 1);
+        rx.setControl(dial, 0.45);
+        for (int k = 0; k < 6; k++) {
+            link.tick();
+        }
+        for (double c = 0; c <= 1.0001 && rx.largestCarrier() < 5; c += 0.01) {
+            rx.setControl(reaction, c);
+            for (int k = 0; k < 3; k++) {
+                link.tick();
+            }
+        }
+        assertTrue(rx.largestCarrier() > 5, "the set oscillates beside the station: " + rx.largestCarrier() + " V");
+        for (double d : new double[] {0.499, 0.501}) {
+            rx.setControl(dial, d);
+            for (int k = 0; k < 6; k++) {
+                link.tick();
+            }
+            rx.takeAudio(phones);
+            link.tick();
+            float[] a = rx.takeAudio(phones);
+            double[] heard = listen(a);
+            double peak = 0;
+            for (float x : a) {
+                peak = Math.max(peak, Math.abs(x));
+            }
+            double beat = rx.carrierBand().frequency() - tx.carrierBand().frequency();
+            System.out.printf("close station, dial %.3f: beat %.0f Hz, %.3f rms, peak %.3f, at %.0f Hz%n", d, beat,
+                heard[0], peak, heard[1]);
+            assertTrue(heard[0] > 0.1, "a loud whistle");
+            assertTrue(peak < 0.9, "not saturated");
+            assertTrue(Math.abs(heard[1] - Math.abs(beat)) < 100, "at the beat note");
+        }
+        rx.setControl(dial, 0.45);
+        for (int k = 0; k < 6; k++) {
+            link.tick();
+        }
+        rx.takeAudio(phones); // turning the dial clicks
+        double worst = 0;
+        for (int k = 0; k < 30; k++) {
+            link.tick();
+            double w = 0;
+            for (float x : rx.takeAudio(phones)) {
+                w = Math.max(w, Math.abs(x));
+            }
+            worst = Math.max(worst, w);
+        }
+        System.out.printf("close station, off tune: loudest sample %.3f%n", worst);
+        assertTrue(worst < 0.3, "no clicks off the station: " + worst);
+    }
 }

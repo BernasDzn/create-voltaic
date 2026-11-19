@@ -87,7 +87,7 @@ final class CarrierPlane {
         // envelope nodes start at microvolts of noise and must grow from there: a node at
         // rest by the volts tolerance is not at rest on the band, so nothing is frozen
         circuit.setLatencyEnabled(false);
-        watch = circuit.add(new StartupWatch(circuit, band, this::largestAmplitude));
+        watch = circuit.add(new StartupWatch(circuit, band, this::largestAmplitude, this::tankEnvelopes));
         circuit.addStepListener((t, dt) -> {
             for (Runnable r : syncs) {
                 r.run();
@@ -221,6 +221,17 @@ final class CarrierPlane {
             best = Math.max(best, Math.hypot(circuit.nodeVoltage(n[0]), circuit.nodeVoltage(n[1])));
         }
         return best;
+    }
+
+    /** Every tank node's (i, q) envelope, flattened. */
+    double[] tankEnvelopes() {
+        double[] out = new double[2 * tankNodes.size()];
+        for (int k = 0; k < tankNodes.size(); k++) {
+            int[] n = tankNodes.get(k);
+            out[2 * k] = circuit.nodeVoltage(n[0]);
+            out[2 * k + 1] = circuit.nodeVoltage(n[1]);
+        }
+        return out;
     }
 
     /** The envelope amplitude at baseband node {@code node}, peak volts. */

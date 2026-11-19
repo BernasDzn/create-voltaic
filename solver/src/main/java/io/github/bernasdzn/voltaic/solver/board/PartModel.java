@@ -613,6 +613,10 @@ abstract class PartModel {
         private double span;
         private int crossings;
         private double lastAc;
+        /** Seconds left of riding the circuit's settling onto fine steps. */
+        private double settling;
+        /** How long the circuit takes to settle from long steps onto fine ones, s. */
+        static final double SETTLE_SECONDS = 2e-3;
 
         /**
          * {@code loudWatts}: the power at which it plays at full volume. Ears hear a
@@ -645,6 +649,15 @@ abstract class PartModel {
         @Override
         void update(double dt) {
             double i = winding.current();
+            if (settling > 0) {
+                // the phones just woke from quiet, long steps, which solve the current only to
+                // the volts tolerance: microamps off the path fine steps take. On fine steps
+                // the circuit relaxes onto that path over a millisecond or so, and that,
+                // played, was a full-volume click every time the phones woke (five times a
+                // second on an oscillating set). It is not a sound: the diaphragm rides it.
+                mean = i;
+                settling -= dt;
+            }
             // the mean follows the DC and the slow drift through the coil, which a small
             // diaphragm doesn't play: it rolls off below about 150 Hz, so retuning a set or a
             // valve warming up gives a click, not a thump
@@ -654,6 +667,9 @@ abstract class PartModel {
                 // audible: a twentieth of full volume playing, or a tenth moving on one long step
                 boolean sounding = Math.abs(ac) > 0.05 * soundingCurrent
                     || dt > 1.5 * AudioClock.STEP && !Double.isNaN(lastI) && Math.abs(i - lastI) > 0.1 * soundingCurrent;
+                if (sounding && clock.quietFor >= AudioClock.HOLD) {
+                    settling = SETTLE_SECONDS;
+                }
                 clock.quietFor = sounding ? 0 : clock.quietFor + dt;
             }
             lastI = i;

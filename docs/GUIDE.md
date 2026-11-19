@@ -1,10 +1,6 @@
 # Create: Voltaic player guide
 
-Readable version: https://claude.ai/artifact/UtuNJ1Dpm14T3nQHuDTs1V
-
 How to use every block and item in the mod: what it is for, how to place it, how to wire it, how to operate it, and the smallest circuit that shows it working.
-
-Each entry ends with a **Status** line from the client playtest on the `playtest` build (see [Test status](#test-status) at the bottom for the summary).
 
 ---
 
@@ -49,8 +45,6 @@ Hold a spool and **look at a block**: its terminals are outlined, **+ in red, �
 
 A spool or multimeter in your hand always acts as the tool on Voltaic blocks, so you never throw a switch or turn a meter's range by accident while wiring. Switches and range knobs are operated with an **empty hand**.
 
-Old worlds: twin cables from earlier builds load as two wires each (+ to +, − to −), so existing circuits keep working.
-
 Wire gauges:
 
 | Item | Copper | Rated current | Use it for |
@@ -78,7 +72,7 @@ Wire has real resistance, so long thin runs lose voltage. Overloaded wire heats 
 
 Machines are rated at a voltage. Feed them far less and they run weak; feed them far more and things overheat or burn.
 
-**AC and DC never share a circuit.** If an alternator (or anything AC) and a dynamo or battery (DC) end up wired into the same circuit, the whole circuit faults and nothing runs until you separate them. The multimeter says "Fault: AC and DC machines on one circuit". The only bridges are the **mercury-arc rectifier** (AC to DC) and **relays** (their coil and contact are separate circuits).
+**AC and DC are real waveforms**, so mixing them does what it would in a real plant. A transformer fed DC saturates and draws a current only its winding resistance limits (a fuse or the wire goes); a DC motor on AC just hums and heats. To run DC machines and batteries from the AC grid, use a **mercury-arc rectifier**. **Relays** join any two circuits without connecting them: the coil and contact are separate.
 
 ### Speed sets voltage
 
@@ -343,7 +337,7 @@ Accepts crushed copper, iron, gold and zinc.
 **Operate:**
 - Right-click with an empty hand: tap +1 step (+5 %). Sneak-right-click: −1 step. Range −10 % to +10 %.
 - Overloaded, the oil heats ("Overloaded: the oil is overheating").
-- Wired to DC it does nothing ("transformers only work on AC").
+- Fed DC it saturates and draws a heavy current through its windings: keep it on AC.
 
 **Example:** alternator → HV; LV → induction motor or electric heaters via a rectifier.
 
@@ -444,9 +438,9 @@ You design a circuit at the drafting table, fabricate it into a card, and lay th
 
 **Supply:** a card is designed for a supply voltage (set in the drafting table, default 12 V). Below 80 % it browns out; **above 1.5× it burns out for good**, and more than 25 W of dissipation burns it too (a 60 W lamp straight off an output pin will do it: drive a relay coil instead). Since the grid is 120 V, set your design's supply to 120 V to run it straight off a battery or dynamo.
 
-**Pins:** each pin couples to the grid as a real circuit would. Once a tick the board and the grid each hand the other their Thevenin equivalent (a voltage behind a resistance), so analog levels cross the edge correctly: a pot divider on the board loads down under a lamp, a weak supply sags inside the board too, and a grid divider on an input is loaded by the board. An input pin has a 100 kΩ pull-down to the board's GND, so an open input reads low; drive it with a voltage (e.g. battery → solenoid switch → pin). An output pin is whatever the board drives it with (a transistor, a divider) behind 10 Ω of trace; wire it to a relay coil, a meter, or another board's input.
+**Pins:** each pin couples to the grid as a real circuit would. Once a tick the board and the grid each hand the other their Thevenin equivalent (a voltage behind a resistance), so analog levels cross the edge correctly: a pot divider on the board loads down under a lamp, a weak supply sags inside the board too, and a grid divider on an input is loaded by the board. An input pin has a 100 kΩ pull-down to the board's GND, so an open input reads low; drive it with a voltage (e.g. battery → solenoid switch → pin). An output pin is whatever the board drives it with (a transistor, a divider) behind 1 Ω of trace; wire it to a relay coil, a meter, a speaker, or another board's input.
 
-**Old boards and card frames** keep their wires: each moves onto the post of the pin it was on (VCC, GND, or signal pin 1 to 4; return wires move onto GND). Card frames turn into boards the first time they load. An empty frame comes apart into its brass, copper and iron.
+**Redstone:** a board with a Redstone Reed Relay or a telegraph key reacts to redstone beside it (the reed relay closes, the key keys).
 
 ### Drafting Table
 
@@ -564,10 +558,10 @@ Every part is simulated as the real device, so it works (and fails) the way the 
 
 1. Drafting table, Supply 120 V. Place a VCC pin and a GND pin.
 2. N-MOSFET with its source (bottom lead) traced to the GND pin. Resistor from VCC to its drain (top lead). The default 10k is fine for driving another card; use **1k** if the output has to pull in a relay coil (the coil is about 4.8 kΩ).
-3. Input pin 1 on a free point traced to the gate (left lead). Output pin 2 on a free point traced to the drain.
-4. Flip input 1 in the screen: output goes low when input is high.
+3. An Input pin (IN 1) on a free point traced to the gate (left lead). An Output pin (OUT 1) on a free point traced to the drain.
+4. Click IN 1 in the screen to flip it: OUT 1 goes low when IN 1 is high.
 5. Creative: print at the creative PCB table. Survival: plot the mask and run the line.
-6. Lay the card down as a board. Battery + and − → the board's VCC and GND posts. Battery + → solenoid switch → pin 1. Pin 2 → relay coil +, coil − → battery − (use the 1k version), and let the relay contact switch a lamp. The lamp is on until you pull the lever on the solenoid switch.
+6. Lay the card down as a board. Battery + and − → the board's VCC and GND posts. Battery + → solenoid switch → IN 1. OUT 1 → relay coil +, coil − → battery − (use the 1k version), and let the relay contact switch a lamp. The lamp is on until you pull the lever on the solenoid switch.
 
 ### Radio
 
@@ -577,11 +571,11 @@ Draw a radio on a card and it really is one: the board runs its tuned circuits a
 
 | Part | What it does | Value |
 |---|---|---|
-| Tuning Coil | A coil with a slider: right-click the placed part to raise its inductance 2 %, sneak-right-click to lower it (5 % to 100 % of its value). | henries |
+| Tuning Coil | A coil with a slider: right-click the placed part to raise its inductance, sneak-right-click to lower it (5 % to 100 % of its value). A tap moves it 0.1 % (a few hundred hertz: fine enough to set a beat note); hold the button to sweep, faster after a few seconds. | henries |
 | Variable Capacitor | Turning plates, worked the same way. Coil and capacitor together set the frequency a circuit rings at. | farads |
 | RF Coupler | Two coils on one former, one turning inside the other: the knob sets how tightly they couple (2 % to 90 %). In a valve set that knob is the reaction. | henries (each coil) |
 | Crystal Detector | A galena crystal and cat's whisker: rectifies the faint carrier so the headphones hear what it carries. Needs no supply. | |
-| Headphones | Very sensitive: microwatts are loud. Heard softly within about 5 blocks of the board. | ohms |
+| Headphones | Very sensitive: a nanowatt is loud. Like an ear, they turn a very loud station down rather than roar. Heard softly within about 5 blocks of the board. | ohms |
 | Board Loudspeaker | A small loudspeaker on the board, heard about 25 blocks around. Needs real audio power (an amplifier). | ohms |
 | RF Ammeter | A hot-wire meter for the carrier current: use it to tune a transmitter's aerial for the most current. | full scale amps |
 | Telegraph Key | Hold right-click on the placed key to close it; let go to open it. | |
@@ -595,7 +589,7 @@ Draw a radio on a card and it really is one: the board runs its tuned circuits a
 
 **Horn Loudspeaker** (block). An 8 ohm horn that plays whatever current flows through it, for everyone about 50 blocks around: a function generator's tone, an alternator's whine. About 1 W is loud; it is rated 10 W and a coil held far over that burns open. A board plays its own audio through its headphone and loudspeaker parts, not through wires to a horn (boards and the grid only swap values once a tick).
 
-**Ready-made layouts.** Seven tested layouts come as `.pcb` files: put them in `pcb_layouts` in your game folder and load them from the drafting table's layouts list.
+**Ready-made layouts.** Seven tested layouts come as `.pcb` files (in the mod's source, `docs/layouts/radio`): put them in `pcb_layouts` in your game folder and load them from the drafting table's layouts list.
 
 | Layout | Supply | Use |
 |---|---|---|
@@ -603,13 +597,13 @@ Draw a radio on a card and it really is one: the board runs its tuned circuits a
 | Crystal Set | none | Headphones on a tuned circuit. Tune coil and capacitor for the loudest buzz from a spark transmitter. |
 | Coherer Receiver | 6 V DC | Taps when a spark transmitter keys within about 50 blocks: the hammer swings on the board. |
 | Valve Morse Transmitter | 90 V (VCC 1), 6.3 V heater (VCC 2) | A steady carrier while the key is held: silent on a crystal set, a whistle on the one-valve receiver. |
-| One-Valve Receiver | 22.5 V (VCC 1), 6.3 V heater (VCC 2) | Turn the reaction (coupler) down to about 6 %, just where it breaks into oscillation, then sweep the tuning capacitor for a whistle. |
+| One-Valve Receiver | 22.5 V (VCC 1), 6.3 V heater (VCC 2) | Turn the reaction (coupler) down to about 6 %, just where it breaks into oscillation, then sweep the tuning capacitor for a whistle. With both dials at the same setting the set sits right on the transmitter: the whistle drops to silence there (zero beat) and is loudest a tap or two either side. |
 | Loop Receiver | 22.5 V (VCC 1), 6.3 V heater (VCC 2) | For the Loop Aerial: + post to AERIAL 1, - post to EARTH 1. Bring the reaction up until it just oscillates (about 8 %), sweep the dial (the first capacitor) for a whistle, then turn the loop's capacitor (the second, near the aerial post) for the loudest: it peaks sharply, near 70 %. Turn the frame for the loudest, or for the null to take a bearing. |
 | Audio Amplifier | 12 V | A receiver's OUT 1 into IN 1 (and the two grounds joined), a Horn Loudspeaker across OUT 1 and GND 1. The pot is the volume. |
 
 Spark transmitters are heavy to simulate: keep the spark rate in the hundreds per second.
 
-**Logic layouts.** Eight more in `docs/layouts/logic`, all CMOS on a 5 V supply (more than 7.5 V burns them). Inputs are IN pins (an unwired input reads low); wire one to VCC through a switch or lever to make it high. Each gate's red LED lights while its output is high.
+**Logic layouts.** Eight more `.pcb` files in `docs/layouts/logic`, all CMOS on a 5 V supply (more than 7.5 V burns them). Inputs are IN pins (an unwired input reads low); wire one to VCC through a switch or lever to make it high. Each gate's red LED lights while its output is high.
 
 | Layout | Pins | Does |
 |---|---|---|
@@ -634,7 +628,6 @@ Funnels, chutes, hoppers, **mechanical arms** and deployers all work on Voltaic 
 | Assembly bench | a masked or bare board, and components for the tray | the assembled card only |
 | Electrolytic refinery, arc furnace | ore into any part of the machine | the metal |
 | Fuse box | a cartridge fuse, **only while the fuse is blown**: it is used up re-fusing the box | nothing |
-| Card frame | a circuit card into an empty frame | **burnt cards only**, so a working card is never pulled |
 
 - **Mechanical arms:** select a Voltaic machine as an input or output like a depot. An arm with a stack of fuses next to a fuse box re-fuses it every time it blows.
 - **Process tank:** fill and drain it with Create pipes as well as buckets.
@@ -659,7 +652,7 @@ A control room of Display Boards showing every generator's output is the Create-
 Every redstone input and output works through **Redstone Links** too, so control can be wireless.
 
 - **Inputs:** a solenoid switch closes while powered; a resistor bank shorts out sections with signal strength; a rising edge closes a circuit breaker.
-- **Comparator outputs:** battery charge, ammeter and voltmeter readings, breaker heat (how close to tripping), relay coil current, synchroscope phase, circuit board pin 1.
+- **Comparator outputs:** battery charge, ammeter and voltmeter readings, breaker heat (how close to tripping), relay coil current, synchroscope phase, a circuit board's first OUT pin (as a fraction of its supply) or its panel meters.
 - A relay gives signal 15 while pulled in.
 
 ### Heat and processing
@@ -738,33 +731,5 @@ Invisible filler block of multiblocks: it gives collision, forwards your clicks 
 
 - `/voltaic grid` summarises the circuits in this dimension.
 - `/voltaic probe <scope> <channel> voltage <a> <terminal> <b> <terminal>` or `/voltaic probe <scope> <channel> current <a> <terminal>` plugs a probe into a scope without the item. Terminal numbers are the same as for `/voltaic connect` below.
-- `/voltaic connect <from> <terminal> <to> <terminal> [light|medium|heavy]` strings one wire without a spool, for test rigs. Terminal *t* is the + (even *t*) or − (odd *t*) of the block's port *t*/2: 0 = +, 1 = −; for two-pair blocks 2 = second +, 3 = second −. Inline devices: 0 = line, 2 = load. Relay: 0/1 = coil +/−, 2 = contact line, 4 = contact load. Circuit board: 0 = VCC, 1 = GND, 2k = signal pin k.
+- `/voltaic connect <from> <terminal> <to> <terminal> [light|medium|heavy]` strings one wire without a spool, for test rigs. Terminal *t* is the + (even *t*) or − (odd *t*) of the block's port *t*/2: 0 = +, 1 = −; for two-pair blocks 2 = second +, 3 = second −. Inline devices: 0 = line, 2 = load. Relay: 0/1 = coil +/−, 2 = contact line, 4 = contact load.
 
----
-
-## Test status
-
-Tested on 2026-11-14 in a real client, re-tested after the single-wire change (7b6e97e) (NeoForge 21.1.256, Create 6.0.10, Mesa GL 4.5) against a dedicated server, on the playtest branch. Every scenario above was built and run; screenshots were checked for rendering.
-
-| Area | Blocks / items | Result |
-|---|---|---|
-| Rendering | all 41 blocks, 46 block states (open/closed, lit, blown, hot, steps, card states, test results) | ✅ all render, no missing models, no client errors |
-| DC basics | dynamo, knife switch, fuse box, ammeter, voltmeter, lamp, wire spools | ✅ lamp lights through switch, fuse and ammeter; meters read |
-| Storage and control | lead-acid battery (bank of 2 and 3), resistor bank, DC motor | ✅ motor runs through 5 Ω at 63 V |
-| Heat and refining | electric heater under a basin, electrolytic refinery | ✅ basin heated; crushed copper refined into ingots + nuggets |
-| AC grid | alternator, circuit breaker, power transformer, induction motor, rectifier, frequency meter, capacitor bank, arc furnace | ✅ 50 Hz, transformer 2.5 kV → 252 V, motor drives a fan at 0.3 % slip, rectifier lights a DC lamp, capacitor steps raise the line voltage, arc furnace melts raw iron at ~22 kW |
-| Relays | solenoid switch, relay, contactor (render) | ✅ redstone → solenoid → relay coil → contact lights a lamp on a separate battery |
-| Cards | drafting table, creative PCB table, card frame, circuit card | ✅ live preview, print, card runs in the frame: input high → output 0.1 V, input low → 120 V |
-| PCB line | CNC router, laminator, UV exposure unit, 3 process tanks (developer, etchant, stripper), screen printer (mask + legend), assembly bench, test fixture, all intermediate boards, fluids, inks, parts | ✅ a laminate went all the way to a tested, passing circuit card |
-| Multiblocks | station dynamo, alternator, refinery, arc furnace, transformer placed by hand | ✅ place, render, wire through any part |
-| Single wires (re-test after the +/− change) | spool highlight, real spool clicks, battery → knife switch → floor lamp, dead short, old-save migration | ✅ terminals outline red/blue/brass and are named on the action bar; the lamp lights through the switch; a + to − wire on a battery burns through in under a second; circuits built with the old twin cables still run after loading |
-| Oscilloscope (added after the main test, 9875383) | oscilloscope, scope probe | ✅ voltage and current probes on a running dynamo read 119.9 V DC and −499.6 mA; the screen, autoset and the rolling view work, no client errors. Probes were attached with `/voltaic probe` here; the probe item's own clicks were tested by the thread that built it |
-
-Fixed during this test (pushed to the playtest branch):
-- Drafting table screen: title overlapped the Name field, design problems overprinted each other, the cost line ran under the Done button, and placing an Output silently replaced Input 1 (both used pin number 1).
-- UV exposure unit accepted a blank photomask and then sat idle with no explanation.
-
-Known rough edges, not fixed:
-- A battery with nothing wired to it reads 0 V in the goggles (its circuit isn't solved until something is attached); wire a voltmeter across it to see its voltage.
-- Induction and DC motors show Create's "Generator Stats" header in the goggles (that's Create's label for anything that drives a shaft).
-- Not re-tested in this pass (tested in earlier phase playtests, unchanged since): synchronising two alternators with the synchroscope, fuse blowing and replacement, breaker tripping, cable burn-through, Ponder scenes.

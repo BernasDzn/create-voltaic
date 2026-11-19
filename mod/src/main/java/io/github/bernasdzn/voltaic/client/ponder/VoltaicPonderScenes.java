@@ -1030,8 +1030,8 @@ public final class VoltaicPonderScenes {
             .attachKeyFrame();
         scene.idle(100);
         scene.overlay().showText(100)
-            .text("AC and DC machines can't share a network. A mercury-arc rectifier feeds DC machines "
-                + "and batteries from the AC grid")
+            .text("Transformers need AC: fed DC they saturate and overheat. A mercury-arc rectifier feeds DC "
+                + "machines and batteries from the AC grid")
             .pointAt(util.vector().centerOf(transformer))
             .placeNearTarget();
         scene.idle(110);

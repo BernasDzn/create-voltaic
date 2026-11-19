@@ -591,7 +591,7 @@
   "voltaic.ponder.ac_power.text_2": "The frequency follows the shaft, 50 Hz at 128 RPM. Alternators sharing a network must be brought into step first: watch a synchroscope, then close the breaker",
   "voltaic.ponder.ac_power.text_3": "High voltage carries power a long way on thin cable. A power transformer steps it down to 240 V for machines; its tap handle trims the voltage by 5% a step",
   "voltaic.ponder.ac_power.text_4": "Induction motors need no brushes or field supply. They run just under 128 RPM, slipping further behind the heavier their load",
-  "voltaic.ponder.ac_power.text_5": "AC and DC machines can't share a network. A mercury-arc rectifier feeds DC machines and batteries from the AC grid",
+  "voltaic.ponder.ac_power.text_5": "Transformers need AC: fed DC they saturate and overheat. A mercury-arc rectifier feeds DC machines and batteries from the AC grid",
   "voltaic.ponder.synchroscope.header": "Paralleling alternators",
   "voltaic.ponder.synchroscope.text_1": "A frequency meter across the bus reads its frequency: 50 Hz when the alternator turns at 128 RPM",
   "voltaic.ponder.synchroscope.text_2": "To add a second alternator, join it through a circuit breaker and wire a synchroscope across the two sides",

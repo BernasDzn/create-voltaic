@@ -20,6 +20,7 @@ package io.github.bernasdzn.voltaic.solver.rf;
 import io.github.bernasdzn.voltaic.solver.Circuit;
 import io.github.bernasdzn.voltaic.solver.Element;
 import java.util.function.DoubleSupplier;
+import java.util.function.Supplier;
 
 /**
  * Lets an oscillator start from noise on the carrier band.
@@ -37,6 +38,15 @@ import java.util.function.DoubleSupplier;
  * running oscillator sits at a stable, saturated envelope). If it didn't, the board is
  * stable, and the watch looks again a while later, or as soon as something on the board
  * changes ({@link #wake}).
+ *
+ * <p>A station heard close by puts tens of millivolts on a receiver's tank, past
+ * {@link #RUNNING}, and the band sits on that station's carrier. The set's own oscillation,
+ * when its reaction comes up, starts at its own tune, kilohertz off the band, as a few
+ * microvolts turning under the steady carrier: the amplitude hardly moves while it grows.
+ * So below {@link #DRIVEN_LIMIT} a look also measures how far the envelopes moved over each
+ * window (a steady carrier doesn't move them; a growing oscillation moves them further every
+ * window) and treats that as the growth. Without it a regenerative set within a few dozen
+ * blocks of a transmitter could never break into oscillation.
  */
 public final class StartupWatch extends Element implements Circuit.StepListener {
     /** Envelope amplitude (peak volts) past which an oscillation needs no watching. */
@@ -47,6 +57,12 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
     private static final double GROWING = 1.3;
     /** Ticks between looks at a board that was stable. */
     private static final int REST_TICKS = 10;
+    /**
+     * Envelope (peak volts) under which a band already carrying something is still looked
+     * at for an oscillation starting beneath it: what a station puts on a receiver's tank
+     * (an oscillation of the board's own sits at volts).
+     */
+    public static final double DRIVEN_LIMIT = 2;
 
     private final Circuit circuit;
     private final Band band;
@@ -59,13 +75,31 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
     private int restTicks;
     private long looks;
     private double lastRatio = Double.NaN;
+    /** Every tank node's (i, q) envelope, when the board gives them; else null. */
+    private final Supplier<double[]> envelopes;
+    /** The look is under a carrier already there: growth is in how far the envelopes move. */
+    private boolean driven;
+    /** The envelopes at the window's start, and how far they moved over the last window. */
+    private double[] windowStart;
+    private double lastMove;
+    /** The carrier the band held when a driven look began, peak volts. */
+    private double drivenBase;
 
     /** {@code amplitude}: the band's largest envelope right now, peak volts. */
     public StartupWatch(Circuit circuit, Band band, DoubleSupplier amplitude) {
+        this(circuit, band, amplitude, null);
+    }
+
+    /**
+     * {@code envelopes}: the (i, q) envelope of every node an oscillation would show on,
+     * flattened, for looking under a carrier already on the band (null: never).
+     */
+    public StartupWatch(Circuit circuit, Band band, DoubleSupplier amplitude, Supplier<double[]> envelopes) {
         super();
         this.circuit = circuit;
         this.band = band;
         this.amplitude = amplitude;
+        this.envelopes = envelopes;
         circuit.addStepListener(this);
     }
 
@@ -79,7 +113,9 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
         if (watching) {
             return; // the last tick ran out mid-look: carry on
         }
-        if (amplitude.getAsDouble() >= RUNNING) {
+        double a = amplitude.getAsDouble();
+        boolean under = a >= RUNNING;
+        if (under && (envelopes == null || a >= DRIVEN_LIMIT)) {
             restTicks = REST_TICKS;
             return;
         }
@@ -93,8 +129,21 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
         looks++;
         cap = cycle / 8;
         window = WINDOW_CYCLES * cycle;
-        startAmplitude = Math.max(1e-15, amplitude.getAsDouble());
+        startAmplitude = Math.max(1e-15, a);
+        driven = under;
+        windowStart = driven ? envelopes.get() : null;
+        lastMove = Double.NaN;
+        drivenBase = a;
         windowEnd = circuit.time() + window;
+    }
+
+    /** How far the envelopes moved since {@link #windowStart}, peak volts (the largest node). */
+    private double moved(double[] now) {
+        double m = 0;
+        for (int k = 0; k + 1 < now.length && k + 1 < windowStart.length; k += 2) {
+            m = Math.max(m, Math.hypot(now[k] - windowStart[k], now[k + 1] - windowStart[k + 1]));
+        }
+        return m;
     }
 
     /**
@@ -127,11 +176,32 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
             return;
         }
         double a = amplitude.getAsDouble();
-        double ratio = a / startAmplitude;
-        lastRatio = ratio;
-        if (a >= RUNNING || !(ratio >= GROWING)) {
-            stop();
-            return;
+        double ratio;
+        if (driven) {
+            double[] now = envelopes.get();
+            double move = moved(now);
+            windowStart = now;
+            if (Double.isNaN(lastMove)) {
+                // the first window only measures: the next says whether that grew
+                lastMove = Math.max(1e-15, move);
+                windowEnd = time + window;
+                return;
+            }
+            ratio = move / lastMove;
+            lastMove = Math.max(1e-15, move);
+            lastRatio = ratio;
+            // big enough to stand beside the carrier: the step control follows it from here
+            if (move >= Math.max(RUNNING, drivenBase) || a >= DRIVEN_LIMIT || !(ratio >= GROWING)) {
+                stop();
+                return;
+            }
+        } else {
+            ratio = a / startAmplitude;
+            lastRatio = ratio;
+            if (a >= RUNNING || !(ratio >= GROWING)) {
+                stop();
+                return;
+            }
         }
         // growing: hold the step to a third of the growth's time constant
         double rate = Math.log(ratio) / window;
@@ -144,6 +214,8 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
 
     private void stop() {
         watching = false;
+        driven = false;
+        windowStart = null;
         cap = Double.POSITIVE_INFINITY;
         windowEnd = Double.POSITIVE_INFINITY;
     }

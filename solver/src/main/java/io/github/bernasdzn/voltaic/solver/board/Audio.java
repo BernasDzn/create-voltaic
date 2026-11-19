@@ -21,7 +21,10 @@ package io.github.bernasdzn.voltaic.solver.board;
  * A waveform resampled at a fixed rate for playing: whatever steps the circuit takes,
  * the value at each sample instant is interpolated between the step ends around it.
  * Samples are scaled by a full-scale value and clipped to [-1, 1], or for phones limited
- * softly, as an ear does: a loud station saturates without a hard clip's rasp.
+ * as an ear does: past {@link #EAR_LEVEL} of full scale the ear turns a loud sound down
+ * within ten milliseconds or so and lets it back up over a few tenths of a second (the
+ * acoustic reflex), so a station close by whistles at full volume, clean, instead of saturating into
+ * a roar; a click past that is rounded off softly.
  */
 public final class Audio {
     /** Samples a second. */
@@ -38,8 +41,16 @@ public final class Audio {
     private double lastValue;
     private boolean started;
 
-    /** Whether past full scale it limits softly (phones on an ear) rather than clipping (a loudspeaker). */
+    /** Whether it limits as an ear does (phones on an ear) rather than clipping (a loudspeaker). */
     private final boolean soft;
+    /** Share of full scale past which the ear turns a sound down. */
+    static final double EAR_LEVEL = 0.6;
+    /** Full scales of loudness the ear turns down over (louder still saturates softly). */
+    static final double EAR_SPAN = 4;
+    private static final double EAR_ATTACK = 1 - Math.exp(-PERIOD / 0.01);
+    private static final double EAR_RELEASE = Math.exp(-PERIOD / 0.15);
+    /** The ear's measure of how loud it is now, in full scales of peak (a click barely moves it). */
+    private double loudness;
 
     public Audio(double fullScale) {
         this(fullScale, false);
@@ -63,11 +74,20 @@ public final class Audio {
             double f = dt > 0 ? (nextSample - t0) / dt : 1;
             double x = lastValue + (v - lastValue) * Math.max(0, Math.min(1, f));
             if (count < CAPACITY) {
-                buffer[count++] = (float) (soft ? Math.tanh(x / fullScale) : Math.max(-1, Math.min(1, x / fullScale)));
+                buffer[count++] = (float) (soft ? ear(x / fullScale) : Math.max(-1, Math.min(1, x / fullScale)));
             }
             nextSample += PERIOD;
         }
         lastValue = v;
+    }
+
+    private double ear(double y) {
+        // a sine's peak from its mean; a crack far past full scale (a key closing, a valve
+        // striking) counts as no more than EAR_SPAN loud, so it doesn't deafen for seconds
+        double m = EAR_SPAN * Math.tanh(Math.abs(y) / EAR_SPAN) * (Math.PI / 2);
+        loudness = m > loudness ? loudness + (m - loudness) * EAR_ATTACK : loudness * EAR_RELEASE;
+        double gain = loudness > EAR_LEVEL ? EAR_LEVEL / loudness : 1;
+        return Math.tanh(y * gain);
     }
 
     /** The samples since the last call, oldest first. */
