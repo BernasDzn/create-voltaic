@@ -81,8 +81,17 @@ public class PlaybackSource extends VoltageSource {
 
     /** Its own side's driving-point resistance at the branch (NaN: unknown, nothing is recorded). */
     public void setOwnResistance(double ohms) {
+        // what was recorded since the last take counted the branch current through the old
+        // resistance: if the side has changed under it (a board powering up, a switch), that
+        // recording is no open-circuit voltage of anything, so it isn't sent
+        if (recN > 0 && !(ohms < 10 * ownResistance && ownResistance < 10 * ohms)) {
+            stale = true;
+        }
         ownResistance = ohms;
     }
+
+    /** Whether the recording since the last take was made against a resistance since found wrong. */
+    private boolean stale;
 
     /**
      * Plays {@code swing} (samples at {@link #RATE} about a zero mean, added to the
@@ -203,6 +212,13 @@ public class PlaybackSource extends VoltageSource {
         recording = true;
         int n = recN;
         recN = 0;
+        if (stale && n > 0) {
+            stale = false;
+            push(recT[n - 1], recV[n - 1]);
+            quietFor += tickLength;
+            return null;
+        }
+        stale = false;
         if (n < 2) {
             quietFor += tickLength;
             return null;

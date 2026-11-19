@@ -291,7 +291,7 @@ public final class RadioGameTests {
                 return name + ": NO DEVICE";
             }
             StringBuilder sb = new StringBuilder(name);
-            sb.append(d.burnt() ? " BURNT" : "").append(d.running() ? "" : " NOT-RUNNING ")
+            sb.append(d.burnt() ? " BURNT (" + d.burnCause() + ")" : "").append(d.running() ? "" : " NOT-RUNNING ")
                 .append(d.board().problems().isEmpty() ? "" : " problems=" + d.board().problems());
             var entry = LevelGrid.get(h.getLevel()).boardEntry(d);
             var adv = entry == null ? null : entry.lastAdvance();
@@ -431,6 +431,179 @@ public final class RadioGameTests {
      * audio amplifier board and that to a horn speaker. The set is brought just into
      * oscillation and tuned to a whistle: the horn sounds it, and falls quiet with the key up.
      */
+    /**
+     * The loop receiver layout 40 blocks from the keyed valve transmitter, the loop aerial
+     * block beside it side-on to the transmitter: the set's reaction up to oscillation and
+     * its dial onto a whistle, then the loop's own capacitor swept for the loudest.
+     */
+    @GameTest(template = "radio_field", timeoutTicks = 2400)
+    public static void loopReceiver(GameTestHelper h) {
+        if (skip(h, "loopReceiver")) {
+            return;
+        }
+        Station tx = new Station(h, "valve-tx", layout("valve_morse_transmitter.pcb"), new BlockPos(4, 1, 4), 10);
+        tx.supply(new BlockPos(2, 1, 4), tx.pin(BoardDesign.PinKind.VCC, 1), 90);
+        tx.supply(new BlockPos(6, 1, 4), tx.pin(BoardDesign.PinKind.VCC, 2), 6.3);
+        BlockPos rxAt = new BlockPos(Integer.getInteger("voltaic.loopDistance", 40) + 4, 1, 4);
+        Station rx = new Station(h, "loop-rx", layout("loop_receiver.pcb"), rxAt, 0);
+        rx.supply(rxAt.offset(-2, 0, 0), rx.pin(BoardDesign.PinKind.VCC, 1), 22.5);
+        rx.supply(rxAt.offset(2, 0, 0), rx.pin(BoardDesign.PinKind.VCC, 2), 6.3);
+        h.setBlock(rxAt.offset(0, 0, 2), VoltaicBlocks.LOOP_AERIAL.getDefaultState());
+        BlockPos loopAt = h.absolutePos(rxAt.offset(0, 0, 2));
+        rx.wire(loopAt, 0, rx.board, rx.pin(BoardDesign.PinKind.AERIAL));
+        rx.wire(loopAt, 1, rx.board, rx.pin(BoardDesign.PinKind.EARTH));
+        watch(h, 200, List.of(tx, rx));
+        Player hand = player(h, false);
+        int key = tx.part(BoardDesign.Kind.KEY), coupler = rx.part(BoardDesign.Kind.COUPLER),
+            dialPart = rx.part(BoardDesign.Kind.VARCAP), loopTune = -1;
+        for (int i = 0; i < rx.design.parts().size(); i++) {
+            if (rx.design.parts().get(i).kind() == BoardDesign.Kind.VARCAP) {
+                loopTune = i;
+            }
+        }
+        int tune = loopTune;
+        long phones = SoundStreams.key(rx.board, rx.part(BoardDesign.Kind.HEADPHONES));
+        int[] phase = {0};
+        double[] reaction = {0}, dial = {0.5}, loop = {0.0}, best = {0, -1};
+        long[] mark = {0};
+        StringBuilder sweep = new StringBuilder();
+        h.onEachTick(() -> {
+            long t = h.getTick();
+            if (t < 100 || t % 4 != 0) {
+                return;
+            }
+            if (phase[0] <= 4) {
+                tx.click(hand, key); // held down
+            }
+            BoardDevice r = rx.device();
+            switch (phase[0]) {
+                case 0 -> {
+                    if (t >= 200) {
+                        turn(rx, dialPart, dial[0]);
+                        turn(rx, coupler, 0);
+                        turn(rx, tune, 0.5);
+                        mark[0] = t;
+                        phase[0] = 1;
+                    }
+                }
+                case 1 -> {
+                    if (t - mark[0] >= 12) {
+                        mark[0] = t;
+                        if (r.board().largestCarrier() > 0.2) {
+                            log(h, String.format(Locale.ROOT, "oscillates at reaction %.2f", reaction[0]));
+                            phase[0] = 2;
+                        } else {
+                            reaction[0] += 0.01;
+                            turn(rx, coupler, reaction[0]);
+                        }
+                    }
+                }
+                case 2 -> {
+                    if (t - mark[0] >= 8) {
+                        mark[0] = t;
+                        double fTx = tx.device().board().carrierBand().frequency();
+                        double fRx = r.board().carrierBand().frequency();
+                        double miss = fRx - (fTx + 800);
+                        if (r.board().largestCarrier() > 0.5 && Math.abs(miss) < 200) {
+                            log(h, String.format(Locale.ROOT, "tuned: dial %.4f, beat %.0f Hz", dial[0], fRx - fTx));
+                            turn(rx, tune, loop[0]);
+                            listen(phones);
+                            phase[0] = 3;
+                        } else {
+                            dial[0] = Math.max(0, Math.min(1, dial[0] + Math.signum(miss) * Math.min(0.05, Math.abs(miss) / fRx)));
+                            turn(rx, dialPart, dial[0]);
+                        }
+                    }
+                }
+                case 3 -> {
+                    // the loop's capacitor from 0 to 100 % in 2 % steps, listening at each
+                    if (t - mark[0] == 4) {
+                        listen(phones);
+                    } else if (t - mark[0] >= 12) {
+                        mark[0] = t;
+                        Sound s = listen(phones);
+                        sweep.append(String.format(Locale.ROOT, " %.2f:%.3g", loop[0], s.rms()));
+                        if (s.whistle() && s.rms() > best[0]) {
+                            best[0] = s.rms();
+                            best[1] = loop[0];
+                        }
+                        loop[0] += 0.02;
+                        if (loop[0] > 1.0001) {
+                            log(h, "loop sweep (setting:rms)" + sweep);
+                            log(h, String.format(Locale.ROOT, "loudest whistle %.3g at loop %.2f", best[0], best[1]));
+                            if (best[1] < 0) {
+                                h.fail("no whistle anywhere on the loop's capacitor");
+                                phase[0] = 9;
+                                return;
+                            }
+                            turn(rx, tune, best[1]);
+                            phase[0] = 4;
+                        } else {
+                            turn(rx, tune, loop[0]);
+                        }
+                    }
+                }
+                case 4 -> {
+                    if (t - mark[0] == 24) {
+                        listen(phones);
+                    } else if (t - mark[0] >= 64) {
+                        Sound down = listen(phones);
+                        log(h, "phones at the best loop setting, key down: " + down);
+                        mark[0] = t;
+                        phase[0] = down.whistle() ? 5 : 9;
+                        if (!down.whistle()) {
+                            h.fail("no whistle at the best loop setting: " + down);
+                        }
+                    }
+                }
+                case 5 -> {
+                    if (t - mark[0] == 24) {
+                        listen(phones);
+                    } else if (t - mark[0] >= 64) {
+                        Sound up = listen(phones);
+                        log(h, "key up: " + up);
+                        phase[0] = 9;
+                        h.succeed();
+                    }
+                }
+                default -> { }
+            }
+        });
+    }
+
+    /** The amplifier alone on its supply, driving the horn: it must not burn. */
+    @GameTest(template = "radio_field", timeoutTicks = 400)
+    public static void ampAlone(GameTestHelper h) {
+        if (skip(h, "ampAlone")) {
+            return;
+        }
+        BlockPos ampAt = new BlockPos(10, 1, 4);
+        Station amp = new Station(h, "amp", layout("audio_amplifier.pcb"), ampAt, 0);
+        amp.supply(ampAt.offset(2, 0, 0), amp.pin(BoardDesign.PinKind.VCC, 1), 12);
+        BlockPos hornRel = ampAt.offset(0, 0, 3);
+        h.setBlock(hornRel, VoltaicBlocks.HORN_SPEAKER.getDefaultState());
+        BlockPos horn = h.absolutePos(hornRel);
+        amp.wire(amp.board, amp.pin(BoardDesign.PinKind.OUT), horn, 0);
+        amp.wire(horn, 1, amp.board, amp.pin(BoardDesign.PinKind.GND));
+        h.onEachTick(() -> {
+            long t = h.getTick();
+            if (t < 60 || t % 20 == 0) {
+                int o = amp.pin(BoardDesign.PinKind.OUT);
+                double[] e = amp.device().exchangeOf(o);
+                log(h, String.format(Locale.ROOT, "amp OUT grid %.3g V, board-side %.3g V, Thevenin %.3g V / %.3g ohm, grid %.3g ohm, mid %.3g; %s",
+                    amp.device().pinVoltage(o), amp.device().board().probe(15, 7), e[0], e[1], e[2],
+                    amp.device().board().probe(12, 7), amp.report()));
+            }
+            if (t == 300) {
+                if (amp.device().burnt()) {
+                    h.fail("the amplifier burnt: " + amp.device().burnCause());
+                } else {
+                    h.succeed();
+                }
+            }
+        });
+    }
+
     @GameTest(template = "radio_field", timeoutTicks = 2400)
     public static void ampChain(GameTestHelper h) {
         if (skip(h, "ampChain")) {

@@ -20,7 +20,8 @@ package io.github.bernasdzn.voltaic.solver.board;
 /**
  * A waveform resampled at a fixed rate for playing: whatever steps the circuit takes,
  * the value at each sample instant is interpolated between the step ends around it.
- * Samples are scaled by a full-scale value and clipped to [-1, 1].
+ * Samples are scaled by a full-scale value and clipped to [-1, 1], or for phones limited
+ * softly, as an ear does: a loud station saturates without a hard clip's rasp.
  */
 public final class Audio {
     /** Samples a second. */
@@ -37,8 +38,16 @@ public final class Audio {
     private double lastValue;
     private boolean started;
 
+    /** Whether past full scale it limits softly (phones on an ear) rather than clipping (a loudspeaker). */
+    private final boolean soft;
+
     public Audio(double fullScale) {
+        this(fullScale, false);
+    }
+
+    public Audio(double fullScale, boolean soft) {
         this.fullScale = fullScale;
+        this.soft = soft;
     }
 
     /** A step of {@code dt} ending at value {@code v}. */
@@ -54,7 +63,7 @@ public final class Audio {
             double f = dt > 0 ? (nextSample - t0) / dt : 1;
             double x = lastValue + (v - lastValue) * Math.max(0, Math.min(1, f));
             if (count < CAPACITY) {
-                buffer[count++] = (float) Math.max(-1, Math.min(1, x / fullScale));
+                buffer[count++] = (float) (soft ? Math.tanh(x / fullScale) : Math.max(-1, Math.min(1, x / fullScale)));
             }
             nextSample += PERIOD;
         }

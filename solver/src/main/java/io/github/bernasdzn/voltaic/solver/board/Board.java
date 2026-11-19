@@ -652,8 +652,9 @@ public final class Board {
                 int mid = circuit.addNode();
                 Resistor winding = res(n[0], mid, v);
                 ind(mid, n[1], v * (phones ? PHONES_TIME_CONSTANT : SPEAKER_TIME_CONSTANT), -1);
-                PartModel.Transducer sound = new PartModel.Transducer(winding, phones ? PHONES_WATTS : SPEAKER_WATTS,
-                    phones ? PHONES_LOUD_WATTS : SPEAKER_LOUD_WATTS);
+                PartModel.Transducer sound = phones
+                    ? new PartModel.Transducer(winding, PHONES_WATTS, PHONES_LOUD_WATTS, PHONES_FINE_WATTS)
+                    : new PartModel.Transducer(winding, SPEAKER_WATTS, SPEAKER_LOUD_WATTS);
                 sound.clock = circuit.add(new PartModel.AudioClock());
                 yield model(index, sound);
             }
@@ -788,11 +789,14 @@ public final class Board {
     public static final double PHONES_WATTS = 0.1;
     public static final double SPEAKER_WATTS = 2;
     /**
-     * Power at which they play at full volume: a tenth of a microwatt in the ear (about 70 dB,
-     * loud in a pair of phones; the game can't play the ear's whole range, so faint signals
-     * have to stay audible), a fifth of a watt in a room.
+     * Power at which they play at full volume: a nanowatt in the ear (about 50 dB in a pair
+     * of phones: the game can't play the ear's whole range, which reaches down to picowatts,
+     * so faint stations have to stay audible; louder ones are softly limited as they go out),
+     * a fifth of a watt in a room.
      */
-    static final double PHONES_LOUD_WATTS = 1e-7;
+    static final double PHONES_LOUD_WATTS = 1e-9;
+    /** Phones hold their board to fine steps from about a hundredth of a microwatt. */
+    static final double PHONES_FINE_WATTS = 1e-7;
     static final double SPEAKER_LOUD_WATTS = 0.2;
 
     private Resistor res(int a, int b, double r) {
@@ -1294,6 +1298,7 @@ public final class Board {
             hi = Math.max(hi, circuit.nodeVoltage(n));
         }
         double margin = hi - lo;
+        swingLimit = Math.max(margin, design.highestSupply());
         double[][] byEdge = new double[edges][];
         for (int e = 0; e < edges; e++) {
             EdgeSource src = edgeSources.get(e);
@@ -1344,6 +1349,19 @@ public final class Board {
     public double[] takePinSwing(int pin, double tickLength) {
         return circuit == null || pinEdge[pin] < 0 ? null : edgeSources.get(pinEdge[pin]).take(tickLength);
     }
+
+    /**
+     * The furthest from ground a pin's open-circuit voltage can be, swing and all: the
+     * board's highest supply, or the span of its nodes at the last {@link #takePinEquivalents}
+     * if wider. Past that a recorded swing is a surge's current magnified by the board's
+     * resistance over a tick (an amplifier's 1000 uF output capacitor counts as 50 ohms there,
+     * and its power-up surge read as -30 V into the speaker and burnt the board).
+     */
+    public double swingLimit() {
+        return swingLimit;
+    }
+
+    private double swingLimit;
 
     /** Plays {@code swing} (the outside's, from {@link PlaybackSource#take}) at pin {@code pin} over the next tick. */
     public void playPinSwing(int pin, double[] swing) {

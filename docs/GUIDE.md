@@ -591,11 +591,11 @@ Draw a radio on a card and it really is one: the board runs its tuned circuits a
 
 **Aerials.** Stack **Aerial Masts** and cap them with an **Aerial Insulator**; wire the board's aerial post up to it, and on from insulator to insulator if you like: all the wire beyond the board is the aerial, and it counts where it really runs. Higher and longer hears and reaches further. Drive an **Earth Stake** into the ground and wire the earth post to it; without one the station has a poor earth and works badly. Goggles on a board show what its aerial hears.
 
-**Loop Aerial.** Four turns of wire on a frame that turns. Wire its + post to the aerial post and its - post back to the earth post, with a variable capacitor across those posts on the board: the loop is then the coil of the tuned circuit. It hears a station edge-on and not at all face-on, so turn it (right-click 5 degrees clockwise, sneak back) until the station fades away: its pointer then aims at the transmitter or straight away from it. Bearings from two places cross at the transmitter. It is a weak aerial: use a sensitive set and stay within a hundred blocks or so. Nulls are sharpest on a transmitter with a plain vertical aerial; a long flat top blurs them.
+**Loop Aerial.** Four turns of wire on a frame that turns. Wire its + post to the aerial post and its - post back to the earth post, with a variable capacitor across those posts on the board: the loop is then the coil of the tuned circuit. It hears a station edge-on and not at all face-on, so turn it (right-click 5 degrees clockwise, sneak back) until the station fades away: its pointer then aims at the transmitter or straight away from it. Bearings from two places cross at the transmitter. It is a weak aerial: use the Loop Receiver layout (its own tuning capacitor across the loop) and stay within about fifty blocks of a valve transmitter. Nulls are sharpest on a transmitter with a plain vertical aerial; a long flat top blurs them.
 
 **Horn Loudspeaker** (block). An 8 ohm horn that plays whatever current flows through it, for everyone about 50 blocks around: a function generator's tone, an alternator's whine. About 1 W is loud; it is rated 10 W and a coil held far over that burns open. A board plays its own audio through its headphone and loudspeaker parts, not through wires to a horn (boards and the grid only swap values once a tick).
 
-**Ready-made layouts.** Five tested layouts come as `.pcb` files: put them in `pcb_layouts` in your game folder and load them from the drafting table's layouts list.
+**Ready-made layouts.** Seven tested layouts come as `.pcb` files: put them in `pcb_layouts` in your game folder and load them from the drafting table's layouts list.
 
 | Layout | Supply | Use |
 |---|---|---|
@@ -604,6 +604,8 @@ Draw a radio on a card and it really is one: the board runs its tuned circuits a
 | Coherer Receiver | 6 V DC | Taps when a spark transmitter keys within about 50 blocks: the hammer swings on the board. |
 | Valve Morse Transmitter | 90 V (VCC 1), 6.3 V heater (VCC 2) | A steady carrier while the key is held: silent on a crystal set, a whistle on the one-valve receiver. |
 | One-Valve Receiver | 22.5 V (VCC 1), 6.3 V heater (VCC 2) | Turn the reaction (coupler) down to about 6 %, just where it breaks into oscillation, then sweep the tuning capacitor for a whistle. |
+| Loop Receiver | 22.5 V (VCC 1), 6.3 V heater (VCC 2) | For the Loop Aerial: + post to AERIAL 1, - post to EARTH 1. Bring the reaction up until it just oscillates (about 8 %), sweep the dial (the first capacitor) for a whistle, then turn the loop's capacitor (the second, near the aerial post) for the loudest: it peaks sharply, near 70 %. Turn the frame for the loudest, or for the null to take a bearing. |
+| Audio Amplifier | 12 V | A receiver's OUT 1 into IN 1 (and the two grounds joined), a Horn Loudspeaker across OUT 1 and GND 1. The pot is the volume. |
 
 Spark transmitters are heavy to simulate: keep the spark rate in the hundreds per second.
 

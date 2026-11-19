@@ -85,6 +85,8 @@ public final class BoardDevice extends Device {
 
     private final Board board;
     private boolean burnt;
+    /** What burnt the board, for reports and logs; empty while it's whole or when it was loaded burnt. */
+    private String burnCause = "";
     private final int pins;
     private final int terminals;
 
@@ -304,12 +306,20 @@ public final class BoardDevice extends Device {
                 // current into it (the grid's own resistance there)
                 double rg = gridResistors[i] == null ? Double.NaN
                     : Board.without(gridParallel[i], gridResistors[i].resistance());
-                over |= pin.kind() == BoardDesign.PinKind.VCC || !(rg > 0) || excess / rg > BURN_AMPS;
+                boolean burns = pin.kind() == BoardDesign.PinKind.VCC || !(rg > 0) || excess / rg > BURN_AMPS;
+                if (burns && !over) {
+                    burnCause = String.format(java.util.Locale.ROOT, "%s at %.3g V (rated %.3g V, grid %.3g ohm)",
+                        pin.label(), pinReading[i], rated, rg);
+                }
+                over |= burns;
             }
         }
         supplyPower = supply;
         dissipation = total;
         if (over || total > MAX_POWER) {
+            if (!over) {
+                burnCause = String.format(java.util.Locale.ROOT, "dissipating %.3g W", total);
+            }
             burn();
             return;
         }
@@ -328,9 +338,17 @@ public final class BoardDevice extends Device {
             board.playPinSwing(i, gridSwing[i]);
             gridOhms[i] = rg < Board.OPEN ? rg : Double.NaN;
             gridSources[i].setOwnResistance(gridOhms[i]);
-            gridSources[i].play(boardSwing[i]);
-
             double[] eq = boardSide[i];
+            double[] swing = boardSwing[i];
+            double limit = board.swingLimit();
+            if (swing != null && limit > 0) {
+                double base = eq != null ? eq[0] : boardVolts[i];
+                for (int k = 0; k < swing.length; k++) {
+                    swing[k] = Math.max(-limit, Math.min(limit, base + swing[k])) - base;
+                }
+            }
+            gridSources[i].play(swing);
+
             if (eq != null) {
                 boardVolts[i] = eq[0];
                 gridSources[i].setVoltage(eq[0]);
@@ -505,6 +523,16 @@ public final class BoardDevice extends Device {
             }
         }
         return -1;
+    }
+
+    /** Pin {@code pin}'s exchange this tick, {board's Thevenin volts, its ohms, the grid's ohms}, for reports. */
+    public double[] exchangeOf(int pin) {
+        return new double[] {boardVolts[pin], boardOhms[pin], gridOhms[pin]};
+    }
+
+    /** What burnt the board (a pin's over-voltage or too much power), or empty. */
+    public String burnCause() {
+        return burnCause;
     }
 
     /** Burns the board out: from now on it is an open circuit. */

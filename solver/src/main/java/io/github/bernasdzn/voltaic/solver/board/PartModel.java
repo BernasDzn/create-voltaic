@@ -605,6 +605,7 @@ abstract class PartModel {
         /** Keeps the steps short while it plays (set by the board). */
         AudioClock clock;
         private final double loudCurrent;
+        private final double soundingCurrent;
         private double lastI = Double.NaN;
         private final double ratedCurrent;
         private double mean;
@@ -621,6 +622,14 @@ abstract class PartModel {
         static final double DIAPHRAGM_SECONDS = 1e-3;
 
         Transducer(Resistor winding, double ratedWatts, double loudWatts) {
+            this(winding, ratedWatts, loudWatts, loudWatts);
+        }
+
+        /**
+         * {@code finestWatts}: the power from which it counts as sounding and holds the board
+         * to fine steps (a quieter whisper still plays, on the steps the circuit takes anyway).
+         */
+        Transducer(Resistor winding, double ratedWatts, double loudWatts, double finestWatts) {
             super(winding);
             this.winding = winding;
             ratedPower = ratedWatts;
@@ -628,7 +637,9 @@ abstract class PartModel {
             wearSeconds = 2;
             ratedCurrent = Math.sqrt(ratedWatts / winding.resistance());
             loudCurrent = Math.sqrt(loudWatts / winding.resistance());
-            audio = new Audio(loudCurrent);
+            soundingCurrent = Math.sqrt(finestWatts / winding.resistance());
+            // phones (fine steps from louder than full volume) sit on an ear, which limits softly
+            audio = new Audio(loudCurrent, finestWatts > loudWatts);
         }
 
         @Override
@@ -641,8 +652,8 @@ abstract class PartModel {
             double ac = i - mean;
             if (clock != null) {
                 // audible: a twentieth of full volume playing, or a tenth moving on one long step
-                boolean sounding = Math.abs(ac) > 0.05 * loudCurrent
-                    || dt > 1.5 * AudioClock.STEP && !Double.isNaN(lastI) && Math.abs(i - lastI) > 0.1 * loudCurrent;
+                boolean sounding = Math.abs(ac) > 0.05 * soundingCurrent
+                    || dt > 1.5 * AudioClock.STEP && !Double.isNaN(lastI) && Math.abs(i - lastI) > 0.1 * soundingCurrent;
                 clock.quietFor = sounding ? 0 : clock.quietFor + dt;
             }
             lastI = i;

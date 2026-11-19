@@ -137,9 +137,9 @@ class BoardRadioTest {
         Aerial a = b.aerial(pin(d, PinKind.AERIAL));
         assertNotNull(a, "the aerial post holds an aerial");
         longWire(a);
-        // a station on the band's own frequency, 30 % modulated with a 1 kHz tone
+        // a fair station on the band's own frequency, 30 % modulated with a 1 kHz tone
         a.setDrive((t, out) -> {
-            out[0] = 0.3 * (1 + 0.3 * Math.sin(2 * Math.PI * 1000 * t));
+            out[0] = 0.03 * (1 + 0.3 * Math.sin(2 * Math.PI * 1000 * t));
             out[1] = 0;
         });
         Band band = b.carrierBand();
