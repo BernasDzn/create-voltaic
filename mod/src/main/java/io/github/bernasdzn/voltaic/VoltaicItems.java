@@ -183,7 +183,7 @@ public final class VoltaicItems {
             case KEY -> TELEGRAPH_KEY.get();
             case SPARK_GAP -> SPARK_GAP.get();
             case COHERER -> COHERER.get();
-            case WIRE, VIA, LABEL -> null;
+            case WIRE, VIA, TIE, LABEL -> null;
         };
     }
 

@@ -97,6 +97,11 @@ public class DraftingTableBlockEntity extends SmartBlockEntity {
                 return;
             }
             out = CircuitCardItem.make(d);
+        } else if (d.layers() > 1) {
+            // the plated line (electroless copper, plating tank, lamination press) comes next
+            player.displayClientMessage(Component.translatable("voltaic.drafting.needs_plating")
+                .withStyle(ChatFormatting.RED), true);
+            return;
         } else {
             Item film = VoltaicItems.ACETATE_FILM.get();
             Inventory inv = player.getInventory();

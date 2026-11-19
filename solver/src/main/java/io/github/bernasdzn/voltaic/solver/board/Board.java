@@ -159,6 +159,10 @@ public final class Board {
         for (int i = 0; i < parent.length; i++) {
             parent[i] = i;
         }
+        // a plane (an inner layer poured solid) joins the holes tied to it, and passes every
+        // other hole in a clearance ring: those points of the plane are not copper
+        boolean[] tied = new boolean[netOfPoint.length];
+        boolean[] hole = holes(d);
         for (BoardDesign.Part p : d.parts()) {
             int[][] t = p.terminals();
             if (p.kind().isTrace()) {
@@ -172,12 +176,40 @@ public final class Board {
             for (int[] pt : t) {
                 throughHole(parent, used, pt[1] * w + pt[0]);
             }
+            if (p.kind() == BoardDesign.Kind.TIE && d.isPlane(p.layer())) {
+                int at = p.y() * w + p.x();
+                tied[p.layer() * PLANE + at] = true;
+                used[p.layer() * PLANE + at] = true;
+                union(parent, at, p.layer() * PLANE + at);
+            }
             if (p.kind() == BoardDesign.Kind.JUMPER) {
                 union(parent, t[0][1] * w + t[0][0], t[1][1] * w + t[1][0]);
             }
         }
         for (BoardDesign.Pin pin : d.pins()) {
             throughHole(parent, used, pin.y() * w + pin.x());
+        }
+        for (int l = 0; l < layers; l++) {
+            if (!d.isPlane(l)) {
+                continue;
+            }
+            int first = -1;
+            for (int i = 0; i < PLANE; i++) {
+                if (tied[l * PLANE + i]) {
+                    first = l * PLANE + i;
+                    break;
+                }
+            }
+            if (first < 0) {
+                continue; // a plane tied to nothing is copper on no net
+            }
+            for (int i = 0; i < PLANE; i++) {
+                int k = l * PLANE + i;
+                if (tied[k] || !hole[i]) {
+                    used[k] = true;
+                    union(parent, first, k);
+                }
+            }
         }
         int[] netOfRoot = new int[parent.length];
         Arrays.fill(netOfRoot, -1);
@@ -259,6 +291,13 @@ public final class Board {
                     m.stepped(dt);
                 }
             }
+            if (copper != null) {
+                sinceSample += dt;
+                if (sinceSample >= Copper.SAMPLE_INTERVAL) {
+                    copper.accumulate(portCurrents(), sinceSample);
+                    sinceSample = 0;
+                }
+            }
         });
         meanEdgeCurrent = new double[0];
         for (int i = 0; i < pins.size(); i++) {
@@ -300,6 +339,7 @@ public final class Board {
             addEdge(node, net, d.supplyOf(pins.get(i)), driven ? SHORT : OPEN);
         }
         meanEdgeCurrent = new double[edgeSources.size()];
+        buildCopper();
         aerials = new Aerial[pins.size()];
         if (plane != null) {
             int earthNode = Circuit.GROUND;
@@ -316,6 +356,159 @@ public final class Board {
                     aerials[i] = new Aerial(circuit, plane.band, plane.of(node), plane.of(earthNode));
                 }
             }
+        }
+    }
+
+    // ---- copper ----------------------------------------------------------------------
+
+    /** The board's copper as metal (see {@link Copper}), or null if the board can't run. */
+    public Copper copper() {
+        return copper;
+    }
+
+    private Copper copper;
+    private double sinceSample;
+    /** Grid point of each copper port, and the port of each grid point (-1 where none). */
+    private int[] portPoint = new int[0];
+    private int[] portOfPoint;
+    /** Who reports the current at each port: element, port, how to read it, sign. */
+    private final List<Object> contribSource = new ArrayList<>();
+    private int[] contribPort = new int[0];
+    private byte[] contribMode = new byte[0];
+    private double[] contribSign = new double[0];
+    private double[] portValues = new double[0];
+    /** Currents through the board between pins tied on the grid side, A, set each tick: into each pin's port. */
+    private double[] tieCurrent = new double[0];
+    private static final byte ELEMENT = 0, BASE = 1, EMITTER = 2, EDGE = 3;
+
+    private int port(int x, int y) {
+        int at = y * BoardDesign.WIDTH + x;
+        if (portOfPoint[at] < 0) {
+            portOfPoint[at] = portPoint.length;
+            portPoint = Arrays.copyOf(portPoint, portPoint.length + 1);
+            portPoint[portPoint.length - 1] = at;
+        }
+        return portOfPoint[at];
+    }
+
+    private final List<int[]> contribs = new ArrayList<>();
+
+    private void contribute(Object source, int[] at, byte mode, double sign) {
+        if (source == null || at == null) {
+            return;
+        }
+        contribSource.add(source);
+        contribs.add(new int[] {port(at[0], at[1]), mode});
+        contribSign = Arrays.copyOf(contribSign, contribSign.length + 1);
+        contribSign[contribSign.length - 1] = sign;
+    }
+
+    /**
+     * Registers where each part's and pin's current enters the copper, then builds the
+     * copper. Parts whose lead currents the solver doesn't report one by one (valves, the
+     * stepper, radio couplers) are left out: their currents are small.
+     */
+    private void buildCopper() {
+        portOfPoint = new int[PLANE];
+        Arrays.fill(portOfPoint, -1);
+        List<BoardDesign.Part> parts = design.parts();
+        for (int i = 0; i < parts.size(); i++) {
+            BoardDesign.Part p = parts.get(i);
+            int[][] t = p.terminals();
+            Element e = partElements[i];
+            BoardDesign.Kind k = p.kind();
+            if (k.isTrace() || k.isHole() || k == BoardDesign.Kind.JUMPER || k == BoardDesign.Kind.LABEL || e == null) {
+                continue;
+            }
+            if (models[i] instanceof PartModel.Relay r) {
+                contribute(r.main, t[0], ELEMENT, -1);
+                contribute(r.main, t[1], ELEMENT, 1);
+                for (int pole = 0; pole < r.normallyOpen.length; pole++) {
+                    int com = 2 + 3 * pole;
+                    contribute(r.normallyOpen[pole], t[com], ELEMENT, -1);
+                    contribute(r.normallyOpen[pole], t[com + 1], ELEMENT, 1);
+                    contribute(r.normallyClosed[pole], t[com], ELEMENT, -1);
+                    contribute(r.normallyClosed[pole], t[com + 2], ELEMENT, 1);
+                }
+            } else if (e instanceof Bjt) {
+                // base, collector, emitter: the collector and base currents go in, both come out of the emitter
+                contribute(e, t[1], ELEMENT, -1);
+                contribute(e, t[0], BASE, -1);
+                contribute(e, t[2], EMITTER, 1);
+            } else if (k.isTransistor()) {
+                // gate, drain, source: current from drain to source
+                contribute(e, t[1], ELEMENT, -1);
+                contribute(e, t[2], ELEMENT, 1);
+            } else if (k == BoardDesign.Kind.POT) {
+                contribute(e, t[0], ELEMENT, -1);
+                contribute(e, t[1], ELEMENT, 1);
+                contribute(potFarHalf[i], t[1], ELEMENT, -1);
+                contribute(potFarHalf[i], t[2], ELEMENT, 1);
+            } else if (t.length == 2) {
+                // current from the first lead to the second
+                contribute(e, t[0], ELEMENT, -1);
+                contribute(e, t[1], ELEMENT, 1);
+            }
+        }
+        List<BoardDesign.Pin> pins = design.pins();
+        for (int i = 0; i < pins.size(); i++) {
+            BoardDesign.Pin pin = pins.get(i);
+            port(pin.x(), pin.y());
+            if (pinEdge[i] >= 0) {
+                EdgeSource src = edgeSources.get(pinEdge[i]);
+                // into the board at the pin; back out through the reference pin, where the
+                // board's ground meets the outside
+                contribute(src, new int[] {pin.x(), pin.y()}, EDGE, 1);
+                if (referencePin >= 0) {
+                    BoardDesign.Pin ref = pins.get(referencePin);
+                    contribute(src, new int[] {ref.x(), ref.y()}, EDGE, -1);
+                }
+            }
+        }
+        contribPort = new int[contribs.size()];
+        contribMode = new byte[contribs.size()];
+        for (int c = 0; c < contribs.size(); c++) {
+            contribPort[c] = contribs.get(c)[0];
+            contribMode[c] = (byte) contribs.get(c)[1];
+        }
+        contribs.clear();
+        portValues = new double[portPoint.length];
+        tieCurrent = new double[pins.size()];
+        copper = Copper.build(this, portPoint);
+    }
+
+    /** The current into the copper at each port now. */
+    double[] portCurrents() {
+        double[] v = portValues;
+        Arrays.fill(v, 0);
+        for (int c = 0; c < contribPort.length; c++) {
+            Object src = contribSource.get(c);
+            double i = switch (contribMode[c]) {
+                case BASE -> ((Bjt) src).baseCurrent();
+                case EMITTER -> ((Bjt) src).current() + ((Bjt) src).baseCurrent();
+                default -> ((Element) src).current();
+            };
+            v[contribPort[c]] += contribSign[c] * i;
+        }
+        List<BoardDesign.Pin> pins = design.pins();
+        for (int p = 0; p < tieCurrent.length; p++) {
+            if (tieCurrent[p] != 0 && pinTie[p] >= 0) {
+                BoardDesign.Pin a = pins.get(p), b = pins.get(pinTie[p]);
+                v[portOfPoint[a.y() * BoardDesign.WIDTH + a.x()]] += tieCurrent[p];
+                v[portOfPoint[b.y() * BoardDesign.WIDTH + b.x()]] -= tieCurrent[p];
+            }
+        }
+        return v;
+    }
+
+    /**
+     * The current passing through the board from pin {@code pin} to the pin it is tied to
+     * (see {@link #pinTie}), which flows in the outside world's model of the board's
+     * copper rather than the board's own circuit. Held until set again.
+     */
+    public void setTieCurrent(int pin, double amps) {
+        if (pin >= 0 && pin < tieCurrent.length) {
+            tieCurrent[pin] = amps;
         }
     }
 
@@ -508,6 +701,10 @@ public final class Board {
     }
 
     private Element addPart(BoardDesign.Part p, int index) {
+        if (p.kind().isLayered() || p.kind().isHole() || p.kind() == BoardDesign.Kind.JUMPER
+            || p.kind() == BoardDesign.Kind.LABEL) {
+            return null; // copper: a trace on another layer has no top-layer net at its ends
+        }
         int[][] t = p.terminals();
         int[] n = new int[t.length];
         for (int i = 0; i < t.length; i++) {
@@ -516,7 +713,7 @@ public final class Board {
         double v = p.kind().clampValue(p.value());
         double ctl = controls[index];
         return switch (p.kind()) {
-            case WIRE, JUMPER, VIA, LABEL -> null;
+            case WIRE, JUMPER, VIA, TIE, LABEL -> null;
             case RESISTOR -> n[0] == n[1] ? null : res(n[0], n[1], v);
             case CAPACITOR -> n[0] == n[1] ? null : cap(n[0], n[1], v, index);
             case INDUCTOR -> n[0] == n[1] ? null : ind(n[0], n[1], v, index);
@@ -1074,9 +1271,32 @@ public final class Board {
         return -1;
     }
 
-    /** A hole at {@code point}: it joins every layer there. */
+    /** Points with a hole through the board: a part's lead, a pin, a via or a plane tie. */
+    public static boolean[] holes(BoardDesign d) {
+        int w = BoardDesign.WIDTH;
+        boolean[] hole = new boolean[PLANE];
+        for (BoardDesign.Part p : d.parts()) {
+            if (p.kind().isTrace() || p.kind() == BoardDesign.Kind.LABEL) {
+                continue;
+            }
+            for (int[] pt : p.terminals()) {
+                if (BoardDesign.inBounds(pt[0], pt[1])) {
+                    hole[pt[1] * w + pt[0]] = true;
+                }
+            }
+        }
+        for (BoardDesign.Pin pin : d.pins()) {
+            hole[pin.y() * w + pin.x()] = true;
+        }
+        return hole;
+    }
+
+    /** A hole at {@code point}: it joins every signal layer there (a plane only where it is tied, see the constructor). */
     private void throughHole(int[] parent, boolean[] used, int point) {
         for (int l = 0; l < layers; l++) {
+            if (design.isPlane(l)) {
+                continue;
+            }
             used[l * PLANE + point] = true;
             if (l > 0) {
                 union(parent, point, l * PLANE + point);

@@ -40,6 +40,14 @@ public final class VoltaicDataComponents {
         () -> DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL)
             .build());
 
+    /**
+     * The copper on a circuit card that melted open in service (traces, vias, jumpers), as
+     * {@link io.github.bernasdzn.voltaic.content.board.CircuitCardItem#copperKey} keys.
+     */
+    public static final Supplier<DataComponentType<java.util.List<String>>> MELTED_COPPER = REGISTER.register("melted_copper",
+        () -> DataComponentType.<java.util.List<String>>builder().persistent(Codec.STRING.listOf())
+            .networkSynchronized(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list())).build());
+
     /** How well each fabrication step went, carried on a board from step to step. */
     public static final Supplier<DataComponentType<io.github.bernasdzn.voltaic.content.board.fab.BoardQuality>> QUALITY =
         REGISTER.register("board_quality", () -> DataComponentType.<io.github.bernasdzn.voltaic.content.board.fab.BoardQuality>builder()

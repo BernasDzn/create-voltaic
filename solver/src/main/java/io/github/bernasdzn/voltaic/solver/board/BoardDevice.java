@@ -92,6 +92,14 @@ public final class BoardDevice extends Device {
 
     // grid side, rebuilt with the network: the board's equivalent at each pin
     private final Resistor[] gridResistors;
+    /** The grid-side copper between each pin and the pin it is tied to, or null. */
+    private final Resistor[] tieResistors;
+    /** Mean current through each tie over the last grid tick, from the pin to its tie pin. */
+    private final double[] tieCurrent;
+    /** Design parts whose copper melted open, waiting for the game thread. */
+    private final java.util.concurrent.ConcurrentLinkedQueue<Integer> meltedCopper = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private volatile double hottestCopper = Copper.AMBIENT;
+    private volatile int hottestPart = -1;
     private final PlaybackSource[] gridSources;
     /** The grid's own driving-point resistance at each pin, from the last exchange (NaN: unknown). */
     private final double[] gridOhms;
@@ -130,6 +138,8 @@ public final class BoardDevice extends Device {
         pins = board.pinCount();
         terminals = Math.max(2, pins + (pins & 1));
         gridResistors = new Resistor[pins];
+        tieResistors = new Resistor[pins];
+        tieCurrent = new double[pins];
         gridSources = new PlaybackSource[pins];
         gridOhms = new double[pins];
         java.util.Arrays.fill(gridOhms, Double.NaN);
@@ -172,6 +182,7 @@ public final class BoardDevice extends Device {
     @Override
     protected void build(Circuit circuit, int[] t) {
         java.util.Arrays.fill(gridResistors, null);
+        java.util.Arrays.fill(tieResistors, null);
         java.util.Arrays.fill(gridSources, null);
         int ref = board.referencePin();
         if (!running() || ref < 0) {
@@ -186,7 +197,7 @@ public final class BoardDevice extends Device {
             }
             int tie = board.pinTie(i);
             if (tie >= 0) {
-                circuit.add(new Resistor(t[i], t[tie], TIE_RESISTANCE));
+                tieResistors[i] = circuit.add(new Resistor(t[i], t[tie], TIE_RESISTANCE));
             } else if (board.pinCoupled(i)) {
                 int x = circuit.addNode();
                 gridSources[i] = circuit.add(new PlaybackSource(t[ref], x, boardVolts[i]));
@@ -217,6 +228,7 @@ public final class BoardDevice extends Device {
             // voltage gives the mean current exactly (into the board at the pin)
             pinCurrent[i] = gridResistors[i] == null ? 0
                 : (pinMean[i] - gridSources[i].voltage()) / gridResistors[i].resistance();
+            tieCurrent[i] = tieResistors[i] == null ? 0 : tieResistors[i].current();
         }
     }
 
@@ -316,6 +328,7 @@ public final class BoardDevice extends Device {
         }
         supplyPower = supply;
         dissipation = total;
+        heatCopper();
         if (over || total > MAX_POWER) {
             if (!over) {
                 burnCause = String.format(java.util.Locale.ROOT, "dissipating %.3g W", total);
@@ -358,6 +371,50 @@ public final class BoardDevice extends Device {
                 }
             }
         }
+    }
+
+    /**
+     * Warms the board's copper by the tick just run (the current through the board between
+     * tied pins, carried on the grid side, included) and hands any piece that melted open to
+     * the game thread.
+     */
+    private void heatCopper() {
+        Copper copper = board.copper();
+        if (copper == null) {
+            return;
+        }
+        for (int i = 0; i < pins; i++) {
+            board.setTieCurrent(i, tieCurrent[i]);
+        }
+        for (int part : copper.update(EXCHANGE_SECONDS)) {
+            meltedCopper.add(part);
+        }
+        Copper.Segment hot = copper.hottest();
+        hottestCopper = hot == null ? Copper.AMBIENT : hot.temperature();
+        hottestPart = hot == null ? -1 : hot.part;
+    }
+
+    /**
+     * Takes the design parts (of the board as made) whose copper has melted open since the
+     * last call: traces, vias, jumpers. The board keeps running without them only once it
+     * is rebuilt from a design that leaves them out.
+     */
+    public int[] takeMeltedCopper() {
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        for (Integer p; (p = meltedCopper.poll()) != null; ) {
+            out.add(p);
+        }
+        return out.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /** Temperature of the board's hottest copper at the last exchange, °C. */
+    public double hottestCopper() {
+        return hottestCopper;
+    }
+
+    /** The design part (of the board as made) holding the hottest copper, or -1 (a plane, or none). */
+    public int hottestCopperPart() {
+        return hottestPart;
     }
 
     /** The grid's driving-point resistance at each coupled pin, from the reference pin (NaN where unknown). */

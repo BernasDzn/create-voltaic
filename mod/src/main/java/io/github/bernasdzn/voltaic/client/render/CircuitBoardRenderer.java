@@ -87,11 +87,17 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         Draw g = new Draw(ms, buffer.getBuffer(RenderType.entityCutout(PARTS)), light);
 
         Set<Long> pads = new HashSet<>();
+        List<String> melted = be.meltedCopper();
+        List<Glow> glows = new ArrayList<>();
         for (int i = 0; i < d.parts().size(); i++) {
             Part p = d.parts().get(i);
+            boolean gone = !melted.isEmpty() && melted.contains(io.github.bernasdzn.voltaic.content.board.CircuitCardItem.copperKey(p));
             if (p.kind() == Kind.WIRE) {
-                trace(g, p);
+                trace(g, p, d.layers(), gone, glows);
             } else {
+                if (gone) {
+                    burntCopper(g, p);
+                }
                 for (int[] t : p.terminals()) {
                     pads.add(key(t[0], t[1]));
                 }
@@ -104,7 +110,6 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
             double x = BoardLayout.x((int) (k >> 16)), z = BoardLayout.z((int) (k & 0xFFFF));
             g.box(x - 0.38, TOP, z - 0.38, x + 0.38, TOP + 0.07, z + 0.38, PAD);
         }
-        List<Glow> glows = new ArrayList<>();
         List<Text> texts = new ArrayList<>();
         if (d.partCount(Kind.BUZZER) > 0) {
             io.github.bernasdzn.voltaic.client.board.ClientBoards.sound(be);
@@ -146,19 +151,36 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         return (long) x << 16 | y;
     }
 
-    /** A copper trace: under the mask on top (layer 0), bare on the underside (layer 1); inner layers don't show. */
-    private static void trace(Draw g, Part p) {
+    /**
+     * A copper trace: under the mask on top (layer 0); bare on the underside (the last
+     * layer), where it also shows faintly through the laminate from above; inner layers
+     * don't show. A trace that melted open is a scorched gap.
+     */
+    private static void trace(Draw g, Part p, int layers, boolean melted, List<Glow> glows) {
         int[][] t = p.terminals();
         double ax = BoardLayout.x(t[0][0]), az = BoardLayout.z(t[0][1]);
         double bx = BoardLayout.x(t[1][0]), bz = BoardLayout.z(t[1][1]);
         double w = 0.22;
-        if (p.layer() == 0) {
-            g.box(Math.min(ax, bx) - w, TOP, Math.min(az, bz) - w, Math.max(ax, bx) + w, TOP + 0.03,
-                Math.max(az, bz) + w, TRACE);
-        } else if (p.layer() == 1) {
-            g.box(Math.min(ax, bx) - w, -0.03, Math.min(az, bz) - w, Math.max(ax, bx) + w, 0,
-                Math.max(az, bz) + w, PAD);
+        double x0 = Math.min(ax, bx) - w, z0 = Math.min(az, bz) - w, x1 = Math.max(ax, bx) + w, z1 = Math.max(az, bz) + w;
+        if (melted) {
+            if (p.layer() == 0 || p.layer() == layers - 1) {
+                burntCopper(g, p);
+            }
+            return;
         }
+        if (p.layer() == 0) {
+            g.box(x0, TOP, z0, x1, TOP + 0.03, z1, TRACE);
+        } else if (p.layer() == layers - 1) {
+            g.box(x0, -0.03, z0, x1, 0, z1, PAD);
+            glows.add(new Glow(x0, TOP + 0.005, z0, x1, TOP + 0.012, z1, PAD, 0.28, false));
+        }
+    }
+
+    /** Copper that melted open: a scorched blister on the board in the middle of where it was. */
+    private static void burntCopper(Draw g, Part p) {
+        int[][] t = p.terminals();
+        double cx = BoardLayout.x((t[0][0] + t[t.length - 1][0]) / 2.0), cz = BoardLayout.z((t[0][1] + t[t.length - 1][1]) / 2.0);
+        g.box(cx - 0.35, TOP, cz - 0.35, cx + 0.35, TOP + 0.06, cz + 0.35, CHAR);
     }
 
     private static void part(Draw g, Part p, double control) {
@@ -199,7 +221,7 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
                 g.along(cx + ux * 0.32, cz + uz * 0.32, alongX, 0.14, 0.44, TOP + 0.18, TOP + 0.62, SILVER);
             }
             case JUMPER -> g.arc(new Vec3(ax, TOP + 0.1, az), new Vec3(bx, TOP + 0.1, bz), 0.9, 0.13, LEAD_YELLOW);
-            case VIA -> g.box(ax - 0.3, TOP, az - 0.3, ax + 0.3, TOP + 0.09, az + 0.3, SILVER);
+            case VIA, TIE -> g.box(ax - 0.3, TOP, az - 0.3, ax + 0.3, TOP + 0.09, az + 0.3, SILVER);
             case SWITCH -> {
                 g.along(cx, cz, alongX, 1.1, 0.8, TOP, TOP + 0.65, BAKELITE);
                 g.box(cx - 0.18, TOP + 0.65, cz - 0.18, cx + 0.18, TOP + 0.85, cz + 0.18, STEEL);

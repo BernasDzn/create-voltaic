@@ -467,6 +467,20 @@ Problems the table flags: no GND pin (the board needs one to measure from), and 
 
 The same drawing board, but **Print** hands over a finished, tested card for free. Creative mode only; no recipe.
 
+### Copper layers, vias and planes
+
+Board copper is real metal. Every trace is 0.6 mm wide copper foil (35 µm thick on a single-sided board, 60 µm on the plated outer layers of a layered one) and it carries its current the way the foil would: it warms with the square of the current, sheds heat to the board and the air, and **melts open at 1085 °C**. A plain trace takes about 2 A for as long as you like (around 35 °C), runs hot at 5 A (about 170 °C), melts in about a minute and a half at 8 A and in seconds at 20 A or more. Plated copper is thicker and takes more. A melted trace stays open on the placed card (goggles list it, smoke and sparks show it); repair the card to replace the copper.
+
+Two traces side by side share the current, so doubling a trace up on the other side of a double-sided board halves what each carries. Holes (vias, plated through-holes) and wire jumpers carry current too.
+
+**Layers:** the chips at the top right of the drawing board set how many copper layers the board has (**1L**, **2L**, **4L**; click for more, right-click for fewer) and which one you draw on (**T**op, inner **1** and **2**, **B**ottom; keys 1 to 4). The active layer is bright, the rest dimmed beneath it; click the active chip again to see it alone. Parts and pins go through every layer; only traces and plane ties belong to one.
+
+**Vias:** a via joins every signal layer at its point. Drop one from the list, or press **V** while dragging a trace: the trace so far is laid, a via goes where you stopped, and you carry on drawing on the next layer. V alone just steps to the next layer. Hovering a point on a layered board rings every point it is joined to on any layer.
+
+**Planes (4 layers):** an inner layer can be poured as a **Plane**, a solid sheet of copper (usually ground or the supply) that spreads current wide and runs cool. Holes pass through it in a clearance ring unless you join them to it with a **Plane tie**. A plane takes no traces.
+
+Layered boards are **creative only** for now: print them at the Creative PCB Table. The survival plating line comes later.
+
 ### The fabrication line (survival)
 
 | Step | Machine | In | Needs | Out |

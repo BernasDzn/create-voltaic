@@ -39,7 +39,8 @@ public class CncRouterBlockEntity extends KineticBlockEntity implements FabMachi
     public static final float STRESS_PER_RPM = 4;
 
     private final BoardSlots slots = new BoardSlots(s -> s.is(VoltaicItems.BLANK_CIRCUIT_CARD.get()),
-        s -> s.is(VoltaicItems.PHOTOMASK.get()) && DesignItem.design(s) != null, this::changed);
+        s -> s.is(VoltaicItems.PHOTOMASK.get()) && DesignItem.design(s) != null && DesignItem.design(s).layers() == 1,
+        this::changed);
     /** Holes drilled into the board in the slot so far. */
     private float drilled;
     private int holes;

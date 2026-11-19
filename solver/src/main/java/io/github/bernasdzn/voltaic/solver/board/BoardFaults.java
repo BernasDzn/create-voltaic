@@ -86,6 +86,9 @@ public final class BoardFaults {
         // bridges between the designed copper of different nets, on every layer
         Board board = new Board(design);
         for (int layer = 0; layer < design.layers(); layer++) {
+            if (design.isPlane(layer)) {
+                continue; // a plane is solid copper: nothing between its traces to bridge
+            }
             for (int y = 0; y < BoardDesign.HEIGHT; y++) {
                 for (int x = 0; x < BoardDesign.WIDTH; x++) {
                     int here = board.netAt(layer, x, y);

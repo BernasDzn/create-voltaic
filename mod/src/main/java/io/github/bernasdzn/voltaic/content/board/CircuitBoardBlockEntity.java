@@ -93,6 +93,8 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     // readouts, synced to clients for goggles
     private float supplyVoltage;
     private float supplyPower;
+    /** Temperature of the board's hottest copper, °C, synced for the goggles. */
+    private float hottestCopper = (float) io.github.bernasdzn.voltaic.solver.board.Copper.AMBIENT;
     /** Each pin's voltage from the reference pin, by pin index of the design. */
     private float[] pinVoltage = new float[0];
     private float realtime = 1;
@@ -135,6 +137,11 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
 
     public boolean burnt() {
         return !card.isEmpty() && CircuitCardItem.isBurnt(card);
+    }
+
+    /** Keys of the card's copper that has melted open (see {@link CircuitCardItem#copperKey}). */
+    public java.util.List<String> meltedCopper() {
+        return card.isEmpty() ? java.util.List.of() : CircuitCardItem.meltedCopper(card);
     }
 
     /** Where control {@code index} (a part of the design) stands. */
@@ -372,7 +379,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
 
     /** Whether anything on it is broken: the board burnt out, or a part failed. */
     private boolean broken() {
-        if (burnt()) {
+        if (burnt() || !CircuitCardItem.meltedCopper(card).isEmpty()) {
             return true;
         }
         for (boolean f : failed) {
@@ -389,6 +396,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             return InteractionResult.SUCCESS;
         }
         card.remove(VoltaicDataComponents.BURNT.get());
+        card.remove(VoltaicDataComponents.MELTED_COPPER.get());
         java.util.Arrays.fill(failed, false);
         syncDevice(true);
         level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8f, 1.2f);
@@ -504,6 +512,12 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             setChanged();
             sendData();
         }
+        meltCopper(serverLevel, device);
+        if (!(GridBlockEntityHelper.device(this) instanceof BoardDevice running)) {
+            return;
+        }
+        device = running;
+        hotCopper(serverLevel, device);
         supplyVoltage = (float) device.supplyVoltage();
         supplyPower = (float) device.supplyPower();
         int pins = device.design().pins().size();
@@ -538,6 +552,54 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             comparator = newComparator;
             level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
         }
+    }
+
+    /**
+     * Copper that melted open on the running board: a puff of smoke and a crack where it
+     * was, the card remembers it for good, and the board is rebuilt without it.
+     */
+    private void meltCopper(ServerLevel serverLevel, BoardDevice device) {
+        int[] melted = device.takeMeltedCopper();
+        if (melted.length == 0 || card.isEmpty()) {
+            return;
+        }
+        java.util.List<BoardDesign.Part> parts = device.design().parts();
+        for (int index : melted) {
+            if (index < 0 || index >= parts.size()) {
+                continue;
+            }
+            BoardDesign.Part p = parts.get(index);
+            CircuitCardItem.meltCopper(card, p);
+            int[][] t = p.terminals();
+            double x = (t[0][0] + t[t.length - 1][0]) / 2.0, y = (t[0][1] + t[t.length - 1][1]) / 2.0;
+            Vec3 c = Placement.SURFACE_FLAT.pixel(getBlockState(), BoardLayout.x(x), 2, BoardLayout.z(y))
+                .add(Vec3.atLowerCornerOf(worldPosition));
+            serverLevel.sendParticles(ParticleTypes.SMOKE, c.x, c.y, c.z, 8, 0.02, 0.02, 0.02, 0.01);
+            serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y, c.z, 6, 0.02, 0.02, 0.02, 0.2);
+        }
+        level.playSound(null, worldPosition, SoundEvents.REDSTONE_TORCH_BURNOUT, SoundSource.BLOCKS, 0.4f, 1.8f);
+        setChanged();
+        sendData();
+        syncDevice(false);
+    }
+
+    /** Smoke from copper hot enough to scorch the laminate under it, where it is. */
+    private void hotCopper(ServerLevel serverLevel, BoardDevice device) {
+        hottestCopper = (float) device.hottestCopper();
+        if (hottestCopper < io.github.bernasdzn.voltaic.solver.board.Copper.SCORCHING || level.getGameTime() % 5 != 0) {
+            return;
+        }
+        int index = device.hottestCopperPart();
+        java.util.List<BoardDesign.Part> parts = device.design().parts();
+        double x = 7.5, y = 7.5;
+        if (index >= 0 && index < parts.size()) {
+            int[][] t = parts.get(index).terminals();
+            x = (t[0][0] + t[t.length - 1][0]) / 2.0;
+            y = (t[0][1] + t[t.length - 1][1]) / 2.0;
+        }
+        Vec3 c = Placement.SURFACE_FLAT.pixel(getBlockState(), BoardLayout.x(x), 2, BoardLayout.z(y))
+            .add(Vec3.atLowerCornerOf(worldPosition));
+        serverLevel.sendParticles(ParticleTypes.SMOKE, c.x, c.y, c.z, 1, 0.02, 0.01, 0.02, 0.005);
     }
 
     /** Sends what the board's headphones and speakers played this tick to the players who can hear it. */
@@ -715,6 +777,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         if (clientPacket) {
             tag.putFloat("SupplyV", supplyVoltage);
             tag.putFloat("SupplyW", supplyPower);
+            tag.putFloat("CopperC", hottestCopper);
             ListTag pins = new ListTag();
             for (float v : pinVoltage) {
                 pins.add(FloatTag.valueOf(v));
@@ -761,6 +824,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         if (clientPacket) {
             supplyVoltage = tag.getFloat("SupplyV");
             supplyPower = tag.getFloat("SupplyW");
+            hottestCopper = tag.contains("CopperC") ? tag.getFloat("CopperC") : hottestCopper;
             ListTag pins = tag.getList("PinVolts", Tag.TAG_FLOAT);
             pinVoltage = new float[pins.size()];
             for (int i = 0; i < pinVoltage.length; i++) {
@@ -820,6 +884,16 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
                         Component.translatable(d.parts().get(i).kind().displayName())).withStyle(ChatFormatting.RED)));
                 }
             }
+        }
+        if (hottestCopper >= 40) {
+            tooltip.add(line(Component.translatable("voltaic.goggles.board_copper_hot",
+                String.format(Locale.ROOT, "%.0f", hottestCopper))
+                .withStyle(hottestCopper >= io.github.bernasdzn.voltaic.solver.board.Copper.SCORCHING
+                    ? ChatFormatting.RED : ChatFormatting.GOLD)));
+        }
+        int melted = CircuitCardItem.meltedCopper(card).size();
+        if (melted > 0) {
+            tooltip.add(line(Component.translatable("voltaic.goggles.board_copper_melted", melted).withStyle(ChatFormatting.RED)));
         }
         if (realtime < 0.95) {
             tooltip.add(line(Component.translatable("voltaic.goggles.card_slow",

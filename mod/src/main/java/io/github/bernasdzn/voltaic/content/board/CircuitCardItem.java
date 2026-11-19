@@ -95,10 +95,40 @@ public class CircuitCardItem extends Item {
     public static BoardDesign asMade(ItemStack stack) {
         BoardDesign d = design(stack);
         BoardQuality q = stack.get(VoltaicDataComponents.QUALITY.get());
-        if (d == null || q == null || q.perfect()) {
-            return d;
+        if (d != null && q != null && !q.perfect()) {
+            d = BoardFaults.apply(d, q.filmLift(), q.residue(), q.coldJoints());
         }
-        return BoardFaults.apply(d, q.filmLift(), q.residue(), q.coldJoints());
+        java.util.List<String> melted = stack.get(VoltaicDataComponents.MELTED_COPPER.get());
+        if (d != null && melted != null && !melted.isEmpty()) {
+            d = d.copy();
+            for (BoardDesign.Part p : new java.util.ArrayList<>(d.parts())) {
+                if (melted.contains(copperKey(p))) {
+                    d.removePart(p);
+                }
+            }
+        }
+        return d;
+    }
+
+    /** What names a piece of copper on a card (a trace, via, tie or jumper) across saves: its kind, place and layer. */
+    public static String copperKey(BoardDesign.Part p) {
+        return p.kind().code + "," + p.x() + "," + p.y() + "," + p.dir() + "," + p.layer();
+    }
+
+    /** The keys of the copper on a card that has melted open (see {@link #copperKey}). */
+    public static java.util.List<String> meltedCopper(ItemStack stack) {
+        java.util.List<String> m = stack.get(VoltaicDataComponents.MELTED_COPPER.get());
+        return m == null ? java.util.List.of() : m;
+    }
+
+    /** Records copper on a card as melted open. */
+    public static void meltCopper(ItemStack stack, BoardDesign.Part p) {
+        java.util.List<String> m = new java.util.ArrayList<>(meltedCopper(stack));
+        String key = copperKey(p);
+        if (!m.contains(key)) {
+            m.add(key);
+            stack.set(VoltaicDataComponents.MELTED_COPPER.get(), java.util.List.copyOf(m));
+        }
     }
 
     /** Whether a stack is a card that can be laid down as a board: assembled (tested or not). */

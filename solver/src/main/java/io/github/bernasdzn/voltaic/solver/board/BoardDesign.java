@@ -58,6 +58,12 @@ public final class BoardDesign {
         JUMPER("J", 2, "", 2, 5, "traces", TWO),
         /** A plated hole joining every copper layer at its point (double-sided and multilayer boards). */
         VIA("X", 0, "", 0, 0, "traces", ONE),
+        /**
+         * A plated hole tied to a copper plane: it joins every signal layer at its point, as a
+         * via does, and also the plane on its own layer (an inner layer of a 4-layer board
+         * set as a plane). Holes without a tie pass through a plane in a clearance ring.
+         */
+        TIE("XT", 0, "", 0, 0, "traces", ONE),
         /** A toggle switch between its two points, thrown by hand on the placed board. Starts open. */
         SWITCH("S", 0, "", 0, 0, "control", TWO),
         /** A push button between its two points: closed only while it is held down. */
@@ -231,6 +237,17 @@ public final class BoardDesign {
             return this == WIRE;
         }
 
+        /** Whether the part belongs to one copper layer: a trace, or a tie to the plane on its layer. */
+        public boolean isLayered() {
+            return this == WIRE || this == TIE;
+        }
+
+        /** Whether the part is a plated hole of its own (a via or a plane tie). */
+        public boolean isHole() {
+            return this == VIA || this == TIE;
+        }
+
+
         /** Clamps a value into this kind's range (a Zener below 1 V is an ordinary diode). */
         public double clampValue(double v) {
             if (this == DIODE && v < 1) {
@@ -356,7 +373,7 @@ public final class BoardDesign {
             if (dir < 0 || dir > 3) {
                 throw new IllegalArgumentException("direction " + dir);
             }
-            if (layer < 0 || layer >= MAX_LAYERS || layer > 0 && !kind.isTrace()) {
+            if (layer < 0 || layer >= MAX_LAYERS || layer > 0 && !kind.isLayered()) {
                 throw new IllegalArgumentException("layer " + layer);
             }
             text = kind.hasText() ? cleanText(text) : "";
@@ -446,6 +463,8 @@ public final class BoardDesign {
     private final List<Pin> pins = new ArrayList<>();
     private double supplyVoltage = 12;
     private int layers = 1;
+    /** Inner layers poured as solid copper planes, one bit per layer (bits 1 and 2 of a 4-layer board). */
+    private int planes;
     private String name = "";
 
     public List<Part> parts() {
@@ -559,6 +578,52 @@ public final class BoardDesign {
             throw new IllegalArgumentException("layers " + layers);
         }
         this.layers = layers;
+        if (layers != MAX_LAYERS) {
+            planes = 0;
+        }
+    }
+
+    /** Whether {@code layer} is an inner layer poured as a copper plane (4-layer boards only). */
+    public boolean isPlane(int layer) {
+        return layer >= 0 && layer < 32 && (planes >> layer & 1) != 0;
+    }
+
+    /** The plane layers, one bit per layer. */
+    public int planeMask() {
+        return planes;
+    }
+
+    /** Whether {@code layer} can be poured as a plane: an inner layer of a 4-layer board. */
+    public boolean canBePlane(int layer) {
+        return layers == MAX_LAYERS && layer > 0 && layer < layers - 1;
+    }
+
+    /**
+     * Pours an inner layer as a plane, or makes it a signal layer again. Refused (false)
+     * for an outer layer, for a plane over traces still drawn on that layer, and for a
+     * signal layer with plane ties still on it.
+     */
+    public boolean setPlane(int layer, boolean plane) {
+        if (!canBePlane(layer)) {
+            return !plane;
+        }
+        for (Part p : parts) {
+            if (p.layer() == layer && (plane ? p.kind() == Kind.WIRE : p.kind() == Kind.TIE)) {
+                return false;
+            }
+        }
+        planes = plane ? planes | 1 << layer : planes & ~(1 << layer);
+        return true;
+    }
+
+    /** Whether a design with this many layers has room for every part (no part on a layer it would drop). */
+    public boolean fitsLayers(int count) {
+        for (Part p : parts) {
+            if (p.layer() >= count) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public String name() {
@@ -670,7 +735,7 @@ public final class BoardDesign {
     public String encode() {
         StringBuilder sb = new StringBuilder(MAGIC).append('|')
             .append(String.format(Locale.ROOT, "%s", supplyVoltage)).append('|').append(name).append('|')
-            .append(layers).append('|');
+            .append(layers).append(planes != 0 ? "/" + planes : "").append('|');
         for (int i = 0; i < parts.size(); i++) {
             Part p = parts.get(i);
             if (i > 0) {
@@ -713,7 +778,17 @@ public final class BoardDesign {
         try {
             d.supplyVoltage = Double.parseDouble(f[1]);
             d.name = f[2];
-            d.setLayers(Integer.parseInt(f[3]));
+            String[] stack = f[3].split("/");
+            d.setLayers(Integer.parseInt(stack[0]));
+            if (stack.length > 1) {
+                int mask = Integer.parseInt(stack[1]);
+                for (int l = 0; l < MAX_LAYERS; l++) {
+                    if ((mask >> l & 1) != 0 && !d.canBePlane(l)) {
+                        throw new IllegalArgumentException("plane on layer " + l);
+                    }
+                }
+                d.planes = mask & ((1 << MAX_LAYERS) - 1);
+            }
             f = new String[] {f[0], f[1], f[2], f[4], f[5]};
             if (!f[3].isEmpty()) {
                 for (String s : f[3].split(";")) {
@@ -723,6 +798,10 @@ public final class BoardDesign {
                         p.length > 6 ? p[6] : "");
                     if (part.layer() >= d.layers) {
                         throw new IllegalArgumentException("part on a missing layer: " + s);
+                    }
+                    if (part.kind() == Kind.WIRE && d.isPlane(part.layer())
+                        || part.kind() == Kind.TIE && !d.isPlane(part.layer())) {
+                        throw new IllegalArgumentException("part on the wrong kind of layer: " + s);
                     }
                     if (!fits(part) || !(part.value() >= 0) || Double.isInfinite(part.value())) {
                         throw new IllegalArgumentException("part off the board: " + s);
@@ -746,7 +825,7 @@ public final class BoardDesign {
         } catch (RuntimeException e) {
             throw new IllegalArgumentException("malformed board design: " + e.getMessage(), e);
         }
-        if (!(d.supplyVoltage > 0) || d.supplyVoltage > 1000 || d.parts.size() > WIDTH * HEIGHT * 2) {
+        if (!(d.supplyVoltage > 0) || d.supplyVoltage > 1000 || d.parts.size() > WIDTH * HEIGHT * 2 * MAX_LAYERS) {
             throw new IllegalArgumentException("malformed board design");
         }
         return d;

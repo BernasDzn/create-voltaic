@@ -22,6 +22,7 @@ import io.github.bernasdzn.voltaic.network.DraftingTablePayload;
 import io.github.bernasdzn.voltaic.solver.AdvanceResult;
 import io.github.bernasdzn.voltaic.solver.board.Board;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
+import io.github.bernasdzn.voltaic.solver.board.Copper;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Pin;
@@ -101,9 +102,7 @@ public class DraftingTableScreen extends Screen {
 
         static {
             for (Kind k : Kind.values()) {
-                if (k != Kind.VIA) { // vias come with layer changes, not from the list
-                    ALL.add(new Tool(k, null, labelKeyOf(k), categoryOf(k)));
-                }
+                ALL.add(new Tool(k, null, labelKeyOf(k), categoryOf(k)));
             }
             ALL.add(new Tool(null, PinKind.VCC, "voltaic.drafting.tool.vcc", "pins"));
             ALL.add(new Tool(null, PinKind.GND, "voltaic.drafting.tool.gnd", "pins"));
@@ -116,7 +115,8 @@ public class DraftingTableScreen extends Screen {
             ALL.add(new Tool(null, null, "voltaic.drafting.tool.erase", "tools"));
         }
 
-        static final Tool WIRE = of(Kind.WIRE), JUMPER = of(Kind.JUMPER), POT = of(Kind.POT),
+        static final Tool WIRE = of(Kind.WIRE), JUMPER = of(Kind.JUMPER), POT = of(Kind.POT), VIA = of(Kind.VIA),
+            TIE = of(Kind.TIE),
             INTERACT = ALL.get(ALL.size() - 3), MOVE = ALL.get(ALL.size() - 2), ERASE = ALL.get(ALL.size() - 1);
 
         static Tool of(Kind kind) {
@@ -192,6 +192,16 @@ public class DraftingTableScreen extends Screen {
     private Pin movingPin;
     private int moveFromX = -1;
     private int moveFromY = -1;
+    /** The copper layer being drawn on: 0 is the top, {@code layers - 1} the bottom. */
+    private int layer;
+    /** Show only the active layer's copper, not the others dimmed beneath it. */
+    private boolean solo;
+    /** Points with a hole through the board (leads, pins, vias, ties), for planes' clearance rings. */
+    private boolean[] holes = new boolean[BoardDesign.WIDTH * BoardDesign.HEIGHT];
+    /** The preview stopped because a trace melted open; any change restarts it. */
+    private boolean previewMelted;
+    private int mouseX;
+    private int mouseY;
 
     public static void open(BlockPos pos, String designText, boolean creative) {
         Minecraft.getInstance().setScreen(new DraftingTableScreen(pos, designText, creative));
@@ -220,7 +230,7 @@ public class DraftingTableScreen extends Screen {
         // the name box starts right after the title (which differs in length between the
         // two tables) and shows "Name" as a hint instead of a label that the title overlapped
         int nameX = 4 + font.width(title) + 6;
-        int nameEnd = GRID_X + 124;
+        int nameEnd = GRID_X + 112;
         nameBox = new EditBox(font, left + nameX, top + 4, Math.max(40, nameEnd - nameX), 12,
             Component.translatable("voltaic.drafting.name"));
         nameBox.setHint(Component.translatable("voltaic.drafting.name").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
@@ -229,7 +239,7 @@ public class DraftingTableScreen extends Screen {
         nameBox.setResponder(s -> design.setName(s));
         addRenderableWidget(nameBox);
 
-        supplyBox = new EditBox(font, left + GRID_X + 168, top + 4, 30, 12, Component.translatable("voltaic.drafting.supply"));
+        supplyBox = new EditBox(font, left + GRID_X + 156, top + 4, 30, 12, Component.translatable("voltaic.drafting.supply"));
         supplyBox.setMaxLength(8);
         supplyBox.setValue(BoardDesign.formatValue(design.supplyVoltage()));
         supplyBox.setResponder(s -> {
@@ -297,7 +307,7 @@ public class DraftingTableScreen extends Screen {
             String heading = categoryName(cat);
             boolean headed = false;
             for (Tool t : Tool.ALL) {
-                if (!t.category.equals(cat)) {
+                if (!t.category.equals(cat) || !offered(t)) {
                     continue;
                 }
                 String name = t.name().getString().toLowerCase(Locale.ROOT);
@@ -312,6 +322,17 @@ public class DraftingTableScreen extends Screen {
             }
         }
         listScroll = Math.max(0, Math.min(listScroll, listRows.size() - LIST_ROWS));
+    }
+
+    /** Whether the list offers a tool for this design: vias need two layers, plane ties a plane. */
+    private boolean offered(Tool t) {
+        if (t == Tool.VIA) {
+            return design.layers() > 1;
+        }
+        if (t == Tool.TIE) {
+            return design.planeMask() != 0;
+        }
+        return true;
     }
 
     private static String categoryName(String cat) {
@@ -374,6 +395,15 @@ public class DraftingTableScreen extends Screen {
 
     /** The design changed: rebuild the live circuit. */
     private void rebuild() {
+        previewMelted = false;
+        layer = Math.max(0, Math.min(design.layers() - 1, layer));
+        holes = Board.holes(design);
+        if (!offered(tool)) {
+            tool = Tool.WIRE;
+        }
+        if (searchBox != null) {
+            filterList();
+        }
         try {
             preview = new Board(design);
             simError = null;
@@ -382,6 +412,20 @@ public class DraftingTableScreen extends Screen {
             simError = e.getMessage();
         }
         updateLabels();
+    }
+
+    /** An empty design with this one's name, supply, layers and planes. */
+    private BoardDesign blankLike() {
+        BoardDesign d = new BoardDesign();
+        d.setName(design.name());
+        d.setSupplyVoltage(design.supplyVoltage());
+        d.setLayers(design.layers());
+        for (int l = 0; l < design.layers(); l++) {
+            if (design.isPlane(l)) {
+                d.setPlane(l, true);
+            }
+        }
+        return d;
     }
 
     private void select(Part p) {
@@ -456,9 +500,7 @@ public class DraftingTableScreen extends Screen {
     private void replacePart(Part old, Part next) {
         List<Part> parts = new ArrayList<>(design.parts());
         int i = parts.indexOf(old);
-        BoardDesign d = new BoardDesign();
-        d.setName(design.name());
-        d.setSupplyVoltage(design.supplyVoltage());
+        BoardDesign d = blankLike();
         for (int j = 0; j < parts.size(); j++) {
             d.addPart(j == i ? next : parts.get(j));
         }
@@ -469,12 +511,233 @@ public class DraftingTableScreen extends Screen {
     }
 
     private void clear() {
+        design = blankLike();
+        select(null);
+        rebuild();
+    }
+
+    // ---- copper layers ----------------------------------------------------------------
+
+    private static final int[] LAYER_COLOURS = {0xFFD04838, 0xFFD8B838, 0xFF48B858, 0xFF4880E0};
+
+    /** A layer's colour: the top red, the bottom blue, the inner layers yellow and green. */
+    private int layerColor(int l) {
+        return l == 0 ? LAYER_COLOURS[0] : l == design.layers() - 1 ? LAYER_COLOURS[3] : LAYER_COLOURS[l];
+    }
+
+    private static int faded(int color, int alpha) {
+        return color & 0xFFFFFF | alpha << 24;
+    }
+
+    /** A layer's short name on its chip: T(op), B(ottom), or the inner layer's number. */
+    private String layerLabel(int l) {
+        return l == 0 ? "T" : l == design.layers() - 1 ? "B" : String.valueOf(l);
+    }
+
+    /** Picks the layer to draw on; picking it again shows only that layer (and again, all of them). */
+    private void pickLayer(int l) {
+        if (l == layer) {
+            solo = !solo;
+        } else {
+            layer = l;
+        }
+    }
+
+    /** The next layer traces can go on after the active one, round the stack (planes skipped). */
+    private int nextSignalLayer() {
+        for (int k = 1; k <= design.layers(); k++) {
+            int l = (layer + k) % design.layers();
+            if (!design.isPlane(l)) {
+                return l;
+            }
+        }
+        return layer;
+    }
+
+    /**
+     * Makes the board {@code n} layers thick. The top and bottom stay the top and bottom,
+     * inner layers come or go; refused (with a note) while copper is drawn on a layer it
+     * would drop, or vias sit on a board going single-sided.
+     */
+    private void setStack(int n) {
+        int from = design.layers();
+        if (n == from) {
+            return;
+        }
+        int[] map = new int[from];
+        for (int l = 0; l < from; l++) {
+            map[l] = l == 0 ? 0 : l == from - 1 ? (n > 1 ? n - 1 : -1) : l < n - 1 ? l : -1;
+        }
+        for (Part p : design.parts()) {
+            if (p.kind().isLayered() && map[p.layer()] < 0 || n == 1 && p.kind().isHole()) {
+                note(Component.translatable("voltaic.drafting.layers_refused"), BAD);
+                return;
+            }
+        }
         BoardDesign d = new BoardDesign();
         d.setName(design.name());
         d.setSupplyVoltage(design.supplyVoltage());
+        d.setLayers(n);
+        for (Part p : design.parts()) {
+            d.addPart(p.kind().isLayered() ? new Part(p.kind(), p.x(), p.y(), p.dir(), p.value(), map[p.layer()], p.text()) : p);
+        }
+        for (Pin pin : design.pins()) {
+            d.addPin(pin);
+        }
+        layer = map[layer] < 0 ? 0 : map[layer];
         design = d;
         select(null);
         rebuild();
+        note(Component.translatable("voltaic.drafting.layers_now", n), GOOD);
+    }
+
+    /** Pours the active inner layer as a copper plane, or makes it a signal layer again. */
+    private void togglePlane() {
+        if (!design.canBePlane(layer)) {
+            return;
+        }
+        boolean plane = design.isPlane(layer);
+        if (design.setPlane(layer, !plane)) {
+            rebuild();
+        } else {
+            note(Component.translatable(plane ? "voltaic.drafting.plane_has_ties" : "voltaic.drafting.plane_has_traces"), BAD);
+        }
+    }
+
+    /** The plane a tie goes to: the active layer if it's a plane, else the board's only plane, else -1. */
+    private int tieLayer() {
+        if (design.isPlane(layer)) {
+            return layer;
+        }
+        int found = -1;
+        for (int l = 0; l < design.layers(); l++) {
+            if (design.isPlane(l)) {
+                if (found >= 0) {
+                    return -1;
+                }
+                found = l;
+            }
+        }
+        return found;
+    }
+
+    /** Puts a via (or a plane tie) at a point, or takes away the one already there. */
+    private void placeHole(int x, int y) {
+        int tieTo = tool == Tool.TIE ? tieLayer() : 0;
+        if (tieTo < 0) {
+            note(Component.translatable("voltaic.drafting.tie_which_plane"), BAD);
+            return;
+        }
+        Part there = null;
+        Part via = null;
+        for (Part p : design.parts()) {
+            if (p.x() == x && p.y() == y && p.kind() == tool.kind && (tool == Tool.VIA || p.layer() == tieTo)) {
+                there = p;
+            } else if (p.x() == x && p.y() == y && p.kind() == Kind.VIA) {
+                via = p;
+            }
+        }
+        if (there != null) {
+            design.removePart(there);
+            if (there.equals(selected)) {
+                select(null);
+            }
+        } else {
+            if (via != null) {
+                design.removePart(via); // a tie is a via that also joins the plane
+            }
+            design.addPart(new Part(tool.kind, x, y, 0, 0, tool == Tool.TIE ? tieTo : 0));
+        }
+        rebuild();
+    }
+
+    /** The chips at the top right: the stack, each layer, the plane switch, as {x, width, id} (id -1 the stack, 4 the plane). */
+    private List<int[]> chips() {
+        List<int[]> out = new ArrayList<>();
+        int x = left + PANEL_X;
+        out.add(new int[] {x, 18, -1});
+        x += 20;
+        if (design.layers() > 1) {
+            for (int l = 0; l < design.layers(); l++) {
+                out.add(new int[] {x, 12, l});
+                x += 13;
+            }
+        }
+        if (design.canBePlane(layer)) {
+            out.add(new int[] {x + 1, font.width(Component.translatable("voltaic.drafting.plane")) + 6, 4});
+        }
+        return out;
+    }
+
+    @Nullable
+    private int[] chipAt(double mx, double my) {
+        if (my < top + 4 || my >= top + 16) {
+            return null;
+        }
+        for (int[] c : chips()) {
+            if (mx >= c[0] && mx < c[0] + c[1]) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    private void clickChip(int id, int button) {
+        if (id == -1) {
+            int n = design.layers();
+            boolean down = button == GLFW.GLFW_MOUSE_BUTTON_RIGHT;
+            setStack(down ? (n == 1 ? 4 : n == 2 ? 1 : 2) : (n == 1 ? 2 : n == 2 ? 4 : 1));
+        } else if (id == 4) {
+            togglePlane();
+        } else {
+            pickLayer(id);
+        }
+    }
+
+    private void renderChips(GuiGraphics g, int mx, int my) {
+        int y = top + 4;
+        for (int[] c : chips()) {
+            boolean hover = mx >= c[0] && mx < c[0] + c[1] && my >= y && my < y + 12;
+            int id = c[2];
+            String label;
+            int bg;
+            int fg;
+            if (id == -1) {
+                label = design.layers() + "L";
+                bg = 0xFF45331F;
+                fg = TEXT;
+            } else if (id == 4) {
+                boolean on = design.isPlane(layer);
+                label = Component.translatable("voltaic.drafting.plane").getString();
+                bg = on ? layerColor(layer) : 0xFF45331F;
+                fg = on ? 0xFF000000 : DIM;
+            } else {
+                label = layerLabel(id);
+                boolean active = id == layer;
+                bg = active ? layerColor(id) : faded(layerColor(id), 0x50);
+                fg = active ? 0xFF000000 : TEXT;
+            }
+            g.fill(c[0], y, c[0] + c[1], y + 12, bg);
+            if (hover) {
+                g.renderOutline(c[0], y, c[1], 12, 0xFFFFE8B0);
+            }
+            g.drawString(font, label, c[0] + (c[1] - font.width(label) + 1) / 2, y + 2, fg, false);
+            if (id == layer && solo) {
+                g.fill(c[0] + 2, y + 10, c[0] + c[1] - 2, y + 11, 0xFF000000);
+            }
+        }
+    }
+
+    private void chipTooltip(GuiGraphics g, int mx, int my) {
+        int[] c = chipAt(mx, my);
+        if (c == null) {
+            return;
+        }
+        Component text = c[2] == -1 ? Component.translatable("voltaic.drafting.layers.tip", design.layers())
+            : c[2] == 4 ? Component.translatable("voltaic.drafting.plane.tip")
+            : Component.translatable("voltaic.drafting.layer.tip", Component.translatable(c[2] == 0 ? "voltaic.drafting.layer.top"
+                : c[2] == design.layers() - 1 ? "voltaic.drafting.layer.bottom" : "voltaic.drafting.layer.inner", c[2]), c[2] + 1);
+        g.renderTooltip(font, font.split(text, 180), mx, my);
     }
 
     /** Saves the design to this computer's layout folder, under its name. */
@@ -543,7 +806,7 @@ public class DraftingTableScreen extends Screen {
     public void tick() {
         super.tick();
         animTime += 0.05;
-        if (preview == null || !preview.runnable()) {
+        if (preview == null || !preview.runnable() || previewMelted) {
             return;
         }
         double vcc = design.supplyVoltage();
@@ -567,6 +830,12 @@ public class DraftingTableScreen extends Screen {
             AdvanceResult r = preview.circuit().advance(0.05, System.nanoTime() + 10_000_000L);
             realtime += (r.covered() / 0.05 - realtime) * 0.3;
             preview.takeIndicators(); // what LEDs, needles and relays show, for PartSymbols
+            // the copper warms with the current it carried; a trace that melts stops the preview
+            Copper copper = preview.copper();
+            if (copper != null && r.covered() > 0 && copper.update(r.covered()).length > 0) {
+                previewMelted = true;
+                note(Component.translatable("voltaic.drafting.melted"), BAD);
+            }
         } catch (RuntimeException e) {
             simError = String.valueOf(e.getMessage());
             preview = null;
@@ -608,6 +877,9 @@ public class DraftingTableScreen extends Screen {
         Part best = null;
         double bestD = CELL * 0.6;
         for (Part p : design.parts()) {
+            if (p.kind() == Kind.WIRE && p.layer() != layer) {
+                continue; // traces on other layers are picked from their own layer
+            }
             double cx, cy;
             if (placedByClick(p.kind())) {
                 cx = sx(p.x());
@@ -628,17 +900,20 @@ public class DraftingTableScreen extends Screen {
 
     private Part transistorAt(int x, int y) {
         for (Part p : design.parts()) {
-            if (placedByClick(p.kind()) && p.x() == x && p.y() == y) {
+            if (placedByClick(p.kind()) && !p.kind().isHole() && p.x() == x && p.y() == y) {
                 return p;
             }
         }
         return null;
     }
 
-    /** A two-terminal part already lying on the edge between two points, either way round. */
-    private Part partOnEdge(int ax, int ay, int bx, int by) {
+    /**
+     * A two-terminal part already lying on the edge between two points, either way round:
+     * a trace on {@code onLayer}, or (for layer 0, where parts sit) any other part.
+     */
+    private Part partOnEdge(int ax, int ay, int bx, int by, int onLayer) {
         for (Part p : design.parts()) {
-            if (placedByClick(p.kind())) {
+            if (placedByClick(p.kind()) || (p.kind() == Kind.WIRE ? p.layer() != onLayer : onLayer != 0)) {
                 continue;
             }
             int[][] t = p.terminals();
@@ -667,6 +942,12 @@ public class DraftingTableScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (super.mouseClicked(mx, my, button)) {
+            return true;
+        }
+        int[] chip = chipAt(mx, my);
+        if (chip != null) {
+            setFocused(null);
+            clickChip(chip[2], button);
             return true;
         }
         if (inList(mx, my) && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
@@ -720,6 +1001,14 @@ public class DraftingTableScreen extends Screen {
                 design.addPin(new Pin(tool.pin, 0, x, y));
             }
             rebuild();
+            return true;
+        }
+        if (tool.kind.isHole()) {
+            placeHole(x, y);
+            return true;
+        }
+        if (tool == Tool.WIRE && design.isPlane(layer)) {
+            note(Component.translatable("voltaic.drafting.plane_no_traces"), BAD);
             return true;
         }
         if (placedByClick(tool.kind)) {
@@ -801,9 +1090,13 @@ public class DraftingTableScreen extends Screen {
             }
             return true;
         }
+        if (tool == Tool.WIRE) {
+            layTrace(x0, y0, x1, y1);
+            return true;
+        }
         Part laid = new Part(tool.kind, x0, y0, dir, tool.kind.defaultValue);
         int[] far = laid.terminals()[1];
-        if (tool != Tool.WIRE && Math.abs(far[0] - x0) + Math.abs(far[1] - y0) > 1) {
+        if (Math.abs(far[0] - x0) + Math.abs(far[1] - y0) > 1) {
             // a part that spans more than one step (a gauge, a bulb, a fuse holder)
             if (BoardDesign.fits(laid)) {
                 design.addPart(laid);
@@ -812,26 +1105,67 @@ public class DraftingTableScreen extends Screen {
             }
             return true;
         }
-        int steps = tool == Tool.WIRE ? Math.abs(x1 - x0) + Math.abs(y1 - y0) : 1;
-        Part last = null;
+        Part old = partOnEdge(x0, y0, far[0], far[1], 0);
+        if (old != null) {
+            design.removePart(old);
+        }
+        design.addPart(laid);
+        select(laid);
+        rebuild();
+        return true;
+    }
+
+    /** Lays trace on the active layer along a straight run of points, keeping what's already there. */
+    private void layTrace(int x0, int y0, int x1, int y1) {
+        int dir = dirOf(x1 - x0, y1 - y0);
+        if (dir < 0 || design.isPlane(layer)) {
+            return;
+        }
+        int steps = Math.abs(x1 - x0) + Math.abs(y1 - y0);
+        boolean laid = false;
         for (int s = 0; s < steps; s++) {
             int ax = x0 + BoardDesign.DX[dir] * s, ay = y0 + BoardDesign.DY[dir] * s;
             int bx = ax + BoardDesign.DX[dir], by = ay + BoardDesign.DY[dir];
-            Part old = partOnEdge(ax, ay, bx, by);
-            if (old != null && old.kind() == tool.kind && tool == Tool.WIRE) {
+            Part old = partOnEdge(ax, ay, bx, by, layer);
+            if (old != null && old.kind() == Kind.WIRE) {
                 continue;
             }
             if (old != null) {
                 design.removePart(old);
             }
-            last = new Part(tool.kind, ax, ay, dir, tool.kind.defaultValue);
-            design.addPart(last);
+            design.addPart(new Part(Kind.WIRE, ax, ay, dir, Kind.WIRE.defaultValue, layer));
+            laid = true;
         }
-        if (last != null) {
-            select(tool == Tool.WIRE ? null : last);
+        if (laid) {
+            select(null);
             rebuild();
         }
-        return true;
+    }
+
+    /**
+     * The via key while dragging a trace: lays the trace so far, drops a via where it
+     * stops, and carries on from there on the next layer.
+     */
+    private void viaHere() {
+        int x1 = Math.max(0, Math.min(BoardDesign.WIDTH - 1, pointX(mouseX)));
+        int y1 = Math.max(0, Math.min(BoardDesign.HEIGHT - 1, pointY(mouseY)));
+        if (Math.abs(x1 - dragX) >= Math.abs(y1 - dragY)) {
+            y1 = dragY;
+        } else {
+            x1 = dragX;
+        }
+        int next = nextSignalLayer();
+        if (next == layer) {
+            return;
+        }
+        layTrace(dragX, dragY, x1, y1);
+        if (!holes[y1 * BoardDesign.WIDTH + x1]) {
+            design.addPart(new Part(Kind.VIA, x1, y1, 0, 0));
+        }
+        layer = next;
+        dragX = x1;
+        dragY = y1;
+        rebuild();
     }
 
     /**
@@ -923,6 +1257,10 @@ public class DraftingTableScreen extends Screen {
         if (index < 0) {
             return false;
         }
+        if (previewMelted) {
+            rebuild(); // try again from cold
+            return true;
+        }
         if (preview.partFailed(index)) {
             rebuild();
             return true;
@@ -972,6 +1310,18 @@ public class DraftingTableScreen extends Screen {
                 rotation = (rotation + 1) & 3;
                 return true;
             }
+            if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_4 && key - GLFW.GLFW_KEY_1 < design.layers()) {
+                pickLayer(key - GLFW.GLFW_KEY_1);
+                return true;
+            }
+            if (key == GLFW.GLFW_KEY_V && design.layers() > 1) {
+                if (dragX >= 0 && tool == Tool.WIRE) {
+                    viaHere();
+                } else {
+                    layer = nextSignalLayer();
+                }
+                return true;
+            }
             if ((key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE) && selected != null) {
                 design.removePart(selected);
                 select(null);
@@ -1007,18 +1357,21 @@ public class DraftingTableScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        this.mouseX = mouseX;
+        this.mouseY = mouseY;
         super.render(g, mouseX, mouseY, partialTick);
-        g.drawString(font, Component.translatable("voltaic.drafting.supply"), left + GRID_X + 130, top + 6, DIM, false);
-        g.drawString(font, "V", left + GRID_X + 201, top + 6, DIM, false);
+        g.drawString(font, Component.translatable("voltaic.drafting.supply"), left + GRID_X + 118, top + 6, DIM, false);
+        g.drawString(font, "V", left + GRID_X + 189, top + 6, DIM, false);
         g.drawString(font, title, left + 4, top + 6, TEXT, false);
         if (noteText != null && animTime < noteUntil) {
             g.drawWordWrap(font, noteText, left + LIST_X, top + H - 20, GRID_X - LIST_X - 4, noteColor);
         }
 
+        drawCopperBeneath(g);
         // points
         for (int i = 0; i < BoardDesign.WIDTH; i++) {
             for (int j = 0; j < BoardDesign.HEIGHT; j++) {
-                int net = preview == null ? -1 : preview.netAt(i, j);
+                int net = displayNet(i, j);
                 if (net >= 0) {
                     g.fill(sx(i) - 1, sy(j) - 1, sx(i) + 2, sy(j) + 2, netColor(net));
                 } else {
@@ -1028,11 +1381,15 @@ public class DraftingTableScreen extends Screen {
         }
         List<Part> parts = design.parts();
         for (int i = 0; i < parts.size(); i++) {
-            drawPart(g, parts.get(i), i);
+            Part p = parts.get(i);
+            if (p.kind() != Kind.WIRE || p.layer() == layer) {
+                drawPart(g, p, i);
+            }
         }
         for (Pin p : design.pins()) {
             drawPin(g, p);
         }
+        highlightNet(g, mouseX, mouseY);
         if (selected != null) {
             int[] b = bounds(selected);
             g.renderOutline(b[0] - 1, b[1] - 1, b[2] - b[0] + 2, b[3] - b[1] + 2, 0xFFFFD040);
@@ -1082,7 +1439,98 @@ public class DraftingTableScreen extends Screen {
             }
         }
         renderList(g, mouseX, mouseY);
+        renderChips(g, mouseX, mouseY);
         renderPanel(g, mouseX, mouseY);
+        chipTooltip(g, mouseX, mouseY);
+    }
+
+    /**
+     * The copper not on the active layer, dimmed beneath it (bottom first), and the
+     * active layer's plane if it is one: solid copper with a clearance ring round each
+     * hole not tied to it.
+     */
+    private void drawCopperBeneath(GuiGraphics g) {
+        if (design.layers() == 1) {
+            return;
+        }
+        for (int l = design.layers() - 1; l >= 0; l--) {
+            if (l == layer || solo || design.isPlane(l)) {
+                continue;
+            }
+            int col = faded(layerColor(l), 0x70);
+            for (Part p : design.parts()) {
+                if (p.kind() == Kind.WIRE && p.layer() == l) {
+                    int[][] t = p.terminals();
+                    line(g, sx(t[0][0]), sy(t[0][1]), sx(t[1][0]), sy(t[1][1]), col, 2);
+                }
+            }
+        }
+        if (design.isPlane(layer)) {
+            int gx = left + GRID_X, gy = top + GRID_Y;
+            g.fill(gx, gy, gx + GW, gy + GH, faded(layerColor(layer), 0x48));
+            boolean[] tied = new boolean[holes.length];
+            for (Part p : design.parts()) {
+                if (p.kind() == Kind.TIE && p.layer() == layer) {
+                    tied[p.y() * BoardDesign.WIDTH + p.x()] = true;
+                }
+            }
+            for (int k = 0; k < holes.length; k++) {
+                if (holes[k] && !tied[k]) {
+                    int x = sx(k % BoardDesign.WIDTH), y = sy(k / BoardDesign.WIDTH);
+                    g.fill(x - 3, y - 3, x + 4, y + 4, PAPER);
+                }
+            }
+        }
+    }
+
+    /** The net shown at a point: the active layer's, else the first signal layer's with copper there. */
+    private int displayNet(int x, int y) {
+        if (preview == null) {
+            return -1;
+        }
+        if (!design.isPlane(layer)) {
+            int net = preview.netAt(layer, x, y);
+            if (net >= 0) {
+                return net;
+            }
+        }
+        for (int l = 0; l < design.layers(); l++) {
+            int net = design.isPlane(l) ? -1 : preview.netAt(l, x, y);
+            if (net >= 0) {
+                return net;
+            }
+        }
+        return -1;
+    }
+
+    /** The net under the mouse on the active layer (its plane, if it is one), else as shown. */
+    private int hoverNet(int x, int y) {
+        if (preview == null) {
+            return -1;
+        }
+        int net = preview.netAt(layer, x, y);
+        return net >= 0 ? net : displayNet(x, y);
+    }
+
+    /** On a layered board, rings every point on every layer that's joined to the one under the mouse. */
+    private void highlightNet(GuiGraphics g, int mx, int my) {
+        if (design.layers() == 1 || preview == null || !inGrid(mx, my) || dragX >= 0 || moveFromX >= 0) {
+            return;
+        }
+        int net = hoverNet(pointX(mx), pointY(my));
+        if (net < 0) {
+            return;
+        }
+        for (int i = 0; i < BoardDesign.WIDTH; i++) {
+            for (int j = 0; j < BoardDesign.HEIGHT; j++) {
+                for (int l = 0; l < design.layers(); l++) {
+                    if (!design.isPlane(l) && preview.netAt(l, i, j) == net) {
+                        g.renderOutline(sx(i) - 3, sy(j) - 3, 7, 7, 0x70FFFFFF);
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     private void renderPanel(GuiGraphics g, int mouseX, int mouseY) {
@@ -1101,6 +1549,8 @@ public class DraftingTableScreen extends Screen {
             }
         } else if (design.parts().isEmpty()) {
             g.drawWordWrap(font, Component.translatable("voltaic.drafting.hint"), x, y, PANEL_W, DIM);
+        } else if (previewMelted) {
+            g.drawWordWrap(font, Component.translatable("voltaic.drafting.melted_status"), x, y, PANEL_W, BAD);
         } else {
             boolean slow = realtime < 0.95;
             g.drawString(font, slow ? Component.translatable("voltaic.drafting.slow",
@@ -1108,6 +1558,12 @@ public class DraftingTableScreen extends Screen {
                 : Component.translatable("voltaic.drafting.live"), x, y, slow ? 0xFFE0C040 : GOOD, false);
             double i = preview.supplyCurrent();
             g.drawString(font, Units.si(i, "A") + "  " + Units.si(i * design.supplyVoltage(), "W"), x, y + 12, TEXT, false);
+            Copper.Segment hot = preview.copper() == null ? null : preview.copper().hottest();
+            if (hot != null && hot.temperature() >= 40) {
+                g.drawString(font, Component.translatable("voltaic.drafting.copper_temp",
+                        String.format(Locale.ROOT, "%.0f", hot.temperature())), x, y + 24,
+                    hot.temperature() >= Copper.SCORCHING ? BAD : 0xFFE0A040, false);
+            }
         }
 
         // pins
@@ -1163,6 +1619,20 @@ public class DraftingTableScreen extends Screen {
             bom.append(bom.isEmpty() ? "" : "  ").append(e.getValue()).append(' ').append(e.getKey().code);
         }
         int cy = top + GRID_Y + 156;
+        if (design.layers() > 1) {
+            // what the copper takes to make: layers, plated holes, and whether this table can
+            int count = 0;
+            for (boolean h : holes) {
+                count += h ? 1 : 0;
+            }
+            Component fab = creative
+                ? Component.translatable("voltaic.drafting.fab", design.layers(), count,
+                    design.partCount(Kind.VIA) + design.partCount(Kind.TIE))
+                : Component.translatable("voltaic.drafting.fab_plating", design.layers());
+            cy = top + GRID_Y + 150;
+            g.drawWordWrap(font, fab, x, cy, PANEL_W, creative ? 0xFFB8C4D0 : BAD);
+            cy += font.split(fab, PANEL_W).size() * 9 + 1;
+        }
         Component cost = Component.translatable(creative ? "voltaic.drafting.cost_creative" : "voltaic.drafting.cost");
         g.drawWordWrap(font, cost, x, cy, PANEL_W, DIM);
         cy += font.split(cost, PANEL_W).size() * 9;
@@ -1184,9 +1654,15 @@ public class DraftingTableScreen extends Screen {
                     text += " [" + lead + "]";
                 }
             } else if (live()) {
-                double v = preview.probe(pointX(mouseX), pointY(mouseY));
-                if (!Double.isNaN(v)) {
-                    text = Units.si(v, "V");
+                int net = hoverNet(pointX(mouseX), pointY(mouseY));
+                if (net >= 0) {
+                    text = Units.si(preview.netVoltage(net), "V");
+                    Copper c = preview.copper();
+                    if (p != null && p.kind() == Kind.WIRE && c != null && !Double.isNaN(c.partCurrent(index))) {
+                        // the trace as metal: the current in it and how hot that makes it
+                        text += "  " + Units.si(c.partCurrent(index), "A")
+                            + String.format(Locale.ROOT, "  %.0f \u00b0C", c.partTemperature(index));
+                    }
                 }
             }
             if (text != null) {
@@ -1236,8 +1712,37 @@ public class DraftingTableScreen extends Screen {
     }
 
     private int pointColor(int x, int y) {
-        int net = preview == null ? -1 : preview.netAt(x, y);
+        return pointColor(0, x, y);
+    }
+
+    private int pointColor(int l, int x, int y) {
+        int net = preview == null ? -1 : preview.netAt(l, x, y);
         return net < 0 ? UNSOLVED : netColor(net);
+    }
+
+    /** Copper glows from dull orange when warm towards yellow-white near melting. */
+    private static int heatColor(double t) {
+        double f = Math.max(0, Math.min(1, (t - 60) / (Copper.MELTING - 60)));
+        return 0xC0000000 | 0xFF << 16 | lerp(0x60, 0xF0, Math.sqrt(f)) << 8 | lerp(0x10, 0xC0, f * f);
+    }
+
+    /** A trace's heat in the live preview: a glow once it's warm, a charred gap once it melted. */
+    private void drawCopperHeat(GuiGraphics g, int index, int ax, int ay, int bx, int by) {
+        Copper c = live() ? preview.copper() : null;
+        if (c == null) {
+            return;
+        }
+        if (c.partBurnt(index)) {
+            int cx = (ax + bx) / 2, cy = (ay + by) / 2;
+            g.fill(cx - 2, cy - 2, cx + 3, cy + 3, 0xFF201810);
+            g.fill(cx - 2, cy, cx + 3, cy + 1, BAD);
+            g.fill(cx, cy - 2, cx + 1, cy + 3, BAD);
+            return;
+        }
+        double t = c.partTemperature(index);
+        if (t > 60) {
+            line(g, ax, ay, bx, by, heatColor(t), 2);
+        }
     }
 
     private static int lerp(int a, int b, double f) {
@@ -1287,7 +1792,18 @@ public class DraftingTableScreen extends Screen {
             return;
         }
         if (p.kind() == Kind.VIA) {
-            g.renderOutline(sx(p.x()) - 2, sy(p.y()) - 2, 5, 5, pointColor(p.x(), p.y()));
+            g.renderOutline(sx(p.x()) - 2, sy(p.y()) - 2, 5, 5, 0xFFC8CED6);
+            return;
+        }
+        if (p.kind() == Kind.TIE) {
+            // a plated hole with four spokes out to its plane (bright when the plane is shown)
+            int x = sx(p.x()), y = sy(p.y());
+            int col = p.layer() == layer ? layerColor(p.layer()) : faded(layerColor(p.layer()), 0x90);
+            line(g, x - 5, y, x - 3, y, col, 1);
+            line(g, x + 3, y, x + 5, y, col, 1);
+            line(g, x, y - 5, x, y - 3, col, 1);
+            line(g, x, y + 3, x, y + 5, col, 1);
+            g.renderOutline(x - 2, y - 2, 5, 5, 0xFFC8CED6);
             return;
         }
         if (p.kind() == Kind.POT) {
@@ -1303,7 +1819,16 @@ public class DraftingTableScreen extends Screen {
         int ux = Integer.signum(bx - ax), uy = Integer.signum(by - ay);
         int cx = (ax + bx) / 2, cy = (ay + by) / 2;
         switch (p.kind()) {
-            case WIRE -> line(g, ax, ay, bx, by, ca, 2);
+            case WIRE -> {
+                if (design.layers() > 1) {
+                    // the layer's colour, with the net's voltage tint down the middle
+                    line(g, ax, ay, bx, by, layerColor(p.layer()), 3);
+                    line(g, ax, ay, bx, by, pointColor(p.layer(), t[0][0], t[0][1]), 1);
+                } else {
+                    line(g, ax, ay, bx, by, ca, 2);
+                }
+                drawCopperHeat(g, index, ax, ay, bx, by);
+            }
             case JUMPER -> {
                 // a wire link standing off the board: drawn beside the points it hops over
                 int ox = uy != 0 ? 3 : 0, oy = ux != 0 ? -3 : 0;
