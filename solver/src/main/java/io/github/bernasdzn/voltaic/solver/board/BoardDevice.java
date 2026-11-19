@@ -260,6 +260,7 @@ public final class BoardDevice extends Device {
                 pendingRedstone = null;
                 board.setRedstone(rs);
             }
+            board.setListening(listening);
             indicators = running() ? board.takeIndicators() : new float[0];
             board.tickRadio();
             collectAudio();
@@ -450,6 +451,16 @@ public final class BoardDevice extends Device {
      */
     public void setControl(int index, double value) {
         pendingControls.put(index, value);
+    }
+
+    private volatile boolean listening = true;
+
+    /**
+     * Sets whether anyone is near enough to hear the board's headphones or speakers; safe
+     * from any thread, it takes effect at the next {@link #exchange()}.
+     */
+    public void setListening(boolean listening) {
+        this.listening = listening;
     }
 
     /** Sets whether the placed board gets a redstone signal; safe from any thread, it takes effect at the next {@link #exchange()}. */

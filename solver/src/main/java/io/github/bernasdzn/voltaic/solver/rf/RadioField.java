@@ -182,9 +182,12 @@ public final class RadioField {
         final double zr, zi;
         final double phase0;
         final double lag;
+        /** Peak EMF it induces, volts. */
+        final double emf;
 
-        Source(CarrierRecord record, double zr, double zi, double phase0, double lag) {
+        Source(CarrierRecord record, double zr, double zi, double phase0, double lag, double emf) {
             this.record = record;
+            this.emf = emf;
             this.zr = zr;
             this.zi = zi;
             this.phase0 = phase0;
@@ -307,13 +310,19 @@ public final class RadioField {
             // in the receiver's frame: angle = 2 pi f (T - start) - phase_r(t)
             double phase0 = Math.IEEEremainder(2 * Math.PI * rec.frequency() * (end - rec.start()) - r.tickStartPhase,
                 2 * Math.PI);
-            sources.add(new Source(rec, h[2], h[3], phase0, tickLength));
+            sources.add(new Source(rec, h[2], h[3], phase0, tickLength, h[1]));
         }
         r.sources = sources.toArray(new Source[0]);
         // step often enough to follow what it hears: once a record sample through bursts, and
         // BEAT_POINTS times a cycle of a carrier's offset from the band
+        // A carrier fainter than the atmospheric hiss on this aerial is lost in it: it still
+        // plays, but sets no pace (a transmitter or a receiver hearing the faint oscillation
+        // of every regenerative set around it stepped to each one's beat for nothing)
         double follow = Double.POSITIVE_INFINITY;
         for (Source src : r.sources) {
+            if (src.emf < r.noise) {
+                continue;
+            }
             if (src.record.abrupt()) {
                 follow = Math.min(follow, 1.0 / AerialRecorder.RATE);
             }

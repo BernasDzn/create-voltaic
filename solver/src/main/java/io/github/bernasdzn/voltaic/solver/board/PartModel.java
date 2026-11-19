@@ -582,15 +582,23 @@ abstract class PartModel {
         /** How long after the last sound the steps stay short, s. */
         static final double HOLD = 0.1;
         double quietFor = HOLD;
+        /**
+         * Whether anyone is near enough to hear it (set by the board's host each tick). Nobody
+         * listening, the sound needs no fine steps: the circuit keeps the steps its own
+         * physics asks for (a beat it hears, a step error), and what it plays is still made,
+         * just coarser. One transmitter and five receivers all held to sound-sized steps ran
+         * the server at 60 % speed.
+         */
+        volatile boolean listening = true;
 
         @Override
         protected double maxStep() {
-            return quietFor < HOLD ? STEP : Double.POSITIVE_INFINITY;
+            return listening && quietFor < HOLD ? STEP : Double.POSITIVE_INFINITY;
         }
 
         @Override
         protected double maxStepUntil(double time) {
-            return quietFor < HOLD ? Double.POSITIVE_INFINITY : time + LOOK;
+            return !listening || quietFor < HOLD ? Double.POSITIVE_INFINITY : time + LOOK;
         }
 
         @Override

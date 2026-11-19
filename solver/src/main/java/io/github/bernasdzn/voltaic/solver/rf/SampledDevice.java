@@ -58,7 +58,8 @@ public class SampledDevice extends Element {
     private final double[] ib, ii, iq;
     /** 3n x 3n Jacobian, rows and columns ordered b0..bn-1, i0.., q0... */
     private final double[] jac;
-    private final double[] wI = {1, 0, 0}, wV = {1, 0, 0};
+    /** Per conductance entry, its sums over the cycle of g, g cos, g sin, g cos^2, g cos sin, g sin^2. */
+    private final double[] mom;
     private double lastScale = -1;
     private double power;
 
@@ -80,6 +81,7 @@ public class SampledDevice extends Element {
         ii = new double[n];
         iq = new double[n];
         jac = new double[9 * n * n];
+        mom = new double[6 * n * n];
     }
 
     private static int[] concat(int[] a, int[] b, int[] c) {
@@ -120,38 +122,57 @@ public class SampledDevice extends Element {
         java.util.Arrays.fill(ib, 0);
         java.util.Arrays.fill(ii, 0);
         java.util.Arrays.fill(iq, 0);
-        java.util.Arrays.fill(jac, 0);
+        java.util.Arrays.fill(mom, 0);
         double p = 0;
+        int nn = n * n;
         // current weights: mean -> 1, in-phase -> 2 cos, quadrature -> -2 sin
         // voltage weights: b -> 1, i -> cos, q -> -sin
+        // so every Jacobian entry is a weighted mean of g over the cycle: of g, g cos,
+        // g sin, g cos^2, g cos sin and g sin^2 (accumulated here, spread out below)
         for (int m = 0; m < SAMPLES; m++) {
             double c = COS[m], sn = SIN[m];
             for (int t = 0; t < n; t++) {
                 v[t] = vb[t] + vi[t] * c - vq[t] * sn;
             }
             law.evaluate(v, cur, g);
-            wI[1] = 2 * c;
-            wI[2] = -2 * sn;
-            wV[1] = c;
-            wV[2] = -sn;
+            double cc = c * c, cs = c * sn, ss = sn * sn;
             for (int t = 0; t < n; t++) {
-                ib[t] += cur[t];
-                ii[t] += 2 * c * cur[t];
-                iq[t] += -2 * sn * cur[t];
-                p += v[t] * cur[t];
-                for (int u = 0; u < n; u++) {
-                    double gtu = g[t * n + u];
-                    if (gtu == 0) {
-                        continue;
-                    }
-                    for (int X = 0; X < 3; X++) {
-                        int row = (X * n + t) * n3;
-                        double wx = wI[X] * gtu;
-                        for (int Y = 0; Y < 3; Y++) {
-                            jac[row + Y * n + u] += wx * wV[Y];
-                        }
-                    }
+                double ct = cur[t];
+                ib[t] += ct;
+                ii[t] += 2 * c * ct;
+                iq[t] -= 2 * sn * ct;
+                p += v[t] * ct;
+            }
+            for (int k = 0; k < nn; k++) {
+                double gk = g[k];
+                if (gk == 0) {
+                    continue;
                 }
+                int o = 6 * k;
+                mom[o] += gk;
+                mom[o + 1] += gk * c;
+                mom[o + 2] += gk * sn;
+                mom[o + 3] += gk * cc;
+                mom[o + 4] += gk * cs;
+                mom[o + 5] += gk * ss;
+            }
+        }
+        for (int t = 0; t < n; t++) {
+            for (int u = 0; u < n; u++) {
+                int o = 6 * (t * n + u);
+                double g0 = mom[o], gc = mom[o + 1], gs = mom[o + 2], gcc = mom[o + 3], gcs = mom[o + 4],
+                    gss = mom[o + 5];
+                // rows (b, i, q) by columns (b, i, q): current weight x voltage weight x g
+                int rb = t * n3, ri = (n + t) * n3, rq = (2 * n + t) * n3;
+                jac[rb + u] = g0;
+                jac[rb + n + u] = gc;
+                jac[rb + 2 * n + u] = -gs;
+                jac[ri + u] = 2 * gc;
+                jac[ri + n + u] = 2 * gcc;
+                jac[ri + 2 * n + u] = -2 * gcs;
+                jac[rq + u] = -2 * gs;
+                jac[rq + n + u] = -2 * gcs;
+                jac[rq + 2 * n + u] = 2 * gss;
             }
         }
         double inv = 1.0 / SAMPLES;

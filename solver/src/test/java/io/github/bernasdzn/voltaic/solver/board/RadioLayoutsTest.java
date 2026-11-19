@@ -849,4 +849,56 @@ class RadioLayoutsTest {
         System.out.printf("close station, off tune: loudest sample %.3f%n", worst);
         assertTrue(worst < 0.3, "no clicks off the station: " + worst);
     }
+
+    /** One transmitter and five one-valve sets, a player by the first: what each costs a tick (-Pvoltaic.bench=true). */
+    @Test
+    void fiveReceiversCost() {
+        org.junit.jupiter.api.Assumptions.assumeTrue(Boolean.getBoolean("voltaic.bench"));
+        BoardDesign td = valveTransmitter();
+        Board tx = start(td);
+        Link link = new Link();
+        link.add(tx, td, mast(0), 1);
+        tx.setControl(index(td, Kind.VARCAP), 0.5);
+        tx.setControl(index(td, Kind.KEY), 1);
+        List<Board> rxs = new ArrayList<>();
+        BoardDesign rd = oneValveReceiver();
+        double[] dials = {0.499, 0.501, 0.505, 0.45, 0.5};
+        for (int i = 0; i < 5; i++) {
+            Board rx = start(rd);
+            link.add(rx, rd, mast(10 + 15 * i), 10 + i);
+            rx.setControl(index(rd, Kind.VARCAP), dials[i]);
+            rx.setControl(index(rd, Kind.COUPLER), 0.08);
+            rx.setListening(i == 0); // a player stands by the first
+            rxs.add(rx);
+        }
+        for (int k = 0; k < 40; k++) {
+            link.tick();
+        }
+        int phones = index(rd, Kind.HEADPHONES);
+        long[] nanos = new long[6];
+        long[] steps = new long[6];
+        long[] iters = new long[6];
+        for (int k = 0; k < 40; k++) {
+            for (int i = 0; i < link.boards.size(); i++) {
+                Board b = link.boards.get(i);
+                long t0 = System.nanoTime();
+                var r = b.circuit().advance(TICK, System.nanoTime() + 20_000_000_000L);
+                nanos[i] += System.nanoTime() - t0;
+                steps[i] += r.steps();
+                iters[i] += r.iterations();
+                b.tickRadio();
+                b.takeIndicators();
+            }
+            link.time += TICK;
+            link.field.exchange(link.time, TICK);
+            for (Board rx : rxs) {
+                rx.takeAudio(phones);
+            }
+        }
+        for (int i = 0; i < 6; i++) {
+            Board b = link.boards.get(i);
+            System.out.printf("BENCH board %d (%d it/tick, %d nodes): %.2f ms/tick, %d steps/tick, carrier %.3g V, band %.1f%n", i, iters[i] / 40, b.circuit().nodeCount(), nanos[i] / 40 / 1e6,
+                steps[i] / 40, b.largestCarrier(), b.carrierBand().frequency());
+        }
+    }
 }

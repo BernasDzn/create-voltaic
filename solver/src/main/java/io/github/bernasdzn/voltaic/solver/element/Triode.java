@@ -92,21 +92,39 @@ public class Triode extends VacuumTube {
      * voltage {@code vg} from the cathode.
      */
     static double[] koren(double vp, double vg, double mu, double ex, double kg1, double kp, double kvb) {
+        double[] out = new double[3];
+        koren(vp, vg, mu, ex, kg1, kp, kvb, out);
+        return out;
+    }
+
+    /** {@link #koren} into {@code out}, allocating nothing (the sampled law's inner loop). */
+    static void koren(double vp, double vg, double mu, double ex, double kg1, double kp, double kvb, double[] out) {
+        out[0] = out[1] = out[2] = 0;
         if (!(vp > 0)) {
-            return new double[3];
+            return;
         }
         double root = Math.sqrt(kvb + vp * vp);
         double u = kp * (1 / mu + vg / root);
-        double l = Linear.softplus(u);
-        double sig = Linear.logistic(u);
+        double l, sig;
+        if (u > 30) {
+            l = u;
+            sig = 1;
+        } else if (u < -30) {
+            l = sig = Math.exp(u);
+        } else {
+            double e = Math.exp(u);
+            l = Linear.log1pExp(e);
+            sig = e / (1 + e);
+        }
         double e1 = vp / kp * l;
         if (!(e1 > 0)) {
-            return new double[3];
+            return;
         }
         double pow = Math.pow(e1, ex - 1);
         double dIdE = 2 * ex * pow / kg1;
-        return new double[] {2 * pow * e1 / kg1, dIdE * (l / kp - sig * vg * vp * vp / (root * root * root)),
-            dIdE * vp * sig / root};
+        out[0] = 2 * pow * e1 / kg1;
+        out[1] = dIdE * (l / kp - sig * vg * vp * vp / (root * root * root));
+        out[2] = dIdE * vp * sig / root;
     }
 
     @Override
@@ -117,13 +135,15 @@ public class Triode extends VacuumTube {
                 return 3;
             }
 
+            private final double[] r = new double[3], grid = new double[2];
+
             @Override
             public void evaluate(double[] v, double[] i, double[] g) {
                 double em = emission();
                 double vp = v[0] - v[2], vg = v[1] - v[2];
-                double[] r = koren(vp, vg, mu, ex, kg1, kp, kvb);
+                koren(vp, vg, mu, ex, kg1, kp, kvb, r);
                 double ia = em * r[0] + LEAK * vp, gp = em * r[1] + LEAK, gm = em * r[2];
-                double[] grid = gridLaw(vg, em);
+                gridLaw(vg, em, grid);
                 i[0] = ia;
                 i[1] = grid[0];
                 i[2] = -ia - grid[0];

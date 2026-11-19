@@ -163,9 +163,27 @@ public abstract class VacuumTube extends Element {
 
     /** Grid conduction {current, conductance} for grid-to-cathode voltage {@code vgk}. */
     static double[] gridLaw(double vgk, double emission) {
+        double[] out = new double[2];
+        gridLaw(vgk, emission, out);
+        return out;
+    }
+
+    /** {@link #gridLaw} into {@code out}, allocating nothing. */
+    static void gridLaw(double vgk, double emission, double[] out) {
         double u = vgk / GRID_KNEE;
-        return new double[] {emission * GRID_KNEE * Linear.softplus(u) / GRID_CONDUCTING + LEAK * vgk,
-            emission * Linear.logistic(u) / GRID_CONDUCTING + LEAK};
+        double l, sig;
+        if (u > 30) {
+            l = u;
+            sig = 1;
+        } else if (u < -30) {
+            l = sig = Math.exp(u);
+        } else {
+            double e = Math.exp(u);
+            l = Linear.log1pExp(e);
+            sig = e / (1 + e);
+        }
+        out[0] = emission * GRID_KNEE * l / GRID_CONDUCTING + LEAK * vgk;
+        out[1] = emission * sig / GRID_CONDUCTING + LEAK;
     }
 
     /** Stamps what flows between the electrodes, for a cathode giving {@code emission} of its full emission. */

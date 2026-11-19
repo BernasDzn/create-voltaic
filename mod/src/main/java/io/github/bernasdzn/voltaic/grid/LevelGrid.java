@@ -72,8 +72,10 @@ public final class LevelGrid extends SavedData {
         Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() / 2)), new SolverThreadFactory("Voltaic Solver "));
 
     /** Circuit boards run on their own threads, so a slow board never holds up a network. */
+    // every core but the server's and one for the networks: a radio set or a logic board each
+    // takes a thread for its tick, and half the cores ran six radio boards in slow motion
     private static final ExecutorService BOARDS = Executors.newFixedThreadPool(
-        Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() / 2)), new SolverThreadFactory("Voltaic Board "));
+        Math.max(1, Math.min(8, Runtime.getRuntime().availableProcessors() - 2)), new SolverThreadFactory("Voltaic Board "));
 
     private final ElectricalGrid grid = new ElectricalGrid();
     private final BoardHost boards = new BoardHost(grid);

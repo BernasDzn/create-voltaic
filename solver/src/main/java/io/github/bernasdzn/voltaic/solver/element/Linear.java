@@ -39,7 +39,16 @@ final class Linear {
 
     /** Softplus, ln(1 + e^u), without overflow. */
     static double softplus(double u) {
-        return u > 30 ? u : u < -30 ? Math.exp(u) : Math.log1p(Math.exp(u));
+        return u > 30 ? u : u < -30 ? Math.exp(u) : log1pExp(Math.exp(u));
+    }
+
+    /**
+     * ln(1 + e) for e = exp(u) &gt;= 0: Math.log1p is StrictMath's, several times slower than
+     * Math.log, and valve laws call this sixteen times a carrier cycle per Newton
+     * iteration. Below 1e-4 the series is exact to double precision.
+     */
+    static double log1pExp(double e) {
+        return e < 1e-4 ? e * (1 - e * (0.5 - e / 3)) : Math.log(1 + e);
     }
 
     /** The logistic function, the derivative of {@link #softplus}. */

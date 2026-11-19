@@ -1078,6 +1078,18 @@ public final class Board {
         }
     }
 
+    /**
+     * Whether anyone can hear the board's headphones and speakers. When nobody can, they
+     * stop holding the circuit to sound-sized steps (see {@link PartModel.AudioClock}).
+     */
+    public void setListening(boolean listening) {
+        for (PartModel m : models) {
+            if (m instanceof PartModel.Transducer t && t.clock != null) {
+                t.clock.listening = listening;
+            }
+        }
+    }
+
     /** What part {@code index} (headphones, a speaker) played since the last call, at {@link Audio#RATE}; else null. */
     public float[] takeAudio(int index) {
         return index >= 0 && index < models.length && models[index] instanceof PartModel.Transducer t

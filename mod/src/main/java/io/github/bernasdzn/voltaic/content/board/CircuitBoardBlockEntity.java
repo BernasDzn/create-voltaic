@@ -538,6 +538,9 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             scanAerials(serverLevel, device);
         }
         playAudio(serverLevel, device);
+        if (level.getGameTime() % 10 == 3) {
+            device.setListening(anyoneListening(serverLevel, device));
+        }
         boolean powered = level.hasNeighborSignal(worldPosition);
         if (powered != redstone) {
             redstone = powered;
@@ -600,6 +603,32 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         Vec3 c = Placement.SURFACE_FLAT.pixel(getBlockState(), BoardLayout.x(x), 2, BoardLayout.z(y))
             .add(Vec3.atLowerCornerOf(worldPosition));
         serverLevel.sendParticles(ParticleTypes.SMOKE, c.x, c.y, c.z, 1, 0.02, 0.01, 0.02, 0.005);
+    }
+
+    /**
+     * Whether a player is within hearing of the board's headphones or speakers (with a few
+     * blocks to spare, so walking up to it is heard from the first step).
+     */
+    private boolean anyoneListening(ServerLevel serverLevel, BoardDevice device) {
+        double range = 0;
+        for (var p : device.design().parts()) {
+            if (p.kind() == BoardDesign.Kind.HEADPHONES) {
+                range = Math.max(range, SoundStreams.Kind.HEADPHONES.reach);
+            } else if (p.kind() == BoardDesign.Kind.SPEAKER) {
+                range = Math.max(range, SoundStreams.Kind.BOARD_SPEAKER.reach);
+            }
+        }
+        if (range == 0) {
+            return false;
+        }
+        double r = range + 8;
+        Vec3 c = Vec3.atCenterOf(worldPosition);
+        for (var player : serverLevel.players()) {
+            if (player.distanceToSqr(c) <= r * r) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Sends what the board's headphones and speakers played this tick to the players who can hear it. */
