@@ -775,6 +775,24 @@ public class DraftingTableScreen extends Screen {
     private int noteColor;
     private double noteUntil;
 
+    /** The latest note, in a box along the bottom of the drawing board that grows upward to fit it. */
+    private void renderNote(GuiGraphics g) {
+        if (noteText == null || animTime >= noteUntil) {
+            return;
+        }
+        List<net.minecraft.util.FormattedCharSequence> lines = font.split(noteText, GW - 12);
+        int x0 = left + GRID_X + 2, x1 = left + GRID_X + GW - 2;
+        int y1 = top + GRID_Y + GH - 2, y0 = y1 - lines.size() * 9 - 6;
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 200); // above the parts and pins
+        g.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, noteColor);
+        g.fill(x0, y0, x1, y1, 0xF0181410);
+        for (int i = 0; i < lines.size(); i++) {
+            g.drawString(font, lines.get(i), x0 + 4, y0 + 4 + i * 9, noteColor, false);
+        }
+        g.pose().popPose();
+    }
+
     private void note(Component text, int color) {
         noteText = text;
         noteColor = color;
@@ -1363,9 +1381,6 @@ public class DraftingTableScreen extends Screen {
         g.drawString(font, Component.translatable("voltaic.drafting.supply"), left + GRID_X + 118, top + 6, DIM, false);
         g.drawString(font, "V", left + GRID_X + 189, top + 6, DIM, false);
         g.drawString(font, title, left + 4, top + 6, TEXT, false);
-        if (noteText != null && animTime < noteUntil) {
-            g.drawWordWrap(font, noteText, left + LIST_X, top + H - 20, GRID_X - LIST_X - 4, noteColor);
-        }
 
         drawCopperBeneath(g);
         // points
@@ -1438,6 +1453,7 @@ public class DraftingTableScreen extends Screen {
                 }
             }
         }
+        renderNote(g);
         renderList(g, mouseX, mouseY);
         renderChips(g, mouseX, mouseY);
         renderPanel(g, mouseX, mouseY);

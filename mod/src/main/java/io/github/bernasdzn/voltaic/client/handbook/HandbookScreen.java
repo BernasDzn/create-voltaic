@@ -611,10 +611,14 @@ public class HandbookScreen extends Screen {
         private final int[] rowH;
         private final int width;
 
+        /** Too many words across for the page: each row is shown as "Heading: cell" lines instead of columns. */
+        private final boolean stacked;
+
         TablePiece(Font font, List<List<String>> rows, int width) {
             this.font = font;
             int cols = rows.stream().mapToInt(List::size).max().orElse(1);
             int[] natural = new int[cols];
+            int[] least = new int[cols]; // the longest single word: a column narrower than that breaks words
             List<List<Component>> parsed = new ArrayList<>();
             for (int r = 0; r < rows.size(); r++) {
                 List<Component> row = new ArrayList<>();
@@ -624,45 +628,68 @@ public class HandbookScreen extends Screen {
                         : Inline.parse(md);
                     row.add(comp);
                     natural[c] = Math.max(natural[c], font.width(comp) + 8);
+                    boolean bold = r == 0;
+                    for (String word : comp.getString().split("\\s+")) {
+                        Component wc = Component.literal(word).withStyle(s -> s.withBold(bold));
+                        least[c] = Math.max(least[c], font.width(wc) + 8);
+                    }
                 }
                 parsed.add(row);
             }
-            colW = fit(natural, width);
-            this.width = java.util.Arrays.stream(colW).sum();
-            rowH = new int[rows.size()];
-            for (int r = 0; r < parsed.size(); r++) {
-                List<List<FormattedCharSequence>> row = new ArrayList<>();
-                int lines = 1;
-                for (int c = 0; c < cols; c++) {
-                    List<FormattedCharSequence> wrapped = font.split(parsed.get(r).get(c), Math.max(10, colW[c] - 6));
-                    row.add(wrapped);
-                    lines = Math.max(lines, wrapped.size());
+            // stacked once columns only just hold their longest words: every cell would be a tall sliver
+            stacked = cols > 1 && java.util.Arrays.stream(least).sum() * 4 > width * 3;
+            if (stacked) {
+                colW = new int[] {width};
+                for (int r = 1; r < parsed.size(); r++) {
+                    List<FormattedCharSequence> lines = new ArrayList<>();
+                    for (int c = 0; c < cols; c++) {
+                        Component cell = parsed.get(r).get(c);
+                        if (cell.getString().isBlank()) {
+                            continue;
+                        }
+                        Component line = Component.empty().append(parsed.get(0).get(c)).append(": ").append(cell);
+                        lines.addAll(font.split(line, width - 6));
+                    }
+                    cells.add(List.of(lines));
                 }
-                cells.add(row);
+            } else {
+                colW = fit(natural, least, width);
+                for (int r = 0; r < parsed.size(); r++) {
+                    List<List<FormattedCharSequence>> row = new ArrayList<>();
+                    for (int c = 0; c < cols; c++) {
+                        row.add(font.split(parsed.get(r).get(c), Math.max(10, colW[c] - 6)));
+                    }
+                    cells.add(row);
+                }
+            }
+            this.width = java.util.Arrays.stream(colW).sum();
+            rowH = new int[cells.size()];
+            for (int r = 0; r < cells.size(); r++) {
+                int lines = 1;
+                for (List<FormattedCharSequence> cell : cells.get(r)) {
+                    lines = Math.max(lines, cell.size());
+                }
                 rowH[r] = lines * 10 + 4;
             }
         }
 
-        /** Column widths: narrow columns keep their width, wide ones share what's left. */
-        private static int[] fit(int[] natural, int width) {
+        /**
+         * Column widths: as written if the table fits; else every column gets room for its
+         * longest word, and the rest of the page goes to the columns with the most text.
+         */
+        private static int[] fit(int[] natural, int[] least, int width) {
             int total = java.util.Arrays.stream(natural).sum();
             if (total <= width) {
                 return natural.clone();
             }
-            int[] out = new int[natural.length];
-            int fair = width / natural.length;
-            int fixed = 0;
-            int wide = 0;
-            for (int n : natural) {
-                if (n <= fair) {
-                    fixed += n;
-                } else {
-                    wide += n;
-                }
-            }
-            int rest = width - fixed;
+            int[] out = least.clone();
+            int spare = width - java.util.Arrays.stream(least).sum();
+            int want = 0;
             for (int i = 0; i < natural.length; i++) {
-                out[i] = natural[i] <= fair ? natural[i] : Math.max(24, natural[i] * rest / Math.max(1, wide));
+                want += Math.max(0, natural[i] - least[i]);
+            }
+            for (int i = 0; i < natural.length && want > 0; i++) {
+                out[i] += (int) ((long) spare * Math.max(0, natural[i] - least[i]) / want);
             }
             return out;
         }
@@ -676,7 +703,8 @@ public class HandbookScreen extends Screen {
         public void render(GuiGraphics g, int x, int y) {
             int yy = y;
             for (int r = 0; r < cells.size(); r++) {
-                g.fill(x, yy, x + width, yy + rowH[r], r == 0 ? TABLE_HEAD : (r % 2 == 1 ? TABLE_ROW : PAGE));
+                int bg = stacked ? (r % 2 == 0 ? TABLE_ROW : PAGE) : r == 0 ? TABLE_HEAD : (r % 2 == 1 ? TABLE_ROW : PAGE);
+                g.fill(x, yy, x + width, yy + rowH[r], bg);
                 int xx = x;
                 for (int c = 0; c < colW.length; c++) {
                     List<FormattedCharSequence> lines = cells.get(r).get(c);
