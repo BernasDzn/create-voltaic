@@ -1,0 +1,221 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.gametest;
+
+import io.github.bernasdzn.voltaic.Voltaic;
+import io.github.bernasdzn.voltaic.VoltaicBlocks;
+import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
+import io.github.bernasdzn.voltaic.content.board.CircuitCardItem;
+import io.github.bernasdzn.voltaic.content.creative.CreativeSourceBlockEntity;
+import io.github.bernasdzn.voltaic.grid.LevelGrid;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
+import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
+import io.github.bernasdzn.voltaic.solver.element.Wire;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The Voltaic-4 computer built in a world from the layouts in docs/layouts/computer: four
+ * boards, a 5 V supply, a square-wave clock and a CLR source, wired pin to pin as the guide
+ * says. It must count 0, 3, 6, 9 on the output board. Once it has, the build is saved as a
+ * Create schematic (computer.nbt in the run folder, or where voltaic.export points).
+ */
+@GameTestHolder(Voltaic.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class ComputerGameTests {
+    private ComputerGameTests() {}
+
+    /** Clock rate: each step needs a few ticks for the address and word to cross the wires. */
+    static final double CLOCK_HZ = 2;
+
+    @GameTest(template = "bench", timeoutTicks = 900)
+    public static void computerCountsInThrees(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "computerCountsInThrees")) {
+            return;
+        }
+        LevelGrid grid = LevelGrid.get(h.getLevel());
+        BlockPos pc = board(h, new BlockPos(1, 1, 2), "program_counter.pcb");
+        BlockPos rom = board(h, new BlockPos(3, 1, 2), "program_memory.pcb");
+        BlockPos acc = board(h, new BlockPos(5, 1, 2), "accumulator.pcb");
+        BlockPos out = board(h, new BlockPos(7, 1, 2), "output.pcb");
+        BlockPos supply = source(h, grid, new BlockPos(1, 1, 5), false, s -> s.putDouble("voltage", 5));
+        BlockPos clock = source(h, grid, new BlockPos(3, 1, 5), true, s -> {
+            s.putDouble("wave", 1);
+            s.putDouble("frequency", CLOCK_HZ);
+            s.putDouble("amplitude", 2.5);
+            s.putDouble("offset", 2.5);
+        });
+        BlockPos clear = source(h, grid, new BlockPos(5, 1, 5), false, s -> s.putDouble("voltage", 5));
+        Wiring w = new Wiring(h, grid);
+        for (BlockPos b : List.of(pc, rom, acc, out)) {
+            w.wire(supply, 0, b, BoardDesign.PinKind.VCC, 1);
+            w.wire(supply, 1, b, BoardDesign.PinKind.GND, 1);
+        }
+        w.link(clock, 1, supply, 1);
+        w.link(clear, 1, supply, 1);
+        for (BlockPos b : List.of(pc, acc, out)) {
+            w.wire(clock, 0, b, BoardDesign.PinKind.IN, 1);
+            w.wire(clear, 0, b, BoardDesign.PinKind.IN, 2);
+        }
+        for (int i = 0; i < 4; i++) {
+            w.pins(rom, 1 + i, pc, 4 + i);   // D0-3 (IMM) to the jump address
+            w.pins(rom, 1 + i, acc, 5 + i);  // and to the adder
+            w.pins(pc, 1 + i, rom, 1 + i);   // PC0-3 address the memory
+            w.pins(acc, 1 + i, out, 4 + i);  // A0-3 to the output register
+        }
+        w.pins(rom, 8, pc, 3);   // D7 JMP
+        w.pins(rom, 7, acc, 3);  // D6 LDA
+        w.pins(rom, 6, acc, 4);  // D5 ZERO
+        w.pins(rom, 5, out, 3);  // D4 OUT
+        List<Integer> shown = new ArrayList<>();
+        int[] start = {-1};
+        h.onEachTick(() -> {
+            long t = h.getTick();
+            if (t == 17) {
+                // let go of CLR: the program starts from address 0
+                CreativeSourceBlockEntity s = (CreativeSourceBlockEntity) h.getLevel().getBlockEntity(clear);
+                CompoundTag st = s.settings().copy();
+                st.putDouble("voltage", 0);
+                s.applySettings(st);
+            }
+            if (t < 22) {
+                return;
+            }
+            int o = word(grid, out, 4);
+            int p = word(grid, pc, 4);
+            if (o >= 0 && (shown.isEmpty() || shown.get(shown.size() - 1) != o)) {
+                shown.add(o);
+                RadioGameTests.log(h, "output " + o + " (PC " + p + ")");
+            }
+            if (shown.size() >= 5 && start[0] < 0) {
+                start[0] = (int) t;
+                h.assertTrue(shown.subList(0, 5).equals(List.of(0, 3, 6, 9, 12)), "counts in threes: " + shown);
+                export(h);
+                h.succeed();
+            }
+        });
+    }
+
+    /** The output pins O1..On of a board as a number, or -1 while any is between levels. */
+    static int word(LevelGrid grid, BlockPos board, int bits) {
+        if (!(grid.device(board) instanceof BoardDevice d)) {
+            return -1;
+        }
+        BoardDesign design = d.board().design();
+        int gnd = pin(design, BoardDesign.PinKind.GND, 1);
+        int w = 0;
+        for (int i = 0; i < bits; i++) {
+            double v = d.pinVoltage(pin(design, BoardDesign.PinKind.OUT, 1 + i)) - d.pinVoltage(gnd);
+            if (v > 0.5 && v < 4.5) {
+                return -1;
+            }
+            w |= (v > 2.5 ? 1 : 0) << i;
+        }
+        return w;
+    }
+
+    /** Saves the bench's floor and everything on it as a Create schematic. */
+    static void export(GameTestHelper h) {
+        // CLR stays low in the copy and the clock keeps running: paste it and it counts
+        StructureTemplate t = new StructureTemplate();
+        BlockPos from = h.absolutePos(new BlockPos(0, 0, 1));
+        t.fillFromWorld(h.getLevel(), from, new Vec3i(9, 2, 6), false, Blocks.STRUCTURE_VOID);
+        Path file = Path.of(System.getProperty("voltaic.export", "computer.nbt"));
+        try {
+            NbtIo.writeCompressed(t.save(new CompoundTag()), file);
+            System.out.println("[computer-test] schematic written to " + file.toAbsolutePath());
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("can't write " + file, e);
+        }
+    }
+
+    private static BlockPos board(GameTestHelper h, BlockPos rel, String file) {
+        h.setBlock(rel, VoltaicBlocks.CIRCUIT_BOARD.getDefaultState());
+        BlockPos at = h.absolutePos(rel);
+        ((CircuitBoardBlockEntity) h.getLevel().getBlockEntity(at)).setCard(CircuitCardItem.make(layout(file)));
+        return at;
+    }
+
+    private static BlockPos source(GameTestHelper h, LevelGrid grid, BlockPos rel, boolean generator,
+                                   Consumer<CompoundTag> settings) {
+        h.setBlock(rel, (generator ? VoltaicBlocks.CREATIVE_FUNCTION_GENERATOR.getDefaultState()
+            : VoltaicBlocks.CREATIVE_DC_SOURCE.getDefaultState()));
+        BlockPos at = h.absolutePos(rel);
+        CreativeSourceBlockEntity s = (CreativeSourceBlockEntity) h.getLevel().getBlockEntity(at);
+        CompoundTag st = s.settings().copy();
+        settings.accept(st);
+        s.applySettings(st);
+        grid.ensureDevice(at, h.getLevel().getBlockState(at));
+        return at;
+    }
+
+    /** Strings light wires, each a little longer than the straight line between its ends. */
+    private record Wiring(GameTestHelper h, LevelGrid grid) {
+        void wire(BlockPos a, int termA, BlockPos board, BoardDesign.PinKind kind, int index) {
+            link(a, termA, board, pin(design(board), kind, index));
+        }
+
+        void pins(BlockPos from, int out, BlockPos to, int in) {
+            link(from, pin(design(from), BoardDesign.PinKind.OUT, out), to, pin(design(to), BoardDesign.PinKind.IN, in));
+        }
+
+        void link(BlockPos a, int termA, BlockPos b, int termB) {
+            grid.ensureDevice(a, h.getLevel().getBlockState(a));
+            grid.ensureDevice(b, h.getLevel().getBlockState(b));
+            double length = Math.sqrt(a.distSqr(b)) + 1;
+            grid.connect(a, termA, b, termB, Wire.Gauge.LIGHT, length);
+        }
+
+        BoardDesign design(BlockPos board) {
+            return ((CircuitBoardBlockEntity) h.getLevel().getBlockEntity(board)).design();
+        }
+    }
+
+    static int pin(BoardDesign d, BoardDesign.PinKind kind, int index) {
+        for (int i = 0; i < d.pins().size(); i++) {
+            BoardDesign.Pin p = d.pins().get(i);
+            if (p.kind() == kind && p.index() == index) {
+                return i;
+            }
+        }
+        throw new IllegalArgumentException(d.name() + ": no " + kind + " " + index);
+    }
+
+    /** A layout from docs/layouts/computer (beside the radio layouts the tests are pointed at). */
+    static BoardDesign layout(String file) {
+        Path dir = Path.of(System.getProperty("voltaic.layouts", "docs/layouts/radio")).resolveSibling("computer");
+        try {
+            return BoardDesign.decode(Files.readString(dir.resolve(file)).trim());
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("can't read layout " + file + " in " + dir, e);
+        }
+    }
+}

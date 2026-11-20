@@ -589,6 +589,41 @@ Every part is simulated as the real device, so it works (and fails) the way the 
 5. Creative: print at the creative PCB table. Survival: plot the mask and run the line.
 6. Lay the card down as a board. Battery + and − → the board's VCC and GND posts. Battery + → solenoid switch → IN 1. OUT 1 → relay coil +, coil − → battery − (use the 1k version), and let the relay contact switch a lamp. The lamp is on until you pull the lever on the solenoid switch.
 
+### Example: the Voltaic-4 computer
+
+A 4-bit computer built from four chip boards wired together. The four `.pcb` layouts are in `docs/layouts/computer`: put them in `pcb_layouts` in your game folder and load them from the drafting table's layouts list. Two of them use four copper layers, so for now they print at the creative PCB table only. A ready-made Create schematic of the whole build, supply and clock included, is `docs/layouts/computer/voltaic4_computer.nbt`: put it in your `schematics` folder and print it with a Schematic and Quill in creative.
+
+| Board | Chips | IN pins | OUT pins |
+|---|---|---|---|
+| Program Counter (4 layers) | adder, mux, register | 1 CLK, 2 CLR, 3 JMP, 4-7 IMM0-3 | 1-4 PC0-3 |
+| Program Memory | PROM (holds the program) | 1-4 A0-3 | 1-8 D0-D7 |
+| Accumulator (4 layers) | mux, adder, register | 1 CLK, 2 CLR, 3 LDA, 4 ZERO, 5-8 IMM0-3 | 1-4 A0-3, 5 CARRY |
+| Output | register, 4 LEDs | 1 CLK, 2 CLR, 3 OUT, 4-7 A0-3 | 1-4 Q0-3 |
+
+Inputs run down the left edge of each board in that order, outputs down the right edge, VCC and GND in the top corners.
+
+**Each step** (one rising clock edge): the memory's word at address PC drives everything. Bits 7-4 are JMP, LDA, ZERO, OUT and bits 3-0 are a number, IMM.
+
+- JMP: the PC loads IMM instead of counting up.
+- LDA: A becomes IMM + A, or IMM + 0 when ZERO is set too.
+- OUT: the output register (and its LEDs) takes A.
+
+So `60` loads 0 into A, `43` adds 3, `10` shows A, `81` jumps to address 1, and bits combine (`C3` adds 3 and jumps to 3). The program is the PROM's text in the drafting table: up to 16 bytes in hex. The layout comes with `60104381`: count up in threes and show each number (0, 3, 6, 9, 12, 15, 2, ...).
+
+**Wiring it** (light wire is plenty):
+
+1. A 5 V supply: + to every board's VCC, − to every board's GND.
+2. A clock: the creative function generator on square wave, 2 Hz, amplitude 2.5 V, offset 2.5 V. + to CLK (IN 1) on the counter, accumulator and output boards, − to the supply's −. Slower is fine (a lever and a 5 V source work too); faster than 2 Hz isn't, see below.
+3. A clear line: a creative DC source (− to the supply's −) to CLR (IN 2) on the same three boards. Set it to 5 V and back to 0 V to restart the program from address 0. At 0 V the computer runs.
+4. Memory D0-D3 (OUT 1-4) to the counter's IMM0-3 (IN 4-7) and to the accumulator's IMM0-3 (IN 5-8).
+5. Memory D7 (OUT 8) to the counter's JMP (IN 3). D6 (OUT 7) to the accumulator's LDA (IN 3), D5 (OUT 6) to its ZERO (IN 4). D4 (OUT 5) to the output board's OUT (IN 3).
+6. Counter PC0-3 (OUT 1-4) to the memory's A0-3 (IN 1-4).
+7. Accumulator A0-3 (OUT 1-4) to the output board's A0-3 (IN 4-7).
+
+The LEDs read Q3 to Q0 left to right. The output board's Q pins are there for whatever comes next, a display or a radio link to another computer.
+
+**Why 2 Hz:** each board is its own circuit, and boards wired to each other pass levels once a game tick. A step goes clock, then counter, then memory, then the other boards: three ticks at least, so allow four or five ticks between clock edges. Inside one board, chips run as fast as their transistors allow.
+
 ### Radio
 
 Draw a radio on a card and it really is one: the board runs its tuned circuits at their carrier frequency (hundreds of kilohertz) and its aerial couples to every other aerial in the world. Waves cross the world instantly and pass through blocks; what decides whether a station is heard is power, the height and length of both aerials, their earths, tuning, and distance. Atmospheric noise hisses in the background, louder at lower frequencies.
