@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "BIB",
+    "CAL"
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "I": {
+      "item": "minecraft:ink_sac"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "A": {
+      "item": "create:andesite_casing"
+    },
+    "L": {
+      "item": "minecraft:clock"
+    }
+  },
+  "result": {
+    "id": "voltaic:morse_register",
+    "count": 1
+  }
+}

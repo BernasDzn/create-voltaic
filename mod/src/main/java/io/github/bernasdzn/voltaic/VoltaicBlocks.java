@@ -309,6 +309,24 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.telegraph.TapeTransmitterBlock> TAPE_TRANSMITTER =
+        REGISTRATE.block("tape_transmitter", io.github.bernasdzn.voltaic.content.telegraph.TapeTransmitterBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.STONE).noOcclusion().strength(1.5f))
+            .transform(axeOrPickaxe())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.telegraph.MorseRegisterBlock> MORSE_REGISTER =
+        REGISTRATE.block("morse_register", io.github.bernasdzn.voltaic.content.telegraph.MorseRegisterBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.STONE).noOcclusion().strength(1.5f))
+            .transform(axeOrPickaxe())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     public static final BlockEntry<io.github.bernasdzn.voltaic.content.radio.HornSpeakerBlock> HORN_SPEAKER =
         REGISTRATE.block("horn_speaker", io.github.bernasdzn.voltaic.content.radio.HornSpeakerBlock::new)
             .initialProperties(SharedProperties::softMetal)

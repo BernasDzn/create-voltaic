@@ -36,6 +36,7 @@ public final class VoltaicPackets {
             .playToClient(BoardIndicatorsPayload.TYPE, BoardIndicatorsPayload.CODEC, BoardIndicatorsPayload::handleClient)
             .playToClient(SoundStreamPayload.TYPE, SoundStreamPayload.CODEC, SoundStreamPayload::handleClient)
             .playToServer(ScopeActionPayload.TYPE, ScopeActionPayload.CODEC, ScopeActionPayload::handleServer)
-            .playToServer(CreativeSourcePayload.TYPE, CreativeSourcePayload.CODEC, CreativeSourcePayload::handleServer);
+            .playToServer(CreativeSourcePayload.TYPE, CreativeSourcePayload.CODEC, CreativeSourcePayload::handleServer)
+            .playToServer(TapePunchPayload.TYPE, TapePunchPayload.CODEC, TapePunchPayload::handleServer);
     }
 }

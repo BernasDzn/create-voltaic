@@ -65,6 +65,19 @@ public final class VoltaicDataComponents {
             .persistent(io.github.bernasdzn.voltaic.content.board.fab.TestReport.CODEC)
             .networkSynchronized(io.github.bernasdzn.voltaic.content.board.fab.TestReport.STREAM_CODEC).build());
 
+    /**
+     * The holes in a Morse tape (punched tape, and the tape in a hand perforator): one
+     * character a punch, '.' a dot, '-' a dash, ' ' a space.
+     */
+    public static final Supplier<DataComponentType<String>> TAPE_HOLES = REGISTER.register("tape_holes",
+        () -> DataComponentType.<String>builder().persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8)
+            .build());
+
+    /** What a Morse register inked on its paper: one character a tick of tape, '1' inked, '0' clean. */
+    public static final Supplier<DataComponentType<String>> TAPE_INK = REGISTER.register("tape_ink",
+        () -> DataComponentType.<String>builder().persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8)
+            .build());
+
     private VoltaicDataComponents() {}
 
     static void register(IEventBus bus) {

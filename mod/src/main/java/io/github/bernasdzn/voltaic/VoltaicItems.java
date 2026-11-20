@@ -136,6 +136,22 @@ public final class VoltaicItems {
     public static final ItemEntry<Item> BOARD_SPEAKER = simple("board_speaker");
     public static final ItemEntry<Item> RF_AMMETER = simple("rf_ammeter");
     public static final ItemEntry<Item> TELEGRAPH_KEY = simple("telegraph_key");
+
+    // Morse tape: blank rolls, the hand perforator, and tapes to read
+    public static final ItemEntry<Item> PAPER_TAPE = simple("paper_tape");
+    public static final ItemEntry<io.github.bernasdzn.voltaic.content.telegraph.TapePunchItem> TAPE_PUNCH =
+        REGISTRATE.item("tape_punch", io.github.bernasdzn.voltaic.content.telegraph.TapePunchItem::new)
+            .model((c, p) -> {})
+            .register();
+    public static final ItemEntry<io.github.bernasdzn.voltaic.content.telegraph.TapeItem> PUNCHED_TAPE =
+        REGISTRATE.item("punched_tape", io.github.bernasdzn.voltaic.content.telegraph.TapeItem::punched)
+            .model((c, p) -> {})
+            .register();
+    public static final ItemEntry<io.github.bernasdzn.voltaic.content.telegraph.TapeItem> INKED_TAPE =
+        REGISTRATE.item("inked_tape", io.github.bernasdzn.voltaic.content.telegraph.TapeItem::inked)
+            .model((c, p) -> {})
+            .register();
+
     public static final ItemEntry<Item> SPARK_GAP = simple("spark_gap");
     public static final ItemEntry<Item> COHERER = simple("coherer");
     // logic chips
