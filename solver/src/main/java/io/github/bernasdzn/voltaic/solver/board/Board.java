@@ -1432,11 +1432,17 @@ public final class Board {
      * {@code resistance} ohms, clamped to [{@link #SHORT}, {@link #OPEN}]. Ignored for a
      * pin without an edge of its own.
      */
+    /** A change of a pin's drive (volts) between ticks that wakes the carrier band's {@link StartupWatch}. */
+    private static final double PIN_WAKE = 0.5;
+
     public void setPinDrive(int pin, double voltage, double resistance) {
         if (circuit == null || pinEdge[pin] < 0) {
             return;
         }
         int e = pinEdge[pin];
+        if (plane != null && Math.abs(voltage - edgeSources.get(e).voltage()) > PIN_WAKE) {
+            plane.watch.wake(); // a pin keyed or switched (a transmitter keyed through IN): look for an oscillator starting
+        }
         edgeSources.get(e).setVoltage(voltage);
         Resistor r = edgeResistors.get(e);
         double ohms = Math.max(SHORT, Math.min(OPEN, resistance));
