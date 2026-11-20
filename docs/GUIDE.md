@@ -39,6 +39,7 @@ Hold a spool and **look at a block**: its terminals are outlined, **+ in red, âˆ
 | Start a wire | Right-click the terminal you want with a spool. A ghost wire follows you and the action bar shows the length and spool cost. |
 | Finish it | Right-click the terminal at the other end. One spool per 8 m (rounded up); creative is free. |
 | Cancel | Right-click the same block again, or sneak-right-click the air. |
+| Cut one wire | Hold a **Wire Cutter** and aim anywhere along the wire: it lights up yellow and the action bar names both ends. Right-click to cut it; its spools go back into your inventory. |
 | Cut wires | Sneak-right-click a terminal with any spool. Every wire on that terminal is cut and drops its spools. |
 | Max span | 24 blocks per wire. For longer runs, hop through **wire connectors**. |
 | Multiblocks | Clicking any part of a multiblock targets its controller's terminals. |
@@ -140,6 +141,16 @@ Dynamos and alternators make their rated voltage at **128 RPM**. Half the speed 
 ### Wire spools (Light Copper Wire, Medium Copper Cable, Heavy Copper Cable)
 
 See [Stringing and cutting wire](#stringing-and-cutting-wire). 8 m of wire per spool.
+
+### Wire Cutter
+
+**What:** insulated cutters for taking wiring down. A spool can only cut every wire on a terminal at once; the cutter picks out a single wire anywhere along its span, even one hanging out of reach of both ends.
+
+**Use:** hold it and aim at a wire. The wire it would cut is drawn bright yellow and the action bar names both ends ("Dynamo + to Incandescent Lamp âˆ’"). Right-click to cut it: the copper comes back as the spools it took (one per 8 m, rounded up). A wire in front of a lever or switch is cut instead of working the block. Right-clicking a terminal with no wire in the crosshair cuts every wire on that terminal.
+
+**Live wires:** the grips are insulated, so cutting a live wire is safe. It opens the circuit like a switch would, with a spark if current was flowing.
+
+**Recipe:** two iron sheets (jaws), a brass nugget (pivot) and two dried kelp (grips). 238 cuts before it wears out.
 
 ### Wire Connector
 

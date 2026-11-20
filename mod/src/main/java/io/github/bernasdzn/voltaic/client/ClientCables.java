@@ -17,12 +17,14 @@
  */
 package io.github.bernasdzn.voltaic.client;
 
+import io.github.bernasdzn.voltaic.grid.WireGeometry;
 import io.github.bernasdzn.voltaic.network.CableSyncPayload;
 import java.util.List;
 
 /** Client-side copy of the cables in the current dimension. Holds plain data only. */
 public final class ClientCables {
     private static volatile List<CableSyncPayload.Entry> cables = List.of();
+    private static volatile List<WireGeometry.Span> spans = List.of();
 
     private ClientCables() {}
 
@@ -30,6 +32,7 @@ public final class ClientCables {
 
     public static void set(List<CableSyncPayload.Entry> list) {
         cables = List.copyOf(list);
+        spans = list.stream().map(e -> new WireGeometry.Span(e.a(), e.termA(), e.b(), e.termB())).toList();
         temperatures = new short[0];
     }
 
@@ -45,5 +48,10 @@ public final class ClientCables {
 
     public static List<CableSyncPayload.Entry> get() {
         return cables;
+    }
+
+    /** The same wires as {@link #get()}, in the same order, as plain spans. */
+    public static List<WireGeometry.Span> spans() {
+        return spans;
     }
 }

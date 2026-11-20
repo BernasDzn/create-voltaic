@@ -39,6 +39,12 @@ public final class VoltaicItems {
         .model((c, p) -> {})
         .register();
 
+    public static final ItemEntry<io.github.bernasdzn.voltaic.content.wire.WireCutterItem> WIRE_CUTTER =
+        REGISTRATE.item("wire_cutter", io.github.bernasdzn.voltaic.content.wire.WireCutterItem::new)
+            .properties(p -> p.durability(238))
+            .model((c, p) -> {})
+            .register();
+
     public static final ItemEntry<MultimeterItem> MULTIMETER = REGISTRATE.item("multimeter", MultimeterItem::new)
         .model((c, p) -> {})
         .register();
