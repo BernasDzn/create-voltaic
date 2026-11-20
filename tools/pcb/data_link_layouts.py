@@ -9,6 +9,7 @@ the air.
 import os
 import sys
 
+from name_pins import name_pins
 from planner import Plan, best, encode
 
 def astable(p, rb, rc, cap, cap2=None, run='VCC'):
@@ -132,7 +133,7 @@ def main():
         print(name, 'jumpers', len(r[1].jumps))
         print(r[1].ascii())
         with open(os.path.join(out, name), 'w') as f:
-            f.write(encode(r[1], 5))
+            f.write(name_pins(encode(r[1], 5)))
 
 
 if __name__ == '__main__':
