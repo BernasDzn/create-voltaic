@@ -45,6 +45,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -282,5 +283,89 @@ public final class ComputerGameTests {
                 h.succeed();
             }
         });
+    }
+
+    /**
+     * The shipped radio emitter schematic printed as Create prints it, at the game's own
+     * board budgets: the computer must count (its LEDs change) by itself.
+     */
+    @GameTest(template = "radio_field", timeoutTicks = 1200)
+    public static void shippedEmitterSchematicCounts(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "shippedEmitterSchematicCounts")) {
+            return;
+        }
+        // turned half round, as a player turning the schematic would: the wires must turn too
+        BlockPos at = h.absolutePos(new BlockPos(40, 1, 8));
+        printShipped(h, "voltaic4_emitter.nbt", at, Rotation.CLOCKWISE_180);
+        LevelGrid grid = LevelGrid.get(h.getLevel());
+        BlockPos out = rotated(at, 7, 2), pc = rotated(at, 1, 2);
+        List<Integer> shown = new ArrayList<>();
+        h.onEachTick(() -> {
+            long t = h.getTick();
+            if (t % 20 == 0) {
+                StringBuilder sb = new StringBuilder("t=" + t + " pc " + word(grid, pc, 4) + " out " + word(grid, out, 4));
+                for (BlockPos b : List.of(pc, rotated(at, 3, 2), rotated(at, 5, 2), out, rotated(at, 9, 2), rotated(at, 12, 3))) {
+                    var d = grid.device(b) instanceof BoardDevice bd ? bd : null;
+                    var e = d == null ? null : grid.boardEntry(d);
+                    sb.append(String.format(java.util.Locale.ROOT, " | %s rt=%.2f%s", d == null ? "none" : d.board().design().name(),
+                        e == null ? -1 : e.realtimeFactor(), d != null && d.burnt() ? " BURNT" : ""));
+                }
+                RadioGameTests.log(h, sb.toString());
+            }
+            int o = word(grid, out, 4);
+            if (o >= 0 && (shown.isEmpty() || shown.get(shown.size() - 1) != o)) {
+                shown.add(o);
+                RadioGameTests.log(h, "printed emitter shows " + o);
+            }
+            if (shown.size() >= 3) {
+                h.succeed();
+            }
+        });
+    }
+
+    /** Where the block at (x, 0, z) of a schematic lands when it is turned half round about {@code at}. */
+    static BlockPos rotated(BlockPos at, int x, int z) {
+        return at.offset(StructureTemplate.transform(new BlockPos(x, 0, z), net.minecraft.world.level.block.Mirror.NONE,
+            Rotation.CLOCKWISE_180, BlockPos.ZERO));
+    }
+
+    /** Prints docs/layouts/computer/{@code name} at {@code at} as Create's printers do. */
+    static void printShipped(GameTestHelper h, String name, BlockPos at) {
+        printShipped(h, name, at, Rotation.NONE);
+    }
+
+    /**
+     * The same, turned by {@code rotation} about {@code at} as the schematic tool turns it
+     * (the template placed turned, then each block entity given Create's transform).
+     */
+    static void printShipped(GameTestHelper h, String name, BlockPos at, Rotation rotation) {
+        Path file = Path.of(System.getProperty("voltaic.layouts", "docs/layouts/radio")).resolveSibling("computer").resolve(name);
+        StructureTemplate t = new StructureTemplate();
+        try {
+            t.load(h.getLevel().holderLookup(net.minecraft.core.registries.Registries.BLOCK),
+                NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap()));
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("can't read " + file, e);
+        }
+        SchematicLevel schem = new SchematicLevel(at, h.getLevel());
+        StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(rotation);
+        t.placeInWorld(schem, at, at, settings, schem.getRandom(), 2);
+        var transform = new com.simibubi.create.content.contraptions.StructureTransform(settings.getRotationPivot(),
+            net.minecraft.core.Direction.Axis.Y, settings.getRotation(), settings.getMirror());
+        for (BlockEntity be : schem.getBlockEntities()) {
+            transform.apply(be);
+        }
+        net.minecraft.world.level.levelgen.structure.BoundingBox box = t.getBoundingBox(settings, at);
+        // bottom up, as the printers go, so masts stand on what's below them
+        for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+            BlockState state = schem.getBlockState(p);
+            if (state.isAir()) {
+                continue;
+            }
+            BlockEntity be = schem.getBlockEntity(p);
+            h.assertTrue(!ItemRequirement.of(state, be).isInvalid(), "the cannon can print " + state.getBlock());
+            BlockHelper.placeSchematicBlock(h.getLevel(), state, p.immutable(), ItemStack.EMPTY,
+                BlockHelper.prepareBlockEntityData(h.getLevel(), state, be));
+        }
     }
 }

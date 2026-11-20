@@ -17,7 +17,9 @@
  */
 package io.github.bernasdzn.voltaic.grid;
 
+import com.simibubi.create.api.contraption.transformable.MovedBlockTransformerRegistries;
 import com.simibubi.create.api.event.BlockEntityBehaviourEvent;
+import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.api.schematic.nbt.SafeNbtWriterRegistry;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BehaviourType;
@@ -36,7 +38,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -131,6 +136,26 @@ public final class WireMemory extends BlockEntityBehaviour {
         }
     }
 
+    /**
+     * Turns and mirrors the carried wires' offsets with their block, when a schematic is
+     * placed rotated or mirrored (or a contraption turns about the vertical).
+     */
+    void transform(StructureTransform t) {
+        if (carried == null || t.rotationAxis != null && t.rotationAxis != net.minecraft.core.Direction.Axis.Y) {
+            return;
+        }
+        Mirror mirror = t.mirror == null ? Mirror.NONE : t.mirror;
+        Rotation rotation = t.rotation == null ? Rotation.NONE : t.rotation;
+        for (Tag tag : carried) {
+            CompoundTag w = (CompoundTag) tag;
+            BlockPos d = StructureTemplate.transform(new BlockPos(w.getInt("DX"), w.getInt("DY"), w.getInt("DZ")),
+                mirror, rotation, BlockPos.ZERO);
+            w.putInt("DX", d.getX());
+            w.putInt("DY", d.getY());
+            w.putInt("DZ", d.getZ());
+        }
+    }
+
     /** Wires are safe to copy: a schematicannon prints them even in survival. */
     @Override
     public boolean isSafeNBT() {
@@ -192,6 +217,11 @@ public final class WireMemory extends BlockEntityBehaviour {
         public static void onSetup(FMLCommonSetupEvent event) {
             event.enqueueWork(() -> {
                 for (BlockEntityType<?> type : types()) {
+                    MovedBlockTransformerRegistries.BLOCK_ENTITY_TRANSFORMERS.register(type, (be, transform) -> {
+                        if (be instanceof SmartBlockEntity sbe && sbe.getBehaviour(TYPE) instanceof WireMemory m) {
+                            m.transform(transform);
+                        }
+                    });
                     if (!holdsGoods(type)) {
                         SafeNbtWriterRegistry.REGISTRY.register(type,
                             (be, tag, registries) -> tag.merge(be.saveWithoutMetadata(registries)));
