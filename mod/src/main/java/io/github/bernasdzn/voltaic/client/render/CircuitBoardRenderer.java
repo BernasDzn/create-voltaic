@@ -642,9 +642,9 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
                 // to each hole, a notch and pin-1 dot at the first column, and its type
                 int[][] t = p.terminals();
                 int half = t.length / 2;
-                int[] o = p.point(0, 0), e = p.point(half - 1, 3);
-                double ax = BoardLayout.x(o[0]), az = BoardLayout.z(o[1]);
-                double bx = BoardLayout.x(e[0]), bz = BoardLayout.z(e[1]);
+                int[] c0 = p.point(0, 0), c1 = p.point(half - 1, 3);
+                double ax = BoardLayout.x(c0[0]), az = BoardLayout.z(c0[1]);
+                double bx = BoardLayout.x(c1[0]), bz = BoardLayout.z(c1[1]);
                 double x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = Math.min(az, bz), z1 = Math.max(az, bz);
                 // inset across the rows (vx, vz), padded past the end leads along them (ux, uz)
                 double inset = 0.45, pad = 0.4;
