@@ -540,6 +540,10 @@ Each machine:
 
 Intermediate boards (Drilled, Laminated, Exposed, Developed, Etched, Bare Copper, Masked, Assembled Card) carry the design with them; you only make them on the line.
 
+### Schematics
+
+Create schematics copy Voltaic builds whole: placed boards keep their card (layout, parts, pins, settings) and every wire between the copied blocks is strung again, terminal to terminal, when the schematic is printed. Wires to blocks outside the schematic's area are left out. This works with the creative **Print** and anything else that places blocks with their data (structure blocks, /clone). A survival schematicannon places the blocks but not the cards or wires: lay the cards and string the wires yourself.
+
 ### Board parts
 
 Every part is simulated as the real device, so it works (and fails) the way the real one does; nothing is a fixed number. Hover a lead of a part with three or more leads in the drafting table to see which lead it is. Parts that light up or move do so on the placed board too.

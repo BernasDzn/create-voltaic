@@ -67,7 +67,9 @@ public final class GridEvents {
     @SubscribeEvent
     public static void onLevelTickEnd(LevelTickEvent.Post event) {
         if (event.getLevel() instanceof ServerLevel level) {
-            LevelGrid.get(level).endTick();
+            LevelGrid grid = LevelGrid.get(level);
+            grid.servicePending();
+            grid.endTick();
         }
     }
 
