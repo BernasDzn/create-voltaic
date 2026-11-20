@@ -35,3 +35,12 @@ Shading like Create: flat fill, 1 px light top-left edge, 1 px dark bottom-right
 - 2×2 px brass stem, then a 2.5×2.5×0.75 px cap: **red = +**, **dark blue-black = −** (matches the spool highlight).
 - Floor machines: posts on top. Wall gear: posts leave the case sideways. + always sits at the lower model X, matching ElectricalBlock's default.
 - The cap's outer centre is the block's `terminalAnchor`. The generator prints anchors for each model.
+
+## 6. Item icons
+- 16×16, chunky, lit from the top left, like Create's own items (electron tube, precision mechanism).
+- **No flat black ink line.** Each silhouette edge is a darker shade of the material it bounds
+  (brass gets a dark brass edge, paper a dark tan one, glass a slate one). `art/tools/create_style/item_outline.py`
+  does this: `rim(im)` edges a freshly painted icon, `create_outline(im, inks)` converts an icon drawn with ink.
+  The PCB/radio/logic part generators run `create_outline` before saving, so reruns stay on-style.
+- Hand-placed icons live as pixel maps in `gen_item_redraws.py`; copy that pattern for new ones.
+- Flat fills, no per-texel noise; material palettes come from `style.py` (ANDESITE, BRASS, COPPER, PORCELAIN, BAKELITE).

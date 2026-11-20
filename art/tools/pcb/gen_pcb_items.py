@@ -27,6 +27,8 @@ from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
+sys.path.insert(0, os.path.join(HERE, "..", "create_style"))
+from item_outline import create_outline  # noqa: E402  Create-style edges instead of flat black ink
 from gen_instruments import hexc, ramp, BRASS, ASSETS, ART  # noqa: E402
 
 PHENOLIC = ["#171a10", "#1f2414", "#282e19", "#31381e", "#3b4324", "#464e2a", "#525a31"]  # as gen_pcb.py
@@ -565,7 +567,7 @@ def renders():
 def main():
     for name, im in TEXTURES.items():
         p = os.path.join(ASSETS, "textures", "item", name + ".png")
-        im.save(p)
+        create_outline(im).save(p)
         m = {"parent": "minecraft:item/generated", "textures": {"layer0": f"voltaic:item/{name}"}}
         with open(os.path.join(ASSETS, "models", "item", name + ".json"), "w") as fh:
             json.dump(m, fh, indent=2)

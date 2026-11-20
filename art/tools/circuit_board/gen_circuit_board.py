@@ -7,11 +7,9 @@ cell i sits at column i % 8, row i // 8. Keep CELLS in step with BoardSwatch.jav
 
 Run from the repo root: python3 art/tools/circuit_board/gen_circuit_board.py
 """
-import random
 from PIL import Image
 
 OUT = "mod/src/main/resources/assets/voltaic/textures/"
-random.seed(7)
 
 CELLS = [
     ("mask", (46, 112, 64)),        # 0 green solder mask
@@ -61,25 +59,13 @@ CELLS = [
 ]
 
 
-def jitter(c, amount):
-    return tuple(max(0, min(255, v + random.randint(-amount, amount))) for v in c)
-
-
 def parts():
     img = Image.new("RGBA", (64, 64), (255, 0, 255, 255))
-    saved = None
     for i, (name, base) in enumerate(CELLS):
-        if i == 26:
-            # cells added later draw from their own sequence, so the plate textures after
-            # the sheet keep the look they had with the first 26 cells
-            saved = random.getstate()
-            random.seed(1026)
         ox, oy = (i % 8) * 8, (i // 8) * 8
         for y in range(8):
             for x in range(8):
-                c = jitter(base, 6)
-                if name in ("glass", "relay_case", "neon", "violet", "heater", "warm", "ember") or name.startswith("led_"):
-                    c = jitter(base, 2)  # smooth: these glow or are seen through
+                c = base  # flat fills, as Create paints its materials (no per-texel noise)
                 if name in ("brass", "steel", "silver", "pad", "cap_top", "anode"):
                     # metal: a highlight down the top-left, darker bottom-right
                     k = 14 - 4 * (x + y) // 2
@@ -89,8 +75,6 @@ def parts():
                 if name == "mask" and (x + 2 * y) % 5 == 0:
                     c = tuple(int(v * 0.93) for v in c)  # glass weave under the mask
                 img.putpixel((ox + x, oy + y), c + (255,))
-    if saved:
-        random.setstate(saved)
     img.save(OUT + "block/circuit_board/parts.png")
 
 
@@ -98,7 +82,7 @@ def plate_top():
     img = Image.new("RGBA", (16, 16))
     for y in range(16):
         for x in range(16):
-            c = jitter((46, 112, 64), 5)
+            c = (46, 112, 64)
             if (x + 2 * y) % 5 == 0:
                 c = tuple(int(v * 0.93) for v in c)
             if x in (0, 15) or y in (0, 15):
@@ -111,11 +95,11 @@ def plate_side():
     img = Image.new("RGBA", (16, 16))
     for y in range(16):
         for x in range(16):
-            c = jitter((178, 132, 76), 8)
+            c = (178, 132, 76) if y % 4 else (164, 120, 68)   # FR-2 paper layers
             if y % 16 == 0:
-                c = jitter((46, 112, 64), 5)   # mask over the top edge
+                c = (46, 112, 64)   # mask over the top edge
             if y % 16 == 15:
-                c = jitter((150, 110, 64), 6)
+                c = (150, 110, 64)
             img.putpixel((x, y), c + (255,))
     img.save(OUT + "block/circuit_board/plate_side.png")
 
@@ -124,7 +108,7 @@ def plate_bottom():
     img = Image.new("RGBA", (16, 16))
     for y in range(16):
         for x in range(16):
-            c = jitter((170, 126, 72), 7)
+            c = (158, 116, 66) if x in (0, 15) or y in (0, 15) else (170, 126, 72)
             img.putpixel((x, y), c + (255,))
     img.save(OUT + "block/circuit_board/plate_bottom.png")
 
