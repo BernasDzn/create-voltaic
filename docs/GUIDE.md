@@ -638,6 +638,18 @@ For two computers to swap results, give each its own sender, transmitter and rec
 - *Schematicannon:* put the schematic in a schematicannon with a **Creative Crate** beside it (or, in survival, chests holding the materials). Each board costs its own card, the same design; the creative crate gives any. The supplies come with their voltages and the clock with its 2 Hz; the wires are strung once the blocks at both ends are down.
 - After printing, the computer starts by itself: its CLR lever comes off. If the LEDs show nonsense for the first steps, flip the lever on and off.
 
+**The radio pair: `voltaic4_emitter.nbt` and `voltaic4_receiver.nbt`.** The whole link, wired, set and tuned (tested in game 50 blocks apart):
+
+- *Emitter:* the computer with the radio program and its CLR lever, a Data Sender on its accumulator, and a Keyed Valve Transmitter (90 V and 6.3 V supplies) on an 11-block mast with an earth stake.
+- *Receiver:* a One-Valve Receiver (22.5 V and 6.3 V) on its own mast and stake, then an Audio Amplifier (12 V), a Tone Detector (12 V), a Data Receiver and an Output board (5 V) whose LEDs show each word.
+
+1. Print the emitter, then the receiver 30 to 80 blocks away, both on open ground (the masts need the height). Give the valves a few seconds to warm up.
+2. The emitter's lever is off, so it runs straight away: about every 5.5 s it sends the number its own LEDs show. The transmitter board's ammeter needle kicks with each bit.
+3. At the receiver, the Tone Detector's LED flickers with the bits, and about 3 s after each word the Output board's LEDs show it (Q3 to Q0, left to right). The first word after printing is usually garbled; then 3, 6, 9, 12, 15, 2, ...
+4. If the far LEDs don't follow (another transmitter nearby, or very different distance): put the emitter's lever **on** (it stops sending), hold the transmitter board's telegraph key, and at the receiver turn the reaction up until the headphones whistle, then the dial until the whistle is a middle-pitched tone (about 800 Hz). The Tone Detector's LED should light while you hold the key and go dark when you let go: if hiss lights it, turn its sensitivity down a little. Let go of the key and put the lever off.
+
+Hold a wire spool or wear goggles to read any post's name and voltage (`TONE (IN 1)`, `READY (OUT 5)`): every board in these schematics has named pins.
+
 **Why 2 Hz:** each board is its own circuit, and boards wired to each other pass levels once a game tick. A step goes clock, then counter, then memory, then the other boards: three ticks at least, so allow four or five ticks between clock edges. Inside one board, chips run as fast as their transistors allow.
 
 ### Radio
