@@ -110,12 +110,18 @@ def receiver():
     p.pin('OUT', 2, 13, 9, 'q4', 'D2')
     p.pin('OUT', 3, 12, 9, 'q3', 'D3')
     p.pin('OUT', 4, 11, 9, 'q2', 'D4')
-    p.pin('OUT', 5, 14, 1, 'READY', 'ready')
+    # OUT 5 is READY a moment late (4.7k into 47 uF, about 0.15 s to rise): a register clocked by
+    # it takes a word that has settled on OUT 1-4 a tick or more before. The diode drops it at
+    # once when READY falls: a slow falling clock would let a register's flip-flops race
+    p.two('R', 13, 1, 2, 4.7e3, 'READY', 'RDY', 'Rd')
+    p.two('D', 12, 0, 0, 100, 'RDY', 'READY', 'Dd')
+    p.two('C', 11, 1, 3, 47e-6, 'RDY', 'GND', 'Cd')
+    p.pin('OUT', 5, 10, 1, 'RDY', 'ready')
     return p
 
 
 SENDER_NETS = ['GND', 'VCC', 'c2', 'clk', 'sb', 'sa', 'bb', 'x2', 'LOAD', 'f1', 'f2n', 'q4', 'LINE', 'SEND', 'IN1', 'IN2', 'IN3', 'IN4']
-RECEIVER_NETS = ['GND', 'VCC', 'c2', 'clk', 'sb', 'sa', 'bb', 'x2', 'RUN', 'READY', 'X', 'Y', 'A', 'LINE', 'f1', 'q4', 'q3', 'q2']
+RECEIVER_NETS = ['GND', 'VCC', 'RDY', 'c2', 'clk', 'sb', 'sa', 'bb', 'x2', 'RUN', 'READY', 'X', 'Y', 'A', 'LINE', 'f1', 'q4', 'q3', 'q2']
 
 
 def main():

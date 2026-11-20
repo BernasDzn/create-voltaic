@@ -620,7 +620,16 @@ So `60` loads 0 into A, `43` adds 3, `10` shows A, `81` jumps to address 1, and 
 6. Counter PC0-3 (OUT 1-4) to the memory's A0-3 (IN 1-4).
 7. Accumulator A0-3 (OUT 1-4) to the output board's A0-3 (IN 4-7).
 
-The LEDs read Q3 to Q0 left to right. The output board's Q pins are there for whatever comes next, a display or a radio link to another computer.
+The LEDs read Q3 to Q0 left to right.
+
+**Sending results by radio.** The computer can send every number it shows to a far station through the radio data link (see *Data over the air* under Radio):
+
+1. Change the program (the PROM's text in the drafting table) to `604310000000000000000081`: the same count in threes, but each OUT is followed by eight idle steps (`00`), so a word (about 3 s) has gone out before the next one starts. At 2 Hz that is a word every 5.5 s.
+2. A Data Sender on the same 5 V supply. Accumulator A0-3 (OUT 1-4) to the sender's IN 1-4, and memory D4 (OUT 5) to its SEND (IN 5) too: each OUT instruction presses SEND for one clock step while A holds the number.
+3. Sender OUT 1 to a Keyed Valve Transmitter's IN 1, grounds joined, as in *Data over the air*.
+4. At the far end, the receiver chain into a Data Receiver, and the receiver into a second Output board: OUT 1-4 to its A0-3 (IN 4-7), READY (OUT 5) to its CLK (IN 1), and its OUT (IN 3) to its own 5 V. Its LEDs then follow the count (the first word after power-up can be garbled).
+
+For two computers to swap results, give each its own sender, transmitter and receiving chain on two different frequencies.
 
 **Why 2 Hz:** each board is its own circuit, and boards wired to each other pass levels once a game tick. A step goes clock, then counter, then memory, then the other boards: three ticks at least, so allow four or five ticks between clock edges. Inside one board, chips run as fast as their transistors allow.
 
@@ -664,7 +673,7 @@ Draw a radio on a card and it really is one: the board runs its tuned circuits a
 | Keyed Valve Transmitter | 90 V (VCC 1), 6.3 V heater (VCC 2) | The Valve Morse Transmitter with a transistor across its key: IN 1 high (2 V or more, from logic, a tone detector or a battery) keys it, so another board can send with it. The key and redstone still work too. |
 | Tone Detector | 12 V | The amplifier's OUT 1 into IN 1: OUT 1 goes to about 4 V (safe for 5 V logic) and the LED lights while a whistle is heard, and drops in the gaps. The pot is the sensitivity: too low misses a weak station, too high lets the hiss through (about a third is a good start). |
 | Data Sender | 5 V | Sends a 4-bit word: set IN 1-4, then raise IN 5 (SEND) and hold it at least half a second. OUT 1 (the line) gives a start bit and then IN 1, 2, 3, 4, about 0.45 s a bit. Wire OUT 1 to a Keyed Valve Transmitter's IN 1 (grounds joined). One word per press. |
-| Data Receiver | 5 V | A Tone Detector's OUT 1 into IN 1 (grounds joined). A start bit starts its clock; six ticks of that clock later OUT 1-4 hold the word (OUT 1 = the sender's IN 1) and OUT 5 (READY) goes high, until the next word starts. The first word after it powers up can come out garbled. Feed OUT 1-4 into a 4-Bit Register with READY on LOAD to keep words. |
+| Data Receiver | 5 V | A Tone Detector's OUT 1 into IN 1 (grounds joined). A start bit starts its clock; six ticks of that clock later OUT 1-4 hold the word (OUT 1 = the sender's IN 1) and OUT 5 (READY) goes high, until the next word starts. The first word after it powers up can come out garbled. READY rises a moment (about 0.15 s) after the word settles, so it can clock a register: to keep words, feed OUT 1-4 into a Voltaic-4 Output board's A0-3 (IN 4-7) with READY on its CLK (IN 1) and its OUT (IN 3) wired to VCC. |
 
 Spark transmitters are heavy to simulate: keep the spark rate in the hundreds per second.
 

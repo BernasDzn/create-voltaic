@@ -188,7 +188,6 @@ class DataLinkLayoutsTest {
         rx.setAerial(pin(rd, PinKind.AERIAL), MorseLayoutsTest.mast(200), 25, 1e-6);
         BoardHost host = new BoardHost(g);
         host.tick(DT);
-        System.out.println("BURN after first tick " + rcv.burnt() + " " + rcv.burnCause());
         assertTrue(snd.running() && tx.running() && rx.running() && amp.running() && det.running() && rcv.running(),
             "all run: " + snd.board().problems() + rcv.board().problems());
         ((VacuumTube) tx.board().element(index(td, Kind.TRIODE))).setHeat(1);
@@ -198,9 +197,7 @@ class DataLinkLayoutsTest {
         for (int k = 0; k < 20; k++) {
             host.tick(DT);
         }
-        System.out.println("BURN after warmup " + rcv.burnt() + " " + rcv.burnCause());
         MorseLayoutsTest.tune(host, tx, rx, rd);
-        System.out.println("BURN after tune " + rcv.burnt() + " " + rcv.burnCause());
         g.disconnect(keyLine);
         g.removeDevice(key.id());
         g.connect(snd.terminal(pinOf(sd, PinKind.OUT, 1)), tx.terminal(pin(td, PinKind.IN)), Wire.Gauge.LIGHT, 2);
@@ -208,7 +205,6 @@ class DataLinkLayoutsTest {
         for (int k = 0; k < 20; k++) {
             host.tick(DT);
         }
-        System.out.println("BURN after swap " + rcv.burnt() + " " + rcv.burnCause());
         List<Integer> got = sendAll((i, v) -> ins[i - 1].setWaveform(Waveform.dc(v)), () -> host.tick(DT), rcv.board());
         System.out.println("over the air, sent " + toBinary(WORDS) + ", received " + got);
         assertTrue(!tx.burnt() && !det.burnt() && !snd.burnt() && !rcv.burnt(), "nothing burns: tx " + tx.burnCause() + " det " + det.burnCause() + " snd " + snd.burnCause() + " rcv " + rcv.burnCause());
