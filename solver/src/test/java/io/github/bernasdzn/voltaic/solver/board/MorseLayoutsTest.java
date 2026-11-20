@@ -143,6 +143,13 @@ class MorseLayoutsTest {
         d.addPin(new Pin(PinKind.IN, 1, 10, 11));
         d.addPart(new Part(Kind.RESISTOR, 10, 11, 1, 47_000));      // (10,11)-(10,12)
         trace(d, 10, 12, 10, 13);
+        // the cathode bypassed to ground for radio frequency, as the key grounds it: without
+        // it the cathode swings with the carrier, the transistor's junctions rectify that, and
+        // the valve can hold itself on with IN low (it did, now and then, depending on the
+        // last bits of the floating point)
+        trace(d, 12, 9, 13, 9);
+        d.addPart(new Part(Kind.CAPACITOR, 13, 9, 1, 10e-9));       // (13,9)-(13,10)
+        trace(d, 13, 10, 13, 13);
         d.setName("Keyed Valve Transmitter");
         return d;
     }
