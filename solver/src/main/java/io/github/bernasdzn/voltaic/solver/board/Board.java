@@ -1132,6 +1132,23 @@ public final class Board {
         }
     }
 
+    /**
+     * Whether the board hands the world something tick by tick that must keep pace with the
+     * game: a carrier on the radio field, or sound from headphones or a speaker. Such a board
+     * never runs more than a tick's time in one tick to make up time it lost.
+     */
+    public boolean streamsPerTick() {
+        if (plane != null) {
+            return true;
+        }
+        for (PartModel m : models) {
+            if (m instanceof PartModel.Transducer) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** What part {@code index} (headphones, a speaker) played since the last call, at {@link Audio#RATE}; else null. */
     public float[] takeAudio(int index) {
         return index >= 0 && index < models.length && models[index] instanceof PartModel.Transducer t
