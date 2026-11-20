@@ -62,6 +62,9 @@ public final class ComputerRadioGameTests {
     /** Count in threes, each OUT followed by eight idle steps: a word goes out every 5.5 s. */
     static final String RADIO_PROGRAM = "604310000000000000000081";
 
+    /** A tick's wall-time budget that never runs out (1000 s; far from overflowing a deadline). */
+    private static final long UNLIMITED = 1_000_000_000_000L;
+
     static final BlockPos EMITTER_FROM = new BlockPos(0, 0, 0), RECEIVER_FROM = new BlockPos(58, 0, 0);
     static final Vec3i EMITTER_SIZE = new Vec3i(16, 12, 8), RECEIVER_SIZE = new Vec3i(16, 12, 8);
 
@@ -83,6 +86,9 @@ public final class ComputerRadioGameTests {
         tx.supply(new BlockPos(14, 1, 5), tx.pin(PinKind.VCC, 2), 6.3);
 
         LevelGrid grid = LevelGrid.get(h.getLevel());
+        // what the link does, not how fast this machine runs it: no board may fall behind
+        long[] budgets = grid.budgets();
+        grid.setBudgets(new long[] {UNLIMITED, UNLIMITED});
         pc.supply(new BlockPos(1, 1, 5), pc.pin(PinKind.VCC, 1), 5);
         BlockPos supply = h.absolutePos(new BlockPos(1, 1, 5));
         for (Station b : List.of(rom, acc, out, snd)) {
@@ -170,6 +176,7 @@ public final class ComputerRadioGameTests {
             for (Station s : all) {
                 BoardDevice d = s.device();
                 if (d != null && d.burnt()) {
+                    grid.setBudgets(budgets);
                     h.fail(s.name + " burnt: " + d.burnCause());
                 }
             }
@@ -197,6 +204,7 @@ public final class ComputerRadioGameTests {
                             RadioGameTests.log(h, String.format(Locale.ROOT, "oscillates at reaction %.2f", reaction[0]));
                             phase[0] = 2;
                         } else if (reaction[0] >= 1) {
+                            grid.setBudgets(budgets);
                             h.fail("the receiver never oscillates");
                         } else {
                             reaction[0] += 0.01;
@@ -236,7 +244,11 @@ public final class ComputerRadioGameTests {
                             ComputerGameTests.word(grid, pc.board, 4), ComputerGameTests.word(grid, acc.board, 4),
                             ComputerGameTests.word(grid, out.board, 4), snd.device().pinVoltage(snd.pin(PinKind.OUT, 1)),
                             tx.device().pinVoltage(tx.pin(PinKind.IN, 1)), det.device().pinVoltage(det.pin(PinKind.OUT, 1)),
-                            rcv.device().pinVoltage(rcv.pin(PinKind.OUT, 5))));
+                            rcv.device().pinVoltage(rcv.pin(PinKind.OUT, 5))) + String.format(Locale.ROOT,
+                            " | tx f %.0f car %.3g | rx f %.0f car %.3g audio %.3g V amp %.3g V",
+                            tx.device().board().carrierBand().frequency(), tx.device().board().largestCarrier(),
+                            rx.device().board().carrierBand().frequency(), rx.device().board().largestCarrier(),
+                            rx.device().pinVoltage(rx.pin(PinKind.OUT, 1)), amp.device().pinVoltage(amp.pin(PinKind.OUT, 1))));
                     }
                     int w = ComputerGameTests.word(grid, show.board, 4);
                     int sent = ComputerGameTests.word(grid, out.board, 4);
@@ -249,8 +261,10 @@ public final class ComputerRadioGameTests {
                         phase[0] = 5;
                         export(h, EMITTER_FROM, EMITTER_SIZE, "voltaic4_emitter.nbt");
                         export(h, RECEIVER_FROM, RECEIVER_SIZE, "voltaic4_receiver.nbt");
+                        grid.setBudgets(budgets);
                         h.succeed();
                     } else if (t - mark[0] > 1600) {
+                        grid.setBudgets(budgets);
                         h.fail("the far display showed " + shown + ", not 6, 9, 12 in turn");
                     }
                 }

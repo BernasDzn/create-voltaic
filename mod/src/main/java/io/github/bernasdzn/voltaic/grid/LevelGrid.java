@@ -459,6 +459,25 @@ public final class LevelGrid extends SavedData {
         return boards.entry(device);
     }
 
+    /**
+     * The wall time each board and each network may spend on a tick, in nanoseconds, as
+     * {board, network}.
+     */
+    public long[] budgets() {
+        return new long[] {boards.simulator().budgetNanos(), grid.budgetNanos()};
+    }
+
+    /**
+     * Sets the wall-time limits (see {@link #budgets}). GameTests that check what circuits
+     * do, rather than how fast, lift them so that a slow machine can't fail them.
+     */
+    public void setBudgets(long[] budgets) {
+        grid.beginTick();
+        boards.beginTick();
+        boards.simulator().setBudgetNanos(budgets[0]);
+        grid.setBudgetNanos(budgets[1]);
+    }
+
     /** Direct access for debugging commands. */
     public ElectricalGrid grid() {
         grid.beginTick();

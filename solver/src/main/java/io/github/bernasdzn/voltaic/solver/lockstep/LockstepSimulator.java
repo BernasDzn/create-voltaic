@@ -124,6 +124,10 @@ public final class LockstepSimulator {
         this.budgetNanos = budgetNanos;
     }
 
+    public long budgetNanos() {
+        return budgetNanos;
+    }
+
     /** Adds a circuit. It must not be touched by anything else except between ticks. */
     public Board add(Circuit circuit) {
         beginTick();

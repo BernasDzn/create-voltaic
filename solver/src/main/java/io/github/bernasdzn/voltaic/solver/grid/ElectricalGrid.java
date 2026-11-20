@@ -266,6 +266,10 @@ public final class ElectricalGrid {
      * Wall time a network's solve may take per tick before it gives up for that tick and
      * its simulated time falls behind (it {@linkplain Network#isRunningSlow runs slow}).
      */
+    public long budgetNanos() {
+        return budgetNanos;
+    }
+
     public void setBudgetNanos(long budgetNanos) {
         this.budgetNanos = budgetNanos;
     }

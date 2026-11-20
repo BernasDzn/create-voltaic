@@ -94,9 +94,14 @@ def receiver():
     # Q2's base resistor hangs from /READY: once a word is in, Q2 starves, CLK stays high
     p.chip('FF', 9, 2, 0, {'CLR1': 'X', 'D1': 'q4', 'CLK1': 'clk', 'Q1': 'f1', 'GND': 'GND', 'Q2': 'READY', '/Q2': 'RUN',
                            'CLK2': 'clk', 'D2': 'f1', 'CLR2': 'Y', 'VCC': 'VCC'}, 'FF')
-    p.chip('SR', 9, 10, 0, {'SER': 'LINE', 'P1': 'GND', 'P2': 'GND', 'P3': 'GND', 'P4': 'GND', 'LOAD': 'GND',
-                            'GND': 'GND', 'CLK': 'clk', 'CLR': 'X', 'Q4': 'q4', 'Q3': 'q3', 'Q2': 'q2', 'VCC': 'VCC'}, 'SR')
-    p.wire('GND', (10, 13), (15, 13), (15, 15))
+    # the register's P inputs are its own outputs, and LOAD is FF1: once the start bit has
+    # reached FF1 the word is whole in the register (Q4 = the sender's IN 1), and the next
+    # edge, the one that raises READY, loads the register with what it already holds. So
+    # OUT 1-4 stand still on that edge, and READY can clock another register directly
+    p.chip('SR', 9, 10, 0, {'SER': 'LINE', 'P1': 'q1', 'P2': 'q2', 'P3': 'q3', 'P4': 'q4', 'LOAD': 'f1',
+                            'GND': 'GND', 'CLK': 'clk', 'CLR': 'X', 'Q4': 'q4', 'Q3': 'q3', 'Q2': 'q2', 'Q1': 'q1',
+                            'VCC': 'VCC'}, 'SR')
+    p.wire('GND', (15, 13), (15, 15))
     # a start bit while READY: clear (LINE AND READY, stretched on X; FF2 clears last, through Y)
     p.two('R', 7, 9, 1, 10e3, 'VCC', 'A', 'Ra')
     p.two('D', 7, 10, 0, 100, 'A', 'LINE', 'Dl')
@@ -107,22 +112,16 @@ def receiver():
     p.two('R', 6, 11, 2, 100e3, 'X', 'Y', 'Ry')
     p.two('C', 5, 11, 1, 10e-9, 'Y', 'GND', 'Cy')
     p.pin('IN', 1, 8, 14, 'LINE', 'line in')
-    p.pin('OUT', 1, 13, 6, 'f1', 'D1')
-    p.pin('OUT', 2, 13, 9, 'q4', 'D2')
-    p.pin('OUT', 3, 12, 9, 'q3', 'D3')
-    p.pin('OUT', 4, 11, 9, 'q2', 'D4')
-    # OUT 5 is READY a moment late (4.7k into 47 uF, about 0.15 s to rise): a register clocked by
-    # it takes a word that has settled on OUT 1-4 a tick or more before. The diode drops it at
-    # once when READY falls: a slow falling clock would let a register's flip-flops race
-    p.two('R', 13, 1, 2, 4.7e3, 'READY', 'RDY', 'Rd')
-    p.two('D', 12, 0, 0, 100, 'RDY', 'READY', 'Dd')
-    p.two('C', 11, 1, 3, 47e-6, 'RDY', 'GND', 'Cd')
-    p.pin('OUT', 5, 10, 1, 'RDY', 'ready')
+    p.pin('OUT', 1, 13, 8, 'q4', 'D1')
+    p.pin('OUT', 2, 12, 8, 'q3', 'D2')
+    p.pin('OUT', 3, 11, 8, 'q2', 'D3')
+    p.pin('OUT', 4, 10, 8, 'q1', 'D4')
+    p.pin('OUT', 5, 14, 1, 'READY', 'ready')
     return p
 
 
 SENDER_NETS = ['GND', 'VCC', 'c2', 'clk', 'sb', 'sa', 'bb', 'x2', 'LOAD', 'f1', 'f2n', 'q4', 'LINE', 'SEND', 'IN1', 'IN2', 'IN3', 'IN4']
-RECEIVER_NETS = ['GND', 'VCC', 'RDY', 'c2', 'clk', 'sb', 'sa', 'bb', 'x2', 'RUN', 'READY', 'X', 'Y', 'A', 'LINE', 'f1', 'q4', 'q3', 'q2']
+RECEIVER_NETS = ['GND', 'VCC', 'c2', 'clk', 'sb', 'sa', 'bb', 'x2', 'RUN', 'READY', 'X', 'Y', 'A', 'LINE', 'f1', 'q4', 'q3', 'q2', 'q1']
 
 
 def main():
