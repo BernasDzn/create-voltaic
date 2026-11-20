@@ -241,10 +241,11 @@ public final class BoardDevice extends Device {
             // is at least its own peak less the reference's
             pinPeak[i] = i == ref ? 0
                 : Math.max(Math.abs(pinMean[i]), n.peakVoltage(this, i) - n.peakVoltage(this, ref));
-            // the branch's source and resistance held still all tick, so the mean
-            // voltage gives the mean current exactly (into the board at the pin)
+            // the branch's resistance held still all tick, so the mean voltage less the mean of
+            // what its source applied (swing and all, not just its held level) gives the mean
+            // current exactly (into the board at the pin)
             pinCurrent[i] = gridResistors[i] == null ? 0
-                : (pinMean[i] - gridSources[i].voltage()) / gridResistors[i].resistance();
+                : (pinMean[i] - gridSources[i].takeMeanApplied()) / gridResistors[i].resistance();
             tieCurrent[i] = tieResistors[i] == null ? 0 : tieResistors[i].current();
         }
     }
@@ -679,6 +680,11 @@ public final class BoardDevice extends Device {
     /** What a meter reads at pin {@code pin} from the reference pin over the last grid tick. */
     public double pinVoltage(int pin) {
         return pin >= 0 && pin < pins ? pinReading[pin] : 0;
+    }
+
+    /** The highest voltage pin {@code pin} reached from the reference pin over the last grid tick (what burns it). */
+    public double pinPeak(int pin) {
+        return pin >= 0 && pin < pins ? pinPeak[pin] : 0;
     }
 
     /** Mean current into the board at pin {@code pin} over the last grid tick (0 for a tied pin). */

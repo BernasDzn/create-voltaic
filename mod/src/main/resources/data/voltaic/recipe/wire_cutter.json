@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "tools",
+  "pattern": [
+    "S S",
+    " N ",
+    "K K"
+  ],
+  "key": {
+    "S": {
+      "item": "create:iron_sheet"
+    },
+    "N": {
+      "item": "create:brass_nugget"
+    },
+    "K": {
+      "item": "minecraft:dried_kelp"
+    }
+  },
+  "result": {
+    "id": "voltaic:wire_cutter",
+    "count": 1
+  }
+}

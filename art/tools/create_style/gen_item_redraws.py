@@ -3,7 +3,7 @@
 
 Create's icons are chunky, lit from the top left, and edged with a darker shade of each material rather
 than a black ink line (see item_outline.py). This file paints the icons that did not follow that:
-the tape perforator, the three tape items and the acetate film. gen_telegraph.py writes the tape
+the tape perforator, the three tape items, the acetate film and the wire cutter. gen_telegraph.py writes the tape
 icons through it; it also fixes the near-black outlines of two older icons painted by the stale
 gen_pcb_a / gen_pcb_b scripts (kelp ash, photoresist roll), which must not be rerun because they
 overwrite the restyled PCB machine models.
@@ -14,7 +14,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from style import ASSETS, BRASS, ANDESITE, COPPER  # noqa: E402
+from style import ASSETS, BRASS, ANDESITE, COPPER, RED  # noqa: E402
 from item_outline import rim, create_outline  # noqa: E402
 from PIL import Image  # noqa: E402
 
@@ -28,6 +28,8 @@ PAL = {
     'k': '#4a3f35',                                   # a punched hole
     'n': '#2c3c63',                                   # register ink
     'g': '#cfe0e6', 'h': '#b4cad3', 'i': '#98b3bf', 'j': '#e9f3f5', 'w': '#ffffff', 'e': '#6d8794',  # acetate
+    'a': '#e3e6e4', 'b': '#b9bfbc', 'c': '#8b918e', 'd': '#55595a',  # tool steel
+    'r': RED[0], 's': RED[1],                         # insulated grips
 }
 
 
@@ -139,9 +141,31 @@ ACETATE = [
 "................"]
 
 
+# The wire cutter: steel jaws with the cutting edge down the middle, a brass pivot rivet, red insulated grips.
+CUTTER = [
+"................",
+"................",
+"................",
+"..........abd...",
+"........aabdbc..",
+".......abbdbcc..",
+"......abbdbbc...",
+"......a12bbc....",
+".....ab23cc.....",
+"...rrbbccc......",
+".rrrrss.rs......",
+"rrrss..rrs......",
+"sss...rrs.......",
+"......rrs.......",
+".....rrs........",
+".....ss.........",
+]
+
+
 def icons():
     return {'tape_punch': draw(PUNCH), 'paper_tape': draw(ROLL), 'punched_tape': draw(strip(punched)),
-            'inked_tape': draw(strip(inked)), 'acetate_film': draw(ACETATE, edge=False)}
+            'inked_tape': draw(strip(inked)), 'acetate_film': draw(ACETATE, edge=False),
+            'wire_cutter': draw(CUTTER)}
 
 
 # Older icons whose silhouette is a near-black line: recolour it the Create way.

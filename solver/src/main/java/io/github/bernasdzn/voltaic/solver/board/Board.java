@@ -1600,6 +1600,11 @@ public final class Board {
             // mean current from the board into the outside branch
             double i = -(src.time > 0 ? src.charge / src.time : src.current());
             period = Math.max(period, src.time);
+            // and the mean of what the outside applied over the same span, swing and all: a
+            // swing averages out only over a whole tick, and a board that fell behind covers a
+            // part of one. Taking the held level instead put the swing's part-tick mean, times
+            // (Rg + Rb) over Rg, into the equivalent: a lagging amplifier on 12 V told the grid 18 V
+            double vg = src.takeMeanApplied();
             src.charge = 0;
             src.time = 0;
             meanEdgeCurrent[e] = i;
@@ -1612,7 +1617,7 @@ public final class Board {
             // the edge sits at Vg + i Rg; the board alone would hold it at that plus i Rb.
             // A board makes no voltage of its own beyond what its sources and charged parts
             // hold: anything far past them is rounding, magnified by a large Rb
-            double v = src.voltage() + i * (rg + rb);
+            double v = vg + i * (rg + rb);
             byEdge[e] = new double[] {Math.max(lo - margin, Math.min(hi + margin, v)), rb};
         }
         lastPeriod = period;

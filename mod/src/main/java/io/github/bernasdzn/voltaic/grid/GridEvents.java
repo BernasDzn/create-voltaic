@@ -47,6 +47,12 @@ public final class GridEvents {
                     instanceof io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock)) {
             event.setUseBlock(net.neoforged.neoforge.common.util.TriState.FALSE);
         }
+        // wire cutters aimed at a wire in front of a block cut the wire instead of working the block
+        if (event.getItemStack().getItem() instanceof io.github.bernasdzn.voltaic.content.wire.WireCutterItem
+            && io.github.bernasdzn.voltaic.content.wire.WireCutterItem.aimingAtWire(event.getLevel(),
+                event.getEntity())) {
+            event.setUseBlock(net.neoforged.neoforge.common.util.TriState.FALSE);
+        }
         // likewise a wrench turns (or picks up) a Voltaic block instead of throwing its switch
         if (event.getItemStack().getItem() instanceof com.simibubi.create.content.equipment.wrench.WrenchItem
             && event.getLevel().getBlockState(event.getPos()).getBlock()

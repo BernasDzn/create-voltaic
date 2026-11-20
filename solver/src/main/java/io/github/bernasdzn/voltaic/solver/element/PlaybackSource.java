@@ -176,11 +176,28 @@ public class PlaybackSource extends VoltageSource {
         return Double.POSITIVE_INFINITY;
     }
 
+    private double appliedSum, appliedTime;
+
+    /**
+     * The mean of what the source applied (its voltage plus the swing it was playing) since
+     * the last call, or its voltage if no step finished since. A swing averages out only over
+     * the span it was recorded over: its fade-in from the last level, or a part of it played,
+     * moves the mean off the held voltage.
+     */
+    public double takeMeanApplied() {
+        double v = appliedTime > 0 && Double.isFinite(appliedSum) ? appliedSum / appliedTime : voltage();
+        appliedSum = 0;
+        appliedTime = 0;
+        return v;
+    }
+
     @Override
     protected void stepFinished(double dt) {
         double t = stepTime();
         lastOffset = offsetAt(t);
         lastTotal = voltage() + lastOffset;
+        appliedSum += lastTotal * dt;
+        appliedTime += dt;
         if (!recording || series == null || !(ownResistance > 0) || Double.isInfinite(ownResistance)) {
             recN = 0;
             return;

@@ -29,6 +29,7 @@ public final class VoltaicClient {
         VoltaicPartialModels.init();
         net.createmod.ponder.foundation.PonderIndex.addPlugin(new io.github.bernasdzn.voltaic.client.ponder.VoltaicPonderPlugin());
         NeoForge.EVENT_BUS.addListener(CableRenderer::onRenderLevel);
+        io.github.bernasdzn.voltaic.content.wire.WireCutterItem.clientSpans = ClientCables::spans;
         NeoForge.EVENT_BUS.addListener(VoltaicClient::onLogout);
     }
 

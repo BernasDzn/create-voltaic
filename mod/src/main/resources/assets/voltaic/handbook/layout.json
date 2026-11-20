@@ -15,7 +15,7 @@
   },
   "items": {
     "Wires and terminals": ["voltaic:copper_wire_light"],
-    "Stringing and cutting wire": ["voltaic:copper_wire_light", "voltaic:copper_wire_medium", "voltaic:copper_wire_heavy"],
+    "Stringing and cutting wire": ["voltaic:copper_wire_light", "voltaic:copper_wire_medium", "voltaic:copper_wire_heavy", "voltaic:wire_cutter"],
     "Reading what is happening": ["create:goggles", "voltaic:multimeter"],
     "Speed sets voltage": ["create:rotation_speed_controller"],
     "Dynamo": ["voltaic:dynamo"],
@@ -23,6 +23,7 @@
     "Alternator": ["voltaic:alternator"],
     "Lead-Acid Battery": ["voltaic:lead_acid_battery"],
     "Wire spools": ["voltaic:copper_wire_light", "voltaic:copper_wire_medium", "voltaic:copper_wire_heavy"],
+    "Wire Cutter": ["voltaic:wire_cutter"],
     "Wire Connector": ["voltaic:wire_connector"],
     "Knife Switch": ["voltaic:knife_switch"],
     "Fuse Box": ["voltaic:fuse_box", "voltaic:fuse"],
