@@ -10,6 +10,13 @@ package io.github.bernasdzn.voltaic.solver.grid;
 final class Metering {
     /** Below this a network counts as DC: a window holds too little of a cycle to fit one. */
     static final double MIN_HZ = 2;
+    /**
+     * Least part of a cycle a window must hold to fit one. Over a tenth of a cycle (a 2 Hz
+     * clock in one 50 ms tick) DC, cos and sin are nearly the same curve: the fit's three
+     * terms come out tens of volts apiece and cancel, and the "mean" it gives was -32 V on a
+     * line that never left 0..5 V, which burnt boards and fed their exchange garbage.
+     */
+    static final double MIN_CYCLES = 0.5;
 
     private double frequency;
     private double phase0; // reference angle at the window's start
@@ -77,7 +84,7 @@ final class Metering {
         fss = sss;
         fcs = scs;
         ac = false;
-        if (frequency > 0 && sw > 0) {
+        if (frequency > 0 && sw > 0 && frequency * sw >= MIN_CYCLES) {
             double[][] m = {{sw, sc, ss}, {sc, scc, scs}, {ss, scs, sss}};
             ac = invert(m, inv);
         }

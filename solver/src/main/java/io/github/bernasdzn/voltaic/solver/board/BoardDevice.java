@@ -108,6 +108,8 @@ public final class BoardDevice extends Device {
 
     // last grid tick, read between ticks
     private final double[] pinReading;
+    /** The most a pin stood from the reference pin during the last grid tick, as far as can be told (for burning). */
+    private final double[] pinPeak;
     private final double[] pinMean;
     private final double[] pinCurrent;
     private double supplyPower;
@@ -146,6 +148,7 @@ public final class BoardDevice extends Device {
         boardVolts = new double[pins];
         boardOhms = new double[pins];
         pinReading = new double[pins];
+        pinPeak = new double[pins];
         pinMean = new double[pins];
         pinCurrent = new double[pins];
         java.util.Arrays.fill(boardOhms, Board.OPEN);
@@ -219,11 +222,17 @@ public final class BoardDevice extends Device {
         int ref = board.referencePin();
         for (int i = 0; i < pins; i++) {
             if (n == null || ref < 0) {
-                pinReading[i] = pinMean[i] = pinCurrent[i] = 0;
+                pinReading[i] = pinMean[i] = pinCurrent[i] = pinPeak[i] = 0;
                 continue;
             }
             pinReading[i] = i == ref ? 0 : n.voltageBetween(this, i, ref);
             pinMean[i] = n.voltage(this, i) - n.voltage(this, ref);
+            // the true peak, not the meter's reading: a meter fits a sine at the network's
+            // frequency over the tick, and an edge of a slow square wave (a 2 Hz clock) inside
+            // one tick reads far past the wave's own peak. The pin's peak from the reference
+            // is at least its own peak less the reference's
+            pinPeak[i] = i == ref ? 0
+                : Math.max(Math.abs(pinMean[i]), n.peakVoltage(this, i) - n.peakVoltage(this, ref));
             // the branch's source and resistance held still all tick, so the mean
             // voltage gives the mean current exactly (into the board at the pin)
             pinCurrent[i] = gridResistors[i] == null ? 0
@@ -291,7 +300,12 @@ public final class BoardDevice extends Device {
         for (int i = 0; i < pins; i++) {
             if (gridResistors[i] != null) {
                 BoardDesign.PinKind kind = design().pins().get(i).kind();
-                if (kind == BoardDesign.PinKind.OUT) {
+                // a logic board trades only each tick's level, not the swing within it: a
+                // played edge glides over a sample (125 us), and a chip's flip-flops caught on
+                // such a ramp, or on data replayed a tick late into a held latch, came out
+                // wrong (a computer's registers took values they were never given). Each pin
+                // steps to its new level at the tick, where the board restarts finely
+                if (kind == BoardDesign.PinKind.OUT && !board.hasChips()) {
                     boardSwing[i] = board.takePinSwing(i, EXCHANGE_SECONDS);
                 } else if (kind == BoardDesign.PinKind.IN) {
                     gridSwing[i] = gridSources[i].take(EXCHANGE_SECONDS);
@@ -313,7 +327,7 @@ public final class BoardDevice extends Device {
             double rated = pin.kind() == BoardDesign.PinKind.VCC ? design().supplyOf(pin) : highest;
             // the aerial and earth posts carry radio, not the grid's volts: the wire on them is
             // the aerial itself, floating as far as the grid can tell
-            double excess = Math.abs(pinReading[i]) - rated * BURN_FACTOR;
+            double excess = pinPeak[i] - rated * BURN_FACTOR;
             if (excess > 0 && !Board.isRadioPin(pin.kind())) {
                 // a signal pin burns only if what drives it there is stiff enough to push real
                 // current into it (the grid's own resistance there)
@@ -322,7 +336,7 @@ public final class BoardDevice extends Device {
                 boolean burns = pin.kind() == BoardDesign.PinKind.VCC || !(rg > 0) || excess / rg > BURN_AMPS;
                 if (burns && !over) {
                     burnCause = String.format(java.util.Locale.ROOT, "%s at %.3g V (rated %.3g V, grid %.3g ohm)",
-                        pin.label(), pinReading[i], rated, rg);
+                        pin.label(), pinPeak[i], rated, rg);
                 }
                 over |= burns;
             }
@@ -349,7 +363,7 @@ public final class BoardDevice extends Device {
             }
             double vg = rg >= Board.OPEN ? pinMean[i] : pinMean[i] + pinCurrent[i] * rg;
             board.setPinDrive(i, vg, rg);
-            board.playPinSwing(i, gridSwing[i]);
+            board.playPinSwing(i, board.hasChips() ? null : gridSwing[i]);
             gridOhms[i] = rg < Board.OPEN ? rg : Double.NaN;
             gridSources[i].setOwnResistance(gridOhms[i]);
             double[] eq = boardSide[i];

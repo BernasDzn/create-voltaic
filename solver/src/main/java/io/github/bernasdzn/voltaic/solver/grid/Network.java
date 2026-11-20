@@ -346,6 +346,12 @@ public final class Network {
         return s == null ? 0 : s.mean();
     }
 
+    /** Largest instantaneous magnitude of a terminal's voltage (from the network's ground) during the last tick. */
+    public double peakVoltage(Device device, int terminal) {
+        Signal s = nodeSignals[nodeOf(device, terminal)];
+        return s == null ? 0 : s.peak();
+    }
+
     /**
      * Voltage of a terminal as a phasor: the fundamental (RMS, against the network's
      * reference phase) on AC, the mean as a real number on DC.

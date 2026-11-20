@@ -89,6 +89,11 @@ public final class Board {
     /** Whether the board has logic chips on it. */
     private boolean chips;
 
+    /** Whether the board carries logic chips. */
+    public boolean hasChips() {
+        return chips;
+    }
+
     private static boolean hasChip(BoardDesign d) {
         for (BoardDesign.Part p : d.parts()) {
             if (p.kind().isChip()) {
