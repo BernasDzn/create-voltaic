@@ -40,6 +40,9 @@ LEADS = {
 }
 
 
+from name_pins import name_pins  # noqa: E402
+
+
 def point(x, y, d, along, across):
     r = (d + 1) & 3
     return (x + along * DX[d] + across * DX[r], y + along * DY[d] + across * DY[r])
@@ -243,7 +246,7 @@ class Design:
 
     def encode(self):
         pins = ';'.join(f'{k},{i},{x},{y}' for k, i, x, y, n in self.pins)
-        return f'VB2|{self.volts!r}|{self.name}|{self.layers}|{";".join(self.parts)}|{pins}'
+        return name_pins(f'VB2|{self.volts!r}|{self.name}|{self.layers}|{";".join(self.parts)}|{pins}')
 
 
 def spread(pts):

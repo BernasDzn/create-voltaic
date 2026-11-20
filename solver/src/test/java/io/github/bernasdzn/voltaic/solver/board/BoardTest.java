@@ -572,4 +572,27 @@ class BoardTest {
         assertEquals(1, b.partIndexAt(Kind.POT, 1, 0));
         assertFalse(Kind.SWITCH.hasValue());
     }
+
+    @Test
+    void pinsKeepTheirNames() {
+        BoardDesign d = new BoardDesign();
+        d.addPin(new Pin(PinKind.VCC, 0, 0, 0));
+        Pin clk = d.addPin(new Pin(PinKind.IN, 0, 3, 0));
+        Pin heater = d.addPin(new Pin(PinKind.VCC, 0, 5, 0));
+        d.setPinVolts(heater, 6.3);
+        clk = d.renamePin(clk, "CLK");
+        d.renamePin(d.pinAt(5, 0), "Heater; 6,3|V");
+        assertEquals("CLK (IN 1)", clk.title());
+        assertEquals("IN 1", clk.label());
+        BoardDesign back = BoardDesign.decode(d.encode());
+        assertEquals(d.encode(), back.encode());
+        assertEquals("CLK", back.pinAt(3, 0).name());
+        // the format's separators are dropped, and names are at most 12 characters
+        assertEquals("Heater 63V", back.pinAt(5, 0).name());
+        assertEquals(6.3, back.pinAt(5, 0).volts());
+        assertEquals("", back.pinAt(0, 0).name());
+        assertEquals("ABCDEFGHIJKL", new Pin(PinKind.OUT, 1, 0, 0, 0, "ABCDEFGHIJKLMNOP").name());
+        // a design written before names reads as before
+        assertEquals(clk.withName("").title(), BoardDesign.decode(d.encode().replace(",0.0,CLK", "")).pinAt(3, 0).title());
+    }
 }

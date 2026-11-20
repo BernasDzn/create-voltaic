@@ -144,6 +144,8 @@
   "voltaic.drafting.supply": "Supply",
   "voltaic.drafting.value": "Value",
   "voltaic.drafting.pin_supply": "%s supply",
+  "voltaic.drafting.pin_name": "Pin %s",
+  "voltaic.drafting.pin_name_hint": "Name",
   "voltaic.drafting.print": "Print",
   "voltaic.drafting.clear": "Clear",
   "voltaic.drafting.pins": "Pins",

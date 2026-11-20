@@ -245,7 +245,7 @@ public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEnt
     @Override
     public String terminalLabel(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
         BoardDesign.Pin pin = pinAt(level, pos, terminal);
-        return pin == null ? "?" : pin.label();
+        return pin == null ? "?" : pin.title();
     }
 
     @Override

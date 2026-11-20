@@ -510,16 +510,37 @@ public final class BoardDesign {
     /**
      * A pin: a terminal on the placed board at point (x, y), where wires attach.
      * {@code index} numbers the pins of each kind from 1, for their labels ("IN 2").
+     * {@code name} is what the player called it ("CLK", "SEND"), or empty.
      */
-    public record Pin(PinKind kind, int index, int x, int y, double volts) {
-        /** A pin on the board's own supply voltage (for a VCC pin). */
-        public Pin(PinKind kind, int index, int x, int y) {
-            this(kind, index, x, y, 0);
+    public record Pin(PinKind kind, int index, int x, int y, double volts, String name) {
+        /** Longest pin name. */
+        public static final int MAX_NAME = 12;
+
+        public Pin {
+            name = cleanText(name);
+            if (name.length() > MAX_NAME) {
+                name = name.substring(0, MAX_NAME);
+            }
+            name = name.strip();
         }
 
-        /** Its label: the kind, and its number when it has one. */
+        public Pin(PinKind kind, int index, int x, int y, double volts) {
+            this(kind, index, x, y, volts, "");
+        }
+
+        /** A pin on the board's own supply voltage (for a VCC pin). */
+        public Pin(PinKind kind, int index, int x, int y) {
+            this(kind, index, x, y, 0, "");
+        }
+
+        /** Its label: the kind, and its number when it has one ("IN 2"). */
         public String label() {
             return index > 0 ? kind.name() + " " + index : kind.name();
+        }
+
+        /** Its name if it has one, with its label: "CLK (IN 1)"; else just the label. */
+        public String title() {
+            return name.isEmpty() ? label() : name + " (" + label() + ")";
         }
 
         /**
@@ -527,7 +548,12 @@ public final class BoardDesign {
          * beside the board's B+), or 0 to put it back on the board's supply voltage.
          */
         public Pin withVolts(double v) {
-            return new Pin(kind, index, x, y, v);
+            return new Pin(kind, index, x, y, v, name);
+        }
+
+        /** The same pin under another name (empty for none). */
+        public Pin withName(String n) {
+            return new Pin(kind, index, x, y, volts, n);
         }
     }
 
@@ -571,7 +597,7 @@ public final class BoardDesign {
             while (pinNumbered(p.kind(), n)) {
                 n++;
             }
-            p = new Pin(p.kind(), n, p.x(), p.y(), p.volts());
+            p = new Pin(p.kind(), n, p.x(), p.y(), p.volts(), p.name());
         }
         pins.add(p);
         return p;
@@ -584,6 +610,17 @@ public final class BoardDesign {
             }
         }
         return false;
+    }
+
+    /** Names pin {@code p} (empty clears it), keeping its place, number and point. Returns the renamed pin, or null. */
+    public Pin renamePin(Pin p, String name) {
+        int i = pins.indexOf(p);
+        if (i < 0) {
+            return null;
+        }
+        Pin q = p.withName(name);
+        pins.set(i, q);
+        return q;
     }
 
     public boolean removePin(Pin p) {
@@ -600,7 +637,7 @@ public final class BoardDesign {
         if (i < 0 || !inBounds(x, y) || (there != null && !there.equals(p))) {
             return false;
         }
-        pins.set(i, new Pin(p.kind(), p.index(), x, y, p.volts()));
+        pins.set(i, new Pin(p.kind(), p.index(), x, y, p.volts(), p.name()));
         return true;
     }
 
@@ -829,8 +866,11 @@ public final class BoardDesign {
                 sb.append(';');
             }
             sb.append(p.kind().code).append(',').append(p.index()).append(',').append(p.x()).append(',').append(p.y());
-            if (p.volts() > 0) {
+            if (p.volts() > 0 || !p.name().isEmpty()) {
                 sb.append(',').append(String.format(Locale.ROOT, "%s", p.volts()));
+            }
+            if (!p.name().isEmpty()) {
+                sb.append(',').append(p.name());
             }
         }
         return sb.toString();
@@ -885,7 +925,7 @@ public final class BoardDesign {
                 for (String s : f[4].split(";")) {
                     String[] p = s.split(",");
                     Pin pin = new Pin(PinKind.of(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]),
-                        p.length > 4 ? Double.parseDouble(p[4]) : 0);
+                        p.length > 4 ? Double.parseDouble(p[4]) : 0, p.length > 5 ? p[5] : "");
                     if (!inBounds(pin.x(), pin.y()) || pin.index() < 0 || pin.index() > 999
                         || !(pin.volts() >= 0) || pin.volts() > 1000 || (pin.volts() > 0 && pin.kind() != PinKind.VCC)
                         || d.pins.size() >= MAX_PINS || d.pinAt(pin.x(), pin.y()) != null) {

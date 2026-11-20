@@ -181,6 +181,8 @@ public class DraftingTableScreen extends Screen {
     private EditBox nameBox;
     private EditBox supplyBox;
     private EditBox valueBox;
+    /** The selected pin's name ("CLK", "SEND"). */
+    private EditBox pinNameBox;
     private EditBox searchBox;
     /** The list as shown: a category heading (a String) or a {@link Tool}, filtered by the search. */
     private final List<Object> listRows = new ArrayList<>();
@@ -268,6 +270,14 @@ public class DraftingTableScreen extends Screen {
         valueBox.setMaxLength(10);
         valueBox.setResponder(this::applyValue);
         addRenderableWidget(valueBox);
+
+        pinNameBox = new EditBox(font, left + PANEL_X, top + GRID_Y + 122, 60, 12,
+            Component.translatable("voltaic.drafting.pin_name_hint"));
+        pinNameBox.setHint(Component.translatable("voltaic.drafting.pin_name_hint").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        pinNameBox.setMaxLength(Pin.MAX_NAME);
+        pinNameBox.setResponder(this::applyPinName);
+        pinNameBox.visible = false;
+        addRenderableWidget(pinNameBox);
 
         int by = top + H - 20;
         addRenderableWidget(Button.builder(Component.translatable(creative ? "voltaic.drafting.print" : "voltaic.drafting.plot"),
@@ -435,6 +445,9 @@ public class DraftingTableScreen extends Screen {
             return;
         }
         settingValue = true;
+        pinNameBox.visible = false;
+        valueBox.setX(left + PANEL_X);
+        valueBox.setWidth(56);
         valueBox.visible = p != null && (p.kind().hasValue() || p.kind().hasText());
         if (valueBox.visible) {
             valueBox.setMaxLength(p.kind().hasText() ? Part.MAX_TEXT : 10);
@@ -443,7 +456,10 @@ public class DraftingTableScreen extends Screen {
         settingValue = false;
     }
 
-    /** Picks VCC pin {@code pin}: the value box then sets the voltage it is fed at. */
+    /**
+     * Picks pin {@code pin}: the name box then names it, and for a VCC pin the value box
+     * sets the voltage it is fed at.
+     */
     private void selectPin(Pin pin) {
         select(null);
         selectedPin = pin;
@@ -451,10 +467,26 @@ public class DraftingTableScreen extends Screen {
             return;
         }
         settingValue = true;
-        valueBox.visible = true;
-        valueBox.setMaxLength(10);
-        valueBox.setValue(BoardDesign.formatValue(design.supplyOf(pin)));
+        pinNameBox.visible = true;
+        pinNameBox.setValue(pin.name());
+        valueBox.visible = pin.kind() == PinKind.VCC;
+        if (valueBox.visible) {
+            valueBox.setX(left + PANEL_X + 64);
+            valueBox.setWidth(34);
+            valueBox.setMaxLength(10);
+            valueBox.setValue(BoardDesign.formatValue(design.supplyOf(pin)));
+        }
         settingValue = false;
+    }
+
+    private void applyPinName(String text) {
+        if (settingValue || selectedPin == null) {
+            return;
+        }
+        Pin pin = design.pinAt(selectedPin.x(), selectedPin.y());
+        if (pin != null && !pin.name().equals(text.strip())) {
+            selectedPin = design.renamePin(pin, text);
+        }
     }
 
     private void applyValue(String text) {
@@ -1003,7 +1035,7 @@ public class DraftingTableScreen extends Screen {
             movingPin = movingPart == null ? design.pinAt(x, y) : null;
             moveFromX = x;
             moveFromY = y;
-            if (movingPart == null && movingPin != null && movingPin.kind() == PinKind.VCC) {
+            if (movingPart == null && movingPin != null) {
                 selectPin(movingPin);
             } else {
                 select(movingPart);
@@ -1201,8 +1233,8 @@ public class DraftingTableScreen extends Screen {
             return;
         }
         Part p = partAt(mx, my);
-        if (p == null && pin != null && pin.kind() == PinKind.VCC) {
-            selectPin(pin); // to give it a supply voltage of its own
+        if (p == null && pin != null) {
+            selectPin(pin); // to name it, or give a VCC pin a supply voltage of its own
             return;
         }
         if (p != null && p.kind().isControl() && live()) {
@@ -1597,7 +1629,7 @@ public class DraftingTableScreen extends Screen {
                 continue;
             }
             int row = py + rows++ * 12 + 2;
-            g.drawString(font, pin.label(), x, row, TEXT, false);
+            g.drawString(font, font.plainSubstrByWidth(pin.name().isEmpty() ? pin.label() : pin.name(), 38), x, row, TEXT, false);
             if (pin.kind() == PinKind.IN) {
                 g.drawString(font, inputHigh(pin) ? "HIGH" : "LOW", x + 40, row, inputHigh(pin) ? GOOD : DIM, false);
             } else if (live()) {
@@ -1614,8 +1646,10 @@ public class DraftingTableScreen extends Screen {
         int sy = top + GRID_Y + 110;
         if (selectedPin != null && design.pinAt(selectedPin.x(), selectedPin.y()) != null) {
             Pin pin = design.pinAt(selectedPin.x(), selectedPin.y());
-            g.drawString(font, Component.translatable("voltaic.drafting.pin_supply", pin.label()), x, sy, TEXT, false);
-            g.drawString(font, "V", x + 60, top + GRID_Y + 124, DIM, false);
+            g.drawString(font, Component.translatable("voltaic.drafting.pin_name", pin.label()), x, sy, TEXT, false);
+            if (pin.kind() == PinKind.VCC) {
+                g.drawString(font, "V", x + 100, top + GRID_Y + 124, DIM, false);
+            }
         }
         if (selected != null) {
             g.drawString(font, Component.translatable(labelKeyOf(selected.kind())),

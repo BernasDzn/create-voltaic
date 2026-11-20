@@ -890,7 +890,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             for (int i = 0; i < Math.min(d.pins().size(), pinVoltage.length); i++) {
                 BoardDesign.Pin pin = d.pins().get(i);
                 if (pin.kind() == BoardDesign.PinKind.IN || pin.kind() == BoardDesign.PinKind.OUT) {
-                    tooltip.add(line(Component.translatable("voltaic.goggles.board_pin", pin.label(),
+                    tooltip.add(line(Component.translatable("voltaic.goggles.board_pin", pin.title(),
                         Units.si(pinVoltage[i], "V"))
                         .withStyle(pin.kind() == BoardDesign.PinKind.IN ? ChatFormatting.GRAY : ChatFormatting.GOLD)));
                 }
