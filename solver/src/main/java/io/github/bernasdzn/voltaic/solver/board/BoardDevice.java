@@ -251,6 +251,19 @@ public final class BoardDevice extends Device {
     }
 
     /**
+     * Reads what the grid presents at each pin over the tick just solved, before this or any
+     * other board on the network swaps its equivalents. Call for every board before any
+     * {@link #exchange}: read after a neighbour had swapped, a pin judged a voltage that came
+     * through the neighbour's tick-long 3 kohm against the 9 ohm it switched to after, and a
+     * data receiver burnt on a tone detector's 8 V that couldn't drive a milliamp into it.
+     */
+    public void readGrid() {
+        readGrid = running() ? gridDrivingPoints() : null;
+    }
+
+    private double[] readGrid;
+
+    /**
      * Swaps equivalents between the grid and the board. Call on the game thread once
      * a tick, when neither the grid nor the board is being solved.
      */
@@ -300,7 +313,8 @@ public final class BoardDevice extends Device {
         }
         // both sides' equivalents first, from the tick just solved, before either changes
         double[][] boardSide = board.takePinEquivalents(EXCHANGE_SECONDS);
-        double[] gridParallel = gridDrivingPoints();
+        double[] gridParallel = readGrid != null ? readGrid : gridDrivingPoints();
+        readGrid = null;
         // and what swung within the tick (audio, a clock's edges), to play back a tick late: an
         // OUT pin's from the board into the grid, an IN pin's from the grid into the board.
         // One way only, so nothing echoes back and forth a tick apart; supply pins carry only

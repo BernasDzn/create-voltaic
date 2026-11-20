@@ -91,6 +91,9 @@ public final class BoardHost {
             }
         }
         for (BoardDevice b : present) {
+            b.readGrid();
+        }
+        for (BoardDevice b : present) {
             b.exchange();
         }
         syncStations(present);
