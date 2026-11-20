@@ -368,4 +368,61 @@ public final class ComputerGameTests {
                 BlockHelper.prepareBlockEntityData(h.getLevel(), state, be));
         }
     }
+
+    /**
+     * Both shipped radio schematics printed 5 blocks apart, as a player did, and the CLR
+     * lever flipped on and off a few times: nothing may burn, and the computer must count.
+     */
+    @GameTest(template = "radio_field", timeoutTicks = 1600)
+    public static void shippedPairWithLever(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "shippedPairWithLever")) {
+            return;
+        }
+        BlockPos at = h.absolutePos(new BlockPos(0, 1, 0)), far = h.absolutePos(new BlockPos(21, 1, 0));
+        printShipped(h, "voltaic4_emitter.nbt", at);
+        printShipped(h, "voltaic4_receiver.nbt", far);
+        LevelGrid grid = LevelGrid.get(h.getLevel());
+        BlockPos lever = new BlockPos(5, 1, 6);
+        BlockPos out = at.offset(7, 0, 2), pc = at.offset(1, 0, 2);
+        List<BlockPos> boards = new ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(at, at.offset(40, 0, 8))) {
+            if (h.getLevel().getBlockState(p).is(VoltaicBlocks.CIRCUIT_BOARD.get())) {
+                boards.add(p.immutable());
+            }
+        }
+        List<Integer> shown = new ArrayList<>();
+        java.util.Set<BlockPos> burnt = new java.util.HashSet<>();
+        h.onEachTick(() -> {
+            long t = h.getTick();
+            if (t == 200 || t == 260 || t == 500 || t == 520) {
+                h.pullLever(lever);
+                RadioGameTests.log(h, "lever pulled");
+            }
+            for (BlockPos b : boards) {
+                if (grid.device(b) instanceof BoardDevice d && d.burnt() && burnt.add(b)) {
+                    RadioGameTests.log(h, "BURNT " + d.board().design().name() + " at " + b.subtract(at).toShortString() + ": " + d.burnCause());
+                }
+            }
+            if (t % 20 == 0) {
+                StringBuilder sb = new StringBuilder("pc " + word(grid, pc, 4) + " out " + word(grid, out, 4));
+                for (BlockPos b : boards) {
+                    var d = grid.device(b) instanceof BoardDevice bd ? bd : null;
+                    var e = d == null ? null : grid.boardEntry(d);
+                    sb.append(String.format(java.util.Locale.ROOT, " | %s %.2f", d == null ? "none" : d.board().design().name(),
+                        e == null ? -1 : e.realtimeFactor()));
+                }
+                RadioGameTests.log(h, sb.toString());
+            }
+            int o = word(grid, out, 4);
+            if (o >= 0 && (shown.isEmpty() || shown.get(shown.size() - 1) != o)) {
+                shown.add(o);
+                RadioGameTests.log(h, "emitter shows " + o);
+            }
+            if (t == 1500) {
+                h.assertTrue(burnt.isEmpty(), "boards burnt: " + burnt.size());
+                h.assertTrue(shown.size() >= 4, "the computer counts: " + shown);
+                h.succeed();
+            }
+        });
+    }
 }
