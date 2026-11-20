@@ -88,6 +88,8 @@ public final class Board {
     public static final double INPUT_PULLDOWN = 100_000;
     /** Whether the board has logic chips on it. */
     private boolean chips;
+    /** Discrete MOSFETs, which may be wired as latches (see {@link #setPinDrive}). */
+    private boolean fets;
 
     private static boolean hasChip(BoardDesign d) {
         for (BoardDesign.Part p : d.parts()) {
@@ -296,6 +298,7 @@ public final class Board {
             partElements[i] = addPart(parts.get(i), i);
         }
         chips = hasChip(d);
+        fets = plane == null && d.parts().stream().anyMatch(p -> p.kind() == BoardDesign.Kind.NMOS || p.kind() == BoardDesign.Kind.PMOS);
         if (chips) {
             // a chip's nodes switch in nanoseconds: steps after an edge start that short
             circuit.setStepBounds(1e-10, Double.POSITIVE_INFINITY, LogicIc.RESTART_STEP);
@@ -1480,9 +1483,12 @@ public final class Board {
             return;
         }
         int e = pinEdge[pin];
-        if (chips && Math.abs(voltage - edgeSources.get(e).voltage()) > INPUT_STEP) {
-            // a logic edge: the next sub-step starts short, so the switching inside (a
-            // flip-flop's clock) is followed rather than jumped over to a balanced latch
+        double jump = Math.abs(voltage - edgeSources.get(e).voltage());
+        // a logic edge: the next sub-step starts short, so the switching inside (a flip-flop's
+        // clock, a latch's enable) is followed rather than jumped over to a balanced latch.
+        // Discrete MOSFETs count only a swing of half the supply as an edge: an amplifier's
+        // input moves every tick, and restarting its steps each time blurs what it passes
+        if (chips && jump > INPUT_STEP || fets && jump > 0.5 * supplyVoltage()) {
             circuit.discontinuity();
         }
         if (plane != null && Math.abs(voltage - edgeSources.get(e).voltage()) > PIN_WAKE) {

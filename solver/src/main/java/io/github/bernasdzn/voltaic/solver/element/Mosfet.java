@@ -48,6 +48,10 @@ public class Mosfet extends Element {
     private final double lambda;
     private double lastVgs;
     private double lastVds;
+    // the limiting state as the last finished step left it, put back when a step is abandoned
+    private double goodVgs;
+    private double goodVds;
+    private boolean rolledBack;
     private double current;
 
     /**
@@ -94,7 +98,8 @@ public class Mosfet extends Element {
         // voltages in the device's own sense (positive when it conducts), drain-referenced as wired
         double vgs = polarity * (volts(0) - volts(2));
         double vds = polarity * (volts(1) - volts(2));
-        if (Math.abs(vgs - lastVgs) > TOLERANCE || Math.abs(vds - lastVds) > TOLERANCE) {
+        if (rolledBack || Math.abs(vgs - lastVgs) > TOLERANCE || Math.abs(vds - lastVds) > TOLERANCE) {
+            rolledBack = false;
             it.jacobianMoved(); // its gm and gds move with both; refactor rather than guess
         }
         // SPICE-style limiting, in whichever direction the device conducted last time:
@@ -154,6 +159,23 @@ public class Mosfet extends Element {
         double ieq = polarity * (ids - gm * vgsEff - gds * vdsEff);
         s.stampCurrentSource(d, src, ieq);
         current = (swapped ? -1 : 1) * polarity * ids;
+    }
+
+    @Override
+    protected void stepFinished(double dt) {
+        goodVgs = lastVgs;
+        goodVds = lastVds;
+    }
+
+    /**
+     * A rejected step's last Newton iterate may have had a latch on the wrong side; limiting the
+     * retry against it would pull the operating point there, and flip the latch for real.
+     */
+    @Override
+    protected void rollback() {
+        lastVgs = goodVgs;
+        lastVds = goodVds;
+        rolledBack = true; // the factored matrix holds the abandoned iterate's gm and gds
     }
 
     /** The square law as a {@link Characteristic} (gate, drain, source), for a circuit with a carrier band. */
