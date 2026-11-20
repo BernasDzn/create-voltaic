@@ -65,8 +65,8 @@ import io.github.bernasdzn.voltaic.solver.grid.Network;
  * {@link #setControl} and reach the board at the next {@link #exchange()}.
  *
  * <p>A board with a pin driven past {@link #BURN_FACTOR} times its rated voltage, or
- * made to dissipate more than {@link #MAX_POWER} watts, burns out for good. A signal pin
- * (not VCC) only burns if what drives it past its rating could push {@link #BURN_AMPS}
+ * made to dissipate more than {@link #MAX_POWER} watts, burns out for good. A pin
+ * only burns if what drives it past its rating could push {@link #BURN_AMPS}
  * into it: a valve set's line out kicking up as its B+ comes on, through 100k, is harmless.
  */
 public final class BoardDevice extends Device {
@@ -74,6 +74,14 @@ public final class BoardDevice extends Device {
     public static final double OPEN_RESISTANCE = 1e9;
     public static final double BURN_FACTOR = 1.5;
     public static final double MAX_POWER = 25;
+    /**
+     * How long the board takes to warm to its working heat, seconds: power past
+     * {@link #MAX_POWER} burns it only when held that long or so (twice as much in 0.7 s),
+     * so a surge of amps for the microseconds its empty capacitors take to charge doesn't.
+     */
+    public static final double THERMAL_SECONDS = 1;
+    /** Heat held over ambient, joules: power in, less what it sheds (see {@link #THERMAL_SECONDS}). */
+    private double heat;
     /** Current an over-voltage on a signal pin must be able to drive to burn the board. */
     public static final double BURN_AMPS = 0.02;
     /** The copper between two pins on the same net. */
@@ -317,7 +325,13 @@ public final class BoardDevice extends Device {
         double supply = 0, total = 0;
         boolean over = false;
         for (int i = 0; i < pins; i++) {
-            double p = pinMean[i] * pinCurrent[i];
+            // the current the board itself took over the tick, not the grid side's: the grid
+            // holds the board's last equivalent for a whole tick, and a board whose supply
+            // came on (printed before it, or its wire just joined) looks like its empty
+            // decoupling capacitors there, 0.7 ohm, so the grid side reads amps for the whole
+            // tick where the board took them for microseconds. That burnt half-printed computers
+            double into = board.runnable() ? -board.meanPinCurrent(i) : pinCurrent[i];
+            double p = pinMean[i] * into;
             total += p;
             BoardDesign.Pin pin = design().pins().get(i);
             if (pin.kind() == BoardDesign.PinKind.VCC) {
@@ -329,11 +343,13 @@ public final class BoardDevice extends Device {
             // the aerial itself, floating as far as the grid can tell
             double excess = pinPeak[i] - rated * BURN_FACTOR;
             if (excess > 0 && !Board.isRadioPin(pin.kind())) {
-                // a signal pin burns only if what drives it there is stiff enough to push real
-                // current into it (the grid's own resistance there)
+                // a pin burns only if what drives it there is stiff enough to push real current
+                // into it (the grid's own resistance there). That holds for VCC too: a board
+                // printed before its supply, its VCC wired only to other boards, floats behind
+                // 100 Mohm, and what it reads there is no supply at all
                 double rg = gridResistors[i] == null ? Double.NaN
                     : Board.without(gridParallel[i], gridResistors[i].resistance());
-                boolean burns = pin.kind() == BoardDesign.PinKind.VCC || !(rg > 0) || excess / rg > BURN_AMPS;
+                boolean burns = !(rg > 0) || excess / rg > BURN_AMPS;
                 if (burns && !over) {
                     burnCause = String.format(java.util.Locale.ROOT, "%s at %.3g V (rated %.3g V, grid %.3g ohm)",
                         pin.label(), pinPeak[i], rated, rg);
@@ -344,9 +360,20 @@ public final class BoardDevice extends Device {
         supplyPower = supply;
         dissipation = total;
         heatCopper();
-        if (over || total > MAX_POWER) {
+        // the board's own time this tick: the period its mean currents cover
+        double period = board.runnable() && board.lastPeriod() > 0 ? board.lastPeriod() : EXCHANGE_SECONDS;
+        heat = heat * Math.exp(-period / THERMAL_SECONDS) + Math.max(0, total) * period;
+        if (over || heat > MAX_POWER * THERMAL_SECONDS) {
             if (!over) {
-                burnCause = String.format(java.util.Locale.ROOT, "dissipating %.3g W", total);
+                StringBuilder sb = new StringBuilder(String.format(java.util.Locale.ROOT, "dissipating %.3g W", total));
+                for (int i = 0; i < pins; i++) {
+                    double into = board.runnable() ? -board.meanPinCurrent(i) : pinCurrent[i];
+                    if (Math.abs(pinMean[i] * into) > 0.1) {
+                        sb.append(String.format(java.util.Locale.ROOT, "; %s %.3g V %.3g A", design().pins().get(i).label(),
+                            pinMean[i], into));
+                    }
+                }
+                burnCause = sb.toString();
             }
             burn();
             return;
@@ -364,7 +391,11 @@ public final class BoardDevice extends Device {
             if (Double.isNaN(rg)) {
                 rg = board.pinDriveResistance(i); // can't tell this tick: keep what it was
             }
-            double vg = rg >= Board.OPEN ? pinMean[i] : pinMean[i] + pinCurrent[i] * rg;
+            // a pin with nothing on it (or only other unpowered boards) is held at nothing: the
+            // board's own leakage takes it to ground. Holding it at its last mean let a board
+            // printed before its supply feed its own drift back to itself until its VCC read
+            // 17 V, a chip failed short, and the supply burnt the board when it came
+            double vg = rg >= Board.OPEN ? 0 : pinMean[i] + pinCurrent[i] * rg;
             // nothing on the grid holds a pin further from the board's ground than twice the
             // network's highest voltage. Past that, vg is a mean current that didn't settle in
             // the tick (a pin swinging through the board's own low output resistance), magnified

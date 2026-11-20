@@ -456,6 +456,39 @@ class BoardTest {
         assertEquals(null, host.entry(card));
     }
 
+    /** Ticks until a card that is only a resistor of {@code ohms} across a 12 V supply burns, or -1 within {@code ticks}. */
+    private static int ticksToBurnWithLoad(double ohms, int ticks) {
+        BoardDesign d = new BoardDesign();
+        d.addPart(new Part(Kind.RESISTOR, 2, 1, 1, ohms));
+        d.addPin(new Pin(PinKind.VCC, 0, 2, 1));
+        d.addPin(new Pin(PinKind.GND, 0, 2, 2));
+        d.setSupplyVoltage(12);
+        ElectricalGrid g = new ElectricalGrid();
+        BatteryDevice bat = new BatteryDevice(1, 12, 10, 0.01, 1);
+        BoardDevice card = new BoardDevice(2, d, false);
+        g.addDevice(bat);
+        g.addDevice(card);
+        g.connect(bat.terminal(1), card.terminal(0), Wire.Gauge.LIGHT, 1);
+        g.connect(bat.terminal(0), card.terminal(1), Wire.Gauge.LIGHT, 1);
+        BoardHost host = new BoardHost(g);
+        for (int k = 1; k <= ticks; k++) {
+            host.tick(DT);
+            if (card.burnt()) {
+                return k;
+            }
+        }
+        return -1;
+    }
+
+    @Test
+    void tooMuchPowerBurnsOnlyOnceTheCardHasHeated() {
+        // ~70 W in a card good for 25: not in its first tick, but well within a second
+        int k = ticksToBurnWithLoad(2, 40);
+        assertTrue(k > 2 && k <= 20, "70 W burnt it at tick " + k);
+        // 14 W it carries for as long as it likes
+        assertEquals(-1, ticksToBurnWithLoad(10, 100));
+    }
+
     /** A 5 V inverter card on its own 5 V, its input taken to 24 V through {@code ohms}. */
     private static boolean burnsWithInputAt24Through(double ohms) {
         BoardDesign d = inverter();

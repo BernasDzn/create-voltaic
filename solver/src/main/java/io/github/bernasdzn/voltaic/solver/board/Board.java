@@ -1594,10 +1594,12 @@ public final class Board {
         double margin = hi - lo;
         swingLimit = Math.max(margin, design.highestSupply());
         double[][] byEdge = new double[edges][];
+        double period = 0;
         for (int e = 0; e < edges; e++) {
             EdgeSource src = edgeSources.get(e);
             // mean current from the board into the outside branch
             double i = -(src.time > 0 ? src.charge / src.time : src.current());
+            period = Math.max(period, src.time);
             src.charge = 0;
             src.time = 0;
             meanEdgeCurrent[e] = i;
@@ -1613,12 +1615,23 @@ public final class Board {
             double v = src.voltage() + i * (rg + rb);
             byEdge[e] = new double[] {Math.max(lo - margin, Math.min(hi + margin, v)), rb};
         }
+        lastPeriod = period;
         for (int p = 0; p < pinNet.length; p++) {
             if (pinEdge[p] >= 0) {
                 out[p] = byEdge[pinEdge[p]];
             }
         }
         return out;
+    }
+
+    private double lastPeriod;
+
+    /**
+     * Board time the last {@link #takePinEquivalents} period covered, seconds: a tick's
+     * worth, or less while the board runs behind.
+     */
+    public double lastPeriod() {
+        return lastPeriod;
     }
 
     /**

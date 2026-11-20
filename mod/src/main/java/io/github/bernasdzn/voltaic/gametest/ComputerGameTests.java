@@ -137,6 +137,21 @@ public final class ComputerGameTests {
         });
     }
 
+    /** Every pin of a board with its voltage to GND 1, for logs. */
+    static String pins(LevelGrid grid, BlockPos board) {
+        if (!(grid.device(board) instanceof BoardDevice d)) {
+            return "no board";
+        }
+        BoardDesign design = d.board().design();
+        int gnd = pin(design, BoardDesign.PinKind.GND, 1);
+        StringBuilder sb = new StringBuilder(d.burnt() ? "BURNT " : "");
+        for (int i = 0; i < design.pins().size(); i++) {
+            sb.append(String.format(java.util.Locale.ROOT, "%s=%.2f ", design.pins().get(i).title(),
+                d.pinVoltage(i) - d.pinVoltage(gnd)));
+        }
+        return sb.toString();
+    }
+
     /** The output pins O1..On of a board as a number, or -1 while any is between levels. */
     static int word(LevelGrid grid, BlockPos board, int bits) {
         if (!(grid.device(board) instanceof BoardDevice d)) {
@@ -339,6 +354,14 @@ public final class ComputerGameTests {
      * (the template placed turned, then each block entity given Create's transform).
      */
     static void printShipped(GameTestHelper h, String name, BlockPos at, Rotation rotation) {
+        printShipped(h, name, at, rotation, 0);
+    }
+
+    /**
+     * The same, one block every {@code ticksPerBlock} ticks (0: all at once) as a schematicannon
+     * does: x, then z, then up, with blocks that hang on others (levers) left to the end.
+     */
+    static void printShipped(GameTestHelper h, String name, BlockPos at, Rotation rotation, int ticksPerBlock) {
         Path file = Path.of(System.getProperty("voltaic.layouts", "docs/layouts/radio")).resolveSibling("computer").resolve(name);
         StructureTemplate t = new StructureTemplate();
         try {
@@ -357,16 +380,71 @@ public final class ComputerGameTests {
         }
         net.minecraft.world.level.levelgen.structure.BoundingBox box = t.getBoundingBox(settings, at);
         // bottom up, as the printers go, so masts stand on what's below them
-        for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
-            BlockState state = schem.getBlockState(p);
-            if (state.isAir()) {
-                continue;
+        List<BlockPos> order = new ArrayList<>(), hanging = new ArrayList<>();
+        for (int y = box.minY(); y <= box.maxY(); y++) {
+            for (int z = box.minZ(); z <= box.maxZ(); z++) {
+                for (int x = box.minX(); x <= box.maxX(); x++) {
+                    BlockPos p = new BlockPos(x, y, z);
+                    BlockState state = schem.getBlockState(p);
+                    if (!state.isAir()) {
+                        (state.is(Blocks.LEVER) ? hanging : order).add(p);
+                    }
+                }
             }
+        }
+        order.addAll(hanging);
+        int i = 0;
+        for (BlockPos p : order) {
+            BlockState state = schem.getBlockState(p);
             BlockEntity be = schem.getBlockEntity(p);
             h.assertTrue(!ItemRequirement.of(state, be).isInvalid(), "the cannon can print " + state.getBlock());
-            BlockHelper.placeSchematicBlock(h.getLevel(), state, p.immutable(), ItemStack.EMPTY,
-                BlockHelper.prepareBlockEntityData(h.getLevel(), state, be));
+            CompoundTag data = BlockHelper.prepareBlockEntityData(h.getLevel(), state, be);
+            Runnable place = () -> BlockHelper.placeSchematicBlock(h.getLevel(), state, p, ItemStack.EMPTY, data);
+            if (ticksPerBlock <= 0) {
+                place.run();
+            } else {
+                h.runAfterDelay(1 + (long) ticksPerBlock * i++, place);
+            }
         }
+    }
+
+    /**
+     * The shipped emitter printed a block at a time, as Bernas's schematicannon did, the lever
+     * left off: the CLR line must sit low and the computer must count.
+     */
+    @GameTest(template = "radio_field", timeoutTicks = 1600)
+    public static void shippedEmitterPrintedSlowly(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "shippedEmitterPrintedSlowly")) {
+            return;
+        }
+        BlockPos at = h.absolutePos(new BlockPos(0, 1, 0));
+        printShipped(h, "voltaic4_emitter.nbt", at, Rotation.NONE, 3);
+        LevelGrid grid = LevelGrid.get(h.getLevel());
+        BlockPos out = at.offset(7, 0, 2), pc = at.offset(1, 0, 2), clr = at.offset(5, 0, 5);
+        List<Integer> shown = new ArrayList<>();
+        java.util.Set<BlockPos> burnt = new java.util.HashSet<>();
+        h.onEachTick(() -> {
+            long t = h.getTick();
+            for (BlockPos b : BlockPos.betweenClosed(at, at.offset(15, 0, 7))) {
+                if (grid.device(b) instanceof BoardDevice d && d.burnt() && burnt.add(b.immutable())) {
+                    RadioGameTests.log(h, "BURNT " + d.board().design().name() + " at " + b.subtract(at).toShortString()
+                        + ": " + d.burnCause() + " | " + pins(grid, b.immutable()));
+                }
+            }
+            if (t % 40 == 0 && h.getLevel().getBlockEntity(clr) instanceof CreativeSourceBlockEntity src) {
+                RadioGameTests.log(h, "t=" + t + " pc " + word(grid, pc, 4) + " out " + word(grid, out, 4)
+                    + " CLR source live=" + src.isLive() + " powered=" + src.isPowered() + " V=" + src.voltage()
+                    + " | PC " + pins(grid, pc));
+            }
+            int o = word(grid, out, 4);
+            if (o >= 0 && (shown.isEmpty() || shown.get(shown.size() - 1) != o)) {
+                shown.add(o);
+                RadioGameTests.log(h, "slowly printed emitter shows " + o);
+            }
+            if (shown.size() >= 3) {
+                h.succeed();
+            }
+        });
     }
 
     /**
@@ -382,6 +460,12 @@ public final class ComputerGameTests {
         printShipped(h, "voltaic4_emitter.nbt", at);
         printShipped(h, "voltaic4_receiver.nbt", far);
         LevelGrid grid = LevelGrid.get(h.getLevel());
+        // -Dvoltaic.slow=0.3 gives the boards that share of their usual time, as a slower machine would
+        double slow = Double.parseDouble(System.getProperty("voltaic.slow", "1"));
+        long[] budgets = grid.budgets();
+        if (slow != 1) {
+            grid.setBudgets(new long[] {(long) (budgets[0] * slow), (long) (budgets[1] * slow)});
+        }
         BlockPos lever = new BlockPos(5, 1, 6);
         BlockPos out = at.offset(7, 0, 2), pc = at.offset(1, 0, 2);
         List<BlockPos> boards = new ArrayList<>();
@@ -419,6 +503,7 @@ public final class ComputerGameTests {
                 RadioGameTests.log(h, "emitter shows " + o);
             }
             if (t == 1500) {
+                grid.setBudgets(budgets);
                 h.assertTrue(burnt.isEmpty(), "boards burnt: " + burnt.size());
                 h.assertTrue(shown.size() >= 4, "the computer counts: " + shown);
                 h.succeed();
