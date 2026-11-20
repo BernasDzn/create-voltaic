@@ -670,5 +670,10 @@
   "voltaic.drafting.fab_plating": "%s layers: creative table only",
   "voltaic.drafting.needs_plating": "Boards with more than one layer need plated holes: the plating line is not built yet (creative table only)",
   "voltaic.goggles.board_copper_hot": "Hottest copper: %s °C",
-  "voltaic.goggles.board_copper_melted": "Melted traces: %s"
+  "voltaic.goggles.board_copper_melted": "Melted traces: %s",
+  "item.voltaic.shift_register_chip": "4-Bit Shift Register Chip",
+  "item.voltaic.flip_flop_chip": "Dual D Flip-Flop Chip",
+  "voltaic.drafting.tool.shift_register": "4-bit shift register",
+  "voltaic.drafting.tool.dual_flip_flop": "Dual D flip-flop",
+  "voltaic.drafting.category.logic": "Logic chips"
 }

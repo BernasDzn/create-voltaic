@@ -293,6 +293,7 @@ public final class PartSymbols {
                     s.glow(m[0], m[1], 2, VIOLET, Math.min(1, a));
                 }
             }
+            case SHIFT_REGISTER, DUAL_FLIP_FLOP -> s.chip(k == Kind.SHIFT_REGISTER ? "SR4" : "2xD", failed);
             case LABEL -> {
                 int[] c = s.at(p.x(), p.y());
                 String text = p.text().isEmpty() ? "Aa" : p.text();
@@ -562,6 +563,45 @@ public final class PartSymbols {
             }
             line(sx, sy, ex, ey, EDGE);
             dot(sx, sy, EDGE);
+        }
+
+        /**
+         * A dual in-line chip: its body across the rows of leads, the notch at the first
+         * column, a stub from every lead to the body, and its marking.
+         */
+        void chip(String marking, boolean failed) {
+            int[][] t = p.terminals();
+            int half = t.length / 2;
+            int ax = BoardDesign.DX[(p.dir() + 1) & 3], ay = BoardDesign.DY[(p.dir() + 1) & 3];
+            for (int[] pt : t) {
+                int[] q = at(pt[0], pt[1]);
+                int sgn = isNearRow(pt) ? 1 : -1; // toward the other row
+                line(q[0], q[1], q[0] + sgn * ax * cell / 3, q[1] + sgn * ay * cell / 3,
+                    pointColor.applyAsInt(pt[0], pt[1]));
+            }
+            int[] a = at(p.point(0, 0)[0], p.point(0, 0)[1]), b = at(p.point(half - 1, 3)[0], p.point(half - 1, 3)[1]);
+            int x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+            int inset = cell / 3, pad = cell / 3;
+            // inset across the rows, padded past the end leads along them
+            int ix = Math.abs(vy) * inset - Math.abs(vx) * pad, iy = Math.abs(vx) * inset - Math.abs(vy) * pad;
+            g.fill(x0 + ix, y0 + iy, x1 - ix + 1, y1 - iy + 1, EDGE);
+            g.fill(x0 + ix + 1, y0 + iy + 1, x1 - ix, y1 - iy, failed ? 0xFF3A1C18 : 0xFF202428);
+            // the notch, at the end with leads 1 and 14
+            int[] n0 = at(p.point(0, 0)[0], p.point(0, 0)[1]), n1 = at(p.point(0, 3)[0], p.point(0, 3)[1]);
+            int nx = (n0[0] + n1[0]) / 2 - vx * pad, ny = (n0[1] + n1[1]) / 2 - vy * pad;
+            g.fill(nx - 1, ny - 1, nx + 2, ny + 2, EDGE);
+            int[] c = {(x0 + x1) / 2, (y0 + y1) / 2};
+            text(marking, c[0], c[1], failed ? BAD : 0xFFECECE4);
+            if (failed) {
+                cross(c[0], c[1] + 4, BAD);
+            }
+        }
+
+        /** Whether a chip's lead is in the row through the part's point (leads 8 onward). */
+        private boolean isNearRow(int[] pt) {
+            int[] o = p.point(0, 0);
+            int ax = BoardDesign.DX[(p.dir() + 1) & 3], ay = BoardDesign.DY[(p.dir() + 1) & 3];
+            return (pt[0] - o[0]) * ax + (pt[1] - o[1]) * ay == 0;
         }
 
         /** Text centred on (x, y) at half scale. */

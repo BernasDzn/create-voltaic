@@ -138,6 +138,9 @@ public final class VoltaicItems {
     public static final ItemEntry<Item> TELEGRAPH_KEY = simple("telegraph_key");
     public static final ItemEntry<Item> SPARK_GAP = simple("spark_gap");
     public static final ItemEntry<Item> COHERER = simple("coherer");
+    // logic chips
+    public static final ItemEntry<Item> SHIFT_REGISTER_CHIP = simple("shift_register_chip");
+    public static final ItemEntry<Item> FLIP_FLOP_CHIP = simple("flip_flop_chip");
 
     /** The item a board part is made from, or null for copper (traces, vias). */
     @org.jetbrains.annotations.Nullable
@@ -183,6 +186,8 @@ public final class VoltaicItems {
             case KEY -> TELEGRAPH_KEY.get();
             case SPARK_GAP -> SPARK_GAP.get();
             case COHERER -> COHERER.get();
+            case SHIFT_REGISTER -> SHIFT_REGISTER_CHIP.get();
+            case DUAL_FLIP_FLOP -> FLIP_FLOP_CHIP.get();
             case WIRE, VIA, TIE, LABEL -> null;
         };
     }

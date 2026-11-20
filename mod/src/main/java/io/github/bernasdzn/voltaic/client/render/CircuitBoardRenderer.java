@@ -637,6 +637,37 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
                 g.prism(new Vec3(mx, TOP + 1.0, mz), new Vec3(tx, TOP + 0.9 + lift, tz), 0.06, STEEL);
                 g.box(tx - 0.12, TOP + 0.75 + lift, tz - 0.12, tx + 0.12, TOP + 0.95 + lift, tz + 0.12, STEEL);
             }
+            case SHIFT_REGISTER, DUAL_FLIP_FLOP -> {
+                // a 14-lead DIP: a black epoxy block between the rows, gull-wing legs down
+                // to each hole, a notch and pin-1 dot at the first column, and its type
+                int[][] t = p.terminals();
+                int half = t.length / 2;
+                int[] o = p.point(0, 0), e = p.point(half - 1, 3);
+                double ax = BoardLayout.x(o[0]), az = BoardLayout.z(o[1]);
+                double bx = BoardLayout.x(e[0]), bz = BoardLayout.z(e[1]);
+                double x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = Math.min(az, bz), z1 = Math.max(az, bz);
+                // inset across the rows (vx, vz), padded past the end leads along them (ux, uz)
+                double inset = 0.45, pad = 0.4;
+                double ix = Math.abs(vx) > 0.01 ? inset : 0;
+                double iz = Math.abs(vz) > 0.01 ? inset : 0;
+                double px = Math.abs(ux) > 0.01 ? pad : 0, pz = Math.abs(uz) > 0.01 ? pad : 0;
+                double bx0 = x0 + ix - px, bx1 = x1 - ix + px, bz0 = z0 + iz - pz, bz1 = z1 - iz + pz;
+                g.box(bx0, TOP + 0.25, bz0, bx1, TOP + 1.05, bz1, failed ? CHAR : EPOXY);
+                for (int[] pt : t) {
+                    double lx = BoardLayout.x(pt[0]), lz = BoardLayout.z(pt[1]);
+                    // from the hole up and in to the body's side
+                    double sx = Math.max(bx0, Math.min(bx1, lx)), sz = Math.max(bz0, Math.min(bz1, lz));
+                    g.box(Math.min(lx, sx) - 0.12, TOP, Math.min(lz, sz) - 0.12, Math.max(lx, sx) + 0.12, TOP + 0.5,
+                        Math.max(lz, sz) + 0.12, SILVER);
+                }
+                double nx = (ax + BoardLayout.x(p.point(0, 3)[0])) / 2, nz = (az + BoardLayout.z(p.point(0, 3)[1])) / 2;
+                nx += ux * 0.15;
+                nz += uz * 0.15;
+                g.box(nx - 0.2, TOP + 1.05, nz - 0.2, nx + 0.2, TOP + 1.08, nz + 0.2, SILK); // the notch's dot
+                double cxm = (bx0 + bx1) / 2, czm = (bz0 + bz1) / 2;
+                texts.add(new Text(k == Kind.SHIFT_REGISTER ? "VT4194" : "VT4074",
+                    flat(cxm, TOP + 1.07, czm, p.dir(), 0.06), 0xFFC8C8C0, true));
+            }
             case LABEL -> {
                 if (!p.text().isEmpty()) {
                     texts.add(new Text(p.text(), flat(BoardLayout.x(p.x()), TOP + 0.05, BoardLayout.z(p.y()), p.dir(),

@@ -86,6 +86,17 @@ public final class Board {
      * input left open (a switch opened, a wire cut) reads low instead of floating.
      */
     public static final double INPUT_PULLDOWN = 100_000;
+    private static boolean hasChip(BoardDesign d) {
+        for (BoardDesign.Part p : d.parts()) {
+            if (p.kind().isChip()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** An input pin moving more than this between ticks is an edge the board follows closely. */
+    static final double INPUT_STEP = 0.5;
     /** What an output with nothing on it sees. */
     public static final double OPEN = 1e8;
     /** Smallest outside resistance an output can see. */
@@ -280,6 +291,17 @@ public final class Board {
         List<BoardDesign.Part> parts = d.parts();
         for (int i = 0; i < parts.size(); i++) {
             partElements[i] = addPart(parts.get(i), i);
+        }
+        if (hasChip(d)) {
+            // a chip's nodes switch in nanoseconds: steps after an edge start that short
+            circuit.setStepBounds(1e-10, Double.POSITIVE_INFINITY, LogicIc.RESTART_STEP);
+            if (plane == null) {
+                // logic swings rail to rail: an error of a few percent of the supply is
+                // nothing to it, and most of a logic board sits still between edges, so
+                // quiet nodes may be held (latency), as on the grid
+                circuit.setStepTolerance(LogicIc.STEP_TOLERANCE, 0.02);
+                circuit.setLatencyEnabled(true);
+            }
         }
         for (Object[] g : pendingGaps) {
             linkTank((SparkGap) g[0], (int) g[1], (int) g[2]);
@@ -881,6 +903,8 @@ public final class Board {
                 pendingGaps.add(new Object[] {gap, n[0], n[1]});
                 yield model(index, new PartModel.Spark(base, gap));
             }
+            case SHIFT_REGISTER -> chip(index, LogicIc.shiftRegister(circuit, n, design.supplyVoltage()), n[LogicIc.SR_VCC], n[LogicIc.SR_GND]);
+            case DUAL_FLIP_FLOP -> chip(index, LogicIc.dualFlipFlop(circuit, n, design.supplyVoltage()), n[LogicIc.FF_VCC], n[LogicIc.FF_GND]);
             case COHERER -> {
                 Resistor filings = res(n[0], n[1], PartModel.Coherer.LOOSE_OHMS);
                 EnvResistor env = plane != null ? plane.lastMirror : null;
@@ -1108,6 +1132,12 @@ public final class Board {
     public static final double RELAY_COIL_WATTS = 0.36;
     /** Resistance of a closed relay contact. */
     public static final double CONTACT_RESISTANCE = 0.05;
+
+    /** A logic chip: its die is built; the part reports (and fails as) a short across its supply leads. */
+    private Element chip(int index, LogicIc ic, int vcc, int gnd) {
+        Resistor leak = circuit.add(new Resistor(vcc, gnd, PartModel.Chip.HEALTHY));
+        return model(index, new PartModel.Chip(leak, ic));
+    }
 
     private Element model(int index, PartModel m) {
         models[index] = m;
@@ -1437,6 +1467,11 @@ public final class Board {
             return;
         }
         int e = pinEdge[pin];
+        if (Math.abs(voltage - edgeSources.get(e).voltage()) > INPUT_STEP) {
+            // a logic edge: the next sub-step starts short, so the switching inside (a
+            // flip-flop's clock) is followed rather than jumped over to a balanced latch
+            circuit.discontinuity();
+        }
         edgeSources.get(e).setVoltage(voltage);
         Resistor r = edgeResistors.get(e);
         double ohms = Math.max(SHORT, Math.min(OPEN, resistance));

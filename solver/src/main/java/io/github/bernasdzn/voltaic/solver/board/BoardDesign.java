@@ -166,7 +166,16 @@ public final class BoardDesign {
          * the tapper, whose coil is on leads 3-4, knocks them loose. Value: the voltage the
          * tapper coil is wound for.
          */
-        COHERER("CH", 6, "V", 1.5, 48, "radio", FOUR_SQUARE);
+        COHERER("CH", 6, "V", 1.5, 48, "radio", FOUR_SQUARE),
+        /**
+         * A CMOS 4-bit shift register chip in a 14-lead DIP, built of transistors (see
+         * LogicIc): on each rising CLK edge it shifts SER into Q1 and every bit up one, or
+         * with LOAD high takes P1..P4; CLR high clears it. Q4 is the serial out, for the
+         * next chip's SER. Runs on 3 to 15 V between VCC and GND.
+         */
+        SHIFT_REGISTER("SR", 0, "", 0, 0, "logic", DIP14),
+        /** A CMOS dual D flip-flop in a 14-lead DIP: two rising-edge flip-flops with Q, Q-bar and clear. */
+        DUAL_FLIP_FLOP("FF", 0, "", 0, 0, "logic", DIP14);
 
         public final String code;
         public final double defaultValue;
@@ -262,6 +271,11 @@ public final class BoardDesign {
             return footprint == TRANSISTOR;
         }
 
+        /** Whether the part is a chip (a dual in-line package of logic). */
+        public boolean isChip() {
+            return category.equals("logic");
+        }
+
         /** Whether the part's point is its body rather than one of its leads. */
         public boolean hasBody() {
             for (int[] f : footprint) {
@@ -292,6 +306,10 @@ public final class BoardDesign {
                 case CRYSTAL -> new String[] {"A", "K"};
                 case COUPLER -> new String[] {"1", "2", "3", "4"};
                 case COHERER -> new String[] {"1", "2", "T+", "T-"};
+                case SHIFT_REGISTER -> new String[] {"SER", "P1", "P2", "P3", "P4", "LOAD", "GND", "CLK", "CLR", "Q4",
+                    "Q3", "Q2", "Q1", "VCC"};
+                case DUAL_FLIP_FLOP -> new String[] {"CLR1", "D1", "CLK1", "NC", "Q1", "/Q1", "GND", "/Q2", "Q2", "NC",
+                    "CLK2", "D2", "CLR2", "VCC"};
                 default -> footprint.length == 2 ? new String[] {"1", "2"} : new String[footprint.length];
             };
         }
@@ -325,6 +343,22 @@ public final class BoardDesign {
     /** Four leads at the corners of a 2 x 1 block: 1, 2 along the top, 3, 4 below them. */
     private static final int[][] FOUR_SQUARE = {{0, 0}, {2, 0}, {0, 1}, {2, 1}};
     private static final int[][] DISPLAY_LEADS = {{-1, -1}, {-1, 1}, {-1, 0}};
+    /**
+     * A 14-lead dual in-line package, its rows three points apart: leads 1-7 along the far
+     * row from the part's point, 8-14 back along the near row, so lead 14 is at the point
+     * and the notch end is the first column.
+     */
+    private static final int[][] DIP14 = dip(14);
+
+    private static int[][] dip(int leads) {
+        int half = leads / 2;
+        int[][] f = new int[leads][];
+        for (int i = 0; i < half; i++) {
+            f[i] = new int[] {i, 3};
+            f[half + i] = new int[] {half - 1 - i, 0};
+        }
+        return f;
+    }
 
     public enum PinKind {
         VCC("V"), GND("G"), IN("I"), OUT("O"),

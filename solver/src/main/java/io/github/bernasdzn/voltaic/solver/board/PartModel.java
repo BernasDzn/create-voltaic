@@ -163,6 +163,49 @@ abstract class PartModel {
         }
     }
 
+    /**
+     * A logic chip. It wears from the heat of its transistors (a shorted output, a fight
+     * between two outputs), and its gate oxide punches through on too high a supply. It
+     * fails as chips do: shorted across the supply.
+     */
+    static final class Chip extends PartModel {
+        /** The insulation between the supply leads of a good chip. */
+        static final double HEALTHY = 1e9;
+        final LogicIc ic;
+
+        Chip(Resistor across, LogicIc ic) {
+            super(across);
+            this.ic = ic;
+            ratedPower = 0.5;
+            burnRatio = 2;
+            wearSeconds = 2;
+        }
+
+        @Override
+        double dissipation() {
+            return ic.dissipation();
+        }
+
+        @Override
+        void update(double dt) {
+            showA = dissipation();
+        }
+
+        @Override
+        boolean brokeItself() {
+            if (Math.abs(main.voltageDiff()) > LogicIc.MAX_SUPPLY) {
+                breakIt();
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        void breakIt() {
+            ((Resistor) main).setResistance(2);
+        }
+    }
+
     /** Forward drop at 20 mA of LED colour {@code colour} (1 red, 2 yellow, 3 green, 4 blue, 5 white). */
     static double ledDrop(int colour) {
         return switch (colour) {
