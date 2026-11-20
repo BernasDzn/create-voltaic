@@ -286,7 +286,8 @@ public final class ComputerRadioGameTests {
     /** Saves a region (floor and all) as a Create schematic. */
     static void export(GameTestHelper h, BlockPos fromRel, Vec3i size, String name) {
         StructureTemplate t = new StructureTemplate();
-        t.fillFromWorld(h.getLevel(), h.absolutePos(fromRel), size, false, Blocks.STRUCTURE_VOID);
+        // from the blocks on the floor up, without the floor or the air
+        t.fillFromWorld(h.getLevel(), h.absolutePos(fromRel.above()), size.offset(0, -1, 0), false, Blocks.AIR);
         Path dir = Path.of(System.getProperty("voltaic.export.dir", "."));
         Path file = dir.resolve(name);
         try {

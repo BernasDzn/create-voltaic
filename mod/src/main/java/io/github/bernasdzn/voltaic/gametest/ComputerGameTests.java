@@ -17,6 +17,13 @@
  */
 package io.github.bernasdzn.voltaic.gametest;
 
+import com.simibubi.create.content.schematics.requirement.ItemRequirement;
+import com.simibubi.create.foundation.utility.BlockHelper;
+import net.createmod.catnip.levelWrappers.SchematicLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.VoltaicBlocks;
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
@@ -151,8 +158,9 @@ public final class ComputerGameTests {
     static void export(GameTestHelper h) {
         // CLR stays low in the copy and the clock keeps running: paste it and it counts
         StructureTemplate t = new StructureTemplate();
-        BlockPos from = h.absolutePos(new BlockPos(0, 0, 1));
-        t.fillFromWorld(h.getLevel(), from, new Vec3i(9, 2, 6), false, Blocks.STRUCTURE_VOID);
+        // from the blocks on the floor up, without the floor or the air
+        BlockPos from = h.absolutePos(new BlockPos(0, 1, 1));
+        t.fillFromWorld(h.getLevel(), from, new Vec3i(9, 1, 6), false, Blocks.AIR);
         Path file = Path.of(System.getProperty("voltaic.export", "computer.nbt"));
         try {
             NbtIo.writeCompressed(t.save(new CompoundTag()), file);
@@ -222,5 +230,57 @@ public final class ComputerGameTests {
         } catch (java.io.IOException e) {
             throw new IllegalStateException("can't read layout " + file + " in " + dir, e);
         }
+    }
+
+    /**
+     * The shipped schematic (docs/layouts/computer/voltaic4_computer.nbt), printed as
+     * Create prints it: every block must be printable, and the copy must count in threes
+     * by itself (its CLR lever comes off).
+     */
+    @GameTest(template = "bench", timeoutTicks = 900)
+    public static void shippedComputerSchematicCounts(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "shippedComputerSchematicCounts")) {
+            return;
+        }
+        Path file = Path.of(System.getProperty("voltaic.layouts", "docs/layouts/radio")).resolveSibling("computer")
+            .resolve("voltaic4_computer.nbt");
+        StructureTemplate t = new StructureTemplate();
+        try {
+            t.load(h.getLevel().holderLookup(net.minecraft.core.registries.Registries.BLOCK),
+                NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap()));
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("can't read " + file, e);
+        }
+        BlockPos at = h.absolutePos(new BlockPos(0, 1, 1));
+        SchematicLevel schem = new SchematicLevel(at, h.getLevel());
+        t.placeInWorld(schem, at, at, new StructurePlaceSettings(), schem.getRandom(), 2);
+        h.assertTrue(t.getSize().getY() == 1, "the schematic holds just the build, no floor: " + t.getSize());
+        BlockPos board = null;
+        for (BlockPos p : BlockPos.betweenClosed(at, at.offset(t.getSize()).offset(-1, -1, -1))) {
+            BlockState state = schem.getBlockState(p);
+            if (state.isAir()) {
+                continue;
+            }
+            h.assertTrue(!state.is(Blocks.GRASS_BLOCK) && !state.is(Blocks.DIRT), "no ground in the schematic");
+            BlockEntity be = schem.getBlockEntity(p);
+            h.assertTrue(!ItemRequirement.of(state, be).isInvalid(), "the cannon can print " + state.getBlock());
+            BlockHelper.placeSchematicBlock(h.getLevel(), state, p.immutable(), ItemStack.EMPTY,
+                BlockHelper.prepareBlockEntityData(h.getLevel(), state, be));
+        }
+        LevelGrid grid = LevelGrid.get(h.getLevel());
+        BlockPos out = at.offset(7, 0, 1);  // the output board
+        List<Integer> shown = new ArrayList<>();
+        h.onEachTick(() -> {
+            int o = word(grid, out, 4);
+            if (o >= 0 && (shown.isEmpty() || shown.get(shown.size() - 1) != o)) {
+                shown.add(o);
+                RadioGameTests.log(h, "printed computer shows " + o);
+            }
+            int n = shown.size();
+            if (n >= 3 && shown.get(n - 1) % 3 == 0 && shown.get(n - 1) - shown.get(n - 2) == 3
+                && shown.get(n - 2) - shown.get(n - 3) == 3) {
+                h.succeed();
+            }
+        });
     }
 }
