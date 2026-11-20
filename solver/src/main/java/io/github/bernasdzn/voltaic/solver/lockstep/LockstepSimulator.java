@@ -21,6 +21,7 @@ import io.github.bernasdzn.voltaic.solver.AdvanceResult;
 import io.github.bernasdzn.voltaic.solver.Circuit;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -57,8 +58,11 @@ public final class LockstepSimulator {
         private volatile long lastNanos;
         private volatile double realtimeFactor = 1;
 
-        Board(Circuit circuit) {
+        private final boolean catchUp;
+
+        Board(Circuit circuit, boolean catchUp) {
             this.circuit = circuit;
+            this.catchUp = catchUp;
         }
 
         public Circuit circuit() {
@@ -106,15 +110,33 @@ public final class LockstepSimulator {
 
         private void advance(double dt, long deadline, long slice) {
             long t0 = System.nanoTime();
+            // what it fell behind before, it makes up on ticks with budget to spare, up to a
+            // tick's worth at a time: a logic board's clock edges each cost more than a tick's
+            // budget and the ticks between them almost nothing, and without making up the time
+            // its clock ran slow against the real-time bits it was reading (a data receiver
+            // read every word wrong at 30 % speed)
+            double want = dt + (catchUp ? Math.min(behind, dt) : 0);
             // a board that only got a thread late still gets a slice of its own: else, with
             // more boards than threads, the last ones in the queue made one step a tick and
             // never caught up (an oscillator's start-up watch stuck mid-look for good)
-            AdvanceResult r = circuit.advance(dt, Math.max(deadline, t0 + slice));
+            AdvanceResult r = circuit.advance(want, Math.max(deadline, t0 + slice));
             lastNanos = System.nanoTime() - t0;
             last = r;
-            realtimeFactor += (r.covered() / dt - realtimeFactor) * 0.3;
+            // past a few ticks behind it runs in slow motion instead: chasing a lost second
+            // would play the world's inputs to it far out of time
+            behind = catchUp ? Math.max(0, Math.min(MAX_BEHIND, behind + dt - r.covered())) : Math.max(0, dt - r.covered());
+            realtimeFactor += (Math.min(1, r.covered() / dt) - realtimeFactor) * 0.3;
         }
+
+        /**
+         * Simulated time the board is behind the game, which it makes up when it can; for a
+         * board that doesn't catch up, how much of the last tick it missed.
+         */
+        private volatile double behind;
     }
+
+    /** How far behind the game a board may fall and still make the time up, in seconds. */
+    static final double MAX_BEHIND = 0.25;
 
     /** A board that starts after the shared deadline still gets this part of the budget. */
     private static final int MIN_SLICE_PARTS = 8;
@@ -130,8 +152,16 @@ public final class LockstepSimulator {
 
     /** Adds a circuit. It must not be touched by anything else except between ticks. */
     public Board add(Circuit circuit) {
+        return add(circuit, false);
+    }
+
+    /**
+     * Adds a circuit that, with {@code catchUp}, makes up time it fell behind on ticks with
+     * budget to spare (nothing on it streams sound or a carrier tick by tick).
+     */
+    public Board add(Circuit circuit, boolean catchUp) {
         beginTick();
-        Board b = new Board(circuit);
+        Board b = new Board(circuit, catchUp);
         boards.add(b);
         return b;
     }
@@ -159,8 +189,14 @@ public final class LockstepSimulator {
         beginTick();
         long deadline = System.nanoTime() + budgetNanos;
         CompletableFuture<?>[] futures = new CompletableFuture<?>[boards.size()];
+        // with more boards than threads the last in the queue start after the deadline and
+        // get only a slice: those that fell furthest behind go first, then the dearest, so
+        // a short machine slows every board a little, not the same few (a radio receiver's
+        // tone detector and data receiver, last placed, ran at half speed every tick)
+        List<Board> order = new ArrayList<>(boards);
+        order.sort(Comparator.comparingDouble((Board b) -> b.behind).thenComparingLong(b -> b.lastNanos).reversed());
         for (int i = 0; i < futures.length; i++) {
-            Board b = boards.get(i);
+            Board b = order.get(i);
             futures[i] = CompletableFuture.runAsync(() -> b.run(dt, deadline, budgetNanos / MIN_SLICE_PARTS), executor);
         }
         inFlight = CompletableFuture.allOf(futures);
