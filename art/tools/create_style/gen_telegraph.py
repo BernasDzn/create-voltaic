@@ -3,7 +3,8 @@
 plus the paper texture their renderer draws tape with and the tape items' icons.
 
 Create look: casings and brass are Create's own textures by resource location; Voltaic
-paints only the paper (textures/block/style/telegraph_paper.png) and the item icons.
+paints only the paper (textures/block/style/telegraph_paper.png); the item icons come from
+gen_item_redraws.py.
 North-authored, floor-standing (Placement.HORIZONTAL / facing the placer).
 
 Anchors (model pixels):
@@ -19,11 +20,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from style import *  # noqa: F401,F403
 from style import ASSETS, FACES, canvas, put, save, rgb, Model, BRASS, ANDESITE, COPPER  # noqa: F401
 from PIL import Image
+import gen_item_redraws  # noqa: E402
 
 ITEM_TEX = os.path.join(ASSETS, 'textures/item')
 PAPER = ['#f2ead2', '#e9dfc2', '#ddd0ad', '#c9b98e']
-INK = ['#1d2a4a', '#2c3c63']
-DARK = ['#2a2420', '#3a322b']
 SIDES = ('north', 'south', 'east', 'west')
 
 
@@ -36,75 +36,9 @@ def tex_paper():
     return im
 
 
-def item_canvas():
-    return Image.new('RGBA', (16, 16), (0, 0, 0, 0))
-
-
 def save_item(img, name):
     os.makedirs(ITEM_TEX, exist_ok=True)
     img.save(os.path.join(ITEM_TEX, name + '.png'))
-
-
-def icon_paper_tape():
-    """A roll of narrow paper tape seen end-on, its tail curling off to the right."""
-    im = item_canvas()
-    for y in range(16):
-        for x in range(16):
-            r = ((x - 6.5) ** 2 + (y - 8.5) ** 2) ** 0.5
-            if r <= 5.6:
-                c = PAPER[2] if r > 4.6 else (PAPER[0] if int(r) % 2 else PAPER[1])
-                if r < 1.6:
-                    c = DARK[1]
-                put(im, x, y, c)
-    for x in range(10, 16):                               # the tail
-        put(im, x, 13, PAPER[1])
-        put(im, x, 14, PAPER[3])
-    return im
-
-
-def icon_tape(inked):
-    """A diagonal strip of tape: feed holes down its middle and the code holes, or inked marks."""
-    im = item_canvas()
-    for i in range(16):
-        for w in range(-2, 3):
-            x, y = i, 15 - i + w
-            if 0 <= y < 16:
-                put(im, x, y, PAPER[0] if abs(w) < 2 else PAPER[3])
-    for i in range(1, 15):
-        x, y = i, 15 - i
-        if inked:
-            if i in (3, 4, 5, 6, 9, 12, 13, 14):
-                put(im, x, y - 1, INK[0])
-        else:
-            if i % 2 == 0:
-                put(im, x, y, DARK[1])                      # feed hole
-            if i in (2, 6, 10):
-                put(im, x - 1, y - 2 + 1, DARK[0])
-                put(im, x + 1, y + 2 - 1, DARK[0])
-            if i in (4, 12):
-                put(im, x, y - 2 + 1, DARK[0])
-                put(im, x + 1, y + 1, DARK[0])
-    return im
-
-
-def icon_punch():
-    """The hand perforator: an iron body with three key buttons and the tape coming out."""
-    im = item_canvas()
-    for y in range(6, 14):
-        for x in range(2, 14):
-            c = ANDESITE[1] if y > 7 else ANDESITE[0]
-            if x in (2, 13) or y == 13:
-                c = ANDESITE[3]
-            put(im, x, y, c)
-    for i, kx in enumerate((4, 7, 10)):                  # dot, dash, space keys
-        for y in range(3, 6):
-            for x in range(kx, kx + 2 + (1 if i == 2 else 0)):
-                put(im, x, y, BRASS[1] if y == 3 else BRASS[2])
-    for x in range(13, 16):                              # tape out of the side
-        put(im, x, 10, PAPER[0])
-        put(im, x, 11, PAPER[2])
-    put(im, 14, 10, DARK[0])
-    return im
 
 
 def model(name, textures, particle):
@@ -153,10 +87,9 @@ def morse_register():
 
 def main():
     save(tex_paper(), 'telegraph_paper')
-    save_item(icon_paper_tape(), 'paper_tape')
-    save_item(icon_tape(False), 'punched_tape')
-    save_item(icon_tape(True), 'inked_tape')
-    save_item(icon_punch(), 'tape_punch')
+    for name, im in gen_item_redraws.icons().items():   # tape icons, redrawn Create-style
+        if name != 'acetate_film':
+            save_item(im, name)
     tape_transmitter()
     print('morse_register', morse_register())
 

@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
 from gen_instruments import hexc, ramp, ASSETS, ART  # noqa: E402
-from gen_pcb_items import blank, outline, TIN  # noqa: E402
+from gen_pcb_items import create_outline, blank, outline, TIN  # noqa: E402
 from gen_pcb_parts2 import put, EPOXY  # noqa: E402
 
 BLUE = ["#14284a", "#1e3c6e", "#2c5694", "#4474b8"]
@@ -71,7 +71,7 @@ TEXTURES = {
 
 def main():
     for name, im in TEXTURES.items():
-        im.save(os.path.join(ASSETS, "textures", "item", name + ".png"))
+        create_outline(im).save(os.path.join(ASSETS, "textures", "item", name + ".png"))
         m = {"parent": "minecraft:item/generated", "textures": {"layer0": f"voltaic:item/{name}"}}
         with open(os.path.join(ASSETS, "models", "item", name + ".json"), "w") as fh:
             json.dump(m, fh, indent=2)
