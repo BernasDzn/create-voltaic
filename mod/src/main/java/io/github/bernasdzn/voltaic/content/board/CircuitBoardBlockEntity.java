@@ -253,6 +253,19 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         return device.board().partIndexAt(p.kind(), p.x(), p.y());
     }
 
+    /**
+     * Sets hand control {@code index} (a knob's 0..1, a switch's 0 or 1) as a hand would,
+     * and keeps it with the board's data, so a schematic copies the setting.
+     */
+    public void setControl(int index, double value) {
+        if (index < 0 || index >= controls.length) {
+            return;
+        }
+        controls[index] = Math.max(0, Math.min(1, value));
+        pushControl(index);
+        setChanged();
+    }
+
     /** Sends control {@code index} to the device, matched by place (the card as made may differ in parts). */
     private void pushControl(int index) {
         BoardDesign d = design();

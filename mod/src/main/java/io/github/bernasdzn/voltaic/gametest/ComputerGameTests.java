@@ -157,14 +157,14 @@ public final class ComputerGameTests {
         }
     }
 
-    private static BlockPos board(GameTestHelper h, BlockPos rel, String file) {
+    static BlockPos board(GameTestHelper h, BlockPos rel, String file) {
         h.setBlock(rel, VoltaicBlocks.CIRCUIT_BOARD.getDefaultState());
         BlockPos at = h.absolutePos(rel);
         ((CircuitBoardBlockEntity) h.getLevel().getBlockEntity(at)).setCard(CircuitCardItem.make(layout(file)));
         return at;
     }
 
-    private static BlockPos source(GameTestHelper h, LevelGrid grid, BlockPos rel, boolean generator,
+    static BlockPos source(GameTestHelper h, LevelGrid grid, BlockPos rel, boolean generator,
                                    Consumer<CompoundTag> settings) {
         h.setBlock(rel, (generator ? VoltaicBlocks.CREATIVE_FUNCTION_GENERATOR.getDefaultState()
             : VoltaicBlocks.CREATIVE_DC_SOURCE.getDefaultState()));
@@ -178,7 +178,7 @@ public final class ComputerGameTests {
     }
 
     /** Strings light wires, each a little longer than the straight line between its ends. */
-    private record Wiring(GameTestHelper h, LevelGrid grid) {
+    record Wiring(GameTestHelper h, LevelGrid grid) {
         void wire(BlockPos a, int termA, BlockPos board, BoardDesign.PinKind kind, int index) {
             link(a, termA, board, pin(design(board), kind, index));
         }
