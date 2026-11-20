@@ -73,7 +73,15 @@ public final class ComputerGameTests {
             s.putDouble("amplitude", 2.5);
             s.putDouble("offset", 2.5);
         });
-        BlockPos clear = source(h, grid, new BlockPos(5, 1, 5), false, s -> s.putDouble("voltage", 5));
+        // CLR: 5 V switched by a lever beside it (on = hold the computer cleared)
+        BlockPos clear = source(h, grid, new BlockPos(5, 1, 5), false, s -> {
+            s.putDouble("voltage", 5);
+            s.putDouble("output", 2); // on redstone
+        });
+        BlockPos leverRel = new BlockPos(5, 1, 6);
+        h.setBlock(leverRel, Blocks.LEVER.defaultBlockState()
+            .setValue(net.minecraft.world.level.block.LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR)
+            .setValue(net.minecraft.world.level.block.LeverBlock.POWERED, true));
         Wiring w = new Wiring(h, grid);
         for (BlockPos b : List.of(pc, rom, acc, out)) {
             w.wire(supply, 0, b, BoardDesign.PinKind.VCC, 1);
@@ -100,11 +108,8 @@ public final class ComputerGameTests {
         h.onEachTick(() -> {
             long t = h.getTick();
             if (t == 17) {
-                // let go of CLR: the program starts from address 0
-                CreativeSourceBlockEntity s = (CreativeSourceBlockEntity) h.getLevel().getBlockEntity(clear);
-                CompoundTag st = s.settings().copy();
-                st.putDouble("voltage", 0);
-                s.applySettings(st);
+                // the CLR lever off: the program starts from address 0
+                h.pullLever(leverRel);
             }
             if (t < 22) {
                 return;

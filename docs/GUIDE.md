@@ -449,6 +449,7 @@ You design a circuit at the drafting table, fabricate it into a card, and lay th
 **Using the screen:**
 - Pick a tool from the list on the left: type to search it, scroll for more. Besides traces, pins and the basic parts it has every part under **Board parts** below.
 - **Pins go anywhere, as many as you like** (up to 32): VCC, GND, Input and Output. Each new pin takes the lowest free number of its kind (IN 1, IN 2, ...). Click a pin with its own tool again to remove it. Each pin becomes a terminal post at that spot on the placed board.
+- **Name your pins.** Click a pin with the move tool (or the hand tool) and type a name of up to 12 characters in the box under the part list: `CLK`, `SEND`, `Heater 6.3V`. A VCC pin's own supply voltage goes in the small box beside it. The name shows in the pin list, on the placed board's posts when you hold a wire spool (`CLK (IN 1)`), and in the goggles readout. Names are labels only: the pin's number and kind still decide how it works. The ready-made layouts come named.
 - Drag between grid points to lay two-terminal parts and traces. A potentiometer spans three points: drag from one end; the middle point is its wiper.
 - Click a switch, button or potentiometer while the circuit runs to work it, as you would on the placed board.
 - **Interact** (under Tools) only works things: flip inputs, press buttons, turn pots, select a part to change its value, without ever placing anything. **Move** picks up a part, label or pin and drops it where you let go (pins keep their number and their wires).
@@ -591,7 +592,7 @@ Every part is simulated as the real device, so it works (and fails) the way the 
 
 ### Example: the Voltaic-4 computer
 
-A 4-bit computer built from four chip boards wired together. The four `.pcb` layouts are in `docs/layouts/computer`: put them in `pcb_layouts` in your game folder and load them from the drafting table's layouts list. Two of them use four copper layers, so for now they print at the creative PCB table only. A ready-made Create schematic of the whole build, supply and clock included, is `docs/layouts/computer/voltaic4_computer.nbt`: put it in your `schematics` folder and print it with a Schematic and Quill in creative.
+A 4-bit computer built from four chip boards wired together. The four `.pcb` layouts are in `docs/layouts/computer`: put them in `pcb_layouts` in your game folder and load them from the drafting table's layouts list. Two of them use four copper layers, so for now they print at the creative PCB table only. A ready-made Create schematic of the whole build, supply, clock and wires included, is `docs/layouts/computer/voltaic4_computer.nbt`: put it in your `schematics` folder and print it (see *Printing the schematics* below).
 
 | Board | Chips | IN pins | OUT pins |
 |---|---|---|---|
@@ -614,7 +615,7 @@ So `60` loads 0 into A, `43` adds 3, `10` shows A, `81` jumps to address 1, and 
 
 1. A 5 V supply: + to every board's VCC, − to every board's GND.
 2. A clock: the creative function generator on square wave, 2 Hz, amplitude 2.5 V, offset 2.5 V. + to CLK (IN 1) on the counter, accumulator and output boards, − to the supply's −. Slower is fine (a lever and a 5 V source work too); faster than 2 Hz isn't, see below.
-3. A clear line: a creative DC source (− to the supply's −) to CLR (IN 2) on the same three boards. Set it to 5 V and back to 0 V to restart the program from address 0. At 0 V the computer runs.
+3. A clear line: a creative DC source set to 5 V with its output on *redstone* (− to the supply's −) to CLR (IN 2) on the same three boards, and a lever beside it. Lever on holds the computer cleared; lever off and it runs from address 0. Flip it on and off to restart the program.
 4. Memory D0-D3 (OUT 1-4) to the counter's IMM0-3 (IN 4-7) and to the accumulator's IMM0-3 (IN 5-8).
 5. Memory D7 (OUT 8) to the counter's JMP (IN 3). D6 (OUT 7) to the accumulator's LDA (IN 3), D5 (OUT 6) to its ZERO (IN 4). D4 (OUT 5) to the output board's OUT (IN 3).
 6. Counter PC0-3 (OUT 1-4) to the memory's A0-3 (IN 1-4).
@@ -630,6 +631,12 @@ The LEDs read Q3 to Q0 left to right.
 4. At the far end, the receiver chain into a Data Receiver, and the receiver into a second Output board: OUT 1-4 to its A0-3 (IN 4-7), READY (OUT 5) to its CLK (IN 1), and its OUT (IN 3) to its own 5 V. Its LEDs then follow the count (the first word after power-up can be garbled).
 
 For two computers to swap results, give each its own sender, transmitter and receiving chain on two different frequencies.
+
+**Printing the schematics.** Copy the `.nbt` file into the `schematics` folder of your game folder. Put an **Empty Schematic** in Create's **Schematic Table** and pick the file: you get a Schematic. Use it to place the ghost where you want the build (it shows wires as it will lay them).
+
+- *Creative, instantly:* hold the placed schematic and use the **Print** button in its tool menu. Everything appears at once, wires and settings included.
+- *Schematicannon:* put the schematic in a schematicannon with a **Creative Crate** beside it (or, in survival, chests holding the materials). Each board costs its own card, the same design; the creative crate gives any. The supplies come with their voltages and the clock with its 2 Hz; the wires are strung once the blocks at both ends are down.
+- After printing, the computer starts by itself: its CLR lever comes off. If the LEDs show nonsense for the first steps, flip the lever on and off.
 
 **Why 2 Hz:** each board is its own circuit, and boards wired to each other pass levels once a game tick. A step goes clock, then counter, then memory, then the other boards: three ticks at least, so allow four or five ticks between clock edges. Inside one board, chips run as fast as their transistors allow.
 
