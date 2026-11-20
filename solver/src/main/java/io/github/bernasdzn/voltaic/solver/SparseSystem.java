@@ -275,6 +275,28 @@ final class SparseSystem {
         return diag == 0 ? Double.POSITIVE_INFINITY : r / diag;
     }
 
+    /**
+     * Whether row {@code i} is tied to another unknown by most of its own diagonal (a pin's
+     * node behind its one-ohm output resistor and the net it serves): such a pair moves as
+     * one, and holding either half pins the other, while each half's own residual stays
+     * small, so neither would wake when the circuit around them moves on.
+     */
+    boolean tiedHard(int i) {
+        double diag = 0;
+        double most = 0;
+        for (int p = rp[i]; p < rp[i + 1]; p++) {
+            int s = rowSlot[p];
+            int c = slotCol[s];
+            double a = Math.abs(val[s] + held[s]);
+            if (c == i) {
+                diag = a;
+            } else if (c < n) {
+                most = Math.max(most, a);
+            }
+        }
+        return most > 0.5 * diag;
+    }
+
     /** Whether positions were added since the last factorization laid the pattern out. */
     boolean patternChanged() {
         return patternChanged;

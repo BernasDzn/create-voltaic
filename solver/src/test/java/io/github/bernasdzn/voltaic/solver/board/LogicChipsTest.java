@@ -258,4 +258,38 @@ class LogicChipsTest {
         r.tick();
         assertTrue(r.board.partFailed(0));
     }
+
+    @Test
+    void anOutputPinOnABoardWithChipsFollowsItsNet() {
+        // a diode from IN 1 onto a net with 10k to ground and an OUT pin; a chip elsewhere
+        // turns latency on. The OUT pin's node sits behind one ohm: holding it at rest once
+        // pinned the net at 4.5 V after IN 1 fell
+        BoardDesign d = new BoardDesign();
+        d.setSupplyVoltage(VCC);
+        d.addPin(new Pin(PinKind.VCC, 1, 0, 0));
+        d.addPin(new Pin(PinKind.GND, 1, 0, 5));
+        int in = d.pins().indexOf(d.addPin(new Pin(PinKind.IN, 1, 2, 0)));
+        d.addPart(new Part(Kind.DIODE, 2, 0, 1, 0));
+        d.addPart(new Part(Kind.RESISTOR, 2, 1, 1, 10e3));
+        for (int y = 2; y < 5; y++) {
+            d.addPart(new Part(Kind.WIRE, 2, y, 1, 0));
+        }
+        d.addPart(new Part(Kind.WIRE, 1, 5, 0, 0));
+        d.addPart(new Part(Kind.WIRE, 0, 5, 0, 0));
+        d.addPart(new Part(Kind.WIRE, 2, 1, 0, 0));
+        int out = d.pins().indexOf(d.addPin(new Pin(PinKind.OUT, 1, 3, 1)));
+        d.addPart(new Part(Kind.SHIFT_REGISTER, 6, 6, 0, 0));
+        Board b = new Board(d);
+        b.setSupplyVoltage(VCC);
+        for (int t = 0; t < 20; t++) {
+            b.setInput(in, t >= 5 && t < 10 ? VCC : 0);
+            b.circuit().advance(TICK, Long.MAX_VALUE);
+            double v = b.pinVoltage(out);
+            if (t >= 7 && t < 10) {
+                assertTrue(v > 4, "high at " + t + ": " + v);
+            } else if (t >= 11) {
+                assertTrue(Math.abs(v) < 0.1, "falls with IN 1 at " + t + ": " + v);
+            }
+        }
+    }
 }

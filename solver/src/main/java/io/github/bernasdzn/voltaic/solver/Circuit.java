@@ -1169,7 +1169,7 @@ public final class Circuit {
                 continue;
             }
             if (Math.abs(nodeVoltages[i] - before[i]) < still) {
-                if (++quiet[i] >= QUIET_STEPS) {
+                if (++quiet[i] >= QUIET_STEPS && !sparseSystem.tiedHard(row)) {
                     sparseSystem.freeze(row);
                     latentAsk[i] = 0;
                     latentOwed[i] = 0;
