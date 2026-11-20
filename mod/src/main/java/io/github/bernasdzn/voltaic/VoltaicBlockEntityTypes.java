@@ -140,6 +140,18 @@ public final class VoltaicBlockEntityTypes {
             .renderer(() -> io.github.bernasdzn.voltaic.client.render.LoopAerialRenderer::new)
             .register();
 
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.telegraph.TapeTransmitterBlockEntity> TAPE_TRANSMITTER =
+        REGISTRATE.blockEntity("tape_transmitter", io.github.bernasdzn.voltaic.content.telegraph.TapeTransmitterBlockEntity::new)
+            .validBlocks(VoltaicBlocks.TAPE_TRANSMITTER)
+            .renderer(() -> io.github.bernasdzn.voltaic.client.render.TelegraphRenderer::tapeTransmitter)
+            .register();
+
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.telegraph.MorseRegisterBlockEntity> MORSE_REGISTER =
+        REGISTRATE.blockEntity("morse_register", io.github.bernasdzn.voltaic.content.telegraph.MorseRegisterBlockEntity::new)
+            .validBlocks(VoltaicBlocks.MORSE_REGISTER)
+            .renderer(() -> io.github.bernasdzn.voltaic.client.render.TelegraphRenderer::morseRegister)
+            .register();
+
     public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.radio.HornSpeakerBlockEntity> HORN_SPEAKER =
         REGISTRATE.blockEntity("horn_speaker", io.github.bernasdzn.voltaic.content.radio.HornSpeakerBlockEntity::new)
             .validBlocks(VoltaicBlocks.HORN_SPEAKER)
