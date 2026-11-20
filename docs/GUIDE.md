@@ -644,7 +644,7 @@ For two computers to swap results, give each its own sender, transmitter and rec
 - *Receiver:* a One-Valve Receiver (22.5 V and 6.3 V) on its own mast and stake, then an Audio Amplifier (12 V), a Tone Detector (12 V), a Data Receiver and an Output board (5 V) whose LEDs show each word.
 
 1. Print the emitter, then the receiver 30 to 80 blocks away, both on open ground (the masts need the height). Give the valves a few seconds to warm up.
-2. The emitter's lever is off, so it runs straight away: about every 5.5 s it sends the number its own LEDs show. The transmitter board's ammeter needle kicks with each bit.
+2. The emitter's lever is off, so it runs straight away: about every 5.5 s it sends the number its own LEDs show.
 3. At the receiver, the Tone Detector's LED flickers with the bits, and about 3 s after each word the Output board's LEDs show it (Q3 to Q0, left to right). The first word after printing is usually garbled; then 3, 6, 9, 12, 15, 2, ...
 4. If the far LEDs don't follow (another transmitter nearby, or very different distance): put the emitter's lever **on** (it stops sending), hold the transmitter board's telegraph key, and at the receiver turn the reaction up until the headphones whistle, then the dial until the whistle is a middle-pitched tone (about 800 Hz). The Tone Detector's LED should light while you hold the key and go dark when you let go: if hiss lights it, turn its sensitivity down a little. Let go of the key and put the lever off.
 
