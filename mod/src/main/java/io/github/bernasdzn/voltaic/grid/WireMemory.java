@@ -1,0 +1,156 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.grid;
+
+import com.simibubi.create.api.event.BlockEntityBehaviourEvent;
+import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
+import com.simibubi.create.foundation.blockEntity.behaviour.BehaviourType;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.tterrag.registrate.util.entry.BlockEntityEntry;
+import io.github.bernasdzn.voltaic.Voltaic;
+import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
+import io.github.bernasdzn.voltaic.solver.element.Wire;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+
+/**
+ * Lets the wires on a block travel with it in its block entity's data, so a Create
+ * schematic (or a structure, or /clone) that copies the blocks copies the wiring too.
+ *
+ * <p>Wires live in the level's grid, not in the blocks, so normally a block's data says
+ * nothing about them. This behaviour writes each wire on the block into its data, as the
+ * terminal it leaves from and the offset and terminal of the block at its far end. When
+ * the data is read into a block that is already in a level (a block placed with data:
+ * a schematic printed, a structure placed, a clone), as opposed to one loaded with its
+ * chunk, the grid strings those wires again once the blocks at both ends are there and
+ * have their terminals. Both ends carry the wire; the second is a no-op.
+ */
+public final class WireMemory extends BlockEntityBehaviour {
+    public static final BehaviourType<WireMemory> TYPE = new BehaviourType<>("voltaic_wires");
+    private static final String KEY = "VoltaicWires";
+
+    public WireMemory(SmartBlockEntity be) {
+        super(be);
+    }
+
+    @Override
+    public BehaviourType<?> getType() {
+        return TYPE;
+    }
+
+    @Override
+    public void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+        if (clientPacket || !(getWorld() instanceof ServerLevel level)) {
+            return;
+        }
+        BlockPos pos = getPos();
+        ListTag list = new ListTag();
+        for (CableLink c : LevelGrid.get(level).cablesAt(pos)) {
+            boolean here = c.a() == pos.asLong(); // a wire between two terminals of this block: from end A
+            BlockPos far = here ? c.posB() : c.posA();
+            CompoundTag w = new CompoundTag();
+            w.putInt("Term", here ? c.termA() : c.termB());
+            w.putInt("DX", far.getX() - pos.getX());
+            w.putInt("DY", far.getY() - pos.getY());
+            w.putInt("DZ", far.getZ() - pos.getZ());
+            w.putInt("FarTerm", here ? c.termB() : c.termA());
+            w.putString("Gauge", c.gauge().name());
+            w.putDouble("Length", c.length());
+            w.putBoolean("Busbar", c.busbar());
+            list.add(w);
+        }
+        if (!list.isEmpty()) {
+            tag.put(KEY, list);
+        }
+    }
+
+    @Override
+    public void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+        // a block loaded with its chunk has no level yet: its wires are in the grid already
+        if (clientPacket || !tag.contains(KEY) || !(getWorld() instanceof ServerLevel level)) {
+            return;
+        }
+        BlockPos pos = getPos();
+        LevelGrid grid = LevelGrid.get(level);
+        for (Tag t : tag.getList(KEY, Tag.TAG_COMPOUND)) {
+            CompoundTag w = (CompoundTag) t;
+            try {
+                grid.restoreWire(pos, w.getInt("Term"), pos.offset(w.getInt("DX"), w.getInt("DY"), w.getInt("DZ")),
+                    w.getInt("FarTerm"), Wire.Gauge.valueOf(w.getString("Gauge")), w.getDouble("Length"),
+                    w.getBoolean("Busbar"));
+            } catch (IllegalArgumentException e) {
+                Voltaic.LOGGER.warn("Ignoring a copied wire that can't be read: {}", w);
+            }
+        }
+    }
+
+    // ---- attaching ---------------------------------------------------------------------
+
+    private static List<BlockEntityType<?>> types;
+
+    /** Every Voltaic block entity type, read once from {@link VoltaicBlockEntityTypes}. */
+    private static List<BlockEntityType<?>> types() {
+        if (types == null) {
+            List<BlockEntityType<?>> list = new ArrayList<>();
+            for (Field f : VoltaicBlockEntityTypes.class.getFields()) {
+                if (Modifier.isStatic(f.getModifiers()) && BlockEntityEntry.class.isAssignableFrom(f.getType())) {
+                    try {
+                        list.add(((BlockEntityEntry<?>) f.get(null)).get());
+                    } catch (ReflectiveOperationException e) {
+                        throw new IllegalStateException(e);
+                    }
+                }
+            }
+            types = list;
+        }
+        return types;
+    }
+
+    @EventBusSubscriber(modid = Voltaic.MOD_ID)
+    public static final class Attach {
+        private Attach() {}
+
+        /** Gives every Voltaic electrical block entity a wire memory. */
+        @SubscribeEvent
+        public static void onBehaviours(BlockEntityBehaviourEvent event) {
+            for (BlockEntityType<?> type : types()) {
+                attach(event, type);
+            }
+        }
+
+        @SuppressWarnings("unchecked")
+        private static <T extends SmartBlockEntity> void attach(BlockEntityBehaviourEvent event, BlockEntityType<?> type) {
+            event.forType((BlockEntityType<T>) type, be -> {
+                if (be.getBlockState().getBlock() instanceof ElectricalBlock && be.getBehaviour(TYPE) == null) {
+                    event.attach(new WireMemory(be));
+                }
+            });
+        }
+    }
+}

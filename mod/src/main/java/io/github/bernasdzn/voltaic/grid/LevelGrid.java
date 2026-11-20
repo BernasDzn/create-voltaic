@@ -283,6 +283,67 @@ public final class LevelGrid extends SavedData {
         setDirty();
     }
 
+    // ---- copied wires ------------------------------------------------------------------
+
+    /** A wire copied with its blocks (see {@link WireMemory}), waiting for both ends. */
+    private record PendingWire(BlockPos a, int termA, BlockPos b, int termB, Wire.Gauge gauge, double length,
+                               boolean busbar, long since) {}
+
+    /** Ticks a copied wire waits for its far block (and the blocks for their terminals). */
+    private static final int PENDING_TICKS = 40;
+    private final List<PendingWire> pending = new ArrayList<>();
+
+    /**
+     * Strings a wire that was copied with its blocks, once the blocks at both ends are
+     * electrical blocks with those terminals; dropped if they aren't within a couple of
+     * seconds (the far block wasn't copied, or isn't the same block).
+     */
+    public void restoreWire(BlockPos a, int termA, BlockPos b, int termB, Wire.Gauge gauge, double length,
+                            boolean busbar) {
+        if (level != null) {
+            pending.add(new PendingWire(a.immutable(), termA, b.immutable(), termB, gauge, length, busbar,
+                level.getGameTime()));
+        }
+    }
+
+    /** Each tick, after the blocks have ticked: strings the copied wires whose ends are both ready. */
+    void servicePending() {
+        if (pending.isEmpty() || level == null) {
+            return;
+        }
+        long now = level.getGameTime();
+        List<PendingWire> work = new ArrayList<>(pending);
+        pending.clear();
+        for (PendingWire w : work) {
+            if (findCable(w.a, w.termA, w.b, w.termB) != null) {
+                continue; // the far end strung it already
+            }
+            if (!level.isLoaded(w.a) || !level.isLoaded(w.b)
+                || !(level.getBlockState(w.a).getBlock() instanceof ElectricalBlock)
+                || !(level.getBlockState(w.b).getBlock() instanceof ElectricalBlock)
+                || device(w.a) == null || device(w.b) == null || !tryConnect(w)) {
+                if (now - w.since < PENDING_TICKS) {
+                    pending.add(w);
+                }
+            }
+        }
+    }
+
+    private boolean tryConnect(PendingWire w) {
+        try {
+            if (w.a.equals(w.b) && w.termA == w.termB) {
+                return true; // nonsense: drop it
+            }
+            Connection wire = grid.connect(deviceTerminal(w.a, w.termA), deviceTerminal(w.b, w.termB), w.gauge, w.length);
+            cables.add(new CableLink(w.a.asLong(), w.termA, w.b.asLong(), w.termB, w.gauge, w.length, wire, w.busbar));
+            setDirty();
+            syncCables();
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false; // a terminal that isn't there yet (a board before its card is read)
+        }
+    }
+
     public void disconnect(CableLink link) {
         if (cables.remove(link)) {
             grid.disconnect(link.wire());
