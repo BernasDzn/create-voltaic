@@ -67,7 +67,13 @@ final class LogicIc {
         this.supply = supply;
         this.vcc = vcc;
         this.gnd = gnd;
+        // the die's own supply rail: wells and wiring hold it like a small capacitor, so a chip
+        // whose supply isn't there yet keeps a rail, not a node a few transistors can fling
+        circuit.add(new Capacitor(vcc, gnd, DIE_CAPACITANCE, 0));
     }
+
+    /** Capacitance of the die between its supply and ground leads. */
+    static final double DIE_CAPACITANCE = 1e-9;
 
     // ---- the chips -------------------------------------------------------------------
 

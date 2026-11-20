@@ -312,7 +312,7 @@ public final class Board {
                 // (latency), as on the grid. A looser step tolerance would let latency hold a
                 // node that a gate is slowly pulling across (an adder's sum stuck at 4.3 V)
                 circuit.setStepTolerance(LogicIc.STEP_TOLERANCE, 0.02);
-                circuit.setLatencyEnabled(true);
+                latencyAllowed = true; // see updateLatency, once the pins' edges are in
             }
         }
         for (Object[] g : pendingGaps) {
@@ -373,6 +373,11 @@ public final class Board {
             addEdge(node, net, d.supplyOf(pins.get(i)), driven ? SHORT : OPEN);
         }
         meanEdgeCurrent = new double[edgeSources.size()];
+        if (latencyAllowed) {
+            updateLatency();
+        } else {
+            circuit.setLatencyEnabled(false);
+        }
         buildCopper();
         aerials = new Aerial[pins.size()];
         if (plane != null) {
@@ -1506,6 +1511,32 @@ public final class Board {
         if (Math.abs(ohms - old) > 1e-3 * old) { // a new resistance means refactoring the board
             r.setResistance(ohms);
         }
+        if (latencyAllowed && design.pins().get(pin).kind() == BoardDesign.PinKind.VCC) {
+            updateLatency();
+        }
+    }
+
+    /** Most a supply may have behind it for a logic board's rail to count as held. */
+    static final double SUPPLIED_OHMS = 1e3;
+    /** Whether the board's solve may hold quiet nodes still (a logic board without a radio). */
+    private boolean latencyAllowed;
+
+    /**
+     * Quiet nodes are held still only while every supply pin is held by a supply. A rail
+     * with nothing on it floats on the chips' own charge, and every node it feeds moves with
+     * it: held still, they put the rail 20 V out within a tick (a schematic's boards printed
+     * before their supply) and the chips failed short.
+     */
+    private void updateLatency() {
+        boolean held = true;
+        for (int p = 0; p < pinNet.length; p++) {
+            if (design.pins().get(p).kind() == BoardDesign.PinKind.VCC && pinEdge[p] >= 0
+                && edgeResistors.get(pinEdge[p]).resistance() > SUPPLIED_OHMS) {
+                held = false;
+                break;
+            }
+        }
+        circuit.setLatencyEnabled(held);
     }
 
     public double pinDriveVoltage(int pin) {
@@ -1591,8 +1622,13 @@ public final class Board {
             lo = Math.min(lo, circuit.nodeVoltage(n));
             hi = Math.max(hi, circuit.nodeVoltage(n));
         }
-        double margin = hi - lo;
-        swingLimit = Math.max(margin, design.highestSupply());
+        // a board of resistors, capacitors and transistors holds no pin past the span of its
+        // own nodes (what its pins are driven at and its parts are charged to); only a coil or
+        // a transformer can kick or step past it. Without that bound, unpowered logic boards
+        // wired to each other (a schematic printed before its supply) talked each other up
+        // through their input diodes a tick at a time, 3 V, 6, 12, until their chips failed
+        double margin = inductive() ? hi - lo : 0;
+        swingLimit = Math.max(hi - lo, design.highestSupply());
         double[][] byEdge = new double[edges][];
         double period = 0;
         for (int e = 0; e < edges; e++) {
@@ -1630,6 +1666,30 @@ public final class Board {
     }
 
     private double lastPeriod;
+    private Circuit inductiveOf;
+    private boolean inductive;
+
+    /** Whether the board's circuit has a coil, transformer or machine in it. */
+    private boolean inductive() {
+        if (inductiveOf != circuit) {
+            inductiveOf = circuit;
+            inductive = false;
+            for (var e : circuit.elements()) {
+                if (e instanceof io.github.bernasdzn.voltaic.solver.element.Inductor
+                    || e instanceof io.github.bernasdzn.voltaic.solver.element.SaturableInductor
+                    || e instanceof io.github.bernasdzn.voltaic.solver.element.SeriesRl
+                    || e instanceof io.github.bernasdzn.voltaic.solver.element.IdealTransformer
+                    || e instanceof io.github.bernasdzn.voltaic.solver.element.Buzzer
+                    || e instanceof io.github.bernasdzn.voltaic.solver.element.DcMachine
+                    || e instanceof io.github.bernasdzn.voltaic.solver.element.InductionMachine
+                    || e instanceof io.github.bernasdzn.voltaic.solver.element.SynchronousMachine) {
+                    inductive = true;
+                    break;
+                }
+            }
+        }
+        return inductive;
+    }
 
     /**
      * Board time the last {@link #takePinEquivalents} period covered, seconds: a tick's

@@ -145,6 +145,11 @@ public final class ComputerGameTests {
         BoardDesign design = d.board().design();
         int gnd = pin(design, BoardDesign.PinKind.GND, 1);
         StringBuilder sb = new StringBuilder(d.burnt() ? "BURNT " : "");
+        for (int k = 0; k < design.parts().size(); k++) {
+            if (d.partFailed(k)) {
+                sb.append("failed part ").append(k).append(' ').append(design.parts().get(k).kind()).append(' ');
+            }
+        }
         for (int i = 0; i < design.pins().size(); i++) {
             sb.append(String.format(java.util.Locale.ROOT, "%s=%.2f ", design.pins().get(i).title(),
                 d.pinVoltage(i) - d.pinVoltage(gnd)));
