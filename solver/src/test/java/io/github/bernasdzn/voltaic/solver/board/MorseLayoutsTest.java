@@ -276,7 +276,7 @@ class MorseLayoutsTest {
 
     private static long ids = 100;
 
-    private static void supply(ElectricalGrid g, BoardDevice b, BoardDesign d, int vcc, double v) {
+    static void supply(ElectricalGrid g, BoardDevice b, BoardDesign d, int vcc, double v) {
         BatteryDevice s = new BatteryDevice(ids++, v, 1000, 0.01, 1);
         g.addDevice(s);
         int p = -1;
@@ -289,8 +289,38 @@ class MorseLayoutsTest {
         g.connect(s.terminal(0), b.terminal(pin(d, PinKind.GND)), Wire.Gauge.LIGHT, 2);
     }
 
-    private static AerialGeometry mast(double x) {
+    static AerialGeometry mast(double x) {
         return AerialGeometry.fedAt(x, 1, 0, 0, 1e-3).wire(x, 1, 0, x, 13, 0).build();
+    }
+
+    /**
+     * Tunes the one-valve set to a keyed transmitter as a player would: reaction up until it
+     * just oscillates, then the dial until the whistle is about 800 Hz.
+     */
+    static void tune(BoardHost host, BoardDevice tx, BoardDevice rx, BoardDesign rd) {
+        double fTx = tx.board().carrierBand().frequency();
+        int reaction = index(rd, Kind.COUPLER), dial = index(rd, Kind.VARCAP);
+        rx.setControl(dial, 0.5);
+        for (double c = 0; c <= 1.0001; c += 0.01) {
+            rx.setControl(reaction, c);
+            for (int k = 0; k < 3; k++) {
+                host.tick(DT);
+            }
+            if (rx.board().largestCarrier() > 0.2) {
+                break;
+            }
+        }
+        for (int k = 0; k < 40; k++) {
+            host.tick(DT);
+            double miss = rx.board().carrierBand().frequency() - (fTx + 800);
+            if (rx.board().largestCarrier() > 0.5 && Math.abs(miss) < 200) {
+                break;
+            }
+            if (k % 2 == 1) {
+                double c = rx.board().control(dial);
+                rx.setControl(dial, Math.max(0, Math.min(1, c + Math.signum(miss) * Math.min(0.05, Math.abs(miss) / fTx))));
+            }
+        }
     }
 
     /**
@@ -339,29 +369,7 @@ class MorseLayoutsTest {
             host.tick(DT);
         }
         assertTrue(tx.board().largestCarrier() > 1, "IN keys the transmitter: " + tx.board().largestCarrier());
-        double fTx = tx.board().carrierBand().frequency();
-        int reaction = index(rd, Kind.COUPLER), dial = index(rd, Kind.VARCAP);
-        rx.setControl(dial, 0.5);
-        for (double c = 0; c <= 1.0001; c += 0.01) {
-            rx.setControl(reaction, c);
-            for (int k = 0; k < 3; k++) {
-                host.tick(DT);
-            }
-            if (rx.board().largestCarrier() > 0.2) {
-                break;
-            }
-        }
-        for (int k = 0; k < 40; k++) {
-            host.tick(DT);
-            double miss = rx.board().carrierBand().frequency() - (fTx + 800);
-            if (rx.board().largestCarrier() > 0.5 && Math.abs(miss) < 200) {
-                break;
-            }
-            if (k % 2 == 1) {
-                double c = rx.board().control(dial);
-                rx.setControl(dial, Math.max(0, Math.min(1, c + Math.signum(miss) * Math.min(0.05, Math.abs(miss) / fTx))));
-            }
-        }
+        tune(host, tx, rx, rd);
         double beat = rx.board().carrierBand().frequency() - tx.board().carrierBand().frequency();
         Tap tap = g.tapVoltage(det.terminal(pin(dd, PinKind.OUT)), det.terminal(pin(dd, PinKind.GND)));
         // data at four ticks a bit (5 bits a second), after a few idle bits

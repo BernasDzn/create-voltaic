@@ -346,6 +346,17 @@ public final class Network {
         return s == null ? 0 : s.mean();
     }
 
+    /** Largest instantaneous magnitude of any node's voltage (from the network's ground) during the last tick. */
+    public double highestPeak() {
+        double most = 0;
+        for (Signal s : nodeSignals) {
+            if (s != null) {
+                most = Math.max(most, s.peak());
+            }
+        }
+        return most;
+    }
+
     /** Largest instantaneous magnitude of a terminal's voltage (from the network's ground) during the last tick. */
     public double peakVoltage(Device device, int terminal) {
         Signal s = nodeSignals[nodeOf(device, terminal)];

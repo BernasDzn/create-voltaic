@@ -351,6 +351,9 @@ public final class BoardDevice extends Device {
             burn();
             return;
         }
+        Network net = network();
+        // (or of the board's own supply, while the network is still coming up)
+        double span = net == null ? Double.NaN : Math.max(net.highestPeak(), design().highestSupply());
         for (int i = 0; i < pins; i++) {
             if (gridResistors[i] == null) {
                 continue;
@@ -362,6 +365,15 @@ public final class BoardDevice extends Device {
                 rg = board.pinDriveResistance(i); // can't tell this tick: keep what it was
             }
             double vg = rg >= Board.OPEN ? pinMean[i] : pinMean[i] + pinCurrent[i] * rg;
+            // nothing on the grid holds a pin further from the board's ground than twice the
+            // network's highest voltage. Past that, vg is a mean current that didn't settle in
+            // the tick (a pin swinging through the board's own low output resistance), magnified
+            // by a high grid resistance: it once told a tone detector its output was pulled to
+            // 2.3 kV through 50k, which threw the next tick's equivalent to -10 V and burnt the
+            // logic board on the other end
+            if (Double.isFinite(span)) {
+                vg = Math.max(-2 * span, Math.min(2 * span, vg));
+            }
             board.setPinDrive(i, vg, rg);
             board.playPinSwing(i, board.hasChips() ? null : gridSwing[i]);
             gridOhms[i] = rg < Board.OPEN ? rg : Double.NaN;
