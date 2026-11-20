@@ -86,6 +86,9 @@ public final class Board {
      * input left open (a switch opened, a wire cut) reads low instead of floating.
      */
     public static final double INPUT_PULLDOWN = 100_000;
+    /** Whether the board has logic chips on it. */
+    private boolean chips;
+
     private static boolean hasChip(BoardDesign d) {
         for (BoardDesign.Part p : d.parts()) {
             if (p.kind().isChip()) {
@@ -292,7 +295,8 @@ public final class Board {
         for (int i = 0; i < parts.size(); i++) {
             partElements[i] = addPart(parts.get(i), i);
         }
-        if (hasChip(d)) {
+        chips = hasChip(d);
+        if (chips) {
             // a chip's nodes switch in nanoseconds: steps after an edge start that short
             circuit.setStepBounds(1e-10, Double.POSITIVE_INFINITY, LogicIc.RESTART_STEP);
             if (plane == null) {
@@ -1462,15 +1466,21 @@ public final class Board {
      * {@code resistance} ohms, clamped to [{@link #SHORT}, {@link #OPEN}]. Ignored for a
      * pin without an edge of its own.
      */
+    /** A change of a pin's drive (volts) between ticks that wakes the carrier band's {@link StartupWatch}. */
+    private static final double PIN_WAKE = 0.5;
+
     public void setPinDrive(int pin, double voltage, double resistance) {
         if (circuit == null || pinEdge[pin] < 0) {
             return;
         }
         int e = pinEdge[pin];
-        if (Math.abs(voltage - edgeSources.get(e).voltage()) > INPUT_STEP) {
+        if (chips && Math.abs(voltage - edgeSources.get(e).voltage()) > INPUT_STEP) {
             // a logic edge: the next sub-step starts short, so the switching inside (a
             // flip-flop's clock) is followed rather than jumped over to a balanced latch
             circuit.discontinuity();
+        }
+        if (plane != null && Math.abs(voltage - edgeSources.get(e).voltage()) > PIN_WAKE) {
+            plane.watch.wake(); // a pin keyed or switched (a transmitter keyed through IN): look for an oscillator starting
         }
         edgeSources.get(e).setVoltage(voltage);
         Resistor r = edgeResistors.get(e);
