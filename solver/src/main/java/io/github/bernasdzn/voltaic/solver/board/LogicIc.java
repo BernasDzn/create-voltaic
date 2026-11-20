@@ -50,7 +50,7 @@ final class LogicIc {
     /** A board with chips restarts this short after an edge: about a node's switching time. */
     static final double RESTART_STEP = 5e-9;
     /** Error a sub-step may make at a node of a board with chips, volts (plus 2 %). */
-    static final double STEP_TOLERANCE = 0.15;
+    static final double STEP_TOLERANCE = 0.05;
     /** The supply a chip is made for, and the most it survives. */
     static final double RATED_SUPPLY = 5;
     static final double MAX_SUPPLY = 18;
@@ -124,6 +124,159 @@ final class LogicIc {
         return ic;
     }
 
+    /** Lead order of a {@link BoardDesign.Kind#REGISTER}: the shift register's, with D for P and EN for LOAD. */
+    static final int RG_D1 = 1, RG_EN = 5, RG_GND = 6, RG_CLK = 7, RG_CLR = 8, RG_Q1 = 12, RG_VCC = 13;
+
+    /** A 4-bit register: Q takes D on a rising CLK edge while EN is high, else holds; CLR clears. */
+    static LogicIc register(Circuit c, int[] n, double supply) {
+        LogicIc ic = new LogicIc(c, n[RG_VCC], n[RG_GND], supply);
+        int clkN = ic.inverter(n[RG_CLK], true);
+        int clk = ic.inverter(clkN);
+        int enN = ic.inverter(n[RG_EN], true);
+        int en = ic.inverter(enN);
+        int clrN = ic.inverter(n[RG_CLR], true);
+        int clr = ic.inverter(clrN);
+        for (int bit = 0; bit < 4; bit++) {
+            // the enable: D while EN is high, else the flip-flop's own Q fed round again
+            int d = ic.node();
+            ic.transmission(ic.delayed(n[RG_D1 + bit]), d, en, enN);
+            int q = ic.node();
+            ic.transmission(q, d, enN, en);
+            int out = ic.flipFlop(d, clk, clkN, clr, clrN);
+            // the loop round the enable is from Q itself, through a buffer for the hold time
+            ic.joinDelayed(out, q);
+            ic.buffer(out, n[RG_Q1 - bit]);
+        }
+        return ic;
+    }
+
+    /** Lead order of a {@link BoardDesign.Kind#ADDER}. */
+    static final int[] AD_A = {0, 2, 4, 6}, AD_B = {1, 3, 5, 8}, AD_S = {10, 11, 12, 13};
+    static final int AD_GND = 7, AD_CIN = 9, AD_COUT = 14, AD_VCC = 15;
+
+    /**
+     * A 4-bit ripple-carry adder of mirror full adders: each bit's inverted carry and sum
+     * come straight from 24 transistors, and an inverter on each turns them right way up.
+     */
+    static LogicIc adder(Circuit c, int[] n, double supply) {
+        LogicIc ic = new LogicIc(c, n[AD_VCC], n[AD_GND], supply);
+        int carry = n[AD_CIN];
+        for (int bit = 0; bit < 4; bit++) {
+            int a = n[AD_A[bit]], b = n[AD_B[bit]];
+            int carryN = ic.node(true);
+            // carry: low when two or three of a, b, carry are high
+            int p1 = ic.node(), p2 = ic.node(), n1 = ic.node(), n2 = ic.node();
+            ic.fet(true, a, p1, ic.vcc, BETA);
+            ic.fet(true, b, carryN, p1, BETA);
+            ic.fet(true, a, p2, ic.vcc, BETA);
+            ic.fet(true, b, p2, ic.vcc, BETA);
+            ic.fet(true, carry, carryN, p2, BETA);
+            ic.fet(false, a, n1, ic.gnd, BETA);
+            ic.fet(false, b, carryN, n1, BETA);
+            ic.fet(false, a, n2, ic.gnd, BETA);
+            ic.fet(false, b, n2, ic.gnd, BETA);
+            ic.fet(false, carry, carryN, n2, BETA);
+            // sum: low when all three are high, or one is and the carry isn't
+            int sumN = ic.node(true);
+            int q1 = ic.node(), q2 = ic.node(), q3 = ic.node(), m1 = ic.node(), m2 = ic.node(), m3 = ic.node();
+            ic.fet(true, a, q1, ic.vcc, BETA);
+            ic.fet(true, b, q1, ic.vcc, BETA);
+            ic.fet(true, carry, q1, ic.vcc, BETA);
+            ic.fet(true, carryN, sumN, q1, BETA);
+            ic.fet(true, a, q2, ic.vcc, BETA);
+            ic.fet(true, b, q3, q2, BETA);
+            ic.fet(true, carry, sumN, q3, BETA);
+            ic.fet(false, a, m1, ic.gnd, BETA);
+            ic.fet(false, b, m1, ic.gnd, BETA);
+            ic.fet(false, carry, m1, ic.gnd, BETA);
+            ic.fet(false, carryN, sumN, m1, BETA);
+            ic.fet(false, a, m2, ic.gnd, BETA);
+            ic.fet(false, b, m3, m2, BETA);
+            ic.fet(false, carry, sumN, m3, BETA);
+            ic.inverter(sumN, n[AD_S[bit]], OUT_BETA);
+            carry = ic.inverter(carryN, false);
+        }
+        // the top carry out through a wide inverter of its own
+        ic.inverter(ic.inverter(carry, true), n[AD_COUT], OUT_BETA);
+        return ic;
+    }
+
+    /** Lead order of a {@link BoardDesign.Kind#MUX}. */
+    static final int[] MX_A = {1, 4, 10, 13}, MX_B = {2, 5, 9, 12}, MX_Y = {3, 6, 8, 11};
+    static final int MX_SEL = 0, MX_GND = 7, MX_VCC = 15;
+
+    /** Four 2-to-1 multiplexers on one select: transmission gates, then a buffer to each Y. */
+    static LogicIc mux(Circuit c, int[] n, double supply) {
+        LogicIc ic = new LogicIc(c, n[MX_VCC], n[MX_GND], supply);
+        int selN = ic.inverter(n[MX_SEL], true);
+        int sel = ic.inverter(selN);
+        for (int bit = 0; bit < 4; bit++) {
+            int m = ic.node();
+            ic.transmission(n[MX_A[bit]], m, selN, sel);
+            ic.transmission(n[MX_B[bit]], m, sel, selN);
+            ic.buffer(m, n[MX_Y[bit]]);
+        }
+        return ic;
+    }
+
+    /** Lead order of a {@link BoardDesign.Kind#PROM}. */
+    static final int[] PR_A = {0, 1, 2, 3}, PR_D = {4, 5, 6, 8, 9, 10, 11, 12};
+    static final int PR_GND = 7, PR_VCC = 15;
+    /** The bit lines' pull-ups: weak, so a single cell pulls its line well down. */
+    static final double PULL_UP_BETA = 2e-4;
+
+    /**
+     * A 16 x 8 PROM: true and inverted address lines, a NOR decoder that raises one word
+     * line, and a NOR matrix: on each bit line a weak pull-up and an NMOS to ground for
+     * every word with a 1 in that bit, so the selected word pulls its 1 bits low; an
+     * inverter on each line turns them back to 1s at D0..D7. {@code program} is the
+     * contents, a byte per word.
+     */
+    static LogicIc prom(Circuit c, int[] n, double supply, int[] program) {
+        LogicIc ic = new LogicIc(c, n[PR_VCC], n[PR_GND], supply);
+        int[] addr = new int[4], addrN = new int[4];
+        for (int i = 0; i < 4; i++) {
+            addrN[i] = ic.inverter(n[PR_A[i]], true);
+            addr[i] = ic.inverter(addrN[i]);
+        }
+        int[] bitLine = new int[8];
+        for (int b = 0; b < 8; b++) {
+            bitLine[b] = ic.node(true);
+            ic.fet(true, ic.gnd, bitLine[b], ic.vcc, PULL_UP_BETA);
+        }
+        for (int word = 0; word < 16; word++) {
+            int value = word < program.length ? program[word] : 0;
+            if (value == 0) {
+                continue; // a word of all 0s needs no line: nothing on it would pull
+            }
+            // the word line is high when every address line matches: a NOR of the ones that don't
+            int[] wrong = new int[4];
+            for (int i = 0; i < 4; i++) {
+                wrong[i] = (word >> i & 1) != 0 ? addrN[i] : addr[i];
+            }
+            int line = ic.nor4(wrong, word == 0);
+            for (int b = 0; b < 8; b++) {
+                if ((value >> b & 1) != 0) {
+                    ic.fet(false, line, bitLine[b], ic.gnd, BETA);
+                }
+            }
+        }
+        for (int b = 0; b < 8; b++) {
+            ic.inverter(bitLine[b], n[PR_D[b]], OUT_BETA);
+        }
+        return ic;
+    }
+
+    /** A PROM's program from its part text: up to 16 bytes in hex. Anything unreadable reads as 0. */
+    static int[] program(String text) {
+        int[] words = new int[16];
+        String t = text == null ? "" : text.replaceAll("[^0-9A-Fa-f]", "");
+        for (int w = 0; w < 16 && 2 * w + 1 < t.length(); w++) {
+            words[w] = Integer.parseInt(t.substring(2 * w, 2 * w + 2), 16);
+        }
+        return words;
+    }
+
     // ---- cells -----------------------------------------------------------------------
 
     /**
@@ -191,6 +344,26 @@ final class LogicIc {
         fet(false, a, out, mid, BETA);
         fet(false, b, mid, gnd, BETA);
         return out;
+    }
+
+    /** A four-input NOR: four PMOS in series from VCC, four NMOS side by side to GND. */
+    private int nor4(int[] in, boolean high) {
+        int out = node(high);
+        int up = vcc;
+        for (int i = 0; i < 4; i++) {
+            int next = i == 3 ? out : node(high);
+            fet(true, in[i], next, up, BETA);
+            up = next;
+        }
+        for (int i = 0; i < 4; i++) {
+            fet(false, in[i], out, gnd, BETA);
+        }
+        return out;
+    }
+
+    /** Joins {@code to} (a node made for it) to {@code from} through the input buffer's two inverters. */
+    private void joinDelayed(int from, int to) {
+        inverter(inverter(from, true), to, BETA);
     }
 
     /** A two-input NOR; returns its output. */

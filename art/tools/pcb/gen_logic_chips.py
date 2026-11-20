@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Flat item textures and item models for the logic chips (14-lead DIPs).
 
-Shift register and dual D flip-flop: a black epoxy package seen from above at a slight
+Shift register, dual D flip-flop, register, adder, mux and PROM: a black epoxy package seen from above at a slight
 tilt, seven tinned legs down each long side, the notch and pin-1 dot at the top, and a
-coloured type band so the two are told apart at a glance (blue shift register, amber
-flip-flops). Same palettes, outline and lighting as gen_pcb_parts2.py.
+coloured type band so they are told apart at a glance (blue shift register, amber
+flip-flops, green register, red adder, violet mux, silver PROM); the 16-lead ones are longer. Same palettes, outline and lighting as gen_pcb_parts2.py.
 
 Run from the repo root:  python3 art/tools/pcb/gen_logic_chips.py
 """
@@ -23,12 +23,12 @@ BLUE = ["#14284a", "#1e3c6e", "#2c5694", "#4474b8"]
 AMBER = ["#4a2a08", "#6e420e", "#9a6016", "#c88424"]
 
 
-def chip(band):
+def chip(band, legs=7):
     im = blank()
-    x0, x1, y0, y1 = 4, 11, 1, 14
-    # legs: seven a side, two texels out from the body, tinned
-    for k in range(7):
-        v = y0 + 1 + 2 * k
+    x0, x1, y0, y1 = (4, 11, 1, 14) if legs == 7 else (4, 11, 0, 15)
+    # legs: seven or eight a side, two texels out from the body, tinned
+    for k in range(legs):
+        v = y0 + 1 + 2 * k - (0 if legs == 7 else 0)
         for u, t in ((x0 - 2, 0.35), (x0 - 1, 0.7), (x1 + 1, 0.55), (x1 + 2, 0.25)):
             put(im, u, v, ramp(TIN, t))
     # the body, lit from the top left
@@ -54,9 +54,18 @@ def chip(band):
     return im
 
 
+GREEN = ["#123a1a", "#1c5426", "#2a7436", "#3c964a"]
+RED = ["#4a1010", "#6e1a18", "#9a2a24", "#c43e34"]
+VIOLET = ["#2c1446", "#401e66", "#5a2c8c", "#7840b0"]
+SILVERY = ["#5a5e64", "#80868c", "#aab0b6", "#d4d8dc"]
+
 TEXTURES = {
     "shift_register_chip": chip(BLUE),
     "flip_flop_chip": chip(AMBER),
+    "register_chip": chip(GREEN),
+    "adder_chip": chip(RED, 8),
+    "mux_chip": chip(VIOLET, 8),
+    "prom_chip": chip(SILVERY, 8),
 }
 
 
@@ -68,7 +77,7 @@ def main():
             json.dump(m, fh, indent=2)
             fh.write("\n")
     S = 128
-    sheet = Image.new("RGBA", (2 * (S + 16) + 16, S + 40), (139, 139, 139, 255))
+    sheet = Image.new("RGBA", (len(TEXTURES) * (S + 16) + 16, S + 40), (139, 139, 139, 255))
     d = ImageDraw.Draw(sheet)
     for k, (name, im) in enumerate(TEXTURES.items()):
         x = 16 + k * (S + 16)

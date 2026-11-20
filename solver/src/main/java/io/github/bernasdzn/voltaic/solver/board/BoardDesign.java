@@ -175,7 +175,23 @@ public final class BoardDesign {
          */
         SHIFT_REGISTER("SR", 0, "", 0, 0, "logic", DIP14),
         /** A CMOS dual D flip-flop in a 14-lead DIP: two rising-edge flip-flops with Q, Q-bar and clear. */
-        DUAL_FLIP_FLOP("FF", 0, "", 0, 0, "logic", DIP14);
+        DUAL_FLIP_FLOP("FF", 0, "", 0, 0, "logic", DIP14),
+        /**
+         * A CMOS 4-bit register with load enable in a 14-lead DIP: on each rising CLK edge,
+         * while EN is high, Q1..Q4 take D1..D4; with EN low they hold. CLR high clears it.
+         */
+        REGISTER("RG", 0, "", 0, 0, "logic", DIP14),
+        /** A CMOS 4-bit binary adder in a 16-lead DIP: S = A + B + CIN, carry out of the top bit at COUT. */
+        ADDER("AD", 0, "", 0, 0, "logic", DIP16),
+        /** A CMOS quad 2-to-1 multiplexer in a 16-lead DIP: each Y follows its B while SEL is high, else its A. */
+        MUX("MX", 0, "", 0, 0, "logic", DIP16),
+        /**
+         * A 16-word by 8-bit programmable read-only memory in a 16-lead DIP: an address
+         * decoder and a matrix of transistors, one where each programmed 1 bit is. D0..D7
+         * show the word at address A0..A3. Its text is the program: 16 bytes in hex, address
+         * 0 first ("3A01FF..."), missing bytes 00.
+         */
+        PROM("PR", 0, "", 0, 0, "logic", DIP16);
 
         public final String code;
         public final double defaultValue;
@@ -212,9 +228,22 @@ public final class BoardDesign {
             return maxValue > 0 && this != JUMPER;
         }
 
-        /** Whether the part carries text (a label). */
+        /** Whether the part carries text (a label's words, a PROM's program). */
         public boolean hasText() {
-            return this == LABEL;
+            return this == LABEL || this == PROM;
+        }
+
+        /** What is printed on a chip's package. */
+        public String marking() {
+            return switch (this) {
+                case SHIFT_REGISTER -> "VT4194";
+                case DUAL_FLIP_FLOP -> "VT4074";
+                case REGISTER -> "VT4173";
+                case ADDER -> "VT4283";
+                case MUX -> "VT4157";
+                case PROM -> "VT7416";
+                default -> code;
+            };
         }
 
         /** Whether a hand works it on the placed board (a switch, button or potentiometer). */
@@ -310,6 +339,14 @@ public final class BoardDesign {
                     "Q3", "Q2", "Q1", "VCC"};
                 case DUAL_FLIP_FLOP -> new String[] {"CLR1", "D1", "CLK1", "NC", "Q1", "/Q1", "GND", "/Q2", "Q2", "NC",
                     "CLK2", "D2", "CLR2", "VCC"};
+                case REGISTER -> new String[] {"NC", "D1", "D2", "D3", "D4", "EN", "GND", "CLK", "CLR", "Q4", "Q3", "Q2",
+                    "Q1", "VCC"};
+                case ADDER -> new String[] {"A1", "B1", "A2", "B2", "A3", "B3", "A4", "GND", "B4", "CIN", "S1", "S2", "S3",
+                    "S4", "COUT", "VCC"};
+                case MUX -> new String[] {"SEL", "A1", "B1", "Y1", "A2", "B2", "Y2", "GND", "Y3", "B3", "A3", "Y4", "B4",
+                    "A4", "NC", "VCC"};
+                case PROM -> new String[] {"A0", "A1", "A2", "A3", "D0", "D1", "D2", "GND", "D3", "D4", "D5", "D6", "D7",
+                    "NC", "NC", "VCC"};
                 default -> footprint.length == 2 ? new String[] {"1", "2"} : new String[footprint.length];
             };
         }
@@ -349,6 +386,7 @@ public final class BoardDesign {
      * and the notch end is the first column.
      */
     private static final int[][] DIP14 = dip(14);
+    private static final int[][] DIP16 = dip(16);
 
     private static int[][] dip(int leads) {
         int half = leads / 2;
@@ -400,8 +438,8 @@ public final class BoardDesign {
      * {@code dir}, its wiper one step along. {@code text} is a label's words, else empty.
      */
     public record Part(Kind kind, int x, int y, int dir, double value, int layer, String text) {
-        /** Longest text a label holds. */
-        public static final int MAX_TEXT = 24;
+        /** Longest text a part holds (a PROM's 16 bytes in hex). */
+        public static final int MAX_TEXT = 32;
 
         public Part {
             if (dir < 0 || dir > 3) {

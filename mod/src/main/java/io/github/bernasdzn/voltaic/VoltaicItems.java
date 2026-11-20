@@ -141,6 +141,10 @@ public final class VoltaicItems {
     // logic chips
     public static final ItemEntry<Item> SHIFT_REGISTER_CHIP = simple("shift_register_chip");
     public static final ItemEntry<Item> FLIP_FLOP_CHIP = simple("flip_flop_chip");
+    public static final ItemEntry<Item> REGISTER_CHIP = simple("register_chip");
+    public static final ItemEntry<Item> ADDER_CHIP = simple("adder_chip");
+    public static final ItemEntry<Item> MUX_CHIP = simple("mux_chip");
+    public static final ItemEntry<Item> PROM_CHIP = simple("prom_chip");
 
     /** The item a board part is made from, or null for copper (traces, vias). */
     @org.jetbrains.annotations.Nullable
@@ -188,6 +192,10 @@ public final class VoltaicItems {
             case COHERER -> COHERER.get();
             case SHIFT_REGISTER -> SHIFT_REGISTER_CHIP.get();
             case DUAL_FLIP_FLOP -> FLIP_FLOP_CHIP.get();
+            case REGISTER -> REGISTER_CHIP.get();
+            case ADDER -> ADDER_CHIP.get();
+            case MUX -> MUX_CHIP.get();
+            case PROM -> PROM_CHIP.get();
             case WIRE, VIA, TIE, LABEL -> null;
         };
     }

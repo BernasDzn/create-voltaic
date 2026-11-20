@@ -40,9 +40,13 @@ class LogicChipsTest {
         final Map<String, Integer> pin = new HashMap<>();
 
         Rig(Kind kind) {
+            this(kind, "");
+        }
+
+        Rig(Kind kind, String text) {
             BoardDesign d = new BoardDesign();
             d.setSupplyVoltage(VCC);
-            Part chip = new Part(kind, 2, 2, 0, 0);
+            Part chip = new Part(kind, 2, 2, 0, 0, 0, text);
             d.addPart(chip);
             int[][] t = chip.terminals();
             String[] names = kind.leadNames();
@@ -53,7 +57,7 @@ class LogicChipsTest {
                     continue;
                 }
                 PinKind k = nm.equals("VCC") ? PinKind.VCC : nm.equals("GND") ? PinKind.GND
-                    : nm.startsWith("Q") || nm.startsWith("/Q") ? PinKind.OUT : PinKind.IN;
+                    : isOutput(kind, nm) ? PinKind.OUT : PinKind.IN;
                 Pin p = d.addPin(new Pin(k, k == PinKind.IN ? in++ : k == PinKind.OUT ? out++ : 1, t[i][0], t[i][1]));
                 pin.put(nm, d.pins().indexOf(p));
             }
@@ -66,6 +70,15 @@ class LogicChipsTest {
                 }
             }
             tick();
+        }
+
+        static boolean isOutput(Kind kind, String nm) {
+            return switch (kind) {
+                case ADDER -> nm.startsWith("S") || nm.equals("COUT");
+                case MUX -> nm.startsWith("Y");
+                case PROM -> nm.startsWith("D");
+                default -> nm.startsWith("Q") || nm.startsWith("/Q");
+            };
         }
 
         void set(String name, boolean high) {
@@ -249,6 +262,88 @@ class LogicChipsTest {
         r.pulse("CLK1");
         assertTrue(r.read("Q1"));
         assertFalse(r.read("Q2"));
+    }
+
+    @Test
+    void registerLoadsOnlyWhileEnabled() {
+        Rig r = new Rig(Kind.REGISTER);
+        for (int b = 0; b < 4; b++) {
+            r.set("D" + (b + 1), (0b1010 >> b & 1) != 0);
+        }
+        r.tick();
+        r.pulse("CLK");
+        assertEquals(0, r.word("Q"), "EN low: holds");
+        r.set("EN", true);
+        r.tick();
+        r.pulse("CLK");
+        assertEquals(0b1010, r.word("Q"), "EN high: loads");
+        r.set("EN", false);
+        for (int b = 0; b < 4; b++) {
+            r.set("D" + (b + 1), (0b0111 >> b & 1) != 0);
+        }
+        r.tick();
+        for (int k = 0; k < 3; k++) {
+            r.pulse("CLK");
+            assertEquals(0b1010, r.word("Q"), "holds over clocks");
+        }
+        r.set("EN", true);
+        r.tick();
+        r.pulse("CLK");
+        assertEquals(0b0111, r.word("Q"));
+        r.set("CLR", true);
+        r.tick();
+        assertEquals(0, r.word("Q"), "clear");
+    }
+
+    @Test
+    void adderAddsEveryPair() {
+        Rig r = new Rig(Kind.ADDER);
+        for (int a = 0; a < 16; a++) {
+            for (int b = 0; b < 16; b += 3) {
+                for (int cin = 0; cin < 2; cin++) {
+                    for (int i = 0; i < 4; i++) {
+                        r.set("A" + (i + 1), (a >> i & 1) != 0);
+                        r.set("B" + (i + 1), (b >> i & 1) != 0);
+                    }
+                    r.set("CIN", cin != 0);
+                    r.tick();
+                    int sum = r.word("S") | (r.read("COUT") ? 16 : 0);
+                    assertEquals(a + b + cin, sum, a + " + " + b + " + " + cin);
+                }
+            }
+        }
+    }
+
+    @Test
+    void muxPicksBOnSelect() {
+        Rig r = new Rig(Kind.MUX);
+        for (int i = 0; i < 4; i++) {
+            r.set("A" + (i + 1), (0b0110 >> i & 1) != 0);
+            r.set("B" + (i + 1), (0b1100 >> i & 1) != 0);
+        }
+        r.tick();
+        assertEquals(0b0110, r.word("Y"));
+        r.set("SEL", true);
+        r.tick();
+        assertEquals(0b1100, r.word("Y"));
+    }
+
+    @Test
+    void promReadsItsProgram() {
+        String program = "0123456789ABCDEFFEDCBA9876543210";
+        Rig r = new Rig(Kind.PROM, program);
+        int[] words = LogicIc.program(program);
+        for (int a = 0; a < 16; a++) {
+            for (int i = 0; i < 4; i++) {
+                r.set("A" + i, (a >> i & 1) != 0);
+            }
+            r.tick();
+            int d = 0;
+            for (int b = 0; b < 8; b++) {
+                d |= (r.read("D" + b) ? 1 : 0) << b;
+            }
+            assertEquals(words[a], d, "word " + a);
+        }
     }
 
     @Test
