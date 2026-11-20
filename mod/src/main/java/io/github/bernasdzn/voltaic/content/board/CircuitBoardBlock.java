@@ -17,6 +17,9 @@
  */
 package io.github.bernasdzn.voltaic.content.board;
 
+import com.simibubi.create.api.schematic.requirement.SpecialBlockItemRequirement;
+import com.simibubi.create.content.schematics.requirement.ItemRequirement;
+import org.jetbrains.annotations.Nullable;
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
@@ -67,7 +70,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * to turn a potentiometer back). The comparator reads the first OUT pin as a fraction of the
  * supply.
  */
-public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEntity>, ElectricalBlock, PlacedBlock {
+public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEntity>, ElectricalBlock, PlacedBlock,
+    SpecialBlockItemRequirement {
     public static final DirectionProperty FACING = Placement.HORIZONTAL_FACING;
     public static final EnumProperty<AttachFace> FACE = Placement.FACE;
 
@@ -140,6 +144,19 @@ public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEnt
             return List.of(board.card().copy());
         }
         return List.of();
+    }
+
+    /**
+     * The board has no item of its own: a schematicannon prints it from its card, the exact
+     * card (same design, same state). A creative crate supplies any card.
+     */
+    @Override
+    public ItemRequirement getRequiredItems(BlockState state, @Nullable BlockEntity be) {
+        if (be instanceof CircuitBoardBlockEntity board && !board.card().isEmpty()) {
+            return new ItemRequirement(new ItemRequirement.StrictNbtStackRequirement(board.card().copyWithCount(1),
+                ItemRequirement.ItemUseType.CONSUME));
+        }
+        return ItemRequirement.INVALID;
     }
 
     @Override

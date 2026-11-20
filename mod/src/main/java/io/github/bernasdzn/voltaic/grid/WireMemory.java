@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.grid;
 
 import com.simibubi.create.api.event.BlockEntityBehaviourEvent;
+import com.simibubi.create.api.schematic.nbt.SafeNbtWriterRegistry;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BehaviourType;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -38,6 +39,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 
 /**
  * Lets the wires on a block travel with it in its block entity's data, so a Create
@@ -55,6 +57,13 @@ public final class WireMemory extends BlockEntityBehaviour {
     public static final BehaviourType<WireMemory> TYPE = new BehaviourType<>("voltaic_wires");
     private static final String KEY = "VoltaicWires";
 
+    /**
+     * Wires read into a block outside a server level: a schematic's copy of the block,
+     * which Create keeps in a level of its own to show and print it. They're written back
+     * out as they came, so the printed block gets them.
+     */
+    private ListTag carried;
+
     public WireMemory(SmartBlockEntity be) {
         super(be);
     }
@@ -66,7 +75,13 @@ public final class WireMemory extends BlockEntityBehaviour {
 
     @Override
     public void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        if (clientPacket || !(getWorld() instanceof ServerLevel level)) {
+        if (clientPacket) {
+            return;
+        }
+        if (!(getWorld() instanceof ServerLevel level)) {
+            if (carried != null && !carried.isEmpty()) {
+                tag.put(KEY, carried.copy());
+            }
             return;
         }
         BlockPos pos = getPos();
@@ -93,7 +108,13 @@ public final class WireMemory extends BlockEntityBehaviour {
     @Override
     public void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         // a block loaded with its chunk has no level yet: its wires are in the grid already
-        if (clientPacket || !tag.contains(KEY) || !(getWorld() instanceof ServerLevel level)) {
+        if (clientPacket || !tag.contains(KEY)) {
+            return;
+        }
+        if (!(getWorld() instanceof ServerLevel level)) {
+            // a schematic's copy (or a block loaded with its chunk, whose wires are already
+            // in the grid and which never writes these back: it's in a server level by then)
+            carried = tag.getList(KEY, Tag.TAG_COMPOUND).copy();
             return;
         }
         BlockPos pos = getPos();
@@ -108,6 +129,17 @@ public final class WireMemory extends BlockEntityBehaviour {
                 Voltaic.LOGGER.warn("Ignoring a copied wire that can't be read: {}", w);
             }
         }
+    }
+
+    /** Wires are safe to copy: a schematicannon prints them even in survival. */
+    @Override
+    public boolean isSafeNBT() {
+        return true;
+    }
+
+    @Override
+    public void writeSafe(CompoundTag tag, HolderLookup.Provider registries) {
+        write(tag, registries, false);
     }
 
     // ---- attaching ---------------------------------------------------------------------
@@ -130,6 +162,43 @@ public final class WireMemory extends BlockEntityBehaviour {
             types = list;
         }
         return types;
+    }
+
+    // ---- schematics -----------------------------------------------------------------------
+
+    /**
+     * Block entities whose data a schematicannon (or the creative print) must not copy:
+     * those holding items or stored energy, which would be duplicated. They still get their
+     * wires, which {@link #writeSafe} hands over. Every other Voltaic block is copied whole,
+     * with its settings (a creative supply's voltage, a switch's position, a board's card).
+     */
+    private static boolean holdsGoods(BlockEntityType<?> type) {
+        return type == VoltaicBlockEntityTypes.BATTERY.get() || type == VoltaicBlockEntityTypes.CAPACITOR_BANK.get()
+            || type == VoltaicBlockEntityTypes.CARD_FRAME.get() || type == VoltaicBlockEntityTypes.DRAFTING_TABLE.get()
+            || type == VoltaicBlockEntityTypes.REFINERY.get() || type == VoltaicBlockEntityTypes.ARC_FURNACE.get()
+            || type == VoltaicBlockEntityTypes.TAPE_TRANSMITTER.get() || type == VoltaicBlockEntityTypes.MORSE_REGISTER.get()
+            || type == VoltaicBlockEntityTypes.CNC_ROUTER.get() || type == VoltaicBlockEntityTypes.LAMINATOR.get()
+            || type == VoltaicBlockEntityTypes.UV_EXPOSURE_UNIT.get() || type == VoltaicBlockEntityTypes.PROCESS_TANK.get()
+            || type == VoltaicBlockEntityTypes.SCREEN_PRINTER.get() || type == VoltaicBlockEntityTypes.ASSEMBLY_BENCH.get()
+            || type == VoltaicBlockEntityTypes.TEST_FIXTURE.get();
+    }
+
+    @EventBusSubscriber(modid = Voltaic.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+    public static final class Schematics {
+        private Schematics() {}
+
+        /** Create prints a block entity's data only through a safe writer: register ours. */
+        @SubscribeEvent
+        public static void onSetup(FMLCommonSetupEvent event) {
+            event.enqueueWork(() -> {
+                for (BlockEntityType<?> type : types()) {
+                    if (!holdsGoods(type)) {
+                        SafeNbtWriterRegistry.REGISTRY.register(type,
+                            (be, tag, registries) -> tag.merge(be.saveWithoutMetadata(registries)));
+                    }
+                }
+            });
+        }
     }
 
     @EventBusSubscriber(modid = Voltaic.MOD_ID)

@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.gametest;
 
+import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.foundation.utility.BlockHelper;
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.VoltaicBlocks;
@@ -28,10 +29,9 @@ import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.createmod.catnip.nbt.NBTProcessors;
+import net.createmod.catnip.levelWrappers.SchematicLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.gametest.framework.GameTest;
@@ -39,8 +39,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -83,21 +83,21 @@ public final class SchematicGameTests {
             StructureTemplate t = new StructureTemplate();
             BlockPos from = h.absolutePos(new BlockPos(1, 1, 1));
             t.fillFromWorld(h.getLevel(), from, new Vec3i(3, 1, 4), false, Blocks.STRUCTURE_VOID);
-            // print it: each block placed with its processed data, as Create's printer does
-            List<StructureTemplate.StructureBlockInfo> infos = new ArrayList<>();
-            infos.addAll(t.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), VoltaicBlocks.CIRCUIT_BOARD.get()));
-            infos.addAll(t.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), VoltaicBlocks.CREATIVE_DC_SOURCE.get()));
-            for (var info : infos) {
-                if (info.state().isAir() || info.nbt() == null) {
+            // print it as Create does (schematicannon and creative print alike): the template
+            // goes into a schematic level, and each block is placed with what Create lets
+            // through of its data (prepareBlockEntityData), only if it has an item to cost
+            SchematicLevel schem = new SchematicLevel(from.offset(shift), h.getLevel());
+            t.placeInWorld(schem, from.offset(shift), from.offset(shift), new StructurePlaceSettings(), schem.getRandom(), 2);
+            for (BlockPos at : BlockPos.betweenClosed(from.offset(shift), from.offset(shift).offset(2, 0, 3))) {
+                BlockState state = schem.getBlockState(at);
+                if (state.isAir() || state.is(Blocks.STRUCTURE_VOID)) {
                     continue;
                 }
-                BlockPos at = from.offset(shift).offset(info.pos());
-                CompoundTag data = info.nbt();
-                if (info.state().getBlock() instanceof EntityBlock eb) {
-                    BlockEntity fresh = eb.newBlockEntity(at, info.state());
-                    data = NBTProcessors.process(info.state(), fresh, data, false);
-                }
-                BlockHelper.placeSchematicBlock(h.getLevel(), info.state(), at, ItemStack.EMPTY, data);
+                BlockEntity be = schem.getBlockEntity(at);
+                ItemRequirement req = ItemRequirement.of(state, be);
+                h.assertTrue(!req.isInvalid(), "the cannon can print " + state.getBlock());
+                CompoundTag data = BlockHelper.prepareBlockEntityData(h.getLevel(), state, be);
+                BlockHelper.placeSchematicBlock(h.getLevel(), state, at.immutable(), ItemStack.EMPTY, data);
             }
         });
         h.runAfterDelay(80, () -> {
@@ -112,6 +112,9 @@ public final class SchematicGameTests {
             h.assertTrue(grid.findCable(src2, 0, board2, vcc) != null, "+ to VCC");
             h.assertTrue(grid.findCable(src2, 1, board2, gnd) != null, "- to GND");
             h.assertTrue(grid.cablesAt(board).size() == 2, "the original keeps its wires");
+            var s2 = (CreativeSourceBlockEntity) h.getLevel().getBlockEntity(src2);
+            h.assertTrue(s2 != null && Math.abs(s2.settings().getDouble("voltage") - 5) < 1e-9,
+                "the copied supply keeps its voltage: " + (s2 == null ? null : s2.settings()));
             BoardDevice d = grid.device(board2) instanceof BoardDevice bd ? bd : null;
             h.assertTrue(d != null, "copied board has its device");
             double v = d.pinVoltage(vcc) - d.pinVoltage(gnd);
