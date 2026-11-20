@@ -650,7 +650,7 @@ Draw a radio on a card and it really is one: the board runs its tuned circuits a
 
 **Horn Loudspeaker** (block). An 8 ohm horn that plays whatever current flows through it, for everyone about 50 blocks around: a function generator's tone, an alternator's whine. About 1 W is loud; it is rated 10 W and a coil held far over that burns open. A board plays its own audio through its headphone and loudspeaker parts, not through wires to a horn (boards and the grid only swap values once a tick).
 
-**Ready-made layouts.** Seven tested layouts come as `.pcb` files (in the mod's source, `docs/layouts/radio`): put them in `pcb_layouts` in your game folder and load them from the drafting table's layouts list.
+**Ready-made layouts.** Eleven tested layouts come as `.pcb` files (in the mod's source, `docs/layouts/radio`): put them in `pcb_layouts` in your game folder and load them from the drafting table's layouts list.
 
 | Layout | Supply | Use |
 |---|---|---|
@@ -661,8 +661,21 @@ Draw a radio on a card and it really is one: the board runs its tuned circuits a
 | One-Valve Receiver | 22.5 V (VCC 1), 6.3 V heater (VCC 2) | Turn the reaction (coupler) down to about 6 %, just where it breaks into oscillation, then sweep the tuning capacitor for a whistle. With both dials at the same setting the set sits right on the transmitter: the whistle drops to silence there (zero beat) and is loudest a tap or two either side. |
 | Loop Receiver | 22.5 V (VCC 1), 6.3 V heater (VCC 2) | For the Loop Aerial: + post to AERIAL 1, - post to EARTH 1. Bring the reaction up until it just oscillates (about 8 %), sweep the dial (the first capacitor) for a whistle, then turn the loop's capacitor (the second, near the aerial post) for the loudest: it peaks sharply, near 70 %. Turn the frame for the loudest, or for the null to take a bearing. |
 | Audio Amplifier | 12 V | A receiver's OUT 1 into IN 1 (and the two grounds joined), a Horn Loudspeaker across OUT 1 and GND 1. The pot is the volume. |
+| Keyed Valve Transmitter | 90 V (VCC 1), 6.3 V heater (VCC 2) | The Valve Morse Transmitter with a transistor across its key: IN 1 high (2 V or more, from logic, a tone detector or a battery) keys it, so another board can send with it. The key and redstone still work too. |
+| Tone Detector | 12 V | The amplifier's OUT 1 into IN 1: OUT 1 goes to about 4 V (safe for 5 V logic) and the LED lights while a whistle is heard, and drops in the gaps. The pot is the sensitivity: too low misses a weak station, too high lets the hiss through (about a third is a good start). |
+| Data Sender | 5 V | Sends a 4-bit word: set IN 1-4, then raise IN 5 (SEND) and hold it at least half a second. OUT 1 (the line) gives a start bit and then IN 1, 2, 3, 4, about 0.45 s a bit. Wire OUT 1 to a Keyed Valve Transmitter's IN 1 (grounds joined). One word per press. |
+| Data Receiver | 5 V | A Tone Detector's OUT 1 into IN 1 (grounds joined). A start bit starts its clock; six ticks of that clock later OUT 1-4 hold the word (OUT 1 = the sender's IN 1) and OUT 5 (READY) goes high, until the next word starts. The first word after it powers up can come out garbled. Feed OUT 1-4 into a 4-Bit Register with READY on LOAD to keep words. |
 
 Spark transmitters are heavy to simulate: keep the spark rate in the hundreds per second.
+
+**Morse by machine.** Nothing here decodes for you: machines only key, carry and record the marks, and you read them.
+
+- *Relay station.* One-Valve Receiver → Audio Amplifier → Tone Detector → Keyed Valve Transmitter (each OUT 1 into the next IN 1, grounds joined). Whatever the receiver hears goes out again from the transmitter's own aerial, so a message hops on past the receiver's range. Put the second transmitter on another frequency, or its own carrier drowns the station it is relaying.
+- *Hand Tape Perforator* (item). Use it to punch Morse with the dot, dash and space keys (one space between letters, two between words), then tear the punches off onto a roll of **Paper Tape** in your inventory: a **Punched Morse Tape**. Use a punched tape to look along it.
+- *Tape Transmitter* (block, shaft at the back). Use a punched tape on it to feed it in; it reads the holes as its shaft turns and gives a redstone signal for each dot and dash. Beside a transmitter board, the board's telegraph key follows it. The shaft's speed is the sending speed: 64 RPM is about 10 words a minute. Glue the tape's ends (use it again) to send it round and round, as a beacon sends its call sign.
+- *Morse Register* (block). An inker: its coil (12 V, 600 ohms, on its two posts) or a redstone signal pulls an inked wheel onto paper tape drawn by clockwork, which starts with the first mark and runs down a few seconds after the last. Load a roll of Paper Tape, then take out the **Inked Morse Tape** and use it to read the marks: long ones are dashes, short ones dots.
+
+**Data over the air.** The Data Sender and Data Receiver send 4-bit words through the relay chain above: Data Sender → Keyed Valve Transmitter, and One-Valve Receiver → Audio Amplifier → Tone Detector → Data Receiver at the other end. Tune the receiver to the transmitter first (hold its key for a carrier), with the Tone Detector's LED lighting on the whistle and dark in the gaps. About two bits a second; for wider words, use more sender and receiver pairs on different frequencies, or send the halves one after the other. Both boards are built from the same parts you can draw yourself: a two-transistor clock, a Schmitt trigger to square it, a dual flip-flop and a shift register.
 
 **Logic layouts.** Eight more `.pcb` files in `docs/layouts/logic`, all CMOS on a 5 V supply (more than 7.5 V burns them). Inputs are IN pins (an unwired input reads low); wire one to VCC through a switch or lever to make it high. Each gate's red LED lights while its output is high.
 
