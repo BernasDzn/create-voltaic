@@ -300,9 +300,9 @@ public final class Board {
             // a chip's nodes switch in nanoseconds: steps after an edge start that short
             circuit.setStepBounds(1e-10, Double.POSITIVE_INFINITY, LogicIc.RESTART_STEP);
             if (plane == null) {
-                // logic swings rail to rail: an error of a few percent of the supply is
-                // nothing to it, and most of a logic board sits still between edges, so
-                // quiet nodes may be held (latency), as on the grid
+                // most of a logic board sits still between edges, so quiet nodes may be held
+                // (latency), as on the grid. A looser step tolerance would let latency hold a
+                // node that a gate is slowly pulling across (an adder's sum stuck at 4.3 V)
                 circuit.setStepTolerance(LogicIc.STEP_TOLERANCE, 0.02);
                 circuit.setLatencyEnabled(true);
             }
@@ -909,6 +909,12 @@ public final class Board {
             }
             case SHIFT_REGISTER -> chip(index, LogicIc.shiftRegister(circuit, n, design.supplyVoltage()), n[LogicIc.SR_VCC], n[LogicIc.SR_GND]);
             case DUAL_FLIP_FLOP -> chip(index, LogicIc.dualFlipFlop(circuit, n, design.supplyVoltage()), n[LogicIc.FF_VCC], n[LogicIc.FF_GND]);
+            case REGISTER -> chip(index, LogicIc.register(circuit, n, design.supplyVoltage()), n[LogicIc.RG_VCC],
+                n[LogicIc.RG_GND]);
+            case ADDER -> chip(index, LogicIc.adder(circuit, n, design.supplyVoltage()), n[LogicIc.AD_VCC], n[LogicIc.AD_GND]);
+            case MUX -> chip(index, LogicIc.mux(circuit, n, design.supplyVoltage()), n[LogicIc.MX_VCC], n[LogicIc.MX_GND]);
+            case PROM -> chip(index, LogicIc.prom(circuit, n, design.supplyVoltage(), LogicIc.program(p.text())),
+                n[LogicIc.PR_VCC], n[LogicIc.PR_GND]);
             case COHERER -> {
                 Resistor filings = res(n[0], n[1], PartModel.Coherer.LOOSE_OHMS);
                 EnvResistor env = plane != null ? plane.lastMirror : null;

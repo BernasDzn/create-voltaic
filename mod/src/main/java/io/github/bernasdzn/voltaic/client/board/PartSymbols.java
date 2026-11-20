@@ -293,7 +293,14 @@ public final class PartSymbols {
                     s.glow(m[0], m[1], 2, VIOLET, Math.min(1, a));
                 }
             }
-            case SHIFT_REGISTER, DUAL_FLIP_FLOP -> s.chip(k == Kind.SHIFT_REGISTER ? "SR4" : "2xD", failed);
+            case SHIFT_REGISTER, DUAL_FLIP_FLOP, REGISTER, ADDER, MUX, PROM -> s.chip(switch (k) {
+                case SHIFT_REGISTER -> "SR4";
+                case DUAL_FLIP_FLOP -> "2xD";
+                case REGISTER -> "REG";
+                case ADDER -> "ADD";
+                case MUX -> "MUX";
+                default -> "ROM";
+            }, failed);
             case LABEL -> {
                 int[] c = s.at(p.x(), p.y());
                 String text = p.text().isEmpty() ? "Aa" : p.text();
@@ -316,6 +323,9 @@ public final class PartSymbols {
     public static Component valueNote(Part p) {
         if (p.kind() == Kind.LED) {
             return Component.translatable("voltaic.drafting.led_colour." + (int) Math.round(p.value()));
+        }
+        if (p.kind() == Kind.PROM) {
+            return Component.translatable("voltaic.drafting.prom_note");
         }
         return Component.literal(p.kind().unit);
     }

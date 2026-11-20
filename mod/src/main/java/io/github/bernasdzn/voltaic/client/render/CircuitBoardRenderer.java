@@ -637,8 +637,8 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
                 g.prism(new Vec3(mx, TOP + 1.0, mz), new Vec3(tx, TOP + 0.9 + lift, tz), 0.06, STEEL);
                 g.box(tx - 0.12, TOP + 0.75 + lift, tz - 0.12, tx + 0.12, TOP + 0.95 + lift, tz + 0.12, STEEL);
             }
-            case SHIFT_REGISTER, DUAL_FLIP_FLOP -> {
-                // a 14-lead DIP: a black epoxy block between the rows, gull-wing legs down
+            case SHIFT_REGISTER, DUAL_FLIP_FLOP, REGISTER, ADDER, MUX, PROM -> {
+                // a dual in-line package: a black epoxy block between the rows, gull-wing legs down
                 // to each hole, a notch and pin-1 dot at the first column, and its type
                 int[][] t = p.terminals();
                 int half = t.length / 2;
@@ -665,7 +665,7 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
                 nz += uz * 0.15;
                 g.box(nx - 0.2, TOP + 1.05, nz - 0.2, nx + 0.2, TOP + 1.08, nz + 0.2, SILK); // the notch's dot
                 double cxm = (bx0 + bx1) / 2, czm = (bz0 + bz1) / 2;
-                texts.add(new Text(k == Kind.SHIFT_REGISTER ? "VT4194" : "VT4074",
+                texts.add(new Text(k.marking(),
                     flat(cxm, TOP + 1.07, czm, p.dir(), 0.06), 0xFFC8C8C0, true));
             }
             case LABEL -> {
