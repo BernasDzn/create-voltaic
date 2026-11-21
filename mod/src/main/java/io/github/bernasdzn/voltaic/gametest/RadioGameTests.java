@@ -194,10 +194,19 @@ public final class RadioGameTests {
         final String name;
 
         Station(GameTestHelper h, String name, BoardDesign design, BlockPos rel, int mastHeight) {
+            this(h, name, design, rel, VoltaicBlocks.CIRCUIT_BOARD.getDefaultState(), mastHeight);
+        }
+
+        /** A board placed as {@code state} (on a floor, or hung on a wall), without a mast. */
+        Station(GameTestHelper h, String name, BoardDesign design, BlockPos rel, BlockState state) {
+            this(h, name, design, rel, state, 0);
+        }
+
+        private Station(GameTestHelper h, String name, BoardDesign design, BlockPos rel, BlockState state, int mastHeight) {
             this.h = h;
             this.name = name;
             this.design = design;
-            h.setBlock(rel, VoltaicBlocks.CIRCUIT_BOARD.getDefaultState());
+            h.setBlock(rel, state);
             board = h.absolutePos(rel);
             CircuitBoardBlockEntity be = (CircuitBoardBlockEntity) h.getLevel().getBlockEntity(board);
             be.setCard(CircuitCardItem.make(design));

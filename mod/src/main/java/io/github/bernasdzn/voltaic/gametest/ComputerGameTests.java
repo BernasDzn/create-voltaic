@@ -253,94 +253,112 @@ public final class ComputerGameTests {
         }
     }
 
-    /**
-     * The shipped schematic (docs/layouts/computer/voltaic4_computer.nbt), printed as
-     * Create prints it: every block must be printable, and the copy must count in threes
-     * by itself (its CLR lever comes off).
-     */
-    @GameTest(template = "bench", timeoutTicks = 900)
-    public static void shippedComputerSchematicCounts(GameTestHelper h) {
-        if (RadioGameTests.skip(h, "shippedComputerSchematicCounts")) {
-            return;
-        }
-        Path file = Path.of(System.getProperty("voltaic.layouts", "docs/layouts/radio")).resolveSibling("computer")
-            .resolve("voltaic4_computer.nbt");
-        StructureTemplate t = new StructureTemplate();
-        try {
-            t.load(h.getLevel().holderLookup(net.minecraft.core.registries.Registries.BLOCK),
-                NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap()));
-        } catch (java.io.IOException e) {
-            throw new IllegalStateException("can't read " + file, e);
-        }
-        BlockPos at = h.absolutePos(new BlockPos(0, 1, 1));
-        SchematicLevel schem = new SchematicLevel(at, h.getLevel());
-        t.placeInWorld(schem, at, at, new StructurePlaceSettings(), schem.getRandom(), 2);
-        h.assertTrue(t.getSize().getY() == 1, "the schematic holds just the build, no floor: " + t.getSize());
-        BlockPos board = null;
-        for (BlockPos p : BlockPos.betweenClosed(at, at.offset(t.getSize()).offset(-1, -1, -1))) {
-            BlockState state = schem.getBlockState(p);
-            if (state.isAir()) {
-                continue;
-            }
-            h.assertTrue(!state.is(Blocks.GRASS_BLOCK) && !state.is(Blocks.DIRT), "no ground in the schematic");
-            BlockEntity be = schem.getBlockEntity(p);
-            h.assertTrue(!ItemRequirement.of(state, be).isInvalid(), "the cannon can print " + state.getBlock());
-            BlockHelper.placeSchematicBlock(h.getLevel(), state, p.immutable(), ItemStack.EMPTY,
-                BlockHelper.prepareBlockEntityData(h.getLevel(), state, be));
-        }
+    /** The first circuit board named {@code name} between {@code a} and {@code b}, or null. */
+    static BlockPos boardNamed(GameTestHelper h, BlockPos a, BlockPos b, String name) {
         LevelGrid grid = LevelGrid.get(h.getLevel());
-        BlockPos out = at.offset(7, 0, 1);  // the output board
+        for (BlockPos p : BlockPos.betweenClosed(a, b)) {
+            if (grid.device(p) instanceof BoardDevice d && d.board().design().name().equals(name)) {
+                return p.immutable();
+            }
+        }
+        return null;
+    }
+
+    /** The first lever between {@code a} and {@code b} (absolute). */
+    static BlockPos leverIn(GameTestHelper h, BlockPos a, BlockPos b) {
+        for (BlockPos p : BlockPos.betweenClosed(a, b)) {
+            if (h.getLevel().getBlockState(p).is(Blocks.LEVER)) {
+                return p.immutable();
+            }
+        }
+        throw new IllegalStateException("no lever between " + a + " and " + b);
+    }
+
+    /** Flips the lever at an absolute position, as a player's click does. */
+    static void flip(GameTestHelper h, BlockPos lever) {
+        BlockState state = h.getLevel().getBlockState(lever);
+        h.assertTrue(state.is(Blocks.LEVER), "a lever at " + lever);
+        ((net.minecraft.world.level.block.LeverBlock) Blocks.LEVER).pull(state, h.getLevel(), lever, null);
+    }
+
+    /** The longest run of numbers shown that go up by one at a time (15 rolls over to 0). */
+    static int longestCount(List<Integer> shown) {
+        int best = shown.isEmpty() ? 0 : 1, run = 1;
+        for (int i = 1; i < shown.size(); i++) {
+            run = shown.get(i) == (shown.get(i - 1) + 1) % 16 ? run + 1 : 1;
+            best = Math.max(best, run);
+        }
+        return best;
+    }
+
+    /** Whether the last three numbers shown count up by one. */
+    static boolean countsUp(List<Integer> shown) {
+        int n = shown.size();
+        return n >= 3 && shown.get(n - 1) == (shown.get(n - 2) + 1) % 16 && shown.get(n - 2) == (shown.get(n - 3) + 1) % 16;
+    }
+
+    /**
+     * Watches the Output board in a printed cabinet (from {@code a} to {@code b}): its CLR lever
+     * (on, as shipped) comes off at tick {@code leverAt}, and the computer must count up.
+     */
+    static void countsOnceLeverOff(GameTestHelper h, BlockPos a, BlockPos b, long leverAt, String what) {
+        LevelGrid grid = LevelGrid.get(h.getLevel());
         List<Integer> shown = new ArrayList<>();
+        java.util.Set<BlockPos> burnt = new java.util.HashSet<>();
+        BlockPos[] out = {null};
         h.onEachTick(() -> {
-            int o = word(grid, out, 4);
+            long t = h.getTick();
+            if (t == leverAt) {
+                flip(h, leverIn(h, a, b));
+                out[0] = boardNamed(h, a, b, "Output");
+                h.assertTrue(out[0] != null, "an Output board in the " + what);
+            }
+            for (BlockPos p : BlockPos.betweenClosed(a, b)) {
+                if (grid.device(p) instanceof BoardDevice d && d.burnt() && burnt.add(p.immutable())) {
+                    h.fail(d.board().design().name() + " burnt in the " + what + ": " + d.burnCause());
+                }
+            }
+            if (out[0] == null) {
+                return;
+            }
+            int o = word(grid, out[0], 4);
             if (o >= 0 && (shown.isEmpty() || shown.get(shown.size() - 1) != o)) {
                 shown.add(o);
-                RadioGameTests.log(h, "printed computer shows " + o);
+                RadioGameTests.log(h, what + " shows " + o);
             }
-            int n = shown.size();
-            if (n >= 3 && shown.get(n - 1) % 3 == 0 && shown.get(n - 1) - shown.get(n - 2) == 3
-                && shown.get(n - 2) - shown.get(n - 3) == 3) {
+            if (countsUp(shown)) {
                 h.succeed();
             }
         });
     }
 
     /**
-     * The shipped radio emitter schematic printed as Create prints it, at the game's own
-     * board budgets: the computer must count (its LEDs change) by itself.
+     * The shipped schematic (docs/layouts/computer/voltaic4_computer.nbt), printed as Create
+     * prints it: every block must be printable, and the copy must count by itself once its CLR
+     * lever comes off.
+     */
+    @GameTest(template = "radio_field", timeoutTicks = 900)
+    public static void shippedComputerSchematicCounts(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "shippedComputerSchematicCounts")) {
+            return;
+        }
+        BlockPos at = h.absolutePos(new BlockPos(1, 1, 1));
+        printShipped(h, "voltaic4_computer.nbt", at);
+        countsOnceLeverOff(h, at, at.offset(9, 6, 7), 20, "printed computer");
+    }
+
+    /**
+     * The shipped radio emitter schematic printed as Create prints it, turned half round as a
+     * player turning it would (the wires must turn too), at the game's own board budgets.
      */
     @GameTest(template = "radio_field", timeoutTicks = 1200)
     public static void shippedEmitterSchematicCounts(GameTestHelper h) {
         if (RadioGameTests.skip(h, "shippedEmitterSchematicCounts")) {
             return;
         }
-        // turned half round, as a player turning the schematic would: the wires must turn too
         BlockPos at = h.absolutePos(new BlockPos(40, 1, 8));
         printShipped(h, "voltaic4_emitter.nbt", at, Rotation.CLOCKWISE_180);
-        LevelGrid grid = LevelGrid.get(h.getLevel());
-        BlockPos out = rotated(at, 7, 2), pc = rotated(at, 1, 2);
-        List<Integer> shown = new ArrayList<>();
-        h.onEachTick(() -> {
-            long t = h.getTick();
-            if (t % 20 == 0) {
-                StringBuilder sb = new StringBuilder("t=" + t + " pc " + word(grid, pc, 4) + " out " + word(grid, out, 4));
-                for (BlockPos b : List.of(pc, rotated(at, 3, 2), rotated(at, 5, 2), out, rotated(at, 9, 2), rotated(at, 12, 3))) {
-                    var d = grid.device(b) instanceof BoardDevice bd ? bd : null;
-                    var e = d == null ? null : grid.boardEntry(d);
-                    sb.append(String.format(java.util.Locale.ROOT, " | %s rt=%.2f%s", d == null ? "none" : d.board().design().name(),
-                        e == null ? -1 : e.realtimeFactor(), d != null && d.burnt() ? " BURNT" : ""));
-                }
-                RadioGameTests.log(h, sb.toString());
-            }
-            int o = word(grid, out, 4);
-            if (o >= 0 && (shown.isEmpty() || shown.get(shown.size() - 1) != o)) {
-                shown.add(o);
-                RadioGameTests.log(h, "printed emitter shows " + o);
-            }
-            if (shown.size() >= 3) {
-                h.succeed();
-            }
-        });
+        countsOnceLeverOff(h, at.offset(-13, 0, -7), at.offset(0, 6, 0), 20, "turned emitter");
     }
 
     /** Where the block at (x, 0, z) of a schematic lands when it is turned half round about {@code at}. */
@@ -414,103 +432,89 @@ public final class ComputerGameTests {
     }
 
     /**
-     * The shipped emitter printed a block at a time, as Bernas's schematicannon did, the lever
-     * left off: the CLR line must sit low and the computer must count.
+     * The shipped emitter printed a block a tick, as a schematicannon does (its boards wait
+     * unpowered while the rest goes up): nothing may burn, and it must count once its lever is off.
      */
-    @GameTest(template = "radio_field", timeoutTicks = 1600)
+    @GameTest(template = "radio_field", timeoutTicks = 2400)
     public static void shippedEmitterPrintedSlowly(GameTestHelper h) {
         if (RadioGameTests.skip(h, "shippedEmitterPrintedSlowly")) {
             return;
         }
         BlockPos at = h.absolutePos(new BlockPos(0, 1, 0));
-        printShipped(h, "voltaic4_emitter.nbt", at, Rotation.NONE, 3);
-        LevelGrid grid = LevelGrid.get(h.getLevel());
-        BlockPos out = at.offset(7, 0, 2), pc = at.offset(1, 0, 2), clr = at.offset(5, 0, 5);
-        List<Integer> shown = new ArrayList<>();
-        java.util.Set<BlockPos> burnt = new java.util.HashSet<>();
-        h.onEachTick(() -> {
-            long t = h.getTick();
-            for (BlockPos b : BlockPos.betweenClosed(at, at.offset(15, 0, 7))) {
-                if (grid.device(b) instanceof BoardDevice d && d.burnt() && burnt.add(b.immutable())) {
-                    RadioGameTests.log(h, "BURNT " + d.board().design().name() + " at " + b.subtract(at).toShortString()
-                        + ": " + d.burnCause() + " | " + pins(grid, b.immutable()));
-                }
-            }
-            if (t % 40 == 0 && h.getLevel().getBlockEntity(clr) instanceof CreativeSourceBlockEntity src) {
-                RadioGameTests.log(h, "t=" + t + " pc " + word(grid, pc, 4) + " out " + word(grid, out, 4)
-                    + " CLR source live=" + src.isLive() + " powered=" + src.isPowered() + " V=" + src.voltage()
-                    + " | PC " + pins(grid, pc));
-            }
-            int o = word(grid, out, 4);
-            if (o >= 0 && (shown.isEmpty() || shown.get(shown.size() - 1) != o)) {
-                shown.add(o);
-                RadioGameTests.log(h, "slowly printed emitter shows " + o);
-            }
-            if (shown.size() >= 3) {
-                h.succeed();
-            }
-        });
+        printShipped(h, "voltaic4_emitter.nbt", at, Rotation.NONE, 1);
+        countsOnceLeverOff(h, at, at.offset(13, 11, 7), 1000, "slowly printed emitter");
     }
 
     /**
-     * Both shipped radio schematics printed 5 blocks apart, as a player did, and the CLR
-     * lever flipped on and off a few times: nothing may burn, and the computer must count.
+     * Both shipped radio schematics printed 5 blocks apart, as a player did, and the CLR lever
+     * flipped off, on and off again: nothing may burn, the emitter must count, and the
+     * receiver's lamps must follow it over the air (the receiver comes tuned). It runs in a
+     * batch of its own: the other tests' transmitters, a few dozen blocks off, would jam it.
      */
-    @GameTest(template = "radio_field", timeoutTicks = 1600)
+    @GameTest(template = "radio_field", timeoutTicks = 2400, batch = "shippedPair")
     public static void shippedPairWithLever(GameTestHelper h) {
         if (RadioGameTests.skip(h, "shippedPairWithLever")) {
             return;
         }
-        BlockPos at = h.absolutePos(new BlockPos(0, 1, 0)), far = h.absolutePos(new BlockPos(21, 1, 0));
+        BlockPos at = h.absolutePos(new BlockPos(0, 1, 0)), far = h.absolutePos(new BlockPos(Integer.getInteger("voltaic.far", 18), 1, 0));
         printShipped(h, "voltaic4_emitter.nbt", at);
         printShipped(h, "voltaic4_receiver.nbt", far);
         LevelGrid grid = LevelGrid.get(h.getLevel());
+        // what the circuits do, not how fast this machine is: the budgets are lifted (the Data
+        // Sender needs ~25 ms a tick on a 4-core runner and garbles words when cut short);
         // -Dvoltaic.slow=0.3 gives the boards that share of their usual time, as a slower machine would
-        double slow = Double.parseDouble(System.getProperty("voltaic.slow", "1"));
+        double slow = Double.parseDouble(System.getProperty("voltaic.slow", "1000"));
         long[] budgets = grid.budgets();
-        if (slow != 1) {
-            grid.setBudgets(new long[] {(long) (budgets[0] * slow), (long) (budgets[1] * slow)});
-        }
-        BlockPos lever = new BlockPos(5, 1, 6);
-        BlockPos out = at.offset(7, 0, 2), pc = at.offset(1, 0, 2);
-        List<BlockPos> boards = new ArrayList<>();
-        for (BlockPos p : BlockPos.betweenClosed(at, at.offset(40, 0, 8))) {
-            if (h.getLevel().getBlockState(p).is(VoltaicBlocks.CIRCUIT_BOARD.get())) {
-                boards.add(p.immutable());
-            }
-        }
-        List<Integer> shown = new ArrayList<>();
+        double slowGrid = Double.parseDouble(System.getProperty("voltaic.slowGrid", String.valueOf(slow)));
+        grid.setBudgets(new long[] {(long) (budgets[0] * slow), (long) (budgets[1] * slowGrid)});
+        BlockPos end = far.offset(13, 11, 7);
+        BlockPos lever = leverIn(h, at, at.offset(13, 11, 7));
+        BlockPos[] out = new BlockPos[1], display = new BlockPos[1];
+        List<Integer> shown = new ArrayList<>(), received = new ArrayList<>();
         java.util.Set<BlockPos> burnt = new java.util.HashSet<>();
         h.onEachTick(() -> {
             long t = h.getTick();
-            if (t == 200 || t == 260 || t == 500 || t == 520) {
-                h.pullLever(lever);
-                RadioGameTests.log(h, "lever pulled");
-            }
-            for (BlockPos b : boards) {
-                if (grid.device(b) instanceof BoardDevice d && d.burnt() && burnt.add(b)) {
-                    RadioGameTests.log(h, "BURNT " + d.board().design().name() + " at " + b.subtract(at).toShortString() + ": " + d.burnCause());
+            if (out[0] == null) {
+                out[0] = boardNamed(h, at, at.offset(13, 2, 7), "Output");
+                display[0] = boardNamed(h, far, far.offset(13, 2, 7), "Output");
+                if (out[0] == null || display[0] == null) {
+                    return;
                 }
             }
-            if (t % 20 == 0) {
-                StringBuilder sb = new StringBuilder("pc " + word(grid, pc, 4) + " out " + word(grid, out, 4));
-                for (BlockPos b : boards) {
-                    var d = grid.device(b) instanceof BoardDevice bd ? bd : null;
-                    var e = d == null ? null : grid.boardEntry(d);
-                    sb.append(String.format(java.util.Locale.ROOT, " | %s %.2f", d == null ? "none" : d.board().design().name(),
-                        e == null ? -1 : e.realtimeFactor()));
+            if (t % 400 == 0) {
+                StringBuilder sb = new StringBuilder("boards:");
+                for (BlockPos p : BlockPos.betweenClosed(at, end)) {
+                    if (grid.device(p) instanceof BoardDevice d) {
+                        var entry = grid.boardEntry(d);
+                        sb.append(String.format(java.util.Locale.ROOT, " %s rt=%.2f %.1fms;", d.board().design().name(),
+                            entry == null ? -1 : entry.realtimeFactor(), entry == null ? 0 : entry.lastNanos() / 1e6));
+                    }
                 }
                 RadioGameTests.log(h, sb.toString());
             }
-            int o = word(grid, out, 4);
+            if (t == 100 || t == 400 || t == 430) {
+                flip(h, lever);
+                RadioGameTests.log(h, "lever pulled");
+            }
+            for (BlockPos p : BlockPos.betweenClosed(at, end)) {
+                if (grid.device(p) instanceof BoardDevice d && d.burnt() && burnt.add(p.immutable())) {
+                    RadioGameTests.log(h, "BURNT " + d.board().design().name() + " at " + p.subtract(at).toShortString() + ": " + d.burnCause());
+                }
+            }
+            int o = word(grid, out[0], 4), r = word(grid, display[0], 4);
             if (o >= 0 && (shown.isEmpty() || shown.get(shown.size() - 1) != o)) {
                 shown.add(o);
                 RadioGameTests.log(h, "emitter shows " + o);
             }
-            if (t == 1500) {
+            if (r >= 0 && (received.isEmpty() || received.get(received.size() - 1) != r)) {
+                received.add(r);
+                RadioGameTests.log(h, "receiver shows " + r);
+            }
+            if (t == 2300) {
                 grid.setBudgets(budgets);
                 h.assertTrue(burnt.isEmpty(), "boards burnt: " + burnt.size());
-                h.assertTrue(shown.size() >= 4, "the computer counts: " + shown);
+                h.assertTrue(countsUp(shown), "the computer counts: " + shown);
+                h.assertTrue(longestCount(received) >= 5, "the receiver follows: " + received);
                 h.succeed();
             }
         });

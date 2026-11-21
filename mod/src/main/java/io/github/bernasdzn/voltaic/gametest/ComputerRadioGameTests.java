@@ -68,7 +68,7 @@ public final class ComputerRadioGameTests {
     static final BlockPos EMITTER_FROM = new BlockPos(0, 0, 0), RECEIVER_FROM = new BlockPos(58, 0, 0);
     static final Vec3i EMITTER_SIZE = new Vec3i(16, 12, 8), RECEIVER_SIZE = new Vec3i(16, 12, 8);
 
-    @GameTest(template = "radio_field", timeoutTicks = 3600)
+    @GameTest(template = "radio_field", timeoutTicks = 3600, batch = "flatRadioLink")
     public static void computerByRadio(GameTestHelper h) {
         if (RadioGameTests.skip(h, "computerByRadio")) {
             return;
@@ -259,8 +259,8 @@ public final class ComputerRadioGameTests {
                     int n = shown.size();
                     if (n >= 3 && shown.subList(n - 3, n).equals(List.of(6, 9, 12))) {
                         phase[0] = 5;
-                        export(h, EMITTER_FROM, EMITTER_SIZE, "voltaic4_emitter.nbt");
-                        export(h, RECEIVER_FROM, RECEIVER_SIZE, "voltaic4_receiver.nbt");
+                        export(h, EMITTER_FROM, EMITTER_SIZE, "flat_emitter.nbt");
+                        export(h, RECEIVER_FROM, RECEIVER_SIZE, "flat_receiver.nbt");
                         grid.setBudgets(budgets);
                         h.succeed();
                     } else if (t - mark[0] > 1600) {

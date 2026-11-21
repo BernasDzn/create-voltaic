@@ -28,6 +28,7 @@ NAMES = {
     'Program Memory': io(seq('A', 4), seq('D', 8)),
     'Accumulator': io(['CLK', 'CLR', 'LDA', 'ZERO'] + seq('IMM', 4), seq('A', 4) + ['CARRY']),
     'Output': io(['CLK', 'CLR', 'OUTEN'] + seq('A', 4), seq('Q', 4)),
+    'Relay Driver': io(seq('Q', 4), seq('COIL', 4), V1='COIL+ 120V'),
     'Data Sender': io(seq('BIT', 4, 1) + ['SEND'], ['LINE']),
     'Data Receiver': io(['TONE'], seq('BIT', 4, 1) + ['READY']),
     'Tone Detector': io(['AUDIO'], ['TONE']),

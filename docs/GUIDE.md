@@ -603,7 +603,7 @@ Every part is simulated as the real device, so it works (and fails) the way the 
 
 ### Example: the Voltaic-4 computer
 
-A 4-bit computer built from four chip boards wired together. The four `.pcb` layouts are in `docs/layouts/computer`: put them in `pcb_layouts` in your game folder and load them from the drafting table's layouts list. Two of them use four copper layers, so for now they print at the creative PCB table only. A ready-made Create schematic of the whole build, supply, clock and wires included, is `docs/layouts/computer/voltaic4_computer.nbt`: put it in your `schematics` folder and print it (see *Printing the schematics* below).
+A 4-bit computer built from four chip boards wired together. The four `.pcb` layouts are in `docs/layouts/computer`: put them in `pcb_layouts` in your game folder and load them from the drafting table's layouts list. Two of them use four copper layers, so for now they print at the creative PCB table only. A ready-made Create schematic of the whole build, supply, clock and wires included, closed in a copper cabinet with a lamp display on its front, is `docs/layouts/computer/voltaic4_computer.nbt`: put it in your `schematics` folder and print it (see *Printing the schematics* below).
 
 | Board | Chips | IN pins | OUT pins |
 |---|---|---|---|
@@ -620,7 +620,7 @@ Inputs run down the left edge of each board in that order, outputs down the righ
 - LDA: A becomes IMM + A, or IMM + 0 when ZERO is set too.
 - OUT: the output register (and its LEDs) takes A.
 
-So `60` loads 0 into A, `43` adds 3, `10` shows A, `81` jumps to address 1, and bits combine (`C3` adds 3 and jumps to 3). The program is the PROM's text in the drafting table: up to 16 bytes in hex. The layout comes with `60104381`: count up in threes and show each number (0, 3, 6, 9, 12, 15, 2, ...).
+So `60` loads 0 into A, `43` adds 3, `10` shows A, `81` jumps to address 1, and bits combine (`C3` adds 3 and jumps to 3). The program is the PROM's text in the drafting table: up to 16 bytes in hex. The layout comes with `60104381`: count up in threes and show each number (0, 3, 6, 9, 12, 15, 2, ...). The schematic's PROM holds `6010C1` instead: load 0, show it, then add 1 and jump back to the show step, so it counts 0, 1, 2, 3, ... 15, 0.
 
 **Wiring it** (light wire is plenty):
 
@@ -634,9 +634,18 @@ So `60` loads 0 into A, `43` adds 3, `10` shows A, `81` jumps to address 1, and 
 
 The LEDs read Q3 to Q0 left to right.
 
+**The lamp display** (in the schematics). The Output board's LEDs are small, so the cabinets show the number on four 120 V incandescent lamps instead, each switched by a relay:
+
+1. A **Relay Driver** board (`docs/layouts/computer/relay_driver.pcb`): four channels, each a 2.2 kΩ base resistor into an NPN transistor that pulls one relay coil to ground, with a diode across the coil (it catches the coil's kick when the transistor lets go) and a 4.7 kΩ resistor beside it. Pins: IN 1-4 (`Q1`-`Q4`), OUT 1-4 (`COIL1`-`COIL4`), VCC (`COIL+ 120V`) and GND.
+2. The Output board's Q0-3 (OUT 1-4) to the driver's IN 1-4, the driver's GND to the 5 V supply's −.
+3. A 120 V supply: + to the driver's VCC, to each relay's coil + and to each relay's line post; − to the 5 V supply's − (one ground for everything).
+4. Each driver OUT to its relay's coil −. Each relay's load post to a lamp's +, the lamp's − back to the 120 V −.
+
+High bit on the left as you face the cabinet, as the LEDs. While the number changes, a relay can let go a moment after the next one picks up, so a lamp may flicker for a tick (3 to 4 can flash 7).
+
 **Sending results by radio.** The computer can send every number it shows to a far station through the radio data link (see *Data over the air* under Radio):
 
-1. Change the program (the PROM's text in the drafting table) to `604310000000000000000081`: the same count in threes, but each OUT is followed by eight idle steps (`00`), so a word (about 3 s) has gone out before the next one starts. At 2 Hz that is a word every 5.5 s.
+1. Change the program (the PROM's text in the drafting table) to `60100000000000000000C1`: the same count by one, but each OUT is followed by eight idle steps (`00`), so a word (about 3 s) has gone out before the next one starts. At 2 Hz that is a word every 5 s. (For the count in threes: `604310000000000000000081`.)
 2. A Data Sender on the same 5 V supply. Accumulator A0-3 (OUT 1-4) to the sender's IN 1-4, and memory D4 (OUT 5) to its SEND (IN 5) too: each OUT instruction presses SEND for one clock step while A holds the number.
 3. Sender OUT 1 to a Keyed Valve Transmitter's IN 1, grounds joined, as in *Data over the air*.
 4. At the far end, the receiver chain into a Data Receiver, and the receiver into a second Output board: OUT 1-4 to its A0-3 (IN 4-7), READY (OUT 5) to its CLK (IN 1), and its OUT (IN 3) to its own 5 V. Its LEDs then follow the count (the first word after power-up can be garbled).
@@ -647,17 +656,18 @@ For two computers to swap results, give each its own sender, transmitter and rec
 
 - *Creative, instantly:* hold the placed schematic and use the **Print** button in its tool menu. Everything appears at once, wires and settings included.
 - *Schematicannon:* put the schematic in a schematicannon with a **Creative Crate** beside it (or, in survival, chests holding the materials). Each board costs its own card, the same design; the creative crate gives any. The supplies come with their voltages and the clock with its 2 Hz; the wires are strung once the blocks at both ends are down.
-- After printing, the computer starts by itself: its CLR lever comes off. If the LEDs show nonsense for the first steps, flip the lever on and off.
+- The cabinet: an industrial iron floor, copper casing walls with brass edges, a glass roof to look in through. The front has the lamp display in a brass plate and, on its left, the CLR lever. The boards sit inside on the floor (PC, ROM and accumulator at the back, the Output board, clock, CLR source and 5 V supply in front of them), the relays hang on the back wall, and the 120 V supply and relay driver sit by the lamps.
+- The lever comes printed **on**: the computer waits, cleared, while the cannon finishes. Flip it off and it counts on the lamps. Flip it on and off to start again from 0.
 
-**The radio pair: `voltaic4_emitter.nbt` and `voltaic4_receiver.nbt`.** The whole link, wired, set and tuned (tested in game 50 blocks apart):
+**The radio pair: `voltaic4_emitter.nbt` and `voltaic4_receiver.nbt`.** The whole link, wired, set and tuned, as two wider cabinets (tested printed 5 blocks apart, side by side):
 
-- *Emitter:* the computer with the radio program and its CLR lever, a Data Sender on its accumulator, and a Keyed Valve Transmitter (90 V and 6.3 V supplies) on an 11-block mast with an earth stake.
-- *Receiver:* a One-Valve Receiver (22.5 V and 6.3 V) on its own mast and stake, then an Audio Amplifier (12 V), a Tone Detector (12 V), a Data Receiver and an Output board (5 V) whose LEDs show each word.
+- *Emitter:* the computer with the radio program and its lamp display, a Data Sender on its accumulator, and the Keyed Valve Transmitter hung on the front wall as a panel (beside the lamps, its telegraph key in reach), its 90 V and 6.3 V supplies behind it. Its aerial is a 5-block mast on the roof with an insulator on top, the earth stake in the ground behind the cabinet.
+- *Receiver:* the One-Valve Receiver hung on the front the same way, with its dial and reaction in reach (22.5 V and 6.3 V behind it), on its own mast and stake. Inside, an Audio Amplifier (12 V), a Tone Detector (12 V), a Data Receiver and an Output board (5 V), and the same lamp display showing each word.
 
-1. Print the emitter, then the receiver 30 to 80 blocks away, both on open ground (the masts need the height). Give the valves a few seconds to warm up.
-2. The emitter's lever is off, so it runs straight away: about every 5.5 s it sends the number its own LEDs show.
-3. At the receiver, the Tone Detector's LED flickers with the bits, and about 3 s after each word the Output board's LEDs show it (Q3 to Q0, left to right). The first word after printing is usually garbled; then 3, 6, 9, 12, 15, 2, ...
-4. If the far LEDs don't follow (another transmitter nearby, or very different distance): put the emitter's lever **on** (it stops sending), hold the transmitter board's telegraph key, and at the receiver turn the reaction up until the headphones whistle, then the dial until the whistle is a middle-pitched tone (about 800 Hz). The Tone Detector's LED should light while you hold the key and go dark when you let go: if hiss lights it, turn its sensitivity down a little. Let go of the key and put the lever off.
+1. Print the emitter, then the receiver about 5 blocks beside it, both on open ground (the masts need the height). Give the valves a few seconds to warm up.
+2. Flip the emitter's lever off: about every 5 s it sends the number its own lamps show.
+3. At the receiver, the Tone Detector's LED flickers with the bits, and about 3 s after each word its lamps show the same number. The first word after printing is usually garbled; then 1, 2, 3, ... 15, 0. On a slow computer (the game shows boards running slow) a word can now and then come out wrong.
+4. If the far lamps don't follow (another transmitter nearby, or a very different distance): put the emitter's lever **on** (it stops sending), hold the transmitter board's telegraph key, and at the receiver turn the reaction up until the headphones whistle, and then a good way further (about 20 % more: a strong station close by otherwise pulls the set into step with itself and the whistle dies), then the dial until the whistle is a middle-pitched tone (about 800 Hz). The Tone Detector's LED should light while you hold the key and go dark when you let go: if hiss lights it, turn its sensitivity down a little. Let go of the key and put the lever off.
 
 Hold a wire spool or wear goggles to read any post's name and voltage (`TONE (IN 1)`, `READY (OUT 5)`): every board in these schematics has named pins.
 
