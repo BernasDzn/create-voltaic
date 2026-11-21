@@ -17,7 +17,6 @@
  */
 package io.github.bernasdzn.voltaic.solver.board;
 
-import io.github.bernasdzn.voltaic.solver.AdvanceResult;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
 import io.github.bernasdzn.voltaic.solver.lockstep.LockstepSimulator;
@@ -92,11 +91,6 @@ public final class BoardHost {
             }
         }
         for (BoardDevice b : present) {
-            // what it swaps covers the board time it ran: a tick, or less on a slowed clock
-            LockstepSimulator.Board e = running.get(b);
-            b.setExchangeSeconds(e == null || e.lastAdvance() == null ? Double.NaN : e.lastAdvance().covered());
-        }
-        for (BoardDevice b : present) {
             b.readGrid();
         }
         for (BoardDevice b : present) {
@@ -104,150 +98,6 @@ public final class BoardHost {
         }
         syncStations(present);
         radio.exchange(time, lastDt);
-        clock(present, lastDt);
-    }
-
-    // ---- the shared clock --------------------------------------------------------
-
-    /** How far each board and network on a shared clock is behind its group's leaders, s. */
-    private final Map<Object, Double> owed = new IdentityHashMap<>();
-    /** Networks given an ask last tick, to be let go when no board is on them any more. */
-    private final java.util.Set<io.github.bernasdzn.voltaic.solver.grid.Network> clocked =
-        java.util.Collections.newSetFromMap(new IdentityHashMap<>());
-    private static final Object RADIO = new Object();
-
-    /**
-     * The shared clock. Boards wired to the same network, the network itself, and every board
-     * with an aerial (the field links them all) keep one time: each tick the group's slowest
-     * member sets how far all of them go. A member that fell behind is asked for a whole tick
-     * (and what it can make up, if nothing in the group streams sound or a carrier); the
-     * others only as far as that takes the laggard, so they wait for it. A board that fell
-     * behind alone read real-time bits from a sender still at full speed and took them
-     * wrong (a data receiver at 30 % speed read every word wrong); waiting for each other,
-     * sender, transmitter, receiver and the wires between them stay within a tick of each
-     * other however slow the machine, and the whole group runs in slow motion together.
-     */
-    private void clock(List<BoardDevice> present, double tick) {
-        Map<Object, Object> parent = new IdentityHashMap<>();
-        for (BoardDevice b : present) {
-            LockstepSimulator.Board e = running.get(b);
-            if (e == null) {
-                continue;
-            }
-            parent.putIfAbsent(e, e);
-            if (b.network() != null) {
-                parent.putIfAbsent(b.network(), b.network());
-                union(parent, e, b.network());
-            }
-            if (b.stations != null) {
-                parent.putIfAbsent(RADIO, RADIO);
-                union(parent, e, RADIO);
-            }
-        }
-        Map<Object, List<Object>> groups = new IdentityHashMap<>();
-        for (Object k : parent.keySet()) {
-            if (k != RADIO) {
-                groups.computeIfAbsent(find(parent, k), x -> new ArrayList<>()).add(k);
-            }
-        }
-        java.util.Set<io.github.bernasdzn.voltaic.solver.grid.Network> nowClocked =
-            java.util.Collections.newSetFromMap(new IdentityHashMap<>());
-        for (List<Object> members : groups.values()) {
-            int boards = 0;
-            for (Object m : members) {
-                boards += m instanceof LockstepSimulator.Board ? 1 : 0;
-            }
-            if (boards < 2) {
-                // a board on its own keeps its own time, making up what a clock edge cost it
-                // on the cheap ticks after, and its network a tick a tick as ever
-                for (Object m : members) {
-                    owed.remove(m);
-                    if (m instanceof LockstepSimulator.Board e) {
-                        e.setAsk(Double.NaN);
-                    }
-                }
-                continue;
-            }
-            // what each fell behind the others by over the last tick; one new to the group
-            // starts level with its leaders
-            double lead = Double.POSITIVE_INFINITY;
-            for (Object m : members) {
-                Double o = owed.get(m);
-                if (o != null) {
-                    AdvanceResult r = advanceOf(m);
-                    double next = o + tick - (r == null ? 0 : r.covered());
-                    owed.put(m, next);
-                    lead = Math.min(lead, next);
-                }
-            }
-            if (lead == Double.POSITIVE_INFINITY) {
-                lead = 0;
-            }
-            // none is waited for past MAX_BEHIND: a member that hardly moves at all (every
-            // step failing) runs on in slow motion by itself rather than stop the rest
-            double behind = 0;
-            for (Object m : members) {
-                double o = owed.containsKey(m) ? Math.min(LockstepSimulator.MAX_BEHIND, owed.get(m) - lead) : 0;
-                owed.put(m, o);
-                behind = Math.max(behind, o);
-            }
-            // each goes as far as the laggard's place plus a tick: none gets more than a tick
-            // ahead of it, and the laggard is asked for a whole tick. Time the group lost is
-            // not made up (a member that failed to make it up would leave the rest further
-            // ahead); the group just runs that much slower than the game
-            for (Object m : members) {
-                double ask = Math.max(0, tick + owed.get(m) - behind);
-                if (Math.abs(ask - tick) < 1e-9 * tick) {
-                    ask = tick; // in step: rounding in what they covered is no lag
-                }
-                if (m instanceof LockstepSimulator.Board e) {
-                    e.setAsk(ask);
-                } else if (m instanceof io.github.bernasdzn.voltaic.solver.grid.Network n) {
-                    n.setAsk(ask);
-                    nowClocked.add(n);
-                }
-            }
-        }
-        for (var n : clocked) {
-            if (!nowClocked.contains(n)) {
-                n.setAsk(Double.NaN);
-            }
-        }
-        clocked.clear();
-        clocked.addAll(nowClocked);
-        owed.keySet().retainAll(parent.keySet());
-    }
-
-    private static AdvanceResult advanceOf(Object member) {
-        if (member instanceof LockstepSimulator.Board e) {
-            return e.lastAdvance();
-        }
-        return ((io.github.bernasdzn.voltaic.solver.grid.Network) member).lastAdvance();
-    }
-
-    private static Object find(Map<Object, Object> parent, Object x) {
-        Object p = parent.get(x);
-        while (p != x) {
-            Object g = parent.get(p);
-            parent.put(x, g);
-            x = p;
-            p = g;
-        }
-        return x;
-    }
-
-    private static void union(Map<Object, Object> parent, Object a, Object b) {
-        Object ra = find(parent, a), rb = find(parent, b);
-        if (ra != rb) {
-            parent.put(ra, rb);
-        }
-    }
-
-    /** How far the board is behind the leaders of its linked group, s (0 when all keep up). */
-    public double behind(BoardDevice device) {
-        LockstepSimulator.Board e = running.get(device);
-        Double o = e == null ? null : owed.get(e);
-        return o == null ? 0 : o;
     }
 
     /** The radio field the boards' aerials share. */

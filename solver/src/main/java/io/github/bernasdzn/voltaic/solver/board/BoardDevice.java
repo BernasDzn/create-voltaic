@@ -88,15 +88,6 @@ public final class BoardDevice extends Device {
     public static final double TIE_RESISTANCE = 1e-3;
     /** How often the two sides swap equivalents: one game tick. */
     public static final double EXCHANGE_SECONDS = 0.05;
-    /**
-     * Board and grid time between this exchange and the last: a game tick, or less while
-     * the shared clock runs its linked boards and networks slow (set by {@code BoardHost}).
-     */
-    private double exchangeSeconds = EXCHANGE_SECONDS;
-
-    void setExchangeSeconds(double seconds) {
-        exchangeSeconds = seconds > 0 ? seconds : EXCHANGE_SECONDS;
-    }
     /** Change in the board's resistance at a pin worth restamping the grid for. */
     private static final double RESTAMP_FRACTION = 0.01;
 
@@ -321,7 +312,7 @@ public final class BoardDevice extends Device {
             return;
         }
         // both sides' equivalents first, from the tick just solved, before either changes
-        double[][] boardSide = board.takePinEquivalents(exchangeSeconds);
+        double[][] boardSide = board.takePinEquivalents(EXCHANGE_SECONDS);
         double[] gridParallel = readGrid != null ? readGrid : gridDrivingPoints();
         readGrid = null;
         // and what swung within the tick (audio, a clock's edges), to play back a tick late: an
@@ -343,11 +334,11 @@ public final class BoardDevice extends Device {
                 // crystal receiver feeding a Data Receiver to 400 steps a tick for the
                 // microvolts its saturated output transistor wobbled by
                 if (kind == BoardDesign.PinKind.OUT && !board.hasChips() && swingHeard()) {
-                    boardSwing[i] = board.takePinSwing(i, exchangeSeconds);
+                    boardSwing[i] = board.takePinSwing(i, EXCHANGE_SECONDS);
                 } else if (kind == BoardDesign.PinKind.OUT) {
                     board.ignorePinSwing(i);
                 } else if (kind == BoardDesign.PinKind.IN && !board.hasChips()) {
-                    gridSwing[i] = gridSources[i].take(exchangeSeconds);
+                    gridSwing[i] = gridSources[i].take(EXCHANGE_SECONDS);
                 } else if (kind == BoardDesign.PinKind.IN) {
                     gridSources[i].ignore();
                 }
@@ -394,7 +385,7 @@ public final class BoardDevice extends Device {
         dissipation = total;
         heatCopper();
         // the board's own time this tick: the period its mean currents cover
-        double period = board.runnable() && board.lastPeriod() > 0 ? board.lastPeriod() : exchangeSeconds;
+        double period = board.runnable() && board.lastPeriod() > 0 ? board.lastPeriod() : EXCHANGE_SECONDS;
         heat = heat * Math.exp(-period / THERMAL_SECONDS) + Math.max(0, total) * period;
         if (over || heat > MAX_POWER * THERMAL_SECONDS) {
             if (!over) {
@@ -477,7 +468,7 @@ public final class BoardDevice extends Device {
         for (int i = 0; i < pins; i++) {
             board.setTieCurrent(i, tieCurrent[i]);
         }
-        for (int part : copper.update(exchangeSeconds)) {
+        for (int part : copper.update(EXCHANGE_SECONDS)) {
             meltedCopper.add(part);
         }
         Copper.Segment hot = copper.hottest();
@@ -523,7 +514,7 @@ public final class BoardDevice extends Device {
             b[i] = gridResistors[i] == null ? i : ref;
         }
         try {
-            double[] r = n.drivingPointResistances(this, a, b, exchangeSeconds);
+            double[] r = n.drivingPointResistances(this, a, b, EXCHANGE_SECONDS);
             for (int i = 0; i < pins; i++) {
                 if (gridResistors[i] != null) {
                     out[i] = r[i];

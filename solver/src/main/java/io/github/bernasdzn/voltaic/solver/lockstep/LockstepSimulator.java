@@ -59,8 +59,6 @@ public final class LockstepSimulator {
         private volatile double realtimeFactor = 1;
 
         private final boolean catchUp;
-        /** Board time the shared clock asks of it on the next tick, s (NaN: none, its own way). */
-        private volatile double ask = Double.NaN;
 
         Board(Circuit circuit, boolean catchUp) {
             this.circuit = circuit;
@@ -87,20 +85,6 @@ public final class LockstepSimulator {
          */
         public double realtimeFactor() {
             return realtimeFactor;
-        }
-
-        /**
-         * From the next tick on, runs exactly {@code seconds} of board time a tick (as far as
-         * the budget allows) instead of a tick and what it fell behind: the shared clock of
-         * the boards and networks it is linked to (see {@code BoardHost}). NaN: its own way.
-         */
-        public void setAsk(double seconds) {
-            ask = seconds;
-        }
-
-        /** Whether it may make up lost time (nothing on it streams sound or a carrier). */
-        public boolean catchesUp() {
-            return catchUp;
         }
 
         /**
@@ -131,8 +115,7 @@ public final class LockstepSimulator {
             // budget and the ticks between them almost nothing, and without making up the time
             // its clock ran slow against the real-time bits it was reading (a data receiver
             // read every word wrong at 30 % speed)
-            double asked = ask;
-            double want = asked >= 0 ? asked : dt + (catchUp ? Math.min(behind, dt) : 0);
+            double want = dt + (catchUp ? Math.min(behind, dt) : 0);
             // a board that only got a thread late still gets a slice of its own: else, with
             // more boards than threads, the last ones in the queue made one step a tick and
             // never caught up (an oscillator's start-up watch stuck mid-look for good)
@@ -141,8 +124,7 @@ public final class LockstepSimulator {
             last = r;
             // past a few ticks behind it runs in slow motion instead: chasing a lost second
             // would play the world's inputs to it far out of time
-            behind = asked >= 0 ? 0
-                : catchUp ? Math.max(0, Math.min(MAX_BEHIND, behind + dt - r.covered())) : Math.max(0, dt - r.covered());
+            behind = catchUp ? Math.max(0, Math.min(MAX_BEHIND, behind + dt - r.covered())) : Math.max(0, dt - r.covered());
             realtimeFactor += (Math.min(1, r.covered() / dt) - realtimeFactor) * 0.3;
         }
 
@@ -154,7 +136,7 @@ public final class LockstepSimulator {
     }
 
     /** How far behind the game a board may fall and still make the time up, in seconds. */
-    public static final double MAX_BEHIND = 0.25;
+    static final double MAX_BEHIND = 0.25;
 
     /** A board that starts after the shared deadline still gets this part of the budget. */
     private static final int MIN_SLICE_PARTS = 8;

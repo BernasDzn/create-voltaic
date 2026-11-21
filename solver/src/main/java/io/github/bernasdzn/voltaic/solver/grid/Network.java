@@ -208,15 +208,12 @@ public final class Network {
         }
     }
 
-    void step(double tick, long budgetNanos) {
+    void step(double dt, long budgetNanos) {
         long t0 = System.nanoTime();
-        double asked = ask;
-        double dt = asked >= 0 ? asked : tick;
         if (!ladderSet) {
-            // steps of the tick over powers of two tile every tick exactly (a shared clock's
-            // shorter asks end on a step cut short, as any advance does)
-            circuit.setStepLadder(tick);
-            circuit.setStepBounds(MIN_STEP, tick, RESTART_STEP);
+            // steps of the tick over powers of two tile every tick exactly
+            circuit.setStepLadder(dt);
+            circuit.setStepBounds(MIN_STEP, dt, RESTART_STEP);
             ladderSet = true;
         }
         double sum = 0, weight = 0;
@@ -244,7 +241,7 @@ public final class Network {
         }
         lastResult = new StepResult(r.ok() ? StepResult.Status.OK : StepResult.Status.NOT_CONVERGED, r.iterations());
         double covered = r.covered();
-        speed += (covered / tick - speed) * 0.2;
+        speed += (covered / dt - speed) * 0.2;
         for (Tap tap : taps) {
             tap.setLive(true);
         }
@@ -272,16 +269,6 @@ public final class Network {
     /** Electrical frequency of the network's machines at the last solve, in hertz (0 on DC). */
     public double frequency() {
         return frequency;
-    }
-
-    private volatile double ask = Double.NaN;
-
-    /**
-     * From the next tick on, steps exactly {@code seconds} a tick (as far as the budget
-     * allows): the shared clock of the boards wired to it (see {@code BoardHost}). NaN: a tick.
-     */
-    public void setAsk(double seconds) {
-        ask = seconds;
     }
 
     /** Whether a scope or another tap reads it. */

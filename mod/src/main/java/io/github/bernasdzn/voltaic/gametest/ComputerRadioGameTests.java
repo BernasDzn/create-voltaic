@@ -68,7 +68,7 @@ public final class ComputerRadioGameTests {
     static final BlockPos EMITTER_FROM = new BlockPos(0, 0, 0), RECEIVER_FROM = new BlockPos(58, 0, 0);
     static final Vec3i EMITTER_SIZE = new Vec3i(16, 12, 8), RECEIVER_SIZE = new Vec3i(16, 12, 8);
 
-    @GameTest(template = "radio_field", timeoutTicks = 3600, batch = "flatRadioLink")
+    @GameTest(template = "radio_field", timeoutTicks = 6000, batch = "flatRadioLink")
     public static void computerByRadio(GameTestHelper h) {
         if (RadioGameTests.skip(h, "computerByRadio")) {
             return;
@@ -88,7 +88,11 @@ public final class ComputerRadioGameTests {
         LevelGrid grid = LevelGrid.get(h.getLevel());
         // what the link does, not how fast this machine runs it: no board may fall behind
         long[] budgets = grid.budgets();
-        grid.setBudgets(new long[] {UNLIMITED, UNLIMITED});
+        // (-Pvoltaic.realBudgets keeps the game's own: the link as a player's machine runs it)
+        boolean real = Boolean.getBoolean("voltaic.realBudgets");
+        if (!real) {
+            grid.setBudgets(new long[] {UNLIMITED, UNLIMITED});
+        }
         pc.supply(new BlockPos(1, 1, 5), pc.pin(PinKind.VCC, 1), 5);
         BlockPos supply = h.absolutePos(new BlockPos(1, 1, 5));
         for (Station b : List.of(rom, acc, out, snd)) {
@@ -263,7 +267,7 @@ public final class ComputerRadioGameTests {
                         export(h, RECEIVER_FROM, RECEIVER_SIZE, "flat_receiver.nbt");
                         grid.setBudgets(budgets);
                         h.succeed();
-                    } else if (t - mark[0] > 1600) {
+                    } else if (t - mark[0] > (real ? 4000 : 1600)) {
                         grid.setBudgets(budgets);
                         h.fail("the far display showed " + shown + ", not 6, 9, 12 in turn");
                     }
