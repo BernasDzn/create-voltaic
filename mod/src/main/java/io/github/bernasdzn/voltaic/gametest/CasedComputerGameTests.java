@@ -155,8 +155,9 @@ public final class CasedComputerGameTests {
     /**
      * The lamp display: four 120 V lamps on a brass plate in the front wall (x 3 to 6, y 2),
      * each lit through a relay on the back wall (above the boards) whose coil a relay driver
-     * board works from {@code register}'s Q outputs. The driver (at (4, 1, 2)) and a 120 V
-     * supply (at (6, 1, 2)) sit on the floor, the supply's - joined to the logic ground.
+     * board works from {@code register}'s Q outputs. The driver (at (4, 1, 2)) and the coils'
+     * 120 V supply (at (6, 1, 2), its - joined to the logic ground) sit on the floor, and the
+     * lamps' own 120 V supply (at (7, 1, 2)), wired only to the contacts and lamps.
      */
     static Station lampDisplay(GameTestHelper h, BlockPos o, Station register, BlockPos logicSupply) {
         LevelGrid grid = LevelGrid.get(h.getLevel());
@@ -166,6 +167,10 @@ public final class CasedComputerGameTests {
         driver.wire(mains, 0, driver.board, driver.pin(PinKind.VCC, 1));
         driver.wire(logicSupply, 1, driver.board, driver.pin(PinKind.GND, 1));
         driver.wire(mains, 1, logicSupply, 1);
+        // the lamps on a supply of their own through the contacts, with no wire to the logic: a
+        // circuit apart, so switching 60 W filaments doesn't drag the radio boards' circuit
+        // into tiny time steps (sharing one, a cased receiver cost 40 ms a tick, not 8)
+        BlockPos lampMains = ComputerGameTests.source(h, grid, o.offset(7, 1, 2), false, s -> s.putDouble("voltage", 120));
         for (int k = 0; k < 4; k++) {
             link(register, 1 + k, driver, 1 + k);
             BlockPos relayRel = o.offset(LAMPS + k, 2, 3);
@@ -179,9 +184,9 @@ public final class CasedComputerGameTests {
             BlockPos lamp = h.absolutePos(lampRel);
             driver.wire(mains, 0, relay, 0);                                   // coil +
             driver.wire(driver.board, driver.pin(PinKind.OUT, 1 + k), relay, 1); // coil - to the driver
-            driver.wire(mains, 0, relay, 2);                                   // contact line
+            driver.wire(lampMains, 0, relay, 2);                               // contact line
             driver.wire(relay, 4, lamp, 0);                                    // contact load to the lamp
-            driver.wire(lamp, 1, mains, 1);
+            driver.wire(lamp, 1, lampMains, 1);
         }
         return driver;
     }

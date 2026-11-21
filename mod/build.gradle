@@ -43,6 +43,7 @@ neoForge {
             if (findProperty('voltaic.slow')) systemProperty 'voltaic.slow', findProperty('voltaic.slow')
             if (findProperty('voltaic.far')) systemProperty 'voltaic.far', findProperty('voltaic.far')
             if (findProperty('voltaic.extra')) systemProperty 'voltaic.extra', findProperty('voltaic.extra')
+            if (findProperty('voltaic.pair')) systemProperty 'voltaic.pair', findProperty('voltaic.pair')
             if (findProperty('voltaic.slowGrid')) systemProperty 'voltaic.slowGrid', findProperty('voltaic.slowGrid')
         }
         data {

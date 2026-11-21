@@ -159,4 +159,61 @@ public final class ScopeGameTests {
             throw new IllegalStateException(e);
         }
     }
+
+    /** Grid and board cost per tick of a printed emitter + receiver pair (-Dvoltaic.pair=old|voltaic4). */
+    @GameTest(template = "radio_field", timeoutTicks = 800, batch = "cost")
+    public static void pairCost(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "pairCost")) {
+            return;
+        }
+        String prefix = System.getProperty("voltaic.pair", "voltaic4");
+        BlockPos at = h.absolutePos(new BlockPos(0, 1, 0)), far = h.absolutePos(new BlockPos(18, 1, 0));
+        ComputerGameTests.printShipped(h, prefix + "_emitter.nbt", at);
+        ComputerGameTests.printShipped(h, prefix + "_receiver.nbt", far);
+        var lg = io.github.bernasdzn.voltaic.grid.LevelGrid.get(h.getLevel());
+        double[] gridNs = {0}, boardNs = {0};
+        int[] n = {0};
+        h.onEachTick(() -> {
+            long t = h.getTick();
+            if (t == 30) {
+                for (BlockPos p : BlockPos.betweenClosed(at, at.offset(13, 2, 7))) {
+                    if (h.getLevel().getBlockState(p).is(net.minecraft.world.level.block.Blocks.LEVER)
+                        && h.getLevel().getBlockState(p).getValue(net.minecraft.world.level.block.LeverBlock.POWERED)) {
+                        ComputerGameTests.flip(h, p.immutable());
+                    }
+                }
+            }
+            if (t < 200) {
+                return;
+            }
+            long g = 0;
+            for (var net : lg.grid().networks()) {
+                g += net.lastSolveNanos();
+            }
+            long b = 0;
+            for (BlockPos p : BlockPos.betweenClosed(at, far.offset(13, 2, 7))) {
+                if (lg.device(p) instanceof io.github.bernasdzn.voltaic.solver.board.BoardDevice d) {
+                    var e = lg.boardEntry(d);
+                    b += e == null ? 0 : e.lastNanos();
+                }
+            }
+            gridNs[0] += g;
+            boardNs[0] += b;
+            n[0]++;
+            if (t == 200) {
+                for (var net : lg.grid().networks()) {
+                    java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();
+                    for (var d : net.devices()) {
+                        kinds.merge(d.getClass().getSimpleName(), 1, Integer::sum);
+                    }
+                    RadioGameTests.log(h, prefix + " network: " + net.nodeCount() + " nodes, " + kinds);
+                }
+            }
+            if (t == 700) {
+                RadioGameTests.log(h, String.format(Locale.ROOT, "%s pair: grid %.1f ms/tick, boards %.1f ms/tick (sum of board times)",
+                    prefix, gridNs[0] / n[0] / 1e6, boardNs[0] / n[0] / 1e6));
+                h.succeed();
+            }
+        });
+    }
 }
