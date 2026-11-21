@@ -505,9 +505,22 @@ public final class CasedComputerGameTests {
      * stake behind: x from 0, y from the floor, z from -1 to the stake.
      */
     static void export(GameTestHelper h, BlockPos o, int width, int height, String name) {
+        // the ground in front of and behind the cabinet stays out: it would print as a strip of grass
+        java.util.Map<BlockPos, BlockState> ground = new java.util.HashMap<>();
+        for (int x = 0; x < width; x++) {
+            for (int z : new int[] {-1, DEPTH}) {
+                BlockPos p = h.absolutePos(o.offset(x, 0, z));
+                BlockState state = h.getLevel().getBlockState(p);
+                if (state.is(net.minecraft.tags.BlockTags.DIRT)) {
+                    ground.put(p, state);
+                    h.getLevel().setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+            }
+        }
         StructureTemplate t = new StructureTemplate();
         t.fillFromWorld(h.getLevel(), h.absolutePos(o.offset(0, 0, -1)), new Vec3i(width, height, DEPTH + 2), false,
             Blocks.AIR);
+        ground.forEach((p, state) -> h.getLevel().setBlock(p, state, Block.UPDATE_CLIENTS));
         Path file = Path.of(System.getProperty("voltaic.export.dir", ".")).resolve(name);
         try {
             NbtIo.writeCompressed(t.save(new CompoundTag()), file);
