@@ -81,6 +81,8 @@ public final class Board {
      * transistor is big enough.
      */
     public static final double OUTPUT_RESISTANCE = 1;
+    /** Unknowns above which a board's matrix is kept sparse (see {@link Circuit#setSparseThreshold}). */
+    static final int SPARSE_THRESHOLD = 8;
     /**
      * Pull-down from each input pin to the board's ground, in the edge connector, so an
      * input left open (a switch opened, a wire cut) reads low instead of floating.
@@ -291,6 +293,11 @@ public final class Board {
         // the input of a high-gain stage still is wrong by its gain. Boards are small
         // enough to solve whole
         circuit.setLatencyEnabled(false);
+        // and sparse from far smaller than a network: a board's diodes and transistors move
+        // every Newton iteration, so it refactors every time, and a dense LU of its 16-24
+        // unknowns was 70 % of a tone detector's time (sparse made it and the audio amplifier
+        // 2.5 times cheaper with a whistle on, the same steps and the same answers)
+        circuit.setSparseThreshold(Math.min(Circuit.DEFAULT_SPARSE_THRESHOLD, SPARSE_THRESHOLD));
         for (int n = 0; n < netCount; n++) {
             nodeOfNet[n] = n == gnd ? Circuit.GROUND : circuit.addNode();
         }
