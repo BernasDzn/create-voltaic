@@ -314,6 +314,9 @@ public final class Board {
         if (chips) {
             // a chip's nodes switch in nanoseconds: steps after an edge start that short
             circuit.setStepBounds(1e-10, Double.POSITIVE_INFINITY, LogicIc.RESTART_STEP);
+            // the steps that run into an edge mostly fail (each latch's flip is shorter than the
+            // step that reaches it), and a failed try at 30 iterations was most of an edge's cost
+            circuit.setAdvanceIterations(LogicIc.ADVANCE_ITERATIONS);
             if (plane == null) {
                 // most of a logic board sits still between edges, so quiet nodes may be held
                 // (latency), as on the grid. A looser step tolerance would let latency hold a

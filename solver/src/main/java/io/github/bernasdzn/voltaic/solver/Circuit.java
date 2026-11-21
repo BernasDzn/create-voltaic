@@ -209,6 +209,18 @@ public final class Circuit {
         this.maxIterations = maxIterations;
     }
 
+    /**
+     * Newton iterations {@link #advance} lets a sub-step take before it gives up and redoes
+     * the step an eighth as long (default 30; the shortest step always gets the full
+     * {@link #setMaxIterations maximum}). A step that converges does so in a handful; one
+     * that hasn't after ten rarely does, so a circuit that often outruns its steps (a latch
+     * or a Schmitt trigger about to flip, which no step longer than its flip can cross)
+     * wastes less on each failed try with a lower limit, as SPICE's transient limit of 10.
+     */
+    public void setAdvanceIterations(int iterations) {
+        this.advanceIterations = Math.max(2, iterations);
+    }
+
     public int sparseThreshold() {
         return sparseThreshold;
     }

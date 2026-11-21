@@ -49,6 +49,8 @@ final class LogicIc {
     static final double NODE_CAPACITANCE = 100e-12;
     /** A board with chips restarts this short after an edge: about a node's switching time. */
     static final double RESTART_STEP = 5e-9;
+    /** Newton iterations a sub-step of a board with chips may take before it is redone shorter. */
+    static final int ADVANCE_ITERATIONS = 10;
     /** Error a sub-step may make at a node of a board with chips, volts (plus 2 %). */
     static final double STEP_TOLERANCE = 0.05;
     /** The supply a chip is made for, and the most it survives. */
