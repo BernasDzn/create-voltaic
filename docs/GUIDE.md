@@ -646,17 +646,17 @@ So `60` loads 0 into A, `43` adds 3, `10` shows A, `81` jumps to address 1, and 
 
 The LEDs read Q3 to Q0 left to right.
 
-**The lamp display** (in the schematics). The Output board's LEDs are small, so the cabinets show the number on four 120 V incandescent lamps instead, each switched by a relay:
+**The lamp display** (in the schematics). The Output board's LEDs are small, so the cabinets show the number on four amber 120 V LED pilot lights instead, each switched by a relay (they snap on and off; a filament lamp fades):
 
 1. A **Relay Driver** board (`docs/layouts/computer/relay_driver.pcb`): four channels, each a 2.2 kΩ base resistor into an NPN transistor that pulls one relay coil to ground, with a diode across the coil (it catches the coil's kick when the transistor lets go) and a 4.7 kΩ resistor beside it. Pins: IN 1-4 (`Q1`-`Q4`), OUT 1-4 (`COIL1`-`COIL4`), VCC (`COIL+ 120V`) and GND.
 2. The Output board's Q0-3 (OUT 1-4) to the driver's IN 1-4, the driver's GND to the 5 V supply's −.
 3. A 120 V supply for the coils: + to the driver's VCC and to each relay's coil +; − to the 5 V supply's −.
 4. Each driver OUT to its relay's coil −.
-5. A second 120 V supply for the lamps, wired to nothing else: + to each relay's line post, each relay's load post to a lamp's +, the lamp's − back to this supply's −.
+5. A second 120 V supply for the lights, wired to nothing else: + to each relay's line post, each relay's load post to a light's +, the light's − back to this supply's −.
 
 Keep the lamps on their own supply. A relay's contacts are a separate circuit from its coil, so the lamps then make a small circuit of their own. Joined to the logic's ground, every relay click forces the whole board circuit into tiny time steps: a cased receiver cost five times as much a tick, ran slow, and misread words.
 
-High bit on the left as you face the cabinet, as the LEDs. While the number changes, a relay can let go a moment after the next one picks up, so a lamp may flicker for a tick (3 to 4 can flash 7).
+High bit on the left as you face the cabinet, as the LEDs. While the number changes, a relay can let go a moment after the next one picks up, so a light may flicker for a tick (3 to 4 can flash 7).
 
 **Sending results by radio.** The computer can send every number it shows to a far station through the radio data link (see *Data over the air* under Radio):
 

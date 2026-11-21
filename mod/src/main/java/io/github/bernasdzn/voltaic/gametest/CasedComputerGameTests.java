@@ -179,8 +179,12 @@ public final class CasedComputerGameTests {
                 .setValue(io.github.bernasdzn.voltaic.content.switchboard.RelayBlock.FACING, Direction.NORTH));
             BlockPos relay = h.absolutePos(relayRel);
             BlockPos lampRel = o.offset(LAMPS + k, 2, -1);
-            h.setBlock(lampRel, VoltaicBlocks.INCANDESCENT_LAMP.getDefaultState()
-                .setValue(io.github.bernasdzn.voltaic.content.lamp.LampBlock.FACING, Direction.NORTH));
+            // LED pilot lights: they snap on and off with the contacts, where a filament fades
+            h.setBlock(lampRel, VoltaicBlocks.LED_PILOT_LIGHT.getDefaultState()
+                .setValue(io.github.bernasdzn.voltaic.content.lamp.LedPilotLightBlock.FACING, Direction.NORTH)
+                .setValue(io.github.bernasdzn.voltaic.content.lamp.LedPilotLightBlock.FACE, AttachFace.WALL)
+                .setValue(io.github.bernasdzn.voltaic.content.lamp.LedPilotLightBlock.COLOR,
+                    io.github.bernasdzn.voltaic.content.lamp.LedColour.AMBER));
             BlockPos lamp = h.absolutePos(lampRel);
             driver.wire(mains, 0, relay, 0);                                   // coil +
             driver.wire(driver.board, driver.pin(PinKind.OUT, 1 + k), relay, 1); // coil - to the driver
@@ -311,7 +315,7 @@ public final class CasedComputerGameTests {
         int w = 0;
         for (int k = 0; k < 4; k++) {
             if (!(grid.device(h.absolutePos(o.offset(LAMPS + k, 2, -1)))
-                instanceof io.github.bernasdzn.voltaic.solver.grid.device.LampDevice l)) {
+                instanceof io.github.bernasdzn.voltaic.solver.grid.device.TwoTerminalDevice<?> l)) {
                 return -1;
             }
             double v = Math.abs(l.voltage());
