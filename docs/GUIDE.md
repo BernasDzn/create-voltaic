@@ -684,6 +684,12 @@ For two computers to swap results, give each its own sender, transmitter and rec
 3. At the receiver, the Tone Detector's LED flickers with the bits, and about 3 s after each word its lamps show the same number. The first word after printing is usually garbled; then 1, 2, 3, ... 15, 0. On a slow computer (the game shows boards running slow) a word can now and then come out wrong.
 4. If the far lamps don't follow (another transmitter nearby, or a very different distance): put the emitter's lever **on** (it stops sending), hold the transmitter board's telegraph key, and at the receiver turn the reaction up until the headphones whistle, and then a good way further (about 20 % more: a strong station close by otherwise pulls the set into step with itself and the whistle dies), then the dial until the whistle is a middle-pitched tone (about 800 Hz). The Tone Detector's LED should light while you hold the key and go dark when you let go: if hiss lights it, turn its sensitivity down a little. Let go of the key and put the lever off.
 
+**The crystal receiver: `voltaic4_crystal_receiver.nbt`.** The same receiving cabinet with the radio set swapped for one board: the Crystal Carrier Receiver hangs on the front wall (its dial and CARRIER lamp in reach) and its OUT goes straight into the Data Receiver. No valves to warm, no amplifier, no tone detector, no reaction to set; it runs off the cabinet's 5 V alone. It hears only a carrier that is near (up to about 80 blocks from the emitter), and it comes printed already tuned to the emitter's transmitter.
+
+1. Print it beside the emitter in place of `voltaic4_receiver.nbt` (tested 5 blocks apart, like the pair).
+2. Flip the emitter's lever off. The CARRIER lamp blinks with the bits, and the lamps follow the count as with the valve receiver.
+3. If they don't (a different transmitter, or the emitter changed): put the emitter's lever on, hold its telegraph key, and turn the crystal board's dial until the CARRIER lamp lights. Let go: it goes dark. Then put the lever off.
+
 Hold a wire spool or wear goggles to read any post's name and voltage (`TONE (IN 1)`, `READY (OUT 5)`): every board in these schematics has named pins.
 
 **Why 2 Hz:** each board is its own circuit, and boards wired to each other pass levels once a game tick. A step goes clock, then counter, then memory, then the other boards: three ticks at least, so allow four or five ticks between clock edges. Inside one board, chips run as fast as their transistors allow.
