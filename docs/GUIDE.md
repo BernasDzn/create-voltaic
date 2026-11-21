@@ -650,8 +650,11 @@ The LEDs read Q3 to Q0 left to right.
 
 1. A **Relay Driver** board (`docs/layouts/computer/relay_driver.pcb`): four channels, each a 2.2 kΩ base resistor into an NPN transistor that pulls one relay coil to ground, with a diode across the coil (it catches the coil's kick when the transistor lets go) and a 4.7 kΩ resistor beside it. Pins: IN 1-4 (`Q1`-`Q4`), OUT 1-4 (`COIL1`-`COIL4`), VCC (`COIL+ 120V`) and GND.
 2. The Output board's Q0-3 (OUT 1-4) to the driver's IN 1-4, the driver's GND to the 5 V supply's −.
-3. A 120 V supply: + to the driver's VCC, to each relay's coil + and to each relay's line post; − to the 5 V supply's − (one ground for everything).
-4. Each driver OUT to its relay's coil −. Each relay's load post to a lamp's +, the lamp's − back to the 120 V −.
+3. A 120 V supply for the coils: + to the driver's VCC and to each relay's coil +; − to the 5 V supply's −.
+4. Each driver OUT to its relay's coil −.
+5. A second 120 V supply for the lamps, wired to nothing else: + to each relay's line post, each relay's load post to a lamp's +, the lamp's − back to this supply's −.
+
+Keep the lamps on their own supply. A relay's contacts are a separate circuit from its coil, so the lamps then make a small circuit of their own. Joined to the logic's ground, every relay click forces the whole board circuit into tiny time steps: a cased receiver cost five times as much a tick, ran slow, and misread words.
 
 High bit on the left as you face the cabinet, as the LEDs. While the number changes, a relay can let go a moment after the next one picks up, so a lamp may flicker for a tick (3 to 4 can flash 7).
 
@@ -668,7 +671,7 @@ For two computers to swap results, give each its own sender, transmitter and rec
 
 - *Creative, instantly:* hold the placed schematic and use the **Print** button in its tool menu. Everything appears at once, wires and settings included.
 - *Schematicannon:* put the schematic in a schematicannon with a **Creative Crate** beside it (or, in survival, chests holding the materials). Each board costs its own card, the same design; the creative crate gives any. The supplies come with their voltages and the clock with its 2 Hz; the wires are strung once the blocks at both ends are down.
-- The cabinet: an industrial iron floor, copper casing walls with brass edges, a glass roof to look in through. The front has the lamp display in a brass plate and, on its left, the CLR lever. The boards sit inside on the floor (PC, ROM and accumulator at the back, the Output board, clock, CLR source and 5 V supply in front of them), the relays hang on the back wall, and the 120 V supply and relay driver sit by the lamps.
+- The cabinet: an industrial iron floor, copper casing walls with brass edges, a glass roof to look in through. The front has the lamp display in a brass plate and, on its left, the CLR lever. The boards sit inside on the floor (PC, ROM and accumulator at the back, the Output board, clock, CLR source and 5 V supply in front of them), the relays hang on the back wall, and the relay driver and the two 120 V supplies (coils, lamps) sit by the lamps.
 - The lever comes printed **on**: the computer waits, cleared, while the cannon finishes. Flip it off and it counts on the lamps. Flip it on and off to start again from 0.
 
 **The radio pair: `voltaic4_emitter.nbt` and `voltaic4_receiver.nbt`.** The whole link, wired, set and tuned, as two wider cabinets (tested printed 5 blocks apart, side by side):
