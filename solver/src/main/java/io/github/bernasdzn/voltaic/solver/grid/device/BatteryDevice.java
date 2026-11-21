@@ -86,4 +86,10 @@ public class BatteryDevice extends TwoTerminalDevice<Battery> {
         super.afterStep(dt);
         stateOfCharge = element.stateOfCharge();
     }
+
+    /** Nothing it does follows audio: a source. */
+    @Override
+    public boolean hearsSwings() {
+        return false;
+    }
 }

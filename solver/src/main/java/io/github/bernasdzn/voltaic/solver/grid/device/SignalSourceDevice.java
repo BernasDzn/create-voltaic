@@ -137,4 +137,10 @@ public class SignalSourceDevice extends TwoTerminalDevice<SignalSource> {
     public double outputPower() {
         return -power();
     }
+
+    /** Nothing it does follows audio: a source. */
+    @Override
+    public boolean hearsSwings() {
+        return false;
+    }
 }

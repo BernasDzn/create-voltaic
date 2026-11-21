@@ -271,6 +271,11 @@ public final class Network {
         return frequency;
     }
 
+    /** Whether a scope or another tap reads it. */
+    public boolean tapped() {
+        return !taps.isEmpty();
+    }
+
     public List<Device> devices() {
         return Collections.unmodifiableList(devices);
     }

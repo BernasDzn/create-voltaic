@@ -178,4 +178,10 @@ public class LedDevice extends TwoTerminalDevice<Resistor> {
             element.setResistance(OPEN);
         }
     }
+
+    /** Nothing it does follows audio: a pilot light (no eye sees audio flicker). */
+    @Override
+    public boolean hearsSwings() {
+        return false;
+    }
 }

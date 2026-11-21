@@ -85,4 +85,10 @@ public class FuseDevice extends TwoTerminalDevice<Fuse> {
         heat = element.heat();
         blown = element.isBlown();
     }
+
+    /** Nothing it does follows audio: a fuse. */
+    @Override
+    public boolean hearsSwings() {
+        return false;
+    }
 }

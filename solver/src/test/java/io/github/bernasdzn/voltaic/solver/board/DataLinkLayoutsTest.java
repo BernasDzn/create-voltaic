@@ -58,7 +58,7 @@ import org.junit.jupiter.api.Test;
 class DataLinkLayoutsTest {
     private static final double DT = 0.05;
     private static final Path DIR = Path.of("..", "docs", "layouts", "radio");
-    private static final int[] WORDS = {0b1011, 0b0110, 0b1001, 0b1111, 0b0000, 0b0101};
+    static final int[] WORDS = {0b1011, 0b0110, 0b1001, 0b1111, 0b0000, 0b0101};
 
     private static Board board(String file) throws IOException {
         Board b = new Board(design(file));
@@ -71,7 +71,7 @@ class DataLinkLayoutsTest {
         return BoardDesign.decode(Files.readString(DIR.resolve(file)).trim());
     }
 
-    private static int pinOf(BoardDesign d, PinKind kind, int index) {
+    static int pinOf(BoardDesign d, PinKind kind, int index) {
         for (int i = 0; i < d.pins().size(); i++) {
             if (d.pins().get(i).kind() == kind && d.pins().get(i).index() == index) {
                 return i;
@@ -96,7 +96,7 @@ class DataLinkLayoutsTest {
      * 120) and returns what the receiver shows each time READY rises. {@code setIn} drives the
      * sender's IN pin {@code i} to {@code v}; {@code tick} advances everything one tick.
      */
-    private static List<Integer> sendAll(InDriver setIn, Runnable tick, Board rx, int hold) {
+    static List<Integer> sendAll(InDriver setIn, Runnable tick, Board rx, int hold) {
         int ready = pinOf(rx.design(), PinKind.OUT, 5);
         List<Integer> got = new ArrayList<>();
         boolean was = false;
@@ -121,7 +121,7 @@ class DataLinkLayoutsTest {
     }
 
     @FunctionalInterface
-    private interface InDriver {
+    interface InDriver {
         void set(int in, double volts);
     }
 
@@ -220,7 +220,7 @@ class DataLinkLayoutsTest {
         }
     }
 
-    private static List<String> toBinary(int[] words) {
+    static List<String> toBinary(int[] words) {
         List<String> s = new ArrayList<>();
         for (int w : words) {
             s.add(Integer.toBinaryString(w));

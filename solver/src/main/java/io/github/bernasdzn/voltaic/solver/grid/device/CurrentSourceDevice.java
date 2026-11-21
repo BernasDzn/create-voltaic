@@ -94,4 +94,10 @@ public class CurrentSourceDevice extends TwoTerminalDevice<CompliantCurrentSourc
         super.afterStep(dt);
         limiting = element.isLimiting();
     }
+
+    /** Nothing it does follows audio: a source. */
+    @Override
+    public boolean hearsSwings() {
+        return false;
+    }
 }

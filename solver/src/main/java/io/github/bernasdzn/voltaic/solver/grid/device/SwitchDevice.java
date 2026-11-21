@@ -59,4 +59,10 @@ public class SwitchDevice extends TwoTerminalDevice<Switch> {
         var e = circuit.add(new Switch(a, b, closed));
         return e;
     }
+
+    /** Nothing it does follows audio: a switch. */
+    @Override
+    public boolean hearsSwings() {
+        return false;
+    }
 }

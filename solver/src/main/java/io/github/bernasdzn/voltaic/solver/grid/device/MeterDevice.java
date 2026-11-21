@@ -74,4 +74,10 @@ public class MeterDevice extends TwoTerminalDevice<Resistor> {
         var e = circuit.add(new Resistor(a, b, kind.resistance));
         return e;
     }
+
+    /** Nothing it does follows audio: a needle (it reads the mean). */
+    @Override
+    public boolean hearsSwings() {
+        return false;
+    }
 }

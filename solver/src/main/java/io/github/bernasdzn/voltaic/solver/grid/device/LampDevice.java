@@ -76,4 +76,10 @@ public class LampDevice extends TwoTerminalDevice<Lamp> {
         temperature = element.temperature();
         brightness = element.takeMeanBrightness();
     }
+
+    /** Nothing it does follows audio: a filament (too slow to flicker at audio). */
+    @Override
+    public boolean hearsSwings() {
+        return false;
+    }
 }

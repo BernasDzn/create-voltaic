@@ -328,10 +328,19 @@ public final class BoardDevice extends Device {
                 // such a ramp, or on data replayed a tick late into a held latch, came out
                 // wrong (a computer's registers took values they were never given). Each pin
                 // steps to its new level at the tick, where the board restarts finely
-                if (kind == BoardDesign.PinKind.OUT && !board.hasChips()) {
+                // Nor is a swing recorded where nothing takes it: a board's output into a
+                // network with nothing that follows audio on it, or the grid's side
+                // of a chip board's input. Keeping sound-sized steps (8 kHz) for those held a
+                // crystal receiver feeding a Data Receiver to 400 steps a tick for the
+                // microvolts its saturated output transistor wobbled by
+                if (kind == BoardDesign.PinKind.OUT && !board.hasChips() && swingHeard()) {
                     boardSwing[i] = board.takePinSwing(i, EXCHANGE_SECONDS);
-                } else if (kind == BoardDesign.PinKind.IN) {
+                } else if (kind == BoardDesign.PinKind.OUT) {
+                    board.ignorePinSwing(i);
+                } else if (kind == BoardDesign.PinKind.IN && !board.hasChips()) {
                     gridSwing[i] = gridSources[i].take(EXCHANGE_SECONDS);
+                } else if (kind == BoardDesign.PinKind.IN) {
+                    gridSources[i].ignore();
                 }
             }
         }
@@ -725,5 +734,32 @@ public final class BoardDevice extends Device {
     /** Mean power the board turned into heat over the last tick: what goes in at all its pins. */
     public double dissipation() {
         return dissipation;
+    }
+
+    @Override
+    public boolean hearsSwings() {
+        if (board == null || board.hasChips()) {
+            return false;
+        }
+        for (BoardDesign.Pin p : design().pins()) {
+            if (p.kind() == BoardDesign.PinKind.IN) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether anything else on its network does something with a swing it plays out. */
+    private boolean swingHeard() {
+        Network n = network();
+        if (n == null || n.tapped()) {
+            return true;
+        }
+        for (Device d : n.devices()) {
+            if (d != this && d.hearsSwings()) {
+                return true;
+            }
+        }
+        return false;
     }
 }

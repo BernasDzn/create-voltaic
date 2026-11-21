@@ -44,4 +44,9 @@ public class JunctionDevice extends Device {
         return Domain.ANY;
     }
 
+    /** Nothing it does follows audio: a junction. */
+    @Override
+    public boolean hearsSwings() {
+        return false;
+    }
 }

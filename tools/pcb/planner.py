@@ -9,6 +9,7 @@ import sys
 DX, DY = [1, 0, -1, 0], [0, 1, 0, -1]
 W = 16
 JAVA = {'R': 'RESISTOR', 'C': 'CAPACITOR', 'D': 'DIODE', 'E': 'LED', 'Q': 'NPN', 'K': 'PNP',
+        'TC': 'COIL', 'VC': 'VARCAP', 'XD': 'CRYSTAL',
         'SR': 'SHIFT_REGISTER', 'FF': 'DUAL_FLIP_FLOP', 'J': 'JUMPER', 'W': 'WIRE'}
 SR_LEADS = ["SER", "P1", "P2", "P3", "P4", "LOAD", "GND", "CLK", "CLR", "Q4", "Q3", "Q2", "Q1", "VCC"]
 FF_LEADS = ["CLR1", "D1", "CLK1", "NC", "Q1", "/Q1", "GND", "/Q2", "Q2", "NC", "CLK2", "D2", "CLR2", "VCC"]
@@ -52,6 +53,15 @@ class Plan:
         self._claim(p1, b, comment or code)
         self.segset.add(frozenset((p0, p1)))
         self.parts.append((code, x, y, d, value, comment, [(p0, a), (p1, b)], None))
+
+    def span(self, code, x, y, d, value, a, b, comment=''):
+        """A part whose leads are two cells apart (coil, tuning capacitor, crystal), its body between."""
+        mid, p1 = (x + DX[d], y + DY[d]), (x + 2 * DX[d], y + 2 * DY[d])
+        assert mid not in self.cell, ('body on a lead', mid)
+        self.blocked.add(mid)
+        self._claim((x, y), a, comment or code)
+        self._claim(p1, b, comment or code)
+        self.parts.append((code, x, y, d, value, comment, [((x, y), a), (p1, b)], mid))
 
     def npn(self, x, y, d, b, c, e, comment='', beta=100, code='Q'):
         assert (x, y) not in self.cell, ('body on a lead', x, y)
@@ -293,7 +303,7 @@ def best(build, nets, tries=400, seed=1, jump_cost=12):
     return top
 
 
-PIN_CODE = {'VCC': 'V', 'GND': 'G', 'IN': 'I', 'OUT': 'O'}
+PIN_CODE = {'VCC': 'V', 'GND': 'G', 'IN': 'I', 'OUT': 'O', 'AERIAL': 'A', 'EARTH': 'E'}
 
 
 def encode(p, volts):

@@ -1749,6 +1749,13 @@ public final class Board {
         return circuit == null || pinEdge[pin] < 0 ? null : edgeSources.get(pinEdge[pin]).take(tickLength);
     }
 
+    /** Pin {@code pin}'s swing goes nowhere this tick: its edge stops recording (see {@link PlaybackSource#ignore}). */
+    public void ignorePinSwing(int pin) {
+        if (circuit != null && pinEdge[pin] >= 0) {
+            edgeSources.get(pinEdge[pin]).ignore();
+        }
+    }
+
     /**
      * The furthest from ground a pin's open-circuit voltage can be, swing and all: the
      * board's highest supply, or the span of its nodes at the last {@link #takePinEquivalents}

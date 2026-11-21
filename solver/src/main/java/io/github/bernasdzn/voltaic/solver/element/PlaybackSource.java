@@ -225,6 +225,16 @@ public class PlaybackSource extends VoltageSource {
      * What its own side did since the last call: the swing about the mean, sampled at
      * {@link #RATE}, or null when it hardly swung. Starts a new recording.
      */
+    /**
+     * Stops recording until the next {@link #take}: nobody will play what it records, so it
+     * keeps no fine steps for it (the steps its own side asks for stay).
+     */
+    public void ignore() {
+        recording = false;
+        recN = 0;
+        quietFor = HOLD;
+    }
+
     public double[] take(double tickLength) {
         recording = true;
         int n = recN;
@@ -256,10 +266,21 @@ public class PlaybackSource extends VoltageSource {
             mean += out[k];
         }
         mean /= count;
-        double peak = 0;
+        // what a straight line through the tick leaves: a side settling or drifting (a bias
+        // capacitor charging, a supply sagging) ramps across a tick, and a ramp is no audio:
+        // the tick means carry it, a tick late as everything else, and the solver's own steps
+        // follow it. Counting a ramp's microvolts as a swing held a receiver whose bias was
+        // still settling to sound-sized steps (400 a tick) for as long as it settled
+        double mid = (count - 1) / 2.0, sxy = 0, sxx = 0;
         for (int k = 0; k < count; k++) {
             out[k] -= mean;
-            peak = Math.max(peak, Math.abs(out[k]));
+            sxy += (k - mid) * out[k];
+            sxx += (k - mid) * (k - mid);
+        }
+        double slope = sxx > 0 ? sxy / sxx : 0;
+        double peak = 0;
+        for (int k = 0; k < count; k++) {
+            peak = Math.max(peak, Math.abs(out[k] - slope * (k - mid)));
         }
         // the next recording starts where this one ended
         push(t1, recV[n - 1]);

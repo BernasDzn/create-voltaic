@@ -154,6 +154,16 @@ public abstract class Device {
         return port * 2 + 1;
     }
 
+    /**
+     * Whether it may do anything with what a board's output plays within a tick (audio, an
+     * edge's shape) beyond the tick's mean: a loudspeaker, a load, a board without chips
+     * taking it on an input. Sources, switches, lamps, meters and chip boards don't. A board
+     * plays its output finely only into a network with something that does (or a scope on it).
+     */
+    public boolean hearsSwings() {
+        return true;
+    }
+
     /** The network this device currently belongs to, or null before the first tick. */
     public Network network() {
         return network;

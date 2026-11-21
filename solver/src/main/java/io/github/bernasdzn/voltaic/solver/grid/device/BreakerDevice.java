@@ -127,4 +127,10 @@ public class BreakerDevice extends TwoTerminalDevice<Switch> {
         }
         heat = Math.min(heat, limit);
     }
+
+    /** Nothing it does follows audio: a breaker. */
+    @Override
+    public boolean hearsSwings() {
+        return false;
+    }
 }

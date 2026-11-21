@@ -32,6 +32,7 @@ NAMES = {
     'Data Sender': io(seq('BIT', 4, 1) + ['SEND'], ['LINE']),
     'Data Receiver': io(['TONE'], seq('BIT', 4, 1) + ['READY']),
     'Tone Detector': io(['AUDIO'], ['TONE']),
+    'Crystal Carrier Receiver': io([], ['CARRIER'], A1='Aerial', E1='Earth', V1='VCC 5V'),
     'Audio Amplifier': io(['AUDIO'], ['SPEAKER']),
     'Keyed Valve Transmitter': dict(VALVE, I1='KEY'),
     'Valve Morse Transmitter': dict(VALVE),
