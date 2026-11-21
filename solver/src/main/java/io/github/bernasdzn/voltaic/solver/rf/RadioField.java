@@ -78,6 +78,10 @@ public final class RadioField {
         double crackleAt = Double.NaN;
         int pin = -1;
         double lastEmf;
+        /** Game time less board time when it first listened (see {@link RadioField#listen}). */
+        double firstOffset = Double.NaN;
+        /** Where this tick's playback jumps, circuit times. */
+        double[] breaks = new double[16];
 
         Station(Circuit circuit, Band band, Aerial aerial, long seed, DoubleSupplier natural, DoubleSupplier own) {
             this.circuit = circuit;
@@ -196,6 +200,7 @@ public final class RadioField {
     }
 
     private final List<Station> stations = new ArrayList<>();
+    private final int[] jumpScratch = new int[AerialRecorder.RATE];
     private final Map<Long, double[]> mutuals = new HashMap<>();
     private long tick;
 
@@ -254,6 +259,7 @@ public final class RadioField {
             r.noise = 0;
             r.lastEmf = 0;
             r.aerial.followWithin(Double.POSITIVE_INFINITY);
+            r.aerial.breakAt(r.breaks, 0);
             return;
         }
         // what reaches it, and how strongly
@@ -298,6 +304,10 @@ public final class RadioField {
             f = r.band.frequency();
             r.tickStartPhase = r.band.phase(r.tickStartBoard);
         }
+        if (Double.isNaN(r.firstOffset)) {
+            r.firstOffset = end - r.tickStartBoard;
+        }
+        double missed = end - r.tickStartBoard - r.firstOffset;
         List<Source> sources = new ArrayList<>();
         for (double[] h : heard) {
             Station x = stations.get((int) h[0]);
@@ -308,29 +318,49 @@ public final class RadioField {
             // playing back the last tick: the envelope from T - tick, the carrier's phase at T
             // (a constant turn of 2 pi f tick, which nothing can tell from the delay), written
             // in the receiver's frame: angle = 2 pi f (T - start) - phase_r(t)
-            double phase0 = Math.IEEEremainder(2 * Math.PI * rec.frequency() * (end - rec.start()) - r.tickStartPhase,
-                2 * Math.PI);
+            // less the game time this board has missed (fallen behind) since it first listened:
+            // it hears each tick from where the game is, so past a tick it covered only in part
+            // the carrier would come back turned by 2 pi f times what it missed, a jump on the
+            // tank every tick (records join seamlessly in game time, see AerialRecorder)
+            double phase0 = Math.IEEEremainder(2 * Math.PI * rec.frequency() * (end - rec.start() - missed)
+                - r.tickStartPhase, 2 * Math.PI);
             sources.add(new Source(rec, h[2], h[3], phase0, tickLength, h[1]));
         }
         r.sources = sources.toArray(new Source[0]);
-        // step often enough to follow what it hears: once a record sample through bursts, and
-        // BEAT_POINTS times a cycle of a carrier's offset from the band
+        // step often enough to follow what it hears: BEAT_POINTS times a cycle of a carrier's
+        // offset from the band, and a step landing on each side of every jump in a record (a
+        // key closing, a spark's burst), so none is stepped over; between them the step
+        // control follows the envelope as it does any other waveform
         // A carrier fainter than the atmospheric hiss on this aerial is lost in it: it still
         // plays, but sets no pace (a transmitter or a receiver hearing the faint oscillation
         // of every regenerative set around it stepped to each one's beat for nothing)
         double follow = Double.POSITIVE_INFINITY;
+        int nb = 0;
         for (Source src : r.sources) {
             if (src.emf < r.noise) {
                 continue;
             }
-            if (src.record.abrupt()) {
-                follow = Math.min(follow, 1.0 / AerialRecorder.RATE);
+            CarrierRecord rec = src.record;
+            int jumps = rec.jumps(jumpScratch);
+            for (int k = 0; k < jumps; k++) {
+                for (int m = jumpScratch[k] - 1; m <= jumpScratch[k]; m++) {
+                    // sample m plays at game time start + m dt + lag
+                    double t = r.tickStartBoard + rec.start() + m * rec.dt() + src.lag - r.tickStartGame;
+                    if (t > r.tickStartBoard && t < r.tickStartBoard + 2 * tickLength) {
+                        if (nb == r.breaks.length) {
+                            r.breaks = java.util.Arrays.copyOf(r.breaks, 2 * nb);
+                        }
+                        r.breaks[nb++] = t;
+                    }
+                }
             }
-            double beat = Math.abs(src.record.frequency() - f);
+            double beat = Math.abs(rec.frequency() - f);
             if (beat > 0) {
                 follow = Math.min(follow, Math.max(1.0 / AerialRecorder.RATE, 1 / (BEAT_POINTS * beat)));
             }
         }
+        java.util.Arrays.sort(r.breaks, 0, nb);
+        r.aerial.breakAt(r.breaks, nb);
         r.aerial.followWithin(follow);
         r.lastEmf = r.emfNow();
     }

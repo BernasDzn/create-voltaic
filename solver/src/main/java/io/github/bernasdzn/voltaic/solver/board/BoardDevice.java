@@ -772,7 +772,10 @@ public final class BoardDevice extends Device {
      */
     private boolean swingHeard(int pin) {
         Network n = network();
-        if (n == null || n.tapped()) {
+        // (a scope's probe doesn't count: it watches what the circuit does, and recording for
+        // it put the output back on the swing trade, where a crystal receiver probed on CARRIER
+        // got one word in four wrong that it got right unprobed)
+        if (n == null) {
             return true;
         }
         java.util.Map<Long, Device> byId = new java.util.HashMap<>();

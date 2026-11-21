@@ -58,6 +58,13 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
     /** Ticks between looks at a board that was stable. */
     private static final int REST_TICKS = 10;
     /**
+     * The longest rest: each look that finds the board stable doubles the rest, up to this,
+     * until something changes ({@link #wake}). A crystal set looked every half second, a few
+     * hundred eighth-of-a-cycle steps each time, and a look that landed as a carrier came on
+     * held it so long that it fell behind and chopped the carrier.
+     */
+    private static final int MAX_REST_TICKS = 160;
+    /**
      * Envelope (peak volts) under which a band already carrying something is still looked
      * at for an oscillation starting beneath it: what a station puts on a receiver's tank
      * (an oscillation of the board's own sits at volts).
@@ -73,6 +80,8 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
     private double window;
     private double startAmplitude;
     private int restTicks;
+    /** The rest after the next stable look. */
+    private int rest = REST_TICKS;
     private long looks;
     private double lastRatio = Double.NaN;
     /** Every tank node's (i, q) envelope, when the board gives them; else null. */
@@ -106,6 +115,7 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
     /** Something on the board changed (a key, a control): look again on the next tick. */
     public void wake() {
         restTicks = 0;
+        rest = REST_TICKS;
     }
 
     /** Between advances: starts a look if the band is quiet and it is time to. */
@@ -117,13 +127,14 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
         boolean under = a >= RUNNING;
         if (under && (envelopes == null || a >= DRIVEN_LIMIT)) {
             restTicks = REST_TICKS;
+            rest = REST_TICKS;
             return;
         }
         if (restTicks > 0) {
             restTicks--;
             return;
         }
-        restTicks = REST_TICKS;
+        restTicks = rest;
         double cycle = 1 / band.frequency();
         watching = true;
         looks++;
@@ -192,14 +203,14 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
             lastRatio = ratio;
             // big enough to stand beside the carrier: the step control follows it from here
             if (move >= Math.max(RUNNING, drivenBase) || a >= DRIVEN_LIMIT || !(ratio >= GROWING)) {
-                stop();
+                settled(ratio >= GROWING);
                 return;
             }
         } else {
             ratio = a / startAmplitude;
             lastRatio = ratio;
             if (a >= RUNNING || !(ratio >= GROWING)) {
-                stop();
+                settled(ratio >= GROWING);
                 return;
             }
         }
@@ -210,6 +221,17 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
         window = Math.max(WINDOW_CYCLES * cycle, 10 * cap);
         startAmplitude = a;
         windowEnd = time + window;
+    }
+
+    /** A look ended: it grew (an oscillation now running, or a carrier arrived) or the board is stable. */
+    private void settled(boolean grew) {
+        stop();
+        if (grew) {
+            rest = REST_TICKS;
+        } else {
+            restTicks = rest;
+            rest = Math.min(MAX_REST_TICKS, 2 * rest);
+        }
     }
 
     private void stop() {

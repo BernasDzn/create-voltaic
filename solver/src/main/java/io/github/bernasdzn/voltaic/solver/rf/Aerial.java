@@ -113,6 +113,11 @@ public final class Aerial {
         source.setMaxStep(seconds);
     }
 
+    /** Lands a sub-step on each of these circuit times (sorted), where what it hears turns abruptly. */
+    public void breakAt(double[] times, int count) {
+        source.setBreakpoints(times, count);
+    }
+
     /** Silences the induced EMF. */
     public void clearDrive() {
         source.setEmf(0, 0);

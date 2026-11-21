@@ -670,6 +670,11 @@ public final class Circuit {
      * part alone would shrink to the absolute floor there and hold the steps far shorter
      * than the phasor needs.
      */
+    /** Whether node {@code n} is half of an envelope pair (see {@link #pairEnvelope}), not a baseband voltage. */
+    public boolean isEnvelopeNode(int n) {
+        return n < partner.length && partner[n] != 0;
+    }
+
     public void pairEnvelope(int i, int q) {
         int n = Math.max(i, q) + 1;
         if (partner.length < n) {

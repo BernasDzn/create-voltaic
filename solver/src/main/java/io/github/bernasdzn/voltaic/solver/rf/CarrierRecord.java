@@ -47,21 +47,23 @@ public record CarrierRecord(double frequency, double start, double dt, double[] 
     }
 
     /**
-     * Whether the envelope jumps between neighbouring samples by more than a fifth of its
-     * peak: a spark's bursts rather than a keyed carrier's smooth edges. A receiver must
-     * then step at least once a sample, or it would step over whole bursts.
+     * The samples the envelope jumps to from the one before by more than a fifth of its
+     * peak: a key closing or a spark's burst, rather than a smooth stretch. A receiver must
+     * land a step on each side of such a jump, or it could step over a whole burst.
+     * Fills {@code out} with their indices and returns how many (at most out.length).
      */
-    public boolean abrupt() {
+    public int jumps(int[] out) {
         if (silent) {
-            return false;
+            return 0;
         }
         double limit = 0.2 * peak();
-        for (int i = 1; i < re.length; i++) {
+        int n = 0;
+        for (int i = 1; i < re.length && n < out.length; i++) {
             if (Math.hypot(re[i] - re[i - 1], im[i] - im[i - 1]) > limit) {
-                return true;
+                out[n++] = i;
             }
         }
-        return false;
+        return n;
     }
 
     /** Peak |I| over the record. */

@@ -572,6 +572,8 @@ public final class CasedComputerGameTests {
         int[] phase = {0};
         // the sweep: dial now, its step and end, the best dial so far and its carrier
         double[] dial = {0}, step = {0.02}, end = {1}, best = {0, -1}, peak = {0};
+        java.util.Map<String, List<Double>> costs = new java.util.TreeMap<>();
+        List<io.github.bernasdzn.voltaic.solver.grid.Tap> probes = new ArrayList<>();
         long[] mark = {0};
         List<Integer> shown = new ArrayList<>();
         Steady steady = new Steady();
@@ -593,9 +595,19 @@ public final class CasedComputerGameTests {
                 tx.click(hand, key); // held down while tuning in
             }
             BoardDevice rd = rx.device();
+            for (var p : probes) {
+                p.drain((time, v) -> {});
+            }
             switch (phase[0]) {
                 case 0 -> {
                     if (t >= 200) {
+                        if (Boolean.getBoolean("voltaic.probe")) {
+                            // as a player's oscilloscope does: a probe on each side of the link
+                            var g2 = grid.grid();
+                            probes.add(g2.tapVoltage(rd.terminal(out), rd.terminal(rx.pin(PinKind.GND, 1))));
+                            BoardDevice td = tx.device();
+                            probes.add(g2.tapVoltage(td.terminal(tx.pin(PinKind.IN, 1)), td.terminal(tx.pin(PinKind.GND, 1))));
+                        }
                         rx.be().setControl(varcap, dial[0]);
                         mark[0] = t;
                         phase[0] = 1;
@@ -646,11 +658,24 @@ public final class CasedComputerGameTests {
                     }
                 }
                 case 5 -> {
-                    if (Boolean.getBoolean("voltaic.trace") && t - mark[0] < 400) {
+                    if (Boolean.getBoolean("voltaic.trace")) {
+                        double sum = 0;
+                        for (int k = 0; k < all.size(); k++) {
+                            var en = grid.boardEntry(all.get(k).device());
+                            double ms = en == null ? 0 : en.lastNanos() / 1e6;
+                            costs.computeIfAbsent(all.get(k).name + k, x -> new ArrayList<>()).add(ms);
+                            sum += ms;
+                        }
+                        costs.computeIfAbsent("~all boards", x -> new ArrayList<>()).add(sum);
+                    }
+                    if (Boolean.getBoolean("voltaic.trace") && t - mark[0] < 4000) {
                         BoardDevice tq = tx.device(), rq = sc.rcv().device();
-                        RadioGameTests.log(h, String.format(Locale.ROOT, "trace key %.2f carrier %.3g OUT %.3f IN %.3f steps %d",
+                        RadioGameTests.log(h, String.format(Locale.ROOT,
+                            "trace key %.2f carrier %.3g OUT %.3f IN %.3f steps %d txc %.3g txcov %.4f rxcov %.4f rcvcov %.4f",
                             tq.pinVoltage(tx.pin(PinKind.IN, 1)), rd.board().largestCarrier(), rd.pinVoltage(out),
-                            rq.pinVoltage(sc.rcv().pin(PinKind.IN, 1)), grid.boardEntry(rd).lastAdvance().steps()));
+                            rq.pinVoltage(sc.rcv().pin(PinKind.IN, 1)), grid.boardEntry(rd).lastAdvance().steps(),
+                            tq.board().largestCarrier(), grid.boardEntry(tq).lastAdvance().covered(),
+                            grid.boardEntry(rd).lastAdvance().covered(), grid.boardEntry(rq).lastAdvance().covered()));
                     }
                     int w = steady.read(lamps(h, r));
                     if (w >= 0 && (shown.isEmpty() || shown.get(shown.size() - 1) != w)) {
@@ -668,6 +693,14 @@ public final class CasedComputerGameTests {
                         phase[0] = 6;
                         h.pullLever(c.lever());
                         export(h, r, STATION_WIDTH, HEIGHT + MAST + 1, "voltaic4_crystal_receiver.nbt");
+                        costs.forEach((name, list) -> {
+                            List<Double> sorted = new ArrayList<>(list);
+                            java.util.Collections.sort(sorted);
+                            double mean = sorted.stream().mapToDouble(Double::doubleValue).average().orElse(0);
+                            RadioGameTests.log(h, String.format(Locale.ROOT, "cost %-12s mean %.2f p90 %.2f p99 %.2f max %.2f ms",
+                                name, mean, sorted.get((int) (sorted.size() * 0.9)), sorted.get((int) (sorted.size() * 0.99)),
+                                sorted.get(sorted.size() - 1)));
+                        });
                         grid.setBudgets(budgets);
                         h.succeed();
                     } else if (t - mark[0] > (real ? 4000 : 1600) * Math.max(1, need / 4)) {

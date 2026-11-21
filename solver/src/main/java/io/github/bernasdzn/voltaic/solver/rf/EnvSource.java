@@ -84,6 +84,35 @@ public class EnvSource extends Element {
         return longest;
     }
 
+    private double[] breaks = new double[0];
+    private int breakCount;
+
+    /**
+     * Circuit times where the drive turns abruptly (sorted ascending, the first {@code count}
+     * of {@code times}): a sub-step ends on each. Only between advances.
+     */
+    public void setBreakpoints(double[] times, int count) {
+        if (breaks.length < count) {
+            breaks = new double[Math.max(count, 2 * breaks.length)];
+        }
+        System.arraycopy(times, 0, breaks, 0, count);
+        breakCount = count;
+    }
+
+    @Override
+    protected double nextBreakpoint(double time) {
+        int lo = 0, hi = breakCount;
+        while (lo < hi) {
+            int mid = (lo + hi) >>> 1;
+            if (breaks[mid] > time) {
+                hi = mid;
+            } else {
+                lo = mid + 1;
+            }
+        }
+        return lo < breakCount ? breaks[lo] : Double.POSITIVE_INFINITY;
+    }
+
     @Override
     protected void stamp(Stamper s, double dt) {
         Envelope.admittance(s, node(0), node(1), node(2), node(3), 1 / resistance, 0);

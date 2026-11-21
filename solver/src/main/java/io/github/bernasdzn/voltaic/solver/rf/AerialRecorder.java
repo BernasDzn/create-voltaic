@@ -42,6 +42,8 @@ public final class AerialRecorder implements Circuit.StepListener {
     private double[] phase = new double[64];
     private int count;
     private double peak;
+    /** The frame's turn carried from record to record, radians (see {@link #publish}). */
+    private double slip;
 
     public AerialRecorder(Circuit circuit, Band band, Aerial aerial) {
         this.circuit = circuit;
@@ -93,7 +95,13 @@ public final class AerialRecorder implements Circuit.StepListener {
             for (int k = 0; k < count; k++) {
                 double g = span > 0 ? (t[k] - bStart) / span * tick : tick;
                 gameT[k] = g;
-                double rot = phase[k] - 2 * Math.PI * f * g;
+                // the carrier turns with the board's own time, not the game's: a board that
+                // fell behind covers part of the tick, and its record is stretched over all of
+                // it. Taking the carrier off at game time left the envelope turning at what the
+                // board missed, f (1 - covered/tick), hundreds of kilohertz: a receiver heard a
+                // jumble that jumped every sample, stepped at each jump, fell behind as well,
+                // and the carrier it passed on chopped. (slip keeps record to record seamless.)
+                double rot = phase[k] - 2 * Math.PI * f * (t[k] - bStart) + slip;
                 double c = Math.cos(rot), s = Math.sin(rot);
                 ar[k] = ire[k] * c - iim[k] * s;
                 ai[k] = ire[k] * s + iim[k] * c;
@@ -131,6 +139,8 @@ public final class AerialRecorder implements Circuit.StepListener {
                 }
             }
         }
+        // what the board's carrier fell short of the game's over the tick, as a turn of the frame
+        slip = Math.IEEEremainder(slip + 2 * Math.PI * f * (tick - span), 2 * Math.PI);
         // the next tick starts from this one's last point
         t[0] = t[count - 1];
         ire[0] = ire[count - 1];

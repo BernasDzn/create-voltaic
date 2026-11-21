@@ -1528,8 +1528,14 @@ public final class Board {
         if (chips && jump > INPUT_STEP || fets && jump > 0.5 * supplyVoltage()) {
             circuit.discontinuity();
         }
-        if (plane != null && Math.abs(voltage - edgeSources.get(e).voltage()) > PIN_WAKE) {
-            plane.watch.wake(); // a pin keyed or switched (a transmitter keyed through IN): look for an oscillator starting
+        // a pin keyed or switched (a transmitter keyed through IN, a supply coming on): look for
+        // an oscillator starting. Not an OUT pin: what it meets moves with the board's own
+        // output (a crystal receiver's OUT into a Data Receiver's input, flipping with every
+        // bit), and each look held the receiver to an eighth of a carrier cycle per step for
+        // hundreds of steps just as the carrier came or went, so it fell behind and chopped
+        if (plane != null && Math.abs(voltage - edgeSources.get(e).voltage()) > PIN_WAKE
+            && design.pins().get(pin).kind() != BoardDesign.PinKind.OUT) {
+            plane.watch.wake();
         }
         edgeSources.get(e).setVoltage(voltage);
         Resistor r = edgeResistors.get(e);
@@ -1646,8 +1652,13 @@ public final class Board {
         double[] parallel = circuit.drivingPointResistances(a, b, timeScale);
         double lo = 0, hi = 0;
         for (int n = 1; n < circuit.nodeCount(); n++) {
-            lo = Math.min(lo, circuit.nodeVoltage(n));
-            hi = Math.max(hi, circuit.nodeVoltage(n));
+            // a carrier's envelope is no voltage a pin can be held at (its tank can ring at
+            // tens of volts on 5 V): counting it let a crystal receiver tell a Data Receiver
+            // its output stood at 13.6 V, and the receiver burnt
+            if (!circuit.isEnvelopeNode(n)) {
+                lo = Math.min(lo, circuit.nodeVoltage(n));
+                hi = Math.max(hi, circuit.nodeVoltage(n));
+            }
         }
         // a board of resistors, capacitors and transistors holds no pin past the span of its
         // own nodes (what its pins are driven at and its parts are charged to); only a coil or
