@@ -32,6 +32,7 @@
     "Relay and Contactor": ["voltaic:relay", "voltaic:contactor"],
     "Solenoid Switch": ["voltaic:solenoid_switch"],
     "Incandescent Lamp": ["voltaic:incandescent_lamp"],
+    "LED Pilot Light": ["voltaic:led_pilot_light"],
     "DC Motor": ["voltaic:dc_motor"],
     "Induction Motor": ["voltaic:induction_motor"],
     "Electric Heater": ["voltaic:electric_heater"],

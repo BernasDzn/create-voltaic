@@ -267,6 +267,18 @@ Pickup at about 70 % of coil voltage, drop-out at about 35 %. Overloading the co
 
 **Example:** dynamo at 128 RPM, + to lamp + and − to lamp −. Slow the dynamo to 64 RPM and the lamp dims.
 
+### LED Pilot Light
+
+**What:** a panel indicator lamp that lights the instant current flows and goes dark the instant it stops: there is no filament to warm up or cool down, so it shows fast switching (relays, clocks, Morse) exactly. Inside are a dropping resistor, a small bridge rectifier and the LED, so it works either way round and on AC. It runs at 20 mA and gives a modest light (level 9).
+
+**Place:** on a floor, wall or ceiling; turn it with a wrench.
+
+**Wire:** + and − on the two posts either side of the plate (polarity doesn't matter).
+
+**Use:** an empty hand steps the rated voltage (6, 12, 24, 48, 120, 240 V; sneak to step back). Rate it for the supply it is on: on too little it glows dim, on far too much the LED burns out and stays dark. Right-click a burnt one with a fresh pilot light to swap the insert (wires stay). Use a dye to change the lens: red, amber (orange/yellow), green, blue or white.
+
+**Example:** 24 V battery → relay contact → pilot light rated 24 V. The light follows the contact with no fade.
+
 ### DC Motor
 
 **What:** a shunt DC motor: 120 V, 20 A. Speed follows the supply voltage (128 RPM at 120 V, double at 240 V) and sags under load; current follows the stress. Stalled, it draws about 20× its rating, so protect it with a fuse or breaker.

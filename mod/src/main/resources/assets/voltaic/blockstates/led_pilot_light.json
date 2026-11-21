@@ -1,0 +1,534 @@
+{
+  "variants": {
+    "face=wall,facing=north,color=red,lit=false": {
+      "model": "voltaic:block/led_pilot_light_red"
+    },
+    "face=wall,facing=north,color=red,lit=true": {
+      "model": "voltaic:block/led_pilot_light_red_on"
+    },
+    "face=wall,facing=north,color=amber,lit=false": {
+      "model": "voltaic:block/led_pilot_light_amber"
+    },
+    "face=wall,facing=north,color=amber,lit=true": {
+      "model": "voltaic:block/led_pilot_light_amber_on"
+    },
+    "face=wall,facing=north,color=green,lit=false": {
+      "model": "voltaic:block/led_pilot_light_green"
+    },
+    "face=wall,facing=north,color=green,lit=true": {
+      "model": "voltaic:block/led_pilot_light_green_on"
+    },
+    "face=wall,facing=north,color=blue,lit=false": {
+      "model": "voltaic:block/led_pilot_light_blue"
+    },
+    "face=wall,facing=north,color=blue,lit=true": {
+      "model": "voltaic:block/led_pilot_light_blue_on"
+    },
+    "face=wall,facing=north,color=white,lit=false": {
+      "model": "voltaic:block/led_pilot_light_white"
+    },
+    "face=wall,facing=north,color=white,lit=true": {
+      "model": "voltaic:block/led_pilot_light_white_on"
+    },
+    "face=wall,facing=east,color=red,lit=false": {
+      "model": "voltaic:block/led_pilot_light_red",
+      "y": 90
+    },
+    "face=wall,facing=east,color=red,lit=true": {
+      "model": "voltaic:block/led_pilot_light_red_on",
+      "y": 90
+    },
+    "face=wall,facing=east,color=amber,lit=false": {
+      "model": "voltaic:block/led_pilot_light_amber",
+      "y": 90
+    },
+    "face=wall,facing=east,color=amber,lit=true": {
+      "model": "voltaic:block/led_pilot_light_amber_on",
+      "y": 90
+    },
+    "face=wall,facing=east,color=green,lit=false": {
+      "model": "voltaic:block/led_pilot_light_green",
+      "y": 90
+    },
+    "face=wall,facing=east,color=green,lit=true": {
+      "model": "voltaic:block/led_pilot_light_green_on",
+      "y": 90
+    },
+    "face=wall,facing=east,color=blue,lit=false": {
+      "model": "voltaic:block/led_pilot_light_blue",
+      "y": 90
+    },
+    "face=wall,facing=east,color=blue,lit=true": {
+      "model": "voltaic:block/led_pilot_light_blue_on",
+      "y": 90
+    },
+    "face=wall,facing=east,color=white,lit=false": {
+      "model": "voltaic:block/led_pilot_light_white",
+      "y": 90
+    },
+    "face=wall,facing=east,color=white,lit=true": {
+      "model": "voltaic:block/led_pilot_light_white_on",
+      "y": 90
+    },
+    "face=wall,facing=south,color=red,lit=false": {
+      "model": "voltaic:block/led_pilot_light_red",
+      "y": 180
+    },
+    "face=wall,facing=south,color=red,lit=true": {
+      "model": "voltaic:block/led_pilot_light_red_on",
+      "y": 180
+    },
+    "face=wall,facing=south,color=amber,lit=false": {
+      "model": "voltaic:block/led_pilot_light_amber",
+      "y": 180
+    },
+    "face=wall,facing=south,color=amber,lit=true": {
+      "model": "voltaic:block/led_pilot_light_amber_on",
+      "y": 180
+    },
+    "face=wall,facing=south,color=green,lit=false": {
+      "model": "voltaic:block/led_pilot_light_green",
+      "y": 180
+    },
+    "face=wall,facing=south,color=green,lit=true": {
+      "model": "voltaic:block/led_pilot_light_green_on",
+      "y": 180
+    },
+    "face=wall,facing=south,color=blue,lit=false": {
+      "model": "voltaic:block/led_pilot_light_blue",
+      "y": 180
+    },
+    "face=wall,facing=south,color=blue,lit=true": {
+      "model": "voltaic:block/led_pilot_light_blue_on",
+      "y": 180
+    },
+    "face=wall,facing=south,color=white,lit=false": {
+      "model": "voltaic:block/led_pilot_light_white",
+      "y": 180
+    },
+    "face=wall,facing=south,color=white,lit=true": {
+      "model": "voltaic:block/led_pilot_light_white_on",
+      "y": 180
+    },
+    "face=wall,facing=west,color=red,lit=false": {
+      "model": "voltaic:block/led_pilot_light_red",
+      "y": 270
+    },
+    "face=wall,facing=west,color=red,lit=true": {
+      "model": "voltaic:block/led_pilot_light_red_on",
+      "y": 270
+    },
+    "face=wall,facing=west,color=amber,lit=false": {
+      "model": "voltaic:block/led_pilot_light_amber",
+      "y": 270
+    },
+    "face=wall,facing=west,color=amber,lit=true": {
+      "model": "voltaic:block/led_pilot_light_amber_on",
+      "y": 270
+    },
+    "face=wall,facing=west,color=green,lit=false": {
+      "model": "voltaic:block/led_pilot_light_green",
+      "y": 270
+    },
+    "face=wall,facing=west,color=green,lit=true": {
+      "model": "voltaic:block/led_pilot_light_green_on",
+      "y": 270
+    },
+    "face=wall,facing=west,color=blue,lit=false": {
+      "model": "voltaic:block/led_pilot_light_blue",
+      "y": 270
+    },
+    "face=wall,facing=west,color=blue,lit=true": {
+      "model": "voltaic:block/led_pilot_light_blue_on",
+      "y": 270
+    },
+    "face=wall,facing=west,color=white,lit=false": {
+      "model": "voltaic:block/led_pilot_light_white",
+      "y": 270
+    },
+    "face=wall,facing=west,color=white,lit=true": {
+      "model": "voltaic:block/led_pilot_light_white_on",
+      "y": 270
+    },
+    "face=floor,facing=north,color=red,lit=false": {
+      "model": "voltaic:block/led_pilot_light_red",
+      "x": 270
+    },
+    "face=floor,facing=north,color=red,lit=true": {
+      "model": "voltaic:block/led_pilot_light_red_on",
+      "x": 270
+    },
+    "face=floor,facing=north,color=amber,lit=false": {
+      "model": "voltaic:block/led_pilot_light_amber",
+      "x": 270
+    },
+    "face=floor,facing=north,color=amber,lit=true": {
+      "model": "voltaic:block/led_pilot_light_amber_on",
+      "x": 270
+    },
+    "face=floor,facing=north,color=green,lit=false": {
+      "model": "voltaic:block/led_pilot_light_green",
+      "x": 270
+    },
+    "face=floor,facing=north,color=green,lit=true": {
+      "model": "voltaic:block/led_pilot_light_green_on",
+      "x": 270
+    },
+    "face=floor,facing=north,color=blue,lit=false": {
+      "model": "voltaic:block/led_pilot_light_blue",
+      "x": 270
+    },
+    "face=floor,facing=north,color=blue,lit=true": {
+      "model": "voltaic:block/led_pilot_light_blue_on",
+      "x": 270
+    },
+    "face=floor,facing=north,color=white,lit=false": {
+      "model": "voltaic:block/led_pilot_light_white",
+      "x": 270
+    },
+    "face=floor,facing=north,color=white,lit=true": {
+      "model": "voltaic:block/led_pilot_light_white_on",
+      "x": 270
+    },
+    "face=floor,facing=east,color=red,lit=false": {
+      "model": "voltaic:block/led_pilot_light_red",
+      "x": 270,
+      "y": 90
+    },
+    "face=floor,facing=east,color=red,lit=true": {
+      "model": "voltaic:block/led_pilot_light_red_on",
+      "x": 270,
+      "y": 90
+    },
+    "face=floor,facing=east,color=amber,lit=false": {
+      "model": "voltaic:block/led_pilot_light_amber",
+      "x": 270,
+      "y": 90
+    },
+    "face=floor,facing=east,color=amber,lit=true": {
+      "model": "voltaic:block/led_pilot_light_amber_on",
+      "x": 270,
+      "y": 90
+    },
+    "face=floor,facing=east,color=green,lit=false": {
+      "model": "voltaic:block/led_pilot_light_green",
+      "x": 270,
+      "y": 90
+    },
+    "face=floor,facing=east,color=green,lit=true": {
+      "model": "voltaic:block/led_pilot_light_green_on",
+      "x": 270,
+      "y": 90
+    },
+    "face=floor,facing=east,color=blue,lit=false": {
+      "model": "voltaic:block/led_pilot_light_blue",
+      "x": 270,
+      "y": 90
+    },
+    "face=floor,facing=east,color=blue,lit=true": {
+      "model": "voltaic:block/led_pilot_light_blue_on",
+      "x": 270,
+      "y": 90
+    },
+    "face=floor,facing=east,color=white,lit=false": {
+      "model": "voltaic:block/led_pilot_light_white",
+      "x": 270,
+      "y": 90
+    },
+    "face=floor,facing=east,color=white,lit=true": {
+      "model": "voltaic:block/led_pilot_light_white_on",
+      "x": 270,
+      "y": 90
+    },
+    "face=floor,facing=south,color=red,lit=false": {
+      "model": "voltaic:block/led_pilot_light_red",
+      "x": 270,
+      "y": 180
+    },
+    "face=floor,facing=south,color=red,lit=true": {
+      "model": "voltaic:block/led_pilot_light_red_on",
+      "x": 270,
+      "y": 180
+    },
+    "face=floor,facing=south,color=amber,lit=false": {
+      "model": "voltaic:block/led_pilot_light_amber",
+      "x": 270,
+      "y": 180
+    },
+    "face=floor,facing=south,color=amber,lit=true": {
+      "model": "voltaic:block/led_pilot_light_amber_on",
+      "x": 270,
+      "y": 180
+    },
+    "face=floor,facing=south,color=green,lit=false": {
+      "model": "voltaic:block/led_pilot_light_green",
+      "x": 270,
+      "y": 180
+    },
+    "face=floor,facing=south,color=green,lit=true": {
+      "model": "voltaic:block/led_pilot_light_green_on",
+      "x": 270,
+      "y": 180
+    },
+    "face=floor,facing=south,color=blue,lit=false": {
+      "model": "voltaic:block/led_pilot_light_blue",
+      "x": 270,
+      "y": 180
+    },
+    "face=floor,facing=south,color=blue,lit=true": {
+      "model": "voltaic:block/led_pilot_light_blue_on",
+      "x": 270,
+      "y": 180
+    },
+    "face=floor,facing=south,color=white,lit=false": {
+      "model": "voltaic:block/led_pilot_light_white",
+      "x": 270,
+      "y": 180
+    },
+    "face=floor,facing=south,color=white,lit=true": {
+      "model": "voltaic:block/led_pilot_light_white_on",
+      "x": 270,
+      "y": 180
+    },
+    "face=floor,facing=west,color=red,lit=false": {
+      "model": "voltaic:block/led_pilot_light_red",
+      "x": 270,
+      "y": 270
+    },
+    "face=floor,facing=west,color=red,lit=true": {
+      "model": "voltaic:block/led_pilot_light_red_on",
+      "x": 270,
+      "y": 270
+    },
+    "face=floor,facing=west,color=amber,lit=false": {
+      "model": "voltaic:block/led_pilot_light_amber",
+      "x": 270,
+      "y": 270
+    },
+    "face=floor,facing=west,color=amber,lit=true": {
+      "model": "voltaic:block/led_pilot_light_amber_on",
+      "x": 270,
+      "y": 270
+    },
+    "face=floor,facing=west,color=green,lit=false": {
+      "model": "voltaic:block/led_pilot_light_green",
+      "x": 270,
+      "y": 270
+    },
+    "face=floor,facing=west,color=green,lit=true": {
+      "model": "voltaic:block/led_pilot_light_green_on",
+      "x": 270,
+      "y": 270
+    },
+    "face=floor,facing=west,color=blue,lit=false": {
+      "model": "voltaic:block/led_pilot_light_blue",
+      "x": 270,
+      "y": 270
+    },
+    "face=floor,facing=west,color=blue,lit=true": {
+      "model": "voltaic:block/led_pilot_light_blue_on",
+      "x": 270,
+      "y": 270
+    },
+    "face=floor,facing=west,color=white,lit=false": {
+      "model": "voltaic:block/led_pilot_light_white",
+      "x": 270,
+      "y": 270
+    },
+    "face=floor,facing=west,color=white,lit=true": {
+      "model": "voltaic:block/led_pilot_light_white_on",
+      "x": 270,
+      "y": 270
+    },
+    "face=ceiling,facing=north,color=red,lit=false": {
+      "model": "voltaic:block/led_pilot_light_red",
+      "x": 90
+    },
+    "face=ceiling,facing=north,color=red,lit=true": {
+      "model": "voltaic:block/led_pilot_light_red_on",
+      "x": 90
+    },
+    "face=ceiling,facing=north,color=amber,lit=false": {
+      "model": "voltaic:block/led_pilot_light_amber",
+      "x": 90
+    },
+    "face=ceiling,facing=north,color=amber,lit=true": {
+      "model": "voltaic:block/led_pilot_light_amber_on",
+      "x": 90
+    },
+    "face=ceiling,facing=north,color=green,lit=false": {
+      "model": "voltaic:block/led_pilot_light_green",
+      "x": 90
+    },
+    "face=ceiling,facing=north,color=green,lit=true": {
+      "model": "voltaic:block/led_pilot_light_green_on",
+      "x": 90
+    },
+    "face=ceiling,facing=north,color=blue,lit=false": {
+      "model": "voltaic:block/led_pilot_light_blue",
+      "x": 90
+    },
+    "face=ceiling,facing=north,color=blue,lit=true": {
+      "model": "voltaic:block/led_pilot_light_blue_on",
+      "x": 90
+    },
+    "face=ceiling,facing=north,color=white,lit=false": {
+      "model": "voltaic:block/led_pilot_light_white",
+      "x": 90
+    },
+    "face=ceiling,facing=north,color=white,lit=true": {
+      "model": "voltaic:block/led_pilot_light_white_on",
+      "x": 90
+    },
+    "face=ceiling,facing=east,color=red,lit=false": {
+      "model": "voltaic:block/led_pilot_light_red",
+      "x": 90,
+      "y": 90
+    },
+    "face=ceiling,facing=east,color=red,lit=true": {
+      "model": "voltaic:block/led_pilot_light_red_on",
+      "x": 90,
+      "y": 90
+    },
+    "face=ceiling,facing=east,color=amber,lit=false": {
+      "model": "voltaic:block/led_pilot_light_amber",
+      "x": 90,
+      "y": 90
+    },
+    "face=ceiling,facing=east,color=amber,lit=true": {
+      "model": "voltaic:block/led_pilot_light_amber_on",
+      "x": 90,
+      "y": 90
+    },
+    "face=ceiling,facing=east,color=green,lit=false": {
+      "model": "voltaic:block/led_pilot_light_green",
+      "x": 90,
+      "y": 90
+    },
+    "face=ceiling,facing=east,color=green,lit=true": {
+      "model": "voltaic:block/led_pilot_light_green_on",
+      "x": 90,
+      "y": 90
+    },
+    "face=ceiling,facing=east,color=blue,lit=false": {
+      "model": "voltaic:block/led_pilot_light_blue",
+      "x": 90,
+      "y": 90
+    },
+    "face=ceiling,facing=east,color=blue,lit=true": {
+      "model": "voltaic:block/led_pilot_light_blue_on",
+      "x": 90,
+      "y": 90
+    },
+    "face=ceiling,facing=east,color=white,lit=false": {
+      "model": "voltaic:block/led_pilot_light_white",
+      "x": 90,
+      "y": 90
+    },
+    "face=ceiling,facing=east,color=white,lit=true": {
+      "model": "voltaic:block/led_pilot_light_white_on",
+      "x": 90,
+      "y": 90
+    },
+    "face=ceiling,facing=south,color=red,lit=false": {
+      "model": "voltaic:block/led_pilot_light_red",
+      "x": 90,
+      "y": 180
+    },
+    "face=ceiling,facing=south,color=red,lit=true": {
+      "model": "voltaic:block/led_pilot_light_red_on",
+      "x": 90,
+      "y": 180
+    },
+    "face=ceiling,facing=south,color=amber,lit=false": {
+      "model": "voltaic:block/led_pilot_light_amber",
+      "x": 90,
+      "y": 180
+    },
+    "face=ceiling,facing=south,color=amber,lit=true": {
+      "model": "voltaic:block/led_pilot_light_amber_on",
+      "x": 90,
+      "y": 180
+    },
+    "face=ceiling,facing=south,color=green,lit=false": {
+      "model": "voltaic:block/led_pilot_light_green",
+      "x": 90,
+      "y": 180
+    },
+    "face=ceiling,facing=south,color=green,lit=true": {
+      "model": "voltaic:block/led_pilot_light_green_on",
+      "x": 90,
+      "y": 180
+    },
+    "face=ceiling,facing=south,color=blue,lit=false": {
+      "model": "voltaic:block/led_pilot_light_blue",
+      "x": 90,
+      "y": 180
+    },
+    "face=ceiling,facing=south,color=blue,lit=true": {
+      "model": "voltaic:block/led_pilot_light_blue_on",
+      "x": 90,
+      "y": 180
+    },
+    "face=ceiling,facing=south,color=white,lit=false": {
+      "model": "voltaic:block/led_pilot_light_white",
+      "x": 90,
+      "y": 180
+    },
+    "face=ceiling,facing=south,color=white,lit=true": {
+      "model": "voltaic:block/led_pilot_light_white_on",
+      "x": 90,
+      "y": 180
+    },
+    "face=ceiling,facing=west,color=red,lit=false": {
+      "model": "voltaic:block/led_pilot_light_red",
+      "x": 90,
+      "y": 270
+    },
+    "face=ceiling,facing=west,color=red,lit=true": {
+      "model": "voltaic:block/led_pilot_light_red_on",
+      "x": 90,
+      "y": 270
+    },
+    "face=ceiling,facing=west,color=amber,lit=false": {
+      "model": "voltaic:block/led_pilot_light_amber",
+      "x": 90,
+      "y": 270
+    },
+    "face=ceiling,facing=west,color=amber,lit=true": {
+      "model": "voltaic:block/led_pilot_light_amber_on",
+      "x": 90,
+      "y": 270
+    },
+    "face=ceiling,facing=west,color=green,lit=false": {
+      "model": "voltaic:block/led_pilot_light_green",
+      "x": 90,
+      "y": 270
+    },
+    "face=ceiling,facing=west,color=green,lit=true": {
+      "model": "voltaic:block/led_pilot_light_green_on",
+      "x": 90,
+      "y": 270
+    },
+    "face=ceiling,facing=west,color=blue,lit=false": {
+      "model": "voltaic:block/led_pilot_light_blue",
+      "x": 90,
+      "y": 270
+    },
+    "face=ceiling,facing=west,color=blue,lit=true": {
+      "model": "voltaic:block/led_pilot_light_blue_on",
+      "x": 90,
+      "y": 270
+    },
+    "face=ceiling,facing=west,color=white,lit=false": {
+      "model": "voltaic:block/led_pilot_light_white",
+      "x": 90,
+      "y": 270
+    },
+    "face=ceiling,facing=west,color=white,lit=true": {
+      "model": "voltaic:block/led_pilot_light_white_on",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

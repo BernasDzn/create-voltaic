@@ -55,6 +55,7 @@ import io.github.bernasdzn.voltaic.content.fuse.FuseBoxBlock;
 import io.github.bernasdzn.voltaic.content.motor.DcMotorBlock;
 import io.github.bernasdzn.voltaic.content.heater.ElectricHeaterBlock;
 import io.github.bernasdzn.voltaic.content.lamp.LampBlock;
+import io.github.bernasdzn.voltaic.content.lamp.LedPilotLightBlock;
 import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
 import io.github.bernasdzn.voltaic.content.refinery.RefineryBlock;
 import io.github.bernasdzn.voltaic.content.meter.MeterBlock;
@@ -257,6 +258,16 @@ public final class VoltaicBlocks {
             .initialProperties(SharedProperties::softMetal)
             .properties(p -> p.noOcclusion().strength(0.5f).sound(SoundType.LANTERN)
                 .lightLevel(s -> s.getValue(LampBlock.LIGHT)))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<LedPilotLightBlock> LED_PILOT_LIGHT =
+        REGISTRATE.block("led_pilot_light", LedPilotLightBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.noOcclusion().strength(0.5f).sound(SoundType.LANTERN)
+                .lightLevel(s -> s.getValue(LedPilotLightBlock.LIGHT)))
             .transform(pickaxeOnly())
             .blockstate((c, p) -> {})
             .item().model((c, p) -> {}).build()

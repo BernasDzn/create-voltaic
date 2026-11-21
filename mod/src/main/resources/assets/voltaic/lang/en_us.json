@@ -724,5 +724,15 @@
   "voltaic.goggles.register_down": "Armature down: inking",
   "voltaic.goggles.register_up": "Armature up",
   "voltaic.goggles.register_paper": "%s s of paper left",
-  "voltaic.goggles.register_no_paper": "No paper: use Paper Tape on it"
+  "voltaic.goggles.register_no_paper": "No paper: use Paper Tape on it",
+  "block.voltaic.led_pilot_light": "LED Pilot Light",
+  "voltaic.led.rating": "Dropping resistor for %s V",
+  "voltaic.goggles.led_rating": "%s, rated %s V",
+  "voltaic.goggles.led_output": "Light output %s%%",
+  "voltaic.goggles.led_burnt": "Burnt out: fit a fresh pilot light",
+  "voltaic.led.colour.red": "Red",
+  "voltaic.led.colour.amber": "Amber",
+  "voltaic.led.colour.green": "Green",
+  "voltaic.led.colour.blue": "Blue",
+  "voltaic.led.colour.white": "White"
 }
