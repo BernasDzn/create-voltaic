@@ -308,7 +308,10 @@ public class OscilloscopeBlockEntity extends SmartBlockEntity {
             Tap tap = tap(server, c);
             if (tap != null) {
                 final int ch = c;
-                tap.drain((t, v) -> history.addRaw(ch, t, (float) v));
+                // a network that fell behind (it ran slow a while) stamps its samples with its own,
+                // earlier clock: shift them onto the game's so they land in this tick, not before it
+                double lag = tap.network() == null ? 0 : Math.max(0, end - tap.network().time());
+                tap.drain((t, v) -> history.addRaw(ch, t + lag, (float) v));
             }
         }
         long k = tickIndex++;
