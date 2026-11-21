@@ -681,10 +681,12 @@ For two computers to swap results, give each its own sender, transmitter and rec
 
 1. Print the emitter, then the receiver about 5 blocks beside it, both on open ground (the masts need the height). Give the valves a few seconds to warm up.
 2. Flip the emitter's lever off: about every 5 s it sends the number its own lamps show.
-3. At the receiver, the Tone Detector's LED flickers with the bits, and about 3 s after each word its lamps show the same number. The first word after printing is usually garbled; then 1, 2, 3, ... 15, 0. On a slow computer (the game shows boards running slow) a word can now and then come out wrong.
+3. At the receiver, the Tone Detector's LED flickers with the bits, and about 3 s after each word its lamps show the same number. The first word after printing is usually garbled; then 1, 2, 3, ... 15, 0. On a slow computer the boards linked by wires or radio slow down together (the game shows them running slow): words still come through right, only further apart.
 4. If the far lamps don't follow (another transmitter nearby, or a very different distance): put the emitter's lever **on** (it stops sending), hold the transmitter board's telegraph key, and at the receiver turn the reaction up until the headphones whistle, and then a good way further (about 20 % more: a strong station close by otherwise pulls the set into step with itself and the whistle dies), then the dial until the whistle is a middle-pitched tone (about 800 Hz). The Tone Detector's LED should light while you hold the key and go dark when you let go: if hiss lights it, turn its sensitivity down a little. Let go of the key and put the lever off.
 
 Hold a wire spool or wear goggles to read any post's name and voltage (`TONE (IN 1)`, `READY (OUT 5)`): every board in these schematics has named pins.
+
+**When boards can't keep up.** Boards wired to each other (two or more on one network), the wires between them, and every board with an aerial keep one clock. If the server can't run one of them in real time, the others wait for it each tick, so the whole linked group runs in slow motion together instead of that one board falling behind its neighbours and misreading what they send. Goggles show the slowed boards; they are back to full speed as soon as the slowest keeps up.
 
 **Why 2 Hz:** each board is its own circuit, and boards wired to each other pass levels once a game tick. A step goes clock, then counter, then memory, then the other boards: three ticks at least, so allow four or five ticks between clock edges. Inside one board, chips run as fast as their transistors allow.
 
