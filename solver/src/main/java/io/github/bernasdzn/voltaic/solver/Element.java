@@ -178,6 +178,8 @@ public abstract class Element {
     int[] bypassSlots = new int[8];
     double[] bypassValues = new double[8];
     int bypassStamps;
+    /** How many stamps the evaluation before this one made (their slots are still in bypassSlots). */
+    int bypassPrev;
     int[] bypassRows = new int[4];
     double[] bypassRhs = new double[4];
     int bypassRhsCount;

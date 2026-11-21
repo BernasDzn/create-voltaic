@@ -311,6 +311,13 @@ public final class Circuit {
 
         boolean converged = false;
         boolean latent = sparse && nonLinear && sparseSystem.frozenCount() > 0;
+        boolean latentAtStart = latent;
+        if (latent) {
+            if (frozenAtStart.length != matrixSize) {
+                frozenAtStart = new boolean[matrixSize];
+            }
+            sparseSystem.saveFrozen(frozenAtStart);
+        }
         boolean woke = false;
         int iter;
         for (iter = 0; iter < maxIterations; iter++) {
@@ -380,6 +387,7 @@ public final class Circuit {
 
         if (!converged) {
             restoreLastGood();
+            unwake(latentAtStart);
             return new StepResult(StepResult.Status.NOT_CONVERGED, iter);
         }
         for (Element e : elementArray) {
@@ -387,6 +395,7 @@ public final class Circuit {
         }
         if (acceptor != null && !acceptor.accept(nodeVoltages)) {
             restoreLastGood();
+            unwake(latentAtStart);
             return new StepResult(StepResult.Status.REJECTED, iter + 1);
         }
         finishStep(dt);
@@ -1220,6 +1229,7 @@ public final class Circuit {
             Arrays.fill(heldRhs, 0);
             for (Element e : elementArray) {
                 e.bypassStamps = 0;
+                e.bypassPrev = 0;
                 e.bypassRhsCount = 0;
             }
             Arrays.fill(stale, true);
@@ -1257,6 +1267,7 @@ public final class Circuit {
             }
             boolean was = iteration.converged;
             iteration.converged = true;
+            e.bypassPrev = e.bypassStamps;
             e.bypassStamps = 0;
             e.bypassRhsCount = 0;
             stamper.recording = e;
@@ -1515,6 +1526,19 @@ public final class Circuit {
         return true;
     }
 
+    /**
+     * A step that failed may have woken frozen nodes on its way to nowhere (Newton flung
+     * about before giving up): they were quiet before it, so they go back to sleep for the
+     * retry, which wakes again whatever it really moves.
+     */
+    private void unwake(boolean wasLatent) {
+        if (wasLatent) {
+            sparseSystem.restoreFrozen(frozenAtStart);
+        }
+    }
+
+    private boolean[] frozenAtStart = new boolean[0];
+
     private void restoreLastGood() {
         System.arraycopy(lastGoodNodeVoltages, 0, nodeVoltages, 0, nodeCount);
         for (Element e : elements) {
@@ -1545,7 +1569,12 @@ public final class Circuit {
                         e.bypassSlots = Arrays.copyOf(e.bypassSlots, 2 * e.bypassStamps);
                         e.bypassValues = Arrays.copyOf(e.bypassValues, 2 * e.bypassStamps);
                     }
-                    int slot = sparseSystem.slotAt(row - 1, col - 1);
+                    // an element stamps the same positions in the same order every time it
+                    // is evaluated: the slot it used last time at this point is a check, not
+                    // a hash lookup, away
+                    int k = e.bypassStamps;
+                    int slot = k < e.bypassPrev && sparseSystem.slotIs(e.bypassSlots[k], row - 1, col - 1)
+                        ? e.bypassSlots[k] : sparseSystem.slotAt(row - 1, col - 1);
                     sparseSystem.addHeld(slot, x);
                     e.bypassSlots[e.bypassStamps] = slot;
                     e.bypassValues[e.bypassStamps++] = x;

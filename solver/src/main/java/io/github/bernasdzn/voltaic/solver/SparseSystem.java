@@ -68,6 +68,16 @@ final class SparseSystem {
     private double[] sax;
     private double[] sb;
     private SparseLu subLu;
+    private long frozenHash;
+    /**
+     * The solved parts laid out for recent frozen sets, newest first. Nodes on a board wake
+     * and freeze again over and over, so the same few sets come back, and each keeps its
+     * layout and its factorization's pivots (a refactor, not a fresh pivot search).
+     */
+    private final SubLayout[] layouts = new SubLayout[8];
+
+    private record SubLayout(long hash, boolean[] frozen, int m, int[] subOf, int[] fullOf, int[] sap, int[] sai,
+                             int[] sSlot, double[] sax, double[] sb, SparseLu lu) {}
 
     private int generation;
 
@@ -87,6 +97,8 @@ final class SparseSystem {
         }
         frozenCount = 0;
         frozenChanged = true;
+        frozenHash = 0;
+        Arrays.fill(layouts, null);
     }
 
     /** Zeroes every value but keeps the pattern, its layout and its column order. */
@@ -107,6 +119,11 @@ final class SparseSystem {
     /** Finds (or makes) the slot at a position without adding to it. */
     int slotAt(int row, int col) {
         return slot(row, col);
+    }
+
+    /** Whether slot {@code s} is the one at ({@code row}, {@code col}): a slot remembered from an earlier stamp. */
+    boolean slotIs(int s, int row, int col) {
+        return s < slotCount && slotRow[s] == row && slotCol[s] == col;
     }
 
     void addHeld(int s, double x) {
@@ -225,6 +242,7 @@ final class SparseSystem {
             frozen[i] = true;
             frozenCount++;
             frozenChanged = true;
+            frozenHash ^= zobrist(i);
         }
     }
 
@@ -233,6 +251,7 @@ final class SparseSystem {
             frozen[i] = false;
             frozenCount--;
             frozenChanged = true;
+            frozenHash ^= zobrist(i);
         }
     }
 
@@ -241,7 +260,38 @@ final class SparseSystem {
             Arrays.fill(frozen, false);
             frozenCount = 0;
             frozenChanged = true;
+            frozenHash = 0;
         }
+    }
+
+    /** Copies the frozen set into {@code into} (sized to the system). */
+    void saveFrozen(boolean[] into) {
+        System.arraycopy(frozen, 0, into, 0, n);
+    }
+
+    /** Puts back a frozen set saved by {@link #saveFrozen}. */
+    void restoreFrozen(boolean[] from) {
+        if (Arrays.equals(frozen, 0, n, from, 0, n)) {
+            return;
+        }
+        System.arraycopy(from, 0, frozen, 0, n);
+        frozenCount = 0;
+        frozenHash = 0;
+        for (int i = 0; i < n; i++) {
+            if (frozen[i]) {
+                frozenCount++;
+                frozenHash ^= zobrist(i);
+            }
+        }
+        frozenChanged = true;
+    }
+
+    /** A fixed pseudo-random 64-bit code for unknown {@code i}: the frozen set's hash is the XOR of its members'. */
+    private static long zobrist(int i) {
+        long h = (i + 1) * 0x9E3779B97F4A7C15L;
+        h ^= h >>> 31;
+        h *= 0xBF58476D1CE4E5B9L;
+        return h ^ (h >>> 29);
     }
 
     /** Rows with a stamp in any column from {@code firstCol} on (the nodes an ideal source touches). */
@@ -376,6 +426,30 @@ final class SparseSystem {
     }
 
     private void subLayout() {
+        for (int k = 0; k < layouts.length; k++) {
+            SubLayout c = layouts[k];
+            if (c != null && c.hash == frozenHash && Arrays.equals(c.frozen, frozen)) {
+                m = c.m;
+                subOf = c.subOf;
+                fullOf = c.fullOf;
+                sap = c.sap;
+                sai = c.sai;
+                sSlot = c.sSlot;
+                sax = c.sax;
+                sb = c.sb;
+                subLu = c.lu;
+                System.arraycopy(layouts, 0, layouts, 1, k);
+                layouts[0] = c;
+                frozenChanged = false;
+                return;
+            }
+        }
+        newSubLayout();
+        System.arraycopy(layouts, 0, layouts, 1, layouts.length - 1);
+        layouts[0] = new SubLayout(frozenHash, frozen.clone(), m, subOf, fullOf, sap, sai, sSlot, sax, sb, subLu);
+    }
+
+    private void newSubLayout() {
         m = n - frozenCount;
         subOf = new int[n];
         fullOf = new int[m];
@@ -458,6 +532,7 @@ final class SparseSystem {
             cscSlot[e] = s;
         }
         lu = new SparseLu(n, SparseLu.minimumDegree(n, ap, ai));
+        Arrays.fill(layouts, null); // laid out for the old pattern
         rp = new int[n + 1];
         for (int s = 0; s < slotCount; s++) {
             rp[slotRow[s] + 1]++;
