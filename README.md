@@ -24,11 +24,11 @@ The mod is required on both the client and the server.
 
 1. Install NeoForge 21.1.x for Minecraft 1.21.1 (installer from [neoforged.net](https://neoforged.net), or a launcher such as Prism or the CurseForge app).
 2. Put the Create 6.0.x jar for NeoForge 1.21.1 in the instance's `mods` folder.
-3. Download `voltaic-1.21.1-<version>.jar` from [Releases](https://github.com/BernasDzn/create-voltaic/releases) and put it in `mods` too. The **playtest** prerelease is rebuilt on every push to the playtest branch; tagged versions (`v*`) are normal releases. Don't use the `-sources.jar`.
+3. Download `voltaic-1.21.1-<version>.jar` from [Releases](https://github.com/BernasDzn/create-voltaic/releases) and put it in `mods` too. The **playtest** prerelease is rebuilt on every push to `main`; tagged versions (`v*`) are normal releases. Don't use the `-sources.jar`.
 
 ## Builds and CI
 
-GitHub Actions (`.github/workflows/build.yml`) runs on every push to every branch: solver tests, then the full mod build. The jars are attached to each run as the `voltaic-jar` artifact. Pushes to the playtest branch also replace the `playtest` prerelease, and pushing a tag like `v0.1.0-alpha` publishes a release with the jar (a tag with a hyphen is marked prerelease).
+GitHub Actions (`.github/workflows/build.yml`) runs on every push to every branch: solver tests, then the full mod build. The jars are attached to each run as the `voltaic-jar` artifact. Pushes to `main` also replace the `playtest` prerelease, and pushing a tag like `v0.1.0-alpha` publishes a release with the jar (a tag with a hyphen is marked prerelease).
 
 ## Layout
 

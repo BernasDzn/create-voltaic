@@ -11,9 +11,11 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Branches whose pushes refresh the "playtest" prerelease. Keep the list in the
+  # Branches whose pushes refresh the "playtest" prerelease (main since the
+  # 2026-11-21 merge; the old claude/project-thread-* playtest branches no longer
+  # publish, so a stale branch can't overwrite it). Keep the list in the
   # playtest job's `if` in sync (job conditions can't read `env`).
-  PLAYTEST_BRANCHES: '["claude/project-thread-3np0xi", "claude/project-thread-hf8w8j"]'
+  PLAYTEST_BRANCHES: '["main"]'
 
 jobs:
   solver:
@@ -68,7 +70,7 @@ jobs:
     name: Playtest prerelease
     runs-on: ubuntu-latest
     needs: [solver, mod]
-    if: github.event_name == 'push' && github.ref_type == 'branch' && contains(fromJSON('["claude/project-thread-3np0xi", "claude/project-thread-hf8w8j"]'), github.ref_name)
+    if: github.event_name == 'push' && github.ref_type == 'branch' && contains(fromJSON('["main"]'), github.ref_name)
     permissions:
       contents: write
     concurrency:
