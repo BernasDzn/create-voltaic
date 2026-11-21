@@ -149,13 +149,18 @@ public class Mosfet extends Element {
         // linearized: current from d to src = ids + gm (Vg - Vsrc - vgsEff) + gds (Vd - Vsrc - vdsEff),
         // in the device's sense; the polarity flips both the voltages and the current, so the
         // conductances stamp the same way for both kinds
+        // stamped at the wired drain and source in the same order whichever acts as the drain:
+        // a transistor that is on and idle sits at Vds = 0 and changes sides with every
+        // rounding, and a changed order sends each stamp to the matrix's hash table (a fifth
+        // of a logic board's clock-edge time) instead of the slot it used last time
         int g = node(0);
-        s.stampMatrix(d, d, gds);
-        s.stampMatrix(d, src, -gds - gm);
-        s.stampMatrix(d, g, gm);
-        s.stampMatrix(src, d, -gds);
-        s.stampMatrix(src, src, gds + gm);
-        s.stampMatrix(src, g, -gm);
+        int n1 = node(1), n2 = node(2);
+        s.stampMatrix(n1, n1, swapped ? gds + gm : gds);
+        s.stampMatrix(n1, n2, swapped ? -gds : -gds - gm);
+        s.stampMatrix(n1, g, swapped ? -gm : gm);
+        s.stampMatrix(n2, n1, swapped ? -gds - gm : -gds);
+        s.stampMatrix(n2, n2, swapped ? gds : gds + gm);
+        s.stampMatrix(n2, g, swapped ? gm : -gm);
         double ieq = polarity * (ids - gm * vgsEff - gds * vdsEff);
         s.stampCurrentSource(d, src, ieq);
         current = (swapped ? -1 : 1) * polarity * ids;

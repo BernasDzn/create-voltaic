@@ -93,6 +93,12 @@ public final class Circuit {
     private Element[] sourceElements = new Element[0];
     private boolean[] bypassFlags = new boolean[0];
     private boolean[] stale = new boolean[0];
+    /** The elements that can't be bypassed, in order. */
+    private int[] fixedElements = new int[0];
+    /** The bypassable elements now stale (stale[i] true), the first staleCount of it; rebuilt when invalid. */
+    private int[] staleList = new int[0];
+    private int staleCount;
+    private boolean staleListValid;
     private double[] markedVolts = new double[0];
     private double[] heldRhs = new double[0];
     private int[] nodeElementStart = new int[1];
@@ -1228,14 +1234,27 @@ public final class Circuit {
             sparseSystem.clearHeld();
             Arrays.fill(heldRhs, 0);
             for (Element e : elementArray) {
+                // nothing of it is held now, but the slots it stamped stay its guesses for
+                // the next evaluation (each is checked before use): forgetting them sent every
+                // stamp of every transistor through the hash table after each new step size
+                e.bypassPrev = Math.max(e.bypassPrev, e.bypassStamps);
                 e.bypassStamps = 0;
-                e.bypassPrev = 0;
                 e.bypassRhsCount = 0;
             }
             Arrays.fill(stale, true);
             Arrays.fill(markedVolts, Double.NaN);
             heldGeneration = generation;
             heldStale = false;
+            staleListValid = false;
+        }
+        if (!staleListValid) {
+            staleCount = 0;
+            for (int i = 0; i < elementArray.length; i++) {
+                if (bypassFlags[i] && stale[i]) {
+                    staleList[staleCount++] = i;
+                }
+            }
+            staleListValid = true;
         }
         // elements on nodes that moved are stale
         for (int i = 1; i < nodeCount; i++) {
@@ -1243,21 +1262,27 @@ public final class Circuit {
             if (!(Math.abs(v - markedVolts[i]) <= BYPASS_VOLTS)) {
                 markedVolts[i] = v;
                 for (int p = nodeElementStart[i]; p < nodeElementStart[i + 1]; p++) {
-                    stale[nodeElements[p]] = true;
+                    int k = nodeElements[p];
+                    if (!stale[k]) {
+                        stale[k] = true;
+                        staleList[staleCount++] = k;
+                    }
                 }
             }
         }
         Element[] all = elementArray;
-        for (int i = 0; i < all.length; i++) {
+        for (int i : fixedElements) {
+            all[i].doStep(stamper, iteration);
+        }
+        // only the stale ones, in the elements' own order (so the held sums add up as they
+        // always did): on a board of a thousand transistors with a few dozen moving, walking
+        // every element each Newton iteration was a sixth of its time
+        Arrays.sort(staleList, 0, staleCount);
+        bypassed += all.length - fixedElements.length - staleCount;
+        int kept = 0;
+        for (int j = 0; j < staleCount; j++) {
+            int i = staleList[j];
             Element e = all[i];
-            if (!bypassFlags[i]) {
-                e.doStep(stamper, iteration);
-                continue;
-            }
-            if (!stale[i]) {
-                bypassed++;
-                continue;
-            }
             // take its old stamps out, evaluate it again, recording the new ones
             for (int k = 0; k < e.bypassStamps; k++) {
                 sparseSystem.addHeld(e.bypassSlots[k], -e.bypassValues[k]);
@@ -1267,7 +1292,9 @@ public final class Circuit {
             }
             boolean was = iteration.converged;
             iteration.converged = true;
-            e.bypassPrev = e.bypassStamps;
+            if (e.bypassStamps > 0) {
+                e.bypassPrev = e.bypassStamps;
+            }
             e.bypassStamps = 0;
             e.bypassRhsCount = 0;
             stamper.recording = e;
@@ -1279,7 +1306,11 @@ public final class Circuit {
             boolean clean = iteration.converged;
             iteration.converged = was && clean;
             stale[i] = !clean;
+            if (!clean) {
+                staleList[kept++] = i;
+            }
         }
+        staleCount = kept;
         for (int i = 0; i < matrixSize; i++) {
             rightSide[i] += heldRhs[i];
         }
@@ -1408,9 +1439,19 @@ public final class Circuit {
         elementArray = elements.toArray(new Element[0]);
         sourceElements = elements.stream().filter((e) -> e.voltageSourceNumbers().length > 0).toArray(Element[]::new);
         bypassFlags = new boolean[elementArray.length];
+        int fixed = 0;
         for (int i = 0; i < elementArray.length; i++) {
             bypassFlags[i] = elementArray[i].bypassable();
+            fixed += bypassFlags[i] ? 0 : 1;
         }
+        fixedElements = new int[fixed];
+        for (int i = 0, k = 0; i < elementArray.length; i++) {
+            if (!bypassFlags[i]) {
+                fixedElements[k++] = i;
+            }
+        }
+        staleList = new int[elementArray.length];
+        staleListValid = false;
         if (stale.length != elementArray.length || markedVolts.length != nodeCount
             || heldRhs.length != matrixSize) {
             stale = new boolean[elementArray.length];
