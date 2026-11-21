@@ -120,6 +120,8 @@ public final class BoardDevice extends Device {
     private final double[] pinPeak;
     private final double[] pinMean;
     private final double[] pinCurrent;
+    /** Each pin's voltage and the current into the board there at the tick's end (see {@link #exchange}). */
+    private final double[] pinEnd, pinEndCurrent;
     private double supplyPower;
     private double dissipation;
     /** Hand controls waiting for the next exchange, by part index of the design. */
@@ -159,6 +161,8 @@ public final class BoardDevice extends Device {
         pinPeak = new double[pins];
         pinMean = new double[pins];
         pinCurrent = new double[pins];
+        pinEnd = new double[pins];
+        pinEndCurrent = new double[pins];
         java.util.Arrays.fill(boardOhms, Board.OPEN);
         // placed, a board's pins meet only what the world wires to them: none is driven at
         // the voltage the drafting table drew it for until the first exchange says what's there
@@ -230,7 +234,7 @@ public final class BoardDevice extends Device {
         int ref = board.referencePin();
         for (int i = 0; i < pins; i++) {
             if (n == null || ref < 0) {
-                pinReading[i] = pinMean[i] = pinCurrent[i] = pinPeak[i] = 0;
+                pinReading[i] = pinMean[i] = pinCurrent[i] = pinPeak[i] = pinEnd[i] = pinEndCurrent[i] = 0;
                 continue;
             }
             pinReading[i] = i == ref ? 0 : n.voltageBetween(this, i, ref);
@@ -246,6 +250,9 @@ public final class BoardDevice extends Device {
             // current exactly (into the board at the pin)
             pinCurrent[i] = gridResistors[i] == null ? 0
                 : (pinMean[i] - gridSources[i].takeMeanApplied()) / gridResistors[i].resistance();
+            pinEnd[i] = i == ref ? 0 : n.instantVoltage(this, i) - n.instantVoltage(this, ref);
+            pinEndCurrent[i] = gridResistors[i] == null ? 0
+                : (pinEnd[i] - gridSources[i].lastApplied()) / gridResistors[i].resistance();
             tieCurrent[i] = tieResistors[i] == null ? 0 : tieResistors[i].current();
         }
     }
@@ -333,7 +340,7 @@ public final class BoardDevice extends Device {
                 // of a chip board's input. Keeping sound-sized steps (8 kHz) for those held a
                 // crystal receiver feeding a Data Receiver to 400 steps a tick for the
                 // microvolts its saturated output transistor wobbled by
-                if (kind == BoardDesign.PinKind.OUT && !board.hasChips() && swingHeard()) {
+                if (kind == BoardDesign.PinKind.OUT && !board.hasChips() && swingHeard(i)) {
                     boardSwing[i] = board.takePinSwing(i, EXCHANGE_SECONDS);
                 } else if (kind == BoardDesign.PinKind.OUT) {
                     board.ignorePinSwing(i);
@@ -419,7 +426,14 @@ public final class BoardDevice extends Device {
             // board's own leakage takes it to ground. Holding it at its last mean let a board
             // printed before its supply feed its own drift back to itself until its VCC read
             // 17 V, a chip failed short, and the supply burnt the board when it came
-            double vg = rg >= Board.OPEN ? 0 : pinMean[i] + pinCurrent[i] * rg;
+            // a pin traded as a level (nothing played into the grid, nothing recorded from it)
+            // meets the grid as it stands at the tick's end, as the board side does (see
+            // Board.takePinEquivalents): rg is the grid's resistance then, and the tick's mean
+            // current through it, while the other end changed its equivalent, once told a
+            // crystal receiver its output was held at 172 V through 100k
+            boolean level = !gridSources[i].isRecording() && !gridSources[i].isPlaying();
+            double vg = rg >= Board.OPEN ? 0
+                : level ? pinEnd[i] + pinEndCurrent[i] * rg : pinMean[i] + pinCurrent[i] * rg;
             // nothing on the grid holds a pin further from the board's ground than twice the
             // network's highest voltage. Past that, vg is a mean current that didn't settle in
             // the tick (a pin swinging through the board's own low output resistance), magnified
@@ -749,15 +763,51 @@ public final class BoardDevice extends Device {
         return false;
     }
 
-    /** Whether anything else on its network does something with a swing it plays out. */
-    private boolean swingHeard() {
+    /**
+     * Whether anything wired to pin {@code pin} does something with a swing it plays out:
+     * followed from the pin along wires, and on through junctions, switches, fuses and
+     * breakers, which only join wires. Not the whole network: a receiver's ground is shared
+     * with a lamp driver, and that board listening on its own inputs is no reason to record
+     * the receiver's output.
+     */
+    private boolean swingHeard(int pin) {
         Network n = network();
         if (n == null || n.tapped()) {
             return true;
         }
+        java.util.Map<Long, Device> byId = new java.util.HashMap<>();
         for (Device d : n.devices()) {
-            if (d != this && d.hearsSwings()) {
-                return true;
+            byId.put(d.id(), d);
+        }
+        java.util.Set<io.github.bernasdzn.voltaic.solver.grid.Terminal> seen = new java.util.HashSet<>();
+        java.util.ArrayDeque<io.github.bernasdzn.voltaic.solver.grid.Terminal> open = new java.util.ArrayDeque<>();
+        open.add(terminal(pin));
+        seen.add(terminal(pin));
+        while (!open.isEmpty()) {
+            var at = open.poll();
+            for (var c : n.connections()) {
+                var other = c.a().equals(at) ? c.b() : c.b().equals(at) ? c.a() : null;
+                if (other == null || !seen.add(other)) {
+                    continue;
+                }
+                Device d = byId.get(other.device());
+                if (d == null || d == this) {
+                    continue;
+                }
+                if (d.hearsSwings()) {
+                    return true;
+                }
+                if (d instanceof io.github.bernasdzn.voltaic.solver.grid.device.JunctionDevice
+                    || d instanceof io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice
+                    || d instanceof io.github.bernasdzn.voltaic.solver.grid.device.FuseDevice
+                    || d instanceof io.github.bernasdzn.voltaic.solver.grid.device.BreakerDevice) {
+                    for (int k = 0; k < d.terminalCount(); k++) {
+                        var t = d.terminal(k);
+                        if (seen.add(t)) {
+                            open.add(t);
+                        }
+                    }
+                }
             }
         }
         return false;

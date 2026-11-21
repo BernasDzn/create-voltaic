@@ -1661,16 +1661,28 @@ public final class Board {
         for (int e = 0; e < edges; e++) {
             EdgeSource src = edgeSources.get(e);
             // mean current from the board into the outside branch
-            double i = -(src.time > 0 ? src.charge / src.time : src.current());
+            double meanI = -(src.time > 0 ? src.charge / src.time : src.current());
             period = Math.max(period, src.time);
             // and the mean of what the outside applied over the same span, swing and all: a
             // swing averages out only over a whole tick, and a board that fell behind covers a
             // part of one. Taking the held level instead put the swing's part-tick mean, times
             // (Rg + Rb) over Rg, into the equivalent: a lagging amplifier on 12 V told the grid 18 V
-            double vg = src.takeMeanApplied();
+            double meanVg = src.takeMeanApplied();
+            // but a pin traded as a level (no swing played either way: a logic output, or an
+            // output nothing listens to the audio of) is next held at one value for the whole
+            // tick, so the board as it stands at the tick's end is what the outside should
+            // meet: Rb is its resistance there, and pairing that with the tick's mean current
+            // made garbage of a transistor that switched within the tick. A crystal receiver's
+            // output, saturated for half a tick, told the grid -18 V through 12k, and the
+            // trade swung further each tick until it burnt. Chip boards keep the mean: their
+            // pins snap rail to rail within a few steps, and with the end state a Data
+            // Receiver missed a whole word on sparse solves
+            boolean level = !src.isRecording() && !src.isPlaying() && !hasChips();
+            double i = level ? -src.current() : meanI;
+            double vg = level ? src.lastApplied() : meanVg;
             src.charge = 0;
             src.time = 0;
-            meanEdgeCurrent[e] = i;
+            meanEdgeCurrent[e] = meanI;
             double rg = edgeResistors.get(e).resistance();
             double rb = without(parallel[e], rg);
             src.setOwnResistance(rb);

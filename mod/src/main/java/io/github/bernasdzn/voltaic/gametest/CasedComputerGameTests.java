@@ -539,7 +539,7 @@ public final class CasedComputerGameTests {
      * voltaic4_crystal_receiver.nbt, dial set. Runs at the game's own budgets with
      * -Pvoltaic.realBudgets=1.
      */
-    @GameTest(template = "radio_field", timeoutTicks = 6000, batch = "casedCrystal")
+    @GameTest(template = "radio_field", timeoutTicks = 24000, batch = "casedCrystal")
     public static void casedCrystalLink(GameTestHelper h) {
         if (RadioGameTests.skip(h, "casedCrystalLink")) {
             return;
@@ -658,16 +658,21 @@ public final class CasedComputerGameTests {
                         RadioGameTests.log(h, "far lamps show " + w + " (the computer's lamps show " + lamps(h, e) + ")");
                     }
                     int n = shown.size();
-                    if (n >= 4 && shown.get(n - 1) == shown.get(n - 2) + 1 && shown.get(n - 2) == shown.get(n - 3) + 1
-                        && shown.get(n - 3) == shown.get(n - 4) + 1 && shown.get(n - 4) > 0) {
+                    // four counts in turn (-Dvoltaic.words: that many, to measure a long run)
+                    int need = Integer.getInteger("voltaic.words", 4);
+                    boolean inTurn = n >= need && shown.get(n - need) > 0;
+                    for (int k = n - need + 1; inTurn && k < n; k++) {
+                        inTurn = shown.get(k) == (shown.get(k - 1) + 1) % 16;
+                    }
+                    if (inTurn) {
                         phase[0] = 6;
                         h.pullLever(c.lever());
                         export(h, r, STATION_WIDTH, HEIGHT + MAST + 1, "voltaic4_crystal_receiver.nbt");
                         grid.setBudgets(budgets);
                         h.succeed();
-                    } else if (t - mark[0] > (real ? 4000 : 1600)) {
+                    } else if (t - mark[0] > (real ? 4000 : 1600) * Math.max(1, need / 4)) {
                         grid.setBudgets(budgets);
-                        h.fail("the far lamps showed " + shown + ", not four counts in turn");
+                        h.fail("the far lamps showed " + shown + ", not " + need + " counts in turn");
                     }
                 }
                 default -> {}

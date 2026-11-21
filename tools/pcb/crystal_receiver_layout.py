@@ -9,14 +9,15 @@ logic level straight to a Data Receiver.
 
 A tuned aerial circuit and an emitter follower that barely loads it. A diode-connected
 transistor fed through 1M holds a bias node at its own base-emitter drop; the crystal
-detector's anode is held there through 470k and fed the carrier from the follower, and
+detector's anode is held there through 10k and fed the carrier from the follower, and
 it rectifies onto 10 nF (bled back to the bias node through 470k, about 5 ms). The switch
 transistor's base sits on that. With no carrier the switch is a current mirror of the bias transistor
 and passes a few microamps; each 60 mV the carrier adds multiplies that by ten, so a
-tenth of a volt of carrier saturates it. An inverter then takes OUT 1 up to 5 V while a
-carrier is on, and a third transistor lights the LED. There is no RF amplifier, so the
+tenth of a volt of carrier saturates it. An inverter then takes OUT 1 high while a
+carrier is on (its base fed through 220k + 22k, so it saturates against a Data
+Receiver's input when off: through 470k it sat half on at 1.3 V), and a third transistor lights the LED. There is no RF amplifier, so the
 atmospheric hiss stays millivolts and costs the solver nothing, and the range is that of
-a crystal set: a hundred blocks or so from a valve transmitter. 5 V on VCC 1.
+a crystal set: about 60 blocks from a valve transmitter. 5 V on VCC 1.
 CrystalReceiverLayoutTest simulates it over the air.
 """
 import os
@@ -56,10 +57,10 @@ def crystal_receiver():
     p.two('R', 11, 6, 1, 470e3, 'D', 'B0', 'Rbl')
     # the switch (a mirror of the bias transistor until the carrier lifts its base)
     p.npn(12, 4, 0, 'D', 'C1', 'GND', 'Q1')
-    p.two('R', 12, 1, 1, 470e3, 'VCC', 'C1', 'Rc1')
-    p.two('C', 10, 1, 1, 10e-9, 'C1', 'GND', 'Cf')
+    p.two('R', 12, 1, 1, 220e3, 'VCC', 'C1', 'Rc1')
+    p.two('C', 10, 1, 1, 22e-9, 'C1', 'GND', 'Cf')
     # the inverter to OUT, and the LED driver
-    p.two('R', 13, 2, 1, 47e3, 'C1', 'b2', 'Rb2')
+    p.two('R', 13, 2, 1, 22e3, 'C1', 'b2', 'Rb2')
     p.npn(14, 3, 0, 'b2', 'OUT', 'GND', 'Q2')
     p.two('R', 14, 0, 1, 22e3, 'VCC', 'OUT', 'Rc2')
     p.pin('OUT', 1, 15, 2, 'OUT', 'carrier')

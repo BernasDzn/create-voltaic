@@ -110,6 +110,16 @@ public class PlaybackSource extends VoltageSource {
         return playing != null || hadSwing && !Double.isNaN(lastTotal);
     }
 
+    /** Whether its own side's swing is being recorded for someone to play (see {@link #take}, {@link #ignore}). */
+    public boolean isRecording() {
+        return recording;
+    }
+
+    /** What it applied at the end of the last finished step, swing and all (its voltage before any). */
+    public double lastApplied() {
+        return Double.isFinite(lastTotal) ? lastTotal : voltage();
+    }
+
     /** Whether it is playing anything now. */
     public boolean isPlaying() {
         return playing != null;

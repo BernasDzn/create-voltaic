@@ -46,6 +46,7 @@ neoForge {
             if (findProperty('voltaic.pair')) systemProperty 'voltaic.pair', findProperty('voltaic.pair')
             if (findProperty('voltaic.slowGrid')) systemProperty 'voltaic.slowGrid', findProperty('voltaic.slowGrid')
             if (findProperty('voltaic.trace')) systemProperty 'voltaic.trace', 'true'
+            if (findProperty('voltaic.words')) systemProperty 'voltaic.words', findProperty('voltaic.words')
             if (findProperty('voltaic.realBudgets')) systemProperty 'voltaic.realBudgets', 'true'
         }
         data {
