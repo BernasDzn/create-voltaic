@@ -49,7 +49,8 @@ public class UvExposureBlockEntity extends SmartBlockEntity implements FabMachin
     /** Lamp energy (J) the film needs: 8 s at full power. */
     public static final double DOSE = 3200;
 
-    private final BoardSlots slots = new BoardSlots(s -> s.is(VoltaicItems.LAMINATED_BOARD.get()),
+    private final BoardSlots slots = new BoardSlots(s -> s.is(VoltaicItems.LAMINATED_BOARD.get())
+            || s.is(VoltaicItems.LAMINATED_CORE.get()),
         s -> s.is(VoltaicItems.PHOTOMASK.get()) && DesignItem.design(s) != null, this::changed);
     private double dose;
     private float voltage;
@@ -85,6 +86,10 @@ public class UvExposureBlockEntity extends SmartBlockEntity implements FabMachin
     private Boolean maskMatches() {
         BoardDesign board = DesignItem.design(slots.board());
         BoardDesign mask = DesignItem.design(slots.aux());
+        if (mask != null && slots.board().is(VoltaicItems.LAMINATED_CORE.get())) {
+            // an inner core takes its inner layers from any 4-layer mask, and its design from it
+            return mask.layers() == BoardDesign.MAX_LAYERS;
+        }
         if (board == null || mask == null) {
             return null;
         }
@@ -119,7 +124,11 @@ public class UvExposureBlockEntity extends SmartBlockEntity implements FabMachin
         }
         if (working && dose >= DOSE) {
             dose = 0;
-            slots.advance(VoltaicItems.EXPOSED_BOARD.get(), null);
+            if (slots.board().is(VoltaicItems.LAMINATED_CORE.get())) {
+                slots.advance(VoltaicItems.EXPOSED_CORE.get(), DesignItem.design(slots.aux()));
+            } else {
+                slots.advance(VoltaicItems.EXPOSED_BOARD.get(), null);
+            }
             working = false;
             struck = false;
             level.playSound(null, worldPosition, SoundEvents.STONE_BUTTON_CLICK_OFF, SoundSource.BLOCKS, 0.6f, 1.2f);

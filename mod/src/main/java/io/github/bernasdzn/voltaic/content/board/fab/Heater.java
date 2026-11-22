@@ -26,8 +26,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 
 /**
- * An electric heating element with a thermostat, as in the laminator's rollers and the
- * process tank: a resistor on the grid that heats a lump of metal, which loses heat to
+ * An electric heating element with a thermostat, as in the assembly bench's solder pot:
+ * a resistor on the grid that heats a lump of metal, which loses heat to
  * the room. The power it draws is whatever the grid delivers, so a sagging supply
  * heats slower and may never reach temperature.
  */

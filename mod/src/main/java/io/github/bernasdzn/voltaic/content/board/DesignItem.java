@@ -59,11 +59,19 @@ public class DesignItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         BoardDesign d = design(stack);
-        if (d == null) {
-            return;
+        boolean core = io.github.bernasdzn.voltaic.content.board.fab.Layering.isCore(stack);
+        if (d != null) {
+            tooltip.add(Component.translatable("voltaic.card.tooltip.design",
+                d.name().isBlank() ? Component.translatable("voltaic.card.tooltip.unnamed") : Component.literal(d.name()))
+                .withStyle(ChatFormatting.GRAY));
         }
-        tooltip.add(Component.translatable("voltaic.card.tooltip.design",
-            d.name().isBlank() ? Component.translatable("voltaic.card.tooltip.unnamed") : Component.literal(d.name()))
-            .withStyle(ChatFormatting.GRAY));
+        if (core) {
+            tooltip.add(Component.translatable("voltaic.fab.tooltip.core").withStyle(ChatFormatting.GOLD));
+        } else if (d != null && d.layers() > 1) {
+            boolean unplated = stack.is(io.github.bernasdzn.voltaic.VoltaicItems.DRILLED_PANEL.get())
+                || stack.is(io.github.bernasdzn.voltaic.VoltaicItems.MULTILAYER_BLANK.get());
+            tooltip.add(Component.translatable(unplated ? "voltaic.fab.tooltip.layers" : "voltaic.fab.tooltip.layers_plated",
+                d.layers()).withStyle(ChatFormatting.GRAY));
+        }
     }
 }

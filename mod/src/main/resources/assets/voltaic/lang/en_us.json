@@ -745,5 +745,21 @@
   "voltaic.ponder.fab_line.text_6": "A spout lays on green solder mask ink, and white legend ink if you want the part outlines",
   "voltaic.ponder.fab_line.text_7": "The assembly bench solders the parts on, and the test fixture checks the card",
   "voltaic.ponder.fab_line.text_8": "Boards keep their design through every step, so the line automates with belts, depots, pipes and funnels",
-  "voltaic.ponder.fab_line.text_9": "Shortcuts cost quality: a cold solder pot or no solder mask leaves faults the test fixture writes on the card"
+  "voltaic.ponder.fab_line.text_9": "Shortcuts cost quality: a cold solder pot or no solder mask leaves faults the test fixture writes on the card",
+  "item.voltaic.double_sided_laminate": "Double-Sided Laminate",
+  "item.voltaic.bonding_sheet": "Bonding Sheet",
+  "item.voltaic.multilayer_blank": "Multilayer Blank",
+  "fluid_type.voltaic.plating_bath": "Copper Plating Bath",
+  "block.voltaic.plating_bath": "Copper Plating Bath",
+  "item.voltaic.plating_bath_bucket": "Plating Bath Bucket",
+  "item.voltaic.drilled_panel": "Drilled Panel",
+  "item.voltaic.laminated_core": "Laminated Inner Core",
+  "item.voltaic.exposed_core": "Exposed Inner Core",
+  "item.voltaic.developed_core": "Developed Inner Core",
+  "item.voltaic.etched_core": "Etched Inner Core",
+  "item.voltaic.inner_core": "Inner Core",
+  "voltaic.fab.tooltip.layers": "%s copper layers, not yet plated through",
+  "voltaic.fab.tooltip.layers_plated": "%s copper layers, plated through",
+  "voltaic.fab.tooltip.core": "Inner layers of a 4-layer board: bond it between bonding sheets",
+  "voltaic.fab.wrong_stock": "Wrong laminate for this mask: single-sided, double-sided, or this design's multilayer blank"
 }

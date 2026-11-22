@@ -42,6 +42,8 @@ public final class VoltaicFluids {
     public static final FluidEntry<BaseFlowingFluid.Flowing> GREEN_MASK_INK = bath("green_mask_ink", 1200);
     /** White legend ink for the part outlines and labels, laid on by a spout. */
     public static final FluidEntry<BaseFlowingFluid.Flowing> WHITE_LEGEND_INK = bath("white_legend_ink", 1300);
+    /** Acid copper sulfate: copper plates out of it onto whatever the current makes the cathode. */
+    public static final FluidEntry<BaseFlowingFluid.Flowing> PLATING_BATH = bath("plating_bath", 1150);
 
     private static FluidEntry<BaseFlowingFluid.Flowing> bath(String name, int density) {
         return REGISTRATE.fluid(name, Voltaic.asResource("block/fluid/" + name + "_still"),

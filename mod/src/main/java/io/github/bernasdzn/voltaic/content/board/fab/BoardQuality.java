@@ -29,7 +29,7 @@ import net.minecraft.network.codec.StreamCodec;
  * real faults in the circuit: traces gone open, neighbouring nets bridged, leads not
  * soldered.
  *
- * @param filmLift   the photoresist didn't stick (laminator too cold): traces under it etch away
+ * @param filmLift   the photoresist didn't stick: traces under it etch away (no step sets it since lamination became heated compacting)
  * @param residue    copper left between traces (spent or cold etchant): bridges between nets
  * @param coldJoints the solder never properly melted (solder pot too cold): leads left open
  */

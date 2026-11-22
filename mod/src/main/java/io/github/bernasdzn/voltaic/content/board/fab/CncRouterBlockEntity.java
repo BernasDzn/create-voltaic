@@ -38,8 +38,9 @@ public class CncRouterBlockEntity extends KineticBlockEntity implements FabMachi
     public static final float TICKS_PER_HOLE = 5;
     public static final float STRESS_PER_RPM = 4;
 
-    private final BoardSlots slots = new BoardSlots(s -> s.is(VoltaicItems.BLANK_CIRCUIT_CARD.get()),
-        s -> s.is(VoltaicItems.PHOTOMASK.get()) && DesignItem.design(s) != null && DesignItem.design(s).layers() == 1,
+    private final BoardSlots slots = new BoardSlots(s -> s.is(VoltaicItems.BLANK_CIRCUIT_CARD.get())
+            || s.is(VoltaicItems.DOUBLE_SIDED_LAMINATE.get()) || s.is(VoltaicItems.MULTILAYER_BLANK.get()),
+        s -> s.is(VoltaicItems.PHOTOMASK.get()) && DesignItem.design(s) != null,
         this::changed);
     /** Holes drilled into the board in the slot so far. */
     private float drilled;
@@ -73,7 +74,8 @@ public class CncRouterBlockEntity extends KineticBlockEntity implements FabMachi
     }
 
     public boolean working() {
-        return slots.hasInput() && getSpeed() != 0 && program() != null;
+        BoardDesign d = program();
+        return slots.hasInput() && getSpeed() != 0 && d != null && Layering.stockFor(slots.board(), d);
     }
 
     /** The mask's design, if it can be made at all. */
@@ -104,7 +106,9 @@ public class CncRouterBlockEntity extends KineticBlockEntity implements FabMachi
         }
         if (drilled >= holes) {
             drilled = 0;
-            slots.advance(VoltaicItems.DRILLED_BOARD.get(), design);
+            // a layered board's holes join nothing until they are plated through
+            slots.advance(design.layers() > 1 ? VoltaicItems.DRILLED_PANEL.get() : VoltaicItems.DRILLED_BOARD.get(),
+                design);
         } else if (level.getGameTime() % 5 == 0) {
             sendData();
         }
@@ -131,6 +135,7 @@ public class CncRouterBlockEntity extends KineticBlockEntity implements FabMachi
         super.addToGoggleTooltip(tooltip, isPlayerSneaking);
         FabTooltips.status(tooltip, slots, slots.aux().isEmpty() ? "voltaic.fab.need_mask"
             : DesignItem.design(slots.aux()) != null && program() == null ? "voltaic.fab.mask_unsound"
+            : !Layering.stockFor(slots.board(), program()) ? "voltaic.fab.wrong_stock"
             : getSpeed() == 0 ? "voltaic.goggles.not_turning" : null);
         if (working()) {
             tooltip.add(FabTooltips.line(Component.translatable("voltaic.fab.drilling",
