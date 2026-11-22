@@ -6,6 +6,13 @@
     "voltaic:developed_board",
     "voltaic:etched_board",
     "voltaic:bare_board",
-    "voltaic:masked_board"
+    "voltaic:masked_board",
+    "voltaic:multilayer_blank",
+    "voltaic:drilled_panel",
+    "voltaic:laminated_core",
+    "voltaic:exposed_core",
+    "voltaic:developed_core",
+    "voltaic:etched_core",
+    "voltaic:inner_core"
   ]
 }

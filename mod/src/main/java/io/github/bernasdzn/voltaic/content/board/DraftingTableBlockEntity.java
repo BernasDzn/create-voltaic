@@ -97,21 +97,18 @@ public class DraftingTableBlockEntity extends SmartBlockEntity {
                 return;
             }
             out = CircuitCardItem.make(d);
-        } else if (d.layers() > 1) {
-            // the plated line (electroless copper, plating tank, lamination press) comes next
-            player.displayClientMessage(Component.translatable("voltaic.drafting.needs_plating")
-                .withStyle(ChatFormatting.RED), true);
-            return;
         } else {
+            // one film per copper layer: the mask is the set of them, registered together
+            int films = d.layers();
             Item film = VoltaicItems.ACETATE_FILM.get();
             Inventory inv = player.getInventory();
             if (!player.getAbilities().instabuild) {
-                if (inv.countItem(film) < 1 || inv.countItem(Items.INK_SAC) < 1) {
-                    player.displayClientMessage(Component.translatable("voltaic.drafting.need_film")
+                if (inv.countItem(film) < films || inv.countItem(Items.INK_SAC) < 1) {
+                    player.displayClientMessage(Component.translatable("voltaic.drafting.need_film", films)
                         .withStyle(ChatFormatting.RED), true);
                     return;
                 }
-                take(inv, film, 1);
+                take(inv, film, films);
                 take(inv, Items.INK_SAC, 1);
             }
             out = DesignItem.withDesign(new ItemStack(VoltaicItems.PHOTOMASK.get()), d);

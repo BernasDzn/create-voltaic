@@ -125,6 +125,72 @@ public final class CreateRecipeGameTests {
         h.succeed();
     }
 
+    /** The one output of {@code item} in a basin, or empty. */
+    private static ItemStack output(BasinBlockEntity basin, net.minecraft.world.item.Item item) {
+        for (int i = 0; i < basin.getOutputInventory().getSlots(); i++) {
+            if (basin.getOutputInventory().getStackInSlot(i).is(item)) {
+                return basin.getOutputInventory().getStackInSlot(i);
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /**
+     * The layered-board steps that run in basins: an inner core develops on its own items,
+     * bonds between two sheets on a heated press into a multilayer blank, and a drilled
+     * panel plates through into an ordinary drilled board, each keeping the design.
+     */
+    @GameTest(template = "bench", timeoutTicks = 100)
+    public static void layeredBoardStepsKeepTheirData(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "layeredBoardStepsKeepTheirData")) {
+            return;
+        }
+        clear(h);
+        BlockPos basinRel = new BlockPos(3, 3, 3);
+        h.setBlock(basinRel.below(), AllBlocks.BLAZE_BURNER.getDefaultState().setValue(
+            com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HEAT_LEVEL,
+            com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel.KINDLED));
+        h.setBlock(basinRel, AllBlocks.BASIN.getDefaultState());
+        BasinBlockEntity basin = (BasinBlockEntity) h.getBlockEntity(basinRel);
+        var fluids = basin.getTanks().getFirst().getPrimaryHandler();
+        var execute = net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+
+        basin.getInputInventory().insertItem(0, board(VoltaicItems.EXPOSED_CORE.get()), false);
+        fluids.fill(new FluidStack((Fluid) VoltaicFluids.DEVELOPER.getSource(), 100), execute);
+        Recipe<?> develop = recipe(h, "pcb/core_developing");
+        h.assertTrue(BasinRecipe.match(basin, develop) && BasinRecipe.apply(basin, develop), "an exposed core develops");
+        ItemStack developed = output(basin, VoltaicItems.DEVELOPED_CORE.get());
+        h.assertTrue(DESIGN.equals(developed.get(VoltaicDataComponents.BOARD_DESIGN.get())), "the developed core kept its design");
+        h.assertFalse(BasinRecipe.match(basin, recipe(h, "pcb/developing")), "the board recipe doesn't take a core");
+        clear(h);
+
+        h.setBlock(basinRel.below(), AllBlocks.BLAZE_BURNER.getDefaultState().setValue(
+            com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HEAT_LEVEL,
+            com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel.KINDLED));
+        h.setBlock(basinRel, AllBlocks.BASIN.getDefaultState());
+        basin = (BasinBlockEntity) h.getBlockEntity(basinRel);
+        basin.getInputInventory().insertItem(0, board(VoltaicItems.INNER_CORE.get()), false);
+        basin.getInputInventory().insertItem(1, new ItemStack(VoltaicItems.BONDING_SHEET.get(), 2), false);
+        Recipe<?> bond = recipe(h, "pcb/bonding");
+        h.assertTrue(BasinRecipe.match(basin, bond) && BasinRecipe.apply(basin, bond), "a heated press bonds the core");
+        ItemStack blank = output(basin, VoltaicItems.MULTILAYER_BLANK.get());
+        h.assertTrue(DESIGN.equals(blank.get(VoltaicDataComponents.BOARD_DESIGN.get())), "the multilayer blank kept the design");
+        clear(h);
+
+        h.setBlock(basinRel, AllBlocks.BASIN.getDefaultState());
+        basin = (BasinBlockEntity) h.getBlockEntity(basinRel);
+        basin.getInputInventory().insertItem(0, board(VoltaicItems.DRILLED_PANEL.get()), false);
+        basin.getTanks().getFirst().getPrimaryHandler()
+            .fill(new FluidStack((Fluid) VoltaicFluids.PLATING_BATH.getSource(), 1000), execute);
+        Recipe<?> plate = recipe(h, "electrolysis/plating_through");
+        h.assertTrue(BasinRecipe.match(basin, plate) && BasinRecipe.apply(basin, plate), "the panel plates through");
+        ItemStack plated = output(basin, VoltaicItems.DRILLED_BOARD.get());
+        h.assertTrue(DESIGN.equals(plated.get(VoltaicDataComponents.BOARD_DESIGN.get())), "the plated board kept its design");
+        h.assertTrue(plated.get(VoltaicDataComponents.QUALITY.get()) != null
+            && plated.get(VoltaicDataComponents.QUALITY.get()).residue() == 0.25f, "and its record");
+        h.succeed();
+    }
+
     /** Electrodes on a basin of crushed copper ore and water, on 24 V DC, refine it into an ingot and nuggets. */
     @GameTest(template = "bench", timeoutTicks = 2400)
     public static void electrodesRefineOreOnGridCurrent(GameTestHelper h) {

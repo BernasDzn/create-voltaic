@@ -1670,20 +1670,19 @@ public class DraftingTableScreen extends Screen {
         }
         int cy = top + GRID_Y + 156;
         if (design.layers() > 1) {
-            // what the copper takes to make: layers, plated holes, and whether this table can
+            // what the copper takes to make: layers, plated holes, vias
             int count = 0;
             for (boolean h : holes) {
                 count += h ? 1 : 0;
             }
-            Component fab = creative
-                ? Component.translatable("voltaic.drafting.fab", design.layers(), count,
-                    design.partCount(Kind.VIA) + design.partCount(Kind.TIE))
-                : Component.translatable("voltaic.drafting.fab_plating", design.layers());
+            Component fab = Component.translatable("voltaic.drafting.fab", design.layers(), count,
+                design.partCount(Kind.VIA) + design.partCount(Kind.TIE));
             cy = top + GRID_Y + 150;
-            g.drawWordWrap(font, fab, x, cy, PANEL_W, creative ? 0xFFB8C4D0 : BAD);
+            g.drawWordWrap(font, fab, x, cy, PANEL_W, 0xFFB8C4D0);
             cy += font.split(fab, PANEL_W).size() * 9 + 1;
         }
-        Component cost = Component.translatable(creative ? "voltaic.drafting.cost_creative" : "voltaic.drafting.cost");
+        Component cost = creative ? Component.translatable("voltaic.drafting.cost_creative")
+            : Component.translatable("voltaic.drafting.cost", design.layers());
         g.drawWordWrap(font, cost, x, cy, PANEL_W, DIM);
         cy += font.split(cost, PANEL_W).size() * 9;
         g.drawWordWrap(font, Component.literal(bom.isEmpty() ? "-" : bom.toString()), x, cy, PANEL_W, DIM);
