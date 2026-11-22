@@ -275,14 +275,9 @@ final class LogicIc {
         return ic;
     }
 
-    /** A PROM's program from its part text: up to 16 bytes in hex. Anything unreadable reads as 0. */
+    /** A PROM's program from its part text: see {@link BoardDesign#promWords}. */
     static int[] program(String text) {
-        int[] words = new int[16];
-        String t = text == null ? "" : text.replaceAll("[^0-9A-Fa-f]", "");
-        for (int w = 0; w < 16 && 2 * w + 1 < t.length(); w++) {
-            words[w] = Integer.parseInt(t.substring(2 * w, 2 * w + 2), 16);
-        }
-        return words;
+        return BoardDesign.promWords(text);
     }
 
     // ---- cells -----------------------------------------------------------------------

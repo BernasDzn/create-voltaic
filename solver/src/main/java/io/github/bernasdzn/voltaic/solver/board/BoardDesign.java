@@ -496,6 +496,16 @@ public final class BoardDesign {
         }
     }
 
+    /** A PROM's 16 words from its part text: pairs of hex digits from address 0. Anything unreadable reads as 0. */
+    public static int[] promWords(String text) {
+        int[] words = new int[16];
+        String t = text == null ? "" : text.replaceAll("[^0-9A-Fa-f]", "");
+        for (int w = 0; w < 16 && 2 * w + 1 < t.length(); w++) {
+            words[w] = Integer.parseInt(t.substring(2 * w, 2 * w + 2), 16);
+        }
+        return words;
+    }
+
     /** Text as a label may hold it: printable, without the design format's separators, at most {@link Part#MAX_TEXT} long. */
     public static String cleanText(String t) {
         StringBuilder sb = new StringBuilder();
@@ -579,6 +589,11 @@ public final class BoardDesign {
 
     public boolean removePart(Part p) {
         return parts.remove(p);
+    }
+
+    /** Puts {@code p} in place of part {@code index}, keeping the parts' order (and so their indices). */
+    public void setPart(int index, Part p) {
+        parts.set(index, p);
     }
 
     /**

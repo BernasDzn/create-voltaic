@@ -431,6 +431,15 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         }
         int index = controlAt(hit);
         if (index < 0) {
+            // creative: a click anywhere else on a board with a PROM opens its program to edit
+            if (player.getAbilities().instabuild && !romParts().isEmpty()) {
+                if (level.isClientSide && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+                    int at = partAt(hit);
+                    io.github.bernasdzn.voltaic.client.board.RomEditorScreen.open(worldPosition,
+                        at >= 0 && design().parts().get(at).kind() == BoardDesign.Kind.PROM ? at : -1);
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
             return InteractionResult.PASS;
         }
         if (level.isClientSide) {
@@ -491,6 +500,70 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         setChanged();
         sendData();
         return InteractionResult.SUCCESS;
+    }
+
+    // ---- creative ROM programming --------------------------------------------------------
+
+    /** Part indices (in the design) of the board's PROMs, in design order. */
+    public List<Integer> romParts() {
+        BoardDesign d = design();
+        if (d == null) {
+            return List.of();
+        }
+        List<Integer> out = new java.util.ArrayList<>();
+        for (int i = 0; i < d.parts().size(); i++) {
+            if (d.parts().get(i).kind() == BoardDesign.Kind.PROM) {
+                out.add(i);
+            }
+        }
+        return out;
+    }
+
+    /** A PROM's 16 words as its part text holds them: every byte, in upper-case hex. */
+    public static String romText(int[] words) {
+        StringBuilder sb = new StringBuilder(32);
+        for (int w = 0; w < 16; w++) {
+            sb.append(String.format(Locale.ROOT, "%02X", w < words.length ? words[w] & 0xFF : 0));
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Creative: writes new programs into the board's PROMs ({@code programs} maps a PROM's part
+     * index to its hex text). The card is rewritten and the board rebuilt from it, so every 1
+     * bit is a transistor again, as if the card had been made with that program; wires, hand
+     * controls and part states stay. Returns whether anything changed.
+     */
+    public boolean writeRoms(java.util.Map<Integer, String> programs) {
+        BoardDesign d = design();
+        if (d == null || card.isEmpty() || level == null || level.isClientSide) {
+            return false;
+        }
+        BoardDesign next = d.copy();
+        boolean changed = false;
+        for (var e : programs.entrySet()) {
+            int i = e.getKey();
+            if (i < 0 || i >= d.parts().size() || d.parts().get(i).kind() != BoardDesign.Kind.PROM) {
+                continue;
+            }
+            BoardDesign.Part p = d.parts().get(i);
+            int[] words = BoardDesign.promWords(e.getValue());
+            if (!java.util.Arrays.equals(words, BoardDesign.promWords(p.text()))) {
+                next.setPart(i, p.withText(romText(words)));
+                changed = true;
+            }
+        }
+        if (!changed) {
+            return false;
+        }
+        DesignItem.withDesign(card, next);
+        designRead = false;
+        syncDevice(false);
+        level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.6f, 1.6f);
+        setChanged();
+        sendData();
+        sendIndicators();
+        return true;
     }
 
     // ---- ticking -------------------------------------------------------------------------
