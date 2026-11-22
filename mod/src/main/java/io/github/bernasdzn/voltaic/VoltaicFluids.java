@@ -37,6 +37,9 @@ public final class VoltaicFluids {
     /** Etchant loaded with dissolved copper until it no longer etches. */
     public static final FluidEntry<BaseFlowingFluid.Flowing> SPENT_ETCHANT = bath("spent_etchant", 1450);
 
+    /** Acid copper sulfate: copper plates out of it onto whatever the current makes the cathode. */
+    public static final FluidEntry<BaseFlowingFluid.Flowing> PLATING_BATH = bath("plating_bath", 1150);
+
     private static FluidEntry<BaseFlowingFluid.Flowing> bath(String name, int density) {
         return REGISTRATE.fluid(name, Voltaic.asResource("block/fluid/" + name + "_still"),
                 Voltaic.asResource("block/fluid/" + name + "_flow"))

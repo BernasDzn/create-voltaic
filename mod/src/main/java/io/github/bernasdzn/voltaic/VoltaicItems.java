@@ -63,6 +63,15 @@ public final class VoltaicItems {
         .model((c, p) -> {})
         .register();
 
+    /** Glass-epoxy (FR-4) with copper on both faces: the stock for double-sided boards and multilayer cores. */
+    public static final ItemEntry<Item> DOUBLE_SIDED_LAMINATE = REGISTRATE.item("double_sided_laminate", Item::new)
+        .model((c, p) -> {})
+        .register();
+    /** Prepreg (glass cloth in half-cured resin) with a copper foil: bonds outer copper onto an inner core. */
+    public static final ItemEntry<Item> BONDING_SHEET = REGISTRATE.item("bonding_sheet", Item::new)
+        .model((c, p) -> {})
+        .register();
+
     public static final ItemEntry<CircuitCardItem> CIRCUIT_CARD = REGISTRATE.item("circuit_card", CircuitCardItem::new)
         .properties(p -> p.stacksTo(1))
         .model((c, p) -> {})
@@ -91,6 +100,16 @@ public final class VoltaicItems {
     /** Sodium carbonate leached from kelp ash. */
     public static final ItemEntry<Item> SODA_ASH = simple("soda_ash");
     public static final ItemEntry<DesignItem> PHOTOMASK = design("photomask", 1);
+    /** An inner core bonded between outer copper: a 4-layer board ready to drill. */
+    public static final ItemEntry<DesignItem> MULTILAYER_BLANK = design("multilayer_blank", 16);
+    /** A layered board drilled but not yet plated: its holes don't join its layers until they are. */
+    public static final ItemEntry<DesignItem> DRILLED_PANEL = design("drilled_panel", 16);
+    // a 4-layer board's inner core, imaged and etched with the inner layers before it is bonded
+    public static final ItemEntry<DesignItem> LAMINATED_CORE = design("laminated_core", 16);
+    public static final ItemEntry<DesignItem> EXPOSED_CORE = design("exposed_core", 16);
+    public static final ItemEntry<DesignItem> DEVELOPED_CORE = design("developed_core", 16);
+    public static final ItemEntry<DesignItem> ETCHED_CORE = design("etched_core", 16);
+    public static final ItemEntry<DesignItem> INNER_CORE = design("inner_core", 16);
     public static final ItemEntry<DesignItem> DRILLED_BOARD = design("drilled_board", 16);
     public static final ItemEntry<DesignItem> LAMINATED_BOARD = design("laminated_board", 16);
     public static final ItemEntry<DesignItem> EXPOSED_BOARD = design("exposed_board", 16);

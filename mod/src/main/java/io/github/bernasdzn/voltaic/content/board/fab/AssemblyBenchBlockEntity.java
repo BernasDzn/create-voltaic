@@ -243,8 +243,10 @@ public class AssemblyBenchBlockEntity extends SmartBlockEntity implements FabMac
             }
         }
         boolean masked = slots.board().is(VoltaicItems.MASKED_BOARD.get());
+        // plated-through holes wick the solder up the barrel: half the bad joints of a cold pot
+        float plated = Layering.layers(slots.board()) > 1 ? Layering.PLATED_COLD_JOINTS : 1;
         BoardQuality q = slots.quality()
-            .withColdJoints((float) ((READY - coldest) / (READY - MELT)))
+            .withColdJoints(plated * (float) ((READY - coldest) / (READY - MELT)))
             .withResidue(masked ? 0 : UNMASKED_BRIDGING);
         slots.advance(VoltaicItems.ASSEMBLED_CARD.get(), null);
         slots.setQuality(q);
