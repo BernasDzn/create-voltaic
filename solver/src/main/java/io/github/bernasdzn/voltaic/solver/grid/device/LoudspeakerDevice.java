@@ -37,6 +37,7 @@ public class LoudspeakerDevice extends TwoTerminalDevice<Resistor> {
 
     private final double impedance;
     private final double ratedWatts;
+    private final double loudWatts;
     private final Audio audio;
     private final double ratedCurrent;
     private int mid;
@@ -55,6 +56,7 @@ public class LoudspeakerDevice extends TwoTerminalDevice<Resistor> {
         super(id);
         this.impedance = impedance;
         this.ratedWatts = ratedWatts;
+        this.loudWatts = loudWatts;
         this.burnt = burnt;
         ratedCurrent = Math.sqrt(ratedWatts / impedance);
         audio = new Audio(Math.sqrt(loudWatts / impedance));
@@ -134,6 +136,11 @@ public class LoudspeakerDevice extends TwoTerminalDevice<Resistor> {
 
     public double impedance() {
         return impedance;
+    }
+
+    /** The electrical power at which it plays at full volume. */
+    public double loudWatts() {
+        return loudWatts;
     }
 
     public double ratedWatts() {

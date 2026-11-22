@@ -546,6 +546,11 @@ public final class LevelGrid extends SavedData {
         return tag;
     }
 
+    /** A grid read back from {@link #save}, as a world load would (for save/reload tests). */
+    public static LevelGrid reloaded(LevelGrid saved, HolderLookup.Provider registries) {
+        return load(saved.save(new CompoundTag(), registries), registries);
+    }
+
     private static LevelGrid load(CompoundTag tag, HolderLookup.Provider registries) {
         LevelGrid lg = new LevelGrid();
         for (Tag t : tag.getList("AuxDevices", Tag.TAG_COMPOUND)) {

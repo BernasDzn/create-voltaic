@@ -36,6 +36,8 @@ import io.github.bernasdzn.voltaic.solver.grid.device.FuseDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.InductionMotorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.JunctionDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.LampDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.LedDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.LoudspeakerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.RectifierLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
@@ -79,6 +81,23 @@ public final class DeviceCodecs {
             d.restore(t.getDouble("Temp"));
             return d;
         }),
+
+        // without these two an LED pilot light or horn speaker vanished from the save and
+        // every wire on it was dropped as "no device" when the world loaded again
+        new Codec<>("led", LedDevice.class, (d, t) -> {
+            t.putDouble("V", d.ratedVoltage());
+            t.putInt("Colour", d.colour().ordinal());
+            t.putBoolean("Burnt", d.isBurnt());
+        }, (id, t) -> new LedDevice(id, t.getDouble("V"), LedDevice.Colour.of(t.getInt("Colour")),
+            t.getBoolean("Burnt"))),
+
+        new Codec<>("loudspeaker", LoudspeakerDevice.class, (d, t) -> {
+            t.putDouble("Ohms", d.impedance());
+            t.putDouble("W", d.ratedWatts());
+            t.putDouble("LoudW", d.loudWatts());
+            t.putBoolean("Burnt", d.burnt());
+        }, (id, t) -> new LoudspeakerDevice(id, t.getDouble("Ohms"), t.getDouble("W"), t.getDouble("LoudW"),
+            t.getBoolean("Burnt"))),
 
         new Codec<>("switch", SwitchDevice.class, (d, t) -> {
             t.putBoolean("Closed", d.isClosed());
