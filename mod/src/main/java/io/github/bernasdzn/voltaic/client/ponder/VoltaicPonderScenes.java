@@ -28,6 +28,8 @@ import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import net.minecraft.client.Minecraft;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import io.github.bernasdzn.voltaic.VoltaicItems;
+import io.github.bernasdzn.voltaic.VoltaicBlocks;
+import io.github.bernasdzn.voltaic.content.electrolysis.ElectrodeBlock;
 import java.util.Optional;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -1435,6 +1437,100 @@ public final class VoltaicPonderScenes {
             .pointAt(util.vector().topOf(fixture))
             .placeNearTarget();
         scene.idle(100);
+        scene.markAsFinished();
+    }
+
+    /** Double-sided and 4-layer boards on the same line: plating in an electrolytic cell, inner cores and bonding. */
+    public static void layeredBoards(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("layered_boards", "Double-sided and 4-layer boards");
+        scene.configureBasePlate(0, 0, 9);
+        base(scene, util);
+        BlockPos cnc = util.grid().at(7, 1, 2);
+        BlockPos lamHeater = util.grid().at(5, 1, 2);
+        BlockPos lamBasin = util.grid().at(5, 2, 2);
+        BlockPos press = util.grid().at(5, 4, 2);
+        BlockPos uv = util.grid().at(3, 1, 2);
+        BlockPos wetHeater = util.grid().at(1, 1, 2);
+        BlockPos wetBasin = util.grid().at(1, 2, 2);
+        BlockPos cell = util.grid().at(1, 3, 2);
+
+        scene.overlay().showText(90)
+            .text("Layered boards use the same machines as single-sided ones, with a few extra basin steps")
+            .pointAt(util.vector().topOf(util.grid().at(4, 0, 3)))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        show(scene, util, lamHeater);
+        show(scene, util, lamBasin);
+        show(scene, util, press);
+        scene.idle(10);
+        prop(scene, lamHeater, "blaze", "kindled");
+        scene.overlay().showControls(util.vector().topOf(lamBasin), Pointing.DOWN, 30)
+            .withItem(new ItemStack(VoltaicItems.DOUBLE_SIDED_LAMINATE.get()));
+        scene.overlay().showText(90)
+            .text("Heated compacting of glass panes, phenolic resin and two copper sheets makes double-sided laminate")
+            .pointAt(util.vector().topOf(lamBasin))
+            .placeNearTarget();
+        scene.idle(100);
+        show(scene, util, cnc);
+        scene.idle(10);
+        scene.overlay().showControls(util.vector().topOf(cnc), Pointing.DOWN, 25).rightClick()
+            .withItem(new ItemStack(VoltaicItems.PHOTOMASK.get()));
+        scene.overlay().showText(90)
+            .text("Plot the mask at the drafting table (one acetate film per layer). The CNC router drills the laminate into a drilled panel")
+            .pointAt(util.vector().topOf(cnc))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.world().setBlock(cell, VoltaicBlocks.ELECTRODES.getDefaultState().setValue(ElectrodeBlock.FACING, Direction.SOUTH), false);
+        show(scene, util, wetHeater);
+        show(scene, util, wetBasin);
+        scene.idle(5);
+        show(scene, util, cell);
+        scene.idle(10);
+        scene.overlay().showControls(util.vector().topOf(cell), Pointing.DOWN, 30)
+            .withItem(new ItemStack(VoltaicItems.DRILLED_PANEL.get()));
+        scene.overlay().showText(100)
+            .text("Electrolytic electrodes on a basin of copper plating bath line the holes with copper: 2300 C, about 55 s at 42 A")
+            .pointAt(util.vector().topOf(cell))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(110);
+        scene.overlay().showText(90)
+            .text("The plated panel comes out as a drilled board and goes down the normal line: resist, UV, develop, etch, strip, mask")
+            .pointAt(util.vector().topOf(wetBasin))
+            .placeNearTarget();
+        scene.idle(100);
+        show(scene, util, uv);
+        scene.idle(10);
+        prop(scene, uv, "lit", "true");
+        scene.overlay().showControls(util.vector().topOf(uv), Pointing.DOWN, 30)
+            .withItem(new ItemStack(VoltaicItems.LAMINATED_CORE.get()));
+        scene.overlay().showText(100)
+            .text("For 4 layers, the inner two are etched first: a laminate with resist becomes a laminated inner core, exposed with the 4-layer mask")
+            .pointAt(util.vector().topOf(uv))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(110);
+        scene.overlay().showText(90)
+            .text("Develop, etch and strip the core in basins like any board, and it becomes an inner core")
+            .pointAt(util.vector().topOf(wetBasin))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.overlay().showControls(util.vector().topOf(lamBasin), Pointing.DOWN, 30)
+            .withItem(new ItemStack(VoltaicItems.BONDING_SHEET.get(), 2));
+        scene.overlay().showText(100)
+            .text("Heated compacting bonds the inner core between two bonding sheets into a multilayer blank. Drill it with the same mask, then plate it")
+            .pointAt(util.vector().topOf(lamBasin))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(110);
+        scene.overlay().showText(110)
+            .text("The payoff: more circuit per card, traces that cross without jumpers, thicker copper, ground planes, and half the cold joints")
+            .pointAt(util.vector().topOf(util.grid().at(4, 0, 3)))
+            .placeNearTarget();
+        scene.idle(120);
         scene.markAsFinished();
     }
 

@@ -503,7 +503,7 @@ Two traces side by side share the current, so doubling a trace up on the other s
 
 **Planes (4 layers):** an inner layer can be poured as a **Plane**, a solid sheet of copper (usually ground or the supply) that spreads current wide and runs cool. Holes pass through it in a clearance ring unless you join them to it with a **Plane tie**. A plane takes no traces.
 
-Layered boards are **creative only** for now: print them at the Creative PCB Table. The survival plating line comes later.
+You can print layered boards at the Creative PCB Table, or make them in survival on the same fab line with a few extra basin steps (see *Layered boards (survival)*).
 
 ### The fabrication line (survival)
 
@@ -539,6 +539,40 @@ Each machine:
 - **Assembly Bench:** right-click with resistors, capacitors, inductors, diodes, MOSFETs or jumpers to fill the tray; empty hand (with no board in the jig) takes parts back. It says which parts are short.
 - **Test Fixture:** bed-of-nails test; good cards become Circuit Cards, bad ones come out unchanged with the faults (open, short, bad joint) in the tooltip so a filter can sort them.
 
+### Layered boards (survival)
+
+Double-sided and 4-layer boards use the same machines as single-sided ones: no new machines, just a few extra basin steps. The mask costs **one acetate film per layer** (plus one ink sac), and the drafting table shows the layers, holes and vias before you plot.
+
+**Why bother:** a layered board fits much more circuit in the same 16 × 16 card, traces cross on the other side instead of needing jumpers, the plated outer copper is thicker (60 µm against 35 µm) so traces carry more current before they run hot, a 4-layer board can pour ground and supply **planes**, and plated holes take solder well, so assembly makes **half as many cold joints**.
+
+**Double-sided (2L):**
+
+| Step | Machine | In | Out |
+|---|---|---|---|
+| 0 | Compacting, **heated** | 2 glass pane + phenolic resin + 2 copper sheet | 2 Double-Sided Laminate |
+| 1 | Drafting table | a 2-layer design + 2 acetate film + 1 ink sac | Photomask |
+| 2 | CNC Router | double-sided laminate + photomask | Drilled Panel (holes not yet plated) |
+| 3 | Electrolytic Electrodes on a basin | drilled panel + 100 mB **copper plating bath** | Drilled Board (plated) |
+| 4 on | the normal line from step 3 (photoresist, UV, develop, etch, strip, mask, assembly, test) | | Circuit Card |
+
+Plating passes 2300 C through the cell: about 55 s at the full 42 A of a 120 V supply, longer on a weak one. That is enough copper (about 0.76 g) to line every hole 25 µm thick.
+
+**4-layer (4L):** the two inner layers are etched first on a double-sided laminate (the **inner core**), then bonded between two outer foils, then drilled, plated and finished like a double-sided board.
+
+| Step | Machine | In | Out |
+|---|---|---|---|
+| 1 | Drafting table | a 4-layer design + 4 acetate film + 1 ink sac | Photomask |
+| 2 | Compacting, **heated** | double-sided laminate + dry film photoresist | Laminated Inner Core |
+| 3 | UV Exposure Unit | laminated core + the 4-layer photomask | Exposed Inner Core (takes the design) |
+| 4 | Mixing | exposed core + 50 mB developer | Developed Inner Core |
+| 5 | Mixing, **heated** | developed core + 100 mB etchant | Etched Inner Core + 100 mB spent etchant |
+| 6 | Mixing | etched core + 50 mB stripper | Inner Core |
+| 7 | Compacting, **heated** | inner core + 2 Bonding Sheet | Multilayer Blank |
+| 8 | CNC Router | multilayer blank + the **same** photomask | Drilled Panel |
+| 9 | Electrolytic Electrodes on a basin | drilled panel + 100 mB plating bath | Drilled Board, then the normal line from step 3 |
+
+The router only drills a multilayer blank with the mask its core was exposed with, so keep the mask with the batch. One mask does every step of one design and is never used up.
+
 ### Fab materials
 
 | Item | Recipe |
@@ -554,6 +588,9 @@ Each machine:
 | Ferric Chloride Etchant | Mixing (heated): crushed raw iron + 2 kelp ash + water |
 | Resist Stripper | Mixing (heated): soda ash + limestone + water |
 | Spent Etchant | comes out of every etched board |
+| Double-Sided Laminate | Compacting (heated): 2 glass pane + phenolic resin + 2 copper sheet → 2 |
+| Bonding Sheet | Mixing: glass pane + phenolic resin + 2 copper sheet → 2 (resin-soaked glass cloth with an outer copper foil) |
+| Copper Plating Bath (fluid) | Mixing (heated): crushed raw copper + kelp ash + water → 1000 mB (10 panels) |
 
 All the baths and inks are ordinary fluids: carry them in plain buckets, pipe them, store them in fluid tanks.
 | Resistor | clay ball + coal + copper nugget |
@@ -564,7 +601,7 @@ All the baths and inks are ordinary fluids: carry them in plain buckets, pipe th
 | P-Channel MOSFET | polished rose quartz + glowstone dust + 3 copper nuggets |
 | Wire Jumper | copper nugget |
 
-Intermediate boards (Drilled, Laminated, Exposed, Developed, Etched, Bare Copper, Masked, Assembled Card) carry the design with them; you only make them on the line.
+Intermediate boards (Drilled Panel, Drilled, Laminated, Exposed, Developed, Etched, Bare Copper, Masked, Assembled Card, and the inner core stages and Multilayer Blank) carry the design with them; you only make them on the line.
 
 ### Schematics
 

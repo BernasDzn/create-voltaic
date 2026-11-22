@@ -66,6 +66,9 @@ public class VoltaicPonderPlugin implements PonderPlugin {
             "rf_ammeter", "telegraph_key", "spark_gap", "coherer");
         scene(h, "radio/loop_aerial", VoltaicPonderScenes::loopAerial, "loop_aerial");
         scene(h, "radio/horn_speaker", VoltaicPonderScenes::hornSpeaker, "horn_speaker");
+        scene(h, "pcb/fab_line", VoltaicPonderScenes::layeredBoards, "double_sided_laminate", "drilled_panel",
+            "plating_bath_bucket", "laminated_core", "exposed_core", "developed_core", "etched_core", "inner_core",
+            "bonding_sheet", "multilayer_blank", "electrodes", "photomask");
         scene(h, "pcb/fab_line", VoltaicPonderScenes::fabLine, "cnc_router", "uv_exposure_unit",
             "assembly_bench", "test_fixture", "photomask", "drilled_board",
             "laminated_board", "exposed_board", "developed_board", "etched_board", "bare_board", "masked_board",
