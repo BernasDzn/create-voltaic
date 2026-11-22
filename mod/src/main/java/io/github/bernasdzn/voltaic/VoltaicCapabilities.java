@@ -19,7 +19,6 @@ package io.github.bernasdzn.voltaic;
 
 import io.github.bernasdzn.voltaic.content.arcfurnace.ArcFurnaceBlockEntity;
 import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
-import io.github.bernasdzn.voltaic.content.refinery.RefineryBlockEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -32,21 +31,11 @@ public final class VoltaicCapabilities {
 
     @SubscribeEvent
     public static void register(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.REFINERY.get(),
-            (be, side) -> be.itemHandler());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.ARC_FURNACE.get(),
             (be, side) -> be.itemHandler());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.CNC_ROUTER.get(),
             (be, side) -> be.slots().automation());
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.LAMINATOR.get(),
-            (be, side) -> be.slots().automation());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.UV_EXPOSURE_UNIT.get(),
-            (be, side) -> be.slots().automation());
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.PROCESS_TANK.get(),
-            (be, side) -> be.slots().automation());
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, VoltaicBlockEntityTypes.PROCESS_TANK.get(),
-            (be, side) -> be.tank());
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.SCREEN_PRINTER.get(),
             (be, side) -> be.slots().automation());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.ASSEMBLY_BENCH.get(),
             (be, side) -> be.automation());
@@ -63,9 +52,6 @@ public final class VoltaicCapabilities {
                 return null;
             }
             var controller = level.getBlockEntity(c);
-            if (controller instanceof RefineryBlockEntity refinery) {
-                return refinery.itemHandler();
-            }
             return controller instanceof ArcFurnaceBlockEntity furnace ? furnace.itemHandler() : null;
         }, VoltaicBlocks.MACHINE_FRAME.get());
     }

@@ -1,0 +1,23 @@
+{
+  "type": "voltaic:electrolysis",
+  "charge": 167,
+  "ingredients": [
+    {
+      "item": "create:crushed_raw_gold"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "minecraft:water",
+      "amount": 50
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:gold_ingot"
+    },
+    {
+      "id": "minecraft:gold_nugget",
+      "count": 3
+    }
+  ]
+}

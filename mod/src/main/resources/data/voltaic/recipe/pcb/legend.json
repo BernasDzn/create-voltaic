@@ -1,0 +1,31 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    {
+      "type": "neoforge:difference",
+      "base": {
+        "item": "voltaic:masked_board"
+      },
+      "subtracted": {
+        "type": "neoforge:components",
+        "items": "voltaic:masked_board",
+        "components": {
+          "voltaic:legend": true
+        }
+      }
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "voltaic:white_legend_ink",
+      "amount": 25
+    }
+  ],
+  "results": [
+    {
+      "id": "voltaic:masked_board",
+      "components": {
+        "voltaic:legend": true
+      }
+    }
+  ]
+}

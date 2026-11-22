@@ -1,0 +1,11 @@
+{
+  "values": [
+    "voltaic:drilled_board",
+    "voltaic:laminated_board",
+    "voltaic:exposed_board",
+    "voltaic:developed_board",
+    "voltaic:etched_board",
+    "voltaic:bare_board",
+    "voltaic:masked_board"
+  ]
+}

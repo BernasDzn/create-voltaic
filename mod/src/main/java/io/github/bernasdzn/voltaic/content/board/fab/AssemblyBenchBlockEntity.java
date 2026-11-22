@@ -217,7 +217,7 @@ public class AssemblyBenchBlockEntity extends SmartBlockEntity implements FabMac
             }
         } else {
             coldest = Math.min(coldest, heater.temperature());
-            int ticks = TICKS_PER_PART * (ScreenPrinterBlockEntity.hasLegend(slots.board()) ? 1 : 2);
+            int ticks = TICKS_PER_PART * (BoardData.hasLegend(slots.board()) ? 1 : 2);
             progress += 1f / (ticks * Math.max(1, partCount()));
             if (level.getGameTime() % ticks == 0) {
                 level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.08f, 2f);
@@ -293,7 +293,7 @@ public class AssemblyBenchBlockEntity extends SmartBlockEntity implements FabMac
                 tooltip.add(FabTooltips.line(Component.translatable("voltaic.fab.no_mask")
                     .withStyle(ChatFormatting.GOLD)));
             }
-            if (!ScreenPrinterBlockEntity.hasLegend(slots.board())) {
+            if (!BoardData.hasLegend(slots.board())) {
                 tooltip.add(FabTooltips.line(Component.translatable("voltaic.fab.no_legend")
                     .withStyle(ChatFormatting.GRAY)));
             }

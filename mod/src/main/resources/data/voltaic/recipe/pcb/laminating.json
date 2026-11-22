@@ -1,0 +1,17 @@
+{
+  "type": "create:compacting",
+  "heat_requirement": "heated",
+  "ingredients": [
+    {
+      "item": "voltaic:drilled_board"
+    },
+    {
+      "item": "voltaic:photoresist_roll"
+    }
+  ],
+  "results": [
+    {
+      "id": "voltaic:laminated_board"
+    }
+  ]
+}

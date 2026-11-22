@@ -1,0 +1,18 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    {
+      "item": "voltaic:etched_board"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "voltaic:stripper",
+      "amount": 50
+    }
+  ],
+  "results": [
+    {
+      "id": "voltaic:bare_board"
+    }
+  ]
+}

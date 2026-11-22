@@ -1,0 +1,23 @@
+{
+  "type": "create:mixing",
+  "heat_requirement": "heated",
+  "ingredients": [
+    {
+      "item": "voltaic:developed_board"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "voltaic:etchant",
+      "amount": 100
+    }
+  ],
+  "results": [
+    {
+      "id": "voltaic:etched_board"
+    },
+    {
+      "id": "voltaic:spent_etchant",
+      "amount": 100
+    }
+  ]
+}

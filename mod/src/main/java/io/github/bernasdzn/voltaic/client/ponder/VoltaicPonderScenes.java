@@ -796,48 +796,61 @@ public final class VoltaicPonderScenes {
         scene.markAsFinished();
     }
 
-    public static void refinery(SceneBuilder builder, SceneBuildingUtil util) {
+    public static void electrodes(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
-        scene.title("electrolytic_refinery", "Refining ore with electrolysis");
+        scene.title("electrodes", "Electrolysis in a basin");
         scene.configureBasePlate(0, 0, 7);
         base(scene, util);
-        BlockPos ref = util.grid().at(3, 1, 2);
-        BlockPos funnel = util.grid().at(3, 3, 2);
-        BlockPos depot = util.grid().at(1, 1, 1);
-        BlockPos out = util.grid().at(2, 1, 1);
+        BlockPos stand = util.grid().at(3, 1, 2);
+        BlockPos basin = util.grid().at(3, 2, 2);
+        BlockPos rack = util.grid().at(3, 3, 2);
+        BlockPos depot = util.grid().at(2, 1, 2);
+        BlockPos bat = util.grid().at(6, 1, 2);
 
-        show(scene, util, ref);
-        scene.idle(15);
+        show(scene, util, stand);
+        show(scene, util, basin);
+        scene.idle(10);
+        show(scene, util, rack);
+        scene.idle(10);
         scene.overlay().showText(90)
-            .text("The electrolytic refinery is a 3 x 2 x 2 tank. It turns each crushed ore into an ingot and three nuggets")
-            .pointAt(util.vector().topOf(ref).add(0, 1, 0))
+            .text("Electrolytic electrodes sit on a Create basin and make it an electrolytic cell, the way a mixer makes it a mixing basin")
+            .pointAt(util.vector().topOf(rack))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
         scene.world().showSection(util.select().fromTo(6, 1, 1, 6, 1, 3), Direction.DOWN);
         scene.idle(10);
-        BlockPos bat = util.grid().at(6, 1, 2);
-        wire(scene, bat, 0, ref, 0, WireInstruction.PLUS);
-        wire(scene, bat, 1, ref, 1, WireInstruction.MINUS);
+        wire(scene, bat, 0, rack, 0, WireInstruction.PLUS);
+        wire(scene, bat, 1, rack, 1, WireInstruction.MINUS);
         scene.overlay().showText(90)
-            .text("It takes 120 V DC and up to 5 kW: about 4 seconds per ore at full power")
-            .pointAt(util.vector().topOf(bat))
+            .text("Copper anodes hang from the + bar, iron cathodes from the - bar. A working cell draws about 42 A at 120 V DC")
+            .pointAt(util.vector().topOf(rack))
             .placeNearTarget();
         scene.idle(100);
-        show(scene, util, funnel);
+        scene.overlay().showControls(util.vector().topOf(basin), Pointing.DOWN, 30)
+            .withItem(new ItemStack(AllItems.CRUSHED_COPPER.get()));
         scene.idle(10);
         scene.overlay().showText(90)
-            .text("Funnels, chutes and mechanical arms put ore into any part of it and take out only the metal")
-            .pointAt(util.vector().topOf(funnel))
+            .text("A recipe runs on the charge that passes: crushed ore and water need 167 C, so more current refines faster")
+            .pointAt(util.vector().topOf(basin))
             .placeNearTarget()
             .attachKeyFrame();
-        scene.idle(30);
-        scene.world().showSection(util.select().fromTo(depot, out), Direction.DOWN);
+        scene.idle(100);
+        show(scene, util, depot);
         scene.idle(20);
         scene.world().createItemOnBeltLike(depot, Direction.EAST, new ItemStack(Items.COPPER_INGOT));
-        scene.idle(60);
+        scene.idle(30);
         scene.world().createItemOnBeltLike(depot, Direction.EAST, new ItemStack(AllItems.COPPER_NUGGET.get(), 3));
-        scene.idle(60);
+        scene.overlay().showText(90)
+            .text("Each crushed ore gives an ingot and three nuggets, and copper sometimes a gold nugget. Outputs leave like any basin's")
+            .pointAt(util.vector().topOf(depot))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.overlay().showText(90)
+            .text("The same cell plates copper into the holes of layered boards. Heat under the basin works as for any basin recipe")
+            .pointAt(util.vector().topOf(rack))
+            .placeNearTarget();
+        scene.idle(100);
         scene.markAsFinished();
     }
 
@@ -1335,15 +1348,20 @@ public final class VoltaicPonderScenes {
         scene.configureBasePlate(0, 0, 9);
         base(scene, util);
         BlockPos cnc = util.grid().at(7, 1, 2);
-        BlockPos lam = util.grid().at(5, 1, 2);
+        BlockPos lamHeater = util.grid().at(5, 1, 2);
+        BlockPos lamBasin = util.grid().at(5, 2, 2);
+        BlockPos press = util.grid().at(5, 4, 2);
         BlockPos uv = util.grid().at(3, 1, 2);
-        BlockPos tank = util.grid().at(1, 1, 2);
-        BlockPos printer = util.grid().at(7, 1, 5);
+        BlockPos wetHeater = util.grid().at(1, 1, 2);
+        BlockPos wetBasin = util.grid().at(1, 2, 2);
+        BlockPos mixer = util.grid().at(1, 4, 2);
+        BlockPos depot = util.grid().at(7, 1, 5);
+        BlockPos spout = util.grid().at(7, 3, 5);
         BlockPos bench = util.grid().at(5, 1, 5);
         BlockPos fixture = util.grid().at(3, 1, 5);
 
         scene.overlay().showText(90)
-            .text("Survival cards are made on a fabrication line, one machine per step, the way real boards are")
+            .text("Survival cards are made step by step, the way real boards are, with Create's machines doing the wet work")
             .pointAt(util.vector().topOf(util.grid().at(4, 0, 3)))
             .placeNearTarget()
             .attachKeyFrame();
@@ -1359,13 +1377,16 @@ public final class VoltaicPonderScenes {
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
-        show(scene, util, lam);
+        show(scene, util, lamHeater);
+        show(scene, util, lamBasin);
+        show(scene, util, press);
         scene.idle(10);
-        scene.overlay().showText(80)
-            .text("The laminator presses photoresist film on, once its 120 V rollers are hot")
-            .pointAt(util.vector().topOf(lam))
+        prop(scene, lamHeater, "blaze", "kindled");
+        scene.overlay().showText(90)
+            .text("Heated compacting presses dry film photoresist onto the drilled board. An electric heater under the basin gives the heat")
+            .pointAt(util.vector().topOf(lamBasin))
             .placeNearTarget();
-        scene.idle(90);
+        scene.idle(100);
         show(scene, util, uv);
         scene.idle(10);
         prop(scene, uv, "lit", "true");
@@ -1374,20 +1395,30 @@ public final class VoltaicPonderScenes {
             .pointAt(util.vector().topOf(uv))
             .placeNearTarget();
         scene.idle(90);
-        show(scene, util, tank);
+        show(scene, util, wetHeater);
+        show(scene, util, wetBasin);
+        show(scene, util, mixer);
         scene.idle(10);
+        prop(scene, wetHeater, "blaze", "kindled");
         scene.overlay().showText(90)
-            .text("Process tanks of developer, etchant and stripper, heated and stirred, turn it into bare copper traces. Pipes fill them")
-            .pointAt(util.vector().topOf(tank))
+            .text("Mixing with developer, then heated with etchant, then with stripper turns it into bare copper traces. Etching leaves spent etchant")
+            .pointAt(util.vector().topOf(wetBasin))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
-        show(scene, util, printer);
+        show(scene, util, depot);
+        show(scene, util, spout);
+        scene.idle(10);
+        scene.overlay().showText(90)
+            .text("A spout lays on green solder mask ink, and white legend ink if you want the part outlines")
+            .pointAt(util.vector().topOf(depot))
+            .placeNearTarget();
+        scene.idle(100);
         show(scene, util, bench);
         show(scene, util, fixture);
         scene.idle(10);
         scene.overlay().showText(90)
-            .text("The screen printer adds the solder mask, the assembly bench solders the parts on, and the test fixture checks the card")
+            .text("The assembly bench solders the parts on, and the test fixture checks the card")
             .pointAt(util.vector().topOf(bench))
             .placeNearTarget()
             .attachKeyFrame();
@@ -1395,12 +1426,12 @@ public final class VoltaicPonderScenes {
         prop(scene, fixture, "result", "pass");
         scene.effects().indicateSuccess(fixture);
         scene.overlay().showText(90)
-            .text("Every machine takes boards and supplies from funnels, chutes and mechanical arms, and gives back only finished boards")
+            .text("Boards keep their design through every step, so the line automates with belts, depots, pipes and funnels")
             .pointAt(util.vector().topOf(fixture))
             .placeNearTarget();
         scene.idle(100);
         scene.overlay().showText(90)
-            .text("Shortcuts cost quality: cold rollers, weak etchant or no solder mask leave faults the test fixture writes on the card")
+            .text("Shortcuts cost quality: a cold solder pot or no solder mask leaves faults the test fixture writes on the card")
             .pointAt(util.vector().topOf(fixture))
             .placeNearTarget();
         scene.idle(100);

@@ -22,7 +22,8 @@ import com.tterrag.registrate.util.entry.FluidEntry;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 
 /**
- * The PCB line's process baths. Textures are drawn with their colours baked in, so the
+ * The PCB line's process baths and inks: ordinary fluids, so they go in plain buckets and
+ * through Create's pipes, tanks, basins and spouts. Textures are drawn with their colours baked in, so the
  * fluid types aren't tinted.
  */
 public final class VoltaicFluids {
@@ -36,6 +37,11 @@ public final class VoltaicFluids {
     public static final FluidEntry<BaseFlowingFluid.Flowing> STRIPPER = bath("stripper", 1040);
     /** Etchant loaded with dissolved copper until it no longer etches. */
     public static final FluidEntry<BaseFlowingFluid.Flowing> SPENT_ETCHANT = bath("spent_etchant", 1450);
+
+    /** Solder mask: green resin ink, laid over the copper by a spout. */
+    public static final FluidEntry<BaseFlowingFluid.Flowing> GREEN_MASK_INK = bath("green_mask_ink", 1200);
+    /** White legend ink for the part outlines and labels, laid on by a spout. */
+    public static final FluidEntry<BaseFlowingFluid.Flowing> WHITE_LEGEND_INK = bath("white_legend_ink", 1300);
 
     private static FluidEntry<BaseFlowingFluid.Flowing> bath(String name, int density) {
         return REGISTRATE.fluid(name, Voltaic.asResource("block/fluid/" + name + "_still"),

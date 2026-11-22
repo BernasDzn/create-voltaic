@@ -200,11 +200,10 @@ public final class WireMemory extends BlockEntityBehaviour {
     private static boolean holdsGoods(BlockEntityType<?> type) {
         return type == VoltaicBlockEntityTypes.BATTERY.get() || type == VoltaicBlockEntityTypes.CAPACITOR_BANK.get()
             || type == VoltaicBlockEntityTypes.CARD_FRAME.get() || type == VoltaicBlockEntityTypes.DRAFTING_TABLE.get()
-            || type == VoltaicBlockEntityTypes.REFINERY.get() || type == VoltaicBlockEntityTypes.ARC_FURNACE.get()
+            || type == VoltaicBlockEntityTypes.ARC_FURNACE.get()
             || type == VoltaicBlockEntityTypes.TAPE_TRANSMITTER.get() || type == VoltaicBlockEntityTypes.MORSE_REGISTER.get()
-            || type == VoltaicBlockEntityTypes.CNC_ROUTER.get() || type == VoltaicBlockEntityTypes.LAMINATOR.get()
-            || type == VoltaicBlockEntityTypes.UV_EXPOSURE_UNIT.get() || type == VoltaicBlockEntityTypes.PROCESS_TANK.get()
-            || type == VoltaicBlockEntityTypes.SCREEN_PRINTER.get() || type == VoltaicBlockEntityTypes.ASSEMBLY_BENCH.get()
+            || type == VoltaicBlockEntityTypes.CNC_ROUTER.get() || type == VoltaicBlockEntityTypes.UV_EXPOSURE_UNIT.get()
+            || type == VoltaicBlockEntityTypes.ASSEMBLY_BENCH.get()
             || type == VoltaicBlockEntityTypes.TEST_FIXTURE.get();
     }
 

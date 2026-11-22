@@ -26,7 +26,6 @@ import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 import io.github.bernasdzn.voltaic.client.VoltaicPartialModels;
 import io.github.bernasdzn.voltaic.content.board.fab.FabMachine;
-import io.github.bernasdzn.voltaic.content.board.fab.ProcessTankBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.fab.TestFixtureBlock;
 import net.createmod.catnip.platform.CatnipServices;
 import net.createmod.catnip.render.FluidRenderHelper;
@@ -49,7 +48,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
  * ones, the board lying in the machine, and the CNC spindle tracking across it.
  */
 public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends SafeBlockEntityRenderer<T> {
-    private enum Kind { CNC_ROUTER, LAMINATOR, UV_EXPOSURE, PROCESS_TANK, SCREEN_PRINTER, ASSEMBLY_BENCH, TEST_FIXTURE }
+    private enum Kind { CNC_ROUTER, UV_EXPOSURE, ASSEMBLY_BENCH, TEST_FIXTURE }
 
     private final Kind kind;
 
@@ -59,24 +58,9 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
         return new FabMachineRenderer<>(Kind.CNC_ROUTER);
     }
 
-    public static <T extends SmartBlockEntity & FabMachine> FabMachineRenderer<T> laminator(
-        BlockEntityRendererProvider.Context ctx) {
-        return new FabMachineRenderer<>(Kind.LAMINATOR);
-    }
-
     public static <T extends SmartBlockEntity & FabMachine> FabMachineRenderer<T> uvExposure(
         BlockEntityRendererProvider.Context ctx) {
         return new FabMachineRenderer<>(Kind.UV_EXPOSURE);
-    }
-
-    public static <T extends SmartBlockEntity & FabMachine> FabMachineRenderer<T> processTank(
-        BlockEntityRendererProvider.Context ctx) {
-        return new FabMachineRenderer<>(Kind.PROCESS_TANK);
-    }
-
-    public static <T extends SmartBlockEntity & FabMachine> FabMachineRenderer<T> screenPrinter(
-        BlockEntityRendererProvider.Context ctx) {
-        return new FabMachineRenderer<>(Kind.SCREEN_PRINTER);
     }
 
     public static <T extends SmartBlockEntity & FabMachine> FabMachineRenderer<T> assemblyBench(
@@ -109,23 +93,6 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
             if (facing == Direction.EAST || facing == Direction.SOUTH) {
                 angle = -angle; // model +Z ends up pointing along the negative world axis
             }
-            if (kind == Kind.PROCESS_TANK) {
-                KineticBlockEntityRenderer.standardKineticRotationTransform(
-                        CachedBuffers.partialFacing(AllPartialModels.SHAFT_HALF, state, Direction.UP), kbe, light)
-                    .renderInto(ms, buffer.getBuffer(RenderType.solid()));
-                CachedBuffers.partial(VoltaicPartialModels.PROCESS_TANK_STIRRER, state)
-                    .rotateCentered(KineticBlockEntityRenderer.getAngleForBe(kbe, be.getBlockPos(), Direction.Axis.Y),
-                        Direction.UP)
-                    .light(light)
-                    .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
-            }
-            if (kind == Kind.LAMINATOR || kind == Kind.SCREEN_PRINTER) {
-                // the bottom roller sits on the shaft, so Create's half shaft lines up with it
-                KineticBlockEntityRenderer.standardKineticRotationTransform(
-                        CachedBuffers.partialFacing(AllPartialModels.SHAFT_HALF, state, facing.getOpposite()), kbe,
-                        light)
-                    .renderInto(ms, buffer.getBuffer(RenderType.solid()));
-            }
         }
 
         // everything below is in the north-facing model frame, in pixels
@@ -135,15 +102,7 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
         ms.translate(-0.5, 0, -0.5);
 
         ItemStack board = be.slots().board();
-        if (!board.isEmpty() && kind == Kind.PROCESS_TANK) {
-            // the board hangs upright in the bath, facing the glazed front
-            ms.pushPose();
-            ms.translate(0.5, 7.5 / 16, 0.5);
-            ms.scale(0.55f, 0.55f, 0.55f);
-            Minecraft.getInstance().getItemRenderer().renderStatic(board, ItemDisplayContext.FIXED, light, overlay,
-                ms, buffer, be.getLevel(), 0);
-            ms.popPose();
-        } else if (!board.isEmpty()) {
+        if (!board.isEmpty()) {
             // where the board lies, in model pixels, and how big it's drawn
             float x = 8;
             float y;
@@ -151,12 +110,6 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
             float scale = 0.6f;
             switch (kind) {
                 case CNC_ROUTER -> y = 9.1f;
-                case LAMINATOR -> {
-                    // fed west to east through the nip
-                    y = 10.3f;
-                    x += working ? Mth.lerp(progress, -6f, 6f) : -6f;
-                }
-                case SCREEN_PRINTER -> y = 12.05f;
                 case TEST_FIXTURE -> {
                     y = 8.8f;
                     z = 7.5f;
@@ -194,48 +147,6 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
                     .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
                 CachedBuffers.partial(VoltaicPartialModels.CNC_ROUTER_SPINDLE, state)
                     .translate(x / 16, -plunge / 16, z / 16)
-                    .light(light)
-                    .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
-            }
-            case LAMINATOR -> {
-                CachedBuffers.partial(VoltaicPartialModels.LAMINATOR_ROLLER_BOTTOM, state)
-                    .rotateCentered(angle, Direction.SOUTH)
-                    .light(light)
-                    .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
-                // the top roller turns the other way, a little faster to match surface speed
-                CachedBuffers.partial(VoltaicPartialModels.LAMINATOR_ROLLER_TOP, state)
-                    .translate(0, 6 / 16f, 0)
-                    .rotateCentered(-angle * 1.1f, Direction.SOUTH)
-                    .translate(0, -6 / 16f, 0)
-                    .light(light)
-                    .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
-            }
-            case PROCESS_TANK -> {
-                if (be instanceof ProcessTankBlockEntity tank && !tank.tank().isEmpty()) {
-                    float fill = (float) tank.tank().getFluidAmount() / tank.tank().getCapacity();
-                    float top = 3 + 9 * fill;
-                    fluidRenderer().renderFluidBox(tank.tank().getFluid(), 2 / 16f, 3 / 16f, 2 / 16f, 14 / 16f,
-                        top / 16, 14 / 16f, buffer, ms, light, false, false);
-                }
-            }
-            case SCREEN_PRINTER -> {
-                // screen down over the first fifth, one squeegee stroke, screen up over the last fifth
-                float open = 55;
-                float screen = !working ? open
-                    : progress < 0.2f ? Mth.lerp(progress / 0.2f, open, 0)
-                    : progress > 0.8f ? Mth.lerp((progress - 0.8f) / 0.2f, 0, open) : 0;
-                float stroke = !working ? 0 : Mth.clamp((progress - 0.2f) / 0.6f, 0, 1) * 8;
-                CachedBuffers.partial(VoltaicPartialModels.SCREEN_PRINTER_SCREEN, state)
-                    .translate(8 / 16f, 13 / 16f, 14.75f / 16)
-                    .rotateXDegrees(screen)
-                    .translate(-8 / 16f, -13 / 16f, -14.75f / 16)
-                    .light(light)
-                    .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
-                CachedBuffers.partial(VoltaicPartialModels.SCREEN_PRINTER_SQUEEGEE, state)
-                    .translate(8 / 16f, 13 / 16f, 14.75f / 16)
-                    .rotateXDegrees(screen)
-                    .translate(-8 / 16f, -13 / 16f, -14.75f / 16)
-                    .translate(0, 0, stroke / 16)
                     .light(light)
                     .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
             }

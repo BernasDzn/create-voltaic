@@ -1,0 +1,18 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    {
+      "item": "voltaic:bare_board"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "voltaic:green_mask_ink",
+      "amount": 50
+    }
+  ],
+  "results": [
+    {
+      "id": "voltaic:masked_board"
+    }
+  ]
+}

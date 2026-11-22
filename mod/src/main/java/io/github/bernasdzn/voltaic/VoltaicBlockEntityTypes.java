@@ -17,18 +17,18 @@
  */
 package io.github.bernasdzn.voltaic;
 
+import io.github.bernasdzn.voltaic.content.electrolysis.ElectrodeBlockEntity;
+import io.github.bernasdzn.voltaic.content.legacy.LegacyMachineBlockEntity;
+
 import io.github.bernasdzn.voltaic.content.creative.CreativeSourceBlockEntity;
 
 import io.github.bernasdzn.voltaic.content.board.CardFrameBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.DraftingTableBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.fab.CncRouterBlockEntity;
-import io.github.bernasdzn.voltaic.content.board.fab.LaminatorBlockEntity;
 import io.github.bernasdzn.voltaic.content.capacitor.CapacitorBankBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.fab.TestFixtureBlockEntity;
-import io.github.bernasdzn.voltaic.content.board.fab.ScreenPrinterBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.fab.AssemblyBenchBlockEntity;
-import io.github.bernasdzn.voltaic.content.board.fab.ProcessTankBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.fab.UvExposureBlockEntity;
 import io.github.bernasdzn.voltaic.client.render.FabMachineRenderer;
 import io.github.bernasdzn.voltaic.content.alternator.AlternatorBlockEntity;
@@ -48,7 +48,6 @@ import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
 import io.github.bernasdzn.voltaic.client.render.BatteryRenderer;
 import io.github.bernasdzn.voltaic.client.render.MeterRenderer;
-import io.github.bernasdzn.voltaic.client.render.RefineryRenderer;
 import io.github.bernasdzn.voltaic.client.render.RotorRenderer;
 import io.github.bernasdzn.voltaic.client.render.KnifeSwitchRenderer;
 import io.github.bernasdzn.voltaic.content.battery.BatteryBlockEntity;
@@ -58,7 +57,6 @@ import io.github.bernasdzn.voltaic.content.motor.DcMotorBlockEntity;
 import io.github.bernasdzn.voltaic.content.heater.ElectricHeaterBlockEntity;
 import io.github.bernasdzn.voltaic.content.lamp.LampBlockEntity;
 import io.github.bernasdzn.voltaic.content.lamp.LedPilotLightBlockEntity;
-import io.github.bernasdzn.voltaic.content.refinery.RefineryBlockEntity;
 import io.github.bernasdzn.voltaic.content.meter.MeterBlockEntity;
 import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlockEntity;
 import io.github.bernasdzn.voltaic.content.switches.KnifeSwitchBlockEntity;
@@ -129,10 +127,14 @@ public final class VoltaicBlockEntityTypes {
         .renderer(() -> MeterRenderer::new)
         .register();
 
-    public static final BlockEntityEntry<RefineryBlockEntity> REFINERY = REGISTRATE
-        .blockEntity("electrolytic_refinery", RefineryBlockEntity::new)
+    public static final BlockEntityEntry<ElectrodeBlockEntity> ELECTRODES = REGISTRATE
+        .blockEntity("electrodes", ElectrodeBlockEntity::new)
+        .validBlocks(VoltaicBlocks.ELECTRODES)
+        .register();
+
+    public static final BlockEntityEntry<LegacyMachineBlockEntity> LEGACY_REFINERY = REGISTRATE
+        .blockEntity("electrolytic_refinery", LegacyMachineBlockEntity::new)
         .validBlocks(VoltaicBlocks.ELECTROLYTIC_REFINERY)
-        .renderer(() -> RefineryRenderer::new)
         .register();
 
     public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.radio.LoopAerialBlockEntity> LOOP_AERIAL =
@@ -247,10 +249,9 @@ public final class VoltaicBlockEntityTypes {
         .renderer(() -> FabMachineRenderer::cncRouter)
         .register();
 
-    public static final BlockEntityEntry<LaminatorBlockEntity> LAMINATOR = REGISTRATE
-        .blockEntity("laminator", LaminatorBlockEntity::new)
+    public static final BlockEntityEntry<LegacyMachineBlockEntity> LEGACY_LAMINATOR = REGISTRATE
+        .blockEntity("laminator", LegacyMachineBlockEntity::new)
         .validBlocks(VoltaicBlocks.LAMINATOR)
-        .renderer(() -> FabMachineRenderer::laminator)
         .register();
 
     public static final BlockEntityEntry<UvExposureBlockEntity> UV_EXPOSURE_UNIT = REGISTRATE
@@ -259,16 +260,14 @@ public final class VoltaicBlockEntityTypes {
         .renderer(() -> FabMachineRenderer::uvExposure)
         .register();
 
-    public static final BlockEntityEntry<ProcessTankBlockEntity> PROCESS_TANK = REGISTRATE
-        .blockEntity("process_tank", ProcessTankBlockEntity::new)
+    public static final BlockEntityEntry<LegacyMachineBlockEntity> LEGACY_PROCESS_TANK = REGISTRATE
+        .blockEntity("process_tank", LegacyMachineBlockEntity::new)
         .validBlocks(VoltaicBlocks.PROCESS_TANK)
-        .renderer(() -> FabMachineRenderer::processTank)
         .register();
 
-    public static final BlockEntityEntry<ScreenPrinterBlockEntity> SCREEN_PRINTER = REGISTRATE
-        .blockEntity("screen_printer", ScreenPrinterBlockEntity::new)
+    public static final BlockEntityEntry<LegacyMachineBlockEntity> LEGACY_SCREEN_PRINTER = REGISTRATE
+        .blockEntity("screen_printer", LegacyMachineBlockEntity::new)
         .validBlocks(VoltaicBlocks.SCREEN_PRINTER)
-        .renderer(() -> FabMachineRenderer::screenPrinter)
         .register();
 
     public static final BlockEntityEntry<AssemblyBenchBlockEntity> ASSEMBLY_BENCH = REGISTRATE

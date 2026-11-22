@@ -148,12 +148,11 @@ def _():
             (1, 1, 2): V + 'electric_heater[facing=south]', (1, 2, 2): C + 'basin',
             (1, 4, 2): C + 'mechanical_mixer', (1, 4, 3): C + 'cogwheel[axis=y]'}
 
-@scene('machines/refinery', (7, 4, 6))
+@scene('machines/electrodes', (7, 4, 5))
 def _():
-    return {(3, 1, 2): V + 'electrolytic_refinery[facing=north]', (6, 1, 1): V + 'lead_acid_battery[facing=west]',
-            (6, 1, 2): V + 'lead_acid_battery[facing=west]', (6, 1, 3): V + 'lead_acid_battery[facing=west]',
-            (3, 3, 2): C + 'andesite_funnel[facing=up]', (1, 1, 1): C + 'depot', (1, 2, 1): 'minecraft:air',
-            (2, 1, 1): C + 'andesite_funnel[facing=west]'}
+    return {(3, 1, 2): 'minecraft:andesite', (3, 2, 2): C + 'basin[facing=west]', (3, 3, 2): V + 'electrodes[facing=south]',
+            (2, 1, 2): C + 'depot', (6, 1, 1): V + 'lead_acid_battery[facing=west]',
+            (6, 1, 2): V + 'lead_acid_battery[facing=west]', (6, 1, 3): V + 'lead_acid_battery[facing=west]'}
 
 @scene('generation/station_dynamo', (7, 5, 6))
 def _():
@@ -197,14 +196,14 @@ def _():
             (1, 1, 4): V + 'incandescent_lamp[facing=up]', (3, 1, 3): V + 'solenoid_switch[face=floor,facing=south]',
             (4, 1, 3): 'minecraft:lever[face=floor,facing=south]'}
 
-@scene('pcb/fab_line', (9, 3, 7))
+@scene('pcb/fab_line', (9, 5, 7))
 def _():
-    m = {}
-    for i, b in enumerate(['cnc_router', 'laminator', 'uv_exposure_unit', 'process_tank']):
-        m[(7 - i * 2, 1, 2)] = V + b + '[facing=north]'
-    for i, b in enumerate(['screen_printer', 'assembly_bench', 'test_fixture']):
-        m[(7 - i * 2, 1, 5)] = V + b + '[facing=south]'
-    return m
+    return {(7, 1, 2): V + 'cnc_router[facing=north]',
+            (5, 1, 2): V + 'electric_heater[facing=north]', (5, 2, 2): C + 'basin', (5, 4, 2): C + 'mechanical_press[facing=north]',
+            (3, 1, 2): V + 'uv_exposure_unit[facing=north]',
+            (1, 1, 2): V + 'electric_heater[facing=north]', (1, 2, 2): C + 'basin', (1, 4, 2): C + 'mechanical_mixer',
+            (7, 1, 5): C + 'depot', (7, 3, 5): C + 'spout',
+            (5, 1, 5): V + 'assembly_bench[facing=south]', (3, 1, 5): V + 'test_fixture[facing=south]'}
 
 @scene('radio/aerial', (8, 6, 6))
 def _():

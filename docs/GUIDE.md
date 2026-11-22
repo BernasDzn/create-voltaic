@@ -66,7 +66,7 @@ Wire has real resistance, so long thin runs lose voltage. Overloaded wire heats 
 
 | Level | Where you meet it |
 |---|---|
-| 120 V DC | dynamo, battery, DC motor, lamps, heater, refinery, relay coils, PCB machine heaters |
+| 120 V DC | dynamo, battery, DC motor, lamps, heater, electrodes, relay coils, PCB machines |
 | 240 V DC | station dynamo (factory bus) |
 | 240 V AC, 50 Hz | low side of the power transformer, induction motor, rectifier input |
 | 2400 V AC, 50 Hz | alternator, high side of the transformer, arc furnace, capacitor bank |
@@ -309,21 +309,21 @@ Pickup at about 70 % of coil voltage, drop-out at about 35 %. Overloading the co
 
 **Example:** dynamo at 128 RPM (2.4 kW max) → heater in heated mode → basin with a mixer: a heated mixing recipe runs. Superheated needs 67 A at 120 V, so use a station dynamo or battery bank with heavy cable.
 
-### Electrolytic Refinery (multiblock, 3 × 2 × 2)
+### Electrolytic Electrodes
 
-**What:** a 120 V, 5 kW electrolytic tank. Crushed ore in, metal out: an ingot and three nuggets per crushed ore (copper also has a 10 % chance of a gold nugget), versus one ingot from smelting. 20 kJ per ore (4 s at full power).
+**What:** a rack of electrode plates that sits on a Create **basin** and makes it an electrolytic cell, the way a mixer makes it a mixing basin. Copper anodes hang from the + bus bar, iron cathodes from the − bar. Whatever electrolysis recipe the basin's contents match runs on the **charge** that passes between the plates (Faraday's law: metal moved is proportional to coulombs), so more current means faster work. A working cell is about 2.9 Ω: 5 kW and 42 A at 120 V DC. With nothing to work on, the plates stand in water and pass almost nothing.
 
-Accepts crushed copper, iron, gold and zinc.
+Electrolysis recipes:
+- **Electrorefining:** crushed copper, iron, gold or zinc ore + 50 mB water → an ingot and three nuggets (copper also has a 10 % chance of a gold nugget), versus one ingot from smelting. 167 C per ore: 4 s at 42 A.
+- **Copper plating** of drilled layered boards (see *The fabrication line*).
 
-**Place:** on the ground; the front (terminal posts) faces you, the tank fills 3 wide × 2 tall × 2 deep, extending away and to both sides.
+**Place:** directly on top of a basin; the + bar faces you. Heat under the basin works as for any basin recipe (an Electric Heater for heated recipes).
 
-**Wire:** + (red cap) and − (blue cap) are the brass posts on the porcelain insulators at the front. Click any part of the tank to aim at them.
+**Wire:** + (red cap) is on the front bar at the left, − (blue cap) on the back bar at the right.
 
-**Operate:**
-- Right-click with crushed ore to load it (or feed it with a funnel or chute).
-- Right-click with an empty hand to take the outputs (or pull them with a funnel).
+**Operate:** put ore and water in the basin by hand, funnel or pipe; outputs come out like any basin's (a funnel, chute or a mechanical arm on the basin, or the basin's output to the side). Goggles on the electrodes show the volts, amps, what is being made and how much of the charge has passed.
 
-**Example:** dynamo at 128 RPM → refinery. Insert crushed copper ore, wait, take ingots.
+**Example:** dynamo at 128 RPM → electrodes on a basin with water. Drop in crushed copper ore and take ingots out of the basin.
 
 ### Electric Arc Furnace (multiblock, 3 × 2 × 2)
 
@@ -345,7 +345,7 @@ Accepts crushed copper, iron, gold and zinc.
 
 **Wire:** four posts on the corner columns. AC in + and − = the **front** pair, DC out + and − = the **back** pair; red cap is +, blue cap is −. The two sides are separate circuits.
 
-**Example:** transformer LV + and − → rectifier AC + and −; rectifier DC + and − → DC lamps, a battery bank or the refinery.
+**Example:** transformer LV + and − → rectifier AC + and −; rectifier DC + and − → DC lamps, a battery bank or electrodes on a basin.
 
 ### Power Transformer (multiblock, 2 × 2 × 2)
 
@@ -512,30 +512,30 @@ Layered boards are **creative only** for now: print them at the Creative PCB Tab
 | 0 | Compacting (Create press + basin, heated) | 3 paper + phenolic resin + copper sheet | | Copper-Clad Laminate |
 | 1 | Drafting table | design | 1 acetate film + 1 ink sac | Photomask |
 | 2 | CNC Router | laminate (board slot) + photomask (second slot) | shaft at the back | Drilled Board |
-| 3 | Laminator | drilled board + photoresist roll | shaft at back, 120 V for the 800 W roller heater (≥110 °C) | Laminated Board |
+| 3 | Compacting (Create press + basin, **heated**) | drilled board + dry film photoresist | heat under the basin (Electric Heater) | Laminated Board |
 | 4 | UV Exposure Unit | laminated board + the same photomask | 120 V (400 W lamp; won't strike below 84 V) | Exposed Board |
-| 5 | Process Tank with **developer** | exposed board | 120 V heater (1.5 kW, 30 °C), stirrer shaft on top | Developed Board |
-| 6 | Process Tank with **etchant** | developed board | 45 °C | Etched Board |
-| 7 | Process Tank with **stripper** | etched board | 50 °C | Bare Copper Board |
-| 8 | Screen Printer + green mask ink | bare board | shaft at back | Masked Board |
-| 8b | Screen Printer + white legend ink (optional) | masked board | | masked board with legend (assembly twice as fast) |
+| 5 | Mixing (Create mixer + basin) | exposed board + 50 mB **developer** | | Developed Board |
+| 6 | Mixing, **heated** | developed board + 100 mB **etchant** | heat under the basin | Etched Board + 100 mB spent etchant |
+| 7 | Mixing | etched board + 50 mB **stripper** | | Bare Copper Board |
+| 8 | Spout filling | bare board + 50 mB **green solder mask ink** | | Masked Board |
+| 8b | Spout filling (optional) | masked board + 25 mB **white legend ink** | | masked board with legend (assembly twice as fast) |
 | 9 | Assembly Bench | masked (or bare) board in the jig + parts in the tray | 120 V solder pot (300 W, ready at 230 °C) | Assembled Card (untested) |
 | 10 | Test Fixture | assembled card | 120 V, 60 W (≥96 V) | Circuit Card (pass) or the card with its faults written on |
 
-General rules for every fab machine:
+The wet and printing steps are ordinary Create recipes in a basin or under a spout, so they automate like the rest of your factory (belts, depots, pipes, funnels). Boards keep their design and fabrication record through them. The heat for laminating and etching comes from an **Electric Heater** under the basin, so those steps draw real grid power, and a sagging supply that can't keep the heater hot stops them.
+
+General rules for the Voltaic fab machines (CNC router, UV unit, assembly bench, test fixture):
 - **Right-click with a board or supply to load it; empty hand takes the board out** (or the supply if there is no board).
 - Funnels can insert boards and supplies and pull out only finished boards, so the line automates with belts and funnels.
-- Kinetic machines take their shaft at the **back** (the process tank: on **top**). Faster shaft = faster work.
+- The CNC router takes its shaft at the **back**. Faster shaft = faster work.
 - Electric machines have + and − terminals at the back, low near the floor; 120 V.
-- Shortcuts cost quality: cold laminator rollers lift the film, weak etchant leaves copper between traces, no solder mask lets joints bridge. The test fixture finds the faults.
+- Shortcuts cost quality: no solder mask lets joints bridge, a cold solder pot leaves bad joints. The test fixture finds the faults.
 
 Each machine:
 
 - **CNC Router:** drills one hole per lead and pin, time per hole falls with shaft speed. Needs a photomask whose design is sound.
-- **Laminator:** waits for the rollers to warm up ("Rollers warming up"), then presses the film.
 - **UV Exposure Unit:** a light integrator counts the dose (8 s at full power), so a low supply only makes it slower.
-- **Process Tank:** fill it with a bucket (developer, etchant or stripper; 1000 mB, needs ≥250 mB to cover a board). Etchant weakens with every board and turns into spent etchant; drain and refill. Rate doubles every 10 °C, stirring adds up to ~3×.
-- **Screen Printer:** with mask ink prints the solder mask; with legend ink prints the legend on a masked board.
+- **Basin steps:** one basin per bath is easiest (a developer basin, a heated etching basin, a stripper basin), fed by pipes from fluid tanks. Spent etchant collects in the etching basin's output; pump it away.
 - **Assembly Bench:** right-click with resistors, capacitors, inductors, diodes, MOSFETs or jumpers to fill the tray; empty hand (with no board in the jig) takes parts back. It says which parts are short.
 - **Test Fixture:** bed-of-nails test; good cards become Circuit Cards, bad ones come out unchanged with the faults (open, short, bad joint) in the tooltip so a filter can sort them.
 
@@ -547,13 +547,15 @@ Each machine:
 | Kelp Ash | Smelt (or campfire) dried kelp |
 | Soda Ash | Mixing (heated): 2 kelp ash + water |
 | Acetate Film | Compacting: 2 paper + slime ball |
-| Photoresist Film Roll | 3 acetate film + glowstone dust |
-| Green Solder Mask Ink | phenolic resin + green dye + iron nugget |
-| White Legend Ink | phenolic resin + white dye + iron nugget |
+| Dry Film Photoresist | 3 acetate film + glowstone dust (makes 8, one per board) |
+| Green Solder Mask Ink (fluid) | Mixing (heated): phenolic resin + green dye + iron nugget → 500 mB |
+| White Legend Ink (fluid) | Mixing (heated): phenolic resin + white dye + bone meal → 500 mB |
 | Developer | Mixing: soda ash + water |
 | Ferric Chloride Etchant | Mixing (heated): crushed raw iron + 2 kelp ash + water |
 | Resist Stripper | Mixing (heated): soda ash + limestone + water |
-| Spent Etchant | what used etchant becomes |
+| Spent Etchant | comes out of every etched board |
+
+All the baths and inks are ordinary fluids: carry them in plain buckets, pipe them, store them in fluid tanks.
 | Resistor | clay ball + coal + copper nugget |
 | Capacitor | paper + copper sheet |
 | Inductor | iron nugget + light copper wire |
@@ -769,13 +771,13 @@ Funnels, chutes, hoppers, **mechanical arms** and deployers all work on Voltaic 
 
 | Block | Goes in | Comes out |
 |---|---|---|
-| CNC router, laminator, UV exposure unit, process tank, screen printer, test fixture | the board it works on, and its supply (photomask, film roll, ink) | the finished board only |
+| CNC router, UV exposure unit, test fixture | the board it works on, and its supply (photomask) | the finished board only |
 | Assembly bench | a masked or bare board, and components for the tray | the assembled card only |
-| Electrolytic refinery, arc furnace | ore into any part of the machine | the metal |
+| Arc furnace | ore into any part of the machine | the metal |
 | Fuse box | a cartridge fuse, **only while the fuse is blown**: it is used up re-fusing the box | nothing |
 
 - **Mechanical arms:** select a Voltaic machine as an input or output like a depot. An arm with a stack of fuses next to a fuse box re-fuses it every time it blows.
-- **Process tank:** fill and drain it with Create pipes as well as buckets.
+- **Electrolytic electrodes** work on a Create basin, so they automate exactly like a mixer's basin.
 - **Deployers** click a machine the way a player does, so a deployer holding a board loads it.
 
 ### Display Links
@@ -784,7 +786,7 @@ Point a Display Link at a Voltaic block and show its readings on a Display Board
 
 | Source | Available on |
 |---|---|
-| Voltage, Current, Power | dynamos, motors, alternator, battery, lamp, heater, resistor bank, switches, breaker, refinery, arc furnace |
+| Voltage, Current, Power | dynamos, motors, alternator, battery, lamp, heater, resistor bank, switches, breaker, electrodes, arc furnace |
 | Frequency | alternator, frequency meter |
 | Voltage / Current | voltmeter / ammeter (what the meter reads) |
 | Bank Charge (percent or progress bar) | lead-acid battery |

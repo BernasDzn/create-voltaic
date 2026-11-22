@@ -22,7 +22,6 @@ import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlock;
 import io.github.bernasdzn.voltaic.content.board.CreativePcbTableBlock;
 import io.github.bernasdzn.voltaic.content.board.DraftingTableBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.CncRouterBlock;
-import io.github.bernasdzn.voltaic.content.board.fab.LaminatorBlock;
 import io.github.bernasdzn.voltaic.content.capacitor.CapacitorBankBlock;
 import io.github.bernasdzn.voltaic.content.creative.CreativeFunctionGeneratorBlock;
 import io.github.bernasdzn.voltaic.content.creative.CreativeKind;
@@ -31,9 +30,7 @@ import com.tterrag.registrate.util.nullness.NonNullFunction;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import io.github.bernasdzn.voltaic.content.board.fab.TestFixtureBlock;
-import io.github.bernasdzn.voltaic.content.board.fab.ScreenPrinterBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.AssemblyBenchBlock;
-import io.github.bernasdzn.voltaic.content.board.fab.ProcessTankBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.UvExposureBlock;
 import static com.simibubi.create.foundation.data.TagGen.axeOrPickaxe;
 import static com.simibubi.create.foundation.data.TagGen.pickaxeOnly;
@@ -57,7 +54,8 @@ import io.github.bernasdzn.voltaic.content.heater.ElectricHeaterBlock;
 import io.github.bernasdzn.voltaic.content.lamp.LampBlock;
 import io.github.bernasdzn.voltaic.content.lamp.LedPilotLightBlock;
 import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
-import io.github.bernasdzn.voltaic.content.refinery.RefineryBlock;
+import io.github.bernasdzn.voltaic.content.electrolysis.ElectrodeBlock;
+import io.github.bernasdzn.voltaic.content.legacy.LegacyMachineBlock;
 import io.github.bernasdzn.voltaic.content.meter.MeterBlock;
 import io.github.bernasdzn.voltaic.content.switchboard.CircuitBreakerBlock;
 import io.github.bernasdzn.voltaic.content.switchboard.RelayBlock;
@@ -185,11 +183,19 @@ public final class VoltaicBlocks {
             .blockstate((c, p) -> {})
             .register();
 
-    public static final BlockEntry<RefineryBlock> ELECTROLYTIC_REFINERY =
-        REGISTRATE.block("electrolytic_refinery", RefineryBlock::new)
+    /** Removed: Create does this job now. Kept so old worlds load; turns into its Create replacement. */
+    public static final BlockEntry<LegacyMachineBlock> ELECTROLYTIC_REFINERY =
+        REGISTRATE.block("electrolytic_refinery", p -> new LegacyMachineBlock(p, LegacyMachineBlock.Kind.ELECTROLYTIC_REFINERY))
             .initialProperties(SharedProperties::stone)
-            .properties(p -> p.mapColor(MapColor.WOOD).noOcclusion().strength(2.5f).sound(SoundType.WOOD))
-            .transform(axeOrPickaxe())
+            .properties(p -> p.noOcclusion().noLootTable().strength(1.0f))
+            .blockstate((c, p) -> {})
+            .register();
+
+    public static final BlockEntry<ElectrodeBlock> ELECTRODES =
+        REGISTRATE.block("electrodes", ElectrodeBlock::new)
+            .initialProperties(SharedProperties::copperMetal)
+            .properties(p -> p.mapColor(MapColor.COLOR_ORANGE).noOcclusion().strength(2.0f).sound(SoundType.COPPER))
+            .transform(pickaxeOnly())
             .blockstate((c, p) -> {})
             .item().model((c, p) -> {}).build()
             .register();
@@ -434,14 +440,12 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
-    public static final BlockEntry<LaminatorBlock> LAMINATOR =
-        REGISTRATE.block("laminator", LaminatorBlock::new)
+    /** Removed: Create does this job now. Kept so old worlds load; turns into its Create replacement. */
+    public static final BlockEntry<LegacyMachineBlock> LAMINATOR =
+        REGISTRATE.block("laminator", p -> new LegacyMachineBlock(p, LegacyMachineBlock.Kind.LAMINATOR))
             .initialProperties(SharedProperties::stone)
-            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(3.0f).sound(SoundType.NETHERITE_BLOCK))
-            .transform(pickaxeOnly())
+            .properties(p -> p.noOcclusion().noLootTable().strength(1.0f))
             .blockstate((c, p) -> {})
-            .loot((lt, b) -> {})
-            .item().model((c, p) -> {}).build()
             .register();
 
     public static final BlockEntry<UvExposureBlock> UV_EXPOSURE_UNIT =
@@ -455,24 +459,20 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
-    public static final BlockEntry<ProcessTankBlock> PROCESS_TANK =
-        REGISTRATE.block("process_tank", ProcessTankBlock::new)
-            .initialProperties(SharedProperties::copperMetal)
-            .properties(p -> p.mapColor(MapColor.COLOR_GRAY).noOcclusion().strength(3.0f).sound(SoundType.COPPER))
-            .transform(pickaxeOnly())
+    /** Removed: Create does this job now. Kept so old worlds load; turns into its Create replacement. */
+    public static final BlockEntry<LegacyMachineBlock> PROCESS_TANK =
+        REGISTRATE.block("process_tank", p -> new LegacyMachineBlock(p, LegacyMachineBlock.Kind.PROCESS_TANK))
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.noOcclusion().noLootTable().strength(1.0f))
             .blockstate((c, p) -> {})
-            .loot((lt, b) -> {})
-            .item().model((c, p) -> {}).build()
             .register();
 
-    public static final BlockEntry<ScreenPrinterBlock> SCREEN_PRINTER =
-        REGISTRATE.block("screen_printer", ScreenPrinterBlock::new)
+    /** Removed: Create does this job now. Kept so old worlds load; turns into its Create replacement. */
+    public static final BlockEntry<LegacyMachineBlock> SCREEN_PRINTER =
+        REGISTRATE.block("screen_printer", p -> new LegacyMachineBlock(p, LegacyMachineBlock.Kind.SCREEN_PRINTER))
             .initialProperties(SharedProperties::stone)
-            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(3.0f).sound(SoundType.NETHERITE_BLOCK))
-            .transform(pickaxeOnly())
+            .properties(p -> p.noOcclusion().noLootTable().strength(1.0f))
             .blockstate((c, p) -> {})
-            .loot((lt, b) -> {})
-            .item().model((c, p) -> {}).build()
             .register();
 
     public static final BlockEntry<AssemblyBenchBlock> ASSEMBLY_BENCH =

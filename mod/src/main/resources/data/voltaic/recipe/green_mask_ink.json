@@ -1,6 +1,6 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "category": "misc",
+  "type": "create:mixing",
+  "heat_requirement": "heated",
   "ingredients": [
     {
       "item": "voltaic:phenolic_resin"
@@ -12,8 +12,10 @@
       "item": "minecraft:iron_nugget"
     }
   ],
-  "result": {
-    "id": "voltaic:green_mask_ink",
-    "count": 1
-  }
+  "results": [
+    {
+      "id": "voltaic:green_mask_ink",
+      "amount": 500
+    }
+  ]
 }

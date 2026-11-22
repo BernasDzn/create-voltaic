@@ -1,0 +1,18 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    {
+      "item": "voltaic:exposed_board"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "voltaic:developer",
+      "amount": 50
+    }
+  ],
+  "results": [
+    {
+      "id": "voltaic:developed_board"
+    }
+  ]
+}

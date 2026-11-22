@@ -34,20 +34,14 @@ public final class VoltaicPartialModels {
     public static final PartialModel ARC_FURNACE_GLOW = block("arc_furnace/glow");
     public static final PartialModel SYNCHROSCOPE_NEEDLE = block("synchroscope/needle");
     public static final PartialModel CIRCUIT_BREAKER_LEVER = block("circuit_breaker/lever");
-    public static final PartialModel REFINERY_CATHODES = block("electrolytic_refinery/cathodes");
     public static final PartialModel BATTERY_BUSBAR = block("lead_acid_battery/busbar_south");
     public static final PartialModel BATTERY_GAUGE = block("lead_acid_battery/gauge");
     public static final PartialModel CNC_ROUTER_SPINDLE = block("cnc_router_spindle");
     public static final PartialModel CNC_ROUTER_GANTRY = block("cnc_router_gantry");
     public static final PartialModel CNC_ROUTER_SHAFT = block("cnc_router_shaft");
-    public static final PartialModel LAMINATOR_ROLLER_BOTTOM = block("laminator_roller_bottom");
-    public static final PartialModel LAMINATOR_ROLLER_TOP = block("laminator_roller_top");
-    public static final PartialModel PROCESS_TANK_STIRRER = block("process_tank/stirrer");
     public static final PartialModel TEST_FIXTURE_PRESS = block("test_fixture/press");
     public static final PartialModel TEST_FIXTURE_LEVER = block("test_fixture/lever");
     public static final PartialModel TEST_FIXTURE_NEEDLE = block("test_fixture/needle");
-    public static final PartialModel SCREEN_PRINTER_SCREEN = block("screen_printer/screen");
-    public static final PartialModel SCREEN_PRINTER_SQUEEGEE = block("screen_printer/squeegee");
     public static final PartialModel LOOP_AERIAL_FRAME = block("loop_aerial_frame");
     public static final PartialModel[] BATTERY_SEGMENTS = {
         block("lead_acid_battery/seg_0"), block("lead_acid_battery/seg_1"), block("lead_acid_battery/seg_2")

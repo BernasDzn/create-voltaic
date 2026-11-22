@@ -46,7 +46,7 @@ public class VoltaicPonderPlugin implements PonderPlugin {
         scene(h, "protection/circuit_breaker", VoltaicPonderScenes::circuitBreaker, "circuit_breaker");
         scene(h, "control/resistor_bank", VoltaicPonderScenes::resistorBank, "resistor_bank", "dc_motor");
         scene(h, "control/relay", VoltaicPonderScenes::relay, "solenoid_switch", "relay", "contactor");
-        scene(h, "machines/refinery", VoltaicPonderScenes::refinery, "electrolytic_refinery", "machine_frame");
+        scene(h, "machines/electrodes", VoltaicPonderScenes::electrodes, "electrodes");
         scene(h, "instruments/meters", VoltaicPonderScenes::meters, "ammeter", "voltmeter", "multimeter");
         scene(h, "instruments/oscilloscope", VoltaicPonderScenes::oscilloscope, "oscilloscope", "scope_probe");
         scene(h, "alternator/ac_power", VoltaicPonderScenes::acPower, "alternator", "power_transformer",
@@ -66,11 +66,11 @@ public class VoltaicPonderPlugin implements PonderPlugin {
             "rf_ammeter", "telegraph_key", "spark_gap", "coherer");
         scene(h, "radio/loop_aerial", VoltaicPonderScenes::loopAerial, "loop_aerial");
         scene(h, "radio/horn_speaker", VoltaicPonderScenes::hornSpeaker, "horn_speaker");
-        scene(h, "pcb/fab_line", VoltaicPonderScenes::fabLine, "cnc_router", "laminator", "uv_exposure_unit",
-            "process_tank", "screen_printer", "assembly_bench", "test_fixture", "photomask", "drilled_board",
+        scene(h, "pcb/fab_line", VoltaicPonderScenes::fabLine, "cnc_router", "uv_exposure_unit",
+            "assembly_bench", "test_fixture", "photomask", "drilled_board",
             "laminated_board", "exposed_board", "developed_board", "etched_board", "bare_board", "masked_board",
             "assembled_card", "circuit_card", "blank_circuit_card", "phenolic_resin", "acetate_film",
-            "photoresist_roll", "green_mask_ink", "white_legend_ink", "kelp_ash", "soda_ash", "resistor",
+            "photoresist_roll", "green_mask_ink_bucket", "white_legend_ink_bucket", "kelp_ash", "soda_ash", "resistor",
             "capacitor", "inductor", "diode", "n_mosfet", "p_mosfet", "jumper", "developer_bucket", "etchant_bucket",
             "stripper_bucket", "spent_etchant_bucket");
     }

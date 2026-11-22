@@ -21,7 +21,6 @@ import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import io.github.bernasdzn.voltaic.content.refinery.RefineryItemHandler;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
 import io.github.bernasdzn.voltaic.solver.grid.Network;
 import io.github.bernasdzn.voltaic.solver.grid.device.ArcFurnaceDevice;
@@ -75,7 +74,7 @@ public class ArcFurnaceBlockEntity extends SmartBlockEntity implements IHaveGogg
             setChanged();
         }
     };
-    private final IItemHandler automation = new RefineryItemHandler(input, output);
+    private final IItemHandler automation = new InputOutputItemHandler(input, output);
 
     private double progress;
     /** The electrodes are down (server) or should be (client). */

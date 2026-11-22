@@ -76,7 +76,7 @@ public final class CreateCompat {
             for (Supplier<? extends BlockEntityType<?>> type : List.<Supplier<? extends BlockEntityType<?>>>of(
                 VoltaicBlockEntityTypes.DYNAMO, VoltaicBlockEntityTypes.STATION_DYNAMO, VoltaicBlockEntityTypes.DC_MOTOR,
                 VoltaicBlockEntityTypes.BATTERY, VoltaicBlockEntityTypes.RESISTOR_BANK,
-                VoltaicBlockEntityTypes.ELECTRIC_HEATER, VoltaicBlockEntityTypes.REFINERY, VoltaicBlockEntityTypes.LAMP,
+                VoltaicBlockEntityTypes.ELECTRIC_HEATER, VoltaicBlockEntityTypes.ELECTRODES, VoltaicBlockEntityTypes.LAMP,
                 VoltaicBlockEntityTypes.KNIFE_SWITCH, VoltaicBlockEntityTypes.CIRCUIT_BREAKER,
                 VoltaicBlockEntityTypes.SOLENOID_SWITCH, VoltaicBlockEntityTypes.ARC_FURNACE,
                 VoltaicBlockEntityTypes.INDUCTION_MOTOR, VoltaicBlockEntityTypes.ALTERNATOR)) {

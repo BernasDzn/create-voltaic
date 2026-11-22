@@ -1,0 +1,23 @@
+{
+  "type": "voltaic:electrolysis",
+  "charge": 167,
+  "ingredients": [
+    {
+      "item": "create:crushed_raw_iron"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "minecraft:water",
+      "amount": 50
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:iron_ingot"
+    },
+    {
+      "id": "minecraft:iron_nugget",
+      "count": 3
+    }
+  ]
+}

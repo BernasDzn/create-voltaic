@@ -1,0 +1,27 @@
+{
+  "type": "voltaic:electrolysis",
+  "charge": 167,
+  "ingredients": [
+    {
+      "item": "create:crushed_raw_copper"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "minecraft:water",
+      "amount": 50
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:copper_ingot"
+    },
+    {
+      "id": "create:copper_nugget",
+      "count": 3
+    },
+    {
+      "id": "minecraft:gold_nugget",
+      "chance": 0.1
+    }
+  ]
+}
