@@ -78,6 +78,11 @@ public final class VoltaicDataComponents {
         () -> DataComponentType.<String>builder().persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8)
             .build());
 
+    /** How much of a lamp bulb's filament life is used up, 0 to 1 (absent on a new bulb). */
+    public static final Supplier<DataComponentType<Float>> FILAMENT_WEAR = REGISTER.register("filament_wear",
+        () -> DataComponentType.<Float>builder().persistent(Codec.FLOAT).networkSynchronized(ByteBufCodecs.FLOAT)
+            .build());
+
     private VoltaicDataComponents() {}
 
     static void register(IEventBus bus) {

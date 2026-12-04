@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "GNG",
+    " B "
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_nugget"
+    },
+    "G": {
+      "item": "minecraft:glass_pane"
+    },
+    "N": {
+      "item": "minecraft:iron_nugget"
+    }
+  },
+  "result": {
+    "id": "voltaic:lamp_bulb_120v_60w",
+    "count": 2
+  }
+}

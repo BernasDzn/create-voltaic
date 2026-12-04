@@ -85,7 +85,7 @@ public final class VoltaicPonderScenes {
 
     private static void lamp(CreateSceneBuilder scene, BlockPos pos, int light) {
         prop(scene, pos, "light", String.valueOf(light));
-        prop(scene, pos, "lit", String.valueOf(light > 0));
+        prop(scene, pos, "filament", light > 0 ? "lit" : "cold");
     }
 
     private static void smoke(CreateSceneBuilder scene, Vec3 at, int cycles) {

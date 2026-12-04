@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "voltaic:item/lamp_bulb_240v_60w"
+  }
+}

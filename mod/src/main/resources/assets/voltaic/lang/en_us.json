@@ -1,7 +1,7 @@
 {
   "itemGroup.voltaic.main": "Create: Voltaic",
   "block.voltaic.dynamo": "Dynamo",
-  "block.voltaic.incandescent_lamp": "Incandescent Lamp",
+  "block.voltaic.incandescent_lamp": "Lamp Socket",
   "block.voltaic.knife_switch": "Knife Switch",
   "block.voltaic.wire_connector": "Wire Connector",
   "item.voltaic.copper_wire_light": "Light Copper Wire",
@@ -770,5 +770,19 @@
   "voltaic.ponder.horn_speaker.text_1": "A horn loudspeaker plays whatever current flows through its 8 ohm coil, for everyone nearby to hear",
   "voltaic.ponder.horn_speaker.text_2": "Feed it a waveform: a function generator's tone, an alternator's whine, mains hum",
   "voltaic.ponder.horn_speaker.text_3": "About 1 W is loud. It is rated 10 W: hold it far over that and the coil burns open",
-  "voltaic.ponder.horn_speaker.text_4": "Circuit boards play their own audio through the speaker and headphone parts drawn on them"
+  "voltaic.ponder.horn_speaker.text_4": "Circuit boards play their own audio through the speaker and headphone parts drawn on them",
+  "item.voltaic.lamp_bulb_12v_10w": "Light Bulb (12 V 10 W)",
+  "item.voltaic.lamp_bulb_120v_60w": "Light Bulb (120 V 60 W)",
+  "item.voltaic.lamp_bulb_120v_100w": "Light Bulb (120 V 100 W)",
+  "item.voltaic.lamp_bulb_240v_60w": "Light Bulb (240 V 60 W)",
+  "item.voltaic.lamp_bulb_240v_100w": "Light Bulb (240 V 100 W)",
+  "item.voltaic.burnt_out_bulb": "Burnt-out Bulb",
+  "voltaic.bulb.rating": "Rated %s V, %s W",
+  "voltaic.bulb.output": "%s lm (light %s), %s h life at rated voltage",
+  "voltaic.bulb.used": "%s%% of its life used",
+  "voltaic.goggles.bulb": "Bulb: %s",
+  "voltaic.goggles.no_bulb": "No bulb: right-click with one",
+  "voltaic.goggles.bulb_burnt": "Burnt out: right-click with a new bulb",
+  "voltaic.goggles.bulb_light": "Light %s lm (level %s)",
+  "voltaic.goggles.bulb_life": "Life used %s%%"
 }

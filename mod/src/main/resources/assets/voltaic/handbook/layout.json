@@ -31,7 +31,7 @@
     "Resistor Bank": ["voltaic:resistor_bank"],
     "Relay and Contactor": ["voltaic:relay", "voltaic:contactor"],
     "Solenoid Switch": ["voltaic:solenoid_switch"],
-    "Incandescent Lamp": ["voltaic:incandescent_lamp"],
+    "Lamp Socket and Light Bulbs": ["voltaic:incandescent_lamp", "voltaic:lamp_bulb_120v_60w", "voltaic:lamp_bulb_240v_100w", "voltaic:lamp_bulb_12v_10w"],
     "LED Pilot Light": ["voltaic:led_pilot_light"],
     "DC Motor": ["voltaic:dc_motor"],
     "Induction Motor": ["voltaic:induction_motor"],

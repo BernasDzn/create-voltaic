@@ -19,9 +19,22 @@ package io.github.bernasdzn.voltaic.content.lamp;
 
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
+import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
+import io.github.bernasdzn.voltaic.grid.ElectricalTool;
+import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.LampDevice;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.BlockHitResult;
 import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -39,7 +52,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.Vec3;
@@ -48,18 +60,24 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * An incandescent lamp on a porcelain rose. It is a plain two-terminal load: one wire goes to
- * the red (+) post and one to the black (-) post. It mounts
- * on a ceiling (hanging), a floor (standing) or a wall (bracket); {@link #FACING} is the way
- * the bulb points, away from the mounting surface. Its light level follows the filament.
+ * A lamp socket on a rose, under a wire guard, that takes a {@link LampBulb light bulb}. It is a
+ * plain two-terminal load: one wire goes to the red (+) post and one to the black (-) post. It
+ * mounts on a ceiling (hanging), a floor (standing) or a wall (bracket); {@link #FACING} is the
+ * way the bulb points, away from the mounting surface.
+ *
+ * <p>Right-click with a bulb to screw it in (the old one comes out); an empty hand takes the bulb
+ * out. The bulb's filament is simulated (see {@link LampDevice}): its light level follows the
+ * light it actually gives, it wears out faster the harder it is driven, and it burns out (an
+ * open circuit) when worn through or far over its voltage. An empty socket is open too.
+ *
+ * <p>Lamps from before bulbs were separate items load with a 120 V 60 W bulb, which is what
+ * they had built in.
  */
 public class LampBlock extends Block implements IBE<LampBlockEntity>, ElectricalBlock {
-    public static final double RATED_VOLTAGE = 120;
-    public static final double RATED_POWER = 60;
-
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     public static final IntegerProperty LIGHT = IntegerProperty.create("light", 0, 15);
-    public static final BooleanProperty LIT = BooleanProperty.create("lit");
+    public static final EnumProperty<LampBulb> BULB = EnumProperty.create("bulb", LampBulb.class);
+    public static final EnumProperty<Filament> FILAMENT = EnumProperty.create("filament", Filament.class);
 
     /** Terminal posts in the hanging model's pixels: + (red) at low x, - (black) at high x. */
     private static final Vec3 POST_POS = new Vec3(4.5, 13, 8);
@@ -76,20 +94,91 @@ public class LampBlock extends Block implements IBE<LampBlockEntity>, Electrical
 
     public LampBlock(Properties properties) {
         super(properties);
-        // DOWN (hanging from a ceiling) is the default, so lamps from older saves keep their look
+        // DOWN (hanging from a ceiling) and a 120 V 60 W bulb are the defaults, so lamps from
+        // older saves keep their look and their light
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.DOWN).setValue(LIGHT, 0)
-            .setValue(LIT, false));
+            .setValue(BULB, LampBulb.V120_60W).setValue(FILAMENT, Filament.COLD));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, LIGHT, LIT);
+        builder.add(FACING, LIGHT, BULB, FILAMENT);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        BlockState state = defaultBlockState().setValue(FACING, context.getClickedFace());
+        // a new socket comes empty: screw in a bulb rated for the supply
+        BlockState state = defaultBlockState().setValue(FACING, context.getClickedFace()).setValue(BULB, LampBulb.NONE);
         return canSurvive(state, context.getLevel(), context.getClickedPos()) ? state : null;
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.getItem() instanceof ElectricalTool) {
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!(stack.getItem() instanceof LampBulbItem bulbItem)) {
+            return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        }
+        if (level instanceof ServerLevel serverLevel) {
+            ItemStack old = takeBulb(serverLevel, pos, state);
+            ItemStack fresh = stack.copyWithCount(1);
+            if (!player.getAbilities().instabuild) {
+                stack.shrink(1);
+            }
+            fit(serverLevel, pos, state, bulbItem.bulb(), LampBulbItem.wear(fresh));
+            if (!old.isEmpty() && !player.getInventory().add(old)) {
+                player.drop(old, false);
+            }
+            level.playSound(null, pos, SoundEvents.LANTERN_PLACE, SoundSource.BLOCKS, 0.6f, 1.5f);
+        }
+        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** An empty hand unscrews the bulb. */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
+                                               BlockHitResult hit) {
+        if (state.getValue(BULB) == LampBulb.NONE) {
+            return InteractionResult.PASS;
+        }
+        if (level instanceof ServerLevel serverLevel) {
+            ItemStack old = takeBulb(serverLevel, pos, state);
+            fit(serverLevel, pos, state, LampBulb.NONE, 0);
+            if (!player.getInventory().add(old)) {
+                player.drop(old, false);
+            }
+            level.playSound(null, pos, SoundEvents.LANTERN_BREAK, SoundSource.BLOCKS, 0.5f, 1.6f);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** The bulb in the socket as an item (a burnt-out one if its filament is open), or empty. */
+    public static ItemStack takeBulb(ServerLevel level, BlockPos pos, BlockState state) {
+        LampBulb bulb = state.getValue(BULB);
+        if (bulb == LampBulb.NONE) {
+            return ItemStack.EMPTY;
+        }
+        Device device = LevelGrid.get(level).device(pos);
+        boolean burnt = state.getValue(FILAMENT) == Filament.BURNT
+            || device instanceof LampDevice lamp && lamp.isBurnt();
+        if (burnt) {
+            return VoltaicItems.BURNT_OUT_BULB.asStack();
+        }
+        double wear = device instanceof LampDevice lamp ? lamp.wear() : 0;
+        return VoltaicItems.bulb(bulb).stack(wear);
+    }
+
+    /** Puts {@code bulb} (with {@code wear} of its life used) in the socket, keeping the wires. */
+    public void fit(ServerLevel level, BlockPos pos, BlockState state, LampBulb bulb, double wear) {
+        BlockState fresh = state.setValue(BULB, bulb).setValue(FILAMENT, Filament.COLD).setValue(LIGHT, 0);
+        level.setBlock(pos, fresh, Block.UPDATE_ALL);
+        Device device = createDevice(pos.asLong(), fresh);
+        if (device instanceof LampDevice lamp) {
+            lamp.restoreWear(wear);
+        }
+        LevelGrid.get(level).replaceDevice(device);
     }
 
     @Override
@@ -124,12 +213,25 @@ public class LampBlock extends Block implements IBE<LampBlockEntity>, Electrical
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
+            // the bulb comes out with the socket (before the device goes, so its wear is known)
+            ItemStack bulb = takeBulb(serverLevel, pos, state);
+            if (!bulb.isEmpty()) {
+                Block.popResource(level, pos, bulb);
+            }
+        }
         IBE.onRemove(state, level, pos, newState);
     }
 
     @Override
     public Device createDevice(long id, BlockState state) {
-        return new LampDevice(id, RATED_VOLTAGE, RATED_POWER);
+        LampBulb bulb = state.getValue(BULB);
+        if (bulb == LampBulb.NONE) {
+            // nothing in the socket: open, like a burnt-out bulb
+            return new LampDevice(id, 120, 60, LampDevice.DEFAULT_TIME_CONSTANT, Double.POSITIVE_INFINITY, 0, true);
+        }
+        return new LampDevice(id, bulb.volts(), bulb.watts(), bulb.timeConstant(), bulb.lifeSeconds(), 0,
+            state.getValue(FILAMENT) == Filament.BURNT);
     }
 
     @Override

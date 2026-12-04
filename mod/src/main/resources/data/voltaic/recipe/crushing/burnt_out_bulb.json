@@ -1,0 +1,19 @@
+{
+  "type": "create:crushing",
+  "ingredients": [
+    {
+      "item": "voltaic:burnt_out_bulb"
+    }
+  ],
+  "processing_time": 100,
+  "results": [
+    {
+      "chance": 0.75,
+      "id": "create:brass_nugget"
+    },
+    {
+      "chance": 0.5,
+      "id": "minecraft:iron_nugget"
+    }
+  ]
+}

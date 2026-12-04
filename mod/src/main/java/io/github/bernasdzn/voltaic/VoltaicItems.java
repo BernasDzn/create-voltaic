@@ -229,6 +229,33 @@ public final class VoltaicItems {
         };
     }
 
+    // ---- light bulbs, one item per rating ------------------------------------------------
+    private static final java.util.Map<io.github.bernasdzn.voltaic.content.lamp.LampBulb,
+        ItemEntry<io.github.bernasdzn.voltaic.content.lamp.LampBulbItem>> LAMP_BULBS = lampBulbs();
+    /** What a bulb becomes when its filament parts: the glass is blackened by evaporated tungsten. */
+    public static final ItemEntry<Item> BURNT_OUT_BULB = simple("burnt_out_bulb");
+
+    private static java.util.Map<io.github.bernasdzn.voltaic.content.lamp.LampBulb,
+        ItemEntry<io.github.bernasdzn.voltaic.content.lamp.LampBulbItem>> lampBulbs() {
+        var map = new java.util.EnumMap<io.github.bernasdzn.voltaic.content.lamp.LampBulb,
+            ItemEntry<io.github.bernasdzn.voltaic.content.lamp.LampBulbItem>>(io.github.bernasdzn.voltaic.content.lamp.LampBulb.class);
+        for (var bulb : io.github.bernasdzn.voltaic.content.lamp.LampBulb.values()) {
+            if (bulb != io.github.bernasdzn.voltaic.content.lamp.LampBulb.NONE) {
+                map.put(bulb, REGISTRATE.item(bulb.itemName(),
+                        p -> new io.github.bernasdzn.voltaic.content.lamp.LampBulbItem(p, bulb))
+                    .properties(p -> p.stacksTo(16))
+                    .model((c, p) -> {})
+                    .register());
+            }
+        }
+        return map;
+    }
+
+    /** The item for a bulb rating (not {@code NONE}). */
+    public static io.github.bernasdzn.voltaic.content.lamp.LampBulbItem bulb(io.github.bernasdzn.voltaic.content.lamp.LampBulb bulb) {
+        return LAMP_BULBS.get(bulb).get();
+    }
+
     private static ItemEntry<Item> simple(String name) {
         return REGISTRATE.item(name, Item::new).model((c, p) -> {}).register();
     }

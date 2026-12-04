@@ -146,7 +146,7 @@ See [Stringing and cutting wire](#stringing-and-cutting-wire). 8 m of wire per s
 
 **What:** insulated cutters for taking wiring down. A spool can only cut every wire on a terminal at once; the cutter picks out a single wire anywhere along its span, even one hanging out of reach of both ends.
 
-**Use:** hold it and aim at a wire. The wire it would cut is drawn bright yellow and the action bar names both ends ("Dynamo + to Incandescent Lamp −"). Right-click to cut it: the copper comes back as the spools it took (one per 8 m, rounded up). A wire in front of a lever or switch is cut instead of working the block. Right-clicking a terminal with no wire in the crosshair cuts every wire on that terminal.
+**Use:** hold it and aim at a wire. The wire it would cut is drawn bright yellow and the action bar names both ends ("Dynamo + to Lamp Socket −"). Right-click to cut it: the copper comes back as the spools it took (one per 8 m, rounded up). A wire in front of a lever or switch is cut instead of working the block. Right-clicking a terminal with no wire in the crosshair cuts every wire on that terminal.
 
 **Live wires:** the grips are insulated, so cutting a live wire is safe. It opens the circuit like a switch would, with a spark if current was flowing.
 
@@ -257,15 +257,29 @@ Pickup at about 70 % of coil voltage, drop-out at about 35 %. Overloading the co
 
 ## 4. Loads and machines
 
-### Incandescent Lamp
+### Lamp Socket and Light Bulbs
 
-**What:** a 120 V, 60 W lamp. Its light level follows the filament temperature, so it glows dim on low voltage and flickers with an arc furnace on the line.
+**What:** a lamp socket under a wire guard, and the bulbs that go in it. Each bulb is a real filament lamp rating, printed on its tooltip:
 
-**Place:** on a floor, wall or ceiling.
+| Bulb | Light at its voltage | Use it for |
+|---|---|---|
+| 12 V 10 W | 120 lm, light 5 | low-voltage circuits; ten in series run on 120 V, like a string of festoon lights |
+| 120 V 60 W | 860 lm, light 14 | ordinary lighting on the 120 V DC system |
+| 120 V 100 W | 1690 lm, light 15 | brighter lighting; it still gives full light when the supply sags by 15% |
+| 240 V 60 W | 710 lm, light 13 | the 240 V AC system and the 240 V station dynamo bus |
+| 240 V 100 W | 1340 lm, light 15 | brighter lighting on 240 V |
 
-**Wire:** + is the red post, − the black post on the rose.
+The filament is simulated. It heats and cools with a lag (a cold filament has a fourteenth of its hot resistance, so a bulb takes an inrush at switch-on and fades out when switched off), and its light follows its temperature, so a bulb on low voltage glows dim orange and a lamp on the arc furnace's line flickers. The light level is how far the light it actually gives reaches: the distance at which it falls to about moonlight. A bigger bulb lights further; a sagging supply shrinks the pool of light.
 
-**Example:** dynamo at 128 RPM, + to lamp + and − to lamp −. Slow the dynamo to 64 RPM and the lamp dims.
+**Bulbs wear out.** A bulb lasts 1000 in-game hours (about 42 Minecraft days of burning, about 14 hours of play) at its rated voltage. Life falls as the 13th power of the voltage, as it does for real lamps: 10% over costs 70% of the life, 20% over costs 90%, and twice the voltage burns a bulb out in seconds. Far above that the filament melts at once. Run them 10% under and they last nearly four times as long, for about 30% less light. A bulb taken out keeps its wear (the bar under the icon).
+
+**Place:** on a floor, wall or ceiling. A socket comes empty.
+
+**Wire:** + is the red post, − the black post on the rose. An empty socket or a burnt-out bulb is an open circuit.
+
+**Use:** right-click the socket with a bulb to screw it in (the old one comes out into your hand). An empty hand takes the bulb out. A burnt-out bulb comes out as a Burnt-out Bulb: crush it in Create's crushing wheels to get back brass and iron nuggets.
+
+**Example:** dynamo at 128 RPM, + to socket + and − to socket −, with a 120 V 60 W bulb in. Slow the dynamo to 64 RPM and the lamp dims to orange. Look at it with goggles to see the filament temperature, the lumens and how much of its life is used.
 
 ### LED Pilot Light
 

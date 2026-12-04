@@ -76,8 +76,29 @@ public final class DeviceCodecs {
             t.putDouble("V", d.ratedVoltage());
             t.putDouble("W", d.ratedPower());
             t.putDouble("Temp", d.temperature());
+            t.putDouble("Tau", d.timeConstant());
+            if (d.ratedLife() < Double.POSITIVE_INFINITY) {
+                t.putDouble("Life", d.ratedLife());
+            }
+            t.putDouble("Wear", d.wear());
+            t.putBoolean("Burnt", d.isBurnt());
         }, (id, t) -> {
-            LampDevice d = new LampDevice(id, t.getDouble("V"), t.getDouble("W"));
+            double v = t.getDouble("V"), w = t.getDouble("W");
+            double tau = LampDevice.DEFAULT_TIME_CONSTANT, life = Double.POSITIVE_INFINITY;
+            if (t.contains("Tau")) {
+                tau = t.getDouble("Tau");
+                if (t.contains("Life")) {
+                    life = t.getDouble("Life");
+                }
+            } else {
+                // a lamp saved before bulbs had lives: give it the life of the bulb it matches
+                var bulb = io.github.bernasdzn.voltaic.content.lamp.LampBulb.byRating(v, w);
+                if (bulb != null) {
+                    tau = bulb.timeConstant();
+                    life = bulb.lifeSeconds();
+                }
+            }
+            LampDevice d = new LampDevice(id, v, w, tau, life, t.getDouble("Wear"), t.getBoolean("Burnt"));
             d.restore(t.getDouble("Temp"));
             return d;
         }),

@@ -3,7 +3,7 @@
   "category": "misc",
   "pattern": [
     " N ",
-    "CGC",
+    "CAC",
     " B "
   ],
   "key": {
@@ -13,8 +13,8 @@
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "G": {
-      "item": "minecraft:glass_pane"
+    "A": {
+      "item": "create:andesite_alloy"
     },
     "B": {
       "item": "minecraft:iron_bars"

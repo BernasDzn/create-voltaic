@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "G",
+    "N",
+    "C"
+  ],
+  "key": {
+    "C": {
+      "item": "create:copper_nugget"
+    },
+    "G": {
+      "item": "minecraft:glass_pane"
+    },
+    "N": {
+      "item": "minecraft:iron_nugget"
+    }
+  },
+  "result": {
+    "id": "voltaic:lamp_bulb_12v_10w",
+    "count": 2
+  }
+}

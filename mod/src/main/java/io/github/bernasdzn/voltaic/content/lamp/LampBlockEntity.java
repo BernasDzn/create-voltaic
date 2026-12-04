@@ -31,14 +31,24 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
+/**
+ * Mirrors the bulb's filament onto the block every tick: the light level is how far the light the
+ * bulb actually gives reaches ({@link LampBulb#lightLevel}), the model shows a cold, glowing, lit
+ * or burnt filament, and a bulb that fails goes out with a tink.
+ */
 public class LampBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
     private float voltage;
     private float current;
     private float filamentK;
+    private float lumens;
+    private float wear;
+    private boolean alternating;
 
     public LampBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -62,27 +72,30 @@ public class LampBlockEntity extends SmartBlockEntity implements IHaveGoggleInfo
         if (!(GridBlockEntityHelper.device(this) instanceof LampDevice lamp)) {
             return;
         }
+        BlockState state = getBlockState();
+        LampBulb bulb = state.getValue(LampBlock.BULB);
         voltage = (float) lamp.voltage();
         current = (float) lamp.current();
+        alternating = lamp.isAlternating();
         filamentK = (float) lamp.temperature();
-        int light = lightLevel(lamp.brightness());
-        BlockState state = getBlockState();
-        if (state.getValue(LampBlock.LIGHT) != light) {
-            level.setBlock(worldPosition, state.setValue(LampBlock.LIGHT, light).setValue(LampBlock.LIT, light > 0),
+        wear = (float) lamp.wear();
+        lumens = (float) (bulb.lumens() * lamp.brightness());
+        Filament filament = bulb == LampBulb.NONE ? Filament.COLD
+            : lamp.isBurnt() ? Filament.BURNT : Filament.of(lamp.brightness());
+        // a filament that parted goes dark at once: what is left is a fading dull red
+        int light = filament == Filament.BURNT || bulb == LampBulb.NONE ? 0 : LampBulb.lightLevel(lumens);
+        Filament was = state.getValue(LampBlock.FILAMENT);
+        if (state.getValue(LampBlock.LIGHT) != light || was != filament) {
+            level.setBlock(worldPosition, state.setValue(LampBlock.LIGHT, light).setValue(LampBlock.FILAMENT, filament),
                 Block.UPDATE_ALL);
+            if (filament == Filament.BURNT && was != Filament.BURNT) {
+                // the filament parts with a faint tink against the glass
+                level.playSound(null, worldPosition, SoundEvents.GLASS_HIT, SoundSource.BLOCKS, 0.6f, 1.9f);
+            }
         }
         if (level.getGameTime() % 10 == 0) {
             sendData();
         }
-    }
-
-    /** Light level from relative brightness; perceived brightness is roughly logarithmic. */
-    static int lightLevel(double brightness) {
-        if (brightness < 0.002) {
-            return 0;
-        }
-        double level = 15 + 4 * Math.log(Math.min(brightness, 1.0)) / Math.log(2);
-        return (int) Math.max(1, Math.min(15, Math.round(level)));
     }
 
     @Override
@@ -98,6 +111,9 @@ public class LampBlockEntity extends SmartBlockEntity implements IHaveGoggleInfo
             tag.putFloat("Voltage", voltage);
             tag.putFloat("Current", current);
             tag.putFloat("Filament", filamentK);
+            tag.putFloat("Lumens", lumens);
+            tag.putFloat("Wear", wear);
+            tag.putBoolean("Alternating", alternating);
         }
     }
 
@@ -108,15 +124,36 @@ public class LampBlockEntity extends SmartBlockEntity implements IHaveGoggleInfo
             voltage = tag.getFloat("Voltage");
             current = tag.getFloat("Current");
             filamentK = tag.getFloat("Filament");
+            lumens = tag.getFloat("Lumens");
+            wear = tag.getFloat("Wear");
+            alternating = tag.getBoolean("Alternating");
         }
     }
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        BlockState state = getBlockState();
+        LampBulb bulb = state.getValue(LampBlock.BULB);
         tooltip.add(Component.literal("    ").append(Component.translatable("block.voltaic.incandescent_lamp")));
-        Units.addElectricalLines(tooltip, voltage, current);
+        if (bulb == LampBulb.NONE) {
+            tooltip.add(Component.literal("     ").append(Component.translatable("voltaic.goggles.no_bulb")
+                .withStyle(ChatFormatting.GRAY)));
+            return true;
+        }
+        tooltip.add(Component.literal("     ").append(Component.translatable("voltaic.goggles.bulb",
+            bulb.label()).withStyle(ChatFormatting.GRAY)));
+        Units.addElectricalLines(tooltip, voltage, current, alternating);
+        if (state.getValue(LampBlock.FILAMENT) == Filament.BURNT) {
+            tooltip.add(Component.literal("     ").append(Component.translatable("voltaic.goggles.bulb_burnt")
+                .withStyle(ChatFormatting.RED)));
+            return true;
+        }
         tooltip.add(Component.literal("     ").append(Component.translatable("voltaic.goggles.filament",
             String.format(Locale.ROOT, "%.0f", filamentK)).withStyle(ChatFormatting.RED)));
+        tooltip.add(Component.literal("     ").append(Component.translatable("voltaic.goggles.bulb_light",
+            String.format(Locale.ROOT, "%.0f", lumens), state.getValue(LampBlock.LIGHT)).withStyle(ChatFormatting.GOLD)));
+        tooltip.add(Component.literal("     ").append(Component.translatable("voltaic.goggles.bulb_life",
+            String.format(Locale.ROOT, "%.1f", 100 * wear)).withStyle(ChatFormatting.GRAY)));
         return true;
     }
 
