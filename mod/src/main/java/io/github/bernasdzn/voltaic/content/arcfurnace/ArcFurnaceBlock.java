@@ -58,7 +58,8 @@ import org.jetbrains.annotations.Nullable;
  * metal it was made from. It is a hard load on the grid: 30 kW at a power factor of about
  * 0.75, and the arc flickers, so lamps on the same line dip and flutter with it.
  */
-public class ArcFurnaceBlock extends Block implements IBE<ArcFurnaceBlockEntity>, ElectricalBlock, MultiblockController {
+public class ArcFurnaceBlock extends Block implements IBE<ArcFurnaceBlockEntity>, ElectricalBlock, MultiblockController,
+    com.simibubi.create.content.equipment.wrench.IWrenchable {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
@@ -188,5 +189,12 @@ public class ArcFurnaceBlock extends Block implements IBE<ArcFurnaceBlockEntity>
     @Override
     public BlockEntityType<? extends ArcFurnaceBlockEntity> getBlockEntityType() {
         return VoltaicBlockEntityTypes.ARC_FURNACE.get();
+    }
+
+    /** The wrench turns the whole machine a quarter, if it has room; sneak-wrench picks it up. */
+    @Override
+    public net.minecraft.world.InteractionResult onWrenched(BlockState state,
+                                                           net.minecraft.world.item.context.UseOnContext context) {
+        return wrenchTurn(state, context);
     }
 }

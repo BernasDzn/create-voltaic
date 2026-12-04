@@ -22,9 +22,6 @@ import io.github.bernasdzn.voltaic.util.Placement;
 
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
-import io.github.bernasdzn.voltaic.util.Facing;
-import java.util.EnumMap;
-import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -41,51 +38,55 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.fml.loading.FMLEnvironment;
 
 /**
  * A bench oscilloscope. Clip probes on with the scope probe (tip, then ground clip; or
  * sneak for a current clamp), use the probe on the scope to plug it into a channel, then
- * use the scope to open its screen. It loads nothing: probes are ideal.
+ * use the scope to open its screen. It loads nothing: probes are ideal. It stands on a bench, hangs
+ * on a wall from a hook by its handle (screen facing out), or from a ceiling on a hanger.
  */
 public class OscilloscopeBlock extends Block implements IBE<OscilloscopeBlockEntity>, PlacedBlock {
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
-
-    static {
-        for (Direction d : Direction.Plane.HORIZONTAL) {
-            Vec3 a = Facing.pixel(1, 0, 2, d);
-            Vec3 b = Facing.pixel(15, 13, 16, d);
-            SHAPES.put(d, Shapes.box(Math.min(a.x, b.x), a.y, Math.min(a.z, b.z), Math.max(a.x, b.x), b.y,
-                Math.max(a.z, b.z)));
-        }
-    }
+    public static final DirectionProperty FACING = Placement.HORIZONTAL_FACING;
+    public static final EnumProperty<AttachFace> FACE = Placement.FACE;
+    /** The case and handle; on a wall it hangs from a hook by its handle, from a ceiling on a hanger. */
+    private static final double[] CASE = {1, 0, 2, 15, 13, 16};
+    private static final double[] HANDLE = {3, 13, 8.5, 13, 15, 9.5};
+    private static final Placement.ShapeCache FLOOR_SHAPES = new Placement.ShapeCache(Placement.UPRIGHT, CASE, HANDLE);
+    private static final Placement.ShapeCache WALL_SHAPES = new Placement.ShapeCache(Placement.UPRIGHT, CASE, HANDLE,
+        new double[] {7.5, 14, 7.5, 8.5, 16, 16}, new double[] {6.5, 12.5, 15.5, 9.5, 16, 16});
+    private static final Placement.ShapeCache CEILING_SHAPES = new Placement.ShapeCache(Placement.UPRIGHT, CASE,
+        HANDLE, new double[] {7.5, 13.5, 7.75, 8.5, 16, 10.25}, new double[] {6.5, 15.5, 7.5, 9.5, 16, 10.5});
 
     public OscilloscopeBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
+        // on the floor by default: scopes from older saves stood on a bench
+        registerDefaultState(Placement.UPRIGHT.defaults(defaultBlockState()));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, FACE);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+        return Placement.UPRIGHT.place(defaultBlockState(), context);
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPES.get(state.getValue(FACING));
+        return switch (state.getValue(FACE)) {
+            case FLOOR -> FLOOR_SHAPES.get(state);
+            case WALL -> WALL_SHAPES.get(state);
+            case CEILING -> CEILING_SHAPES.get(state);
+        };
     }
 
     @Override
@@ -133,6 +134,6 @@ public class OscilloscopeBlock extends Block implements IBE<OscilloscopeBlockEnt
 
     @Override
     public Placement placement() {
-        return Placement.HORIZONTAL;
+        return Placement.UPRIGHT;
     }
 }

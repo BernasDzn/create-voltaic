@@ -35,8 +35,9 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -47,11 +48,16 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * loud enough to carry across a town square: a function generator's tone, mains hum, an
  * alternator's whine. Rated 10 W; held far over that the coil burns open.
  *
+ * <p>It stands on a floor on its base plate, hangs on a wall on a bracket behind the driver (the
+ * horn pointing out of the wall), or hangs from a ceiling on a rod: the same horn in the same
+ * place each time, so its posts and mouth don't move ({@link Placement#UPRIGHT}).
+ *
  * <p>Boards swap values with the grid once a tick, so a board's audio comes out of the
  * speaker or headphones on the board itself, not through the grid to a horn.
  */
 public class HornSpeakerBlock extends Block implements IBE<HornSpeakerBlockEntity>, ElectricalBlock, PlacedBlock {
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final DirectionProperty FACING = Placement.HORIZONTAL_FACING;
+    public static final EnumProperty<AttachFace> FACE = Placement.FACE;
     public static final double IMPEDANCE = 8;
     public static final double RATED_WATTS = 10;
     /** The coil power at full volume. */
@@ -63,28 +69,39 @@ public class HornSpeakerBlock extends Block implements IBE<HornSpeakerBlockEntit
     /** The middle of the horn's mouth, where the sound comes from. */
     static final Vec3 MOUTH = new Vec3(8, 8, 0.5);
 
-    private static final Placement.ShapeCache SHAPES = new Placement.ShapeCache(Placement.HORIZONTAL,
-        new double[] {1.5, 0, 0.5, 14.5, 1, 16},
-        new double[] {3, 1, 10, 13, 13, 16},
-        new double[] {1, 1, 0, 15, 15, 3},
-        new double[] {3, 3, 3, 13, 13, 8},
-        new double[] {5, 5, 8, 11, 11, 10},
-        new double[] {3.75, 13, 11.75, 12.25, 14.75, 14.25});
+    /** The horn, driver and posts, whatever the mount. */
+    private static final double[][] HORN = {
+        {3, 1, 10, 13, 13, 16},
+        {1, 1, 0, 15, 15, 3},
+        {3, 3, 3, 13, 13, 8},
+        {5, 5, 8, 11, 11, 10},
+        {3.75, 13, 11.75, 12.25, 14.75, 14.25}};
+    private static final Placement.ShapeCache FLOOR_SHAPES = shapes(new double[] {1.5, 0, 0.5, 14.5, 1, 16});
+    private static final Placement.ShapeCache WALL_SHAPES = shapes(new double[] {4, 3, 15.5, 12, 11, 16});
+    private static final Placement.ShapeCache CEILING_SHAPES = shapes(new double[] {7.25, 13, 11.5, 8.75, 16, 13},
+        new double[] {6, 15.5, 10, 10, 16, 14.5});
+
+    private static Placement.ShapeCache shapes(double[]... mount) {
+        double[][] all = java.util.Arrays.copyOf(HORN, HORN.length + mount.length);
+        System.arraycopy(mount, 0, all, HORN.length, mount.length);
+        return new Placement.ShapeCache(Placement.UPRIGHT, all);
+    }
 
     public HornSpeakerBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
+        // on the floor by default: horns from older saves stood on their base plate
+        registerDefaultState(Placement.UPRIGHT.defaults(defaultBlockState()));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, FACE);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        // the horn faces the player who places it
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+        // on a floor or ceiling the horn faces the player who places it; on a wall it points out of it
+        return Placement.UPRIGHT.place(defaultBlockState(), context);
     }
 
     @Override
@@ -99,7 +116,11 @@ public class HornSpeakerBlock extends Block implements IBE<HornSpeakerBlockEntit
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPES.get(state);
+        return switch (state.getValue(FACE)) {
+            case FLOOR -> FLOOR_SHAPES.get(state);
+            case WALL -> WALL_SHAPES.get(state);
+            case CEILING -> CEILING_SHAPES.get(state);
+        };
     }
 
     @Override
@@ -114,13 +135,13 @@ public class HornSpeakerBlock extends Block implements IBE<HornSpeakerBlockEntit
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        return Placement.HORIZONTAL.pixel(state, 8, 14.75, 13);
+        return Placement.UPRIGHT.pixel(state, 8, 14.75, 13);
     }
 
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
         Vec3 p = terminal % 2 == 0 ? POST_POS : POST_NEG;
-        return Placement.HORIZONTAL.pixel(state, p.x, p.y, p.z);
+        return Placement.UPRIGHT.pixel(state, p.x, p.y, p.z);
     }
 
     @Override
@@ -135,6 +156,6 @@ public class HornSpeakerBlock extends Block implements IBE<HornSpeakerBlockEntit
 
     @Override
     public Placement placement() {
-        return Placement.HORIZONTAL;
+        return Placement.UPRIGHT;
     }
 }

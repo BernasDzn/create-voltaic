@@ -38,33 +38,36 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A one-terminal radio fitting standing on the floor or on a mast: the aerial insulator,
- * whose eye holds aerial wire up in the air, and the earth stake, driven into the ground,
+ * A one-terminal radio fitting: the aerial insulator, whose eye holds aerial wire up in the air
+ * (on a mast top, a floor, a wall or a ceiling, see {@link AerialInsulatorBlock}), and the earth
+ * stake, driven into the ground,
  * that gives a station its earth. Electrically each is a junction where wires meet; what
  * they mean to radio is read from how they are wired (see {@link AerialScan}).
  */
 public class RadioJunctionBlock extends Block implements IBE<WireConnectorBlockEntity>, ElectricalBlock {
     private final VoxelShape shape;
     private final Vec3 anchor;
+    private final boolean earth;
 
-    private RadioJunctionBlock(Properties properties, VoxelShape shape, Vec3 anchor) {
+    protected RadioJunctionBlock(Properties properties, VoxelShape shape, Vec3 anchor, boolean earth) {
         super(properties);
         this.shape = shape;
         this.anchor = anchor;
+        this.earth = earth;
     }
 
-    /** A porcelain aerial insulator: wire eye at (8, 13, 8) px. */
+    /** A porcelain aerial insulator: wire eye at (8, 13, 8) px, mounted on any face. */
     public static RadioJunctionBlock insulator(Properties p) {
-        return new RadioJunctionBlock(p, box(5, 0, 5, 11, 15, 11), new Vec3(0.5, 13 / 16.0, 0.5));
+        return new AerialInsulatorBlock(p);
     }
 
-    /** A copper earth stake: clamp post at (8, 7, 8) px. */
+    /** A copper earth stake: clamp post at (8, 7, 8) px. It only goes into the ground. */
     public static RadioJunctionBlock earthStake(Properties p) {
-        return new RadioJunctionBlock(p, box(5, 0, 5, 11, 8, 11), new Vec3(0.5, 7 / 16.0, 0.5));
+        return new RadioJunctionBlock(p, box(5, 0, 5, 11, 8, 11), new Vec3(0.5, 7 / 16.0, 0.5), true);
     }
 
     public boolean isEarthStake() {
-        return anchor.y < 0.5;
+        return earth;
     }
 
     @Override

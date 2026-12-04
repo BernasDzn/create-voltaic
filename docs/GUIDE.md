@@ -99,7 +99,7 @@ Dynamos and alternators make their rated voltage at **128 RPM**. Half the speed 
 
 **What:** a power-station DC generator: 240 V at 128 RPM, 125 A (30 kW). One steam engine or big windmill runs a whole factory through it.
 
-**Place:** stand in front and place it on the ground. The item lifts itself so the machine stands on the block you clicked: the controller is the middle of the front face, and the machine fills 3 wide, 3 tall, 2 deep, away from you. It needs that space empty or it will not place. Breaking any part breaks the whole machine.
+**Place:** stand in front and place it on the ground. The item lifts itself so the machine stands on the block you clicked: the controller is the middle of the front face, and the machine fills 3 wide, 3 tall, 2 deep, away from you. It needs that space empty or it will not place. Breaking any part breaks the whole machine. The wrench (on any part) turns the whole machine a quarter clockwise about the controller, wires and all, if the space it turns into is free; sneak-wrench picks it up.
 
 **Wire:** + and − bushings on the terminal board on top. Click any part of the machine to aim at them.
 
@@ -111,7 +111,7 @@ Dynamos and alternators make their rated voltage at **128 RPM**. Half the speed 
 
 **What:** a three-phase AC generator: 2400 V, 50 Hz at 128 RPM, up to 40 kVA. High voltage carries power far on thin cable; a transformer at the far end steps it down.
 
-**Place:** same as the station dynamo (raised placement, shaft into the middle of the front).
+**Place:** same as the station dynamo (raised placement, shaft into the middle of the front; the wrench turns it).
 
 **Wire:** + (red cap) and − (blue cap) are the brass posts on the terminal box on top. (Three-phase is drawn as one pair for simplicity.)
 
@@ -166,7 +166,7 @@ See [Stringing and cutting wire](#stringing-and-cutting-wire). 8 m of wire per s
 
 **What:** a manual knife switch. Inline: it goes in one wire.
 
-**Place:** on the floor; the jaws point the way you face.
+**Place:** on a floor, wall or ceiling (on a floor the jaws point the way you face). The wrench turns one on a floor or ceiling.
 
 **Wire:** line = the hinge end (nearest you when placed), load = the jaw end (far end).
 
@@ -178,7 +178,7 @@ See [Stringing and cutting wire](#stringing-and-cutting-wire). 8 m of wire per s
 
 **What:** an inline fuse. Blows on sustained overcurrent (it heats up first, so short surges pass), then stays open until you replace the cartridge.
 
-**Place:** the door faces you.
+**Place:** on a wall (door facing out), a floor or a ceiling; on a floor the door faces you.
 
 **Wire:** line = the gland on **top** (supply side), load = the gland on the **bottom**. Put it in the + wire right after the source.
 
@@ -329,7 +329,7 @@ Electrolysis recipes:
 
 **What:** a 2400 V AC furnace: about 30 kW at power factor 0.75. Smelts anything with a blasting recipe at about two items a second, no fuel, and **recycles** iron and gold tools, armour and gear back into most of their metal. Its arc flickers the lights on the same line.
 
-**Place:** on the ground; the tapping spout faces you, the shell fills 3 × 2 × 2 away and to both sides.
+**Place:** on the ground; the tapping spout faces you, the shell fills 3 × 2 × 2 away and to both sides. The wrench turns it a quarter if there is room.
 
 **Wire:** the + (red cap) and − (blue cap) posts at either end of the terminal box at the foot of the masts. Must be AC at 2400 V.
 
@@ -351,7 +351,7 @@ Electrolysis recipes:
 
 **What:** an oil-filled 25 kVA transformer: 2400 V on the tall bushings, 240 V on the short front ones. Works both ways (step down for a factory, step up for a long line). AC only.
 
-**Place:** faces you; the clicked block becomes the front-right corner and the transformer fills one block further to your left and one block away (2 × 2 × 2).
+**Place:** faces you; the clicked block becomes the front-right corner and the transformer fills one block further to your left and one block away (2 × 2 × 2). The wrench turns it a quarter clockwise about that corner if there is room; the wires stay on their bushings.
 
 **Wire:**
 - HV + and − (2400 V): the **tall bushings toward the back** of the lid.
@@ -420,7 +420,7 @@ Right-click any electrical block. Prints terminal voltages, current, power, char
 
 **What:** a 4-channel scope that draws voltage and current against time, for any circuit within reach of its probe leads. Its front face shows the live trace. It keeps the last 5 minutes of every channel, so you can stop it and look back at something that already happened (a breaker trip, a motor start, a fuse blowing).
 
-**Place:** anywhere, no wiring of its own. Recipe: brass sheets, glass pane, 2 electron tubes, brass casing, redstone.
+**Place:** on a bench or floor, on a wall (it hangs from a hook by its handle, screen facing out) or from a ceiling (on a hanger). No wiring of its own. Recipe: brass sheets, glass pane, 2 electron tubes, brass casing, redstone.
 
 **Operate:** right-click it to open the screen. Hover any button for a tooltip.
 - **RUN / SINGLE / AUTO:** RUN shows live; click it again to stop. SINGLE captures the next trigger, then stops. AUTO (autoset) fits every trace to the screen and picks a timebase that shows a few cycles (with nothing to trigger on, such as DC, it rolls slowly).
@@ -753,11 +753,11 @@ Draw a radio on a card and it really is one: the board runs its tuned circuits a
 | Coherer | A tube of metal filings: radio-frequency volts across it make it conduct, and its tapper (the coil leads, in series with a battery) knocks it loose again. | tapper volts |
 | Aerial post / Earth post | Pins for the aerial and its earth. | |
 
-**Aerials.** Stack **Aerial Masts** and cap them with an **Aerial Insulator**; wire the board's aerial post up to it, and on from insulator to insulator if you like: all the wire beyond the board is the aerial, and it counts where it really runs. Higher and longer hears and reaches further. Drive an **Earth Stake** into the ground and wire the earth post to it; without one the station has a poor earth and works badly. Goggles on a board show what its aerial hears.
+**Aerials.** Stack **Aerial Masts** and cap them with an **Aerial Insulator** (insulators also go on walls and ceilings, pointing out of them: the lead-in on a house wall, or under a beam); wire the board's aerial post up to it, and on from insulator to insulator if you like: all the wire beyond the board is the aerial, and it counts where it really runs. Higher and longer hears and reaches further. Drive an **Earth Stake** into the ground and wire the earth post to it; without one the station has a poor earth and works badly. Goggles on a board show what its aerial hears.
 
 **Loop Aerial.** Four turns of wire on a frame that turns. Wire its + post to the aerial post and its - post back to the earth post, with a variable capacitor across those posts on the board: the loop is then the coil of the tuned circuit. It hears a station edge-on and not at all face-on, so turn it (right-click 5 degrees clockwise, sneak back) until the station fades away: its pointer then aims at the transmitter or straight away from it. Bearings from two places cross at the transmitter. It is a weak aerial: use the Loop Receiver layout (its own tuning capacitor across the loop) and stay within about fifty blocks of a valve transmitter. Nulls are sharpest on a transmitter with a plain vertical aerial; a long flat top blurs them.
 
-**Horn Loudspeaker** (block). An 8 ohm horn that plays whatever current flows through it, for everyone about 50 blocks around: a function generator's tone, an alternator's whine. About 1 W is loud; it is rated 10 W and a coil held far over that burns open. A board plays its own audio through its headphone and loudspeaker parts, not through wires to a horn (boards and the grid only swap values once a tick).
+**Horn Loudspeaker** (block). Stands on a floor on its base, hangs on a wall on a bracket (horn pointing out of the wall) or from a ceiling on a rod; the wrench turns one on a floor or ceiling. An 8 ohm horn that plays whatever current flows through it, for everyone about 50 blocks around: a function generator's tone, an alternator's whine. About 1 W is loud; it is rated 10 W and a coil held far over that burns open. A board plays its own audio through its headphone and loudspeaker parts, not through wires to a horn (boards and the grid only swap values once a tick).
 
 **Ready-made layouts.** Twelve tested layouts come as `.pcb` files (in the mod's source, `docs/layouts/radio`): put them in `pcb_layouts` in your game folder and load them from the drafting table's layouts list.
 

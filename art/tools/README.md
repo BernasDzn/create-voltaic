@@ -52,3 +52,6 @@
   `steps` value; whole static models), its item model, the `capacitor_*` textures and `.bbmodel` sources. Checks
   anchors, lamp/contactor states and strap runs itself. Renders: `art/tools/render/capacitor-jobs.json`.
   Notes: `art/renders/capacitor_bank-NOTES.md`.
+- `mounts/gen_mounts.py`: wall and ceiling variants of the upright blocks (`Placement.UPRIGHT`): `horn_speaker_wall`,
+  `horn_speaker_ceiling`, `oscilloscope_wall`, `oscilloscope_ceiling`. Derived from the committed floor models (same
+  frame, so posts, mouth and screen stay put; only the stand becomes a bracket). Rerun after changing a floor model.

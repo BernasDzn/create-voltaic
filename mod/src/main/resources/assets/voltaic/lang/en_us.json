@@ -98,6 +98,7 @@
   "block.voltaic.power_transformer": "Power Transformer",
   "voltaic.alternator.excitation": "Field excitation: %s%%",
   "voltaic.transformer.tap": "Tap: %s",
+  "voltaic.multiblock.no_room_to_turn": "No room to turn the machine",
   "voltaic.goggles.alternator": "%s Hz, %s, power factor %s",
   "voltaic.goggles.alternator_field": "Field %s%%, load %s%%",
   "voltaic.goggles.transformer_hv": "HV: %s, %s",

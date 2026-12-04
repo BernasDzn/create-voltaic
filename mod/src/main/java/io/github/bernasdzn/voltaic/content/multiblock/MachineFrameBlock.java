@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.content.multiblock;
 
 import com.simibubi.create.api.equipment.goggles.IProxyHoveringInformation;
+import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -25,6 +26,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -43,7 +45,10 @@ import org.jetbrains.annotations.Nullable;
  * draws the whole machine; this block gives it collision, forwards clicks, and breaks
  * the machine when broken. Its state records where the controller is.
  */
-public class MachineFrameBlock extends Block implements IProxyHoveringInformation {
+public class MachineFrameBlock extends Block implements IProxyHoveringInformation, IWrenchable {
+    /** Set while a machine turns ({@link MultiblockController#turn}): frames it leaves don't break it. */
+    static final ThreadLocal<Boolean> TURNING = ThreadLocal.withInitial(() -> false);
+
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** Model-frame offset from the controller, shifted to be non-negative: x+1, y+1, z. */
     public static final IntegerProperty OX = IntegerProperty.create("ox", 0, 2);
@@ -63,6 +68,12 @@ public class MachineFrameBlock extends Block implements IProxyHoveringInformatio
 
     public BlockState stateFor(Direction facing, int x, int y, int z) {
         return defaultBlockState().setValue(FACING, facing).setValue(OX, x + 1).setValue(OY, y + 1).setValue(OZ, z);
+    }
+
+    /** The frame state for offset {@code o} of a machine facing {@code facing}. */
+    static BlockState frameState(Level level, Direction facing, int[] o) {
+        return ((MachineFrameBlock) io.github.bernasdzn.voltaic.VoltaicBlocks.MACHINE_FRAME.get())
+            .stateFor(facing, o[0], o[1], o[2]);
     }
 
     /** Where this frame block's controller is. */
@@ -120,13 +131,32 @@ public class MachineFrameBlock extends Block implements IProxyHoveringInformatio
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock()) && !level.isClientSide) {
+        if (!state.is(newState.getBlock()) && !level.isClientSide && !TURNING.get()) {
             BlockPos c = liveController(level, pos, state);
             if (c != null) {
                 level.destroyBlock(c, true); // breaking any part breaks the machine, dropping it once
             }
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    /** The wrench works the machine, whichever of its blocks it is used on. */
+    @Override
+    public InteractionResult onWrenched(BlockState state, UseOnContext context) {
+        BlockPos c = liveController(context.getLevel(), context.getClickedPos(), state);
+        return c != null && context.getLevel().getBlockState(c).getBlock() instanceof IWrenchable w
+            ? w.onWrenched(context.getLevel().getBlockState(c), context)
+            : InteractionResult.PASS;
+    }
+
+    @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        BlockPos c = liveController(context.getLevel(), context.getClickedPos(), state);
+        if (c == null || !(context.getLevel().getBlockState(c).getBlock() instanceof IWrenchable w)) {
+            return InteractionResult.PASS;
+        }
+        return w.onSneakWrenched(context.getLevel().getBlockState(c), new UseOnContext(context.getPlayer(),
+            context.getHand(), new BlockHitResult(context.getClickLocation(), context.getClickedFace(), c, false)));
     }
 
     @Override

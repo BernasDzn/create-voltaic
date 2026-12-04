@@ -50,13 +50,20 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *   <li>{@link #SURFACE_FLAT}: like {@link #SURFACE}, but the model is authored lying on the floor
  *       (a knife switch on its slate base), so it defaults to the floor and tips 90 degrees onto a
  *       wall, 180 onto a ceiling.</li>
+ *   <li>{@link #UPRIGHT}: stands on a floor, hangs on a wall or from a ceiling, and stays upright
+ *       on all three (a horn speaker on its bracket, an oscilloscope on its hook). Each face has its
+ *       own model, all authored in the same north-facing frame as {@link #HORIZONTAL}, so a point of
+ *       the model lands in the same place whatever the face: only the bracket differs. On a wall the
+ *       front faces out of the wall. Properties {@code face} and {@code facing}. Defaults to the
+ *       floor, so blocks that were {@link #HORIZONTAL} before load as they stood.</li>
  * </ul>
  */
 public enum Placement {
     HORIZONTAL,
     DIRECTIONAL,
     SURFACE,
-    SURFACE_FLAT;
+    SURFACE_FLAT,
+    UPRIGHT;
 
     public static final DirectionProperty HORIZONTAL_FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
@@ -75,8 +82,13 @@ public enum Placement {
         return this == SURFACE || this == SURFACE_FLAT;
     }
 
+    /** Whether the block has a {@code face} property: it mounts on a floor, wall or ceiling. */
+    public boolean hasFace() {
+        return isSurface() || this == UPRIGHT;
+    }
+
     public AttachFace face(BlockState state) {
-        return isSurface() ? state.getValue(FACE) : AttachFace.FLOOR;
+        return hasFace() ? state.getValue(FACE) : AttachFace.FLOOR;
     }
 
     /** The default state's orientation: north, and on a wall for surface blocks. */
@@ -84,7 +96,7 @@ public enum Placement {
         state = state.setValue(facingProperty(), Direction.NORTH);
         return switch (this) {
             case SURFACE -> state.setValue(FACE, AttachFace.WALL);
-            case SURFACE_FLAT -> state.setValue(FACE, AttachFace.FLOOR);
+            case SURFACE_FLAT, UPRIGHT -> state.setValue(FACE, AttachFace.FLOOR);
             default -> state;
         };
     }
@@ -110,6 +122,12 @@ public enum Placement {
                 case DOWN -> state.setValue(FACE, AttachFace.CEILING).setValue(HORIZONTAL_FACING, look);
                 default -> state.setValue(FACE, AttachFace.WALL).setValue(HORIZONTAL_FACING, context.getClickedFace());
             };
+            // upright on all three faces: on a floor or ceiling it faces the player, on a wall out of it
+            case UPRIGHT -> switch (context.getClickedFace()) {
+                case UP, DOWN -> state.setValue(FACE, context.getClickedFace() == Direction.UP ? AttachFace.FLOOR
+                    : AttachFace.CEILING).setValue(HORIZONTAL_FACING, sneak ? look : look.getOpposite());
+                default -> state.setValue(FACE, AttachFace.WALL).setValue(HORIZONTAL_FACING, context.getClickedFace());
+            };
         };
     }
 
@@ -129,11 +147,12 @@ public enum Placement {
      * wall stays put: turning it would take it off its wall.
      */
     public BlockState wrench(BlockState state, Direction clickedFace) {
-        if (isSurface() && state.getValue(FACE) == AttachFace.WALL) {
+        if (hasFace() && state.getValue(FACE) == AttachFace.WALL) {
             return state;
         }
         return switch (this) {
-            case HORIZONTAL, SURFACE, SURFACE_FLAT -> state.setValue(HORIZONTAL_FACING, state.getValue(HORIZONTAL_FACING).getClockWise());
+            case HORIZONTAL, SURFACE, SURFACE_FLAT, UPRIGHT ->
+                state.setValue(HORIZONTAL_FACING, state.getValue(HORIZONTAL_FACING).getClockWise());
             case DIRECTIONAL -> {
                 Direction f = state.getValue(FACING);
                 Direction.Axis axis = clickedFace.getAxis();
@@ -148,7 +167,7 @@ public enum Placement {
     /** A point of the model (block units, 0..1) in the placed block. */
     public Vec3 toBlock(BlockState state, Vec3 p) {
         return switch (this) {
-            case HORIZONTAL -> Facing.rotate(p, state.getValue(HORIZONTAL_FACING));
+            case HORIZONTAL, UPRIGHT -> Facing.rotate(p, state.getValue(HORIZONTAL_FACING));
             case DIRECTIONAL -> directional(p, state.getValue(FACING));
             case SURFACE -> Mount.rotate(p, state.getValue(FACE), state.getValue(HORIZONTAL_FACING));
             // lift the floor-authored point onto the wall model frame, then mount it
@@ -200,7 +219,7 @@ public enum Placement {
     /** Blockstate X rotation in degrees. */
     public int xRot(BlockState state) {
         return switch (this) {
-            case HORIZONTAL -> 0;
+            case HORIZONTAL, UPRIGHT -> 0;
             case DIRECTIONAL -> switch (state.getValue(FACING)) {
                 case UP -> 270;
                 case DOWN -> 90;

@@ -72,7 +72,8 @@ import org.jetbrains.annotations.Nullable;
  * on AC.
  */
 public class PowerTransformerBlock extends Block
-    implements IBE<PowerTransformerBlockEntity>, ElectricalBlock, MultiblockController {
+    implements IBE<PowerTransformerBlockEntity>, ElectricalBlock, MultiblockController,
+    com.simibubi.create.content.equipment.wrench.IWrenchable {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** Tap changer position 0..4; 2 is the nominal ratio. */
     public static final IntegerProperty TAP = IntegerProperty.create("tap", 0, 4);
@@ -225,5 +226,12 @@ public class PowerTransformerBlock extends Block
     @Override
     public BlockEntityType<? extends PowerTransformerBlockEntity> getBlockEntityType() {
         return VoltaicBlockEntityTypes.POWER_TRANSFORMER.get();
+    }
+
+    /** The wrench turns the whole machine a quarter, if it has room; sneak-wrench picks it up. */
+    @Override
+    public net.minecraft.world.InteractionResult onWrenched(BlockState state,
+                                                           net.minecraft.world.item.context.UseOnContext context) {
+        return wrenchTurn(state, context);
     }
 }

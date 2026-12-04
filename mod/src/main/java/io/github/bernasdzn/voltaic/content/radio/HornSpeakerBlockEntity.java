@@ -73,7 +73,7 @@ public class HornSpeakerBlockEntity extends SmartBlockEntity implements IHaveGog
         }
         if (horn.burnt() && !burnt) {
             burnt = true;
-            Vec3 c = Placement.HORIZONTAL.pixel(getBlockState(), 8, 10, 13).add(Vec3.atLowerCornerOf(worldPosition));
+            Vec3 c = Placement.UPRIGHT.pixel(getBlockState(), 8, 10, 13).add(Vec3.atLowerCornerOf(worldPosition));
             server.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 10, 0.15, 0.1, 0.15, 0.02);
             level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.7f, 1.4f);
             setChanged();
@@ -82,7 +82,7 @@ public class HornSpeakerBlockEntity extends SmartBlockEntity implements IHaveGog
         float[] samples = horn.takeAudio();
         if (!burnt) {
             Vec3 m = HornSpeakerBlock.MOUTH;
-            Vec3 at = Placement.HORIZONTAL.pixel(getBlockState(), m.x, m.y, m.z).add(Vec3.atLowerCornerOf(worldPosition));
+            Vec3 at = Placement.UPRIGHT.pixel(getBlockState(), m.x, m.y, m.z).add(Vec3.atLowerCornerOf(worldPosition));
             SoundStreams.send(server, SoundStreams.key(worldPosition, 0), SoundStreams.Kind.HORN, at, samples);
         }
         voltage = (float) horn.voltage();

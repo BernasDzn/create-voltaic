@@ -197,10 +197,10 @@ public class AlternatorBlock extends HorizontalKineticBlock
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    /** A wrench can't turn a multiblock machine (it would tear the frame apart); sneak-wrench still picks it up. */
+    /** The wrench turns the whole machine a quarter, if it has room; sneak-wrench picks it up. */
     @Override
     public net.minecraft.world.InteractionResult onWrenched(BlockState state,
                                                            net.minecraft.world.item.context.UseOnContext context) {
-        return net.minecraft.world.InteractionResult.PASS;
+        return wrenchTurn(state, context);
     }
 }

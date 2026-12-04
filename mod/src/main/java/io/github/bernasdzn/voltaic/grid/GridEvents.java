@@ -55,10 +55,16 @@ public final class GridEvents {
         }
         // likewise a wrench turns (or picks up) a Voltaic block instead of throwing its switch
         if (event.getItemStack().getItem() instanceof com.simibubi.create.content.equipment.wrench.WrenchItem
-            && event.getLevel().getBlockState(event.getPos()).getBlock()
-                instanceof io.github.bernasdzn.voltaic.util.PlacedBlock) {
+            && isWrenchable(event.getLevel().getBlockState(event.getPos()).getBlock())) {
             event.setUseBlock(net.neoforged.neoforge.common.util.TriState.FALSE);
         }
+    }
+
+    /** Voltaic blocks the wrench works (turns, picks up) rather than using them. */
+    private static boolean isWrenchable(net.minecraft.world.level.block.Block block) {
+        return block instanceof io.github.bernasdzn.voltaic.util.PlacedBlock
+            || block instanceof io.github.bernasdzn.voltaic.content.multiblock.MultiblockController
+            || block instanceof io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
     }
 
     @SubscribeEvent
