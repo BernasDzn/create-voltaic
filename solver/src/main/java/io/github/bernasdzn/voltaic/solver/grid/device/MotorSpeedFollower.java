@@ -30,12 +30,12 @@ public final class MotorSpeedFollower {
     /** Fraction of the remaining error closed per tick. */
     public static final double SMOOTHING = 0.25;
 
-    private final DcMachineDevice motor;
+    private final DcDrive motor;
     private final double ratedCurrent;
     private final double noLoadFraction;
     private double target;
 
-    public MotorSpeedFollower(DcMachineDevice motor, double ratedCurrent, double noLoadFraction) {
+    public MotorSpeedFollower(DcDrive motor, double ratedCurrent, double noLoadFraction) {
         this.motor = motor;
         this.ratedCurrent = ratedCurrent;
         this.noLoadFraction = noLoadFraction;
@@ -47,7 +47,9 @@ public final class MotorSpeedFollower {
      */
     public double update(double loadFraction) {
         double load = noLoadFraction + Math.max(0, Math.min(1, loadFraction));
-        double steady = motor.steadyRpm(motor.voltage(), load * ratedCurrent);
+        // the load is a torque: a weak field needs more armature current to carry it
+        double flux = Math.max(0.05, Math.abs(motor.fluxPu()));
+        double steady = motor.steadyRpm(motor.voltage(), load * ratedCurrent / flux);
         target += (steady - target) * SMOOTHING;
         if (Math.abs(target) < 1e-3) {
             target = 0;

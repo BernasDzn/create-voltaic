@@ -1,0 +1,57 @@
+{
+  "variants": {
+    "face=wall,facing=north": {
+      "model": "voltaic:block/voltage_regulator"
+    },
+    "face=wall,facing=east": {
+      "model": "voltaic:block/voltage_regulator",
+      "y": 90
+    },
+    "face=wall,facing=south": {
+      "model": "voltaic:block/voltage_regulator",
+      "y": 180
+    },
+    "face=wall,facing=west": {
+      "model": "voltaic:block/voltage_regulator",
+      "y": 270
+    },
+    "face=floor,facing=north": {
+      "model": "voltaic:block/voltage_regulator",
+      "x": 270
+    },
+    "face=floor,facing=east": {
+      "model": "voltaic:block/voltage_regulator",
+      "y": 90,
+      "x": 270
+    },
+    "face=floor,facing=south": {
+      "model": "voltaic:block/voltage_regulator",
+      "y": 180,
+      "x": 270
+    },
+    "face=floor,facing=west": {
+      "model": "voltaic:block/voltage_regulator",
+      "y": 270,
+      "x": 270
+    },
+    "face=ceiling,facing=north": {
+      "model": "voltaic:block/voltage_regulator",
+      "x": 90
+    },
+    "face=ceiling,facing=east": {
+      "model": "voltaic:block/voltage_regulator",
+      "y": 90,
+      "x": 90
+    },
+    "face=ceiling,facing=south": {
+      "model": "voltaic:block/voltage_regulator",
+      "y": 180,
+      "x": 90
+    },
+    "face=ceiling,facing=west": {
+      "model": "voltaic:block/voltage_regulator",
+      "y": 270,
+      "x": 90
+    }
+  }
+}

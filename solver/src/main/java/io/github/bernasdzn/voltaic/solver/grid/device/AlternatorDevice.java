@@ -18,19 +18,41 @@
 package io.github.bernasdzn.voltaic.solver.grid.device;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.element.DcMachine;
+import io.github.bernasdzn.voltaic.solver.element.FieldWinding;
+import io.github.bernasdzn.voltaic.solver.element.Magnetization;
+import io.github.bernasdzn.voltaic.solver.element.Resistor;
 import io.github.bernasdzn.voltaic.solver.element.SynchronousMachine;
+import io.github.bernasdzn.voltaic.solver.element.WoundDcMachine;
 
 /**
  * An alternator: a single-phase synchronous machine driven by a Create shaft. Its
  * EMF is a real sine from the rotor angle, so the network carries actual 50&nbsp;Hz
  * waves; see {@link SynchronousMachine} for the electrical and mechanical model.
- * Terminal 0 is the line (positive), 1 the return.
+ * Terminal 0 is the line (positive), 1 the return; 2 and 3 are the rotor's field winding
+ * (F+, F-), on the slip rings.
+ *
+ * <p>The EMF comes from a real field: a winding with its own resistance and saturating
+ * inductance, whose current sets the flux. While nothing is wired to the field terminals
+ * the machine's own shaft-mounted exciter feeds it: a small self-excited shunt dynamo,
+ * through the field rheostat that {@link #setExcitation} turns. Wire the field out and the
+ * exciter's connection is off; the field then takes whatever DC the player feeds it, for
+ * instance through a voltage regulator from a separate exciter.
  *
  * <p>The shaft acts as the governor's set point: at no load the rotor turns at the
  * shaft's speed; under load it slows by up to {@link #DROOP} (4&nbsp;% at full load),
  * which is how machines in parallel share load.
  */
 public class AlternatorDevice extends TwoTerminalDevice<SynchronousMachine> {
+    /** Field power at rated excitation, as a share of the rating. */
+    public static final double FIELD_POWER = 0.015;
+    /** Voltage of the shaft exciter, and what the field rheostat is marked for. */
+    public static final double EXCITER_VOLTS = 125;
+    /** Share of the exciter's voltage the main field winding takes at rated excitation (the rest is rheostat). */
+    public static final double FIELD_WINDING_SHARE = 0.6;
+    /** The rotor field's own time constant below the knee, seconds. */
+    public static final double FIELD_SECONDS = 1.0;
+    public static final double EXCITER_FIELD_SECONDS = 0.3;
     /** Synchronous reactance in per unit: stiff enough to hold voltage, soft enough to share load. */
     public static final double SYNCHRONOUS_REACTANCE_PU = 0.3;
     /** Transient reactance in per unit: what a sudden fault or an out-of-phase closure first meets. */
@@ -49,10 +71,20 @@ public class AlternatorDevice extends TwoTerminalDevice<SynchronousMachine> {
     private double rpm;
     private double excitation = 1;
     private final SynchronousMachine.State state = new SynchronousMachine.State();
+    private final FieldWinding.State fieldState = new FieldWinding.State();
+    private final WoundDcMachine.State exciterState = new WoundDcMachine.State();
+    private final Magnetization curve = Magnetization.typical();
+    private final WoundDcMachineDevice.Rating exciterRating;
+    private boolean selfExcited = true;
+    private FieldWinding field;
+    private WoundDcMachine exciter;
+    private Resistor rheostat;
     private double outputPower;
+    private double fieldFlux;
+    private double fieldCurrent;
 
     public AlternatorDevice(long id, double ratedVoltage, double ratedVa, double ratedRpm, double ratedHz) {
-        super(id);
+        super(id, false, 1);
         if (!(ratedVoltage > 0) || !(ratedVa > 0) || !(ratedRpm > 0) || !(ratedHz > 0)) {
             throw new IllegalArgumentException("bad alternator rating");
         }
@@ -60,7 +92,25 @@ public class AlternatorDevice extends TwoTerminalDevice<SynchronousMachine> {
         this.ratedVa = ratedVa;
         this.ratedRpm = ratedRpm;
         this.ratedHz = ratedHz;
+        this.exciterRating = new WoundDcMachineDevice.Rating(EXCITER_VOLTS, ratedRpm, 2 * ratedFieldCurrent(), 0.05,
+            0.04, EXCITER_FIELD_SECONDS, true);
     }
+
+    /** Main field current at rated excitation, amps. */
+    public double ratedFieldCurrent() {
+        return FIELD_POWER * ratedVa / EXCITER_VOLTS;
+    }
+
+    /** Resistance of the rotor's field winding, ohms. */
+    public double fieldResistance() {
+        return FIELD_WINDING_SHARE * EXCITER_VOLTS / ratedFieldCurrent();
+    }
+
+    /** Whether its shaft exciter fed the field at the last network build (nothing wired to F+/F-). */
+    public boolean isSelfExcited() {
+        return selfExcited;
+    }
+
 
     @Override
     public Domain domain() {
@@ -94,6 +144,9 @@ public class AlternatorDevice extends TwoTerminalDevice<SynchronousMachine> {
         if (element != null) {
             element.setShaftOmega(shaftOmega());
         }
+        if (exciter != null) {
+            exciter.setAngularVelocity(DcMachine.rpmToRadPerSec(this.rpm));
+        }
     }
 
     private double shaftOmega() {
@@ -109,12 +162,68 @@ public class AlternatorDevice extends TwoTerminalDevice<SynchronousMachine> {
         return excitation;
     }
 
-    /** Field excitation, 1.0 for rated EMF at rated speed. Raising it pushes reactive power out. */
+    /**
+     * The field rheostat between the shaft exciter and the field, marked in the excitation it
+     * gives (1.0 for rated EMF at rated speed). Raising it pushes reactive power out.
+     */
     public void setExcitation(double excitation) {
         this.excitation = Math.max(0, excitation);
-        if (element != null) {
-            element.setExcitation(this.excitation);
+        if (rheostat != null) {
+            rheostat.setResistance(rheostatResistance());
         }
+    }
+
+    double rheostatResistance() {
+        double x = curve.fieldFor(excitation);
+        return Math.max(0.01, EXCITER_VOLTS / (Math.max(x, 1e-3) * ratedFieldCurrent()) - fieldResistance());
+    }
+
+    /**
+     * The exciter's own shunt rheostat, set so that it gives {@link #EXCITER_VOLTS} at rated
+     * speed while feeding the field its rated current (its armature drops a little under that).
+     */
+    double exciterRheostat() {
+        WoundDcMachineDevice.Rating r = exciterRating;
+        double fieldAmps = 0.5 * r.ratedFieldCurrent();
+        for (int k = 0; k < 20; k++) {
+            double emf = EXCITER_VOLTS + r.armatureResistance() * (ratedFieldCurrent() + fieldAmps);
+            fieldAmps = curve.fieldFor(emf / r.volts()) * r.ratedFieldCurrent();
+        }
+        return Math.max(0.01, EXCITER_VOLTS / fieldAmps - r.fieldWindingResistance());
+    }
+
+    /**
+     * Sets the field (and the exciter's) to the currents they settle at with the rheostat as
+     * it is, as if the machine had been running a while: for tests and scenes that start
+     * with the shaft already at speed. A new machine in the world builds up on its own.
+     */
+    public void excite() {
+        WoundDcMachineDevice.Rating r = exciterRating;
+        double main = EXCITER_VOLTS / (fieldResistance() + rheostatResistance());
+        fieldState.current = main;
+        fieldState.residual = 1;
+        exciterState.fieldCurrent = EXCITER_VOLTS / (exciterRheostat() + r.fieldWindingResistance());
+        exciterState.armatureCurrent = selfExcited ? main + exciterState.fieldCurrent : 0;
+        exciterState.residual = 1;
+        fieldFlux = curve.flux(fieldState.current / ratedFieldCurrent(), 1);
+    }
+
+    /** Flux the field makes, per unit of rated, at the end of the last tick. */
+    public double fieldFlux() {
+        return fieldFlux;
+    }
+
+    /** Field current, amps, at the end of the last tick. */
+    public double fieldCurrent() {
+        return fieldCurrent;
+    }
+
+    public FieldWinding.State fieldState() {
+        return fieldState;
+    }
+
+    public WoundDcMachine.State exciterState() {
+        return exciterState;
     }
 
     /** Rotor electrical angle, radians. */
@@ -142,7 +251,7 @@ public class AlternatorDevice extends TwoTerminalDevice<SynchronousMachine> {
 
     /** Open-circuit EMF magnitude, RMS: proportional to rotor speed and field. */
     public double emf() {
-        return ratedVoltage * (sourceFrequency() / ratedHz) * excitation;
+        return ratedVoltage * (sourceFrequency() / ratedHz) * Math.abs(fieldFlux);
     }
 
     @Override
@@ -151,7 +260,28 @@ public class AlternatorDevice extends TwoTerminalDevice<SynchronousMachine> {
             ARMATURE_RESISTANCE_PU, TRANSIENT_REACTANCE_PU, SYNCHRONOUS_REACTANCE_PU, TRANSIENT_SECONDS,
             INERTIA_SECONDS, DROOP, state));
         m.setShaftOmega(shaftOmega());
-        m.setExcitation(excitation);
+        int[] t = terminalNodes;
+        field = circuit.add(new FieldWinding(t[2], t[3], fieldResistance(), ratedFieldCurrent(), FIELD_SECONDS, curve,
+            fieldState));
+        m.setField(field);
+        selfExcited = !wired(2, 3);
+        if (selfExcited) {
+            // shaft exciter: a shunt dynamo whose armature feeds the field through the rheostat
+            WoundDcMachineDevice.Rating r = exciterRating;
+            int ex = circuit.addNode();
+            int exField = circuit.addNode();
+            int exFieldReturn = circuit.addNode();
+            exciter = circuit.add(new WoundDcMachine(ex, t[3], exField, exFieldReturn, r.armatureResistance(),
+                r.armatureInductance(), r.k(), r.fieldWindingResistance(), r.ratedFieldCurrent(), r.fieldSeconds(),
+                curve, exciterState));
+            exciter.setAngularVelocity(DcMachine.rpmToRadPerSec(rpm));
+            circuit.add(new Resistor(ex, exField, exciterRheostat()));
+            circuit.add(new Resistor(exFieldReturn, t[3], WoundDcMachineDevice.LINK_RESISTANCE));
+            rheostat = circuit.add(new Resistor(ex, t[2], rheostatResistance()));
+        } else {
+            exciter = null;
+            rheostat = null;
+        }
         return m;
     }
 
@@ -164,6 +294,8 @@ public class AlternatorDevice extends TwoTerminalDevice<SynchronousMachine> {
     protected void afterStep(double dt) {
         super.afterStep(dt);
         outputPower = -power();
+        fieldFlux = field.fluxPu();
+        fieldCurrent = field.current();
     }
 
     /** Electrical power delivered to the network over the last tick, watts. */

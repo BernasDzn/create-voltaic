@@ -43,6 +43,7 @@ class AcGridTest {
     static AlternatorDevice alternator(long id, double volts, double va) {
         AlternatorDevice a = new AlternatorDevice(id, volts, va, 128, 50);
         a.setRpm(128);
+        a.excite(); // already running: its field is up
         return a;
     }
 
@@ -192,7 +193,8 @@ class AcGridTest {
         g.tick(DT);
         double ratedPeak = 10_000 / 240.0 * Math.sqrt(2);
         assertTrue(cb.peakCurrent() > 2 * ratedPeak, "inrush " + cb.peakCurrent() + " A vs rated peak " + ratedPeak);
-        run(g, 3);
+        // the core's offset flux dies away over seconds, as a real transformer's does
+        run(g, 8);
         assertTrue(cb.peakCurrent() < 0.1 * ratedPeak, "then only the magnetizing current: " + cb.peakCurrent());
     }
 

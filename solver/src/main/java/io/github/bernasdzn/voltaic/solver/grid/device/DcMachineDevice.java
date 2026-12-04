@@ -24,7 +24,7 @@ import io.github.bernasdzn.voltaic.solver.element.DcMachine;
  * A DC dynamo or motor coupled to a shaft. The game sets the shaft speed and
  * reads back the electromagnetic torque. Terminal 0 is positive.
  */
-public class DcMachineDevice extends TwoTerminalDevice<DcMachine> {
+public class DcMachineDevice extends TwoTerminalDevice<DcMachine> implements DcDrive {
     private final double armatureResistance;
     private final double torqueConstant;
     private double rpm;
@@ -73,6 +73,7 @@ public class DcMachineDevice extends TwoTerminalDevice<DcMachine> {
      * {@code terminalVoltage}, it draws {@code current} (V = k&omega; + R<sub>a</sub>I).
      * Negative voltages give negative speeds; a load the supply can't turn gives 0.
      */
+    @Override
     public double steadyRpm(double terminalVoltage, double current) {
         double magnitude = Math.abs(terminalVoltage) - armatureResistance * Math.abs(current);
         if (magnitude <= 0) {

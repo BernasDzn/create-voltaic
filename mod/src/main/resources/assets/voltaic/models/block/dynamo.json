@@ -1723,6 +1723,315 @@
           "texture": "#copper"
         }
       }
+    },
+    {
+      "name": "fterm_field_strip",
+      "from": [
+        4.75,
+        14,
+        5.25
+      ],
+      "to": [
+        11.25,
+        14.75,
+        7.75
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4.75,
+            1.25,
+            11.25,
+            2
+          ],
+          "texture": "#bakelite"
+        },
+        "south": {
+          "uv": [
+            4.75,
+            1.25,
+            11.25,
+            2
+          ],
+          "texture": "#bakelite"
+        },
+        "east": {
+          "uv": [
+            8.25,
+            1.25,
+            10.75,
+            2
+          ],
+          "texture": "#bakelite"
+        },
+        "west": {
+          "uv": [
+            5.25,
+            1.25,
+            7.75,
+            2
+          ],
+          "texture": "#bakelite"
+        },
+        "up": {
+          "uv": [
+            4.75,
+            5.25,
+            11.25,
+            7.75
+          ],
+          "texture": "#bakelite"
+        },
+        "down": {
+          "uv": [
+            4.75,
+            8.25,
+            11.25,
+            10.75
+          ],
+          "texture": "#bakelite"
+        }
+      }
+    },
+    {
+      "name": "fterm_post_+_stem",
+      "from": [
+        5.5,
+        14.75,
+        5.5
+      ],
+      "to": [
+        7.5,
+        15.5,
+        7.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2,
+            0.75
+          ],
+          "texture": "#terminal"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            2,
+            0.75
+          ],
+          "texture": "#terminal"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            2,
+            0.75
+          ],
+          "texture": "#terminal"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            2,
+            0.75
+          ],
+          "texture": "#terminal"
+        }
+      }
+    },
+    {
+      "name": "fterm_post_+_cap",
+      "from": [
+        5.25,
+        15.5,
+        5.25
+      ],
+      "to": [
+        7.75,
+        16.25,
+        7.75
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            10,
+            2
+          ],
+          "texture": "#terminal"
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            10,
+            2
+          ],
+          "texture": "#terminal"
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            10,
+            2
+          ],
+          "texture": "#terminal"
+        },
+        "west": {
+          "uv": [
+            8,
+            0,
+            10,
+            2
+          ],
+          "texture": "#terminal"
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            10,
+            2
+          ],
+          "texture": "#terminal"
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            10,
+            2
+          ],
+          "texture": "#terminal"
+        }
+      }
+    },
+    {
+      "name": "fterm_post_-_stem",
+      "from": [
+        8.5,
+        14.75,
+        5.5
+      ],
+      "to": [
+        10.5,
+        15.5,
+        7.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2,
+            0.75
+          ],
+          "texture": "#terminal"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            2,
+            0.75
+          ],
+          "texture": "#terminal"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            2,
+            0.75
+          ],
+          "texture": "#terminal"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            2,
+            0.75
+          ],
+          "texture": "#terminal"
+        }
+      }
+    },
+    {
+      "name": "fterm_post_-_cap",
+      "from": [
+        8.25,
+        15.5,
+        5.25
+      ],
+      "to": [
+        10.75,
+        16.25,
+        7.75
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            0,
+            14,
+            2
+          ],
+          "texture": "#terminal"
+        },
+        "south": {
+          "uv": [
+            12,
+            0,
+            14,
+            2
+          ],
+          "texture": "#terminal"
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            14,
+            2
+          ],
+          "texture": "#terminal"
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            14,
+            2
+          ],
+          "texture": "#terminal"
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            14,
+            2
+          ],
+          "texture": "#terminal"
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            14,
+            2
+          ],
+          "texture": "#terminal"
+        }
+      }
     }
   ]
 }

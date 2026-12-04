@@ -61,6 +61,7 @@ class GridBenchmark {
         ElectricalGrid g = new ElectricalGrid();
         AlternatorDevice alt = add(g, new AlternatorDevice(nextId++, 2400, 1_000_000, 128, 50));
         alt.setRpm(128);
+        alt.excite();
         JunctionDevice bus = add(g, new JunctionDevice(nextId++));
         across(g, alt, 0, bus, 0, Wire.Gauge.HEAVY, 5);
         for (int f = 0; f < feeders; f++) {

@@ -89,9 +89,11 @@ Dynamos and alternators make their rated voltage at **128 RPM**. Half the speed 
 
 **Place:** like a Create kinetic block. It snaps its shaft to a shaft you place it against; sneak to place freely. The shaft runs straight through, front to back.
 
-**Wire:** + and − are the two brass posts on top.
+**Wire:** armature + and − are the two brass posts on top. The two smaller posts behind them are the field, F+ and F−.
 
-**Operate:** just turn the shaft. Goggles show voltage, current and "Shaft not turning".
+**Operate:** just turn the shaft. It is a shunt dynamo: as it leaves the factory, links on its terminal board put the field across its own output, so it excites itself from the trace of magnetism left in its iron. That takes a second or two, and only works above about 80 RPM: below that the field never catches and the dynamo gives a volt or two. **Sneak-right-click with an empty hand** to step its field rheostat between 96 and 144 V (what it builds up to at 128 RPM with no load). Goggles show voltage, current, and the field current and flux.
+
+Under load a shunt dynamo sags: its armature drops some volts, and the lower voltage weakens its own field. Hold it steady with a **Voltage Regulator** on the field terminals. As soon as anything is wired to F+ or F−, the links come off and the field takes only what you feed it.
 
 **Example:** Creative motor at 128 RPM → shaft → dynamo. Light wire from dynamo + to lamp +, and from lamp − to dynamo −. The lamp lights.
 
@@ -101,7 +103,7 @@ Dynamos and alternators make their rated voltage at **128 RPM**. Half the speed 
 
 **Place:** stand in front and place it on the ground. The item lifts itself so the machine stands on the block you clicked: the controller is the middle of the front face, and the machine fills 3 wide, 3 tall, 2 deep, away from you. It needs that space empty or it will not place. Breaking any part breaks the whole machine. The wrench (on any part) turns the whole machine a quarter clockwise about the controller, wires and all, if the space it turns into is free; sneak-wrench picks it up.
 
-**Wire:** + and − bushings on the terminal board on top. Click any part of the machine to aim at them.
+**Wire:** + and − bushings on the terminal board on top, and the field posts F+ and F− behind them. Click any part of the machine to aim at them. The field works like the small dynamo's: self-excited until F+ or F− is wired, with sneak-use stepping its rheostat from 192 to 288 V. Its big field is slow: it takes several seconds to build up.
 
 **Operate:** drive a shaft into the **middle of the front face** (the face toward you when placing). Only that face takes the shaft.
 
@@ -113,14 +115,50 @@ Dynamos and alternators make their rated voltage at **128 RPM**. Half the speed 
 
 **Place:** same as the station dynamo (raised placement, shaft into the middle of the front; the wrench turns it).
 
-**Wire:** + (red cap) and − (blue cap) are the brass posts on the terminal box on top. (Three-phase is drawn as one pair for simplicity.)
+**Wire:** + (red cap) and − (blue cap) are the brass posts on the terminal box on top. (Three-phase is drawn as one pair for simplicity.) Behind them, on the slip-ring box, are the rotor field's posts F+ and F−.
 
 **Operate:**
 - Frequency follows the shaft: 50 Hz at 128 RPM.
-- **Sneak-right-click with an empty hand** to step the field excitation: 80, 90, 100, 110, 120 %. More field raises the voltage and makes it supply more reactive power (useful when paralleling or feeding motors).
+- Its rotor field is fed by a small 125 V exciter dynamo on the same shaft, so a new alternator builds up its voltage over a few seconds after the shaft starts turning.
+- **Sneak-right-click with an empty hand** to step the field rheostat: 80, 90, 100, 110, 120 %. More field raises the voltage and makes it supply more reactive power (useful when paralleling or feeding motors).
+- Wire the field terminals and the exciter comes off the rotor: then the field is whatever you feed it. A **Voltage Regulator** with its pile in series with a 125 V battery or dynamo holds the line voltage at any load.
 - Two alternators on one grid must be **synchronised**: same speed and in phase. Join them through a circuit breaker, watch a synchroscope, close when it reads "In step". Closing out of phase gives a huge current surge that trips the breaker.
 
 **Example:** Creative motor 128 RPM → alternator. Medium wire pair to the transformer's HV + and −, and a pair from its LV + and − to an induction motor.
+
+### Voltage Regulator
+
+**What:** a carbon-pile automatic voltage regulator for a dynamo or an alternator. A coil across the machine's output pulls an armature against a spring; the armature squeezes a stack of carbon discs in series with the machine's field. Voltage too high: the coil pulls harder, the pile loosens, its resistance rises (from 4 up to 240 Ω), the field weakens and the voltage comes back. It holds a machine within a percent or two from no load to full load and over a wide range of shaft speed, so a lamp no longer dims when a motor starts.
+
+**Place:** on a wall, floor or ceiling, like a meter.
+
+**Wire:** the lower posts are **sense +** and **sense −**: wire them across the machine's output (or across the far end of a long line, to hold the voltage there). The upper posts are the **pile**: wire it in series with the field.
+- Dynamo: dynamo + → pile → F+, and F− → dynamo −. The dynamo still excites itself, through the pile.
+- Alternator: battery or small dynamo + → pile → alternator F+, and F− → battery −.
+
+**Operate:** right-click with an empty hand to raise the voltage it holds, sneak-right-click to lower it, along standard values from 24 V to 3000 V (start at 120 V). On AC it reads the RMS voltage by itself. Goggles show the voltage it holds and reads, and the pile's resistance and current. If the voltage it is told to hold is out of the machine's reach (the pile fully squeezed or fully loose), the machine runs as if there were a plain resistor in its field.
+
+**Example:** dynamo at 128 RPM, its armature + and − to a lamp and a DC motor. Regulator sense + and − across the dynamo's + and −; dynamo + → pile; other pile post → dynamo F+; dynamo F− → dynamo −. Set it to 120 V. Load the motor and the voltage stays put.
+
+### Field Controller and the Ward Leonard drive
+
+**What:** a reversing field controller: the handle of a Ward Leonard drive. A Ward Leonard drive is a dynamo whose field you control, wired straight to a DC motor: turning the handle varies the dynamo's voltage smoothly from full reverse through nothing to full forward, and the motor follows at full torque at every speed, with no resistors burning power. It is how mine hoists, big lifts and rolling mills were run.
+
+**Place:** on the floor, handle toward you.
+
+**Wire:** on the back, **supply +** and **supply −** (upper posts) take a steady exciter voltage: a battery or a small dynamo. **Field out +** and **field out −** (lower posts) go to the generator's F+ and F−. Inside are two potentiometers across the supply making a reversing bridge, so the output runs from minus to plus the supply voltage.
+
+**Operate:** right-click with an empty hand to move the handle a notch forward, sneak-right-click a notch back (ten notches each way of off). The field follows the handle in about a second. A redstone signal winds the output back toward off in proportion: at 15 the drive stops whichever way it was going, so a limit switch or a detector rail can stop a hoist at the top.
+
+**Build a Ward Leonard drive:**
+1. A dynamo (the generator) driven at a steady speed. Wire its field F+ and F− to the controller's field out.
+2. A 120 V battery to the controller's supply.
+3. The dynamo's armature + and − straight to a DC motor's armature + and −.
+4. The motor's field F+ and F− to the same battery, so its field stays full whatever the armature voltage.
+
+Push the handle forward and the motor runs up smoothly; pull it back past off and it reverses. Fed straight from a 120 V battery both fields run a little strong (about 118 % flux), so the generator gives about 139 V and the motor tops out near 124 RPM; a resistor bank in a field wire trims it. Leave the motor's field on its own links and it misbehaves: on low voltage its field is weak too, so it draws heavy current for little torque. Give a Ward Leonard motor its own steady field.
+
+**Field weakening:** a motor's field rheostat (sneak-use on the motor while its field is on its links) runs it faster on a weaker field, up to 1.25× its speed at 80 % field, at the cost of torque.
 
 ### Lead-Acid Battery
 
@@ -333,9 +371,11 @@ The filament is simulated. It heats and cools with a lag (a cold filament has a 
 
 **Place:** like a kinetic block; shaft runs through front to back.
 
-**Wire:** + and − either side of the terminal box gland.
+**Wire:** armature + and − either side of the terminal box gland; field F+ and F− on the small posts behind. With nothing on F+ and F− the field sits across the armature through its own rheostat (a shunt motor); wire them to feed the field separately, as in a Ward Leonard drive.
 
-**Example:** battery + and − → DC motor + and − → shaft → anything. With a resistor bank in the + wire you get speed control.
+**Operate:** **sneak-right-click with an empty hand** to step the field rheostat from 80 to 120 % field: a weaker field runs the motor faster and gives less torque for the same current. Goggles show the field current and flux.
+
+**Example:** battery + and − → DC motor + and − → shaft → anything. With a resistor bank in the + wire you get speed control; for smooth, efficient, reversible control use a Ward Leonard drive (see **Field Controller**).
 
 ### Induction Motor
 

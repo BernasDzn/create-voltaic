@@ -21,7 +21,7 @@ import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
-import io.github.bernasdzn.voltaic.solver.grid.device.DcMachineDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
 import io.github.bernasdzn.voltaic.util.Units;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -39,6 +39,11 @@ public class DynamoBlockEntity extends KineticBlockEntity implements Readout {
     // readouts synced to the client
     private float voltage;
     private float current;
+    // field readouts synced to the client
+    private float fieldAmps;
+    private float flux;
+    private boolean shuntLinked = true;
+    private float rheostat = 1;
 
     public DynamoBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -47,7 +52,7 @@ public class DynamoBlockEntity extends KineticBlockEntity implements Readout {
     @Override
     public void initialize() {
         super.initialize();
-        GridBlockEntityHelper.ensureDevice(this);
+        GridBlockEntityHelper.ensureDevice(this, WoundDcMachineDevice.class);
     }
 
     @Override
@@ -56,12 +61,16 @@ public class DynamoBlockEntity extends KineticBlockEntity implements Readout {
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
-        if (!(LevelGrid.get(serverLevel).device(worldPosition) instanceof DcMachineDevice dynamo)) {
+        if (!(LevelGrid.get(serverLevel).device(worldPosition) instanceof WoundDcMachineDevice dynamo)) {
             return;
         }
         dynamo.setRpm(getSpeed());
         voltage = (float) dynamo.voltage();
         current = (float) -dynamo.current(); // positive while generating
+        fieldAmps = (float) dynamo.fieldCurrent();
+        flux = (float) dynamo.fluxPu();
+        shuntLinked = dynamo.isShuntLinked();
+        rheostat = (float) dynamo.rheostat();
 
         // stress (SU) = impact x RPM, and 1 SU stands for Units.WATTS_PER_SU watts of shaft power
         float newImpact = (float) (Math.abs(dynamo.torque()) * Units.RPM_TO_RAD_PER_SEC / Units.WATTS_PER_SU);
@@ -87,7 +96,7 @@ public class DynamoBlockEntity extends KineticBlockEntity implements Readout {
         super.invalidate();
         // unloaded or removed: as far as the grid knows, the shaft has stopped
         if (level instanceof ServerLevel serverLevel
-            && LevelGrid.get(serverLevel).device(worldPosition) instanceof DcMachineDevice dynamo) {
+            && LevelGrid.get(serverLevel).device(worldPosition) instanceof WoundDcMachineDevice dynamo) {
             dynamo.setRpm(0);
         }
     }
@@ -105,6 +114,10 @@ public class DynamoBlockEntity extends KineticBlockEntity implements Readout {
         if (clientPacket) {
             tag.putFloat("Voltage", voltage);
             tag.putFloat("Current", current);
+            tag.putFloat("FieldAmps", fieldAmps);
+            tag.putFloat("Flux", flux);
+            tag.putBoolean("Linked", shuntLinked);
+            tag.putFloat("Rheostat", rheostat);
         }
     }
 
@@ -115,6 +128,10 @@ public class DynamoBlockEntity extends KineticBlockEntity implements Readout {
         if (clientPacket) {
             voltage = tag.getFloat("Voltage");
             current = tag.getFloat("Current");
+            fieldAmps = tag.getFloat("FieldAmps");
+            flux = tag.getFloat("Flux");
+            shuntLinked = tag.getBoolean("Linked");
+            rheostat = tag.getFloat("Rheostat");
         }
     }
 
@@ -122,11 +139,17 @@ public class DynamoBlockEntity extends KineticBlockEntity implements Readout {
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         super.addToGoggleTooltip(tooltip, isPlayerSneaking);
         Units.addElectricalLines(tooltip, voltage, current);
+        FieldTerminals.addGoggleLine(tooltip, fieldAmps, flux, shuntLinked, true, ratedVolts(), rheostat);
         if (getSpeed() == 0) {
             tooltip.add(Component.literal("     ").append(
                 Component.translatable("voltaic.goggles.not_turning").withStyle(ChatFormatting.DARK_GRAY)));
         }
         return true;
+    }
+
+    private double ratedVolts() {
+        return getBlockState().getBlock() instanceof StationDynamoBlock
+            ? StationDynamoBlock.RATED_VOLTAGE : DynamoBlock.RATED_VOLTAGE;
     }
 
     @Override

@@ -23,7 +23,8 @@ import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
-import io.github.bernasdzn.voltaic.solver.grid.device.DcMachineDevice;
+import io.github.bernasdzn.voltaic.content.dynamo.FieldTerminals;
+import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.MotorSpeedFollower;
 import io.github.bernasdzn.voltaic.util.Units;
 import java.util.List;
@@ -54,6 +55,11 @@ public class DcMotorBlockEntity extends GeneratingKineticBlockEntity implements 
     // readouts synced to the client
     private float voltage;
     private float current;
+    // field readouts synced to the client
+    private float fieldAmps;
+    private float flux;
+    private boolean shuntLinked = true;
+    private float rheostat = 1;
 
     public DcMotorBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -66,7 +72,7 @@ public class DcMotorBlockEntity extends GeneratingKineticBlockEntity implements 
     @Override
     public void initialize() {
         super.initialize();
-        GridBlockEntityHelper.ensureDevice(this);
+        GridBlockEntityHelper.ensureDevice(this, WoundDcMachineDevice.class);
         if (!hasSource() || Math.abs(getGeneratedSpeed()) > Math.abs(getTheoreticalSpeed())) {
             updateGeneratedRotation();
         }
@@ -96,13 +102,17 @@ public class DcMotorBlockEntity extends GeneratingKineticBlockEntity implements 
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
-        if (!(LevelGrid.get(serverLevel).device(worldPosition) instanceof DcMachineDevice motor)) {
+        if (!(LevelGrid.get(serverLevel).device(worldPosition) instanceof WoundDcMachineDevice motor)) {
             return;
         }
         // the shaft really turns at the network's speed: stalled when overstressed, faster if overdriven
         motor.setRpm(convertToDirection(getSpeed(), facing()));
         voltage = (float) motor.voltage();
         current = (float) motor.current();
+        fieldAmps = (float) motor.fieldCurrent();
+        flux = (float) motor.fluxPu();
+        shuntLinked = motor.isShuntLinked();
+        rheostat = (float) motor.rheostat();
 
         MotorSpeedFollower follower =
             new MotorSpeedFollower(motor, DcMotorBlock.RATED_CURRENT, DcMotorBlock.NO_LOAD_FRACTION);
@@ -132,7 +142,7 @@ public class DcMotorBlockEntity extends GeneratingKineticBlockEntity implements 
     public void invalidate() {
         super.invalidate();
         if (level instanceof ServerLevel serverLevel
-            && LevelGrid.get(serverLevel).device(worldPosition) instanceof DcMachineDevice motor) {
+            && LevelGrid.get(serverLevel).device(worldPosition) instanceof WoundDcMachineDevice motor) {
             motor.setRpm(0);
         }
     }
@@ -151,6 +161,10 @@ public class DcMotorBlockEntity extends GeneratingKineticBlockEntity implements 
         if (clientPacket) {
             tag.putFloat("Voltage", voltage);
             tag.putFloat("Current", current);
+            tag.putFloat("FieldAmps", fieldAmps);
+            tag.putFloat("Flux", flux);
+            tag.putBoolean("Linked", shuntLinked);
+            tag.putFloat("Rheostat", rheostat);
         }
     }
 
@@ -162,6 +176,10 @@ public class DcMotorBlockEntity extends GeneratingKineticBlockEntity implements 
         if (clientPacket) {
             voltage = tag.getFloat("Voltage");
             current = tag.getFloat("Current");
+            fieldAmps = tag.getFloat("FieldAmps");
+            flux = tag.getFloat("Flux");
+            shuntLinked = tag.getBoolean("Linked");
+            rheostat = tag.getFloat("Rheostat");
         }
     }
 
@@ -169,6 +187,8 @@ public class DcMotorBlockEntity extends GeneratingKineticBlockEntity implements 
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         super.addToGoggleTooltip(tooltip, isPlayerSneaking);
         Units.addElectricalLines(tooltip, voltage, current);
+        FieldTerminals.addGoggleLine(tooltip, fieldAmps, flux, shuntLinked, false, DcMotorBlock.RATED_VOLTAGE,
+            rheostat);
         if (Math.abs(current) > 2 * DcMotorBlock.RATED_CURRENT) {
             tooltip.add(Component.literal("     ").append(
                 Component.translatable("voltaic.goggles.overcurrent").withStyle(ChatFormatting.RED)));

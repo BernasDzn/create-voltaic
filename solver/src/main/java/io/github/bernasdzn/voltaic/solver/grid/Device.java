@@ -94,6 +94,26 @@ public abstract class Device {
 
     private static final Device[] NO_DEVICES = new Device[0];
 
+    /**
+     * Whether any wire lands on one of this device's {@code terminals}, from inside
+     * {@link #build} (a machine leaves its internal field links in only while its field
+     * terminals are free, as the links on a real terminal board come off to wire the field).
+     */
+    protected final boolean wired(int... terminals) {
+        for (Connection c : network.connections()) {
+            for (Terminal t : new Terminal[] {c.a(), c.b()}) {
+                if (t.device() == id) {
+                    for (int k : terminals) {
+                        if (t.index() == k) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     /** The circuit nodes of another device's terminals, from inside {@link #build}. */
     protected final int[] terminalNodesOf(Device other) {
         return network.nodesOf(other);

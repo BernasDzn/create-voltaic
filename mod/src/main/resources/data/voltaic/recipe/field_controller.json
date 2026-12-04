@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " L ",
+    "WCW",
+    "AAA"
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:lever"
+    },
+    "W": {
+      "item": "voltaic:copper_wire_light"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    },
+    "A": {
+      "item": "create:andesite_alloy"
+    }
+  },
+  "result": {
+    "id": "voltaic:field_controller",
+    "count": 1
+  }
+}

@@ -34,6 +34,9 @@ import io.github.bernasdzn.voltaic.solver.grid.device.BatteryDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.BreakerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.DcMachineDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.EarthElectrodeDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.FieldControllerDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.VoltageRegulatorDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.FuseDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.InductionMotorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.JunctionDevice;
@@ -72,7 +75,55 @@ public final class DeviceCodecs {
         new Codec<>("dc_machine", DcMachineDevice.class, (d, t) -> {
             t.putDouble("R", d.armatureResistance());
             t.putDouble("K", d.torqueConstant());
-        }, (id, t) -> new DcMachineDevice(id, t.getDouble("R"), t.getDouble("K"))),
+        }, (id, t) -> new DcMachineDevice(id, t.getDouble("R"), t.getDouble("K"))), // from before field windings: the block entity swaps it
+
+        new Codec<>("wound_dc_machine", WoundDcMachineDevice.class, (d, t) -> {
+            WoundDcMachineDevice.Rating r = d.rating();
+            t.putDouble("V", r.volts());
+            t.putDouble("RatedRpm", r.rpm());
+            t.putDouble("A", r.amps());
+            t.putDouble("CopperLoss", r.copperLoss());
+            t.putDouble("FieldPower", r.fieldPower());
+            t.putDouble("FieldSeconds", r.fieldSeconds());
+            t.putBoolean("Generator", r.generator());
+            t.putDouble("Rpm", d.rpm());
+            t.putDouble("Rheostat", d.rheostat());
+            t.putDouble("If", d.machineState().fieldCurrent);
+            t.putDouble("Ia", d.machineState().armatureCurrent);
+            t.putInt("Residual", d.machineState().residual);
+        }, (id, t) -> {
+            WoundDcMachineDevice d = new WoundDcMachineDevice(id, new WoundDcMachineDevice.Rating(t.getDouble("V"),
+                t.getDouble("RatedRpm"), t.getDouble("A"), t.getDouble("CopperLoss"), t.getDouble("FieldPower"),
+                t.getDouble("FieldSeconds"), t.getBoolean("Generator")));
+            d.setRpm(t.getDouble("Rpm"));
+            d.setRheostat(t.getDouble("Rheostat"));
+            d.machineState().fieldCurrent = t.getDouble("If");
+            d.machineState().armatureCurrent = t.getDouble("Ia");
+            d.machineState().residual = t.getInt("Residual") < 0 ? -1 : 1;
+            return d;
+        }),
+
+        new Codec<>("voltage_regulator", VoltageRegulatorDevice.class, (d, t) -> {
+            t.putDouble("Setpoint", d.setpoint());
+            t.putBoolean("Ac", d.acScale());
+            t.putDouble("Travel", d.pileState().travel);
+            t.putDouble("Velocity", d.pileState().velocity);
+        }, (id, t) -> {
+            VoltageRegulatorDevice d = new VoltageRegulatorDevice(id, t.getDouble("Setpoint"));
+            d.setAcScale(t.getBoolean("Ac"));
+            d.pileState().travel = t.getDouble("Travel");
+            d.pileState().velocity = t.getDouble("Velocity");
+            return d;
+        }),
+
+        new Codec<>("field_controller", FieldControllerDevice.class, (d, t) -> {
+            t.putDouble("Position", d.position());
+            t.putDouble("Target", d.target());
+        }, (id, t) -> {
+            FieldControllerDevice d = new FieldControllerDevice(id, t.getDouble("Position"));
+            d.setTarget(t.getDouble("Target"));
+            return d;
+        }),
 
         new Codec<>("lamp", LampDevice.class, (d, t) -> {
             t.putDouble("V", d.ratedVoltage());
@@ -202,12 +253,26 @@ public final class DeviceCodecs {
             t.putDouble("Rpm", d.rpm());
             t.putDouble("Excitation", d.excitation());
             t.putDouble("Angle", d.angle());
+            t.putDouble("FieldI", d.fieldState().current);
+            t.putInt("FieldResidual", d.fieldState().residual);
+            t.putDouble("ExciterIf", d.exciterState().fieldCurrent);
+            t.putDouble("ExciterIa", d.exciterState().armatureCurrent);
+            t.putInt("ExciterResidual", d.exciterState().residual);
         }, (id, t) -> {
             AlternatorDevice d = new AlternatorDevice(id, t.getDouble("V"), t.getDouble("VA"),
                 t.getDouble("RatedRpm"), t.getDouble("Hz"));
             d.setRpm(t.getDouble("Rpm"));
             d.setExcitation(t.getDouble("Excitation"));
             d.setAngle(t.getDouble("Angle"));
+            if (t.contains("FieldI")) {
+                d.fieldState().current = t.getDouble("FieldI");
+                d.fieldState().residual = t.getInt("FieldResidual") < 0 ? -1 : 1;
+                d.exciterState().fieldCurrent = t.getDouble("ExciterIf");
+                d.exciterState().armatureCurrent = t.getDouble("ExciterIa");
+                d.exciterState().residual = t.getInt("ExciterResidual") < 0 ? -1 : 1;
+            } else {
+                d.excite(); // saved before the field was a winding: it was running at its setting
+            }
             return d;
         }),
 

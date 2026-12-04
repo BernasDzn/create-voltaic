@@ -49,6 +49,9 @@ public class AlternatorBlockEntity extends KineticBlockEntity implements Readout
     private float powerFactor;
     private float load;
     private float excitation = 1;
+    private float fieldFlux;
+    private float fieldAmps;
+    private boolean selfExcited = true;
 
     public AlternatorBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -78,6 +81,9 @@ public class AlternatorBlockEntity extends KineticBlockEntity implements Readout
         powerFactor = (float) alt.powerFactor();
         load = (float) alt.loadFraction();
         excitation = (float) alt.excitation();
+        fieldFlux = (float) alt.fieldFlux();
+        fieldAmps = (float) alt.fieldCurrent();
+        selfExcited = alt.isSelfExcited();
 
         // stress (SU) = impact x RPM; 1 SU stands for Units.WATTS_PER_SU watts of shaft power
         float rpm = Math.abs(getSpeed());
@@ -127,6 +133,9 @@ public class AlternatorBlockEntity extends KineticBlockEntity implements Readout
             tag.putFloat("Pf", powerFactor);
             tag.putFloat("Load", load);
             tag.putFloat("Excitation", excitation);
+            tag.putFloat("Flux", fieldFlux);
+            tag.putFloat("FieldAmps", fieldAmps);
+            tag.putBoolean("SelfExcited", selfExcited);
         }
     }
 
@@ -142,6 +151,9 @@ public class AlternatorBlockEntity extends KineticBlockEntity implements Readout
             powerFactor = tag.getFloat("Pf");
             load = tag.getFloat("Load");
             excitation = tag.getFloat("Excitation");
+            fieldFlux = tag.getFloat("Flux");
+            fieldAmps = tag.getFloat("FieldAmps");
+            selfExcited = tag.getBoolean("SelfExcited");
         }
     }
 
@@ -158,8 +170,12 @@ public class AlternatorBlockEntity extends KineticBlockEntity implements Readout
             String.format(Locale.ROOT, "%.1f", frequency), Units.si(power, "W"),
             String.format(Locale.ROOT, "%.2f", powerFactor)).withStyle(ChatFormatting.AQUA)));
         tooltip.add(Component.literal("     ").append(Component.translatable("voltaic.goggles.alternator_field",
-            Math.round(excitation * 100), String.format(Locale.ROOT, "%.0f", load * 100))
+            Math.round(Math.abs(fieldFlux) * 100), String.format(Locale.ROOT, "%.0f", load * 100))
             .withStyle(load > 1 ? ChatFormatting.RED : ChatFormatting.GRAY)));
+        String amps = String.format(Locale.ROOT, "%.2f A", Math.abs(fieldAmps));
+        tooltip.add(Component.literal("     ").append((selfExcited
+            ? Component.translatable("voltaic.goggles.alternator_exciter", amps, Math.round(excitation * 100))
+            : Component.translatable("voltaic.goggles.alternator_external", amps)).withStyle(ChatFormatting.GRAY)));
         return true;
     }
 

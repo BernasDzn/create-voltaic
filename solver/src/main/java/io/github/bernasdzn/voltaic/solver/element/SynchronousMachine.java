@@ -59,6 +59,7 @@ public class SynchronousMachine extends Element {
 
     private double shaftOmega; // governor set point, electrical rad/s
     private double excitation = 1;
+    private FieldWinding field;
 
     // step state
     private double compR;     // R + L/h (or 2L/h)
@@ -116,6 +117,15 @@ public class SynchronousMachine extends Element {
         this.excitation = Math.max(0, excitation);
     }
 
+    /**
+     * Drives the excitation from a real field winding instead: each step the EMF follows the
+     * flux its current made at the end of the step before (the field's time constant is
+     * seconds, a step at most milliseconds). A reversed field reverses the EMF.
+     */
+    public void setField(FieldWinding field) {
+        this.field = field;
+    }
+
     /** Rotor electrical frequency in hertz. */
     public double frequency() {
         double w = state.omega;
@@ -134,6 +144,17 @@ public class SynchronousMachine extends Element {
         double re = e - state.reactionRe;
         double im = -state.reactionIm;
         return Math.sqrt(2) * (re * Math.cos(angle) - im * Math.sin(angle));
+    }
+
+    /**
+     * The EMF is a sine: follow it at least 32 times a cycle, or a lightly loaded machine
+     * (whose small current lets the step grow) is sampled so coarsely that the meters read
+     * its peaks instead of its RMS.
+     */
+    @Override
+    protected double maxStep() {
+        double w = Double.isNaN(state.omega) ? 0 : Math.abs(state.omega);
+        return w < 1 ? Double.POSITIVE_INFINITY : 2 * Math.PI / w / 32;
     }
 
     @Override
@@ -163,6 +184,9 @@ public class SynchronousMachine extends Element {
 
     @Override
     protected void startIteration(double dt) {
+        if (field != null) {
+            excitation = field.fluxPu();
+        }
         double w = Double.isNaN(state.omega) ? 0 : state.omega;
         stepAngle = state.angle + w * dt;
         emf = emfAt(stepAngle);

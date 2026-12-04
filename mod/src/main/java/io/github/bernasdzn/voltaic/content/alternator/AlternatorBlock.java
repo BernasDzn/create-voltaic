@@ -143,16 +143,37 @@ public class AlternatorBlock extends HorizontalKineticBlock
         return new AlternatorDevice(id, RATED_VOLTAGE, RATED_VA, RATED_RPM, RATED_HZ);
     }
 
+    /** Port 0 is the line; port 1 the rotor field, F+ and F-, on the slip-ring box behind. */
+    @Override
+    public int portCount(BlockState state) {
+        return 2;
+    }
+
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        // between the two line terminals on the terminal box lid
-        return Facing.pixel(8, 31.25, 22, state.getValue(HORIZONTAL_FACING));
+        // between the two line terminals on the terminal box lid, or the two field posts
+        return port == 1 ? Facing.pixel(8, 30.5, 25.75, state.getValue(HORIZONTAL_FACING))
+            : Facing.pixel(8, 31.25, 22, state.getValue(HORIZONTAL_FACING));
     }
 
     /** The brass terminal posts on porcelain bushings on the terminal box lid; + at the lower model X. */
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
-        return Facing.pixel(terminal == 0 ? 5.5 : 10.5, 31.75, 22, state.getValue(HORIZONTAL_FACING));
+        Direction facing = state.getValue(HORIZONTAL_FACING);
+        if (terminal >= 2) {
+            return Facing.pixel(terminal == 2 ? 5.5 : 10.5, 30.5, 25.75, facing);
+        }
+        return Facing.pixel(terminal == 0 ? 5.5 : 10.5, 31.75, 22, facing);
+    }
+
+    @Override
+    public String terminalLabel(BlockState state, int terminal) {
+        return switch (terminal) {
+            case 0 -> "voltaic.terminal.line_a";
+            case 1 -> "voltaic.terminal.line_b";
+            case 2 -> "voltaic.terminal.field_pos";
+            default -> "voltaic.terminal.field_neg";
+        };
     }
 
     /** A metal frame round its windings: its earth terminal is on the left side of the bedplate, towards the back. */
@@ -185,7 +206,10 @@ public class AlternatorBlock extends HorizontalKineticBlock
         return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
-    /** Sneak-use steps the field excitation. */
+    /**
+     * Sneak-use steps the field rheostat between the shaft exciter and the rotor. With the
+     * field terminals wired out (to a voltage regulator, say) the exciter is off the rotor.
+     */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
                                                BlockHitResult hit) {
@@ -194,6 +218,11 @@ public class AlternatorBlock extends HorizontalKineticBlock
         }
         if (level instanceof ServerLevel serverLevel
             && LevelGrid.get(serverLevel).device(pos) instanceof AlternatorDevice alt) {
+            if (!alt.isSelfExcited()) {
+                player.displayClientMessage(Component.translatable("voltaic.dc_machine.field_wired_out")
+                    .withStyle(ChatFormatting.GRAY), true);
+                return InteractionResult.SUCCESS;
+            }
             double next = EXCITATIONS[0];
             for (int i = 0; i < EXCITATIONS.length; i++) {
                 if (Math.abs(EXCITATIONS[i] - alt.excitation()) < 1e-6) {

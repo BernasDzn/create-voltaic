@@ -38,6 +38,22 @@ public final class GridBlockEntityHelper {
         return null;
     }
 
+    /**
+     * Like {@link #ensureDevice(BlockEntity)}, but a device of another class (one saved before
+     * the block's device changed, such as a dynamo from before field windings) is replaced
+     * by a fresh one. Wires on terminals the new device still has stay on.
+     */
+    @Nullable
+    public static Device ensureDevice(BlockEntity be, Class<? extends Device> type) {
+        Device d = ensureDevice(be);
+        if (d != null && !type.isInstance(d) && be.getLevel() instanceof ServerLevel level
+            && be.getBlockState().getBlock() instanceof ElectricalBlock eb) {
+            d = eb.createDevice(be.getBlockPos().asLong(), be.getBlockState());
+            dropCables(be, LevelGrid.get(level).replaceDevice(d));
+        }
+        return d;
+    }
+
     /** Removes the block's device and drops the wire of every cable attached to it (server only). */
     public static void removeDevice(BlockEntity be) {
         if (!(be.getLevel() instanceof ServerLevel level)) {

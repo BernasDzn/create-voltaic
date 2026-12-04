@@ -1,0 +1,211 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver.grid.device;
+
+import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.element.DcMachine;
+import io.github.bernasdzn.voltaic.solver.element.Magnetization;
+import io.github.bernasdzn.voltaic.solver.element.Resistor;
+import io.github.bernasdzn.voltaic.solver.element.WoundDcMachine;
+
+/**
+ * A wound-field DC dynamo or motor on a Create shaft. Terminals: armature + (0) and
+ * - (1), field F+ (2) and F- (3).
+ *
+ * <p>Like a real machine's terminal board, it comes with the shunt links fitted: while
+ * nothing is wired to the field terminals, the field sits
+ * across the armature through the machine's own field rheostat, so a dynamo excites
+ * itself from its residual magnetism and a motor's field follows its supply. With the
+ * field wired out the links are off, and the field takes whatever the player feeds it:
+ * a voltage regulator, a field controller, a separate exciter.
+ */
+public class WoundDcMachineDevice extends TwoTerminalDevice<WoundDcMachine> implements DcDrive {
+    /** Field rheostat settings, as fractions of rated (voltage for a dynamo, flux for a motor). */
+    public static final double[] RHEOSTAT_SETTINGS = {0.8, 0.9, 1.0, 1.1, 1.2};
+    /** Share of the shunt circuit's resistance at rated field that is the winding itself. */
+    public static final double WINDING_SHARE = 0.75;
+    /** The links joining the field to the armature, ohms. */
+    public static final double LINK_RESISTANCE = 1e-3;
+
+    /**
+     * A machine's nameplate.
+     *
+     * @param volts rated voltage, generated at rated speed and field with no load
+     * @param rpm rated speed
+     * @param amps rated armature current
+     * @param copperLoss share of the rated voltage the armature drops at rated current
+     * @param fieldPower shunt field power at rated voltage, as a share of the rated output
+     * @param fieldSeconds the field winding's own time constant below the knee
+     * @param generator whether its rheostat is marked in volts (a dynamo) or in flux (a motor)
+     */
+    public record Rating(double volts, double rpm, double amps, double copperLoss, double fieldPower,
+                         double fieldSeconds, boolean generator) {
+        public double k() {
+            return volts / DcMachine.rpmToRadPerSec(rpm);
+        }
+
+        public double armatureResistance() {
+            return copperLoss * volts / amps;
+        }
+
+        /** Armature L/R: a few tens of milliseconds. */
+        public double armatureInductance() {
+            return 0.02 * armatureResistance();
+        }
+
+        public double ratedFieldCurrent() {
+            return fieldPower * volts * amps / volts;
+        }
+
+        public double fieldWindingResistance() {
+            return WINDING_SHARE * volts / ratedFieldCurrent();
+        }
+    }
+
+    private final Rating rating;
+    private final Magnetization curve = Magnetization.typical();
+    private final WoundDcMachine.State state = new WoundDcMachine.State();
+    private double rpm;
+    private boolean shuntLinked = true;
+    private double rheostat = 1;
+    private Resistor rheostatElement;
+    // readouts
+    private double fieldCurrent;
+    private double flux;
+    private double torque;
+    private double emf;
+
+    public WoundDcMachineDevice(long id, Rating rating) {
+        super(id, false, 1);
+        this.rating = rating;
+    }
+
+    public Rating rating() {
+        return rating;
+    }
+
+    public WoundDcMachine.State machineState() {
+        return state;
+    }
+
+    public double rpm() {
+        return rpm;
+    }
+
+    public void setRpm(double rpm) {
+        this.rpm = rpm;
+        if (element != null) {
+            element.setAngularVelocity(DcMachine.rpmToRadPerSec(rpm));
+        }
+    }
+
+    /** Whether the shunt links were in at the last network build (the field terminals were free). */
+    public boolean isShuntLinked() {
+        return shuntLinked;
+    }
+
+
+    public double rheostat() {
+        return rheostat;
+    }
+
+    /** The built-in field rheostat's setting (see {@link #RHEOSTAT_SETTINGS}); only used while linked. */
+    public void setRheostat(double setting) {
+        this.rheostat = Math.max(0.2, Math.min(1.5, setting));
+        if (rheostatElement != null) {
+            rheostatElement.setResistance(rheostatResistance());
+        }
+    }
+
+    /**
+     * Ohms of the built-in rheostat for its setting. It is marked by what it gives at rated
+     * speed and no load: for a dynamo, the voltage it builds up to; for a motor on its rated
+     * voltage, the flux.
+     */
+    public double rheostatResistance() {
+        double x = curve.fieldFor(rheostat);
+        double total = (rating.generator() ? rheostat : 1) * rating.volts() / (x * rating.ratedFieldCurrent());
+        return Math.max(0.01, total - rating.fieldWindingResistance());
+    }
+
+    @Override
+    protected WoundDcMachine createElement(Circuit circuit, int a, int b) {
+        int[] t = terminalNodes;
+        WoundDcMachine m = circuit.add(new WoundDcMachine(a, b, t[2], t[3], rating.armatureResistance(),
+            rating.armatureInductance(), rating.k(), rating.fieldWindingResistance(), rating.ratedFieldCurrent(),
+            rating.fieldSeconds(), curve, state));
+        m.setAngularVelocity(DcMachine.rpmToRadPerSec(rpm));
+        shuntLinked = !wired(2, 3);
+        if (shuntLinked) {
+            rheostatElement = circuit.add(new Resistor(a, t[2], rheostatResistance()));
+            circuit.add(new Resistor(t[3], b, LINK_RESISTANCE));
+        } else {
+            rheostatElement = null;
+        }
+        return m;
+    }
+
+    @Override
+    protected void afterStep(double dt) {
+        super.afterStep(dt);
+        fieldCurrent = element.fieldCurrent();
+        flux = element.fluxPu();
+        torque = element.torque();
+        emf = element.emf();
+    }
+
+    /** Field current at the end of the last tick, amps. */
+    public double fieldCurrent() {
+        return fieldCurrent;
+    }
+
+    /** Flux per unit of rated at the end of the last tick. */
+    @Override
+    public double fluxPu() {
+        return flux;
+    }
+
+    /** Electromagnetic torque, N&middot;m: positive drives the shaft, negative brakes it. */
+    public double torque() {
+        return torque;
+    }
+
+    public double emf() {
+        return emf;
+    }
+
+    public double torqueConstant() {
+        return rating.k();
+    }
+
+    public double armatureResistance() {
+        return rating.armatureResistance();
+    }
+
+    @Override
+    public double steadyRpm(double terminalVoltage, double current) {
+        double magnitude = Math.abs(terminalVoltage) - armatureResistance() * Math.abs(current);
+        double kphi = rating.k() * Math.abs(flux);
+        if (magnitude <= 0 || kphi < 1e-6) {
+            return 0;
+        }
+        // reversing the field reverses the motor as surely as reversing the armature
+        double sign = Math.signum(terminalVoltage) * (flux < 0 ? -1 : 1);
+        return sign * magnitude / kphi * 60 / (2 * Math.PI);
+    }
+}

@@ -24,7 +24,10 @@ import io.github.bernasdzn.voltaic.VoltaicBlocks;
 import io.github.bernasdzn.voltaic.content.multiblock.MultiblockController;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
-import io.github.bernasdzn.voltaic.solver.grid.device.DcMachineDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.BlockHitResult;
 import io.github.bernasdzn.voltaic.util.Facing;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,6 +55,9 @@ public class StationDynamoBlock extends HorizontalKineticBlock
     public static final double RATED_CURRENT = 125;
     /** Big machines are efficient: 3% armature loss at full load. */
     public static final double COPPER_LOSS = 0.03;
+    /** Shunt field: 2% of the output, with a slow 1.5 s winding. */
+    public static final WoundDcMachineDevice.Rating RATING = new WoundDcMachineDevice.Rating(
+        RATED_VOLTAGE, RATED_RPM, RATED_CURRENT, COPPER_LOSS, 0.02, 1.5, true);
 
     private static final List<int[]> FRAMES = new ArrayList<>();
 
@@ -121,20 +127,43 @@ public class StationDynamoBlock extends HorizontalKineticBlock
 
     @Override
     public Device createDevice(long id, BlockState state) {
-        return DcMachineDevice.fromRating(id, RATED_VOLTAGE, RATED_RPM, RATED_CURRENT, COPPER_LOSS);
+        return new WoundDcMachineDevice(id, RATING);
     }
 
-    /** The + and - bushings on the terminal board. */
+    /** The + and - bushings on the terminal board, and the field posts F+ and F- behind them. */
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
         Direction facing = state.getValue(HORIZONTAL_FACING);
+        if (terminal >= 2) {
+            return Facing.pixel(terminal == 2 ? 4.5 : 11.5, 32.75, 19, facing);
+        }
         return terminal == 0 ? Facing.pixel(4.5, 32, 13.5, facing) : Facing.pixel(11.5, 32, 13.5, facing);
     }
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         // the terminal board on top of the yoke
-        return Facing.pixel(8, 32, 16, state.getValue(HORIZONTAL_FACING));
+        return Facing.pixel(8, 32, port == 1 ? 19 : 16, state.getValue(HORIZONTAL_FACING));
+    }
+
+    /** Sneak-use with an empty hand steps the shunt field rheostat (while the field terminals are free). */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
+                                               BlockHitResult hit) {
+        if (!player.isShiftKeyDown()) {
+            return super.useWithoutItem(state, level, pos, player, hit);
+        }
+        return FieldTerminals.stepRheostat(level, pos, player);
+    }
+
+    @Override
+    public int portCount(BlockState state) {
+        return 2;
+    }
+
+    @Override
+    public String terminalLabel(BlockState state, int terminal) {
+        return FieldTerminals.label(terminal);
     }
 
     /** A metal frame round its windings: its earth terminal is on the left side of the bedplate, towards the back. */

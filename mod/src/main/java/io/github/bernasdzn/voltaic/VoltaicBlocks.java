@@ -155,6 +155,24 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.fieldcontrol.VoltageRegulatorBlock> VOLTAGE_REGULATOR =
+        REGISTRATE.block("voltage_regulator", io.github.bernasdzn.voltaic.content.fieldcontrol.VoltageRegulatorBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.COLOR_ORANGE).noOcclusion().strength(1.5f).sound(SoundType.METAL))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.fieldcontrol.FieldControllerBlock> FIELD_CONTROLLER =
+        REGISTRATE.block("field_controller", io.github.bernasdzn.voltaic.content.fieldcontrol.FieldControllerBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.COLOR_ORANGE).noOcclusion().strength(2.0f).sound(SoundType.METAL))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     public static final BlockEntry<CircuitBreakerBlock> CIRCUIT_BREAKER =
         REGISTRATE.block("circuit_breaker", CircuitBreakerBlock::new)
             .initialProperties(SharedProperties::stone)

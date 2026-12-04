@@ -43,6 +43,9 @@ public abstract class TwoTerminalDevice<E extends Element> extends Device {
     public static final double RETURN_RESISTANCE = 1e-4;
 
     private final boolean inline;
+    private final int extraPorts;
+    /** Circuit nodes of every terminal, set by {@link #build} before {@link #createElement}. */
+    protected int[] terminalNodes;
     protected E element;
     protected PowerMeter meter;
     private double voltage;
@@ -58,8 +61,18 @@ public abstract class TwoTerminalDevice<E extends Element> extends Device {
     }
 
     protected TwoTerminalDevice(long id, boolean inline) {
+        this(id, inline, 0);
+    }
+
+    /**
+     * A device with {@code extraPorts} more ports after its main one (a machine's field
+     * winding). Their terminals follow the main ones; subclasses wire them in
+     * {@link #createElement} or {@link #builtExtra} through {@link #terminalNodes}.
+     */
+    protected TwoTerminalDevice(long id, boolean inline, int extraPorts) {
         super(id);
         this.inline = inline;
+        this.extraPorts = extraPorts;
     }
 
     public final boolean isInline() {
@@ -68,7 +81,7 @@ public abstract class TwoTerminalDevice<E extends Element> extends Device {
 
     @Override
     public final int terminalCount() {
-        return inline ? 4 : 2;
+        return (inline ? 4 : 2) + 2 * extraPorts;
     }
 
     /** Creates the element between nodes a (positive) and b. */
@@ -76,6 +89,7 @@ public abstract class TwoTerminalDevice<E extends Element> extends Device {
 
     @Override
     protected final void build(Circuit circuit, int[] t) {
+        terminalNodes = t;
         if (inline) {
             element = createElement(circuit, t[0], t[2]);
             circuit.add(new Resistor(t[1], t[3], RETURN_RESISTANCE));

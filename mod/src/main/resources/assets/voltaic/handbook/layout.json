@@ -21,6 +21,8 @@
     "Dynamo": ["voltaic:dynamo"],
     "Station Dynamo": ["voltaic:station_dynamo"],
     "Alternator": ["voltaic:alternator"],
+    "Voltage Regulator": ["voltaic:voltage_regulator"],
+    "Field Controller": ["voltaic:field_controller", "voltaic:dynamo", "voltaic:dc_motor"],
     "Lead-Acid Battery": ["voltaic:lead_acid_battery"],
     "Wire spools": ["voltaic:copper_wire_light", "voltaic:copper_wire_medium", "voltaic:copper_wire_heavy"],
     "Wire Cutter": ["voltaic:wire_cutter"],

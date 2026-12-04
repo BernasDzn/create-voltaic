@@ -1,0 +1,79 @@
+{
+  "variants": {
+    "facing=east,handle=0": {
+      "model": "voltaic:block/field_controller_0",
+      "y": 90
+    },
+    "facing=east,handle=1": {
+      "model": "voltaic:block/field_controller_1",
+      "y": 90
+    },
+    "facing=east,handle=2": {
+      "model": "voltaic:block/field_controller_2",
+      "y": 90
+    },
+    "facing=east,handle=3": {
+      "model": "voltaic:block/field_controller_3",
+      "y": 90
+    },
+    "facing=east,handle=4": {
+      "model": "voltaic:block/field_controller_4",
+      "y": 90
+    },
+    "facing=north,handle=0": {
+      "model": "voltaic:block/field_controller_0"
+    },
+    "facing=north,handle=1": {
+      "model": "voltaic:block/field_controller_1"
+    },
+    "facing=north,handle=2": {
+      "model": "voltaic:block/field_controller_2"
+    },
+    "facing=north,handle=3": {
+      "model": "voltaic:block/field_controller_3"
+    },
+    "facing=north,handle=4": {
+      "model": "voltaic:block/field_controller_4"
+    },
+    "facing=south,handle=0": {
+      "model": "voltaic:block/field_controller_0",
+      "y": 180
+    },
+    "facing=south,handle=1": {
+      "model": "voltaic:block/field_controller_1",
+      "y": 180
+    },
+    "facing=south,handle=2": {
+      "model": "voltaic:block/field_controller_2",
+      "y": 180
+    },
+    "facing=south,handle=3": {
+      "model": "voltaic:block/field_controller_3",
+      "y": 180
+    },
+    "facing=south,handle=4": {
+      "model": "voltaic:block/field_controller_4",
+      "y": 180
+    },
+    "facing=west,handle=0": {
+      "model": "voltaic:block/field_controller_0",
+      "y": 270
+    },
+    "facing=west,handle=1": {
+      "model": "voltaic:block/field_controller_1",
+      "y": 270
+    },
+    "facing=west,handle=2": {
+      "model": "voltaic:block/field_controller_2",
+      "y": 270
+    },
+    "facing=west,handle=3": {
+      "model": "voltaic:block/field_controller_3",
+      "y": 270
+    },
+    "facing=west,handle=4": {
+      "model": "voltaic:block/field_controller_4",
+      "y": 270
+    }
+  }
+}

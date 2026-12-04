@@ -158,6 +158,7 @@ class RelayTest {
         ElectricalGrid g = new ElectricalGrid();
         AlternatorDevice alt = new AlternatorDevice(1, 24, 1000, 128, 50);
         alt.setRpm(128);
+        alt.excite();
         RelayLink relay = relay(2, 3, false);
         g.addDevice(alt);
         add(g, relay);
@@ -175,6 +176,7 @@ class RelayTest {
         RelayLink relay = relay(2, 3, false);
         AlternatorDevice alt = new AlternatorDevice(4, 240, 10_000, 128, 50);
         alt.setRpm(128);
+        alt.excite();
         LampDevice lamp = new LampDevice(5, 240, 100);
         SwitchDevice button = new SwitchDevice(6, false, true);
         g.addDevice(control);

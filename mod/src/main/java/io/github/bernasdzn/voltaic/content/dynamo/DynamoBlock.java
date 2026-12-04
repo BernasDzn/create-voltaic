@@ -24,7 +24,11 @@ import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
-import io.github.bernasdzn.voltaic.solver.grid.device.DcMachineDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -47,6 +51,9 @@ public class DynamoBlock extends DirectionalKineticBlock implements PlacedBlock,
     public static final double RATED_CURRENT = 20;
     /** Fraction of the rated voltage lost in the armature at rated current. */
     public static final double COPPER_LOSS = 0.05;
+    /** Shunt field: 3% of the output, with a 0.6 s winding. */
+    public static final WoundDcMachineDevice.Rating RATING = new WoundDcMachineDevice.Rating(
+        RATED_VOLTAGE, RATED_RPM, RATED_CURRENT, COPPER_LOSS, 0.03, 0.6, true);
 
     private static final Placement.ShapeCache SHAPES =
         new Placement.ShapeCache(Placement.DIRECTIONAL, new double[] {0, 0, 0, 16, 15.5, 16});
@@ -78,19 +85,45 @@ public class DynamoBlock extends DirectionalKineticBlock implements PlacedBlock,
 
     @Override
     public Device createDevice(long id, BlockState state) {
-        return DcMachineDevice.fromRating(id, RATED_VOLTAGE, RATED_RPM, RATED_CURRENT, COPPER_LOSS);
+        return new WoundDcMachineDevice(id, RATING);
     }
 
-    /** The two terminal posts on the bakelite box above the commutator (art/tools/create_style/gen_andesite.py). */
+    /**
+     * The armature posts on the bakelite box above the commutator (art/tools/create_style/gen_andesite.py)
+     * and the field posts F+ and F- behind them (gen_field_control.py).
+     */
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
+        if (terminal >= 2) {
+            return Placement.DIRECTIONAL.pixel(state, terminal == 2 ? 6.5 : 9.5, 16.25, 6.5);
+        }
         return Placement.DIRECTIONAL.pixel(state, terminal == 0 ? 6 : 10, 17.25, 3);
     }
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        // between the two posts on the terminal box
-        return Placement.DIRECTIONAL.pixel(state, 8, 17.25, 3);
+        return port == 1 ? Placement.DIRECTIONAL.pixel(state, 8, 16.25, 6.5)
+            : Placement.DIRECTIONAL.pixel(state, 8, 17.25, 3);
+    }
+
+    /** Sneak-use with an empty hand steps the shunt field rheostat (while the field terminals are free). */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
+                                               BlockHitResult hit) {
+        if (!player.isShiftKeyDown()) {
+            return super.useWithoutItem(state, level, pos, player, hit);
+        }
+        return FieldTerminals.stepRheostat(level, pos, player);
+    }
+
+    @Override
+    public int portCount(BlockState state) {
+        return 2;
+    }
+
+    @Override
+    public String terminalLabel(BlockState state, int terminal) {
+        return FieldTerminals.label(terminal);
     }
 
     /** A metal frame round its windings: its earth terminal is on the side of the base plate, at the back. */

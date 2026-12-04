@@ -213,6 +213,16 @@ public final class VoltaicBlockEntityTypes {
         .validBlocks(VoltaicBlocks.EARTH_LEAKAGE_BREAKER)
         .register();
 
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.fieldcontrol.VoltageRegulatorBlockEntity> VOLTAGE_REGULATOR =
+        REGISTRATE.blockEntity("voltage_regulator", io.github.bernasdzn.voltaic.content.fieldcontrol.VoltageRegulatorBlockEntity::new)
+            .validBlocks(VoltaicBlocks.VOLTAGE_REGULATOR)
+            .register();
+
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.fieldcontrol.FieldControllerBlockEntity> FIELD_CONTROLLER =
+        REGISTRATE.blockEntity("field_controller", io.github.bernasdzn.voltaic.content.fieldcontrol.FieldControllerBlockEntity::new)
+            .validBlocks(VoltaicBlocks.FIELD_CONTROLLER)
+            .register();
+
     public static final BlockEntityEntry<CircuitBreakerBlockEntity> CIRCUIT_BREAKER = REGISTRATE
         .blockEntity("circuit_breaker", CircuitBreakerBlockEntity::new)
         .validBlocks(VoltaicBlocks.CIRCUIT_BREAKER)

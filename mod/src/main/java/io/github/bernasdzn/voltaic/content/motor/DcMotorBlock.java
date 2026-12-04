@@ -24,7 +24,12 @@ import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
-import io.github.bernasdzn.voltaic.solver.grid.device.DcMachineDevice;
+import io.github.bernasdzn.voltaic.content.dynamo.FieldTerminals;
+import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -49,6 +54,9 @@ public class DcMotorBlock extends DirectionalKineticBlock implements PlacedBlock
     public static final double COPPER_LOSS = 0.05;
     /** Bearing and brush friction, as a fraction of the rated current. */
     public static final double NO_LOAD_FRACTION = 0.04;
+    /** Shunt field: 3% of the input, with a 0.6 s winding. */
+    public static final WoundDcMachineDevice.Rating RATING = new WoundDcMachineDevice.Rating(
+        RATED_VOLTAGE, RATED_RPM, RATED_CURRENT, COPPER_LOSS, 0.03, 0.6, false);
 
     private static final Placement.ShapeCache SHAPES =
         new Placement.ShapeCache(Placement.DIRECTIONAL, new double[] {1.25, 0, 1, 14.75, 16, 15});
@@ -80,17 +88,21 @@ public class DcMotorBlock extends DirectionalKineticBlock implements PlacedBlock
 
     @Override
     public Device createDevice(long id, BlockState state) {
-        return DcMachineDevice.fromRating(id, RATED_VOLTAGE, RATED_RPM, RATED_CURRENT, COPPER_LOSS);
+        return new WoundDcMachineDevice(id, RATING);
     }
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        // between the two posts on the terminal box (art/tools/create_style)
-        return Placement.DIRECTIONAL.pixel(state, 8, 18.25, 8);
+        // between the two posts on the terminal box (art/tools/create_style), or the field posts behind it
+        return port == 1 ? Placement.DIRECTIONAL.pixel(state, 8, 16.75, 11.25)
+            : Placement.DIRECTIONAL.pixel(state, 8, 18.25, 8);
     }
 
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
+        if (terminal >= 2) {
+            return Placement.DIRECTIONAL.pixel(state, terminal == 2 ? 6.5 : 9.5, 16.75, 11.25);
+        }
         return Placement.DIRECTIONAL.pixel(state, terminal == 0 ? 6.5 : 9.5, 18.25, 8);
     }
 
@@ -103,6 +115,26 @@ public class DcMotorBlock extends DirectionalKineticBlock implements PlacedBlock
     @Override
     public Vec3 frameAnchor(BlockState state) {
         return Placement.DIRECTIONAL.pixel(state, 0, 1, 13);
+    }
+
+    /** Sneak-use with an empty hand steps the shunt field rheostat (while the field terminals are free). */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
+                                               BlockHitResult hit) {
+        if (!player.isShiftKeyDown()) {
+            return super.useWithoutItem(state, level, pos, player, hit);
+        }
+        return FieldTerminals.stepRheostat(level, pos, player);
+    }
+
+    @Override
+    public int portCount(BlockState state) {
+        return 2;
+    }
+
+    @Override
+    public String terminalLabel(BlockState state, int terminal) {
+        return FieldTerminals.label(terminal);
     }
 
     @Override
