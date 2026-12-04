@@ -47,7 +47,7 @@ import org.jetbrains.annotations.Nullable;
 public final class AerialScan {
     private AerialScan() {}
 
-    /** An earth stake's resistance to the ground and its capacitance (a short), as {@link AerialGeometry} takes them. */
+    /** A typical earth stake's resistance (a stake reports its own, from its soil) and its capacitance (a short), as {@link AerialGeometry} takes them. */
     public static final double STAKE_OHMS = 25, STAKE_FARADS = 1e-6;
     /** Without a stake, the board's own ground: high loss and a few tens of picofarads to the earth. */
     public static final double POOR_OHMS = 100, POOR_FARADS = 30e-12;
@@ -66,6 +66,7 @@ public final class AerialScan {
         // ground post wired to one (a board without an earth post is earthed through its ground)
         double ground = board.getY();
         boolean staked = false;
+        double stakeOhms = STAKE_OHMS;
         for (BoardDesign.PinKind kind : new BoardDesign.PinKind[] {BoardDesign.PinKind.EARTH, BoardDesign.PinKind.GND}) {
             for (int p = 0; p < design.pins().size() && !staked; p++) {
                 if (design.pins().get(p).kind() != kind) {
@@ -75,6 +76,10 @@ public final class AerialScan {
                 if (stake != null) {
                     staked = true;
                     ground = stake.getY();
+                    // the stake's real resistance: the soil it is driven into, and any rods beside it
+                    if (grid.device(stake) instanceof io.github.bernasdzn.voltaic.solver.grid.device.EarthElectrodeDevice e) {
+                        stakeOhms = e.networkResistance();
+                    }
                 }
             }
         }
@@ -105,9 +110,9 @@ public final class AerialScan {
             }
         }
         StringBuilder sig = new StringBuilder();
-        sig.append(Math.round(ground * 10)).append(staked ? 'S' : 'P');
+        sig.append(Math.round(ground * 10)).append(staked ? 'S' : 'P').append(Math.round(stakeOhms));
         if (runs.isEmpty()) {
-            return new Result(null, staked ? STAKE_OHMS : POOR_OHMS, staked ? STAKE_FARADS : POOR_FARADS, sig.toString());
+            return new Result(null, staked ? stakeOhms : POOR_OHMS, staked ? STAKE_FARADS : POOR_FARADS, sig.toString());
         }
         AerialGeometry.Builder g = AerialGeometry.fedAt(feed.x, feed.y, feed.z, ground, WIRE_RADIUS);
         for (double[] r : runs) {
@@ -116,7 +121,7 @@ public final class AerialScan {
                 sig.append(',').append(Math.round(v * 20));
             }
         }
-        return new Result(g.build(), staked ? STAKE_OHMS : POOR_OHMS, staked ? STAKE_FARADS : POOR_FARADS, sig.toString());
+        return new Result(g.build(), staked ? stakeOhms : POOR_OHMS, staked ? STAKE_FARADS : POOR_FARADS, sig.toString());
     }
 
     /** Lead resistance of a loop's pair of wires to the board, ohms. */

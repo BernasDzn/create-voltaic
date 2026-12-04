@@ -218,6 +218,17 @@ public class PowerTransformerBlock extends Block
         return terminal / 2 == 0 ? Facing.pixel(x, HV_TOP, HV_Z, facing) : Facing.pixel(x, LV_TOP, LV_Z, facing);
     }
 
+    /** A metal frame round its windings: its earth terminal is on the end of the front skid. */
+    @Override
+    public double frameRating(BlockState state) {
+        return HIGH_VOLTAGE;
+    }
+
+    @Override
+    public Vec3 frameAnchor(BlockState state) {
+        return Facing.pixel(0.5, 1, 6.5, state.getValue(FACING));
+    }
+
     @Override
     public Class<PowerTransformerBlockEntity> getBlockEntityClass() {
         return PowerTransformerBlockEntity.class;

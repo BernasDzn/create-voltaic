@@ -96,6 +96,17 @@ public class InductionMotorBlock extends DirectionalKineticBlock implements Plac
         return Placement.DIRECTIONAL.pixel(state, terminal == 0 ? 6.5 : 9.5, 18.75, 6.5);
     }
 
+    /** A metal frame round its windings: its earth terminal is on the side of the base plate, at the back. */
+    @Override
+    public double frameRating(BlockState state) {
+        return RATED_VOLTAGE;
+    }
+
+    @Override
+    public Vec3 frameAnchor(BlockState state) {
+        return Placement.DIRECTIONAL.pixel(state, 0, 1, 13);
+    }
+
     @Override
     public Class<InductionMotorBlockEntity> getBlockEntityClass() {
         return InductionMotorBlockEntity.class;

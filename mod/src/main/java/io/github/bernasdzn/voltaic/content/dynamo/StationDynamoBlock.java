@@ -137,6 +137,17 @@ public class StationDynamoBlock extends HorizontalKineticBlock
         return Facing.pixel(8, 32, 16, state.getValue(HORIZONTAL_FACING));
     }
 
+    /** A metal frame round its windings: its earth terminal is on the left side of the bedplate, towards the back. */
+    @Override
+    public double frameRating(BlockState state) {
+        return RATED_VOLTAGE;
+    }
+
+    @Override
+    public Vec3 frameAnchor(BlockState state) {
+        return Facing.pixel(-15.5, -15, 24, state.getValue(HORIZONTAL_FACING));
+    }
+
     @Override
     public Class<DynamoBlockEntity> getBlockEntityClass() {
         return DynamoBlockEntity.class;

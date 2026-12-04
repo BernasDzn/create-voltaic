@@ -5,6 +5,7 @@ import io.github.bernasdzn.voltaic.solver.Circuit;
 import io.github.bernasdzn.voltaic.solver.StepResult;
 import io.github.bernasdzn.voltaic.solver.ac.Complex;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
+import io.github.bernasdzn.voltaic.solver.grid.device.EarthElectrodeDevice;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -77,7 +78,9 @@ public final class Network {
         circuit.setIntegration(Circuit.Integration.TRAPEZOIDAL);
         circuit.setJacobianReuse(true);
         // insulation leakage, a gigohm from every node to earth: real, and it gives
-        // floating parts of a network (a transformer's secondary) a reference
+        // floating parts of a network (a transformer's secondary) a reference. The ground
+        // node IS the earth: earth electrodes connect to it through their soil, and as
+        // networks only ever meet there, each one is still solved on its own exactly
         circuit.setGmin(1e-9);
         circuit.setStepTolerance(0.05, 0.005);
         nodes.clear();
@@ -90,7 +93,7 @@ public final class Network {
         }
         // every terminal gets its node first, so linked devices can reach each other's
         for (Device d : devices) {
-            for (int i = 0; i < d.terminalCount(); i++) {
+            for (int i = 0; i < d.allTerminals(); i++) {
                 nodes.put(new Terminal(d.id(), i), circuit.addNode());
             }
         }
@@ -100,6 +103,20 @@ public final class Network {
                 d.build(circuit, nodesOf(d));
                 if (d.samplesSubSteps()) {
                     samplers.add(d);
+                }
+            }
+            // the network's earth electrodes share one body of soil
+            List<EarthElectrodeDevice> electrodes = new ArrayList<>();
+            for (Device d : devices) {
+                if (d instanceof EarthElectrodeDevice e) {
+                    electrodes.add(e);
+                }
+            }
+            EarthElectrodeDevice.joinSoil(circuit, electrodes);
+            // machine frames, and the insulation between their windings and them
+            for (Device d : devices) {
+                if (d.frame() != null) {
+                    d.frame().build(this, circuit, nodesOf(d), nodes.get(new Terminal(d.id(), d.frameTerminal())));
                 }
             }
         } finally {
@@ -228,6 +245,9 @@ public final class Network {
         frequency = weight > 0 ? Math.max(0, sum / weight) : 0;
         for (Device d : devices) {
             d.beforeStep(dt);
+            if (d.frame() != null) {
+                d.frame().beforeStep(dt);
+            }
         }
         metering.begin(frequency, referencePhase, circuit.time());
         AdvanceResult r = circuit.advance(dt, t0 + budgetNanos);
@@ -248,6 +268,9 @@ public final class Network {
         if (covered > 0) {
             for (Device d : devices) {
                 d.afterStep(covered);
+                if (d.frame() != null) {
+                    d.frame().afterStep(covered);
+                }
             }
             for (Connection c : connections) {
                 c.current = c.signal.reading();

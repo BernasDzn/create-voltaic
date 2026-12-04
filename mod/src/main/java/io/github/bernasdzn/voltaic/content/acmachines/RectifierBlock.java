@@ -130,6 +130,17 @@ public class RectifierBlock extends Block implements IBE<RectifierBlockEntity>, 
         return placement().pixel(state, x, 15.25, z);
     }
 
+    /** A metal frame round its windings: its earth terminal is on the side of the plinth, at the back. */
+    @Override
+    public double frameRating(BlockState state) {
+        return AC_VOLTAGE;
+    }
+
+    @Override
+    public Vec3 frameAnchor(BlockState state) {
+        return placement().pixel(state, 0, 1.25, 13);
+    }
+
     @Override
     public Class<RectifierBlockEntity> getBlockEntityClass() {
         return RectifierBlockEntity.class;

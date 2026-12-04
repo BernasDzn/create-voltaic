@@ -27,11 +27,13 @@ import io.github.bernasdzn.voltaic.solver.grid.device.ElectronicLoadDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SignalSourceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.ThreePhaseSourceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
+import io.github.bernasdzn.voltaic.solver.grid.Frame;
 import io.github.bernasdzn.voltaic.solver.grid.device.AlternatorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.ArcFurnaceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.BatteryDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.BreakerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.DcMachineDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.EarthElectrodeDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.FuseDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.InductionMotorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.JunctionDevice;
@@ -166,6 +168,31 @@ public final class DeviceCodecs {
                 t.getDouble("Speed"))),
 
         new Codec<>("junction", JunctionDevice.class, (d, t) -> {}, (id, t) -> new JunctionDevice(id)),
+
+        new Codec<>("earth_leakage_breaker", io.github.bernasdzn.voltaic.solver.grid.device.EarthLeakageBreakerDevice.class,
+            (d, t) -> {
+                t.putDouble("V", d.ratedVolts());
+                t.putDouble("Sensitivity", d.sensitivity());
+                t.putBoolean("Closed", d.isClosed());
+                t.putBoolean("Tripped", d.isTripped());
+            }, (id, t) -> {
+                var d = new io.github.bernasdzn.voltaic.solver.grid.device.EarthLeakageBreakerDevice(id, t.getDouble("V"),
+                    t.getDouble("Sensitivity"), t.getBoolean("Closed"));
+                d.restore(t.getBoolean("Closed"), t.getBoolean("Tripped"));
+                return d;
+            }),
+
+        new Codec<>("earth_electrode", EarthElectrodeDevice.class, (d, t) -> {
+            t.putDouble("X", d.x());
+            t.putDouble("Y", d.y());
+            t.putDouble("Z", d.z());
+            t.putDouble("L", d.length());
+            t.putDouble("Rho", d.resistivity());
+        }, (id, t) -> {
+            EarthElectrodeDevice d = new EarthElectrodeDevice(id);
+            d.setSoil(t.getDouble("X"), t.getDouble("Y"), t.getDouble("Z"), t.getDouble("L"), t.getDouble("Rho"));
+            return d;
+        }),
 
         new Codec<>("alternator", AlternatorDevice.class, (d, t) -> {
             t.putDouble("V", d.ratedVoltage());
@@ -433,6 +460,15 @@ public final class DeviceCodecs {
                 tag.putString("Type", c.key());
                 tag.putLong("Id", device.id());
                 c.write(device, tag);
+                if (device.frame() != null) {
+                    Frame f = device.frame();
+                    CompoundTag ft = new CompoundTag();
+                    ft.putDouble("V", f.ratedVolts());
+                    ft.putDouble("Moisture", f.moisture());
+                    ft.putDouble("Damage", f.damage());
+                    ft.putInt("Fault", f.faultConductor());
+                    tag.put("Frame", ft);
+                }
                 return tag;
             }
         }
@@ -444,7 +480,13 @@ public final class DeviceCodecs {
         String key = tag.getString("Type");
         for (Codec<?> c : CODECS) {
             if (c.key().equals(key)) {
-                return c.load().apply(tag.getLong("Id"), tag);
+                Device d = c.load().apply(tag.getLong("Id"), tag);
+                if (tag.contains("Frame")) {
+                    CompoundTag ft = tag.getCompound("Frame");
+                    Frame.fit(d, ft.getDouble("V")).restore(ft.getDouble("Moisture"), ft.getDouble("Damage"),
+                        ft.getInt("Fault"));
+                }
+                return d;
             }
         }
         return null;

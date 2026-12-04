@@ -362,6 +362,15 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.earthing.EarthLeakageBreakerBlock> EARTH_LEAKAGE_BREAKER =
+        REGISTRATE.block("earth_leakage_breaker", io.github.bernasdzn.voltaic.content.earthing.EarthLeakageBreakerBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.COLOR_GRAY).noOcclusion().strength(2.0f).sound(SoundType.STONE))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     public static final BlockEntry<io.github.bernasdzn.voltaic.content.radio.RadioJunctionBlock> EARTH_STAKE =
         REGISTRATE.block("earth_stake", io.github.bernasdzn.voltaic.content.radio.RadioJunctionBlock::earthStake)
             .initialProperties(SharedProperties::softMetal)

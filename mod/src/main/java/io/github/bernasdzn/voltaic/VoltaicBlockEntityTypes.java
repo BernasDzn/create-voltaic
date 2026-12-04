@@ -188,7 +188,10 @@ public final class VoltaicBlockEntityTypes {
         .register();
 
     public static final BlockEntityEntry<WireConnectorBlockEntity> RADIO_JUNCTION = REGISTRATE
-        .blockEntity("radio_junction", WireConnectorBlockEntity::new)
+        .<WireConnectorBlockEntity>blockEntity("radio_junction", (type, pos, state) ->
+            state.getBlock() instanceof io.github.bernasdzn.voltaic.content.radio.RadioJunctionBlock j && j.isEarthStake()
+                ? (WireConnectorBlockEntity) new io.github.bernasdzn.voltaic.content.earthing.EarthStakeBlockEntity(type, pos, state)
+                : new WireConnectorBlockEntity(type, pos, state))
         .validBlocks(VoltaicBlocks.AERIAL_INSULATOR, VoltaicBlocks.EARTH_STAKE)
         .register();
 
@@ -203,6 +206,12 @@ public final class VoltaicBlockEntityTypes {
             .validBlocks(VoltaicBlocks.OSCILLOSCOPE)
             .renderer(() -> io.github.bernasdzn.voltaic.client.render.OscilloscopeRenderer::new)
             .register();
+
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.earthing.EarthLeakageBreakerBlockEntity>
+        EARTH_LEAKAGE_BREAKER = REGISTRATE
+        .blockEntity("earth_leakage_breaker", io.github.bernasdzn.voltaic.content.earthing.EarthLeakageBreakerBlockEntity::new)
+        .validBlocks(VoltaicBlocks.EARTH_LEAKAGE_BREAKER)
+        .register();
 
     public static final BlockEntityEntry<CircuitBreakerBlockEntity> CIRCUIT_BREAKER = REGISTRATE
         .blockEntity("circuit_breaker", CircuitBreakerBlockEntity::new)

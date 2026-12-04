@@ -145,6 +145,17 @@ public class ResistorBankBlock extends Block implements IBE<ResistorBankBlockEnt
         return Placement.HORIZONTAL.pixel(state, port == 0 ? 5 : 11, 18.75, 8);
     }
 
+    /** A metal frame round its windings: its earth terminal is on the side of the base, at the back. */
+    @Override
+    public double frameRating(BlockState state) {
+        return 240;
+    }
+
+    @Override
+    public Vec3 frameAnchor(BlockState state) {
+        return Placement.HORIZONTAL.pixel(state, 0, 1, 13);
+    }
+
     @Override
     public Class<ResistorBankBlockEntity> getBlockEntityClass() {
         return ResistorBankBlockEntity.class;

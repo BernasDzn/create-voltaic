@@ -64,10 +64,42 @@ public interface ElectricalBlock {
         return 1;
     }
 
-    /** Number of terminals, visible or not. */
+    /** Number of terminals, visible or not (a machine's earth terminal last). */
     default int terminalCount(BlockState state) {
-        return portCount(state) * 2;
+        return portCount(state) * 2 + (hasFrame(state) ? 1 : 0);
     }
+
+    // ---- the frame ----------------------------------------------------------------
+    //
+    // A machine with a metal frame has one more terminal after its ports: the earth
+    // terminal on its frame (see solver Frame). Wire it to an earth stake, or back to an
+    // earthed neutral, and a winding that fails to the frame can't make it live.
+
+    /** Rated voltage of the windings inside the machine's frame, or 0 (the default): no frame. */
+    default double frameRating(BlockState state) {
+        return 0;
+    }
+
+    default boolean hasFrame(BlockState state) {
+        return frameRating(state) > 0;
+    }
+
+    /** Block terminal index of the earth terminal on the frame, or -1. */
+    default int frameTerminal(BlockState state) {
+        return hasFrame(state) ? portCount(state) * 2 : -1;
+    }
+
+    default boolean isFrameTerminal(BlockState state, int terminal) {
+        return terminal >= 0 && terminal == frameTerminal(state);
+    }
+
+    /** Where the earth terminal on the frame sits, relative to the block's origin corner. */
+    default Vec3 frameAnchor(BlockState state) {
+        return new Vec3(0.5, 1 / 16.0, 0.5);
+    }
+
+    /** Earth terminal markers: green and yellow, like the wire. */
+    int TINT_EARTH = 0x5DBB3F;
 
     /**
      * Whether wires can be attached to {@code terminal}. An inline device (switch, fuse,
@@ -137,17 +169,17 @@ public interface ElectricalBlock {
     }
 
     default Vec3 terminalAnchor(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
-        return terminalAnchor(state, terminal);
+        return isFrameTerminal(state, terminal) ? frameAnchor(state) : terminalAnchor(state, terminal);
     }
 
     @org.jetbrains.annotations.Nullable
     default String terminalLabel(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
-        return terminalLabel(state, terminal);
+        return isFrameTerminal(state, terminal) ? "voltaic.terminal.frame" : terminalLabel(state, terminal);
     }
 
     /** Whether {@code terminal} is an inline device's line or load terminal rather than a pole. */
     default boolean inlineTerminal(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
-        return !hasTerminal(level, pos, state, terminal ^ 1);
+        return !isFrameTerminal(state, terminal) && !hasTerminal(level, pos, state, terminal ^ 1);
     }
 
     /** Terminal marker colours: positive, negative, inline (line or load), and neutral. */
@@ -155,6 +187,9 @@ public interface ElectricalBlock {
 
     /** Colour of {@code terminal}'s marker while a wire spool or probe is held, as 0xRRGGBB. */
     default int terminalTint(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
+        if (isFrameTerminal(state, terminal)) {
+            return TINT_EARTH;
+        }
         if (inlineTerminal(level, pos, state, terminal)) {
             return TINT_INLINE;
         }
@@ -188,7 +223,7 @@ public interface ElectricalBlock {
             if (!hasTerminal(state, t)) {
                 continue;
             }
-            double d = terminalAnchor(state, t).distanceToSqr(local);
+            double d = (isFrameTerminal(state, t) ? frameAnchor(state) : terminalAnchor(state, t)).distanceToSqr(local);
             if (d < bestD) {
                 bestD = d;
                 best = t;

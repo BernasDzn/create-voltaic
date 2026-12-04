@@ -157,6 +157,17 @@ public class ElectricHeaterBlock extends Block implements IBE<ElectricHeaterBloc
         return Facing.pixel(8, 8, 16, state.getValue(FACING));
     }
 
+    /** A metal frame round its windings: its earth terminal is on the back of the base, beside the terminals. */
+    @Override
+    public double frameRating(BlockState state) {
+        return RATED_VOLTAGE;
+    }
+
+    @Override
+    public Vec3 frameAnchor(BlockState state) {
+        return Facing.pixel(13, 1, 16, state.getValue(FACING));
+    }
+
     @Override
     public Class<ElectricHeaterBlockEntity> getBlockEntityClass() {
         return ElectricHeaterBlockEntity.class;

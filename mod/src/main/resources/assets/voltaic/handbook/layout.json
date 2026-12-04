@@ -28,6 +28,8 @@
     "Knife Switch": ["voltaic:knife_switch"],
     "Fuse Box": ["voltaic:fuse_box", "voltaic:fuse"],
     "Circuit Breaker": ["voltaic:circuit_breaker"],
+    "Earthing and earth faults": ["voltaic:earth_stake", "voltaic:copper_wire_light"],
+    "Earth Leakage Breaker": ["voltaic:earth_leakage_breaker"],
     "Resistor Bank": ["voltaic:resistor_bank"],
     "Relay and Contactor": ["voltaic:relay", "voltaic:contactor"],
     "Solenoid Switch": ["voltaic:solenoid_switch"],

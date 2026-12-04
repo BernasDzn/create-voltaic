@@ -73,6 +73,7 @@ public final class GridEvents {
             LevelGrid grid = LevelGrid.get(level);
             grid.beginTick();
             grid.serviceCables(level.getGameTime());
+            io.github.bernasdzn.voltaic.content.earthing.FrameService.service(level, grid);
         }
     }
 

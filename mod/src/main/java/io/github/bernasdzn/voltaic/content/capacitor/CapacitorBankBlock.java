@@ -132,6 +132,17 @@ public class CapacitorBankBlock extends Block implements IBE<CapacitorBankBlockE
         return Placement.HORIZONTAL.pixel(state, terminal == 0 ? 5 : 11, 18.75, 11);
     }
 
+    /** A metal frame round its windings: its earth terminal is on the side of the plinth, at the back. */
+    @Override
+    public double frameRating(BlockState state) {
+        return RATED_VOLTAGE;
+    }
+
+    @Override
+    public Vec3 frameAnchor(BlockState state) {
+        return Placement.HORIZONTAL.pixel(state, 0, 1.5, 13);
+    }
+
     @Override
     public Class<CapacitorBankBlockEntity> getBlockEntityClass() {
         return CapacitorBankBlockEntity.class;

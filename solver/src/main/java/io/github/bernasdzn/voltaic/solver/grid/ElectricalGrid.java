@@ -84,9 +84,12 @@ public final class ElectricalGrid {
         if (old == null) {
             throw new IllegalArgumentException("no device " + device.id());
         }
-        if (device.terminalCount() < old.terminalCount()) {
+        if (old.frame() != null && device.frame() == null && device.terminalCount() == old.terminalCount()) {
+            device.setFrame(old.frame()); // the same machine, refitted: its frame and its earth wire stay
+        }
+        if (device.allTerminals() < old.allTerminals()) {
             long id = device.id();
-            int n = device.terminalCount();
+            int n = device.allTerminals();
             connections.removeIf(c -> {
                 boolean gone = (c.a().device() == id && c.a().index() >= n) || (c.b().device() == id && c.b().index() >= n);
                 if (gone) {
@@ -99,6 +102,21 @@ public final class ElectricalGrid {
         devices.put(device.id(), device);
         old.network = null;
         touch(device.id());
+    }
+
+    /**
+     * Gives a device a metal frame (and so an earth terminal), rated for windings of
+     * {@code ratedVolts}; a device that has one keeps it.
+     */
+    public Frame fitFrame(Device device, double ratedVolts) {
+        assertIdle();
+        if (device.frame() == null) {
+            device.setFrame(new Frame(ratedVolts));
+            if (devices.get(device.id()) == device) {
+                touch(device.id());
+            }
+        }
+        return device.frame();
     }
 
     /** Removes a device and every wire attached to it. Returns the removed device, or null. */
@@ -186,7 +204,7 @@ public final class ElectricalGrid {
         if (d == null) {
             throw new IllegalArgumentException("no device " + t.device());
         }
-        if (t.index() < 0 || t.index() >= d.terminalCount()) {
+        if (t.index() < 0 || t.index() >= d.allTerminals()) {
             throw new IllegalArgumentException("device " + t.device() + " has no terminal " + t.index());
         }
     }

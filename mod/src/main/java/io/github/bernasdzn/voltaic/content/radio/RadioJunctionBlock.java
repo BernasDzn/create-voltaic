@@ -96,7 +96,8 @@ public class RadioJunctionBlock extends Block implements IBE<WireConnectorBlockE
 
     @Override
     public Device createDevice(long id, BlockState state) {
-        return new JunctionDevice(id);
+        return isEarthStake() ? new io.github.bernasdzn.voltaic.solver.grid.device.EarthElectrodeDevice(id)
+            : new JunctionDevice(id);
     }
 
     @Override

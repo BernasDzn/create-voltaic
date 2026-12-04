@@ -181,6 +181,17 @@ public class ArcFurnaceBlock extends Block implements IBE<ArcFurnaceBlockEntity>
         return Facing.pixel(30, 11.25, terminal % 2 == 0 ? 10.25 : 23.75, state.getValue(FACING));
     }
 
+    /** A metal frame round its windings: its earth terminal is on the left side of the base, towards the front. */
+    @Override
+    public double frameRating(BlockState state) {
+        return RATED_VOLTAGE;
+    }
+
+    @Override
+    public Vec3 frameAnchor(BlockState state) {
+        return Facing.pixel(-16, 0.75, 8, state.getValue(FACING));
+    }
+
     @Override
     public Class<ArcFurnaceBlockEntity> getBlockEntityClass() {
         return ArcFurnaceBlockEntity.class;

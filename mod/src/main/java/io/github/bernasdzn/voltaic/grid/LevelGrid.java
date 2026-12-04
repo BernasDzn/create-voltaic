@@ -30,6 +30,7 @@ import io.github.bernasdzn.voltaic.solver.grid.Cable;
 import io.github.bernasdzn.voltaic.solver.grid.Connection;
 import io.github.bernasdzn.voltaic.solver.grid.Terminal;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
+import io.github.bernasdzn.voltaic.solver.grid.Frame;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -107,6 +108,11 @@ public final class LevelGrid extends SavedData {
     @Nullable
     public Device ensureDevice(BlockPos pos, BlockState state) {
         Device d = device(pos);
+        if (d != null && d.frame() == null && state.getBlock() instanceof ElectricalBlock eb && eb.hasFrame(state)) {
+            // a machine saved before it had an earth terminal
+            grid.fitFrame(d, eb.frameRating(state));
+            setDirty();
+        }
         if (d == null && state.getBlock() instanceof ElectricalBlock eb) {
             if (eb.auxPortStart(state) >= 0) {
                 long aux = allocateAuxId(pos);
@@ -117,6 +123,9 @@ public final class LevelGrid extends SavedData {
                 auxIds.put(pos.asLong(), aux);
             } else {
                 d = eb.createDevice(pos.asLong(), state);
+                if (eb.hasFrame(state)) {
+                    Frame.fit(d, eb.frameRating(state));
+                }
                 grid.addDevice(d);
             }
             setDirty();
@@ -148,6 +157,15 @@ public final class LevelGrid extends SavedData {
 
     /** Grid terminal behind block terminal {@code term} (the + or - pole of port term / 2). */
     private Terminal deviceTerminal(BlockPos pos, int term) {
+        BlockState frameState = level == null ? null : level.getBlockState(pos);
+        if (frameState != null && frameState.getBlock() instanceof ElectricalBlock feb && feb.isFrameTerminal(frameState, term)) {
+            Device d = grid.device(pos.asLong());
+            if (d == null) {
+                throw new IllegalArgumentException("no device at " + pos);
+            }
+            grid.fitFrame(d, feb.frameRating(frameState));
+            return new Terminal(pos.asLong(), d.frameTerminal());
+        }
         long[] dp = devicePort(pos, term / 2);
         Device d = grid.device(dp[0]);
         if (d == null) {
@@ -181,7 +199,9 @@ public final class LevelGrid extends SavedData {
         grid.beginTick();
         List<CableLink> dropped = new ArrayList<>();
         long id = device.id();
-        int n = device.terminalCount();
+        Device old = grid.device(id);
+        int n = old != null && old.frame() != null && device.frame() == null
+            && device.terminalCount() == old.terminalCount() ? old.allTerminals() : device.allTerminals();
         for (CableLink c : cables) {
             if ((c.a() == id && c.termA() >= n) || (c.b() == id && c.termB() >= n)) {
                 dropped.add(c);

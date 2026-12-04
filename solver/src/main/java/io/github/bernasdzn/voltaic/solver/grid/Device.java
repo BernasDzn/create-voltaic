@@ -48,6 +48,7 @@ public abstract class Device {
 
     private final long id;
     Network network;
+    private Frame frame;
 
     protected Device(long id) {
         this.id = id;
@@ -164,13 +165,38 @@ public abstract class Device {
         return true;
     }
 
+    // ---- frame ----------------------------------------------------------------
+
+    /**
+     * The machine's metal frame, or null if it has none. A framed device has one more
+     * terminal than {@link #terminalCount}: its earth terminal, at index {@link #frameTerminal}.
+     * Use {@link ElectricalGrid#fitFrame} to give a device in a grid a frame.
+     */
+    public final Frame frame() {
+        return frame;
+    }
+
+    final void setFrame(Frame frame) {
+        this.frame = frame;
+    }
+
+    /** Index of the frame's earth terminal (one past the device's own terminals). */
+    public final int frameTerminal() {
+        return terminalCount();
+    }
+
+    /** Every terminal, the frame's included. */
+    public final int allTerminals() {
+        return terminalCount() + (frame == null ? 0 : 1);
+    }
+
     /** The network this device currently belongs to, or null before the first tick. */
     public Network network() {
         return network;
     }
 
     public Terminal terminal(int index) {
-        if (index < 0 || index >= terminalCount()) {
+        if (index < 0 || index >= allTerminals()) {
             throw new IndexOutOfBoundsException("terminal " + index);
         }
         return new Terminal(id, index);

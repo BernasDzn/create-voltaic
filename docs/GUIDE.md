@@ -204,6 +204,40 @@ See [Stringing and cutting wire](#stringing-and-cutting-wire). 8 m of wire per s
 
 **Example:** dynamo + → breaker line; breaker load → lamp +; lamp − → dynamo −. Close it, the lamp lights.
 
+### Earthing and earth faults
+
+**What:** the earth itself is part of every circuit. An **Earth Stake** joins a wire to it through the soil, and every machine with a metal frame (dynamos, station dynamo, alternator, motors, heater, transformer, rectifier, arc furnace, capacitor and resistor banks) has an **earth terminal** on its frame (green markers while you hold a spool).
+
+**Earth stake:** the rod goes down through up to 3 blocks of diggable ground; rock stops it. Its resistance comes from what it is in: wet marsh mud and clay earth best (a few ohms to tens), loam fairly, dry sand and gravel badly, and a stake on rock only bears on the surface (thousands of ohms). Water within 4 blocks wets the ground and lowers it a lot. Several stakes wired together share their soil: a block apart they are barely better than one, a few blocks apart they come close to dividing it. Goggles or the multimeter show the resistance, the current into the earth and how far the rod's voltage rises. A radio board's earth uses its stake's real resistance, so a good earth carries further.
+
+**Why bother:** a machine's insulation fails. It soaks when it stands in rain (a little) or in water (a lot: it leaks tens of milliamps), leakage through damp insulation slowly tracks a path, and a voltage beyond its rating flashes it over at once (a 240 V machine on 2400 V). The winding is then joined to the frame:
+- **Unearthed frame:** it floats at the winding's voltage. Nothing trips. Whoever touches it (standing beside it on soil, or in water) becomes the path to earth: a tingle from half a milliamp, gripping past 10 mA on AC, and past that it hurts fast: a tenth of an amp for a second can kill. Dry wooden floors insulate you; water makes it far worse.
+- **Frame wired to its own earth stake:** the soil carries a few amps back to the earthed neutral. Too little for a fuse, and the frame still rises to a dangerous voltage, but an **Earth Leakage Breaker** sees it at once.
+- **Frame wired back to the earthed neutral (a protective earth wire):** the fault is a short: the fuse blows or the breaker trips.
+- **Neutral not earthed at all:** the first fault does nothing (there is no loop back), which is safe until a second fault on the other conductor.
+
+**Earth the neutral:** wire the − (neutral) of your dynamo or the low-voltage side of your transformer to an earth stake. One earthed point carries no current: it only fixes your network's potential to the ground's.
+
+**Wire:** frame earth terminals take wire like any other terminal; use a Wire Connector to gather several. The earth goes through the multimeter and goggles too: a machine's frame voltage and leakage are what to look for.
+
+**Repair:** a failed machine stays failed: break it and place it again (that rewinds it). A soaked machine dries out over about ten minutes out of the water.
+
+### Earth Leakage Breaker
+
+**What:** a two-pole breaker (line and neutral) through one sensing core. What goes out on the line and doesn't come back on the neutral has leaked to earth, through a faulty frame or a person, and past about three quarters of its setting it trips: the rated leakage in about 45 ms, five times it in under 20. It senses AC and DC leakage alike. It does not trip on overcurrent: keep a fuse or breaker for that.
+
+**Place:** on a wall (front facing out), a floor or a ceiling, like the Circuit Breaker.
+
+**Wire:** on **top**, line in (red, +) and neutral in (blue, −); **underneath**, line out and neutral out to the load. Both conductors must go through it: a neutral that bypasses it looks like a leak.
+
+**Operate:**
+- Right-click with an empty hand to throw the toggle on or off. It starts **off**.
+- Sneak-right-click while it is on presses the **test button**: a resistor around the core that leaks two and a half times the setting. It should trip; if it doesn't, it isn't wired to a live supply.
+- Sneak-right-click while it is off changes the setting: **30 mA** (protects people), 100 mA, 300 mA (protects against fires from leakage).
+- A comparator reads the leakage as a fraction of the setting: wire it to a lamp for an early warning of damp machines.
+
+**Example:** 240 V mains with its neutral earthed at a stake → earth leakage breaker → induction motor with its frame wired to a second stake. Flood the motor: its leakage climbs past 30 mA and the breaker trips before anyone touching it is hurt.
+
 ### Resistor Bank
 
 **What:** a cast-iron grid resistor, inline. Use it as a current limiter, a motor speed control (rheostat) or a load bank. It gets hot (glows) with power.

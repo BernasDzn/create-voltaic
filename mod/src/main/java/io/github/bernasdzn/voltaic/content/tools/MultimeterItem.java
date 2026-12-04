@@ -97,6 +97,17 @@ public class MultimeterItem extends Item implements ElectricalTool {
             line(player, Component.translatable("voltaic.multimeter.coil", Units.si(coil.current(), "A"),
                 Units.si(coil.link().ratedCoilCurrent(), "A")));
         }
+        if (device instanceof io.github.bernasdzn.voltaic.solver.grid.device.EarthElectrodeDevice earth) {
+            Component soil = Component.literal("?");
+            if (level.getBlockEntity(pos) instanceof io.github.bernasdzn.voltaic.content.earthing.EarthStakeBlockEntity stake
+                && stake.survey() != null) {
+                soil = Component.translatable(stake.survey().top().translationKey());
+            }
+            line(player, Component.translatable("voltaic.multimeter.earth", Units.si(earth.resistance(), "Ω"),
+                Units.si(earth.networkResistance(), "Ω"), String.format(Locale.ROOT, "%.2f", earth.length()), soil));
+            line(player, Component.translatable("voltaic.multimeter.earth_current", Units.si(earth.earthCurrent(), "A"),
+                Units.si(earth.potentialRise(), "V")));
+        }
         if (device instanceof BatteryDevice battery) {
             line(player, Component.translatable("voltaic.multimeter.charge",
                 String.format(Locale.ROOT, "%.1f", battery.stateOfCharge() * 100)));
