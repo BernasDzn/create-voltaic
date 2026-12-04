@@ -420,6 +420,26 @@ Electrolysis recipes:
 
 **What:** reads AC frequency, 45 to 55 Hz. + (red, left) and − (blue, right) posts either side of the case, wired across the AC line.
 
+### Watt-Hour Meter
+
+**What:** counts the energy that goes through it, in kilowatt-hours, like the meter on a house. Inside the glass is a Thomson recording wattmeter: two copper coils carry the load current, a small armature on the spindle takes a little current from the line, and the push between them is the true power at every instant. A copper disc on the same spindle turns between two red brake magnets, so it spins at a speed proportional to the power: 4 Wh per turn. A gear train behind the dials counts the turns. It reads DC and AC alike, at any power factor and on distorted waveforms, because nothing in it depends on frequency.
+
+**Why:** find out what a factory, a furnace or a whole street really uses over a day, compare a generator's output with what reaches the loads, see how much a battery bank took in and gave back, or bill each player on a server for their power. The disc is also a quick visual load indicator: you can see a heater switch on from across the room.
+
+**Place:** upright only, as real disc meters must hang plumb: on the floor (two feet), on a wall (lugs) or under a ceiling (a rod). Turn it with a wrench.
+
+**Wire:** four posts on the terminal cover, facing you. The left pair is the **line** (+ red, − blue): the supply side. The right pair is the **load**: what it feeds. The meter's own couple of watts (the voltage circuit, 30 kΩ across the line) is taken on the line side, so it doesn't count itself.
+
+**Reading:** five dials, left to right 1000, 100, 10, 1 and (red ring) 0.1 kWh per division; neighbouring pointers turn opposite ways, as on a real register. Read each dial as the figure the pointer has last passed. Or right-click it with an empty hand, or look with goggles (sneak for the meter constant and its own consumption). The register wraps at 9999.9 kWh.
+
+**Behaviour:** the disc takes about a second to spin up and run down. Below about 12 W it doesn't start (pivot friction), as with real meters, and it never creeps on no load. If power flows back from the load side (a battery or a generator on the load side feeding the line), the disc turns backwards and the dials run down. The count keeps going while the chunk is unloaded.
+
+**Redstone:** a comparator reads a short pulse (15, for 4 ticks) each time a whole kilowatt-hour goes past, forwards or backwards: count it with a circuit board, or send it anywhere with a Redstone Link.
+
+**Display Links:** Energy (the register), Power, Voltage, Current.
+
+**Example:** 240 V AC bus → line posts; load posts → an electric heater (8 kW). The disc turns at about 33 rpm and the units dial moves one division every 7.5 minutes.
+
 ### Synchroscope
 
 **What:** tells you when two AC machines are in step. The left pair of posts (+ red above, − blue below) goes to the running bus, the right pair to the incoming machine. Wire it across the breaker that will join them.
@@ -840,6 +860,7 @@ Point a Display Link at a Voltaic block and show its readings on a Display Board
 | Voltage, Current, Power | dynamos, motors, alternator, battery, lamp, heater, resistor bank, switches, breaker, electrodes, arc furnace |
 | Frequency | alternator, frequency meter |
 | Voltage / Current | voltmeter / ammeter (what the meter reads) |
+| Energy (kWh register), Power, Voltage, Current | watt-hour meter |
 | Bank Charge (percent or progress bar) | lead-acid battery |
 | Voltage | capacitor bank, test fixture, UV exposure unit (also its power) |
 
@@ -850,7 +871,7 @@ A control room of Display Boards showing every generator's output is the Create-
 Every redstone input and output works through **Redstone Links** too, so control can be wireless.
 
 - **Inputs:** a solenoid switch closes while powered; a resistor bank shorts out sections with signal strength; a rising edge closes a circuit breaker.
-- **Comparator outputs:** battery charge, ammeter and voltmeter readings, breaker heat (how close to tripping), relay coil current, synchroscope phase, a circuit board's first OUT pin (as a fraction of its supply) or its panel meters.
+- **Comparator outputs:** battery charge, ammeter and voltmeter readings, breaker heat (how close to tripping), relay coil current, synchroscope phase, a watt-hour meter's pulse for every kilowatt-hour, a circuit board's first OUT pin (as a fraction of its supply) or its panel meters.
 - A relay gives signal 15 while pulled in.
 
 ### Heat and processing

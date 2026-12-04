@@ -165,6 +165,12 @@ public final class VoltaicBlockEntityTypes {
         .validBlocks(VoltaicBlocks.INCANDESCENT_LAMP)
         .register();
 
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.meter.WattHourMeterBlockEntity> WATT_HOUR_METER =
+        REGISTRATE.blockEntity("watt_hour_meter", io.github.bernasdzn.voltaic.content.meter.WattHourMeterBlockEntity::new)
+            .validBlocks(VoltaicBlocks.WATT_HOUR_METER)
+            .renderer(() -> io.github.bernasdzn.voltaic.client.render.WattHourMeterRenderer::new)
+            .register();
+
     public static final BlockEntityEntry<LedPilotLightBlockEntity> LED_PILOT_LIGHT = REGISTRATE
         .blockEntity("led_pilot_light", LedPilotLightBlockEntity::new)
         .validBlocks(VoltaicBlocks.LED_PILOT_LIGHT)

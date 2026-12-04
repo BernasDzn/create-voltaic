@@ -24,6 +24,7 @@ import com.simibubi.create.content.redstone.displayLink.target.DisplayTargetStat
 import com.simibubi.create.foundation.gui.ModularGuiLineBuilder;
 import com.simibubi.create.foundation.utility.CreateLang;
 import io.github.bernasdzn.voltaic.content.battery.BatteryBlockEntity;
+import io.github.bernasdzn.voltaic.content.meter.WattHourMeterBlockEntity;
 import io.github.bernasdzn.voltaic.grid.Readout;
 import io.github.bernasdzn.voltaic.util.Units;
 import java.util.Locale;
@@ -60,6 +61,22 @@ public final class ElectricalDisplaySources {
                 return Component.literal(String.format(Locale.ROOT, "%.2f Hz", v));
             }
             return Component.literal(Units.si(v, unit));
+        }
+
+        @Override
+        protected boolean allowsLabeling(DisplayLinkContext context) {
+            return true;
+        }
+    }
+
+    /** A watt-hour meter's register, as its dials show it. */
+    public static class Energy extends NumericSingleLineDisplaySource {
+        @Override
+        protected MutableComponent provideLine(DisplayLinkContext context, DisplayTargetStats stats) {
+            if (!(context.getSourceBlockEntity() instanceof WattHourMeterBlockEntity meter)) {
+                return ZERO.copy();
+            }
+            return Component.literal(WattHourMeterBlockEntity.formatRegister(meter.registerKwh()));
         }
 
         @Override

@@ -156,6 +156,15 @@ public final class DeviceCodecs {
             t.putBoolean("Inline", d.isInline());
         }, (id, t) -> new MeterDevice(id, MeterDevice.Kind.valueOf(t.getString("Kind")), t.getBoolean("Inline"))),
 
+        // the register lives here, not in the block entity: the grid keeps the disc turning
+        // while the meter's chunk is unloaded
+        new Codec<>("watt_hour_meter", io.github.bernasdzn.voltaic.solver.grid.device.WattHourMeterDevice.class,
+            (d, t) -> {
+                t.putDouble("Revs", d.revolutions());
+                t.putDouble("Speed", d.speed());
+            }, (id, t) -> new io.github.bernasdzn.voltaic.solver.grid.device.WattHourMeterDevice(id, t.getDouble("Revs"),
+                t.getDouble("Speed"))),
+
         new Codec<>("junction", JunctionDevice.class, (d, t) -> {}, (id, t) -> new JunctionDevice(id)),
 
         new Codec<>("alternator", AlternatorDevice.class, (d, t) -> {

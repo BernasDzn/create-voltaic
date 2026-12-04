@@ -18,6 +18,7 @@ public final class Signal {
     // results
     double d, a, b; // fit: d + a cos + b sin
     private double mean;
+    private double timeMean;
     private double rms;
     private double peak;
     private boolean ac;
@@ -51,6 +52,7 @@ public final class Signal {
             return;
         }
         ac = m.ac;
+        timeMean = sx / sw;
         if (ac) {
             double[][] inv = m.inv;
             d = inv[0][0] * sx + inv[0][1] * sxc + inv[0][2] * sxs;
@@ -76,6 +78,15 @@ public final class Signal {
     /** Mean over the last tick. */
     public double mean() {
         return mean;
+    }
+
+    /**
+     * The plain time average over the last tick (the trapezoid integral over every sub-step,
+     * divided by the tick's length), with no fit to the fundamental: what something that
+     * integrates the quantity itself, like an energy meter, sees.
+     */
+    public double timeMean() {
+        return timeMean;
     }
 
     /** True RMS over the last tick. */

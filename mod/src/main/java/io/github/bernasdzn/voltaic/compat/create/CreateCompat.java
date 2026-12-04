@@ -58,6 +58,8 @@ public final class CreateCompat {
         SOURCES.register("power", () -> new ElectricalDisplaySources.Reading(Readout::readoutPower, "W"));
     public static final DeferredHolder<DisplaySource, ElectricalDisplaySources.Reading> FREQUENCY =
         SOURCES.register("frequency", () -> new ElectricalDisplaySources.Reading(Readout::readoutFrequency, "Hz"));
+    public static final DeferredHolder<DisplaySource, ElectricalDisplaySources.Energy> ENERGY =
+        SOURCES.register("energy", ElectricalDisplaySources.Energy::new);
     public static final DeferredHolder<DisplaySource, ElectricalDisplaySources.BatteryCharge> BATTERY_CHARGE =
         SOURCES.register("battery_charge", ElectricalDisplaySources.BatteryCharge::new);
 
@@ -94,6 +96,11 @@ public final class CreateCompat {
             DisplaySource.BY_BLOCK.add(VoltaicBlocks.VOLTMETER.get(), VOLTAGE.get());
             DisplaySource.BY_BLOCK.add(VoltaicBlocks.AMMETER.get(), CURRENT.get());
             DisplaySource.BY_BLOCK.add(VoltaicBlocks.FREQUENCY_METER.get(), FREQUENCY.get());
+            // the watt-hour meter: its register first, then what flows through it now
+            DisplaySource.BY_BLOCK.add(VoltaicBlocks.WATT_HOUR_METER.get(), ENERGY.get());
+            DisplaySource.BY_BLOCK.add(VoltaicBlocks.WATT_HOUR_METER.get(), POWER.get());
+            DisplaySource.BY_BLOCK.add(VoltaicBlocks.WATT_HOUR_METER.get(), VOLTAGE.get());
+            DisplaySource.BY_BLOCK.add(VoltaicBlocks.WATT_HOUR_METER.get(), CURRENT.get());
         });
     }
 

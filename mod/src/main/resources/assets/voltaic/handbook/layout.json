@@ -44,6 +44,7 @@
     "Ammeter": ["voltaic:ammeter"],
     "Voltmeter": ["voltaic:voltmeter"],
     "Frequency Meter": ["voltaic:frequency_meter"],
+    "Watt-Hour Meter": ["voltaic:watt_hour_meter"],
     "Synchroscope": ["voltaic:synchroscope"],
     "Multimeter": ["voltaic:multimeter"],
     "Oscilloscope": ["voltaic:oscilloscope"],

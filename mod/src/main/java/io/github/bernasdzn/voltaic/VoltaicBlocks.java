@@ -137,6 +137,15 @@ public final class VoltaicBlocks {
     public static final BlockEntry<MeterBlock> VOLTMETER = meter("voltmeter", MeterDevice.Kind.VOLTMETER);
     public static final BlockEntry<MeterBlock> FREQUENCY_METER = meter("frequency_meter", MeterDevice.Kind.FREQUENCY);
 
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.meter.WattHourMeterBlock> WATT_HOUR_METER =
+        REGISTRATE.block("watt_hour_meter", io.github.bernasdzn.voltaic.content.meter.WattHourMeterBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.TERRACOTTA_YELLOW).noOcclusion().strength(1.5f).sound(SoundType.METAL))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     public static final BlockEntry<SynchroscopeBlock> SYNCHROSCOPE =
         REGISTRATE.block("synchroscope", SynchroscopeBlock::new)
             .initialProperties(SharedProperties::softMetal)

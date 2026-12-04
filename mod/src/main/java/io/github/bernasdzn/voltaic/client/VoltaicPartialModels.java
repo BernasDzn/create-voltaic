@@ -33,6 +33,9 @@ public final class VoltaicPartialModels {
     public static final PartialModel ARC_FURNACE_ELECTRODES = block("arc_furnace/electrodes");
     public static final PartialModel ARC_FURNACE_GLOW = block("arc_furnace/glow");
     public static final PartialModel SYNCHROSCOPE_NEEDLE = block("synchroscope/needle");
+    public static final PartialModel WATT_HOUR_METER_ROTOR = block("watt_hour_meter/rotor");
+    public static final PartialModel WATT_HOUR_METER_POINTER = block("watt_hour_meter/pointer");
+    public static final PartialModel WATT_HOUR_METER_GLASS = block("watt_hour_meter/glass");
     public static final PartialModel CIRCUIT_BREAKER_LEVER = block("circuit_breaker/lever");
     public static final PartialModel BATTERY_BUSBAR = block("lead_acid_battery/busbar_south");
     public static final PartialModel BATTERY_GAUGE = block("lead_acid_battery/gauge");
