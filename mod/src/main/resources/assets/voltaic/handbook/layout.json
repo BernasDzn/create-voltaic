@@ -45,6 +45,7 @@
     "Mercury-Arc Rectifier": ["voltaic:rectifier"],
     "Power Transformer": ["voltaic:power_transformer"],
     "Capacitor Bank": ["voltaic:capacitor_bank"],
+    "Electromagnet": ["voltaic:electromagnet"],
     "Ammeter": ["voltaic:ammeter"],
     "Voltmeter": ["voltaic:voltmeter"],
     "Frequency Meter": ["voltaic:frequency_meter"],

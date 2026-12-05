@@ -62,6 +62,17 @@ public final class GridBlockEntityHelper {
         dropCables(be, LevelGrid.get(level).removeDevice(be.getBlockPos()));
     }
 
+    /**
+     * Removes the block's device and its cables without dropping any wire (server only): for a
+     * block a contraption carries off, whose wires are written into its data first and strung
+     * again where it is put down (see {@link WireMemory}).
+     */
+    public static void removeDeviceKeepingWires(BlockEntity be) {
+        if (be.getLevel() instanceof ServerLevel level) {
+            LevelGrid.get(level).removeDevice(be.getBlockPos());
+        }
+    }
+
     /** Drops the wire of cables that came off the block (busbars are part of the structure). */
     public static void dropCables(BlockEntity be, Iterable<CableLink> cables) {
         if (!(be.getLevel() instanceof ServerLevel level)) {

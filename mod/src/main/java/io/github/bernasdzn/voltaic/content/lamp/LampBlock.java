@@ -249,7 +249,7 @@ public class LampBlock extends Block implements IBE<LampBlockEntity>, Electrical
      * {@code facing}, matching the blockstate rotations: UP is x=180, SOUTH x=90, WEST
      * x=90 y=90, NORTH x=90 y=180, EAST x=90 y=270.
      */
-    static Vec3 orient(Vec3 px, Direction facing) {
+    public static Vec3 orient(Vec3 px, Direction facing) {
         double x = px.x / 16 - 0.5, y = px.y / 16 - 0.5, z = px.z / 16 - 0.5;
         if (facing == Direction.UP) {
             y = -y;

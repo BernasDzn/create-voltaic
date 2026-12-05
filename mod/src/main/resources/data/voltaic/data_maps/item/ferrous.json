@@ -1,0 +1,184 @@
+{
+  "values": {
+    "minecraft:iron_ingot": {
+      "fraction": 1.0
+    },
+    "minecraft:iron_nugget": {
+      "fraction": 1.0
+    },
+    "minecraft:iron_block": {
+      "fraction": 1.0
+    },
+    "minecraft:iron_helmet": {
+      "fraction": 1.0
+    },
+    "minecraft:iron_chestplate": {
+      "fraction": 1.0
+    },
+    "minecraft:iron_leggings": {
+      "fraction": 1.0
+    },
+    "minecraft:iron_boots": {
+      "fraction": 1.0
+    },
+    "minecraft:shears": {
+      "fraction": 1.0
+    },
+    "minecraft:bucket": {
+      "fraction": 1.0
+    },
+    "minecraft:water_bucket": {
+      "fraction": 1.0
+    },
+    "minecraft:lava_bucket": {
+      "fraction": 1.0
+    },
+    "minecraft:milk_bucket": {
+      "fraction": 1.0
+    },
+    "minecraft:powder_snow_bucket": {
+      "fraction": 1.0
+    },
+    "minecraft:axolotl_bucket": {
+      "fraction": 1.0
+    },
+    "minecraft:cod_bucket": {
+      "fraction": 1.0
+    },
+    "minecraft:salmon_bucket": {
+      "fraction": 1.0
+    },
+    "minecraft:pufferfish_bucket": {
+      "fraction": 1.0
+    },
+    "minecraft:tropical_fish_bucket": {
+      "fraction": 1.0
+    },
+    "minecraft:tadpole_bucket": {
+      "fraction": 1.0
+    },
+    "minecraft:minecart": {
+      "fraction": 1.0
+    },
+    "minecraft:chest_minecart": {
+      "fraction": 1.0
+    },
+    "minecraft:furnace_minecart": {
+      "fraction": 1.0
+    },
+    "minecraft:tnt_minecart": {
+      "fraction": 1.0
+    },
+    "minecraft:hopper_minecart": {
+      "fraction": 1.0
+    },
+    "minecraft:command_block_minecart": {
+      "fraction": 1.0
+    },
+    "minecraft:iron_bars": {
+      "fraction": 1.0
+    },
+    "minecraft:iron_door": {
+      "fraction": 1.0
+    },
+    "minecraft:iron_trapdoor": {
+      "fraction": 1.0
+    },
+    "minecraft:chain": {
+      "fraction": 1.0
+    },
+    "minecraft:anvil": {
+      "fraction": 1.0
+    },
+    "minecraft:chipped_anvil": {
+      "fraction": 1.0
+    },
+    "minecraft:damaged_anvil": {
+      "fraction": 1.0
+    },
+    "minecraft:cauldron": {
+      "fraction": 1.0
+    },
+    "minecraft:heavy_weighted_pressure_plate": {
+      "fraction": 1.0
+    },
+    "minecraft:iron_sword": {
+      "fraction": 0.7
+    },
+    "minecraft:iron_pickaxe": {
+      "fraction": 0.6
+    },
+    "minecraft:iron_axe": {
+      "fraction": 0.6
+    },
+    "minecraft:iron_shovel": {
+      "fraction": 0.4
+    },
+    "minecraft:iron_hoe": {
+      "fraction": 0.5
+    },
+    "minecraft:rail": {
+      "fraction": 0.8
+    },
+    "minecraft:powered_rail": {
+      "fraction": 0.6
+    },
+    "minecraft:detector_rail": {
+      "fraction": 0.6
+    },
+    "minecraft:activator_rail": {
+      "fraction": 0.6
+    },
+    "minecraft:hopper": {
+      "fraction": 0.9
+    },
+    "minecraft:lantern": {
+      "fraction": 0.7
+    },
+    "minecraft:soul_lantern": {
+      "fraction": 0.7
+    },
+    "minecraft:flint_and_steel": {
+      "fraction": 0.5
+    },
+    "minecraft:compass": {
+      "fraction": 0.8
+    },
+    "minecraft:raw_iron": {
+      "fraction": 0.5
+    },
+    "minecraft:raw_iron_block": {
+      "fraction": 0.5
+    },
+    "minecraft:iron_ore": {
+      "fraction": 0.2
+    },
+    "minecraft:deepslate_iron_ore": {
+      "fraction": 0.2
+    },
+    "create:iron_sheet": {
+      "value": {
+        "fraction": 1.0
+      },
+      "required": false
+    },
+    "create:industrial_iron_block": {
+      "value": {
+        "fraction": 1.0
+      },
+      "required": false
+    },
+    "create:crushed_raw_iron": {
+      "value": {
+        "fraction": 0.5
+      },
+      "required": false
+    },
+    "create:andesite_alloy": {
+      "value": {
+        "fraction": 0.1
+      },
+      "required": false
+    }
+  }
+}

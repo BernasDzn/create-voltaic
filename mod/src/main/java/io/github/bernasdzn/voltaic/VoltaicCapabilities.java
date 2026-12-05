@@ -45,6 +45,9 @@ public final class VoltaicCapabilities {
             (be, side) -> new io.github.bernasdzn.voltaic.content.fuse.FuseBoxItemHandler(be));
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.CARD_FRAME.get(),
             (be, side) -> new io.github.bernasdzn.voltaic.content.board.CardFrameItemHandler(be));
+        // a magnet's held items can be taken out, never put in
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.ELECTROMAGNET.get(),
+            (be, side) -> be.extractOnly());
         // any part of a machine passes items to its controller
         event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, be, side) -> {
             var c = MachineFrameBlock.resolve(level, pos);

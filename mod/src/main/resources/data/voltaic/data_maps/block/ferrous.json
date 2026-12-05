@@ -1,0 +1,64 @@
+{
+  "values": {
+    "minecraft:iron_block": {
+      "fraction": 1.0
+    },
+    "minecraft:iron_trapdoor": {
+      "fraction": 1.0
+    },
+    "minecraft:heavy_weighted_pressure_plate": {
+      "fraction": 1.0
+    },
+    "minecraft:raw_iron_block": {
+      "fraction": 0.5
+    },
+    "minecraft:anvil": {
+      "fraction": 0.5
+    },
+    "minecraft:chipped_anvil": {
+      "fraction": 0.5
+    },
+    "minecraft:damaged_anvil": {
+      "fraction": 0.5
+    },
+    "minecraft:iron_door": {
+      "fraction": 0.5
+    },
+    "minecraft:cauldron": {
+      "fraction": 0.5
+    },
+    "minecraft:iron_ore": {
+      "fraction": 0.2
+    },
+    "minecraft:deepslate_iron_ore": {
+      "fraction": 0.2
+    },
+    "minecraft:chain": {
+      "fraction": 0.2
+    },
+    "minecraft:iron_bars": {
+      "fraction": 0.25
+    },
+    "minecraft:hopper": {
+      "fraction": 0.4
+    },
+    "minecraft:rail": {
+      "fraction": 0.3
+    },
+    "minecraft:powered_rail": {
+      "fraction": 0.3
+    },
+    "minecraft:detector_rail": {
+      "fraction": 0.3
+    },
+    "minecraft:activator_rail": {
+      "fraction": 0.3
+    },
+    "create:industrial_iron_block": {
+      "value": {
+        "fraction": 1.0
+      },
+      "required": false
+    }
+  }
+}

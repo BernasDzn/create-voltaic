@@ -296,6 +296,15 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.magnet.ElectromagnetBlock> ELECTROMAGNET =
+        REGISTRATE.block("electromagnet", io.github.bernasdzn.voltaic.content.magnet.ElectromagnetBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.COLOR_GRAY).noOcclusion().strength(5.0f, 6.0f).sound(SoundType.NETHERITE_BLOCK))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     public static final BlockEntry<LedPilotLightBlock> LED_PILOT_LIGHT =
         REGISTRATE.block("led_pilot_light", LedPilotLightBlock::new)
             .initialProperties(SharedProperties::softMetal)

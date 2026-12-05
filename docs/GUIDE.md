@@ -468,6 +468,27 @@ Electrolysis recipes:
 
 **Example:** alternator → arc furnace, plus the capacitor bank on the same line. Goggles on the alternator: power factor rises as you add steps.
 
+### Electromagnet
+
+**What:** a one-tonne lifting magnet: a copper coil in a cast-steel yoke, a real inductive load on 120 V DC (about 2.4 kW: 27 A cold, 20 A once the coil is hot). It pulls iron things to its pole face and holds them there for as long as it is energised: iron ingots and tools, iron armour, minecarts, iron golems, anvils and iron blocks. Stone, wood, gold, copper and the like are not magnetic and ignore it.
+
+**Place:** the pole face points the way you clicked (against a ceiling it hangs face down); sneak to point it the other way. It needs no support.
+
+**Wire:** + and − on the two posts on the terminal box at the back, away from the pole face. DC only: on AC the coil's inductance holds the current down and the magnet does nothing useful.
+
+**Operate:**
+- The coil is a big inductance, so it takes seconds to build its field after the circuit closes, and a little longer to grab a block at contact. Open the circuit and the field collapses just as slowly; whatever it holds is dropped when the pull is gone.
+- At contact it holds some 40 tonnes of iron, but it lets go once there is a gap of about 3 cm: a block with a rail or a half slab of iron in front of it is a poor hold. Loose items are pulled from about a third of a block away; the pull is weaker the lower the voltage.
+- Items that reach the face stick to it in a 3 × 3 pattern (9 stacks). A funnel, mechanical arm or hopper next to it can take them out, but nothing can be put in.
+- A magnet over a Create belt or depot lifts the iron off it and leaves everything else: put a funnel or arm beside the magnet for a separator.
+- Under a sand, gravel or anvil block it holds the block up, and drops it when switched off: a trap. A magnet above rails catches minecarts.
+- A Create contraption (gantry, rope pulley, piston) that carries the magnet takes its wires along: they follow it to the same terminals as long as the new span is under 24 m, otherwise the copper drops.
+- Goggles show voltage, current, coil temperature, the field at the face, the pull on the block in front and what it is holding.
+
+**Rating:** it overheats only if it is over-volted for a long time (above 200 °C the coil burns open). Rewind a burnt coil by sneak-right-clicking with 4 Light Copper Wire.
+
+**Example:** dynamo at 128 RPM → heavy cable → magnet hanging over a belt of mixed items: iron ingots go into the magnet and a funnel on its side lets them out into a chest.
+
 ---
 
 ## 5. Instruments

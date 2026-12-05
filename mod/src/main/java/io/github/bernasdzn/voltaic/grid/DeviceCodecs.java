@@ -37,6 +37,8 @@ import io.github.bernasdzn.voltaic.solver.grid.device.EarthElectrodeDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.FieldControllerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.VoltageRegulatorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
+import io.github.bernasdzn.voltaic.solver.element.MagnetCore;
+import io.github.bernasdzn.voltaic.solver.grid.device.ElectromagnetDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.FuseDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.InductionMotorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.JunctionDevice;
@@ -153,6 +155,19 @@ public final class DeviceCodecs {
             }
             LampDevice d = new LampDevice(id, v, w, tau, life, t.getDouble("Wear"), t.getBoolean("Burnt"));
             d.restore(t.getDouble("Temp"));
+            return d;
+        }),
+
+        new Codec<>("electromagnet", ElectromagnetDevice.class, (d, t) -> {
+            t.putDouble("V", d.ratedVoltage());
+            t.putDouble("R", d.coldResistance());
+            t.putDouble("Flux", d.flux());
+            t.putDouble("Temp", d.temperature());
+            t.putBoolean("Burnt", d.isBurnt());
+        }, (id, t) -> {
+            ElectromagnetDevice d = new ElectromagnetDevice(id, t.getDouble("V"), t.getDouble("R"),
+                MagnetCore.Geometry.DEFAULT);
+            d.restore(t.getDouble("Flux"), t.getDouble("Temp"), t.getBoolean("Burnt"));
             return d;
         }),
 

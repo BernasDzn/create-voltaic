@@ -27,6 +27,9 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
+import io.github.bernasdzn.voltaic.VoltaicItems;
+import io.github.bernasdzn.voltaic.content.magnet.MagnetFace;
+import io.github.bernasdzn.voltaic.content.wire.WireSpoolItem;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -38,6 +41,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -99,6 +106,10 @@ public final class WireMemory extends BlockEntityBehaviour {
             w.putInt("DX", far.getX() - pos.getX());
             w.putInt("DY", far.getY() - pos.getY());
             w.putInt("DZ", far.getZ() - pos.getZ());
+            // where the far end really is: a block carried off by a contraption follows it there
+            w.putInt("FX", far.getX());
+            w.putInt("FY", far.getY());
+            w.putInt("FZ", far.getZ());
             w.putInt("FarTerm", here ? c.termB() : c.termA());
             w.putString("Gauge", c.gauge().name());
             w.putDouble("Length", c.length());
@@ -127,13 +138,43 @@ public final class WireMemory extends BlockEntityBehaviour {
         for (Tag t : tag.getList(KEY, Tag.TAG_COMPOUND)) {
             CompoundTag w = (CompoundTag) t;
             try {
-                grid.restoreWire(pos, w.getInt("Term"), pos.offset(w.getInt("DX"), w.getInt("DY"), w.getInt("DZ")),
-                    w.getInt("FarTerm"), Wire.Gauge.valueOf(w.getString("Gauge")), w.getDouble("Length"),
-                    w.getBoolean("Busbar"));
+                BlockPos far = pos.offset(w.getInt("DX"), w.getInt("DY"), w.getInt("DZ"));
+                int farTerm = w.getInt("FarTerm");
+                Wire.Gauge gauge = Wire.Gauge.valueOf(w.getString("Gauge"));
+                double length = w.getDouble("Length");
+                if (blockEntity instanceof MagnetFace && w.contains("FX") && !hasTerminal(level, far, farTerm)) {
+                    // a magnet put down by a contraption: its wires stay on the blocks they went to
+                    BlockPos fixed = new BlockPos(w.getInt("FX"), w.getInt("FY"), w.getInt("FZ"));
+                    double span = span(level, pos, w.getInt("Term"), fixed, farTerm);
+                    if (hasTerminal(level, fixed, farTerm) && span <= WireSpoolItem.MAX_SPAN) {
+                        far = fixed;
+                        length = span;
+                    } else {
+                        // out of reach, or the far end is gone: the copper comes back at the magnet
+                        Block.popResource(level, pos, new ItemStack(VoltaicItems.spool(gauge),
+                            VoltaicItems.spoolsFor(length)));
+                        continue;
+                    }
+                }
+                grid.restoreWire(pos, w.getInt("Term"), far, farTerm, gauge, length, w.getBoolean("Busbar"));
             } catch (IllegalArgumentException e) {
                 Voltaic.LOGGER.warn("Ignoring a copied wire that can't be read: {}", w);
             }
         }
+    }
+
+    private static boolean hasTerminal(ServerLevel level, BlockPos at, int terminal) {
+        BlockState state = level.getBlockState(at);
+        return state.getBlock() instanceof ElectricalBlock eb && terminal >= 0
+            && terminal < eb.terminalCount(level, at, state) && eb.hasTerminal(level, at, state, terminal);
+    }
+
+    /** Length of wire between a terminal of the block at {@code a} and one of the block at {@code b}. */
+    private static double span(ServerLevel level, BlockPos a, int termA, BlockPos b, int termB) {
+        BlockState sa = level.getBlockState(a), sb = level.getBlockState(b);
+        Vec3 pa = Vec3.atLowerCornerOf(a).add(((ElectricalBlock) sa.getBlock()).terminalAnchor(level, a, sa, termA));
+        Vec3 pb = Vec3.atLowerCornerOf(b).add(((ElectricalBlock) sb.getBlock()).terminalAnchor(level, b, sb, termB));
+        return WireSpoolItem.cableLength(pa, pb);
     }
 
     /**

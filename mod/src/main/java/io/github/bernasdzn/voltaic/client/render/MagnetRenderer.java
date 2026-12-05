@@ -1,0 +1,72 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.client.render;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
+import io.github.bernasdzn.voltaic.content.lamp.LampBlock;
+import io.github.bernasdzn.voltaic.content.magnet.ElectromagnetBlock;
+import io.github.bernasdzn.voltaic.content.magnet.ElectromagnetBlockEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Draws what an electromagnet holds, flat against its pole face in a 3 by 3 grid, turned to
+ * match the way the face points (the same maths as the block's terminals).
+ */
+public class MagnetRenderer extends SafeBlockEntityRenderer<ElectromagnetBlockEntity> {
+    /** Spacing of the grid, model pixels, and the size of one item. */
+    private static final double PITCH = 4.4;
+    private static final float ITEM_SCALE = 0.28f;
+    /** Just outside the pole face (model y = 0), pixels. */
+    private static final double OUTSIDE = -0.3;
+
+    public MagnetRenderer(BlockEntityRendererProvider.Context context) {}
+
+    @Override
+    protected void renderSafe(ElectromagnetBlockEntity be, float partialTicks, PoseStack ms, MultiBufferSource buffer,
+                              int light, int overlay) {
+        Direction facing = be.getBlockState().getValue(ElectromagnetBlock.FACING);
+        int outside = be.getLevel() == null ? light
+            : LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos().relative(facing));
+        for (int slot = 0; slot < ElectromagnetBlockEntity.SLOTS; slot++) {
+            ItemStack stack = be.heldItems().getStackInSlot(slot);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            int row = slot / 3, col = slot % 3;
+            Vec3 at = LampBlock.orient(new Vec3(8 + (col - 1) * PITCH, OUTSIDE, 8 + (row - 1) * PITCH), facing);
+            ms.pushPose();
+            ms.translate(at.x, at.y, at.z);
+            // an item's face looks along +Z: turn that to the way the pole face points
+            ms.mulPose(facing.getRotation());
+            ms.mulPose(Axis.XP.rotationDegrees(-90));
+            ms.scale(ITEM_SCALE, ITEM_SCALE, ITEM_SCALE);
+            Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.FIXED, outside, overlay,
+                ms, buffer, be.getLevel(), (int) be.getBlockPos().asLong() + slot);
+            ms.popPose();
+        }
+    }
+}
