@@ -7,7 +7,9 @@ SPAN_TWO = [(0, 0), (2, 0)]
 FOUR = [(0, 0), (2, 0), (0, 1), (2, 1)]
 TUBE = [(0, -1), (-1, 0), (0, 1), (1, 0), (1, 1)]
 TRANSISTOR = [(-1, 0), (0, -1), (0, 1)]
-FOOT = {'W': TWO, 'R': TWO, 'C': TWO, 'J': TWO, 'VC': SPAN_TWO, 'TC': SPAN_TWO, 'CP': FOUR, 'XD': SPAN_TWO,
+THREE = [(0, 0), (1, 0), (2, 0)]
+DIP8 = [(i, 3) for i in range(4)] + [(3 - i, 0) for i in range(4)]
+FOOT = {'T': THREE, 'OA': DIP8, 'MI': SPAN_TWO, 'SC': SPAN_TWO, 'W': TWO, 'R': TWO, 'C': TWO, 'J': TWO, 'VC': SPAN_TWO, 'TC': SPAN_TWO, 'CP': FOUR, 'XD': SPAN_TWO,
         'HP': SPAN_TWO, 'SP': SPAN_TWO, 'RA': SPAN_TWO, 'KY': SPAN_TWO, 'SG': SPAN_TWO, 'CH': FOUR, 'TR': TUBE,
         'LA': [], 'N': TRANSISTOR, 'P': TRANSISTOR, 'Q': TRANSISTOR, 'K': TRANSISTOR,
         'F': TRANSISTOR}
@@ -64,6 +66,9 @@ def main(path):
         for i, (px, py) in enumerate(pts):
             put(px * SX, py * SY, ('gds'[i] if code in ('N', 'P', 'Q', 'K', 'F') else
                                    code[0].lower() if i else code[0]))
+        if code == 'OA':
+            put(sum(p[0] for p in pts) * SX // len(pts) - 1, sum(p[1] for p in pts) * SY // len(pts), 'OA')
+            continue
         # the body: code between the first two leads
         (x0, y0), (x1, y1) = pts[0], pts[1]
         mx, my = (x0 + x1) * SX // 2, (y0 + y1) * SY // 2
