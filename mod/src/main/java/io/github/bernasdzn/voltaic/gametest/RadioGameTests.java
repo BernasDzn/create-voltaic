@@ -44,6 +44,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -220,6 +221,10 @@ public final class RadioGameTests {
             }
             if (mastHeight > 0) {
                 BlockPos stake = rel.offset(0, 0, -2);
+                // The stake is driven into three blocks of clay, about 20 ohms, as a station would be.
+                for (int d = 1; d <= 3; d++) {
+                    h.setBlock(stake.below(d), Blocks.CLAY.defaultBlockState());
+                }
                 h.setBlock(stake, VoltaicBlocks.EARTH_STAKE.getDefaultState());
                 int earth = pin(BoardDesign.PinKind.EARTH);
                 wire(board, earth >= 0 ? earth : pin(BoardDesign.PinKind.GND), h.absolutePos(stake), 0);

@@ -30,7 +30,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SimpleWaterloggedBlock;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -44,7 +51,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * that gives a station its earth. Electrically each is a junction where wires meet; what
  * they mean to radio is read from how they are wired (see {@link AerialScan}).
  */
-public class RadioJunctionBlock extends Block implements IBE<WireConnectorBlockEntity>, ElectricalBlock {
+public class RadioJunctionBlock extends Block implements IBE<WireConnectorBlockEntity>, ElectricalBlock,
+        SimpleWaterloggedBlock {
+    /** Stakes go into wet ground by rivers and marshes; water must not wash them away. */
+    public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     private final VoxelShape shape;
     private final Vec3 anchor;
     private final boolean earth;
@@ -54,6 +64,35 @@ public class RadioJunctionBlock extends Block implements IBE<WireConnectorBlockE
         this.shape = shape;
         this.anchor = anchor;
         this.earth = earth;
+        registerDefaultState(defaultBlockState().setValue(WATERLOGGED, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(WATERLOGGED);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return wet(defaultBlockState(), context);
+    }
+
+    /** {@code state}, waterlogged if it is being placed in water. */
+    protected static BlockState wet(BlockState state, BlockPlaceContext context) {
+        return state.setValue(WATERLOGGED,
+            context.getLevel().getFluidState(context.getClickedPos()).getType() == Fluids.WATER);
+    }
+
+    /** Keeps the water flowing around a waterlogged fitting. */
+    protected static void flow(BlockState state, LevelAccessor level, BlockPos pos) {
+        if (state.getValue(WATERLOGGED)) {
+            level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+        }
+    }
+
+    @Override
+    protected FluidState getFluidState(BlockState state) {
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
     }
 
     /** A porcelain aerial insulator: wire eye at (8, 13, 8) px, mounted on any face. */
@@ -81,6 +120,7 @@ public class RadioJunctionBlock extends Block implements IBE<WireConnectorBlockE
         if (direction == Direction.DOWN && !canSurvive(state, level, pos)) {
             return Blocks.AIR.defaultBlockState();
         }
+        flow(state, level, pos);
         return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
     }
 
