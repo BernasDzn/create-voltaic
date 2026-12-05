@@ -65,12 +65,13 @@ public class AerialInsulatorBlock extends RadioJunctionBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder);
         builder.add(FACING);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        BlockState state = defaultBlockState().setValue(FACING, context.getClickedFace());
+        BlockState state = wet(defaultBlockState().setValue(FACING, context.getClickedFace()), context);
         return canSurvive(state, context.getLevel(), context.getClickedPos()) ? state : null;
     }
 
@@ -93,6 +94,7 @@ public class AerialInsulatorBlock extends RadioJunctionBlock {
         if (direction == state.getValue(FACING).getOpposite() && !canSurvive(state, level, pos)) {
             return Blocks.AIR.defaultBlockState();
         }
+        flow(state, level, pos);
         return state;
     }
 

@@ -108,6 +108,15 @@ public class MultimeterItem extends Item implements ElectricalTool {
             line(player, Component.translatable("voltaic.multimeter.earth_current", Units.si(earth.earthCurrent(), "A"),
                 Units.si(earth.potentialRise(), "V")));
         }
+        io.github.bernasdzn.voltaic.solver.grid.Frame frame = device.frame();
+        if (frame != null) {
+            Component state = frame.isFaulted()
+                ? Component.translatable("voltaic.multimeter.frame.faulted").withStyle(ChatFormatting.RED)
+                : Component.translatable("voltaic.multimeter.frame.insulation", Units.si(frame.insulationOhms(), "Ω"),
+                    String.format(Locale.ROOT, "%.0f", frame.moisture() * 100));
+            line(player, Component.translatable("voltaic.multimeter.frame", Units.si(frame.frameVoltage(), "V"),
+                Units.si(frame.leakageCurrent(), "A"), state));
+        }
         if (device instanceof BatteryDevice battery) {
             line(player, Component.translatable("voltaic.multimeter.charge",
                 String.format(Locale.ROOT, "%.1f", battery.stateOfCharge() * 100)));

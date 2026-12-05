@@ -136,6 +136,10 @@ public final class CasedComputerGameTests {
         h.setBlock(top, VoltaicBlocks.AERIAL_INSULATOR.getDefaultState());
         s.wire(s.board, s.pin(PinKind.AERIAL), h.absolutePos(top), 0);
         BlockPos stake = o.offset(x, 0, DEPTH);
+        // The stake is driven into three blocks of clay, about 20 ohms, as a station would be.
+        for (int d = 1; d <= 3; d++) {
+            h.setBlock(stake.below(d), Blocks.CLAY.defaultBlockState());
+        }
         h.setBlock(stake, VoltaicBlocks.EARTH_STAKE.getDefaultState());
         int earth = s.pin(PinKind.EARTH);
         s.wire(s.board, earth >= 0 ? earth : s.pin(PinKind.GND), h.absolutePos(stake), 0);
