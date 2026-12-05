@@ -637,7 +637,62 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
                 g.prism(new Vec3(mx, TOP + 1.0, mz), new Vec3(tx, TOP + 0.9 + lift, tz), 0.06, STEEL);
                 g.box(tx - 0.12, TOP + 0.75 + lift, tz - 0.12, tx + 0.12, TOP + 0.95 + lift, tz + 0.12, STEEL);
             }
-            case SHIFT_REGISTER, DUAL_FLIP_FLOP, REGISTER, ADDER, MUX, PROM -> {
+            case THERMISTOR -> {
+                // a tiny glass bead on two legs, a dark dab of oxide inside
+                for (int e = -1; e <= 1; e += 2) {
+                    g.along(cx + ux * 0.38 * e, cz + uz * 0.38 * e, alongX, 0.3, 0.1, TOP + 0.3, TOP + 0.6, SILVER);
+                }
+                g.box(cx - 0.3, TOP + 0.5, cz - 0.3, cx + 0.3, TOP + 1.1, cz + 0.3, failed ? CHAR : GLASS);
+                g.box(cx - 0.15, TOP + 0.65, cz - 0.15, cx + 0.15, TOP + 0.95, cz + 0.15, EPOXY);
+            }
+            case PHOTOCELL -> {
+                // a flat round disc on short legs, its face a red-brown serpentine track
+                g.box(cx - 0.4, TOP + 0.3, cz - 0.4, cx + 0.4, TOP + 0.35, cz + 0.4, FR2);
+                g.box(cx - 0.8, TOP + 0.35, cz - 0.4, cx + 0.8, TOP + 0.55, cz + 0.4, failed ? CHAR : BAKELITE);
+                g.box(cx - 0.4, TOP + 0.35, cz - 0.8, cx + 0.4, TOP + 0.55, cz + 0.8, failed ? CHAR : BAKELITE);
+                for (int s = -2; s <= 2; s++) {
+                    g.along(cx + vx * 0.25 * s, cz + vz * 0.25 * s, alongX, 1.2, 0.1, TOP + 0.55, TOP + 0.6, LEAD_RED);
+                }
+                g.box(cx - 0.8 * ux - 0.1, TOP, cz - 0.8 * uz - 0.1, cx - 0.8 * ux + 0.1, TOP + 0.4, cz - 0.8 * uz + 0.1, SILVER);
+                g.box(cx + 0.8 * ux - 0.1, TOP, cz + 0.8 * uz - 0.1, cx + 0.8 * ux + 0.1, TOP + 0.4, cz + 0.8 * uz + 0.1, SILVER);
+            }
+            case PHOTODIODE -> {
+                // a small dark square package with a lighter window, the cathode end marked
+                g.box(cx - 0.55, TOP + 0.15, cz - 0.55, cx + 0.55, TOP + 0.7, cz + 0.55, EPOXY);
+                g.box(cx - 0.3, TOP + 0.7, cz - 0.3, cx + 0.3, TOP + 0.74, cz + 0.3, failed ? CHAR : BLUE);
+                g.along(cx + ux * 0.48, cz + uz * 0.48, alongX, 0.07, 0.56, TOP + 0.68, TOP + 0.72, SILVER);
+                for (int e = -1; e <= 1; e += 2) {
+                    g.box(cx + ux * 0.9 * e - 0.1, TOP, cz + uz * 0.9 * e - 0.1, cx + ux * 0.9 * e + 0.1, TOP + 0.35,
+                        cz + uz * 0.9 * e + 0.1, SILVER);
+                }
+            }
+            case MICROPHONE -> {
+                // a round black capsule (as a stepped box) with a silver grille ring on its face
+                g.box(cx - 1.1, TOP, cz - 0.8, cx + 1.1, TOP + 1.2, cz + 0.8, failed ? CHAR : BAKELITE);
+                g.box(cx - 0.8, TOP, cz - 1.1, cx + 0.8, TOP + 1.2, cz + 1.1, failed ? CHAR : BAKELITE);
+                g.box(cx - 0.85, TOP + 1.2, cz - 0.55, cx + 0.85, TOP + 1.26, cz + 0.55, SILVER);
+                g.box(cx - 0.55, TOP + 1.2, cz - 0.85, cx + 0.55, TOP + 1.26, cz + 0.85, SILVER);
+                g.box(cx - 0.5, TOP + 1.26, cz - 0.5, cx + 0.5, TOP + 1.3, cz + 0.5, EPOXY); // the grille's dark centre
+                if (!failed && a > 0.01) {
+                    // the diaphragm trembles with the sound
+                    double j = 0.05 * Math.min(1, a * 10) * ((System.currentTimeMillis() / 30) % 2 == 0 ? 1 : -1);
+                    g.box(cx - 0.3 + j, TOP + 1.3, cz - 0.3, cx + 0.3 + j, TOP + 1.33, cz + 0.3, SILVER);
+                }
+            }
+            case SEARCH_COIL -> {
+                // a flat ring of copper winding round the span: four bars and four corners, a hole in the middle
+                double r = 1.15, w = 0.3;
+                g.box(cx - r, TOP + 0.1, cz - r, cx + r, TOP + 0.45, cz - r + w, WINDING);
+                g.box(cx - r, TOP + 0.1, cz + r - w, cx + r, TOP + 0.45, cz + r, WINDING);
+                g.box(cx - r, TOP + 0.1, cz - r + w, cx - r + w, TOP + 0.45, cz + r - w, WINDING);
+                g.box(cx + r - w, TOP + 0.1, cz - r + w, cx + r, TOP + 0.45, cz + r - w, WINDING);
+                g.box(cx - r + w, TOP + 0.1, cz - r + w, cx - r + w + 0.05, TOP + 0.45, cz + r - w, BRASS);
+                for (int e = -1; e <= 1; e += 2) {
+                    g.box(cx + ux * 1.0 * e - 0.1, TOP, cz + uz * 1.0 * e - 0.1, cx + ux * 1.0 * e + 0.1, TOP + 0.2,
+                        cz + uz * 1.0 * e + 0.1, SILVER);
+                }
+            }
+            case SHIFT_REGISTER, DUAL_FLIP_FLOP, REGISTER, ADDER, MUX, PROM, OPAMP -> {
                 // a dual in-line package: a black epoxy block between the rows, gull-wing legs down
                 // to each hole, a notch and pin-1 dot at the first column, and its type
                 int[][] t = p.terminals();

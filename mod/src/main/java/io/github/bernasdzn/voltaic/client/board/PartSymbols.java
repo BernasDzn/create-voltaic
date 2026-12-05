@@ -293,6 +293,50 @@ public final class PartSymbols {
                     s.glow(m[0], m[1], 2, VIOLET, Math.min(1, a));
                 }
             }
+            case THERMISTOR, PHOTOCELL -> {
+                // a resistor box; a slash for temperature, two arrows of light coming in
+                s.leads(6);
+                int[] m = s.mid();
+                s.outline(m[0], m[1], 6, 2, failed ? BAD : EDGE);
+                int ox = s.vy * 4, oy = -s.vx * 4;
+                if (ox == 0 && oy == 0) {
+                    oy = -4;
+                }
+                if (k == Kind.THERMISTOR) {
+                    s.line(m[0] - 5 * s.vx - 4 * s.vy, m[1] - 5 * s.vy + 4 * s.vx, m[0] + 5 * s.vx + 4 * s.vy,
+                        m[1] + 5 * s.vy - 4 * s.vx, HEAT);
+                    s.line(m[0] + 5 * s.vx + 4 * s.vy, m[1] + 5 * s.vy - 4 * s.vx, m[0] + 5 * s.vx + 4 * s.vy - s.vx * 3,
+                        m[1] + 5 * s.vy - 4 * s.vx - s.vy * 3, HEAT);
+                } else {
+                    s.light(m[0], m[1], a);
+                }
+            }
+            case PHOTODIODE -> {
+                s.leads(3);
+                s.diode(failed ? BAD : EDGE);
+                s.light(s.mid()[0], s.mid()[1], 0);
+            }
+            case MICROPHONE -> {
+                // a capsule: a circle with the diaphragm bar across its middle
+                s.leads(5);
+                int[] m = s.mid();
+                s.ring(m[0], m[1], 5, EDGE);
+                s.line(m[0] - s.vy * 3 - s.vx, m[1] + s.vx * 3 - s.vy, m[0] + s.vy * 3 - s.vx, m[1] - s.vx * 3 - s.vy, EDGE);
+                s.line(m[0] - s.vy * 3 + s.vx, m[1] + s.vx * 3 + s.vy, m[0] + s.vy * 3 + s.vx, m[1] - s.vx * 3 + s.vy, EDGE);
+                if (a > 0.02) {
+                    s.glow(m[0], m[1], 2, WARM, Math.min(1, a * 20));
+                }
+            }
+            case SEARCH_COIL -> {
+                // four loops in a row
+                s.leads(7);
+                int[] m = s.mid();
+                for (int e = -3; e <= 3; e += 2) {
+                    int cx2 = m[0] + e * s.vx * 2, cy2 = m[1] + e * s.vy * 2;
+                    s.ring(cx2, cy2, 3, failed ? BAD : COIL);
+                }
+            }
+            case OPAMP -> s.chip("OA", failed);
             case SHIFT_REGISTER, DUAL_FLIP_FLOP, REGISTER, ADDER, MUX, PROM -> s.chip(switch (k) {
                 case SHIFT_REGISTER -> "SR4";
                 case DUAL_FLIP_FLOP -> "2xD";
@@ -455,6 +499,21 @@ public final class PartSymbols {
             g.fill(x - r, y - r, x + r + 1, y + r + 1, c);
             int inner = Math.min(255, al + 60) << 24 | color & 0xFFFFFF;
             g.fill(x - r / 2, y - r / 2, x + r / 2 + 1, y + r / 2 + 1, inner);
+        }
+
+        /** Two arrows of light coming in from beside the part, brightening with {@code a} (0..1). */
+        void light(int mx, int my, double a) {
+            int ox = vy * 6, oy = -vx * 6;
+            if (ox == 0 && oy == 0) {
+                oy = -6;
+            }
+            int col = WARM;
+            for (int e = -1; e <= 1; e += 2) {
+                int sx = mx + e * vx * 3 + ox * 2, sy = my + e * vy * 3 + oy * 2;
+                int tx = mx + e * vx * 3 + ox / 2, ty = my + e * vy * 3 + oy / 2;
+                line(sx, sy, tx, ty, col);
+                dot(tx, ty, col);
+            }
         }
 
         /** A diode's triangle and bar at the middle, pointing to the second point. */

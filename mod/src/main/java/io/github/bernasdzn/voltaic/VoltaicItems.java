@@ -174,6 +174,13 @@ public final class VoltaicItems {
     public static final ItemEntry<Item> ADDER_CHIP = simple("adder_chip");
     public static final ItemEntry<Item> MUX_CHIP = simple("mux_chip");
     public static final ItemEntry<Item> PROM_CHIP = simple("prom_chip");
+    // sensors and analog ICs
+    public static final ItemEntry<Item> THERMISTOR = simple("thermistor");
+    public static final ItemEntry<Item> PHOTOCELL = simple("photocell");
+    public static final ItemEntry<Item> PHOTODIODE = simple("photodiode");
+    public static final ItemEntry<Item> CARBON_MICROPHONE = simple("carbon_microphone");
+    public static final ItemEntry<Item> SEARCH_COIL = simple("search_coil");
+    public static final ItemEntry<Item> DUAL_OP_AMP = simple("dual_op_amp");
 
     /** The item a board part is made from, or null for copper (traces, vias). */
     @org.jetbrains.annotations.Nullable
@@ -225,6 +232,12 @@ public final class VoltaicItems {
             case ADDER -> ADDER_CHIP.get();
             case MUX -> MUX_CHIP.get();
             case PROM -> PROM_CHIP.get();
+            case THERMISTOR -> THERMISTOR.get();
+            case PHOTOCELL -> PHOTOCELL.get();
+            case PHOTODIODE -> PHOTODIODE.get();
+            case MICROPHONE -> CARBON_MICROPHONE.get();
+            case SEARCH_COIL -> SEARCH_COIL.get();
+            case OPAMP -> DUAL_OP_AMP.get();
             case WIRE, VIA, TIE, LABEL -> null;
         };
     }

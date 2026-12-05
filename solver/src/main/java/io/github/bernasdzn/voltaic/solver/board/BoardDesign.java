@@ -191,7 +191,22 @@ public final class BoardDesign {
          * show the word at address A0..A3. Its text is the program: 16 bytes in hex, address
          * 0 first ("3A01FF..."), missing bytes 00.
          */
-        PROM("PR", 0, "", 0, 0, "logic", DIP16);
+        PROM("PR", 0, "", 0, 0, "logic", DIP16),
+        /** A glass-bead NTC thermistor. Value: its resistance at 25 \u00b0C. */
+        THERMISTOR("TH", 10_000, "\u03a9", 100, 1e6, "sensors", TWO),
+        /** A cadmium-sulphide photocell (LDR). Value: its resistance at 10 lux. */
+        PHOTOCELL("LD", 20_000, "\u03a9", 1_000, 1e6, "sensors", TWO),
+        /** A silicon PIN photodiode (also a small solar cell), anode first. Value: its active area. */
+        PHOTODIODE("PD", 7.5, "mm\u00b2", 1, 10_000, "sensors", TWO),
+        /** A carbon microphone: a capsule whose carbon granules change resistance with sound pressure. Value: its resistance at rest. */
+        MICROPHONE("MI", 100, "\u03a9", 20, 2000, "sensors", SPAN_TWO),
+        /** A search coil: a wire coil whose inductance rises near iron. Value: its inductance in free air. */
+        SEARCH_COIL("SC", 0.01, "H", 1e-4, 1, "sensors", SPAN_TWO),
+        /**
+         * A dual operational amplifier in an 8-lead DIP, built of bipolar transistors (see
+         * LinearIc). Not a logic chip: it runs on 3 to 32 V and has its own part model.
+         */
+        OPAMP("OA", 0, "", 0, 0, "analog", DIP8);
 
         public final String code;
         public final double defaultValue;
@@ -242,6 +257,7 @@ public final class BoardDesign {
                 case ADDER -> "VT4283";
                 case MUX -> "VT4157";
                 case PROM -> "VT7416";
+                case OPAMP -> "VT358";
                 default -> code;
             };
         }
@@ -300,6 +316,12 @@ public final class BoardDesign {
             return footprint == TRANSISTOR;
         }
 
+        /** Whether the part senses the world around the board (see {@link Surroundings}). */
+        public boolean isSensor() {
+            return this == THERMISTOR || this == PHOTOCELL || this == PHOTODIODE || this == MICROPHONE
+                || this == SEARCH_COIL;
+        }
+
         /** Whether the part is a chip (a dual in-line package of logic). */
         public boolean isChip() {
             return category.equals("logic");
@@ -345,6 +367,7 @@ public final class BoardDesign {
                     "S4", "COUT", "VCC"};
                 case MUX -> new String[] {"SEL", "A1", "B1", "Y1", "A2", "B2", "Y2", "GND", "Y3", "B3", "A3", "Y4", "B4",
                     "A4", "NC", "VCC"};
+                case OPAMP -> new String[] {"1OUT", "1IN-", "1IN+", "GND", "2IN+", "2IN-", "2OUT", "VCC"};
                 case PROM -> new String[] {"A0", "A1", "A2", "A3", "D0", "D1", "D2", "GND", "D3", "D4", "D5", "D6", "D7",
                     "NC", "NC", "VCC"};
                 default -> footprint.length == 2 ? new String[] {"1", "2"} : new String[footprint.length];
@@ -387,6 +410,7 @@ public final class BoardDesign {
      */
     private static final int[][] DIP14 = dip(14);
     private static final int[][] DIP16 = dip(16);
+    private static final int[][] DIP8 = dip(8);
 
     private static int[][] dip(int leads) {
         int half = leads / 2;
@@ -780,6 +804,21 @@ public final class BoardDesign {
             }
         }
         return null;
+    }
+
+    /** Whether any part senses the board's surroundings (see {@link Surroundings}). */
+    public boolean hasSensors() {
+        for (Part p : parts) {
+            if (p.kind().isSensor()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether the board has a microphone, which hears {@link Board#hearSound}. */
+    public boolean hasMicrophone() {
+        return partCount(Kind.MICROPHONE) > 0;
     }
 
     public int partCount(Kind kind) {

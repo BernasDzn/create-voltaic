@@ -125,6 +125,16 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         return card;
     }
 
+    /** The grid device that runs this board, or null. */
+    @Nullable
+    public BoardDevice device() {
+        return GridBlockEntityHelper.device(this) instanceof BoardDevice d ? d : null;
+    }
+
+    /** What the sensors on the board last read of the world, for the goggles. */
+    private io.github.bernasdzn.voltaic.solver.board.Surroundings around =
+        io.github.bernasdzn.voltaic.solver.board.Surroundings.DEFAULT;
+
     /** The card's design as drawn (not as made), or null. */
     @Nullable
     public BoardDesign design() {
@@ -229,7 +239,22 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         if (GridBlockEntityHelper.device(this) instanceof BoardDevice device) {
             redstone = level.hasNeighborSignal(worldPosition);
             device.setRedstone(redstone);
+            senseWorld(serverLevel, device);
         }
+    }
+
+    /** Reads the world for the sensors on the board (only what its parts use) and hands it to the device. */
+    private void senseWorld(ServerLevel serverLevel, BoardDevice device) {
+        BoardDesign d = device.design();
+        boolean sensors = d.hasSensors();
+        BoardSounds.register(this, d.hasMicrophone() && !device.burnt());
+        if (!sensors) {
+            return;
+        }
+        around = BoardSurroundings.of(serverLevel, worldPosition, d.partCount(BoardDesign.Kind.THERMISTOR) > 0,
+            d.partCount(BoardDesign.Kind.PHOTOCELL) + d.partCount(BoardDesign.Kind.PHOTODIODE) > 0,
+            d.partCount(BoardDesign.Kind.SEARCH_COIL) > 0);
+        device.setSurroundings(around);
     }
 
     /** Hands the device what the parts remember: failures and digits, matched by place. */
@@ -623,6 +648,9 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         if (level.getGameTime() % 20 == 7) {
             scanAerials(serverLevel, device);
         }
+        if ((level.getGameTime() + worldPosition.asLong()) % 10 == 0) {
+            senseWorld(serverLevel, device);
+        }
         playAudio(serverLevel, device);
         if (level.getGameTime() % 10 == 3) {
             device.setListening(anyoneListening(serverLevel, device));
@@ -855,6 +883,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     @Override
     public void remove() {
         super.remove();
+        BoardSounds.register(this, false);
         GridBlockEntityHelper.removeDevice(this);
     }
 
@@ -893,6 +922,9 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             tag.putFloat("SupplyV", supplyVoltage);
             tag.putFloat("SupplyW", supplyPower);
             tag.putFloat("CopperC", hottestCopper);
+            tag.putFloat("AirC", (float) around.ambientCelsius());
+            tag.putFloat("Lux", (float) around.lux());
+            tag.putFloat("Iron", (float) around.ferrous());
             ListTag pins = new ListTag();
             for (float v : pinVoltage) {
                 pins.add(FloatTag.valueOf(v));
@@ -940,6 +972,10 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             supplyVoltage = tag.getFloat("SupplyV");
             supplyPower = tag.getFloat("SupplyW");
             hottestCopper = tag.contains("CopperC") ? tag.getFloat("CopperC") : hottestCopper;
+            if (tag.contains("AirC")) {
+                around = new io.github.bernasdzn.voltaic.solver.board.Surroundings(tag.getFloat("AirC"),
+                    tag.getFloat("Lux"), tag.getFloat("Iron"));
+            }
             ListTag pins = tag.getList("PinVolts", Tag.TAG_FLOAT);
             pinVoltage = new float[pins.size()];
             for (int i = 0; i < pinVoltage.length; i++) {
@@ -1005,6 +1041,24 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
                 String.format(Locale.ROOT, "%.0f", hottestCopper))
                 .withStyle(hottestCopper >= io.github.bernasdzn.voltaic.solver.board.Copper.SCORCHING
                     ? ChatFormatting.RED : ChatFormatting.GOLD)));
+        }
+        if (d != null && d.hasSensors()) {
+            StringBuilder sb = new StringBuilder();
+            if (d.partCount(BoardDesign.Kind.THERMISTOR) > 0) {
+                sb.append(Component.translatable("voltaic.goggles.board_sensors",
+                    String.format(Locale.ROOT, "%.0f", around.ambientCelsius())).getString());
+            }
+            if (d.partCount(BoardDesign.Kind.PHOTOCELL) + d.partCount(BoardDesign.Kind.PHOTODIODE) > 0) {
+                sb.append(sb.length() > 0 ? " \u00b7 " : "").append(Component.translatable("voltaic.goggles.board_light",
+                    String.format(Locale.ROOT, "%.0f", around.lux())).getString());
+            }
+            if (d.partCount(BoardDesign.Kind.SEARCH_COIL) > 0) {
+                sb.append(sb.length() > 0 ? " \u00b7 " : "").append(Component.translatable("voltaic.goggles.board_iron",
+                    String.format(Locale.ROOT, "%+.1f", around.ferrous() * 100)).getString());
+            }
+            if (sb.length() > 0) {
+                tooltip.add(line(Component.literal(sb.toString()).withStyle(ChatFormatting.GRAY)));
+            }
         }
         int melted = CircuitCardItem.meltedCopper(card).size();
         if (melted > 0) {

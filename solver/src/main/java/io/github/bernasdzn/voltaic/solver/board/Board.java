@@ -22,6 +22,10 @@ import io.github.bernasdzn.voltaic.solver.Element;
 import io.github.bernasdzn.voltaic.solver.element.Barretter;
 import io.github.bernasdzn.voltaic.solver.element.Bjt;
 import io.github.bernasdzn.voltaic.solver.element.Capacitor;
+import io.github.bernasdzn.voltaic.solver.element.CarbonMicrophone;
+import io.github.bernasdzn.voltaic.solver.element.CurrentSource;
+import io.github.bernasdzn.voltaic.solver.element.Photocell;
+import io.github.bernasdzn.voltaic.solver.element.Thermistor;
 import io.github.bernasdzn.voltaic.solver.element.Diode;
 import io.github.bernasdzn.voltaic.solver.element.Fuse;
 import io.github.bernasdzn.voltaic.solver.element.GlowTube;
@@ -92,6 +96,76 @@ public final class Board {
     private boolean chips;
     /** Discrete MOSFETs, which may be wired as latches (see {@link #setPinDrive}). */
     private boolean fets;
+
+    // ---- sensors: the board's surroundings ------------------------------------------------
+
+    private Surroundings surroundings = Surroundings.DEFAULT;
+    private final List<Thermistor> thermistors = new ArrayList<>();
+    private final List<PartModel.Ldr> photocells = new ArrayList<>();
+    private final List<PartModel.Photo> photodiodes = new ArrayList<>();
+    private final List<CarbonMicrophone> microphones = new ArrayList<>();
+    /** Search coils: the inductor, and its inductance in free air. */
+    private final List<Object[]> searchCoils = new ArrayList<>();
+    /** Winding resistance of a search coil of 1 mH; it grows as the root of the inductance (more wire). */
+    static final double COIL_OHMS_PER_ROOT_MILLIHENRY = 2;
+
+    /** What the world around the board is doing to its sensors now. */
+    public Surroundings surroundings() {
+        return surroundings;
+    }
+
+    /**
+     * Hands the board its surroundings: the air a thermistor lags, the light on a photocell
+     * or photodiode, the iron near a search coil. Only between advances.
+     */
+    public void setSurroundings(Surroundings s) {
+        surroundings = s == null ? Surroundings.DEFAULT : s;
+        pushSurroundings();
+    }
+
+    private void pushSurroundings() {
+        Surroundings s = surroundings;
+        for (Thermistor t : thermistors) {
+            t.setAmbient(s.ambientCelsius());
+        }
+        for (PartModel.Ldr c : photocells) {
+            c.setLux(s.lux());
+        }
+        for (PartModel.Photo d : photodiodes) {
+            d.setLux(s.lux());
+        }
+        for (Object[] c : searchCoils) {
+            double l = (double) c[1] * (1 + s.ferrous());
+            Inductor coil = (Inductor) c[0];
+            if (Math.abs(l - coil.inductance()) > 1e-9 * coil.inductance()) {
+                coil.setInductance(l);
+            }
+        }
+    }
+
+    /**
+     * A sound reaches every microphone on the board now: a burst of {@code pressurePa}
+     * (peak, at the diaphragm) at {@code frequencyHz}, starting at the circuit's time. Only between advances.
+     */
+    public void hearSound(double pressurePa, double frequencyHz) {
+        if (circuit == null) {
+            return;
+        }
+        double now = circuit.time();
+        for (CarbonMicrophone m : microphones) {
+            m.hear(pressurePa, frequencyHz, now);
+        }
+    }
+
+    /** Whether the board has anything that senses its surroundings (works from the design alone). */
+    public boolean hasSensors() {
+        return design.hasSensors();
+    }
+
+    /** Whether the board has a microphone. */
+    public boolean hasMicrophone() {
+        return design.hasMicrophone();
+    }
 
     /** Whether the board carries logic chips. */
     public boolean hasChips() {
@@ -309,6 +383,7 @@ public final class Board {
         for (int i = 0; i < parts.size(); i++) {
             partElements[i] = addPart(parts.get(i), i);
         }
+        pushSurroundings();
         chips = hasChip(d);
         fets = plane == null && d.parts().stream().anyMatch(p -> p.kind() == BoardDesign.Kind.NMOS || p.kind() == BoardDesign.Kind.PMOS);
         if (chips) {
@@ -938,6 +1013,46 @@ public final class Board {
             case MUX -> chip(index, LogicIc.mux(circuit, n, design.supplyVoltage()), n[LogicIc.MX_VCC], n[LogicIc.MX_GND]);
             case PROM -> chip(index, LogicIc.prom(circuit, n, design.supplyVoltage(), LogicIc.program(p.text())),
                 n[LogicIc.PR_VCC], n[LogicIc.PR_GND]);
+            case THERMISTOR -> {
+                Thermistor th = circuit.add(new Thermistor(n[0], n[1], v));
+                thermistors.add(th);
+                yield model(index, new PartModel.Ntc(th));
+            }
+            case PHOTOCELL -> {
+                PartModel.Ldr cell = new PartModel.Ldr(circuit.add(new Photocell(n[0], n[1], v)));
+                photocells.add(cell);
+                yield model(index, cell);
+            }
+            case PHOTODIODE -> {
+                // a junction (Is scales with area), the photocurrent flowing inside it from cathode to
+                // anode, a shunt and the junction capacitance, which sets how fast it answers
+                double scale = v / 7.5;
+                Diode junction = circuit.add(new Diode(n[0], n[1], 2.8e-12 * scale, 1, 0));
+                CurrentSource light = circuit.add(new CurrentSource(n[1], n[0], 0));
+                Resistor shunt = circuit.add(new Resistor(n[0], n[1], 100e6 / scale));
+                circuit.add(new Capacitor(n[0], n[1], 70e-12 * scale));
+                PartModel.Photo diode = new PartModel.Photo(junction, light, shunt, v);
+                photodiodes.add(diode);
+                yield model(index, diode);
+            }
+            case MICROPHONE -> {
+                CarbonMicrophone mic = circuit.add(new CarbonMicrophone(n[0], n[1], v));
+                microphones.add(mic);
+                yield model(index, new PartModel.Mic(mic));
+            }
+            case SEARCH_COIL -> {
+                int mid = circuit.addNode();
+                Inductor coil = circuit.add(new Inductor(n[0], mid, v));
+                searchCoils.add(new Object[] {coil, v});
+                Resistor wire = circuit.add(new Resistor(mid, n[1],
+                    COIL_OHMS_PER_ROOT_MILLIHENRY * Math.sqrt(v / 1e-3)));
+                yield model(index, new PartModel.SearchWinding(wire));
+            }
+            case OPAMP -> {
+                LinearIc ic = LinearIc.dualOpamp(circuit, n);
+                Resistor leak = circuit.add(new Resistor(n[LinearIc.VCC], n[LinearIc.GND], PartModel.Opamp.HEALTHY));
+                yield model(index, new PartModel.Opamp(leak, ic, circuit, n[LinearIc.OUT1], n[LinearIc.OUT2]));
+            }
             case COHERER -> {
                 Resistor filings = res(n[0], n[1], PartModel.Coherer.LOOSE_OHMS);
                 EnvResistor env = plane != null ? plane.lastMirror : null;

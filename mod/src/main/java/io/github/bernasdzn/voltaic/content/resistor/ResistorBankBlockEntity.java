@@ -54,6 +54,11 @@ public class ResistorBankBlockEntity extends SmartBlockEntity implements IHaveGo
     private double setting = ResistorBankBlock.DEFAULT_RESISTANCE;
     private double temperatureC = AMBIENT_C;
     private int signal;
+
+    /** The bank's temperature, degrees Celsius. */
+    public double temperatureC() {
+        return temperatureC;
+    }
     // readouts synced to the client
     private float resistance = (float) setting;
     private float voltage;

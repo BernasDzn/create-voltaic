@@ -135,7 +135,7 @@ public class DraftingTableScreen extends Screen {
 
     /** Category headings in list order; a category not named here goes last. */
     private static final List<String> CATEGORIES = List.of("tools", "traces", "passive", "semiconductor", "tubes",
-        "control", "output", "protection", "radio", "pins", "other");
+        "control", "output", "protection", "radio", "sensors", "analog", "pins", "other");
 
     /** The category a part kind is listed under. */
     static String categoryOf(Kind k) {

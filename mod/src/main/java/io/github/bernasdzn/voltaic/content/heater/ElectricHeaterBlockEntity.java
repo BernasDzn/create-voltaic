@@ -57,6 +57,16 @@ public class ElectricHeaterBlockEntity extends SmartBlockEntity implements IHave
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
 
+    /** Smoothed fraction of the rated power the coil is dissipating (1 = rated), what its glow follows. */
+    public double warmth() {
+        return warmth;
+    }
+
+    /** Sets the coil's warmth outright (for tests). */
+    public void setWarmth(double warmth) {
+        this.warmth = warmth;
+    }
+
     @Override
     public void initialize() {
         super.initialize();

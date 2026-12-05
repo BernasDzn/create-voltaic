@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "voltaic:copper_wire_light"
+    },
+    {
+      "item": "voltaic:copper_wire_light"
+    },
+    {
+      "item": "voltaic:copper_wire_light"
+    },
+    {
+      "item": "minecraft:stick"
+    }
+  ],
+  "result": {
+    "id": "voltaic:search_coil",
+    "count": 1
+  }
+}

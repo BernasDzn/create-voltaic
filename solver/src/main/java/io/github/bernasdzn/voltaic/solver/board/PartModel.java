@@ -24,6 +24,10 @@ import io.github.bernasdzn.voltaic.solver.element.Diode;
 import io.github.bernasdzn.voltaic.solver.element.Fuse;
 import io.github.bernasdzn.voltaic.solver.element.GlowTube;
 import io.github.bernasdzn.voltaic.solver.element.Buzzer;
+import io.github.bernasdzn.voltaic.solver.element.CarbonMicrophone;
+import io.github.bernasdzn.voltaic.solver.element.CurrentSource;
+import io.github.bernasdzn.voltaic.solver.element.Photocell;
+import io.github.bernasdzn.voltaic.solver.element.Thermistor;
 import io.github.bernasdzn.voltaic.solver.element.Inductor;
 import io.github.bernasdzn.voltaic.solver.element.Lamp;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
@@ -203,6 +207,207 @@ abstract class PartModel {
         @Override
         void breakIt() {
             ((Resistor) main).setResistance(2);
+        }
+    }
+
+    /** An NTC thermistor: shows its body temperature; the glass cracks open above 300 degrees C. */
+    static final class Ntc extends PartModel {
+        final Thermistor bead;
+
+        Ntc(Thermistor bead) {
+            super(bead);
+            this.bead = bead;
+            meanA = false;
+        }
+
+        @Override
+        void update(double dt) {
+            showA = bead.bodyCelsius() / 100;
+        }
+
+        @Override
+        boolean brokeItself() {
+            if (bead.bodyCelsius() > Thermistor.LIMIT_KELVIN - 273.15) {
+                bead.breakOpen();
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        void breakIt() {
+            bead.breakOpen();
+        }
+    }
+
+    /** A CdS photocell, rated 0.1 W: shows the light on it (kilolux); fails open. */
+    static final class Ldr extends PartModel {
+        final Photocell cell;
+        private double lux;
+
+        Ldr(Photocell cell) {
+            super(cell);
+            this.cell = cell;
+            ratedPower = 0.1;
+            burnRatio = 2;
+            wearSeconds = 2;
+            meanA = false;
+        }
+
+        void setLux(double lux) {
+            this.lux = lux;
+            cell.setLux(lux);
+        }
+
+        @Override
+        void update(double dt) {
+            showA = lux / 1000;
+        }
+
+        @Override
+        void breakIt() {
+            cell.breakOpen();
+        }
+    }
+
+    /**
+     * A silicon PIN photodiode: shows its photocurrent in mA; rated 0.15 W for a 7.5 mm&sup2;
+     * chip, in proportion to its area; fails short.
+     */
+    static final class Photo extends PartModel {
+        /** Responsivity of silicon in white light: photocurrent per lux per mm&sup2;, A. */
+        static final double AMPS_PER_LUX_MM2 = 6.7e-9;
+        final CurrentSource photocurrent;
+        final Resistor shunt;
+        final double area;
+
+        Photo(Diode junction, CurrentSource photocurrent, Resistor shunt, double areaMm2) {
+            super(junction);
+            this.photocurrent = photocurrent;
+            this.shunt = shunt;
+            this.area = areaMm2;
+            ratedPower = 0.15 * areaMm2 / 7.5;
+            burnRatio = 2;
+            wearSeconds = 1;
+            meanA = false;
+        }
+
+        void setLux(double lux) {
+            photocurrent.setCurrent(AMPS_PER_LUX_MM2 * Math.max(0, lux) * area);
+        }
+
+        @Override
+        void update(double dt) {
+            showA = photocurrent.current() * 1e3;
+        }
+
+        @Override
+        double dissipation() {
+            return main.power() + shunt.power();
+        }
+
+        @Override
+        void breakIt() {
+            shunt.setResistance(1);
+        }
+    }
+
+    /**
+     * A carbon microphone, rated 0.5 W (carbon packs and burns when overdriven); shows the
+     * peak sound pressure it heard, in Pa, held and decaying over 50 ms; fails open.
+     */
+    static final class Mic extends PartModel {
+        final CarbonMicrophone capsule;
+
+        Mic(CarbonMicrophone capsule) {
+            super(capsule);
+            this.capsule = capsule;
+            ratedPower = 0.5;
+            burnRatio = 2;
+            wearSeconds = 1;
+            meanA = false;
+        }
+
+        @Override
+        void update(double dt) {
+            showA = Math.max(Math.abs(capsule.pressure()), showA * Math.exp(-dt / 0.05));
+        }
+
+        @Override
+        void breakIt() {
+            capsule.breakOpen();
+        }
+    }
+
+    /** The winding of a search coil, rated 1 W: its wire fuses open past that. */
+    static final class SearchWinding extends PartModel {
+        final Resistor wire;
+
+        SearchWinding(Resistor wire) {
+            super(wire);
+            this.wire = wire;
+            ratedPower = 1;
+            burnRatio = 2;
+            wearSeconds = 2;
+        }
+
+        @Override
+        void breakIt() {
+            wire.setResistance(1e9);
+        }
+    }
+
+    /**
+     * A dual op-amp chip. It wears from the heat of its transistors (rated 0.5 W), and its
+     * junctions break down on a supply over {@link LinearIc#MAX_SUPPLY}; it fails short
+     * across its supply leads. Shows each amplifier's output voltage (latest value).
+     */
+    static final class Opamp extends PartModel {
+        /** The insulation between the supply leads of a good chip. */
+        static final double HEALTHY = 1e9;
+        /** Resistance between the supply leads of a failed one. */
+        static final double FAILED_OHMS = 50;
+        final LinearIc ic;
+        private final Circuit circuit;
+        private final int out1;
+        private final int out2;
+
+        Opamp(Resistor across, LinearIc ic, Circuit circuit, int out1, int out2) {
+            super(across);
+            this.ic = ic;
+            this.circuit = circuit;
+            this.out1 = out1;
+            this.out2 = out2;
+            ratedPower = 0.5;
+            burnRatio = 2;
+            wearSeconds = 1;
+            meanA = false;
+            meanB = false;
+        }
+
+        @Override
+        double dissipation() {
+            return ic.dissipation();
+        }
+
+        @Override
+        void update(double dt) {
+            showA = circuit.nodeVoltage(out1);
+            showB = circuit.nodeVoltage(out2);
+        }
+
+        @Override
+        boolean brokeItself() {
+            if (Math.abs(main.voltageDiff()) > LinearIc.MAX_SUPPLY) {
+                breakIt();
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        void breakIt() {
+            ((Resistor) main).setResistance(FAILED_OHMS);
         }
     }
 

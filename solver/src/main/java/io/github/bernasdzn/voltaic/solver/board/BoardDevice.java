@@ -128,6 +128,13 @@ public final class BoardDevice extends Device {
     private final java.util.Map<Integer, Double> pendingControls = new java.util.concurrent.ConcurrentHashMap<>();
     /** Redstone at the placed board waiting for the next exchange, or null if unchanged. */
     private volatile Boolean pendingRedstone;
+    /** Surroundings waiting for the next exchange, or null if unchanged. */
+    private volatile Surroundings pendingSurroundings;
+    /** Most sounds that wait for an exchange; more are dropped (the board only hears a few a tick). */
+    private static final int MAX_PENDING_SOUNDS = 16;
+    /** Sounds heard since the last exchange: {pressure Pa, frequency Hz}. */
+    private final java.util.concurrent.ArrayBlockingQueue<double[]> pendingSounds =
+        new java.util.concurrent.ArrayBlockingQueue<>(MAX_PENDING_SOUNDS);
     /** What the parts showed over the last tick (see {@link Board#takeIndicators}), read from the game thread. */
     private volatile float[] indicators = new float[0];
     private volatile boolean[] partFailed = new boolean[0];
@@ -297,6 +304,14 @@ public final class BoardDevice extends Device {
             if (rs != null) {
                 pendingRedstone = null;
                 board.setRedstone(rs);
+            }
+            Surroundings around = pendingSurroundings;
+            if (around != null) {
+                pendingSurroundings = null;
+                board.setSurroundings(around);
+            }
+            for (double[] sound; (sound = pendingSounds.poll()) != null; ) {
+                board.hearSound(sound[0], sound[1]);
             }
             board.setListening(listening);
             indicators = running() ? board.takeIndicators() : new float[0];
@@ -556,6 +571,29 @@ public final class BoardDevice extends Device {
      */
     public void setListening(boolean listening) {
         this.listening = listening;
+    }
+
+    /** Sets the world around the placed board; safe from any thread, it takes effect at the next {@link #exchange()}. */
+    public void setSurroundings(Surroundings s) {
+        pendingSurroundings = s;
+    }
+
+    /**
+     * A sound reaches the placed board's microphones; safe from any thread, heard at the next
+     * {@link #exchange()}. At most {@value #MAX_PENDING_SOUNDS} wait for it: more are dropped.
+     */
+    public void hearSound(double pressurePa, double frequencyHz) {
+        pendingSounds.offer(new double[] {pressurePa, frequencyHz});
+    }
+
+    /** Whether the board has parts that sense its surroundings (from the design: true even when not running). */
+    public boolean hasSensors() {
+        return design().hasSensors();
+    }
+
+    /** Whether the board has a microphone. */
+    public boolean hasMicrophone() {
+        return design().hasMicrophone();
     }
 
     /** Sets whether the placed board gets a redstone signal; safe from any thread, it takes effect at the next {@link #exchange()}. */
