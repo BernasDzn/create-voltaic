@@ -224,6 +224,34 @@ public final class SensorGameTests {
             .thenSucceed();
     }
 
+    /** The shipped daylight_switch.pcb, as a player loads it: off at noon, on at midnight. */
+    @GameTest(template = "bench", timeoutTicks = 1600, batch = "sensor-daylight-layout")
+    public static void daylightSwitchLayout(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "daylightSwitchLayout")) {
+            return;
+        }
+        prepare(h, 6000);
+        BoardDesign d;
+        try {
+            java.nio.file.Path dir = java.nio.file.Path.of(System.getProperty("voltaic.layouts")).getParent().resolve("sensors");
+            d = BoardDesign.decode(java.nio.file.Files.readString(dir.resolve("daylight_switch.pcb")).trim());
+        } catch (java.io.IOException e) {
+            throw new RuntimeException(e);
+        }
+        Station st = new Station(h, "daylight-layout", d, new BlockPos(4, 1, 4), 0);
+        st.supply(new BlockPos(4, 1, 6), st.pin(PinKind.VCC, -1), 12);
+        h.startSequence()
+            .thenWaitUntil(() -> {
+                h.assertTrue(st.device() != null && st.device().running(), "runs: " + st.report());
+                h.assertTrue(!ledOn(st), "the lamp is off at noon: " + st.report());
+            })
+            .thenExecute(() -> h.getLevel().setDayTime(18000))
+            .thenWaitUntil(() -> {
+                h.assertTrue(ledOn(st), "the lamp is on at midnight: " + st.report());
+            })
+            .thenSucceed();
+    }
+
     /** A sound two blocks from a board with a microphone shows as a pressure peak on the capsule. */
     @GameTest(template = "bench", timeoutTicks = 800, batch = "sensor-microphone")
     public static void microphoneHearsANoise(GameTestHelper h) {
