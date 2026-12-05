@@ -13,6 +13,11 @@ flag window that shows red while the AlNiCo is magnetised. Same hanging frame an
 Lifting magnet anchors: grab + (3, 14.25, 12.25), grab - (6, 14.25, 12.25),
 release + (10, 14.25, 12.25), release - (13, 14.25, 12.25).
 
+FACING = UP uses separate standing models (electromagnet_floor, lifting_magnet_floor*), authored in
+place with no rotation: pole face on top, a pedestal and plinth below, terminal boxes on the plinth.
+Floor anchors (pixels, unrotated): electromagnet + (5.5, 6.5, 13), - (10.5, 6.5, 13); lifting magnet
+grab + (3, 6.5, 13), grab - (6, 6.5, 13), release + (10, 6.5, 13), release - (13, 6.5, 13).
+
 Writes models/block/electromagnet{,_burnt}.json, textures/block/style/magnet_{face,steel,box_burnt}.png,
 the blockstate (facing x burnt) and the item model.
 
@@ -191,12 +196,74 @@ def lifting(on, burnt):
     return anchors + rel
 
 
+def floor_model(burnt):
+    """Standing electromagnet (FACING = UP), authored in place: the pole face on top, the body on
+    an industrial-iron pedestal and plinth, the terminal box on the plinth under the overhang."""
+    m = Model(NAME + '_floor' + ('_burnt' if burnt else ''), {
+        'steel': 'voltaic:block/style/magnet_steel',
+        'face': 'voltaic:block/style/magnet_face',
+        'iron': 'create:block/industrial_iron_block',
+        'brass': 'create:block/brass_block',
+        'box': 'voltaic:block/style/magnet_box_burnt' if burnt else 'voltaic:block/style/bakelite',
+        'terminal': 'voltaic:block/style/terminal',
+    }, 'create:block/industrial_iron_block')
+    side = ('north', 'south', 'east', 'west')
+    m.box('plinth', (1, 0, 1), (15, 2, 15), 'iron', faces=side + ('up', 'down'), cull=('down',))
+    m.box('pedestal', (4, 2, 3), (12, 8, 10), 'iron', faces=side)
+    for nm, f, t in (('x', (1, 8, 2.5), (15, 16, 13.5)), ('z', (2.5, 8, 1), (13.5, 16, 15))):
+        m.box('body_' + nm, f, (t[0], 15, t[2]), 'steel', faces=side + ('down',))
+        m.box('pole_' + nm, (f[0], 15, f[2]), t, {'up': 'face', **{s: 'steel' for s in side}},
+              faces=('up',) + side, cull=('up',))
+    m.box('plate', (5.5, 10, 0.5), (10.5, 13, 1), 'brass', faces=('north', 'east', 'west', 'up', 'down'))
+    m.box('term_box', (3.5, 2, 11), (12.5, 4.5, 14.5), 'box', faces=TOP)
+    m.box('gland', (7, 2.5, 14.5), (9, 4, 15.5), 'brass', faces=('south', 'east', 'west', 'up', 'down'))
+    anchors = (m.post(5.5, 13, 4.5, '+', height=1.25), m.post(10.5, 13, 4.5, '-', height=1.25))
+    m.write()
+    return anchors
+
+
+def lifting_floor(on, burnt):
+    """Standing lifting magnet (FACING = UP): pole strips on top, the two winding boxes on the plinth."""
+    name = 'lifting_magnet_floor' + ('_on' if on else '') + ('_burnt' if burnt else '')
+    m = Model(name, {
+        'steel': 'voltaic:block/style/magnet_steel',
+        'face': 'voltaic:block/style/magnet_poles',
+        'iron': 'create:block/industrial_iron_block',
+        'brass': 'create:block/brass_block',
+        'box': 'voltaic:block/style/magnet_box_burnt' if burnt else 'voltaic:block/style/bakelite',
+        'flag': 'voltaic:block/style/magnet_flag' + ('_on' if on else ''),
+        'terminal': 'voltaic:block/style/terminal',
+    }, 'create:block/industrial_iron_block')
+    side = ('north', 'south', 'east', 'west')
+    m.box('plinth', (1, 0, 1), (15, 2, 15), 'iron', faces=side + ('up', 'down'), cull=('down',))
+    m.box('pedestal', (3, 2, 3), (13, 8, 10), 'iron', faces=side)
+    m.box('body', (1, 8, 1.5), (15, 15, 14.5), 'steel', faces=side + ('down',))
+    m.box('poles', (1, 15, 1.5), (15, 16, 14.5), {'up': 'face', **{s: 'steel' for s in side}},
+          faces=('up',) + side, cull=('up',))
+    m.box('cheek_w', (0.5, 9, 3), (1, 14, 13), 'iron', faces=('north', 'south', 'west', 'up', 'down'))
+    m.box('cheek_e', (15, 9, 3), (15.5, 14, 13), 'iron', faces=('north', 'south', 'east', 'up', 'down'))
+    m.box('flag_frame', (5, 10, 1), (11, 14, 1.5), 'brass', faces=('north', 'east', 'west', 'up', 'down'))
+    m.box('flag', (5.5, 10.5, 0.75), (10.5, 13.5, 1), 'flag', faces=('north',), uv={'north': [0, 0, 16, 16]})
+    m.box('box_grab', (1.5, 2, 11), (7.5, 4.5, 14.5), 'box', faces=TOP)
+    m.box('box_release', (8.5, 2, 11), (14.5, 4.5, 14.5), 'box', faces=TOP)
+    m.box('mark_grab', (1.5, 3, 14.5), (7.5, 4, 15), 'brass', faces=('south', 'east', 'west', 'up', 'down'))
+    grab = (m.post(3, 13, 4.5, '+', height=1.25), m.post(6, 13, 4.5, '-', height=1.25))
+    rel = (m.post(10, 13, 4.5, '+', height=1.25), m.post(13, 13, 4.5, '-', height=1.25))
+    for el in m.elements[-4:]:
+        el['name'] = el['name'].replace('post_', 'release_post_')
+    m.write()
+    return grab + rel
+
+
 def blockstate():
     variants = {}
     for facing, rot in ROT.items():
         for burnt in (False, True):
-            v = {'model': f'voltaic:block/{NAME}' + ('_burnt' if burnt else '')}
-            v.update(rot)
+            if facing == 'up':
+                v = {'model': f'voltaic:block/{NAME}_floor' + ('_burnt' if burnt else '')}
+            else:
+                v = {'model': f'voltaic:block/{NAME}' + ('_burnt' if burnt else '')}
+                v.update(rot)
             variants[f'burnt={str(burnt).lower()},facing={facing}'] = v
     with open(os.path.join(ASSETS, f'blockstates/{NAME}.json'), 'w') as fh:
         json.dump({'variants': variants}, fh, indent=2)
@@ -204,8 +271,12 @@ def blockstate():
     for facing, rot in ROT.items():
         for on in (False, True):
             for burnt in (False, True):
-                v = {'model': 'voltaic:block/lifting_magnet' + ('_on' if on else '') + ('_burnt' if burnt else '')}
-                v.update(rot)
+                suffix = ('_on' if on else '') + ('_burnt' if burnt else '')
+                if facing == 'up':
+                    v = {'model': 'voltaic:block/lifting_magnet_floor' + suffix}
+                else:
+                    v = {'model': 'voltaic:block/lifting_magnet' + suffix}
+                    v.update(rot)
                 variants[f'burnt={str(burnt).lower()},facing={facing},magnetized={str(on).lower()}'] = v
     with open(os.path.join(ASSETS, 'blockstates/lifting_magnet.json'), 'w') as fh:
         json.dump({'variants': variants}, fh, indent=2)
@@ -238,8 +309,15 @@ def main():
     for on in (False, True):
         for burnt in (False, True):
             la = lifting(on, burnt)
+    fa = floor_model(False)
+    floor_model(True)
+    for on in (False, True):
+        for burnt in (False, True):
+            lf = lifting_floor(on, burnt)
     blockstate()
     item_model()
+    print('electromagnet_floor (FACING=UP, unrotated) +', fa[0], '-', fa[1])
+    print('lifting_magnet_floor grab', lf[0], lf[1], 'release', lf[2], lf[3])
     print(NAME, '+', anchors[0], '-', anchors[1])
     print('lifting_magnet grab', la[0], la[1], 'release', la[2], la[3])
 

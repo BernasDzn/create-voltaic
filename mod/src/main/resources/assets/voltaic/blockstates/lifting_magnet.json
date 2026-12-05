@@ -13,20 +13,16 @@
       "model": "voltaic:block/lifting_magnet_on_burnt"
     },
     "burnt=false,facing=up,magnetized=false": {
-      "model": "voltaic:block/lifting_magnet",
-      "x": 180
+      "model": "voltaic:block/lifting_magnet_floor"
     },
     "burnt=true,facing=up,magnetized=false": {
-      "model": "voltaic:block/lifting_magnet_burnt",
-      "x": 180
+      "model": "voltaic:block/lifting_magnet_floor_burnt"
     },
     "burnt=false,facing=up,magnetized=true": {
-      "model": "voltaic:block/lifting_magnet_on",
-      "x": 180
+      "model": "voltaic:block/lifting_magnet_floor_on"
     },
     "burnt=true,facing=up,magnetized=true": {
-      "model": "voltaic:block/lifting_magnet_on_burnt",
-      "x": 180
+      "model": "voltaic:block/lifting_magnet_floor_on_burnt"
     },
     "burnt=false,facing=south,magnetized=false": {
       "model": "voltaic:block/lifting_magnet",

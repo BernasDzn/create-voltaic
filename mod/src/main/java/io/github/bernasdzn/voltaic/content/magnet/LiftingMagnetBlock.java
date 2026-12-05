@@ -78,10 +78,21 @@ public class LiftingMagnetBlock extends Block implements IBE<LiftingMagnetBlockE
         new Vec3(3, 14.25, 12.25), new Vec3(6, 14.25, 12.25), new Vec3(10, 14.25, 12.25), new Vec3(13, 14.25, 12.25)};
     private static final Vec3[] PORT_MID = {new Vec3(4.5, 14.25, 12.25), new Vec3(11.5, 14.25, 12.25)};
 
+    /** The same posts and ports in the standing (FACING = UP) model, unrotated, in pixels. */
+    private static final Vec3[] FLOOR_POSTS = {
+        new Vec3(3, 6.5, 13), new Vec3(6, 6.5, 13), new Vec3(10, 6.5, 13), new Vec3(13, 6.5, 13)};
+    private static final Vec3[] FLOOR_PORT_MID = {new Vec3(4.5, 6.5, 13), new Vec3(11.5, 6.5, 13)};
+
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
 
     static {
         for (Direction d : Direction.values()) {
+            if (d == Direction.UP) {
+                SHAPES.put(d, Shapes.or(
+                    Block.box(1, 0, 1, 15, 2, 15), Block.box(1, 8, 1.5, 15, 16, 14.5),
+                    Block.box(3, 2, 3, 13, 8, 10), Block.box(1.5, 2, 11, 14.5, 7, 14.5)));
+                continue;
+            }
             Vec3 a = LampBlock.orient(new Vec3(1, 0, 1.5), d);
             Vec3 b = LampBlock.orient(new Vec3(15, 15, 14.5), d);
             SHAPES.put(d, Shapes.box(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.min(a.z, b.z),
@@ -186,11 +197,17 @@ public class LiftingMagnetBlock extends Block implements IBE<LiftingMagnetBlockE
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
+        if (state.getValue(FACING) == Direction.UP) {
+            return FLOOR_PORT_MID[port & 1].scale(1 / 16.0);
+        }
         return LampBlock.orient(PORT_MID[port & 1], state.getValue(FACING));
     }
 
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
+        if (state.getValue(FACING) == Direction.UP) {
+            return FLOOR_POSTS[terminal & 3].scale(1 / 16.0);
+        }
         return LampBlock.orient(POSTS[terminal & 3], state.getValue(FACING));
     }
 

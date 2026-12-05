@@ -74,10 +74,21 @@ public class ElectromagnetBlock extends Block implements IBE<ElectromagnetBlockE
     private static final Vec3 POST_NEG = new Vec3(10.5, 14.25, 12.5);
     private static final Vec3 PORT_MID = new Vec3(8, 14.25, 12.5);
 
+    /** Terminal posts of the standing (FACING = UP) model, unrotated, in pixels. */
+    private static final Vec3 FLOOR_POST_POS = new Vec3(5.5, 6.5, 13);
+    private static final Vec3 FLOOR_POST_NEG = new Vec3(10.5, 6.5, 13);
+    private static final Vec3 FLOOR_PORT_MID = new Vec3(8, 6.5, 13);
+
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
 
     static {
         for (Direction d : Direction.values()) {
+            if (d == Direction.UP) {
+                SHAPES.put(d, Shapes.or(
+                    Block.box(1, 0, 1, 15, 2, 15), Block.box(4, 2, 3, 12, 8, 10),
+                    Block.box(1, 8, 1, 15, 16, 15), Block.box(3.5, 2, 11, 12.5, 7, 14.5)));
+                continue;
+            }
             Vec3 a = LampBlock.orient(new Vec3(1, 0, 1), d);
             Vec3 b = LampBlock.orient(new Vec3(15, 15, 15), d);
             SHAPES.put(d, Shapes.box(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.min(a.z, b.z),
@@ -165,11 +176,17 @@ public class ElectromagnetBlock extends Block implements IBE<ElectromagnetBlockE
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
+        if (state.getValue(FACING) == Direction.UP) {
+            return FLOOR_PORT_MID.scale(1 / 16.0);
+        }
         return LampBlock.orient(PORT_MID, state.getValue(FACING));
     }
 
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
+        if (state.getValue(FACING) == Direction.UP) {
+            return (terminal % 2 == 1 ? FLOOR_POST_NEG : FLOOR_POST_POS).scale(1 / 16.0);
+        }
         return LampBlock.orient(terminal % 2 == 1 ? POST_NEG : POST_POS, state.getValue(FACING));
     }
 

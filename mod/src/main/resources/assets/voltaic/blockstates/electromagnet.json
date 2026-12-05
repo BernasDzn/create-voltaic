@@ -7,12 +7,10 @@
       "model": "voltaic:block/electromagnet_burnt"
     },
     "burnt=false,facing=up": {
-      "model": "voltaic:block/electromagnet",
-      "x": 180
+      "model": "voltaic:block/electromagnet_floor"
     },
     "burnt=true,facing=up": {
-      "model": "voltaic:block/electromagnet_burnt",
-      "x": 180
+      "model": "voltaic:block/electromagnet_floor_burnt"
     },
     "burnt=false,facing=south": {
       "model": "voltaic:block/electromagnet",
