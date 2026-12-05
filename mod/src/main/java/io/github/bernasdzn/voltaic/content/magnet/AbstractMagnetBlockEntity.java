@@ -496,18 +496,24 @@ public abstract class AbstractMagnetBlockEntity<D extends Device & FaceMagnetDev
                 return TransportedResult.doNothing();
             }
         }
+        boolean reached = false;
         for (MagneticSeparationRecipe.Output out : recipe.get().value().outputs()) {
             double ratio = ElectromagnetDevice.weakLiftRatio(faceField, z, out.susceptibility(), out.density());
             double p = out.chance() * Math.max(0, Math.min(1, ratio - 0.5));
             if (p <= 0) {
                 continue;
             }
+            reached = true;
             for (int i = 0; i < count; i++) {
                 if (random.nextDouble() < p
                     && !ItemHandlerHelper.insertItem(held, out.item().copy(), false).isEmpty()) {
                     break;
                 }
             }
+        }
+        if (!reached) {
+            // too weak or too far to pull any of it out: the ore passes untouched and can be tried again
+            return TransportedResult.doNothing();
         }
         TransportedItemStack marked = t.copy();
         marked.stack = t.stack.copy();

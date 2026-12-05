@@ -9,7 +9,7 @@
         "id": "minecraft:iron_nugget",
         "count": 1
       },
-      "chance": 0.4,
+      "chance": 0.15,
       "susceptibility": 1.0,
       "density": 4600
     }

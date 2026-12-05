@@ -38,8 +38,10 @@ import net.minecraft.world.phys.Vec3;
  */
 public class MagnetRenderer extends SafeBlockEntityRenderer<AbstractMagnetBlockEntity<?>> {
     /** Spacing of the grid, model pixels, and the size of one item. */
-    private static final double PITCH = 4.4;
-    private static final float ITEM_SCALE = 0.28f;
+    private static final double PITCH = 4.6;
+    private static final float ITEM_SCALE = 0.4f;
+    /** Grid cell of each slot, filled from the middle outwards so a few items sit centred. */
+    private static final int[] CELL = {4, 1, 7, 3, 5, 0, 2, 6, 8};
     /** Just outside the pole face (model y = 0), pixels. */
     private static final double OUTSIDE = -0.3;
 
@@ -56,7 +58,7 @@ public class MagnetRenderer extends SafeBlockEntityRenderer<AbstractMagnetBlockE
             if (stack.isEmpty()) {
                 continue;
             }
-            int row = slot / 3, col = slot % 3;
+            int row = CELL[slot] / 3, col = CELL[slot] % 3;
             Vec3 at = LampBlock.orient(new Vec3(8 + (col - 1) * PITCH, OUTSIDE, 8 + (row - 1) * PITCH), facing);
             ms.pushPose();
             ms.translate(at.x, at.y, at.z);
