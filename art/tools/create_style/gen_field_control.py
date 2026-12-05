@@ -193,8 +193,8 @@ def dc_motor_field(m):
 
 
 def station_dynamo_field(m):
-    # caps on the two field bushings that were only studs
-    return {'F+': m.post(4.5, 19, 31.5, '+', 0.5), 'F-': m.post(11.5, 19, 31.5, '-', 0.5)}
+    # caps on the two field bushings that were only studs, kept under the y = 32 model limit
+    return {'F+': m.post(4.5, 19, 30.75, '+', 0.5), 'F-': m.post(11.5, 19, 30.75, '-', 0.5)}
 
 
 def alternator_field(m):

@@ -135,7 +135,7 @@ public class StationDynamoBlock extends HorizontalKineticBlock
     public Vec3 terminalAnchor(BlockState state, int terminal) {
         Direction facing = state.getValue(HORIZONTAL_FACING);
         if (terminal >= 2) {
-            return Facing.pixel(terminal == 2 ? 4.5 : 11.5, 32.75, 19, facing);
+            return Facing.pixel(terminal == 2 ? 4.5 : 11.5, 32, 19, facing);
         }
         return terminal == 0 ? Facing.pixel(4.5, 32, 13.5, facing) : Facing.pixel(11.5, 32, 13.5, facing);
     }
