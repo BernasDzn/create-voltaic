@@ -1,0 +1,17 @@
+{
+  "type": "voltaic:magnetic_separation",
+  "ingredient": {
+    "item": "create:crushed_raw_copper"
+  },
+  "outputs": [
+    {
+      "item": {
+        "id": "minecraft:iron_nugget",
+        "count": 1
+      },
+      "chance": 0.4,
+      "susceptibility": 1.0,
+      "density": 4600
+    }
+  ]
+}

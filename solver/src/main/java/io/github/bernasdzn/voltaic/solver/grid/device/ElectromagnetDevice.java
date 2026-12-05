@@ -47,7 +47,7 @@ import io.github.bernasdzn.voltaic.solver.grid.Signal;
  * Force on iron at the face is the Maxwell pull of the flux crossing the gap,
  * {@code &Phi;_gap&sup2;/(&mu;0 A_p)}, summed over the two pole faces.
  */
-public class ElectromagnetDevice extends Device {
+public class ElectromagnetDevice extends Device implements FaceMagnetDevice {
     /** Rated voltage of the block magnet. */
     public static final double RATED_VOLTAGE = 120;
     /** Winding resistance at 20 &deg;C, ohms. */

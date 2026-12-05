@@ -1,0 +1,17 @@
+{
+  "type": "voltaic:magnetic_separation",
+  "ingredient": {
+    "item": "create:crushed_raw_gold"
+  },
+  "outputs": [
+    {
+      "item": {
+        "id": "minecraft:iron_nugget",
+        "count": 1
+      },
+      "chance": 0.6,
+      "susceptibility": 3.0,
+      "density": 5200
+    }
+  ]
+}

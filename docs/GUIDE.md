@@ -485,9 +485,32 @@ Electrolysis recipes:
 - A Create contraption (gantry, rope pulley, piston) that carries the magnet takes its wires along: they follow it to the same terminals as long as the new span is under 24 m, otherwise the copper drops.
 - Goggles show voltage, current, coil temperature, the field at the face, the pull on the block in front and what it is holding.
 
+**Magnetic separation:** a magnet over a Create belt or depot carrying ore pulls the magnetic mineral out of it as iron nuggets, which stick to the face like any other item. Crushed gold ore (magnetite black sand), crushed copper ore (pyrrhotite) and sand are caught easily; the more current, the more nuggets. Weakly magnetic minerals such as hematite (red sand) or marmatite (zinc ore) are not caught: the pull on them is a hundred times too weak for a magnet like this, as in real life, where they need a high-gradient separator. Each stack is passed once, and then carries "Magnetically separated". If the magnet's nine slots are full it leaves the ore alone, so put a funnel on its side. It adds no machine: it is Create's own belt and a magnet.
+
 **Rating:** it overheats only if it is over-volted for a long time (above 200 °C the coil burns open). Rewind a burnt coil by sneak-right-clicking with 4 Light Copper Wire.
 
 **Example:** dynamo at 128 RPM → heavy cable → magnet hanging over a belt of mixed items: iron ingots go into the magnet and a funnel on its side lets them out into a chest.
+
+
+### Lifting Magnet
+
+**What:** an electro-permanent lifting magnet, as cranes use. An NdFeB magnet and an AlNiCo magnet sit side by side between steel poles, with two pulse windings round the AlNiCo. A pulse on the **grab** winding turns the AlNiCo to match the NdFeB: the two fluxes add and leave through the pole face, and the magnet holds iron with **no power at all**. A pulse on the **release** winding turns the AlNiCo back: the flux circulates inside and the face lets go. It starts released. That makes it the magnet for a Create gantry, rope pulley, piston or bearing: a contraption takes a plain electromagnet off the grid, but a lifting magnet keeps its grip.
+
+**Place:** like the electromagnet: the pole face points the way you clicked (against a ceiling it hangs face down); sneak to point it the other way. A flag window on the top turns red while it is magnetised.
+
+**Wire:** four posts on the terminal box: grab + and − on the left, release + and − on the right. Feed each winding from a 120 V DC supply through its own switch or relay, both − to the supply −.
+
+**Operate:**
+- Hold the grab switch for about 4 s at 120 V, until the flag turns red, then let go: the magnet stays magnetised. A single short tick of current does nothing, the AlNiCo does not turn.
+- Do the same on the release winding to let go (the goggles say "Released" and the flag goes dark).
+- Pulse it once over an iron block, or a stack of iron blocks, and it holds them against their weight without a supply. A magnetised magnet over loose iron items and belts works like the electromagnet.
+- On a gantry or rope pulley, magnetise it, lower it on an iron block and lift: the block goes with the magnet, as only the block touching the face is held. Carry it anywhere, then pulse the release winding to drop it. The magnet's wires stay on the blocks they went to and string again where it is put down, within 24 blocks; otherwise the copper drops.
+- A magnet that is broken and placed again is released. A magnet that is moved by a contraption keeps its magnetisation.
+- Goggles show both winding currents, "Magnetised 100%" or "Released", coil temperature, the field at the face and the pull on the block in front, and whether it holds it.
+
+**Rating:** about 28 tonnes at contact, and little once there is a gap of a few millimetres. The pulse windings are rated for seconds: held on for minutes they burn out (above 200 °C). Rewind burnt windings by sneak-right-clicking with 8 Light Copper Wire; a magnet that burnt while holding goes on holding.
+
+**Example:** dynamo → 120 V line → two knife switches, one to the grab winding and one to the release winding of a magnet on a rope pulley over a pile of iron blocks.
 
 ---
 

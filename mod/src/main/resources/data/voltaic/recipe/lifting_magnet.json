@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BLB",
+    "CEC",
+    "BLB"
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "L": {
+      "item": "minecraft:lodestone"
+    },
+    "C": {
+      "item": "voltaic:copper_wire_medium"
+    },
+    "E": {
+      "item": "voltaic:electromagnet"
+    }
+  },
+  "result": {
+    "id": "voltaic:lifting_magnet",
+    "count": 1
+  }
+}

@@ -19,6 +19,7 @@ package io.github.bernasdzn.voltaic;
 
 import com.simibubi.create.foundation.recipe.IRecipeTypeInfo;
 import io.github.bernasdzn.voltaic.content.electrolysis.ElectrolysisRecipe;
+import io.github.bernasdzn.voltaic.content.magnet.MagneticSeparationRecipe;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -33,7 +34,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /** Voltaic's own Create processing recipe types. */
 public enum VoltaicRecipeTypes implements IRecipeTypeInfo {
     /** Basin recipes run by electrodes over the basin: they finish once enough charge has passed. */
-    ELECTROLYSIS("electrolysis", () -> ElectrolysisRecipe.Serializer.INSTANCE);
+    ELECTROLYSIS("electrolysis", () -> ElectrolysisRecipe.Serializer.INSTANCE),
+    /** Ore on a belt or depot under a magnet: the magnetic mineral is pulled out as items. */
+    MAGNETIC_SEPARATION("magnetic_separation", () -> MagneticSeparationRecipe.Serializer.INSTANCE);
 
     private static final class Registers {
         static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =

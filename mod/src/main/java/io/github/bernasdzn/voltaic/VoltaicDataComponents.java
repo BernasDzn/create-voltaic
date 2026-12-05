@@ -83,9 +83,16 @@ public final class VoltaicDataComponents {
         () -> DataComponentType.<Float>builder().persistent(Codec.FLOAT).networkSynchronized(ByteBufCodecs.FLOAT)
             .build());
 
+    /** Set on a stack of ore that has been through a magnet's field on a belt or depot once. */
+    public static final Supplier<DataComponentType<net.minecraft.util.Unit>> MAGNETICALLY_SEPARATED =
+        REGISTER.register("magnetically_separated", () -> DataComponentType.<net.minecraft.util.Unit>builder()
+            .persistent(net.minecraft.util.Unit.CODEC).networkSynchronized(net.minecraft.network.codec.StreamCodec.unit(net.minecraft.util.Unit.INSTANCE))
+            .build());
+
     private VoltaicDataComponents() {}
 
     static void register(IEventBus bus) {
         REGISTER.register(bus);
     }
+
 }

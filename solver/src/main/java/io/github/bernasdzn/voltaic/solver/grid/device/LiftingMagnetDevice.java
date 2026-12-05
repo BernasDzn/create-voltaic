@@ -49,7 +49,7 @@ import io.github.bernasdzn.voltaic.solver.grid.Signal;
  * Force on iron at the face is the Maxwell pull of the flux through the gaps,
  * {@code &Phi;_gap&sup2;/(&mu;0 A_p)} (two pole faces).
  */
-public class LiftingMagnetDevice extends Device {
+public class LiftingMagnetDevice extends Device implements FaceMagnetDevice {
     public static final double RATED_VOLTAGE = 120;
     /** Resistance of each winding at 20 &deg;C, ohms. */
     public static final double WINDING_RESISTANCE = 4.8;

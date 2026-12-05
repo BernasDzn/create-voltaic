@@ -48,6 +48,8 @@ public final class VoltaicCapabilities {
         // a magnet's held items can be taken out, never put in
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.ELECTROMAGNET.get(),
             (be, side) -> be.extractOnly());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.LIFTING_MAGNET.get(),
+            (be, side) -> be.extractOnly());
         // any part of a machine passes items to its controller
         event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, be, side) -> {
             var c = MachineFrameBlock.resolve(level, pos);

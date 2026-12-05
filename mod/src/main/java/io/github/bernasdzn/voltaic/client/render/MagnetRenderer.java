@@ -21,22 +21,22 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 import io.github.bernasdzn.voltaic.content.lamp.LampBlock;
-import io.github.bernasdzn.voltaic.content.magnet.ElectromagnetBlock;
-import io.github.bernasdzn.voltaic.content.magnet.ElectromagnetBlockEntity;
+import io.github.bernasdzn.voltaic.content.magnet.AbstractMagnetBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Draws what an electromagnet holds, flat against its pole face in a 3 by 3 grid, turned to
+ * Draws what an electromagnet or lifting magnet holds, flat against its pole face in a 3 by 3 grid, turned to
  * match the way the face points (the same maths as the block's terminals).
  */
-public class MagnetRenderer extends SafeBlockEntityRenderer<ElectromagnetBlockEntity> {
+public class MagnetRenderer extends SafeBlockEntityRenderer<AbstractMagnetBlockEntity<?>> {
     /** Spacing of the grid, model pixels, and the size of one item. */
     private static final double PITCH = 4.4;
     private static final float ITEM_SCALE = 0.28f;
@@ -46,12 +46,12 @@ public class MagnetRenderer extends SafeBlockEntityRenderer<ElectromagnetBlockEn
     public MagnetRenderer(BlockEntityRendererProvider.Context context) {}
 
     @Override
-    protected void renderSafe(ElectromagnetBlockEntity be, float partialTicks, PoseStack ms, MultiBufferSource buffer,
+    protected void renderSafe(AbstractMagnetBlockEntity<?> be, float partialTicks, PoseStack ms, MultiBufferSource buffer,
                               int light, int overlay) {
-        Direction facing = be.getBlockState().getValue(ElectromagnetBlock.FACING);
+        Direction facing = be.getBlockState().getValue(BlockStateProperties.FACING);
         int outside = be.getLevel() == null ? light
             : LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos().relative(facing));
-        for (int slot = 0; slot < ElectromagnetBlockEntity.SLOTS; slot++) {
+        for (int slot = 0; slot < AbstractMagnetBlockEntity.SLOTS; slot++) {
             ItemStack stack = be.heldItems().getStackInSlot(slot);
             if (stack.isEmpty()) {
                 continue;

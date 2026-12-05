@@ -46,6 +46,7 @@
     "Power Transformer": ["voltaic:power_transformer"],
     "Capacitor Bank": ["voltaic:capacitor_bank"],
     "Electromagnet": ["voltaic:electromagnet"],
+    "Lifting Magnet": ["voltaic:lifting_magnet"],
     "Ammeter": ["voltaic:ammeter"],
     "Voltmeter": ["voltaic:voltmeter"],
     "Frequency Meter": ["voltaic:frequency_meter"],

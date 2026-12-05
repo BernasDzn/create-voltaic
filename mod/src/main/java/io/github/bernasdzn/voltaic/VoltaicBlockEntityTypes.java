@@ -171,6 +171,12 @@ public final class VoltaicBlockEntityTypes {
             .renderer(() -> io.github.bernasdzn.voltaic.client.render.MagnetRenderer::new)
             .register();
 
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.magnet.LiftingMagnetBlockEntity> LIFTING_MAGNET =
+        REGISTRATE.blockEntity("lifting_magnet", io.github.bernasdzn.voltaic.content.magnet.LiftingMagnetBlockEntity::new)
+            .validBlocks(VoltaicBlocks.LIFTING_MAGNET)
+            .renderer(() -> io.github.bernasdzn.voltaic.client.render.MagnetRenderer::new)
+            .register();
+
     public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.meter.WattHourMeterBlockEntity> WATT_HOUR_METER =
         REGISTRATE.blockEntity("watt_hour_meter", io.github.bernasdzn.voltaic.content.meter.WattHourMeterBlockEntity::new)
             .validBlocks(VoltaicBlocks.WATT_HOUR_METER)

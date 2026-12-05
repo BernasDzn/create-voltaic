@@ -1,0 +1,17 @@
+{
+  "type": "voltaic:magnetic_separation",
+  "ingredient": {
+    "item": "minecraft:sand"
+  },
+  "outputs": [
+    {
+      "item": {
+        "id": "minecraft:iron_nugget",
+        "count": 1
+      },
+      "chance": 0.08,
+      "susceptibility": 3.0,
+      "density": 5200
+    }
+  ]
+}
