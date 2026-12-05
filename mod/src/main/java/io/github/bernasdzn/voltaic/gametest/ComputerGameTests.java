@@ -194,6 +194,7 @@ public final class ComputerGameTests {
     static BlockPos board(GameTestHelper h, BlockPos rel, String file) {
         h.setBlock(rel, VoltaicBlocks.CIRCUIT_BOARD.getDefaultState());
         BlockPos at = h.absolutePos(rel);
+        TestCleanup.removeOnFinish(h, at);
         ((CircuitBoardBlockEntity) h.getLevel().getBlockEntity(at)).setCard(CircuitCardItem.make(layout(file)));
         return at;
     }
@@ -203,6 +204,7 @@ public final class ComputerGameTests {
         h.setBlock(rel, (generator ? VoltaicBlocks.CREATIVE_FUNCTION_GENERATOR.getDefaultState()
             : VoltaicBlocks.CREATIVE_DC_SOURCE.getDefaultState()));
         BlockPos at = h.absolutePos(rel);
+        TestCleanup.removeOnFinish(h, at);
         CreativeSourceBlockEntity s = (CreativeSourceBlockEntity) h.getLevel().getBlockEntity(at);
         CompoundTag st = s.settings().copy();
         settings.accept(st);
@@ -416,13 +418,27 @@ public final class ComputerGameTests {
             }
         }
         order.addAll(hanging);
+        // the station stands on ground: its earth stake goes into three blocks of clay (about
+        // 20 ohms), as on a player's land, not into the test floor's air
+        for (BlockPos p : order) {
+            if (VoltaicBlocks.EARTH_STAKE.has(schem.getBlockState(p))) {
+                for (int d = 1; d <= 3; d++) {
+                    h.getLevel().setBlock(p.below(d), Blocks.CLAY.defaultBlockState(), 3);
+                }
+            }
+        }
         int i = 0;
         for (BlockPos p : order) {
             BlockState state = schem.getBlockState(p);
             BlockEntity be = schem.getBlockEntity(p);
             h.assertTrue(!ItemRequirement.of(state, be).isInvalid(), "the cannon can print " + state.getBlock());
             CompoundTag data = BlockHelper.prepareBlockEntityData(h.getLevel(), state, be);
-            Runnable place = () -> BlockHelper.placeSchematicBlock(h.getLevel(), state, p, ItemStack.EMPTY, data);
+            Runnable place = () -> {
+                BlockHelper.placeSchematicBlock(h.getLevel(), state, p, ItemStack.EMPTY, data);
+                if (VoltaicBlocks.CIRCUIT_BOARD.has(state)) {
+                    TestCleanup.removeOnFinish(h, p);
+                }
+            };
             if (ticksPerBlock <= 0) {
                 place.run();
             } else {

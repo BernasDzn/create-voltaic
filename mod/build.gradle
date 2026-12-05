@@ -49,6 +49,14 @@ neoForge {
             if (findProperty('voltaic.probe')) systemProperty 'voltaic.probe', 'true'
             if (findProperty('voltaic.words')) systemProperty 'voltaic.words', findProperty('voltaic.words')
             if (findProperty('voltaic.realBudgets')) systemProperty 'voltaic.realBudgets', 'true'
+            // GameTests check what circuits do, not how fast this machine runs them: boards and
+            // networks get all the wall time a tick needs, so none falls behind the game (a radio
+            // board running in slow motion was still playing its key-down tone after key up).
+            // -Pvoltaic.realBudgets keeps the game's own budgets.
+            if (!findProperty('voltaic.realBudgets')) {
+                systemProperty 'voltaic.board.budgetNanos', '1000000000000'
+                systemProperty 'voltaic.grid.budgetNanos', '1000000000000'
+            }
         }
         data {
             data()

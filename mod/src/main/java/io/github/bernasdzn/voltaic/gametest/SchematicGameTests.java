@@ -66,6 +66,7 @@ public final class SchematicGameTests {
         BlockPos boardRel = new BlockPos(1, 1, 2), srcRel = new BlockPos(2, 1, 4);
         h.setBlock(boardRel, VoltaicBlocks.CIRCUIT_BOARD.getDefaultState());
         BlockPos board = h.absolutePos(boardRel), src = h.absolutePos(srcRel);
+        TestCleanup.removeOnFinish(h, board);
         ((CircuitBoardBlockEntity) h.getLevel().getBlockEntity(board)).setCard(CircuitCardItem.make(design));
         h.setBlock(srcRel, VoltaicBlocks.CREATIVE_DC_SOURCE.getDefaultState());
         CreativeSourceBlockEntity s = (CreativeSourceBlockEntity) h.getLevel().getBlockEntity(src);

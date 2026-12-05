@@ -209,6 +209,7 @@ public final class RadioGameTests {
             this.design = design;
             h.setBlock(rel, state);
             board = h.absolutePos(rel);
+            TestCleanup.removeOnFinish(h, board);
             CircuitBoardBlockEntity be = (CircuitBoardBlockEntity) h.getLevel().getBlockEntity(board);
             be.setCard(CircuitCardItem.make(design));
             if (mastHeight > 0) {
@@ -387,7 +388,10 @@ public final class RadioGameTests {
      * Both valve sets on masts four blocks apart, the key held for a minute while the
      * receiver's reaction is turned up: nothing burns and both keep up with the game.
      */
-    @GameTest(template = "radio_field", timeoutTicks = 1600)
+    // Each test with a transmitter runs in a batch of its own: the radio field is the whole
+    // world's, so stations of tests running side by side hear each other (a crystal set heard
+    // the valve transmitter of the test beside it at every dial setting, its key up or down).
+    @GameTest(template = "radio_field", timeoutTicks = 1600, batch = "radio-valveNeighbours")
     public static void valveNeighbours(GameTestHelper h) {
         if (skip(h, "valveNeighbours")) {
             return;
@@ -450,7 +454,7 @@ public final class RadioGameTests {
      * block beside it side-on to the transmitter: the set's reaction up to oscillation and
      * its dial onto a whistle, then the loop's own capacitor swept for the loudest.
      */
-    @GameTest(template = "radio_field", timeoutTicks = 2400)
+    @GameTest(template = "radio_field", timeoutTicks = 2400, batch = "radio-loopReceiver")
     public static void loopReceiver(GameTestHelper h) {
         if (skip(h, "loopReceiver")) {
             return;
@@ -618,7 +622,7 @@ public final class RadioGameTests {
         });
     }
 
-    @GameTest(template = "radio_field", timeoutTicks = 2400)
+    @GameTest(template = "radio_field", timeoutTicks = 2400, batch = "radio-ampChain")
     public static void ampChain(GameTestHelper h) {
         if (skip(h, "ampChain")) {
             return;
@@ -735,7 +739,7 @@ public final class RadioGameTests {
 
     // ---- test 3: valve transmitter and one-valve receiver --------------------------------
 
-    @GameTest(template = "radio_field", timeoutTicks = 2400)
+    @GameTest(template = "radio_field", timeoutTicks = 2400, batch = "radio-valveLink")
     public static void valveLink(GameTestHelper h) {
         if (!skip(h, "valveLink")) {
             valveLink(h, false);
@@ -748,7 +752,7 @@ public final class RadioGameTests {
      * face points at the transmitter (west). (A one-block loop of four turns picks up about
      * a hundredth of what a mast does, too little for the one-valve set to whistle on.)
      */
-    @GameTest(template = "radio_field", timeoutTicks = 3600)
+    @GameTest(template = "radio_field", timeoutTicks = 3600, batch = "radio-loopAerial")
     public static void loopAerial(GameTestHelper h) {
         if (!skip(h, "loopAerial")) {
             valveLink(h, true);
@@ -1057,7 +1061,7 @@ public final class RadioGameTests {
         }
     }
 
-    @GameTest(template = "radio_field", timeoutTicks = 4000)
+    @GameTest(template = "radio_field", timeoutTicks = 4000, batch = "radio-sparkLink")
     public static void sparkLink(GameTestHelper h) {
         if (skip(h, "sparkLink")) {
             return;
