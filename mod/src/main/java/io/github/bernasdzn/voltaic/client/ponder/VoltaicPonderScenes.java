@@ -102,6 +102,11 @@ public final class VoltaicPonderScenes {
         scene.world().showSection(util.select().position(pos), Direction.DOWN);
     }
 
+    /** Where a callout points on something that lies low on its block: a board, a dial, an earth stake. */
+    private static Vec3 low(SceneBuildingUtil util, BlockPos pos) {
+        return util.vector().centerOf(pos).subtract(0, 0.25, 0);
+    }
+
     private static void spoolClick(CreateSceneBuilder scene, Vec3 at, ItemStack spool) {
         scene.overlay().showControls(at, Pointing.DOWN, 25).rightClick().withItem(spool);
     }
@@ -160,7 +165,7 @@ public final class VoltaicPonderScenes {
         scene.idle(20);
         scene.overlay().showText(90)
             .text("Each wire joins two terminals. Use a wire spool on one terminal, then on the other")
-            .pointAt(util.vector().topOf(knife))
+            .pointAt(low(util, knife))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
@@ -378,13 +383,13 @@ public final class VoltaicPonderScenes {
         lamp(scene, lamp, 15);
         scene.overlay().showText(90)
             .text("Wire connectors carry lines along walls and poles and past the span limit. One connector takes a whole + and - pair")
-            .pointAt(util.vector().topOf(conn))
+            .pointAt(low(util, conn))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
         scene.overlay().showText(80)
             .text("Light wire carries 16 A, medium cable 40 A and heavy cable 100 A. Long thin runs lose voltage")
-            .pointAt(util.vector().topOf(conn))
+            .pointAt(low(util, conn))
             .placeNearTarget();
         scene.idle(90);
         Vec3 plus = util.vector().topOf(bat);
@@ -646,7 +651,7 @@ public final class VoltaicPonderScenes {
         wire(scene, relay, 1, batA, 1, WireInstruction.MINUS);
         scene.overlay().showText(90)
             .text("A relay's coil (the bottom studs) pulls in a contact on a separate circuit (the top studs)")
-            .pointAt(util.vector().topOf(relay))
+            .pointAt(low(util, relay))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
@@ -672,12 +677,12 @@ public final class VoltaicPonderScenes {
         scene.idle(100);
         scene.overlay().showText(90)
             .text("Coil and contact never share a circuit, so a tiny control circuit can switch a big one, even AC from DC")
-            .pointAt(util.vector().topOf(relay))
+            .pointAt(low(util, relay))
             .placeNearTarget();
         scene.idle(100);
         scene.overlay().showText(80)
             .text("Sneak-click a relay to swap its contact between normally open and normally closed")
-            .pointAt(util.vector().topOf(relay))
+            .pointAt(low(util, relay))
             .placeNearTarget();
         scene.idle(90);
         show(scene, util, contactor);
@@ -689,7 +694,7 @@ public final class VoltaicPonderScenes {
         scene.idle(100);
         scene.overlay().showText(80)
             .text("A pulled-in relay gives out a redstone signal, and a comparator reads its coil current")
-            .pointAt(util.vector().topOf(relay))
+            .pointAt(low(util, relay))
             .placeNearTarget();
         scene.idle(90);
         scene.markAsFinished();
@@ -889,7 +894,7 @@ public final class VoltaicPonderScenes {
         lamp(scene, lamp, 15);
         scene.overlay().showText(90)
             .text("An ammeter goes into the wire, in series: all the current passes through it")
-            .pointAt(util.vector().centerOf(am))
+            .pointAt(low(util, am))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
@@ -899,13 +904,13 @@ public final class VoltaicPonderScenes {
         wire(scene, vm, 1, lamp, 1, WireInstruction.MINUS);
         scene.overlay().showText(90)
             .text("A voltmeter goes across two points, in parallel, and reads the voltage between them")
-            .pointAt(util.vector().centerOf(vm))
+            .pointAt(low(util, vm))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
         scene.overlay().showText(80)
             .text("Click a meter with an empty hand to change its range. A comparator reads the needle")
-            .pointAt(util.vector().centerOf(vm))
+            .pointAt(low(util, vm))
             .placeNearTarget();
         scene.idle(90);
         scene.overlay().showControls(util.vector().topOf(dyn), Pointing.DOWN, 30).rightClick()
@@ -1078,7 +1083,7 @@ public final class VoltaicPonderScenes {
         wire(scene, a1, 1, fm, 1, WireInstruction.AC);
         scene.overlay().showText(80)
             .text("A frequency meter across the bus reads its frequency: 50 Hz when the alternator turns at 128 RPM")
-            .pointAt(util.vector().topOf(fm))
+            .pointAt(low(util, fm))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(90);
@@ -1094,13 +1099,13 @@ public final class VoltaicPonderScenes {
         wire(scene, syn, 2, a2, 0, WireInstruction.AC);
         scene.overlay().showText(90)
             .text("To add a second alternator, join it through a circuit breaker and wire a synchroscope across the two sides")
-            .pointAt(util.vector().topOf(syn))
+            .pointAt(low(util, syn))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
         scene.overlay().showText(90)
             .text("The needle spins clockwise when the incoming machine runs fast. Trim its speed until the needle stands at 12 o'clock")
-            .pointAt(util.vector().topOf(syn))
+            .pointAt(low(util, syn))
             .placeNearTarget();
         spin(scene, util.select().fromTo(6, 2, 2, 6, 2, 3), 128);
         scene.idle(100);
@@ -1116,7 +1121,7 @@ public final class VoltaicPonderScenes {
         scene.idle(100);
         scene.overlay().showText(90)
             .text("The synchroscope's comparator output peaks in phase, so a comparator into the breaker makes an automatic synchroniser")
-            .pointAt(util.vector().topOf(syn))
+            .pointAt(low(util, syn))
             .placeNearTarget();
         scene.idle(100);
         scene.overlay().showControls(util.vector().topOf(a2).add(0, 1, 0), Pointing.DOWN, 25).rightClick();
@@ -1294,7 +1299,7 @@ public final class VoltaicPonderScenes {
         scene.idle(10);
         scene.overlay().showText(90)
             .text("Use a finished card on a floor, wall or ceiling to lay it down as a board. The wrench turns it")
-            .pointAt(util.vector().topOf(board))
+            .pointAt(low(util, board))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
@@ -1302,7 +1307,7 @@ public final class VoltaicPonderScenes {
         wire(scene, bat, 1, board, 1, WireInstruction.MINUS);
         scene.overlay().showText(90)
             .text("Every pin of the design is a terminal post where it was drawn. Wire VCC and GND at the supply voltage the card was designed for")
-            .pointAt(util.vector().topOf(board))
+            .pointAt(low(util, board))
             .placeNearTarget();
         scene.idle(100);
         show(scene, util, sol);
@@ -1316,7 +1321,7 @@ public final class VoltaicPonderScenes {
         lamp(scene, lamp, 15);
         scene.overlay().showText(90)
             .text("Then wire the signal pins, as many as the design has. Drive an input with a voltage; an output can light a lamp or pull in a relay")
-            .pointAt(util.vector().topOf(board))
+            .pointAt(low(util, board))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
@@ -1330,12 +1335,12 @@ public final class VoltaicPonderScenes {
         scene.idle(90);
         scene.overlay().showText(80)
             .text("Switches, buttons and potentiometers on a board are worked by hand, right on the placed board")
-            .pointAt(util.vector().topOf(board))
+            .pointAt(low(util, board))
             .placeNearTarget();
         scene.idle(90);
         scene.overlay().showText(80)
             .text("Over 1.5 times its supply voltage, or too much power, burns a card out for good")
-            .pointAt(util.vector().topOf(board))
+            .pointAt(low(util, board))
             .placeNearTarget()
             .attachKeyFrame();
         layCard(scene, util, board, inverterCard(true));
@@ -1343,7 +1348,7 @@ public final class VoltaicPonderScenes {
         scene.idle(90);
         scene.overlay().showText(80)
             .text("Break the board, or sneak-click it with a wrench, to get the card back as it is")
-            .pointAt(util.vector().topOf(board))
+            .pointAt(low(util, board))
             .placeNearTarget();
         scene.idle(90);
         scene.markAsFinished();
@@ -1585,7 +1590,7 @@ public final class VoltaicPonderScenes {
         scene.idle(10);
         scene.overlay().showText(90)
             .text("A radio board has an aerial post and an earth post, drawn at the drafting table like any other pin")
-            .pointAt(util.vector().topOf(board))
+            .pointAt(low(util, board))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
@@ -1610,7 +1615,7 @@ public final class VoltaicPonderScenes {
         wire(scene, board, 1, stake, 0, WireInstruction.MINUS);
         scene.overlay().showText(90)
             .text("Drive an earth stake into the ground and wire the earth post to it. Without one, the station works poorly")
-            .pointAt(util.vector().centerOf(stake))
+            .pointAt(low(util, stake))
             .placeNearTarget();
         scene.idle(100);
         scene.overlay().showText(110)
@@ -1621,7 +1626,7 @@ public final class VoltaicPonderScenes {
         scene.idle(120);
         scene.overlay().showText(90)
             .text("Tune with the board's coil and capacitor knobs. Engineer's goggles on the board show what the aerial hears")
-            .pointAt(util.vector().topOf(board))
+            .pointAt(low(util, board))
             .placeNearTarget();
         scene.idle(100);
         scene.markAsFinished();
@@ -1676,7 +1681,7 @@ public final class VoltaicPonderScenes {
         scene.idle(110);
         scene.overlay().showText(90)
             .text("A loop is a weak aerial, so it wants a sensitive set and a station not too far off")
-            .pointAt(util.vector().topOf(board))
+            .pointAt(low(util, board))
             .placeNearTarget();
         scene.idle(100);
         scene.markAsFinished();
@@ -1759,7 +1764,7 @@ public final class VoltaicPonderScenes {
         wire(scene, dyn, 1, reg, 1, WireInstruction.MINUS);
         scene.overlay().showText(90)
             .text("A voltage regulator watches the output through its two sense posts")
-            .pointAt(util.vector().centerOf(reg))
+            .pointAt(low(util, reg))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
@@ -1784,7 +1789,7 @@ public final class VoltaicPonderScenes {
         scene.idle(10);
         scene.overlay().showText(80)
             .text("Right-click it to raise the voltage it holds, sneak-right-click to lower it")
-            .pointAt(util.vector().centerOf(reg))
+            .pointAt(low(util, reg))
             .placeNearTarget();
         scene.idle(90);
         scene.markAsFinished();
@@ -1908,7 +1913,7 @@ public final class VoltaicPonderScenes {
         wire(scene, dyn, 1, neutral, 0, WireInstruction.MINUS);
         scene.overlay().showText(90)
             .text("Earth the supply first: wire the dynamo's - to an earth stake. Clay and wet ground earth best, sand and rock badly")
-            .pointAt(util.vector().centerOf(neutral))
+            .pointAt(low(util, neutral))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
@@ -1917,7 +1922,7 @@ public final class VoltaicPonderScenes {
         wire(scene, motor, frame, stake, 0, EARTH);
         scene.overlay().showText(100)
             .text("Then the machine: its frame has an earth terminal, marked green while you hold a spool. Wire it to a stake as well")
-            .pointAt(util.vector().centerOf(stake))
+            .pointAt(low(util, stake))
             .placeNearTarget();
         scene.idle(110);
         show(scene, util, elcb);

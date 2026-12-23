@@ -123,6 +123,10 @@ class SPlan(Plan):
         for x, y, d, s, n in self.jumps:
             for k in range(s + 1):
                 occ.add((x + DX[d] * k, y + DY[d] * k))
+        for kind, x, y, d, *rest in self.parts:
+            if kind in ('SC', 'MI'):  # a ring and a capsule wider than their leads: a text beside them is hidden
+                cx, cy = x + DX[d], y + DY[d]
+                occ |= {(cx + i, cy + j) for i in (-1, 0, 1) for j in (-1, 0, 1)}
         return occ
 
     @staticmethod
@@ -482,7 +486,7 @@ SOUND.led('LED', 'led', 'GND')
 #  oscillator level and diode drop move both alike, so the null holds from 11 to 13 V. An iron block
 #  beside the board moves DET by about 55 mV; the pot at mid travel wants 30.
 def metal_detector(ct=2.2e-6, ra=4.7e3, rb=3.2e3):
-    s = Spec('Metal Detector', 'Metal Detector',
+    s = Spec('Metal Detector', 'Detector',
              {'VCC': 'VCC', 'GND': 'GND', '1OUT': 'OSC', '1IN-': 'NG', '1IN+': 'WP',
               '2IN+': 'DET', '2IN-': 'REF', '2OUT': 'OUT'},
              ['GND', 'VCC', 'M', 'OSC', 'WP', 'NG', 'n1', 'f1', 'T', 'DET', 'REF', 'OUT', 'W', 'ra', 'rb', 'led'],
