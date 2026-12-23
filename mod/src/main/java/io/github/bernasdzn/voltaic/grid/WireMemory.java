@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.grid;
 
 import com.simibubi.create.api.contraption.transformable.MovedBlockTransformerRegistries;
+import com.simibubi.create.api.contraption.transformable.TransformableBlockEntity;
 import com.simibubi.create.api.event.BlockEntityBehaviourEvent;
 import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.api.schematic.nbt.SafeNbtWriterRegistry;
@@ -298,10 +299,16 @@ public final class WireMemory extends BlockEntityBehaviour {
                         if (be instanceof SmartBlockEntity sbe && sbe.getBehaviour(TYPE) instanceof WireMemory m) {
                             m.transform(transform);
                         }
+                        if (be instanceof TransformableBlockEntity t) {
+                            t.transform(be, transform);
+                        }
                     });
                     if (!holdsGoods(type)) {
                         SafeNbtWriterRegistry.REGISTRY.register(type,
-                            (be, tag, registries) -> tag.merge(be.saveWithoutMetadata(registries)));
+                            (be, tag, registries) -> {
+                                tag.merge(be.saveWithoutMetadata(registries));
+                                tag.remove("Held"); // what a magnet has picked up stays with it
+                            });
                     }
                 }
             });

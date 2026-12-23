@@ -52,6 +52,8 @@ public class UvExposureBlockEntity extends SmartBlockEntity implements FabMachin
     private final BoardSlots slots = new BoardSlots(s -> s.is(VoltaicItems.LAMINATED_BOARD.get())
             || s.is(VoltaicItems.LAMINATED_CORE.get()),
         s -> s.is(VoltaicItems.PHOTOMASK.get()) && DesignItem.design(s) != null, this::changed);
+    private final DesignCache boardDesign = new DesignCache();
+    private final DesignCache maskDesign = new DesignCache();
     private double dose;
     private float voltage;
     private float power;
@@ -84,8 +86,8 @@ public class UvExposureBlockEntity extends SmartBlockEntity implements FabMachin
     /** Whether the mask in the slot is this board's artwork; null if there's nothing to compare. */
     @Nullable
     private Boolean maskMatches() {
-        BoardDesign board = DesignItem.design(slots.board());
-        BoardDesign mask = DesignItem.design(slots.aux());
+        BoardDesign board = boardDesign.of(slots.board());
+        BoardDesign mask = maskDesign.of(slots.aux());
         if (mask != null && slots.board().is(VoltaicItems.LAMINATED_CORE.get())) {
             // an inner core takes its inner layers from any 4-layer mask, and its design from it
             return mask.layers() == BoardDesign.MAX_LAYERS;

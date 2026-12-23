@@ -95,6 +95,10 @@ public final class CableRenderer {
             if (mid.distanceToSqr(cam) > MAX_DISTANCE_SQR) {
                 continue;
             }
+            double sag = sag(a.distanceTo(b));
+            if (!event.getFrustum().isVisible(new AABB(a, b).expandTowards(0, -sag, 0).inflate(0.25))) {
+                continue;
+            }
             int g = Math.max(0, Math.min(TEXTURES.length - 1, c.gauge()));
             VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(TEXTURES[g]));
             if (index == marked) {

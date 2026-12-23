@@ -17,6 +17,8 @@
  */
 package io.github.bernasdzn.voltaic.content.radio;
 
+import com.simibubi.create.api.contraption.transformable.TransformableBlockEntity;
+import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -24,17 +26,21 @@ import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Keeps the loop frame's bearing: the compass bearing of its null, in degrees clockwise from north. */
-public class LoopAerialBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+public class LoopAerialBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation,
+    TransformableBlockEntity {
     private int bearing;
     /** Client side: where the frame was drawn last, so it swings round rather than jumping. */
     private float shown = Float.NaN;
@@ -91,6 +97,22 @@ public class LoopAerialBlockEntity extends SmartBlockEntity implements IHaveGogg
             return bearing;
         }
         return shownBefore + partialTicks * Mth.wrapDegrees(shown - shownBefore);
+    }
+
+    /** The frame turns with a schematic placed rotated or mirrored. */
+    @Override
+    public void transform(BlockEntity be, StructureTransform t) {
+        if (t.rotationAxis != null && t.rotationAxis != Direction.Axis.Y) {
+            return;
+        }
+        if (t.mirror == Mirror.LEFT_RIGHT) {
+            bearing = Math.floorMod(180 - bearing, 360);
+        } else if (t.mirror == Mirror.FRONT_BACK) {
+            bearing = Math.floorMod(-bearing, 360);
+        }
+        if (t.rotation != null) {
+            bearing = Math.floorMod(bearing + 90 * t.rotation.ordinal(), 360);
+        }
     }
 
     @Override

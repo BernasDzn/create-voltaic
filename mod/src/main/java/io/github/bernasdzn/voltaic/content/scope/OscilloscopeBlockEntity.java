@@ -17,6 +17,8 @@
  */
 package io.github.bernasdzn.voltaic.content.scope;
 
+import com.simibubi.create.api.contraption.transformable.TransformableBlockEntity;
+import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
@@ -24,10 +26,16 @@ import io.github.bernasdzn.voltaic.network.ScopeDataPayload;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Tap;
 import io.github.bernasdzn.voltaic.solver.grid.Terminal;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -47,7 +55,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>The probes are ideal (no load on the circuit), so clipping a scope on never
  * changes what it measures.
  */
-public class OscilloscopeBlockEntity extends SmartBlockEntity {
+public class OscilloscopeBlockEntity extends SmartBlockEntity implements TransformableBlockEntity {
     /** Probes must stay within this many blocks of the scope. */
     public static final int PROBE_RANGE = 48;
     /** Columns of the trace drawn on the block's face. */
@@ -292,8 +300,9 @@ public class OscilloscopeBlockEntity extends SmartBlockEntity {
             }
         }
         if (server.getGameTime() % FACE_INTERVAL == 0) {
-            updateFace();
-            sendData();
+            if (updateFace()) {
+                sendData();
+            }
         }
     }
 
@@ -381,20 +390,24 @@ public class OscilloscopeBlockEntity extends SmartBlockEntity {
         }
     }
 
-    private void updateFace() {
+    /** Works out the picture on the block's own screen; whether it changed. */
+    private boolean updateFace() {
         boolean[] has = hasProbes();
+        boolean changed = false;
         for (int src = 0; src <= ScopeMath.MATH; src++) {
-            if (!ScopeMath.enabled(settings, src, has)) {
-                face[src] = null;
-                continue;
+            byte[] b = null;
+            if (ScopeMath.enabled(settings, src, has)) {
+                float[] tr = ScopeMath.trace(history, settings, src, viewEnd, FACE_COLUMNS);
+                b = new byte[tr.length];
+                for (int i = 0; i < tr.length; i++) {
+                    b[i] = Float.isNaN(tr[i]) ? Byte.MIN_VALUE
+                        : (byte) Math.max(-127, Math.min(127, Math.round(tr[i] * 4)));
+                }
             }
-            float[] tr = ScopeMath.trace(history, settings, src, viewEnd, FACE_COLUMNS);
-            byte[] b = new byte[tr.length];
-            for (int i = 0; i < tr.length; i++) {
-                b[i] = Float.isNaN(tr[i]) ? Byte.MIN_VALUE : (byte) Math.max(-127, Math.min(127, Math.round(tr[i] * 4)));
-            }
+            changed |= !Arrays.equals(face[src], b);
             face[src] = b;
         }
+        return changed;
     }
 
     @Override
@@ -416,15 +429,36 @@ public class OscilloscopeBlockEntity extends SmartBlockEntity {
 
     // ---- saving and syncing -------------------------------------------------------------
 
-    @Override
-    protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        super.write(tag, registries, clientPacket);
+    private void writeSetup(CompoundTag tag) {
         tag.put("Settings", settings.save());
+        tag.putLong("At", worldPosition.asLong());
         for (int c = 0; c < probes.length; c++) {
             if (probes[c] != null) {
                 tag.put("Probe" + c, probes[c].save());
             }
         }
+    }
+
+    /** The leads turn with a schematic placed rotated or mirrored. */
+    @Override
+    public void transform(BlockEntity be, StructureTransform t) {
+        if (t.rotationAxis != null && t.rotationAxis != Direction.Axis.Y) {
+            return;
+        }
+        Mirror mirror = t.mirror == null ? Mirror.NONE : t.mirror;
+        Rotation rotation = t.rotation == null ? Rotation.NONE : t.rotation;
+        for (int c = 0; c < probes.length; c++) {
+            if (probes[c] != null) {
+                probes[c] = probes[c].moved(p -> StructureTemplate.transform(p.subtract(worldPosition), mirror,
+                    rotation, BlockPos.ZERO).offset(worldPosition));
+            }
+        }
+    }
+
+    @Override
+    protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+        super.write(tag, registries, clientPacket);
+        writeSetup(tag);
         if (clientPacket) {
             for (int src = 0; src < face.length; src++) {
                 if (face[src] != null) {
@@ -440,6 +474,10 @@ public class OscilloscopeBlockEntity extends SmartBlockEntity {
         settings.load(tag.getCompound("Settings"));
         for (int c = 0; c < probes.length; c++) {
             probes[c] = tag.contains("Probe" + c) ? ScopeProbe.load(tag.getCompound("Probe" + c)) : null;
+            if (probes[c] != null && tag.contains("At")) {
+                // saved somewhere else (a schematic, /clone): the leads go along
+                probes[c] = probes[c].moved(p -> p.subtract(BlockPos.of(tag.getLong("At"))).offset(worldPosition));
+            }
         }
         if (clientPacket) {
             for (int src = 0; src < face.length; src++) {

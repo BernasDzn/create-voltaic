@@ -89,6 +89,7 @@ public class AssemblyBenchBlockEntity extends SmartBlockEntity implements FabMac
         }
     };
     private final IItemHandler automation = new Automation();
+    private final DesignCache made = new DesignCache();
     private float progress;
     private double coldest = Double.MAX_VALUE;
 
@@ -157,7 +158,7 @@ public class AssemblyBenchBlockEntity extends SmartBlockEntity implements FabMac
 
     @Nullable
     private BoardDesign design() {
-        return DesignItem.design(slots.board());
+        return made.of(slots.board());
     }
 
     private int count(Item item) {

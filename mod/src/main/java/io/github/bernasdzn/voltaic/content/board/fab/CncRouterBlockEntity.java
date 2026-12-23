@@ -20,7 +20,6 @@ package io.github.bernasdzn.voltaic.content.board.fab;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.content.board.DesignItem;
-import io.github.bernasdzn.voltaic.solver.board.Board;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -43,6 +42,7 @@ public class CncRouterBlockEntity extends KineticBlockEntity implements FabMachi
         s -> s.is(VoltaicItems.PHOTOMASK.get()) && DesignItem.design(s) != null,
         this::changed);
     /** Holes drilled into the board in the slot so far. */
+    private final DesignCache mask = new DesignCache();
     private float drilled;
     private int holes;
 
@@ -80,8 +80,7 @@ public class CncRouterBlockEntity extends KineticBlockEntity implements FabMachi
 
     /** The mask's design, if it can be made at all. */
     private BoardDesign program() {
-        BoardDesign d = DesignItem.design(slots.aux());
-        return d != null && new Board(d).problems().isEmpty() ? d : null;
+        return mask.soundOf(slots.aux());
     }
 
     @Override

@@ -49,6 +49,9 @@ public class LampBlockEntity extends SmartBlockEntity implements IHaveGoggleInfo
     private float lumens;
     private float wear;
     private boolean alternating;
+    /** Ticks a one-step change of the light has lasted: AC ripple on the edge of a step doesn't flicker. */
+    private int settling;
+    static final int SETTLED = 4;
 
     public LampBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -85,7 +88,12 @@ public class LampBlockEntity extends SmartBlockEntity implements IHaveGoggleInfo
         // a filament that parted goes dark at once: what is left is a fading dull red
         int light = filament == Filament.BURNT || bulb == LampBulb.NONE ? 0 : LampBulb.lightLevel(lumens);
         Filament was = state.getValue(LampBlock.FILAMENT);
-        if (state.getValue(LampBlock.LIGHT) != light || was != filament) {
+        boolean changed = state.getValue(LampBlock.LIGHT) != light || was != filament;
+        boolean slight = Math.abs(state.getValue(LampBlock.LIGHT) - light) <= 1 && filament != Filament.BURNT
+            && was != Filament.BURNT;
+        settling = changed && slight ? settling + 1 : 0;
+        if (changed && (!slight || settling >= SETTLED)) {
+            settling = 0;
             level.setBlock(worldPosition, state.setValue(LampBlock.LIGHT, light).setValue(LampBlock.FILAMENT, filament),
                 Block.UPDATE_ALL);
             if (filament == Filament.BURNT && was != Filament.BURNT) {

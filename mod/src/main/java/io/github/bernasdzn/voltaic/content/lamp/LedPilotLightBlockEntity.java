@@ -49,6 +49,7 @@ public class LedPilotLightBlockEntity extends SmartBlockEntity implements IHaveG
     private float current;
     private float brightness;
     private boolean alternating;
+    private int settling;
 
     public LedPilotLightBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -80,8 +81,13 @@ public class LedPilotLightBlockEntity extends SmartBlockEntity implements IHaveG
         boolean lit = brightness >= GLOW;
         int light = lightLevel(brightness);
         boolean burnt = led.isBurnt();
-        if (state.getValue(LedPilotLightBlock.LIT) != lit || state.getValue(LedPilotLightBlock.LIGHT) != light
-            || state.getValue(LedPilotLightBlock.BURNT) != burnt) {
+        boolean switched = state.getValue(LedPilotLightBlock.LIT) != lit
+            || state.getValue(LedPilotLightBlock.BURNT) != burnt;
+        int step = Math.abs(state.getValue(LedPilotLightBlock.LIGHT) - light);
+        // a step up or down has to last a little: ripple on the edge of one doesn't flicker
+        settling = !switched && step == 1 ? settling + 1 : 0;
+        if (switched || step > 1 || settling >= LampBlockEntity.SETTLED) {
+            settling = 0;
             level.setBlock(worldPosition, state.setValue(LedPilotLightBlock.LIT, lit)
                 .setValue(LedPilotLightBlock.LIGHT, light).setValue(LedPilotLightBlock.BURNT, burnt), Block.UPDATE_ALL);
         }

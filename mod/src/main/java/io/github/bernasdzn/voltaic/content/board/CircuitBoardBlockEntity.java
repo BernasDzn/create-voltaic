@@ -782,6 +782,9 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
                 continue;
             }
             var r = io.github.bernasdzn.voltaic.content.radio.AerialScan.scan(serverLevel, worldPosition, d, p);
+            if (!r.complete() && aerialSignatures.containsKey(p)) {
+                continue; // part of it is in an unloaded chunk: it is still as it was seen last
+            }
             if (!r.signature().equals(aerialSignatures.get(p))) {
                 aerialSignatures.put(p, r.signature());
                 device.setAerial(p, r.geometry(), r.earthOhms(), r.earthFarads());

@@ -53,6 +53,11 @@ public record ScopeProbe(Kind kind, BlockPos posA, int termA, BlockPos posB, int
             : net.minecraft.network.chat.Component.translatable("voltaic.scope.probe.current", ProbeTargets.text(labelA));
     }
 
+    /** The same lead with its ends somewhere else. */
+    public ScopeProbe moved(java.util.function.UnaryOperator<BlockPos> move) {
+        return new ScopeProbe(kind, move.apply(posA), termA, move.apply(posB), termB, labelA, labelB);
+    }
+
     public CompoundTag save() {
         CompoundTag t = new CompoundTag();
         t.putString("Kind", kind.name());

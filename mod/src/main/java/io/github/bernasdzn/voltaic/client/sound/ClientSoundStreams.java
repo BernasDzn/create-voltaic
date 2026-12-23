@@ -44,7 +44,7 @@ public final class ClientSoundStreams {
     public static void receive(long key, byte kind, double x, double y, double z, short[] samples) {
         var sounds = Minecraft.getInstance().getSoundManager();
         StreamSound s = PLAYING.get(key);
-        if (s != null && (s.stream.ended() || s.isStopped())) {
+        if (s != null && (s.stream.ended() || s.isStopped() || s.refused(sounds.isActive(s)))) {
             PLAYING.remove(key);
             s = null;
         }
@@ -72,6 +72,7 @@ public final class ClientSoundStreams {
     /** A sound whose samples come from a {@link PcmStream} rather than a file. */
     static final class StreamSound extends AbstractTickableSoundInstance {
         final PcmStream stream = new PcmStream();
+        private int idle;
 
         StreamSound(SoundStreams.Kind kind, double x, double y, double z) {
             super(event(kind), SoundSource.RECORDS, RandomSource.create());
@@ -82,6 +83,15 @@ public final class ClientSoundStreams {
             this.pitch = 1;
             this.looping = false;
             this.delay = 0;
+        }
+
+        /**
+         * Whether the sound engine isn't playing this, as when its volume slider stood at zero:
+         * it is tried afresh every second, so that it comes back when the slider goes up.
+         */
+        boolean refused(boolean active) {
+            idle = active ? 0 : idle + 1;
+            return idle > 20;
         }
 
         void moveTo(double x, double y, double z) {

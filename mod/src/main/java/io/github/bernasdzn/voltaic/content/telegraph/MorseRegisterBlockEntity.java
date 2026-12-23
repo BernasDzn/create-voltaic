@@ -36,6 +36,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.Containers;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -145,22 +147,46 @@ public class MorseRegisterBlockEntity extends SmartBlockEntity implements IHaveG
 
     /** Tears off what has been inked, as an inked tape, trimmed of the clean paper at its end. */
     void tearOff(Player player) {
-        int end = ink.lastIndexOf("1");
-        if (end < 0) {
+        ItemStack tape = inkedTape();
+        if (tape.isEmpty()) {
             player.displayClientMessage(Component.translatable(paperLeft > 0 ? "voltaic.tape.register_blank"
                 : "voltaic.tape.register_no_paper").withStyle(ChatFormatting.GRAY), true);
             return;
         }
-        int start = Math.max(0, ink.indexOf("1") - 10);
-        ItemStack tape = new ItemStack(VoltaicItems.INKED_TAPE.get());
-        tape.set(VoltaicDataComponents.TAPE_INK.get(), ink.substring(start, Math.min(ink.length(), end + 11)));
-        ink.setLength(0);
         idle = RUN_DOWN;
         if (!player.getInventory().add(tape)) {
             player.drop(tape, false);
         }
         level.playSound(null, worldPosition, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.8f, 1.5f);
         notifyUpdate();
+    }
+
+    /** Cuts off what has been written, with a little clean tape at each end; empty if there is nothing. */
+    private ItemStack inkedTape() {
+        int end = ink.lastIndexOf("1");
+        if (end < 0) {
+            return ItemStack.EMPTY;
+        }
+        int start = Math.max(0, ink.indexOf("1") - 10);
+        ItemStack tape = new ItemStack(VoltaicItems.INKED_TAPE.get());
+        tape.set(VoltaicDataComponents.TAPE_INK.get(), ink.substring(start, Math.min(ink.length(), end + 11)));
+        ink.setLength(0);
+        return tape;
+    }
+
+    /** Broken: the message it took down is kept, and a roll it hasn't started. */
+    @Override
+    public void destroy() {
+        super.destroy();
+        if (level == null) {
+            return;
+        }
+        Vec3 c = Vec3.atCenterOf(worldPosition);
+        Containers.dropItemStack(level, c.x, c.y, c.z, inkedTape());
+        if (paperLeft == MorseTape.ROLL_TICKS) {
+            Containers.dropItemStack(level, c.x, c.y, c.z, new ItemStack(VoltaicItems.PAPER_TAPE.get()));
+        }
+        paperLeft = 0;
     }
 
     // ---- for the renderer ----
