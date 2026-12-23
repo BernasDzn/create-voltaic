@@ -184,19 +184,19 @@ def _():
 @scene('instruments/meters', (7, 3, 5))
 def _():
     return {(6, 1, 2): C + 'creative_motor[facing=west]', (5, 1, 2): V + 'dynamo[facing=west]',
-            (3, 1, 2): V + 'ammeter[face=floor,facing=south]', (1, 1, 2): V + 'incandescent_lamp[facing=up,bulb=120v_60w]',
-            (1, 1, 4): V + 'voltmeter[face=floor,facing=south]',
+            (3, 1, 2): V + 'ammeter[face=floor,facing=north]', (1, 1, 2): V + 'incandescent_lamp[facing=up,bulb=120v_60w]',
+            (1, 1, 4): V + 'voltmeter[face=floor,facing=north]',
             (5, 2, 2): C + 'display_link[facing=up]', (5, 1, 0): C + 'nixie_tube[facing=south]', (4, 1, 0): C + 'nixie_tube[facing=south]'}
 
 @scene('instruments/oscilloscope', (6, 3, 5))
 def _():
     return {(5, 1, 2): C + 'creative_motor[facing=west]', (4, 1, 2): V + 'dynamo[facing=west]',
-            (1, 1, 2): V + 'oscilloscope[facing=south]', (3, 1, 4): V + 'incandescent_lamp[facing=up,bulb=120v_60w]'}
+            (1, 1, 2): V + 'oscilloscope[facing=north]', (3, 1, 4): V + 'incandescent_lamp[facing=up,bulb=120v_60w]'}
 
 @scene('pcb/circuit_board', (7, 3, 6))
 def _():
-    return {(1, 1, 1): V + 'drafting_table[facing=south]', (3, 1, 1): V + 'creative_pcb_table[facing=south]',
-            (3, 1, 4): V + 'circuit_board[face=floor,facing=south]', (5, 1, 4): V + 'lead_acid_battery[facing=west]',
+    return {(1, 1, 1): V + 'drafting_table[facing=north]', (3, 1, 1): V + 'creative_pcb_table[facing=north]',
+            (3, 1, 4): V + 'circuit_board[face=floor,facing=north]', (5, 1, 4): V + 'lead_acid_battery[facing=west]',
             (1, 1, 4): V + 'incandescent_lamp[facing=up,bulb=120v_60w]', (3, 1, 3): V + 'solenoid_switch[face=floor,facing=south]',
             (4, 1, 3): 'minecraft:lever[face=floor,facing=south]'}
 
@@ -207,11 +207,11 @@ def _():
             (3, 1, 2): V + 'uv_exposure_unit[facing=north]',
             (1, 1, 2): V + 'electric_heater[facing=north]', (1, 2, 2): C + 'basin', (1, 4, 2): C + 'mechanical_mixer',
             (7, 1, 5): C + 'depot', (7, 3, 5): C + 'spout',
-            (5, 1, 5): V + 'assembly_bench[facing=south]', (3, 1, 5): V + 'test_fixture[facing=south]'}
+            (5, 1, 5): V + 'assembly_bench[facing=north]', (3, 1, 5): V + 'test_fixture[facing=south]'}
 
 @scene('radio/aerial', (8, 6, 6))
 def _():
-    m = {(2, 1, 2): V + 'circuit_board[face=floor,facing=south]',
+    m = {(2, 1, 2): V + 'circuit_board[face=floor,facing=north]',
          (2, 1, 4): V + 'earth_stake'}
     for y in range(1, 4):
         m[(6, y, 2)] = V + 'aerial_mast'
@@ -220,30 +220,30 @@ def _():
 
 @scene('radio/loop_aerial', (7, 4, 5))
 def _():
-    return {(1, 1, 2): V + 'circuit_board[face=floor,facing=south]',
+    return {(1, 1, 2): V + 'circuit_board[face=floor,facing=north]',
             (4, 1, 2): V + 'loop_aerial[facing=south]'}
 
 @scene('radio/horn_speaker', (7, 3, 5))
 def _():
-    return {(1, 1, 2): V + 'creative_function_generator[face=floor,facing=south]',
+    return {(1, 1, 2): V + 'creative_function_generator[face=floor,facing=north]',
             (4, 1, 2): V + 'horn_speaker[facing=south]'}
 
 @scene('control/voltage_regulator', (7, 3, 6))
 def _():
     return {(6, 1, 1): C + 'creative_motor[facing=west]', (5, 1, 1): V + 'dynamo[facing=west]',
-            (4, 1, 4): V + 'voltage_regulator[face=floor,facing=south]', (2, 1, 1): V + 'incandescent_lamp[facing=up,bulb=120v_60w]',
+            (4, 1, 4): V + 'voltage_regulator[face=floor,facing=north]', (2, 1, 1): V + 'incandescent_lamp[facing=up,bulb=120v_60w]',
             (1, 1, 4): V + 'electric_heater[facing=south]'}
 
 @scene('control/ward_leonard', (8, 3, 7))
 def _():
     return {(7, 1, 1): C + 'creative_motor[facing=west]', (6, 1, 1): V + 'dynamo[facing=west]',
-            (6, 1, 5): V + 'lead_acid_battery[facing=south]', (4, 1, 5): V + 'field_controller[facing=south,handle=2]',
+            (6, 1, 5): V + 'lead_acid_battery[facing=south]', (4, 1, 5): V + 'field_controller[facing=north,handle=2]',
             (2, 1, 1): V + 'dc_motor[facing=west]', (1, 1, 1): C + 'shaft[axis=x]', (0, 1, 1): C + 'encased_fan[facing=west]'}
 
 @scene('protection/earthing', (8, 3, 7))
 def _():
     return {(7, 1, 2): C + 'creative_motor[facing=west]', (6, 1, 2): V + 'dynamo[facing=west]', (6, 1, 5): V + 'earth_stake',
-            (4, 1, 3): V + 'earth_leakage_breaker[face=floor,facing=south,open=true,tripped=false]',
+            (4, 1, 3): V + 'earth_leakage_breaker[face=floor,facing=north,open=true,tripped=false]',
             (1, 1, 2): V + 'dc_motor[facing=west]', (0, 1, 2): C + 'shaft[axis=x]', (1, 1, 5): V + 'earth_stake'}
 
 @scene('machines/electromagnet', (7, 4, 5))

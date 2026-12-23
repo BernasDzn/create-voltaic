@@ -90,6 +90,7 @@ public final class VoltaicPonderScenes {
     private static void lamp(CreateSceneBuilder scene, BlockPos pos, int light) {
         prop(scene, pos, "light", String.valueOf(light));
         prop(scene, pos, "filament", light > 6 ? "lit" : light > 0 ? "dim" : "cold");
+        scene.addInstruction(new LampGlowInstruction(pos, FOREVER));
     }
 
     private static void smoke(CreateSceneBuilder scene, Vec3 at, int cycles) {
@@ -888,7 +889,7 @@ public final class VoltaicPonderScenes {
         lamp(scene, lamp, 15);
         scene.overlay().showText(90)
             .text("An ammeter goes into the wire, in series: all the current passes through it")
-            .pointAt(util.vector().topOf(am))
+            .pointAt(util.vector().centerOf(am))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
@@ -898,13 +899,13 @@ public final class VoltaicPonderScenes {
         wire(scene, vm, 1, lamp, 1, WireInstruction.MINUS);
         scene.overlay().showText(90)
             .text("A voltmeter goes across two points, in parallel, and reads the voltage between them")
-            .pointAt(util.vector().topOf(vm))
+            .pointAt(util.vector().centerOf(vm))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
         scene.overlay().showText(80)
             .text("Click a meter with an empty hand to change its range. A comparator reads the needle")
-            .pointAt(util.vector().topOf(vm))
+            .pointAt(util.vector().centerOf(vm))
             .placeNearTarget();
         scene.idle(90);
         scene.overlay().showControls(util.vector().topOf(dyn), Pointing.DOWN, 30).rightClick()

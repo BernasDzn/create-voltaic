@@ -28,9 +28,13 @@ import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Pin;
 import io.github.bernasdzn.voltaic.util.Placement;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.BitSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
@@ -85,47 +89,28 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         ms.translate(-0.5, -0.5, -0.5);
         ms.scale(1 / 16f, 1 / 16f, 1 / 16f);
         Draw g = new Draw(ms, buffer.getBuffer(RenderType.entityCutout(PARTS)), light);
+        g.skipBottom = true; // nothing on a board is seen from below
 
-        Set<Long> pads = new HashSet<>();
-        List<String> melted = be.meltedCopper();
-        List<Glow> glows = new ArrayList<>();
-        for (int i = 0; i < d.parts().size(); i++) {
-            Part p = d.parts().get(i);
-            boolean gone = !melted.isEmpty() && melted.contains(io.github.bernasdzn.voltaic.content.board.CircuitCardItem.copperKey(p));
-            if (p.kind() == Kind.WIRE) {
-                trace(g, p, d.layers(), gone, glows);
-            } else {
-                if (gone) {
-                    burntCopper(g, p);
-                }
-                for (int[] t : p.terminals()) {
-                    pads.add(key(t[0], t[1]));
-                }
-            }
-        }
-        for (Pin pin : d.pins()) {
-            pads.add(key(pin.x(), pin.y()));
-        }
-        for (long k : pads) {
-            double x = BoardLayout.x((int) (k >> 16)), z = BoardLayout.z((int) (k & 0xFFFF));
-            g.box(x - 0.38, TOP, z - 0.38, x + 0.38, TOP + 0.07, z + 0.38, PAD);
-        }
+        Fixed fixed = fixed(be, d);
+        fixed.replay(g);
+        List<Glow> glows = new ArrayList<>(fixed.glows);
         List<Text> texts = new ArrayList<>();
         if (d.partCount(Kind.BUZZER) > 0) {
             io.github.bernasdzn.voltaic.client.board.ClientBoards.sound(be);
         }
         for (int i = 0; i < d.parts().size(); i++) {
             Part p = d.parts().get(i);
+            if (isFixed(p.kind())) {
+                continue;
+            }
             part(g, p, be.control(i));
             more(g, p, be.control(i), be.indicator(i, 0), be.indicator(i, 1), be.partFailed(i) || be.burnt(), glows, texts);
         }
-        for (Pin pin : d.pins()) {
-            pinPost(g, pin);
-        }
-        if (be.burnt()) {
-            g.box(5, TOP + 0.02, 6, 9.5, TOP + 0.09, 10.5, CHAR);
-            g.box(8, TOP + 0.02, 8, 11.5, TOP + 0.1, 12, CHAR);
-            g.box(6.5, TOP + 0.02, 9.5, 8.5, TOP + 1.2, 11, CHAR);
+        if (be.getBlockPos().getCenter().distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition())
+            < TEXT_DISTANCE * TEXT_DISTANCE || be.isVirtual()) {
+            texts.addAll(fixed.texts);
+        } else {
+            texts.clear();
         }
         // text next, then everything seen through or glowing: each pass takes its own
         // buffer only once the last is done with (never keep a buffer across another's fetch)
@@ -145,6 +130,122 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
             }
         }
         ms.popPose();
+    }
+
+    /** How far off the lettering on a board is still drawn, in blocks: past this it can't be read. */
+    private static final double TEXT_DISTANCE = 24;
+
+    /** Whether a part always looks the same on a given board: nothing on it moves or lights. */
+    private static boolean isFixed(Kind k) {
+        return switch (k) {
+            case WIRE, RESISTOR, CAPACITOR, INDUCTOR, DIODE, NMOS, PMOS, JUMPER, VIA, TIE, NPN, PNP, VFET, LABEL,
+                SHIFT_REGISTER, DUAL_FLIP_FLOP, REGISTER, ADDER, MUX, PROM, OPAMP -> true;
+            default -> false;
+        };
+    }
+
+    /** The fixed parts of the boards being drawn, worked out once for each board rather than every frame. */
+    private final Map<CircuitBoardBlockEntity, Fixed> fixed = new WeakHashMap<>();
+
+    private Fixed fixed(CircuitBoardBlockEntity be, BoardDesign d) {
+        List<String> melted = be.meltedCopper();
+        BitSet failed = new BitSet();
+        for (int i = 0; i < d.parts().size(); i++) {
+            if (be.partFailed(i) && isFixed(d.parts().get(i).kind())) {
+                failed.set(i);
+            }
+        }
+        Fixed f = fixed.get(be);
+        if (f == null || f.design != d || f.partCount != d.parts().size() || f.burnt != be.burnt() || !f.melted.equals(melted)
+            || !f.failed.equals(failed)) {
+            f = new Fixed(d, be.burnt(), List.copyOf(melted), failed);
+            fixed.put(be, f);
+        }
+        return f;
+    }
+
+    /**
+     * What stays the same on a board from frame to frame, its copper, pads, plain parts, chips
+     * and pins, as quads in model pixels ready to be put in the frame's buffer. A computer's
+     * boards have some hundreds of traces each.
+     */
+    private static final class Fixed {
+        /** Floats of each quad: texture cell, normal, then four corners. */
+        private static final int QUAD = 1 + 3 + 12;
+
+        final BoardDesign design;
+        final int partCount;
+        final boolean burnt;
+        final List<String> melted;
+        final BitSet failed;
+        final List<Glow> glows = new ArrayList<>();
+        final List<Text> texts = new ArrayList<>();
+        private float[] quads = new float[QUAD * 256];
+        private int size;
+
+        Fixed(BoardDesign d, boolean burnt, List<String> melted, BitSet failed) {
+            this.design = d;
+            this.partCount = d.parts().size();
+            this.burnt = burnt;
+            this.melted = melted;
+            this.failed = failed;
+            Draw g = new Draw(this);
+            g.skipBottom = true;
+            Set<Long> pads = new HashSet<>();
+            for (Part p : d.parts()) {
+                boolean gone = !melted.isEmpty() && melted.contains(io.github.bernasdzn.voltaic.content.board.CircuitCardItem.copperKey(p));
+                if (p.kind() == Kind.WIRE) {
+                    trace(g, p, d.layers(), gone, glows);
+                } else {
+                    if (gone) {
+                        burntCopper(g, p);
+                    }
+                    for (int[] t : p.terminals()) {
+                        pads.add(key(t[0], t[1]));
+                    }
+                }
+            }
+            for (Pin pin : d.pins()) {
+                pads.add(key(pin.x(), pin.y()));
+            }
+            for (long k : pads) {
+                double x = BoardLayout.x((int) (k >> 16)), z = BoardLayout.z((int) (k & 0xFFFF));
+                g.top(x - 0.38, z - 0.38, x + 0.38, z + 0.38, TOP + 0.07, PAD);
+            }
+            for (int i = 0; i < partCount; i++) {
+                Part p = d.parts().get(i);
+                if (isFixed(p.kind())) {
+                    part(g, p, 0);
+                    more(g, p, 0, 0, 0, failed.get(i) || burnt, glows, texts);
+                }
+            }
+            for (Pin pin : d.pins()) {
+                pinPost(g, pin);
+            }
+            if (burnt) {
+                g.box(5, TOP + 0.02, 6, 9.5, TOP + 0.09, 10.5, CHAR);
+                g.box(8, TOP + 0.02, 8, 11.5, TOP + 0.1, 12, CHAR);
+                g.box(6.5, TOP + 0.02, 9.5, 8.5, TOP + 1.2, 11, CHAR);
+            }
+            quads = Arrays.copyOf(quads, size);
+        }
+
+        void add(int cell, float... rest) {
+            if (size + QUAD > quads.length) {
+                quads = Arrays.copyOf(quads, quads.length * 2);
+            }
+            quads[size] = cell;
+            System.arraycopy(rest, 0, quads, size + 1, QUAD - 1);
+            size += QUAD;
+        }
+
+        void replay(Draw g) {
+            float[] q = quads;
+            for (int i = 0; i < q.length; i += QUAD) {
+                g.quad((int) q[i], q[i + 1], q[i + 2], q[i + 3], q[i + 4], q[i + 5], q[i + 6], q[i + 7], q[i + 8], q[i + 9],
+                    q[i + 10], q[i + 11], q[i + 12], q[i + 13], q[i + 14], q[i + 15]);
+            }
+        }
     }
 
     private static long key(int x, int y) {
@@ -169,9 +270,9 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
             return;
         }
         if (p.layer() == 0) {
-            g.box(x0, TOP, z0, x1, TOP + 0.03, z1, TRACE);
+            g.top(x0, z0, x1, z1, TOP + 0.03, TRACE);
         } else if (p.layer() == layers - 1) {
-            g.box(x0, -0.03, z0, x1, 0, z1, PAD);
+            g.bottom(x0, z0, x1, z1, -0.03, PAD);
             glows.add(new Glow(x0, TOP + 0.005, z0, x1, TOP + 0.012, z1, PAD, 0.28, false));
         }
     }
@@ -788,11 +889,34 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         /** Light for the boxes drawn next, or -1 for the block's. */
         int lightOverride = -1;
 
+        /** Takes the quads instead of a buffer, untransformed, or null. */
+        private final Fixed record;
+
         Draw(PoseStack ms, VertexConsumer vc, int light) {
             this.ms = ms;
             this.vc = vc;
             this.light = light;
+            this.record = null;
             refresh();
+        }
+
+        Draw(Fixed record) {
+            this.ms = new PoseStack();
+            this.vc = null;
+            this.light = 0;
+            this.record = record;
+        }
+
+        /** The top face alone of something too thin for its sides to show, facing up at {@code y}. */
+        void top(double x0, double z0, double x1, double z1, double y, int cell) {
+            float a = (float) x0, c = (float) z0, d = (float) x1, f = (float) z1, e = (float) y;
+            quad(cell, 0, 1, 0, a, e, c, a, e, f, d, e, f, d, e, c);
+        }
+
+        /** The same, facing down. */
+        void bottom(double x0, double z0, double x1, double z1, double y, int cell) {
+            float a = (float) x0, c = (float) z0, d = (float) x1, f = (float) z1, b = (float) y;
+            quad(cell, 0, -1, 0, a, b, c, d, b, c, d, b, f, a, b, f);
         }
 
         void refresh() {
@@ -859,6 +983,10 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         private void quad(int cell, float nx, float ny, float nz,
                           float x0, float y0, float z0, float x1, float y1, float z1,
                           float x2, float y2, float z2, float x3, float y3, float z3) {
+            if (record != null) {
+                record.add(cell, nx, ny, nz, x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3);
+                return;
+            }
             float u0 = ((cell % 8) * 8 + 1) / 64f, v0 = ((cell / 8) * 8 + 1) / 64f;
             float u1 = u0 + 6 / 64f, v1 = v0 + 6 / 64f;
             Vector3f n = pose.transformNormal(nx, ny, nz, new Vector3f());
