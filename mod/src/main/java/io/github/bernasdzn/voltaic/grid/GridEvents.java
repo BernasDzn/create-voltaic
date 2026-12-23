@@ -87,6 +87,11 @@ public final class GridEvents {
     }
 
     @SubscribeEvent
+    public static void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+        io.github.bernasdzn.voltaic.content.earthing.FrameService.clear();
+    }
+
+    @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         sendCables(event.getEntity());
     }

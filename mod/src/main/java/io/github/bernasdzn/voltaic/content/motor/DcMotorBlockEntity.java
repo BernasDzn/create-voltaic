@@ -143,7 +143,7 @@ public class DcMotorBlockEntity extends GeneratingKineticBlockEntity implements 
         super.invalidate();
         if (level instanceof ServerLevel serverLevel
             && LevelGrid.get(serverLevel).device(worldPosition) instanceof WoundDcMachineDevice motor) {
-            motor.setRpm(0);
+            motor.releaseShaft();
         }
     }
 

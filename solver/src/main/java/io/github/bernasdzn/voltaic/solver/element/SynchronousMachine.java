@@ -34,7 +34,7 @@ public class SynchronousMachine extends Element {
         public double angle;
         /** Rotor electrical speed in rad/s; NaN until the first build sets it to the shaft's. */
         public double omega = Double.NaN;
-                /** Armature-reaction drop E - E' in the rotor's frame (RMS phasor, volts), real and imaginary. */
+        /** Armature-reaction drop E - E' in the rotor's frame (RMS phasor, volts), real and imaginary. */
         public double reactionRe;
         public double reactionIm;
         /** Fundamental of the delivered current in the rotor's frame (RMS phasor, amps). */
@@ -45,6 +45,9 @@ public class SynchronousMachine extends Element {
         /** Shaft power the governor delivered at the last step, watts. */
         public double shaftPower;
     }
+
+    /** Friction and windage at rated speed, per unit of the rated torque. */
+    private static final double FRICTION = 0.01;
 
     private final double ratedVoltage;
     private final double ratedVa;
@@ -58,6 +61,7 @@ public class SynchronousMachine extends Element {
     private final State state;
 
     private double shaftOmega; // governor set point, electrical rad/s
+    private boolean coasting;
     private double excitation = 1;
     private FieldWinding field;
 
@@ -111,6 +115,14 @@ public class SynchronousMachine extends Element {
         if (Double.isNaN(state.omega)) {
             state.omega = shaftOmega;
         }
+    }
+
+    /**
+     * Whether nothing drives or holds the shaft: the rotor then swings on its inertia, its
+     * bearings and the network alone, without a governor.
+     */
+    public void setCoasting(boolean coasting) {
+        this.coasting = coasting;
     }
 
     public void setExcitation(double excitation) {
@@ -239,9 +251,9 @@ public class SynchronousMachine extends Element {
         // steps crowd where the wave bends, so one end alone would bias the mean torque
         double gapMean = 0.5 * (airGap + state.airGapPower);
         double tElectric = gapMean / ratedVa / Math.max(Math.abs(wPu), 0.05);
-        double tShaft = (shaftOmega - w) / (droop * ratedOmega);
+        double tShaft = coasting ? -FRICTION * wPu : (shaftOmega - w) / (droop * ratedOmega);
         double next = w + ratedOmega * dt * (tShaft - tElectric) / (2 * inertiaH);
-        if (shaftOmega == 0 && next < 0) {
+        if ((coasting || shaftOmega == 0) && next < 0) {
             next = 0; // a stopped shaft holds the rotor; it doesn't spin it backward
         }
         state.omega = next;

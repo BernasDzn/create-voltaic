@@ -88,9 +88,11 @@ public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleI
         Direction facing = getBlockState().getValue(BatteryBlock.FACING);
         for (Direction d : new Direction[] {facing, facing.getOpposite()}) {
             BlockPos other = worldPosition.relative(d);
+            if (!serverLevel.isLoaded(other)) {
+                continue; // it joins from its side when its chunk loads
+            }
             BlockState otherState = serverLevel.getBlockState(other);
-            if (otherState.getBlock() instanceof BatteryBlock && otherState.getValue(BatteryBlock.FACING) == facing
-                && serverLevel.isLoaded(other)) {
+            if (otherState.getBlock() instanceof BatteryBlock && otherState.getValue(BatteryBlock.FACING) == facing) {
                 grid.ensureDevice(other, otherState);
                 grid.connectBusbar(worldPosition, other);
             }
@@ -109,7 +111,7 @@ public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleI
         charge = battery.stateOfCharge();
         voltage = (float) battery.terminalVoltage();
         current = (float) battery.current();
-        if (level.getGameTime() % 20 == worldPosition.hashCode() % 20) {
+        if ((level.getGameTime() + worldPosition.hashCode()) % 20 == 0) {
             int newComparator = (int) Math.round(charge * 15);
             if (newComparator != comparator) {
                 comparator = newComparator;

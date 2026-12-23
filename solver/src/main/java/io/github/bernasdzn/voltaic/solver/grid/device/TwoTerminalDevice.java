@@ -52,6 +52,7 @@ public abstract class TwoTerminalDevice<E extends Element> extends Device {
     private double current;
     private double power;
     private double reactivePower;
+    private double meanCurrent;
     private double peakCurrent;
     private boolean alternating;
     private double powerFactor = 1;
@@ -120,6 +121,7 @@ public abstract class TwoTerminalDevice<E extends Element> extends Device {
         current = m.current().reading();
         power = m.power();
         reactivePower = m.reactivePower();
+        meanCurrent = m.current().mean();
         peakCurrent = m.current().peak();
         alternating = m.current().isAlternating() || m.voltage().isAlternating();
         powerFactor = m.powerFactor();
@@ -133,6 +135,11 @@ public abstract class TwoTerminalDevice<E extends Element> extends Device {
     /** Current through the device over the last tick: signed mean if steady, true RMS if alternating. */
     public double current() {
         return current;
+    }
+
+    /** The current's signed mean over the last tick, alternating or not: the charge that passed. */
+    public double meanCurrent() {
+        return meanCurrent;
     }
 
     /** Largest instantaneous current during the last tick. */

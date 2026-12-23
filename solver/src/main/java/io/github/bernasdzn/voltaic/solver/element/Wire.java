@@ -20,16 +20,22 @@ package io.github.bernasdzn.voltaic.solver.element;
 /**
  * A run of copper wire, lumped into one resistor, with a simple thermal model:
  * the conductor heats with I&sup2;R and cools towards ambient. It reports when it
- * exceeds the temperature its insulation (or the bare metal) can take.
+ * exceeds the temperature its insulation (or the bare metal) can take. Copper resists more
+ * as it warms, so a line run at its limit drops about a quarter more voltage than a cold one.
  */
 public class Wire extends Resistor {
     /** Resistivity of annealed copper at 20&deg;C, in ohm-metres. */
     public static final double COPPER_RESISTIVITY = 1.68e-8;
     public static final double AMBIENT_C = 20;
+    /** How much copper's resistance rises per kelvin, as a fraction of its value at 20&deg;C. */
+    public static final double TEMPERATURE_COEFFICIENT = 0.00393;
+    private static final double COPPER_MELTS_C = 1085;
 
     private final Gauge gauge;
     private final double length;
+    private final double coldResistance;
     private double temperatureC = AMBIENT_C;
+    private double lastSquare; // the current squared at the end of the last finished step
 
     /**
      * Wire sizes. Ampacity is the continuous current at which the conductor
@@ -59,6 +65,7 @@ public class Wire extends Resistor {
         super(a, b, Math.max(1e-6, gauge.resistancePerMetre() * lengthMetres));
         this.gauge = gauge;
         this.length = lengthMetres;
+        this.coldResistance = resistance();
     }
 
     public Gauge gauge() {
@@ -76,6 +83,19 @@ public class Wire extends Resistor {
     /** Restores the conductor temperature, e.g. after the network was rebuilt. */
     public void setTemperatureC(double celsius) {
         this.temperatureC = celsius;
+        followTemperature();
+    }
+
+    /**
+     * Brings the resistance in line with the conductor's temperature once it is off by more
+     * than two percent (some five kelvin). Called between ticks: every change restamps.
+     */
+    public void followTemperature() {
+        double t = Math.max(-50, Math.min(COPPER_MELTS_C, temperatureC));
+        double r = coldResistance * (1 + TEMPERATURE_COEFFICIENT * (t - AMBIENT_C));
+        if (Math.abs(r - resistance()) > 0.02 * resistance()) {
+            setResistance(r);
+        }
     }
 
     public boolean isOverheated() {
@@ -87,9 +107,13 @@ public class Wire extends Resistor {
 
     @Override
     protected void stepFinished(double dt) {
-        // steady-state rise scales with I^2 and reaches (max - ambient) at the ampacity
-        double ratio = current() / gauge.ampacity;
-        double steady = AMBIENT_C + ratio * ratio * (gauge.maxTemperatureC - AMBIENT_C);
+        // steady-state rise scales with I^2 and reaches (max - ambient) at the ampacity (a
+        // hotter wire makes more heat, but it also sheds more: the two are taken to cancel)
+        double i = current();
+        double square = stepMean(lastSquare, i * i);
+        lastSquare = i * i;
+        double steady = AMBIENT_C
+            + square / (gauge.ampacity * gauge.ampacity) * (gauge.maxTemperatureC - AMBIENT_C);
         temperatureC += (steady - temperatureC) * (1 - Math.exp(-dt / THERMAL_TIME_CONSTANT));
     }
 }

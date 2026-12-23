@@ -28,6 +28,7 @@ import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.lockstep.LockstepSimulator;
 import io.github.bernasdzn.voltaic.solver.grid.Cable;
 import io.github.bernasdzn.voltaic.solver.grid.Connection;
+import io.github.bernasdzn.voltaic.solver.grid.Network;
 import io.github.bernasdzn.voltaic.solver.grid.Terminal;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.Frame;
@@ -46,6 +47,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.nbt.CompoundTag;
@@ -86,7 +88,9 @@ public final class LevelGrid extends SavedData {
     @Nullable
     private ServerLevel level;
 
-    private LevelGrid() {}
+    private LevelGrid() {
+        grid.setFaultHandler(this::networkFailed);
+    }
 
     public static LevelGrid get(ServerLevel level) {
         LevelGrid grid = level.getDataStorage().computeIfAbsent(
@@ -430,6 +434,9 @@ public final class LevelGrid extends SavedData {
     }
 
     private Vec3 anchor(BlockPos pos, int term) {
+        if (!level.isLoaded(pos)) {
+            return Vec3.atCenterOf(pos); // close enough for smoke; don't load a chunk for it
+        }
         BlockState state = level.getBlockState(pos);
         Vec3 local = state.getBlock() instanceof ElectricalBlock eb ? eb.terminalAnchor(level, pos, state, term)
             : new Vec3(.5, .5, .5);
@@ -446,7 +453,12 @@ public final class LevelGrid extends SavedData {
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, mid.x, mid.y, mid.z, 16, 0.2, 0.2, 0.2, 0.5);
         int salvage = VoltaicItems.spoolsFor(c.length()) / 2;
         if (salvage > 0) {
-            Block.popResource(level, BlockPos.containing(mid), new ItemStack(VoltaicItems.spool(c.gauge()), salvage));
+            // a long line's middle may hang over unloaded land: then it drops at an end
+            BlockPos drop = BlockPos.containing(mid);
+            if (!level.isLoaded(drop)) {
+                drop = level.isLoaded(c.posA()) ? c.posA() : c.posB();
+            }
+            Block.popResource(level, drop, new ItemStack(VoltaicItems.spool(c.gauge()), salvage));
         }
     }
 
@@ -461,9 +473,51 @@ public final class LevelGrid extends SavedData {
         if (grid.devices().isEmpty()) {
             return;
         }
+        pauseUnloaded();
         grid.endTick(TICK_SECONDS, SOLVER);
         boards.endTick(TICK_SECONDS, BOARDS);
         setDirty(); // charge, temperatures etc. change every tick
+    }
+
+    /** How often running networks are looked over for having gone out of the loaded world, ticks. */
+    private static final int PAUSE_INTERVAL = 20;
+    private int pauseClock;
+
+    /**
+     * Networks with every block in chunks that don't tick stand still, as everything else in
+     * such chunks does: the wheels that drive a base stop there, so its lamps mustn't go on
+     * emptying its batteries. One ticking end keeps the whole network running.
+     */
+    private void pauseUnloaded() {
+        boolean all = ++pauseClock % PAUSE_INTERVAL == 0;
+        for (Network n : grid.networks()) {
+            if (all || n.isPaused()) {
+                n.setPaused(!anyTicking(n));
+            }
+        }
+    }
+
+    private boolean anyTicking(Network n) {
+        for (Device d : n.devices()) {
+            // a two-device block's second device has the same column, so the same chunk
+            if (level.shouldTickBlocksAt(ChunkPos.asLong(BlockPos.getX(d.id()) >> 4, BlockPos.getZ(d.id()) >> 4))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static final int FAULT_LOG_TICKS = 1200;
+    private long nextFaultLog;
+
+    /** A network's solve threw: the grid restarts it by itself, and the log says so, now and then. */
+    private void networkFailed(ElectricalGrid.Fault fault) {
+        long now = level == null ? 0 : level.getGameTime();
+        if (now >= nextFaultLog) {
+            nextFaultLog = now + FAULT_LOG_TICKS;
+            Voltaic.LOGGER.error("The electrical network at {} failed and was restarted",
+                BlockPos.of(fault.network().devices().get(0).id()).toShortString(), fault.cause());
+        }
     }
 
     // ---- circuit boards ----------------------------------------------------------
@@ -579,7 +633,14 @@ public final class LevelGrid extends SavedData {
         // boards saved before they had a terminal per pin: their wires move to the new numbering
         Map<Long, BoardDevice> legacyBoards = new HashMap<>();
         for (Tag t : tag.getList("Devices", Tag.TAG_COMPOUND)) {
-            Device d = DeviceCodecs.load((CompoundTag) t);
+            Device d;
+            try {
+                d = DeviceCodecs.load((CompoundTag) t);
+            } catch (RuntimeException e) {
+                // one bad entry mustn't take the world's whole grid with it; its block makes a new one
+                Voltaic.LOGGER.error("Dropping an electrical device that can't be read: {}", t, e);
+                continue;
+            }
             if (d != null) {
                 lg.grid.addDevice(d);
                 if (d instanceof BoardDevice b && !((CompoundTag) t).getBoolean("PinTerminals")) {

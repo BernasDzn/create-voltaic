@@ -68,6 +68,7 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 public final class WireMemory extends BlockEntityBehaviour {
     public static final BehaviourType<WireMemory> TYPE = new BehaviourType<>("voltaic_wires");
     private static final String KEY = "VoltaicWires";
+    private static final String SETTINGS_KEY = "VoltaicSettings";
 
     /**
      * Wires read into a block outside a server level: a schematic's copy of the block,
@@ -75,6 +76,10 @@ public final class WireMemory extends BlockEntityBehaviour {
      * out as they came, so the printed block gets them.
      */
     private ListTag carried;
+    /** A schematic's copy of the block's settings (see {@link DeviceSettings}). */
+    private CompoundTag carriedSettings;
+    /** Copied settings for a block just printed, until its device is there to take them. */
+    private CompoundTag settings;
 
     public WireMemory(SmartBlockEntity be) {
         super(be);
@@ -93,6 +98,9 @@ public final class WireMemory extends BlockEntityBehaviour {
         if (!(getWorld() instanceof ServerLevel level)) {
             if (carried != null && !carried.isEmpty()) {
                 tag.put(KEY, carried.copy());
+            }
+            if (carriedSettings != null) {
+                tag.put(SETTINGS_KEY, carriedSettings.copy());
             }
             return;
         }
@@ -119,12 +127,27 @@ public final class WireMemory extends BlockEntityBehaviour {
         if (!list.isEmpty()) {
             tag.put(KEY, list);
         }
+        CompoundTag set = settings != null ? settings : DeviceSettings.save(LevelGrid.get(level).device(pos));
+        if (set != null) {
+            tag.put(SETTINGS_KEY, set);
+        }
     }
 
     @Override
     public void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         // a block loaded with its chunk has no level yet: its wires are in the grid already
-        if (clientPacket || !tag.contains(KEY)) {
+        if (clientPacket) {
+            return;
+        }
+        if (tag.contains(SETTINGS_KEY)) {
+            CompoundTag set = tag.getCompound(SETTINGS_KEY).copy();
+            if (getWorld() instanceof ServerLevel) {
+                settings = set;
+            } else {
+                carriedSettings = set; // like the wires below: with its chunk, the grid knows better
+            }
+        }
+        if (!tag.contains(KEY)) {
             return;
         }
         if (!(getWorld() instanceof ServerLevel level)) {
@@ -175,6 +198,20 @@ public final class WireMemory extends BlockEntityBehaviour {
         Vec3 pa = Vec3.atLowerCornerOf(a).add(((ElectricalBlock) sa.getBlock()).terminalAnchor(level, a, sa, termA));
         Vec3 pb = Vec3.atLowerCornerOf(b).add(((ElectricalBlock) sb.getBlock()).terminalAnchor(level, b, sb, termB));
         return WireSpoolItem.cableLength(pa, pb);
+    }
+
+    /** Puts copied settings on the device once it is there. */
+    @Override
+    public void tick() {
+        super.tick();
+        if (settings == null || !(getWorld() instanceof ServerLevel level)) {
+            return;
+        }
+        if (LevelGrid.get(level).device(getPos()) != null) {
+            CompoundTag set = settings;
+            settings = null;
+            DeviceSettings.apply(LevelGrid.get(level), getPos(), set);
+        }
     }
 
     /**

@@ -24,6 +24,7 @@ import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import io.github.bernasdzn.voltaic.VoltaicRecipeTypes;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
+import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.grid.Readout;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
 import io.github.bernasdzn.voltaic.util.Units;
@@ -57,11 +58,15 @@ public class ElectrodeBlockEntity extends SmartBlockEntity implements IHaveGoggl
     private RecipeHolder<ElectrolysisRecipe> recipe;
     /** Coulombs passed towards the current batch. */
     private double charge;
+    /** The recipe the saved charge belongs to, until the basin is looked at again. */
+    @Nullable
+    private ResourceLocation savedRecipe;
     private int recheck;
     // synced to the client
     private boolean working;
     private float voltage;
     private float current;
+    private boolean alternating;
     private ItemStack product = ItemStack.EMPTY;
     private float needed;
 
@@ -105,9 +110,11 @@ public class ElectrodeBlockEntity extends SmartBlockEntity implements IHaveGoggl
         if (--recheck <= 0 || (recipe != null && basin == null)) {
             recheck = RECHECK;
             RecipeHolder<ElectrolysisRecipe> found = basin == null ? null : find(basin);
-            if (found == null || recipe == null || !found.id().equals(recipe.id())) {
+            ResourceLocation was = recipe != null ? recipe.id() : savedRecipe;
+            if (found == null || !found.id().equals(was)) {
                 charge = 0;
             }
+            savedRecipe = null;
             recipe = found;
         }
         double target = recipe != null ? ElectrodeBlock.workingResistance() : ElectrodeBlock.IDLE_RESISTANCE;
@@ -116,9 +123,12 @@ public class ElectrodeBlockEntity extends SmartBlockEntity implements IHaveGoggl
         }
         voltage = (float) cell.voltage();
         current = (float) cell.current();
-        boolean nowWorking = recipe != null && Math.abs(current) > 0.5;
+        // only the direct part of the current plates: what alternates undoes itself every cycle
+        double direct = Math.abs(cell.meanCurrent());
+        alternating = cell.isAlternating() && direct < 0.1 * Math.abs(current);
+        boolean nowWorking = recipe != null && direct > 0.5;
         if (recipe != null && basin != null) {
-            charge += Math.abs(cell.current()) * 0.05;
+            charge += direct * LevelGrid.TICK_SECONDS;
             if (charge >= recipe.value().charge()) {
                 if (BasinRecipe.match(basin, recipe.value()) && BasinRecipe.apply(basin, recipe.value())) {
                     basin.notifyChangeOfContents();
@@ -176,6 +186,7 @@ public class ElectrodeBlockEntity extends SmartBlockEntity implements IHaveGoggl
             tag.putBoolean("Working", working);
             tag.putFloat("Voltage", voltage);
             tag.putFloat("Current", current);
+            tag.putBoolean("Alternating", alternating);
             tag.putFloat("Needed", needed);
             if (!product.isEmpty()) {
                 tag.put("Product", product.save(registries));
@@ -191,6 +202,7 @@ public class ElectrodeBlockEntity extends SmartBlockEntity implements IHaveGoggl
             working = tag.getBoolean("Working");
             voltage = tag.getFloat("Voltage");
             current = tag.getFloat("Current");
+            alternating = tag.getBoolean("Alternating");
             needed = tag.getFloat("Needed");
             product = tag.contains("Product") ? ItemStack.parseOptional(registries, tag.getCompound("Product"))
                 : ItemStack.EMPTY;
@@ -198,35 +210,19 @@ public class ElectrodeBlockEntity extends SmartBlockEntity implements IHaveGoggl
             // matched again on the first tick; keeping the id only stops the charge resetting
             ResourceLocation id = ResourceLocation.tryParse(tag.getString("Recipe"));
             if (id != null) {
-                pendingRecipe = id;
+                savedRecipe = id;
             }
-        }
-    }
-
-    @Nullable
-    private ResourceLocation pendingRecipe;
-
-    @Override
-    public void lazyTick() {
-        super.lazyTick();
-        if (pendingRecipe != null && level != null && !level.isClientSide) {
-            level.getRecipeManager().byKey(pendingRecipe).ifPresent(h -> {
-                if (h.value() instanceof ElectrolysisRecipe) {
-                    @SuppressWarnings("unchecked")
-                    RecipeHolder<ElectrolysisRecipe> cast = (RecipeHolder<ElectrolysisRecipe>) h;
-                    if (recipe == null) {
-                        recipe = cast;
-                    }
-                }
-            });
-            pendingRecipe = null;
         }
     }
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         tooltip.add(Component.literal("    ").append(Component.translatable("block.voltaic.electrodes")));
-        Units.addElectricalLines(tooltip, voltage, current);
+        Units.addElectricalLines(tooltip, voltage, current, alternating);
+        if (alternating && !product.isEmpty() && Math.abs(current) > 0.5) {
+            tooltip.add(Component.literal("     ").append(Component.translatable("voltaic.electrodes.needs_dc")
+                .withStyle(ChatFormatting.RED)));
+        }
         if (product.isEmpty()) {
             tooltip.add(Component.literal("     ").append(Component.translatable("voltaic.electrodes.idle")
                 .withStyle(ChatFormatting.DARK_GRAY)));

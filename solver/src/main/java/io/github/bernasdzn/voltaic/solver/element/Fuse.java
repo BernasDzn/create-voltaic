@@ -24,9 +24,8 @@ import io.github.bernasdzn.voltaic.solver.Stamper;
  * exceeds the rating and drains while it is below. When the accumulated heat
  * reaches {@code meltingI2t} the fuse blows and becomes an open circuit.
  *
- * <p>With the default {@code meltingI2t = rating&sup2; &times; 1 s}, a fuse
- * carries 2&times; its rating for about a third of a second and 10&times; for
- * about 10 ms.
+ * <p>With the default {@code meltingI2t = rating&sup2; &times; 10 s}, a fuse
+ * carries 2&times; its rating for about 3 s and 10&times; for about 0.1 s.
  */
 public class Fuse extends Resistor {
     public static final double BLOWN_RESISTANCE = 1e9;
@@ -58,6 +57,7 @@ public class Fuse extends Resistor {
     }
 
     private double carrierSquared;
+    private double lastSquare; // the current squared at the end of the last finished step
 
     /** Mean square of a radio-frequency current through the link beside the baseband's (A^2). */
     public void setCarrierCurrentSquared(double a2) {
@@ -93,6 +93,7 @@ public class Fuse extends Resistor {
     public void replace() {
         blown = false;
         heat = 0;
+        lastSquare = 0;
         setResistance(coldResistance);
     }
 
@@ -102,7 +103,9 @@ public class Fuse extends Resistor {
             return;
         }
         double i = current();
-        heat = Math.max(0, heat + (i * i + carrierSquared - rating * rating) * dt);
+        double i2 = stepMean(lastSquare, i * i);
+        lastSquare = i * i;
+        heat = Math.max(0, heat + (i2 + carrierSquared - rating * rating) * dt);
         if (heat >= meltingI2t) {
             blown = true;
             setResistance(BLOWN_RESISTANCE);

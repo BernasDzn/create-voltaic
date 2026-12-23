@@ -47,7 +47,7 @@ public final class Network {
     private final List<Device> devices;
     private final List<Connection> connections;
     private final Map<Terminal, Integer> nodes = new HashMap<>();
-    private final double timeOffset;
+    private double timeOffset;
     private Kind kind = Kind.DC;
     private Circuit circuit;
     private double frequency;
@@ -66,6 +66,7 @@ public final class Network {
     private AdvanceResult lastAdvance;
     private long lastSolveNanos;
     private double speed = 1;
+    private boolean paused;
 
     Network(List<Device> devices, List<Connection> connections, double timeOffset) {
         this.devices = devices;
@@ -225,6 +226,20 @@ public final class Network {
         }
     }
 
+    /** Whether this network stands still: the grid passes it over, its state kept as it is. */
+    public boolean isPaused() {
+        return paused;
+    }
+
+    public void setPaused(boolean paused) {
+        this.paused = paused;
+    }
+
+    /** A tick this network sat out. Its clock keeps up with the others', for the scopes. */
+    void skip(double dt) {
+        timeOffset += dt;
+    }
+
     void step(double dt, long budgetNanos) {
         long t0 = System.nanoTime();
         if (!ladderSet) {
@@ -248,6 +263,9 @@ public final class Network {
             if (d.frame() != null) {
                 d.frame().beforeStep(dt);
             }
+        }
+        for (Connection c : connections) {
+            c.element.followTemperature();
         }
         metering.begin(frequency, referencePhase, circuit.time());
         AdvanceResult r = circuit.advance(dt, t0 + budgetNanos);

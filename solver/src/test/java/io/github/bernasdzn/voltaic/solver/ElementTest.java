@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bernasdzn.voltaic.solver.element.Battery;
+import io.github.bernasdzn.voltaic.solver.element.CurrentSource;
 import io.github.bernasdzn.voltaic.solver.element.DcMachine;
 import io.github.bernasdzn.voltaic.solver.element.Diode;
 import io.github.bernasdzn.voltaic.solver.element.Fuse;
@@ -175,6 +176,53 @@ class ElementTest {
         }
         double b = lamp.brightness();
         assertTrue(b > 0.2 && b < 0.6, "about (90/120)^3.4 = 0.38, got " + b);
+    }
+
+    @Test
+    void aFlatBatteryGivesNoMoreThanItHeld() {
+        Circuit c = new Circuit();
+        int pos = c.addNode();
+        Battery bat = c.add(new Battery(G, pos, 12, 1, 0.05, 0.3));
+        Resistor load = c.add(new Resistor(pos, G, 1.2));
+        double joules = 0;
+        for (int i = 0; i < 30 * 60 * 20; i++) { // it held under two minutes' worth
+            c.step(DT);
+            joules += load.current() * load.current() * load.resistance() * DT;
+        }
+        assertTrue(joules < 0.3 * 3600 * 12.6, "gave " + joules + " J");
+        assertTrue(joules > 0.85 * 0.3 * 3600 * 11.7, "but most of what it held: " + joules + " J");
+        assertTrue(load.current() < 0.05, "and is dead: " + load.current() + " A");
+        assertTrue(bat.resistance() > 10 * 0.05);
+        // a charger brings it back, gently at first
+        int chg = c.addNode();
+        c.add(new VoltageSource(G, chg, 14.4));
+        c.add(new Resistor(chg, pos, 0.1));
+        load.setResistance(1e6);
+        c.step(DT);
+        assertTrue(-bat.current() < 20, "first charge " + -bat.current() + " A");
+        for (int i = 0; i < 10 * 60 * 20; i++) {
+            c.step(DT);
+        }
+        assertTrue(bat.stateOfCharge() > 0.5, "recharged to " + bat.stateOfCharge());
+        assertEquals(0.05, bat.resistance(), 0.001);
+    }
+
+    @Test
+    void aWireResistsMoreAsItWarms() {
+        Circuit c = new Circuit();
+        int top = c.addNode();
+        c.add(new CurrentSource(G, top, Wire.Gauge.LIGHT.ampacity));
+        Wire w = c.add(new Wire(top, G, Wire.Gauge.LIGHT, 100));
+        double cold = w.resistance();
+        for (int i = 0; i < 20 * 600; i++) {
+            c.step(DT);
+            w.followTemperature();
+        }
+        double rise = Wire.Gauge.LIGHT.maxTemperatureC - Wire.AMBIENT_C;
+        assertEquals(Wire.Gauge.LIGHT.maxTemperatureC, w.temperatureC(), 1, "at its ampacity");
+        assertEquals(cold * (1 + 0.00393 * rise), w.resistance(), 0.025 * cold);
+        w.setTemperatureC(Wire.AMBIENT_C);
+        assertEquals(cold, w.resistance(), 1e-9);
     }
 
     @Test

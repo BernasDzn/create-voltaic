@@ -306,7 +306,7 @@ public final class Circuit {
             return stepReusing(dt, acceptor);
         }
 
-        System.arraycopy(nodeVoltages, 0, lastGoodNodeVoltages, 0, nodeCount);
+        rememberLastGood();
         if (acceptor != null && nonLinear) {
             acceptor.predict(nodeVoltages);
         }
@@ -430,7 +430,7 @@ public final class Circuit {
      * factorization for many steps.
      */
     private StepResult stepReusing(double dt, Acceptor acceptor) {
-        System.arraycopy(nodeVoltages, 0, lastGoodNodeVoltages, 0, nodeCount);
+        rememberLastGood();
         if (acceptor != null) {
             acceptor.predict(nodeVoltages);
         }
@@ -450,10 +450,6 @@ public final class Circuit {
         if (solved.length == matrixSize) {
             System.arraycopy(solved, nodes, x, nodes, matrixSize - nodes); // source currents
         }
-        if (lastGoodSolved.length != matrixSize) {
-            lastGoodSolved = new double[matrixSize];
-        }
-        System.arraycopy(solved.length == matrixSize ? solved : x, 0, lastGoodSolved, 0, matrixSize);
         boolean converged = false;
         boolean fresh = false; // the factorization was made this iteration
         double lastCorrection = Double.POSITIVE_INFINITY;
@@ -558,7 +554,6 @@ public final class Circuit {
         }
         if (!converged) {
             factorValid = false;
-            System.arraycopy(lastGoodSolved, 0, solved, 0, matrixSize);
             restoreLastGood();
             return new StepResult(StepResult.Status.NOT_CONVERGED, iter);
         }
@@ -566,7 +561,6 @@ public final class Circuit {
             e.calculateCurrent();
         }
         if (acceptor != null && !acceptor.accept(nodeVoltages)) {
-            System.arraycopy(lastGoodSolved, 0, solved, 0, matrixSize);
             restoreLastGood();
             return new StepResult(StepResult.Status.REJECTED, iter + 1);
         }
@@ -1560,6 +1554,14 @@ public final class Circuit {
             solved = new double[matrixSize];
         }
         System.arraycopy(x, 0, solved, 0, matrixSize);
+        dispatchSourceCurrents(x);
+        // element currents (and the state capacitors and inductors derive from them) are
+        // worked out once the step has converged, not every iteration
+        return true;
+    }
+
+    /** Hands each voltage source its current from a solution vector. */
+    private void dispatchSourceCurrents(double[] x) {
         int vsBase = nodeCount - 1;
         for (Element e : sourceElements) {
             int[] vs = e.voltageSourceNumbers();
@@ -1567,9 +1569,6 @@ public final class Circuit {
                 e.setVoltageSourceCurrent(k, x[vsBase + vs[k]]);
             }
         }
-        // element currents (and the state capacitors and inductors derive from them) are
-        // worked out once the step has converged, not every iteration
-        return true;
     }
 
     /**
@@ -1585,8 +1584,33 @@ public final class Circuit {
 
     private boolean[] frozenAtStart = new boolean[0];
 
+    /** Keeps the solution as it stands (node voltages and source currents) for {@link #restoreLastGood}. */
+    private void rememberLastGood() {
+        System.arraycopy(nodeVoltages, 0, lastGoodNodeVoltages, 0, nodeCount);
+        if (lastGoodSolved.length != matrixSize) {
+            lastGoodSolved = new double[matrixSize];
+        }
+        solvedBefore = solved.length == matrixSize;
+        if (solvedBefore) {
+            System.arraycopy(solved, 0, lastGoodSolved, 0, matrixSize);
+        }
+    }
+
+    /** Whether {@link #lastGoodSolved} holds a solution (not before the first step after a rebuild). */
+    private boolean solvedBefore;
+
+    /**
+     * Puts back the solution the abandoned step started from: node voltages, source currents
+     * (step control watches the inductive ones among them) and what elements made of them.
+     */
     private void restoreLastGood() {
         System.arraycopy(lastGoodNodeVoltages, 0, nodeVoltages, 0, nodeCount);
+        if (solvedBefore && solved.length == matrixSize) {
+            System.arraycopy(lastGoodSolved, 0, solved, 0, matrixSize);
+            dispatchSourceCurrents(solved);
+        } else {
+            solved = new double[0]; // the very first step failed: there is nothing to go back to
+        }
         for (Element e : elements) {
             e.calculateCurrent();
         }

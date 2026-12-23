@@ -89,6 +89,7 @@
   "block.voltaic.electrodes": "Electrolytic Electrodes",
   "voltaic.electrodes.idle": "Nothing in the basin to electrolyse",
   "voltaic.electrodes.working": "Making %s: %s%% of %s C",
+  "voltaic.electrodes.needs_dc": "Needs DC: alternating current undoes itself every cycle",
   "block.voltaic.machine_frame": "Machine Frame",
   "block.voltaic.station_dynamo": "Station Dynamo",
   "voltaic.multimeter.slow": "Running slow: this circuit is too big to simulate in real time, so it runs at %s%% speed",

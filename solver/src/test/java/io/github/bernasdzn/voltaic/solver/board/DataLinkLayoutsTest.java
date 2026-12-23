@@ -206,9 +206,7 @@ class DataLinkLayoutsTest {
             host.tick(DT);
         }
         List<Integer> got = sendAll((i, v) -> ins[i - 1].setWaveform(Waveform.dc(v)), () -> host.tick(DT), rcv.board(),
-                // A short press, as the computer's OUT gives. Open issue: over the air a 20-tick
-                // hold sometimes makes the sender add one stray pulse a few bits after a word.
-                10);
+                20);
         System.out.println("over the air, sent " + toBinary(WORDS) + ", received " + got);
         assertTrue(!tx.burnt() && !det.burnt() && !snd.burnt() && !rcv.burnt(), "nothing burns: tx " + tx.burnCause() + " det " + det.burnCause() + " snd " + snd.burnCause() + " rcv " + rcv.burnCause());
         // one READY a word, and perhaps one more as the receiver powers up on the line's

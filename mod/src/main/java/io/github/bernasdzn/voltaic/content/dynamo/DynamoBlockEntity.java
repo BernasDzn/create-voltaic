@@ -94,10 +94,11 @@ public class DynamoBlockEntity extends KineticBlockEntity implements Readout {
     @Override
     public void invalidate() {
         super.invalidate();
-        // unloaded or removed: as far as the grid knows, the shaft has stopped
+        // unloaded: nothing drives the shaft, and nothing holds it (a held rotor is a dead short
+        // across a battery or a second dynamo that is still there)
         if (level instanceof ServerLevel serverLevel
             && LevelGrid.get(serverLevel).device(worldPosition) instanceof WoundDcMachineDevice dynamo) {
-            dynamo.setRpm(0);
+            dynamo.releaseShaft();
         }
     }
 

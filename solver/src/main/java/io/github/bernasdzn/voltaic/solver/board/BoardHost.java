@@ -69,7 +69,7 @@ public final class BoardHost {
         simulator.beginTick();
         List<BoardDevice> present = new ArrayList<>();
         for (Device d : grid.devices()) {
-            if (d instanceof BoardDevice b) {
+            if (d instanceof BoardDevice b && !paused(b)) {
                 present.add(b);
                 if (b.running() && !running.containsKey(b)) {
                     running.put(b, simulator.add(b.board().circuit(), !b.board().streamsPerTick()));
@@ -85,9 +85,10 @@ public final class BoardHost {
                 System.err.println("[voltaic] board " + b.id() + " (" + b.design().name() + ") failed and burnt out: " + fault);
                 b.burn();
             }
-            if (!b.running() || grid.device(b.id()) != b) {
+            if (!b.running() || grid.device(b.id()) != b || paused(b)) {
                 simulator.remove(e.getValue());
                 it.remove();
+                dropStations(b);
             }
         }
         for (BoardDevice b : present) {
@@ -98,6 +99,24 @@ public final class BoardHost {
         }
         syncStations(present);
         radio.exchange(time, lastDt);
+    }
+
+    /** A board on a network that stands still stands still with it, and is off the air. */
+    private static boolean paused(BoardDevice b) {
+        return b.network() != null && b.network().isPaused();
+    }
+
+    private void dropStations(BoardDevice b) {
+        if (b.stations == null) {
+            return;
+        }
+        for (var s : b.stations) {
+            if (s != null) {
+                radio.remove(s);
+            }
+        }
+        b.stations = null;
+        b.stationsVersion = -1;
     }
 
     /** The radio field the boards' aerials share. */
@@ -115,16 +134,8 @@ public final class BoardHost {
         }
         for (BoardDevice b : present) {
             boolean wanted = live.contains(b);
-            if (!wanted && b.stations != null) {
-                for (var s : b.stations) {
-                    if (s != null) {
-                        radio.remove(s);
-                    }
-                }
-                b.stations = null;
-                b.stationsVersion = -1;
-            }
             if (!wanted) {
+                dropStations(b);
                 continue;
             }
             Board board = b.board();

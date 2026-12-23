@@ -75,6 +75,7 @@ public class ResistorBankBlockEntity extends SmartBlockEntity implements IHaveGo
     public void initialize() {
         super.initialize();
         GridBlockEntityHelper.ensureDevice(this);
+        apply(); // a printed bank's new device doesn't know its setting
     }
 
     /** Effective resistance at the current setting and redstone signal. */

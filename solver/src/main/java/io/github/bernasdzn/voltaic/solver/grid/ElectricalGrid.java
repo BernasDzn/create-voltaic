@@ -26,9 +26,12 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 
 /**
  * All devices and wires of one dimension, split into independent
@@ -299,7 +302,11 @@ public final class ElectricalGrid {
         beginTick();
         rebuildIfDirty();
         for (Network n : networks) {
-            n.step(dt, budgetNanos);
+            if (n.isPaused()) {
+                n.skip(dt);
+            } else {
+                n.step(dt, budgetNanos);
+            }
         }
         time += dt;
     }
@@ -310,6 +317,31 @@ public final class ElectricalGrid {
         if (f != null) {
             inFlight = null;
             f.join();
+            for (Fault fault = faults.poll(); fault != null; fault = faults.poll()) {
+                for (Device d : fault.network().devices()) {
+                    touch(d.id()); // start it afresh from what its devices remember
+                }
+                onFault.accept(fault);
+            }
+        }
+    }
+
+    /** A network whose solve threw. It is built anew on the next tick; the others don't notice. */
+    public record Fault(Network network, RuntimeException cause) {}
+
+    private final Queue<Fault> faults = new ConcurrentLinkedQueue<>();
+    private Consumer<Fault> onFault = f -> {};
+
+    /** Called on the thread that waits for the solves, once per network that failed in a tick. */
+    public void setFaultHandler(Consumer<Fault> handler) {
+        this.onFault = handler;
+    }
+
+    private void stepGuarded(Network n, double dt) {
+        try {
+            n.step(dt, budgetNanos);
+        } catch (RuntimeException e) {
+            faults.add(new Fault(n, e));
         }
     }
 
@@ -317,12 +349,15 @@ public final class ElectricalGrid {
     public void endTick(double dt, Executor executor) {
         assertIdle();
         rebuildIfDirty();
-        CompletableFuture<?>[] futures = new CompletableFuture<?>[networks.size()];
-        for (int i = 0; i < futures.length; i++) {
-            Network n = networks.get(i);
-            futures[i] = CompletableFuture.runAsync(() -> n.step(dt, budgetNanos), executor);
+        List<CompletableFuture<?>> futures = new ArrayList<>(networks.size());
+        for (Network n : networks) {
+            if (n.isPaused()) {
+                n.skip(dt);
+            } else {
+                futures.add(CompletableFuture.runAsync(() -> stepGuarded(n, dt), executor));
+            }
         }
-        inFlight = CompletableFuture.allOf(futures);
+        inFlight = CompletableFuture.allOf(futures.toArray(new CompletableFuture<?>[0]));
         time += dt;
     }
 

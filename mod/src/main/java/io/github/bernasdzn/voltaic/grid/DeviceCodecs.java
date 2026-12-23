@@ -99,6 +99,7 @@ public final class DeviceCodecs {
                 t.getDouble("RatedRpm"), t.getDouble("A"), t.getDouble("CopperLoss"), t.getDouble("FieldPower"),
                 t.getDouble("FieldSeconds"), t.getBoolean("Generator")));
             d.setRpm(t.getDouble("Rpm"));
+            d.releaseShaft(); // until its block entity ticks
             d.setRheostat(t.getDouble("Rheostat"));
             d.machineState().fieldCurrent = t.getDouble("If");
             d.machineState().armatureCurrent = t.getDouble("Ia");
@@ -288,6 +289,7 @@ public final class DeviceCodecs {
             AlternatorDevice d = new AlternatorDevice(id, t.getDouble("V"), t.getDouble("VA"),
                 t.getDouble("RatedRpm"), t.getDouble("Hz"));
             d.setRpm(t.getDouble("Rpm"));
+            d.releaseShaft(); // until its block entity ticks
             d.setExcitation(t.getDouble("Excitation"));
             d.setAngle(t.getDouble("Angle"));
             if (t.contains("FieldI")) {

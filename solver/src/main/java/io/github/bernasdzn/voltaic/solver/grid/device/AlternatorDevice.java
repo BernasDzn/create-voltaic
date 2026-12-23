@@ -69,6 +69,7 @@ public class AlternatorDevice extends TwoTerminalDevice<SynchronousMachine> {
     private final double ratedRpm;
     private final double ratedHz;
     private double rpm;
+    private boolean coasting;
     private double excitation = 1;
     private final SynchronousMachine.State state = new SynchronousMachine.State();
     private final FieldWinding.State fieldState = new FieldWinding.State();
@@ -141,12 +142,30 @@ public class AlternatorDevice extends TwoTerminalDevice<SynchronousMachine> {
     /** Shaft speed; its sign doesn't matter (an alternator works either way round). */
     public void setRpm(double rpm) {
         this.rpm = Math.abs(rpm);
+        coasting = false;
         if (element != null) {
+            element.setCoasting(false);
             element.setShaftOmega(shaftOmega());
         }
         if (exciter != null) {
             exciter.setAngularVelocity(DcMachine.rpmToRadPerSec(this.rpm));
         }
+    }
+
+    /**
+     * Lets go of the shaft: nothing drives or holds the rotor any more (its block is in an
+     * unloaded chunk). Alone it slows as the load takes its energy; beside other machines it
+     * floats in step with them. The next {@link #setRpm} takes hold again.
+     */
+    public void releaseShaft() {
+        coasting = true;
+        if (element != null) {
+            element.setCoasting(true);
+        }
+    }
+
+    public boolean isCoasting() {
+        return coasting;
     }
 
     private double shaftOmega() {
@@ -260,6 +279,7 @@ public class AlternatorDevice extends TwoTerminalDevice<SynchronousMachine> {
             ARMATURE_RESISTANCE_PU, TRANSIENT_REACTANCE_PU, SYNCHRONOUS_REACTANCE_PU, TRANSIENT_SECONDS,
             INERTIA_SECONDS, DROOP, state));
         m.setShaftOmega(shaftOmega());
+        m.setCoasting(coasting);
         int[] t = terminalNodes;
         field = circuit.add(new FieldWinding(t[2], t[3], fieldResistance(), ratedFieldCurrent(), FIELD_SECONDS, curve,
             fieldState));
@@ -296,6 +316,12 @@ public class AlternatorDevice extends TwoTerminalDevice<SynchronousMachine> {
         outputPower = -power();
         fieldFlux = field.fluxPu();
         fieldCurrent = field.current();
+        if (coasting) {
+            rpm = rotorRpm();
+            if (exciter != null) {
+                exciter.setAngularVelocity(DcMachine.rpmToRadPerSec(rpm));
+            }
+        }
     }
 
     /** Electrical power delivered to the network over the last tick, watts. */

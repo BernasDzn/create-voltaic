@@ -46,6 +46,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -63,6 +64,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public final class FrameService {
     private FrameService() {}
+
+    /** Forgets everyone, when the server stops: contacts hold their entities, and those their world. */
+    public static void clear() {
+        CONTACTS.clear();
+        HURT.clear();
+    }
 
     public static final ResourceKey<DamageType> SHOCK =
         ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath("voltaic", "electric_shock"));
@@ -116,8 +123,8 @@ public final class FrameService {
                 continue;
             }
             BlockPos pos = BlockPos.of(d.id());
-            if (!level.isLoaded(pos)) {
-                continue;
+            if (!level.shouldTickBlocksAt(ChunkPos.asLong(pos))) {
+                continue; // a ticking chunk has its neighbours loaded, which the wet look needs
             }
             BlockState state = level.getBlockState(pos);
             if (!(state.getBlock() instanceof ElectricalBlock)) {

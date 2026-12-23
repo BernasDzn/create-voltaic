@@ -29,6 +29,8 @@ import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
+import io.github.bernasdzn.voltaic.solver.grid.device.BreakerDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
 import java.util.List;
 import java.util.Locale;
 import net.createmod.catnip.levelWrappers.SchematicLevel;
@@ -78,6 +80,15 @@ public final class SchematicGameTests {
         grid.ensureDevice(src, h.getLevel().getBlockState(src));
         grid.connect(src, 0, board, vcc, Wire.Gauge.LIGHT, 3);
         grid.connect(src, 1, board, gnd, Wire.Gauge.LIGHT, 3);
+        // settings only their devices know: a breaker's rating, a dynamo's rheostat
+        BlockPos cbRel = new BlockPos(3, 1, 2), dynRel = new BlockPos(3, 1, 4);
+        h.setBlock(cbRel, VoltaicBlocks.CIRCUIT_BREAKER.getDefaultState());
+        h.setBlock(dynRel, VoltaicBlocks.DYNAMO.getDefaultState());
+        BlockPos cb = h.absolutePos(cbRel), dyn = h.absolutePos(dynRel);
+        grid.ensureDevice(cb, h.getLevel().getBlockState(cb));
+        grid.ensureDevice(dyn, h.getLevel().getBlockState(dyn));
+        grid.replaceDevice(new BreakerDevice(cb.asLong(), 20, false));
+        ((WoundDcMachineDevice) grid.device(dyn)).setRheostat(0.8);
         Vec3i shift = new Vec3i(4, 0, 0);
         h.runAfterDelay(20, () -> {
             // the schematic and quill: capture the blocks with their data
@@ -116,6 +127,10 @@ public final class SchematicGameTests {
             var s2 = (CreativeSourceBlockEntity) h.getLevel().getBlockEntity(src2);
             h.assertTrue(s2 != null && Math.abs(s2.settings().getDouble("voltage") - 5) < 1e-9,
                 "the copied supply keeps its voltage: " + (s2 == null ? null : s2.settings()));
+            h.assertTrue(grid.device(cb.offset(shift)) instanceof BreakerDevice b && b.rating() == 20,
+                "the copied breaker keeps its rating");
+            h.assertTrue(grid.device(dyn.offset(shift)) instanceof WoundDcMachineDevice m && m.rheostat() == 0.8,
+                "the copied dynamo keeps its rheostat");
             BoardDevice d = grid.device(board2) instanceof BoardDevice bd ? bd : null;
             h.assertTrue(d != null, "copied board has its device");
             double v = d.pinVoltage(vcc) - d.pinVoltage(gnd);

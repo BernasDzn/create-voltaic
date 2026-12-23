@@ -220,6 +220,16 @@ public abstract class Element {
         return circuit != null && circuit.trapezoidalStep();
     }
 
+    /**
+     * The mean over the finished step of something that was {@code before} at its start and
+     * is {@code now} at its end, as the circuit integrated it: the trapezoid rule, except on
+     * the damped step after a discontinuity, where the value at the start says nothing.
+     * Adaptive steps crowd where a wave bends, so one end alone would bias a mean over them.
+     */
+    protected final double stepMean(double before, double now) {
+        return trapezoidalStep() ? 0.5 * (before + now) : now;
+    }
+
     /** Solved voltage at local node {@code i}. */
     protected final double volts(int i) {
         return circuit == null ? 0 : circuit.nodeVoltage(nodes[i]);

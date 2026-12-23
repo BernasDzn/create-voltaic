@@ -31,6 +31,12 @@ test {
     }
 }
 
+// Test classes don't share state and none depends on wall-clock speed (budgets are lifted above),
+// so they spread over the cores.
+tasks.withType(Test).configureEach {
+    maxParallelForks = Math.max(1, Runtime.runtime.availableProcessors())
+}
+
 // The whole suite again with every circuit on the sparse solver, so both paths stay equivalent.
 tasks.register('testSparse', Test) {
     description = 'Runs the tests with every circuit solved sparse.'

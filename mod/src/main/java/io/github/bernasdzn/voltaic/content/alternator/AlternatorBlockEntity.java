@@ -111,7 +111,7 @@ public class AlternatorBlockEntity extends KineticBlockEntity implements Readout
         super.invalidate();
         if (level instanceof ServerLevel serverLevel
             && LevelGrid.get(serverLevel).device(worldPosition) instanceof AlternatorDevice alt) {
-            alt.setRpm(0);
+            alt.releaseShaft();
         }
     }
 

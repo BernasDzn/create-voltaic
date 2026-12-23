@@ -39,6 +39,10 @@ public class WoundDcMachineDevice extends TwoTerminalDevice<WoundDcMachine> impl
     public static final double[] RHEOSTAT_SETTINGS = {0.8, 0.9, 1.0, 1.1, 1.2};
     /** Share of the shunt circuit's resistance at rated field that is the winding itself. */
     public static final double WINDING_SHARE = 0.75;
+    /** Energy in the rotor at rated speed over the rated power, seconds: how long it coasts. */
+    private static final double INERTIA_SECONDS = 2;
+    /** Bearing and brush friction at rated speed, as a share of the rated torque. */
+    private static final double FRICTION = 0.04;
     /** The links joining the field to the armature, ohms. */
     public static final double LINK_RESISTANCE = 1e-3;
 
@@ -81,6 +85,7 @@ public class WoundDcMachineDevice extends TwoTerminalDevice<WoundDcMachine> impl
     private final Magnetization curve = Magnetization.typical();
     private final WoundDcMachine.State state = new WoundDcMachine.State();
     private double rpm;
+    private boolean coasting;
     private boolean shuntLinked = true;
     private double rheostat = 1;
     private Resistor rheostatElement;
@@ -107,7 +112,26 @@ public class WoundDcMachineDevice extends TwoTerminalDevice<WoundDcMachine> impl
         return rpm;
     }
 
+    /** The shaft turns at {@code rpm}, whatever that takes. */
     public void setRpm(double rpm) {
+        coasting = false;
+        turn(rpm);
+    }
+
+    /**
+     * Lets go of the shaft: nothing drives or holds the rotor any more (its block is in an
+     * unloaded chunk). It runs on by its own inertia: a dynamo gives up its speed to the load
+     * or floats on the supply, a motor runs light. The next {@link #setRpm} takes hold again.
+     */
+    public void releaseShaft() {
+        coasting = true;
+    }
+
+    public boolean isCoasting() {
+        return coasting;
+    }
+
+    private void turn(double rpm) {
         this.rpm = rpm;
         if (element != null) {
             element.setAngularVelocity(DcMachine.rpmToRadPerSec(rpm));
@@ -167,6 +191,11 @@ public class WoundDcMachineDevice extends TwoTerminalDevice<WoundDcMachine> impl
         flux = element.fluxPu();
         torque = element.torque();
         emf = element.emf();
+        if (coasting) {
+            double speed = rpm / rating.rpm();
+            double accelerating = torque / (rating.k() * rating.amps()) - FRICTION * speed;
+            turn(rpm + rating.rpm() * dt * accelerating / (2 * INERTIA_SECONDS));
+        }
     }
 
     /** Field current at the end of the last tick, amps. */

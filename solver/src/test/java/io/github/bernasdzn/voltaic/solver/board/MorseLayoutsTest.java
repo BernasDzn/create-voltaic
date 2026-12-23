@@ -117,6 +117,10 @@ class MorseLayoutsTest {
         d.addPart(new Part(Kind.LED, 14, 3, 1, 1));                 // (14,3) -> (14,4)
         d.addPart(new Part(Kind.RESISTOR, 14, 4, 1, 1_000));        // (14,4)-(14,5)
         trace(d, 14, 5, 14, 15);
+        // 1 uF across the switch's base: a crash of static charges the pump for a few hundredths
+        // of a second, a mark for as long as it lasts, and only the mark gets through the 47k
+        d.addPart(new Part(Kind.CAPACITOR, 7, 6, 0, 1e-6));         // (7,6)-(8,6)
+        d.addPart(new Part(Kind.JUMPER, 7, 6, 1, 2));               // over the pump, to ground at (7,8)
         d.setSupplyVoltage(12);
         d.setName("Tone Detector");
         return d;

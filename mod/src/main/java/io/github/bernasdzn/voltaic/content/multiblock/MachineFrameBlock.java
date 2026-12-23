@@ -129,6 +129,18 @@ public class MachineFrameBlock extends Block implements IProxyHoveringInformatio
         return liveController(level, pos, state) != null;
     }
 
+    /** Broken in creative, the machine goes without a drop, whichever part of it was hit. */
+    @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (!level.isClientSide && player.isCreative()) {
+            BlockPos c = liveController(level, pos, state);
+            if (c != null) {
+                level.destroyBlock(c, false, player);
+            }
+        }
+        return super.playerWillDestroy(level, pos, state, player);
+    }
+
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && !level.isClientSide && !TURNING.get()) {
