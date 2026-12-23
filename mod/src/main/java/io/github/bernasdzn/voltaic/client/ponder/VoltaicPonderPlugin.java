@@ -23,7 +23,7 @@ import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.createmod.ponder.api.scene.PonderStoryBoard;
 import net.minecraft.resources.ResourceLocation;
 
-/** Which Ponder scenes belong to which blocks and items. Every Voltaic item has at least one. */
+/** Which Ponder scenes belong to which blocks and items. The creative test equipment has none. */
 public class VoltaicPonderPlugin implements PonderPlugin {
     @Override
     public String getModId() {
@@ -34,10 +34,12 @@ public class VoltaicPonderPlugin implements PonderPlugin {
     public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         PonderSceneRegistrationHelper<String> h = helper.withKeyFunction(Voltaic::asResource);
         scene(h, "dynamo/circuit", VoltaicPonderScenes::dynamoCircuit, "dynamo", "knife_switch", "incandescent_lamp",
+            "lamp_bulb_12v_10w", "lamp_bulb_120v_60w", "lamp_bulb_120v_100w", "lamp_bulb_240v_60w",
+            "lamp_bulb_240v_100w", "led_pilot_light",
             "copper_wire_light", "copper_wire_medium", "copper_wire_heavy", "engineers_handbook");
         scene(h, "battery/bank", VoltaicPonderScenes::battery, "lead_acid_battery");
         scene(h, "wiring/terminals", VoltaicPonderScenes::wiring, "copper_wire_light", "copper_wire_medium",
-            "copper_wire_heavy", "wire_connector", "lead_acid_battery");
+            "copper_wire_heavy", "wire_connector", "wire_cutter", "lead_acid_battery");
         scene(h, "loads/electric_heater", VoltaicPonderScenes::heater, "electric_heater");
         scene(h, "generation/station_dynamo", VoltaicPonderScenes::stationDynamo, "station_dynamo",
             "electric_heater");
@@ -45,9 +47,15 @@ public class VoltaicPonderPlugin implements PonderPlugin {
         scene(h, "protection/fuse_box", VoltaicPonderScenes::fuseBox, "fuse_box", "fuse", "dc_motor");
         scene(h, "protection/circuit_breaker", VoltaicPonderScenes::circuitBreaker, "circuit_breaker");
         scene(h, "control/resistor_bank", VoltaicPonderScenes::resistorBank, "resistor_bank", "dc_motor");
+        scene(h, "protection/earthing", VoltaicPonderScenes::earthing, "earth_leakage_breaker", "earth_stake");
+        scene(h, "control/voltage_regulator", VoltaicPonderScenes::voltageRegulator, "voltage_regulator", "dynamo");
+        scene(h, "control/ward_leonard", VoltaicPonderScenes::wardLeonard, "field_controller", "dc_motor");
         scene(h, "control/relay", VoltaicPonderScenes::relay, "solenoid_switch", "relay", "contactor");
         scene(h, "machines/electrodes", VoltaicPonderScenes::electrodes, "electrodes");
+        scene(h, "machines/electromagnet", VoltaicPonderScenes::electromagnet, "electromagnet");
+        scene(h, "machines/lifting_magnet", VoltaicPonderScenes::liftingMagnet, "lifting_magnet", "electromagnet");
         scene(h, "instruments/meters", VoltaicPonderScenes::meters, "ammeter", "voltmeter", "multimeter");
+        scene(h, "instruments/watt_hour_meter", VoltaicPonderScenes::wattHourMeter, "watt_hour_meter");
         scene(h, "instruments/oscilloscope", VoltaicPonderScenes::oscilloscope, "oscilloscope", "scope_probe");
         scene(h, "alternator/ac_power", VoltaicPonderScenes::acPower, "alternator", "power_transformer",
             "induction_motor");
@@ -60,12 +68,16 @@ public class VoltaicPonderPlugin implements PonderPlugin {
             "creative_pcb_table", "blank_circuit_card", "toggle_switch", "push_button", "potentiometer", "led",
             "npn_transistor", "pnp_transistor", "vfet", "triode", "pentode", "thyratron", "neon_bulb", "regulator_tube",
             "barretter", "miniature_bulb", "varistor", "glass_fuse", "signal_relay", "dpdt_relay", "reed_relay",
-            "panel_voltmeter", "panel_ammeter", "digit_stepper", "buzzer");
+            "panel_voltmeter", "panel_ammeter", "digit_stepper", "buzzer", "thermistor", "photocell", "photodiode",
+            "carbon_microphone", "search_coil", "dual_op_amp", "shift_register_chip", "flip_flop_chip", "register_chip",
+            "adder_chip", "mux_chip", "prom_chip");
         scene(h, "radio/aerial", VoltaicPonderScenes::aerial, "aerial_mast", "aerial_insulator", "earth_stake",
             "variable_capacitor", "tuning_coil", "rf_coupler", "crystal_detector", "headphones", "board_speaker",
             "rf_ammeter", "telegraph_key", "spark_gap", "coherer");
         scene(h, "radio/loop_aerial", VoltaicPonderScenes::loopAerial, "loop_aerial");
         scene(h, "radio/horn_speaker", VoltaicPonderScenes::hornSpeaker, "horn_speaker");
+        scene(h, "radio/morse_tape", VoltaicPonderScenes::morseTape, "tape_transmitter", "morse_register", "tape_punch",
+            "paper_tape", "punched_tape", "inked_tape");
         scene(h, "pcb/fab_line", VoltaicPonderScenes::layeredBoards, "double_sided_laminate", "drilled_panel",
             "plating_bath_bucket", "laminated_core", "exposed_core", "developed_core", "etched_core", "inner_core",
             "bonding_sheet", "multilayer_blank", "electrodes", "photomask");

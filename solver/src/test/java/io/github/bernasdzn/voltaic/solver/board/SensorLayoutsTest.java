@@ -88,9 +88,13 @@ class SensorLayoutsTest {
     }
 
     private static boolean high(Board b, int out) {
+        return high(b, out, SUPPLY);
+    }
+
+    private static boolean high(Board b, int out, double supply) {
         double v = b.pinVoltage(out);
-        assertTrue(v > 0.8 * SUPPLY || v < 0.1 * SUPPLY, "OUT undecided at " + v);
-        return v > SUPPLY / 2;
+        assertTrue(v > 0.8 * supply || v < 0.1 * supply, "OUT undecided at " + v);
+        return v > supply / 2;
     }
 
     private static boolean lit(Board b, int led) {
@@ -431,10 +435,10 @@ class SensorLayoutsTest {
             b.setSupplyVoltage(supply);
             b.setSurroundings(new Surroundings(20, 300, 0));
             run(b, 3);
-            assertFalse(high(b, out), "nothing near, on " + supply + " V: low");
+            assertFalse(high(b, out, supply), "nothing near, on " + supply + " V: low");
             b.setSurroundings(new Surroundings(20, 300, 0.025));
             run(b, 2);
-            assertTrue(high(b, out), "an iron block beside it, on " + supply + " V: high");
+            assertTrue(high(b, out, supply), "an iron block beside it, on " + supply + " V: high");
         }
     }
 }

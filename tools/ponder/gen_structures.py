@@ -42,6 +42,10 @@ def _tag(v):
 def write_nbt(path, root):
     b = io.BytesIO(); b.write(b'\x0a'); _s(b, ''); _payload(b, root)
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    if os.path.exists(path):
+        with gzip.open(path, 'rb') as f:
+            if f.read() == b.getvalue():
+                return  # gzip stamps the time in: leave an unchanged file as it is
     with gzip.open(path, 'wb') as f: f.write(b.getvalue())
 
 def parse(spec):
@@ -223,6 +227,51 @@ def _():
 def _():
     return {(1, 1, 2): V + 'creative_function_generator[face=floor,facing=south]',
             (4, 1, 2): V + 'horn_speaker[facing=south]'}
+
+@scene('control/voltage_regulator', (7, 3, 6))
+def _():
+    return {(6, 1, 1): C + 'creative_motor[facing=west]', (5, 1, 1): V + 'dynamo[facing=west]',
+            (4, 1, 4): V + 'voltage_regulator[face=floor,facing=south]', (2, 1, 1): V + 'incandescent_lamp[facing=up]',
+            (1, 1, 4): V + 'electric_heater[facing=south]'}
+
+@scene('control/ward_leonard', (8, 3, 7))
+def _():
+    return {(7, 1, 1): C + 'creative_motor[facing=west]', (6, 1, 1): V + 'dynamo[facing=west]',
+            (6, 1, 5): V + 'lead_acid_battery[facing=south]', (4, 1, 5): V + 'field_controller[facing=south,handle=2]',
+            (2, 1, 1): V + 'dc_motor[facing=west]', (1, 1, 1): C + 'shaft[axis=x]', (0, 1, 1): C + 'encased_fan[facing=west]'}
+
+@scene('protection/earthing', (8, 3, 7))
+def _():
+    return {(7, 1, 2): C + 'creative_motor[facing=west]', (6, 1, 2): V + 'dynamo[facing=west]', (6, 1, 5): V + 'earth_stake',
+            (4, 1, 3): V + 'earth_leakage_breaker[face=floor,facing=south,open=true,tripped=false]',
+            (1, 1, 2): V + 'dc_motor[facing=west]', (0, 1, 2): C + 'shaft[axis=x]', (1, 1, 5): V + 'earth_stake'}
+
+@scene('machines/electromagnet', (7, 4, 5))
+def _():
+    return {(3, 1, 2): C + 'depot', (3, 2, 2): V + 'electromagnet[facing=down]',
+            (2, 2, 2): C + 'andesite_funnel[facing=west,extracting=true]', (2, 1, 2): C + 'depot',
+            (5, 1, 3): V + 'knife_switch[face=floor,facing=west]', (6, 1, 1): V + 'lead_acid_battery[facing=west]'}
+
+@scene('machines/lifting_magnet', (7, 7, 6))
+def _():
+    return {(3, 1, 2): 'minecraft:iron_block', (3, 5, 2): C + 'rope_pulley[axis=x]', (4, 5, 2): C + 'creative_motor[facing=west]',
+            (3, 4, 2): V + 'lifting_magnet[facing=down,magnetized=false]',
+            (6, 1, 4): V + 'lead_acid_battery[facing=west]', (4, 1, 4): V + 'knife_switch[face=floor,facing=south]',
+            (2, 1, 4): V + 'knife_switch[face=floor,facing=south]'}
+
+@scene('instruments/watt_hour_meter', (7, 3, 5))
+def _():
+    return {(6, 1, 2): C + 'creative_motor[facing=west]', (5, 1, 2): V + 'dynamo[facing=west]',
+            (3, 1, 2): V + 'watt_hour_meter[face=floor,facing=south]', (1, 1, 2): V + 'electric_heater[facing=south]',
+            (3, 1, 1): 'minecraft:comparator[facing=south]', (3, 1, 0): 'minecraft:redstone_lamp'}
+
+@scene('radio/morse_tape', (7, 3, 5))
+def _():
+    m = {(1, 1, 2): V + 'tape_transmitter[facing=south]', (1, 1, 1): C + 'creative_motor[facing=south]',
+         (5, 1, 2): V + 'morse_register[facing=south]'}
+    for x in (2, 3, 4):
+        m[(x, 1, 2)] = 'minecraft:redstone_wire[east=side,west=side,north=none,south=none,power=0]'
+    return m
 
 if __name__ == '__main__':
     for name, (size, blocks) in SCENES.items():
