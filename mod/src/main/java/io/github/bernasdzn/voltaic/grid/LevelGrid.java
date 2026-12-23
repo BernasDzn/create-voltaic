@@ -648,6 +648,7 @@ public final class LevelGrid extends SavedData {
                 }
             }
         }
+        DeviceCodecs.finishLoading();
         for (Tag t : tag.getList("Wires", Tag.TAG_COMPOUND)) {
             CompoundTag ct = (CompoundTag) t;
             if (!legacyBoards.isEmpty() && !remapLegacyBoardWire(ct, legacyBoards)) {

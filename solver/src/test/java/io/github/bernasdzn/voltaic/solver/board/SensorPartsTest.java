@@ -365,6 +365,38 @@ class SensorPartsTest {
         assertEquals(0.02, b.surroundings().ferrous(), 0);
     }
 
+    @Test
+    void aTankOnABoardRingsDownByItsCoilsWireNotByTheSolversSteps() {
+        // 1 H with 63 ohms of wire and 1 uF: 159 Hz, Q 16
+        BoardDesign d = new BoardDesign();
+        d.addPart(new Part(Kind.SEARCH_COIL, 0, 0, 0, 1));
+        d.addPart(new Part(Kind.CAPACITOR, 2, 0, 0, 1e-6));
+        d.addPin(new Pin(PinKind.GND, 0, 3, 0));
+        d.addPin(new Pin(PinKind.IN, 1, 0, 0));
+        Board b = board(d, 5);
+        run(b, 0.5);
+        List<Double> peaks = new ArrayList<>();
+        double[] last = {0, 0};
+        int[] steps = {0};
+        b.circuit().addStepListener((time, dt) -> {
+            double x = b.probe(2, 0);
+            if (last[1] > last[0] && last[1] >= x && last[1] > 5) {
+                peaks.add(last[1] - 5);
+            }
+            last[0] = last[1];
+            last[1] = x;
+            steps[0]++;
+        });
+        b.setInput(pin(d, 0, 0), 5);
+        run(b, 0.05); // as the game does it: a tick at a time, with steps as long as they like
+        double wire = Board.COIL_OHMS_PER_ROOT_MILLIHENRY * Math.sqrt(1000) + Board.OUTPUT_RESISTANCE;
+        double kept = Math.exp(-4 * 2 * Math.PI * Math.sqrt(1e-6) * wire / 2); // four periods of e^(-R t / 2L)
+        System.out.printf("1 H, 1 uF: peaks %s, %d steps%n", peaks, steps[0]);
+        assertTrue(peaks.size() > 5, "it rings: " + peaks);
+        assertEquals(kept, peaks.get(4) / peaks.get(0), 0.05, "what is left of the swing after four cycles");
+        assertTrue(steps[0] < 1000, "steps in 50 ms: " + steps[0]);
+    }
+
     // ---- the op-amp ----------------------------------------------------------------
 
     /**

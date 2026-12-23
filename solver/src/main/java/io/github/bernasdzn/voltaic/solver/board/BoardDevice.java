@@ -816,6 +816,21 @@ public final class BoardDevice extends Device {
         if (n == null) {
             return true;
         }
+        // a network's wiring never changes (a change makes a new one), so follow it once
+        if (n != heardIn) {
+            heardIn = n;
+            heard = new Boolean[pins];
+        }
+        if (heard[pin] == null) {
+            heard[pin] = reachesListener(n, pin);
+        }
+        return heard[pin];
+    }
+
+    private Network heardIn;
+    private Boolean[] heard;
+
+    private boolean reachesListener(Network n, int pin) {
         java.util.Map<Long, Device> byId = new java.util.HashMap<>();
         for (Device d : n.devices()) {
             byId.put(d.id(), d);

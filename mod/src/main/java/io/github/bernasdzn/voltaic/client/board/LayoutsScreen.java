@@ -86,8 +86,8 @@ public class LayoutsScreen extends Screen {
         all = new ArrayList<>(LayoutLibrary.list());
         all.addAll(LayoutLibrary.readyMade());
         String query = search == null ? "" : search.getValue();
-        search = new EditBox(font, left + LIST_X, top + 6 + 0, LIST_W, 12, Component.translatable("voltaic.drafting.search"));
-        search.setHint(Component.translatable("voltaic.drafting.search").withStyle(ChatFormatting.DARK_GRAY));
+        search = new EditBox(font, left + LIST_X, top + 6, LIST_W, 12, Component.translatable("voltaic.layouts.search"));
+        search.setHint(Component.translatable("voltaic.layouts.search").withStyle(ChatFormatting.DARK_GRAY));
         search.setValue(query);
         search.setResponder(q -> filter());
         addRenderableWidget(search);

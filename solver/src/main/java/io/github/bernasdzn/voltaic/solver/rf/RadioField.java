@@ -169,7 +169,10 @@ public final class RadioField {
         }
 
         private final double[] scratch = new double[2];
+        /** Counts up as the geometry changes. */
         long version;
+        /** Its own number in this field. */
+        final long id = nextId++;
 
         private double crackle(double game) {
             if (Double.isNaN(crackleAt) || game < crackleAt) {
@@ -201,7 +204,11 @@ public final class RadioField {
 
     private final List<Station> stations = new ArrayList<>();
     private final int[] jumpScratch = new int[AerialRecorder.RATE];
-    private final Map<Long, double[]> mutuals = new HashMap<>();
+    /** The coupling from one station's aerial into another's, and what it was worked out for. */
+    private record Mutual(Station from, Station to, long fromVersion, long toVersion, double frequency, double[] ohms) {}
+
+    private final Map<Long, Mutual> mutuals = new HashMap<>();
+    private long nextId;
     private long tick;
 
     /**
@@ -216,6 +223,7 @@ public final class RadioField {
 
     public void remove(Station s) {
         stations.remove(s);
+        mutuals.values().removeIf(m -> m.from == s || m.to == s);
         s.aerial.clearDrive();
     }
 
@@ -384,11 +392,11 @@ public final class RadioField {
 
     /** Mutual impedance from x to r at f, cached until either moves or f drifts. */
     private double[] mutual(Station x, Station r, double f) {
-        long key = ((long) System.identityHashCode(x) << 32) ^ (System.identityHashCode(r) & 0xffffffffL);
-        double[] c = mutuals.get(key);
-        if (c != null && c[2] == x.version && c[3] == r.version && Math.abs(c[4] - f) <= 0.002 * f
-            && c[5] == System.identityHashCode(x.geometry) && c[6] == System.identityHashCode(r.geometry)) {
-            return c;
+        long key = x.id << 32 | r.id;
+        Mutual c = mutuals.get(key);
+        if (c != null && c.fromVersion == x.version && c.toVersion == r.version
+            && Math.abs(c.frequency - f) <= 0.002 * f) {
+            return c.ohms;
         }
         double[] z = AerialGeometry.mutual(x.geometry, r.geometry, f);
         // Past critical coupling (|Zm|^2 = Rx Rr, two masts a few blocks apart) the pair is one
@@ -402,10 +410,8 @@ public final class RadioField {
         double bound = CRITICAL_SHARE * seriesResistance(x, f) * seriesResistance(r, f);
         double k = 1 / Math.sqrt(1 + m2 / bound);
         z = new double[] {z[0] * k, z[1] * k};
-        c = new double[] {z[0], z[1], x.version, r.version, f, System.identityHashCode(x.geometry),
-            System.identityHashCode(r.geometry)};
-        mutuals.put(key, c);
-        return c;
+        mutuals.put(key, new Mutual(x, r, x.version, r.version, f, z));
+        return z;
     }
 
     // ---- noise -----------------------------------------------------------------------

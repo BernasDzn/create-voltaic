@@ -54,7 +54,7 @@ Wire gauges:
 | Medium Copper Cable | 6 mm² | 40 A | dynamo and motor circuits, 2400 V lines |
 | Heavy Copper Cable | 25 mm² | 100 A | station dynamo, battery banks, big feeders |
 
-Wire has real resistance, so long thin runs lose voltage, and hot copper resists more than cold (about 4 % for every 10 °C). Overloaded wire heats up: it glows, then smokes, and if it passes 90 °C for long it **burns through** and the circuit opens. Use a thicker gauge, a shorter run, or a higher voltage.
+Wire has real resistance, so long thin runs lose voltage, and hot copper resists more than cold (about 4 % for every 10 °C). Overloaded wire heats up: past its rated 90 °C it glows, then smokes, and at about 300 °C it **burns through** and the circuit opens (a server can set the temperature, or turn burning off). Use a thicker gauge, a shorter run, or a higher voltage.
 
 ### Reading what is happening
 
@@ -747,7 +747,6 @@ The router only drills a multilayer blank with the mask its core was exposed wit
 | Double-Sided Laminate | Compacting (heated): 2 glass pane + phenolic resin + 2 copper sheet → 2 |
 | Bonding Sheet | Mixing: glass pane + phenolic resin + 2 copper sheet → 2 (resin-soaked glass cloth with an outer copper foil) |
 | Copper Plating Bath (fluid) | Mixing (heated): crushed raw copper + kelp ash + water → 1000 mB (10 panels) |
-
 | Resistor | clay ball + coal + copper nugget |
 | Capacitor | paper + copper sheet |
 | Inductor | iron nugget + light copper wire |
@@ -1000,8 +999,9 @@ Point a Display Link at a Voltaic block and show its readings on a Display Board
 
 | Source | Available on |
 |---|---|
-| Voltage, Current, Power | dynamos, motors, alternator, battery, lamp, heater, resistor bank, switches, breaker, electrodes, arc furnace |
-| Frequency | alternator, frequency meter |
+| Voltage, Current, Power | dynamos, motors, alternator, battery, lamp, heater, resistor bank, switches, breaker, electrodes, arc furnace, both magnets, LED pilot light, horn speaker, creative sources |
+| Frequency | alternator, frequency meter, creative sources |
+| Current (what leaks to earth) | earth leakage breaker |
 | Voltage / Current | voltmeter / ammeter (what the meter reads) |
 | Energy (kWh register), Power, Voltage, Current | watt-hour meter |
 | Bank Charge (percent or progress bar) | lead-acid battery |

@@ -283,6 +283,9 @@ public class HandbookScreen extends Screen {
             y += ROW_H;
         }
         g.disableScissor();
+        if (rows.isEmpty()) {
+            g.drawWordWrap(font, Component.translatable("voltaic.handbook.no_match"), left + 9, y0 + 2, SIDEBAR_W - 16, MUTED);
+        }
         scrollBar(g, left + SIDEBAR_W - 4, y0, y1, sideScroll, rows.size() * ROW_H);
     }
 

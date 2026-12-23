@@ -543,6 +543,15 @@ public final class DeviceCodecs {
         return link;
     }
 
+    /**
+     * To call once a save has been read: forgets halves whose other half never came (its entry
+     * was damaged), which the next world opened could otherwise take for its own.
+     */
+    static synchronized void finishLoading() {
+        PENDING_LINKS.clear();
+        PENDING_RELAYS.clear();
+    }
+
     private DeviceCodecs() {}
 
     /** Saves a device, or returns null if its type has no codec. */

@@ -1641,6 +1641,8 @@ public class DraftingTableScreen extends Screen {
         // status
         if (simError != null) {
             g.drawString(font, Component.translatable("voltaic.drafting.sim_error"), x, y, BAD, false);
+        } else if (design.parts().isEmpty() && design.pins().isEmpty()) {
+            g.drawWordWrap(font, Component.translatable("voltaic.drafting.hint"), x, y, PANEL_W, DIM);
         } else if (preview != null && !preview.problems().isEmpty()) {
             // only the first problem fits above the pin list; the rest follow once it's fixed
             Board.Problem first = preview.problems().get(0);
@@ -1650,8 +1652,6 @@ public class DraftingTableScreen extends Screen {
             if (more > 0) {
                 g.drawString(font, Component.translatable("voltaic.drafting.more", more), x, y + font.split(text, PANEL_W).size() * 9, BAD, false);
             }
-        } else if (design.parts().isEmpty()) {
-            g.drawWordWrap(font, Component.translatable("voltaic.drafting.hint"), x, y, PANEL_W, DIM);
         } else if (previewMelted) {
             g.drawWordWrap(font, Component.translatable("voltaic.drafting.melted_status"), x, y, PANEL_W, BAD);
         } else {

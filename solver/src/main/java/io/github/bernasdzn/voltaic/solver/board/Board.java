@@ -181,6 +181,28 @@ public final class Board {
         return false;
     }
 
+    /**
+     * Whether the design can ring: a coil and a capacitor. The default backward-Euler rule
+     * takes energy out of a tank at every step, so at twenty steps a cycle it rings as if its
+     * Q were 6 whatever the coil's wire allows; such boards use the trapezoidal rule, as the
+     * grid and the radio boards do, which leaves the ringing to the parts.
+     */
+    private static boolean hasTank(BoardDesign d) {
+        boolean coil = false, capacitor = false;
+        for (BoardDesign.Part p : d.parts()) {
+            switch (p.kind()) {
+                case INDUCTOR, SEARCH_COIL, COIL, COUPLER -> coil = true;
+                case CAPACITOR, VARCAP -> capacitor = true;
+                default -> {
+                }
+            }
+        }
+        return coil && capacitor;
+    }
+
+    /** Volts of error a step may make on a board that {@linkplain #hasTank can ring}. */
+    static final double TANK_TOLERANCE = 0.003;
+
     /** An input pin moving more than this between ticks is an edge the board follows closely. */
     static final double INPUT_STEP = 0.5;
     /** What an output with nothing on it sees. */
@@ -385,6 +407,10 @@ public final class Board {
         }
         pushSurroundings();
         chips = hasChip(d);
+        if (plane == null && !chips && hasTank(d)) {
+            circuit.setIntegration(Circuit.Integration.TRAPEZOIDAL);
+            circuit.setStepTolerance(TANK_TOLERANCE, 0.0002);
+        }
         fets = plane == null && d.parts().stream().anyMatch(p -> p.kind() == BoardDesign.Kind.NMOS || p.kind() == BoardDesign.Kind.PMOS);
         if (chips) {
             // a chip's nodes switch in nanoseconds: steps after an edge start that short

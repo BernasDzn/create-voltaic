@@ -33,6 +33,8 @@
   rectifier (`rectifier`, `rectifier_on`). Notes in `art/renders/ac-machines-NOTES.md`.
 - `ac_machines/render.mjs`: renderer with cutout and depth-sorted translucent faces, full-bright faces
   and posed partials. Usage at the top of the file.
+- `defight.py`: run it last, after any generator. It moves overlapping faces in one plane 0.03 px apart, so
+  they don't shimmer in game; `--check` only lists the models that need it.
 - `check_model.py`: set `NO_SHAFT=1` for blocks without a shaft.
 - `gen_arc_furnace.py`: the arc furnace multiblock (static model, `electrodes` and `glow`
   partials, item model, atlas, `.bbmodel` sources) plus overlap, z-fighting and electrode-travel

@@ -125,28 +125,50 @@ class SPlan(Plan):
                 occ.add((x + DX[d] * k, y + DY[d] * k))
         return occ
 
-    def label_near(self, text, near=None):
-        """Puts text (about 0.6 of a point a character) on the free run of points nearest {@code near},
-        or the first free run from the bottom of the board."""
-        width = max(1, math.ceil(0.6 * len(text)))
-        occ = self.occupied() | {(x, y) for x, y, t in self.labels}
+    @staticmethod
+    def label_width(text):
+        """How many points a label covers: about 0.6 of one a character, from its own point on."""
+        return max(1, math.ceil(0.6 * len(text)))
+
+    def label_spots(self, text):
+        """Where the text fits on free points without running off the board."""
+        occ = self.occupied()
         for x, y, t in self.labels:
-            for k in range(max(1, math.ceil(0.6 * len(t)))):
-                occ.add((x + k, y))
-        options = []
-        for y in range(1, 15):
-            for x in range(0, 17 - width):
-                if all((x + k, y) not in occ for k in range(width)):
-                    ref = near or (8, 14)
-                    options.append((abs(x - ref[0]) + 1.5 * abs(y - ref[1]), x, y))
-        if not options and ' ' in text:
-            for word in text.split(' '):
-                self.label_near(word, near)
+            occ |= {(x + k, y) for k in range(self.label_width(t))}
+        width = self.label_width(text)
+        return [(x, y) for y in range(1, 15) for x in range(0, 16 - width)
+                if all((x + k, y) not in occ for k in range(width))]
+
+    def label_near(self, text, near=None):
+        """Puts text on the free run of points nearest {@code near}, or the first free run from the
+        bottom of the board. A label of two words that fits nowhere whole goes on two lines, or
+        with the second word further along: always in reading order, and close together."""
+        ref = near or (8, 14)
+
+        def cost(at):
+            return abs(at[0] - ref[0]) + 1.5 * abs(at[1] - ref[1])
+
+        spots = self.label_spots(text)
+        if spots:
+            x, y = min(spots, key=lambda at: (cost(at), at))
+            self.labels.append((x, y, text))
             return
-        assert options, ('no room for the label', text)
-        options.sort()
-        _, x, y = options[0]
-        self.labels.append((x, y, text))
+        assert ' ' in text, ('no room for the label', text)
+        first, second = text.split(' ', 1)
+        pairs = []
+        for a in self.label_spots(first):
+            for b in self.label_spots(second):
+                gap = b[0] - a[0] - self.label_width(first)
+                if b[1] == a[1] and gap >= 0:
+                    apart = gap
+                elif 0 < b[1] - a[1] <= 2:
+                    apart = 4 * (b[1] - a[1] - 1) + abs(b[0] - a[0])
+                else:
+                    continue
+                pairs.append((3 * apart + min(cost(a), cost(b)), a, b))
+        assert pairs, ('no room for the label', text)
+        _, a, b = min(pairs)
+        self.labels += [(*a, first), (*b, second)]
 
     def check_pins(self):
         for k, i, x, y, n, name in self.pins:
@@ -279,13 +301,10 @@ def finish(spec, pos):
 def put_labels(spec, pos, p):
     if os.environ.get('SKIP_LABELS'):
         return
-    for text, near in spec.notes:
-        near_cell = None
-        if near:
-            x, y, d = pos[near]
-            near_cell = (x + 1, y)
-        p.label_near(text, near_cell)
     p.label_near(spec.caption)
+    for text, near in spec.notes:
+        x, y, d = pos[near]
+        p.label_near(text, (x + 1, y))
 
 
 def random_move(spec, pos, rnd):
@@ -449,41 +468,50 @@ SOUND.led('LED', 'led', 'GND')
 
 
 # ---------------------------------------------------------------- metal detector
-#  A is a Wien-bridge oscillator at about 1 kHz (16k and 10 nF) round the mid-rail M: IN+ takes the
+#  A is a Wien-bridge oscillator at 100 Hz (16k and 100 nF) round the mid-rail M: IN+ takes the
 #  series RC / parallel RC network from OSC, IN- the gain divider Rg to M and Rf1 + (Rf2 across two
 #  antiparallel diodes) from OSC, so the gain is a little over 3 until the diodes conduct and take the
-#  amplitude down to where it holds. OSC drives the search coil (10 mH) in parallel with Ct, through
-#  Rdrv. The tank is tuned a little above the oscillator, on the steep side of its resonance: iron
-#  raises the coil's inductance, lowers the tank's frequency towards the oscillator's and the tank's
-#  voltage rises (copper does the opposite). A diode, 1M and 220 nF turn that into DET (above M);
-#  B compares DET (IN+) with the NULL pot (IN-) and lights the LED when it is above.
-def metal_detector(ct=0.22e-6, ra=339e3, rb=451e3):
+#  amplitude down to where it holds, well inside what the output can swing. Rpd keeps a few mA in the
+#  output's upper transistor, so it never hands over to the lower one in mid wave (a VT358 clicks
+#  there); that and the low frequency keep the board cheap to simulate.
+#  OSC feeds two arms of a bridge. One is Rdrv into the search coil (1 H, 63 ohm of wire) in parallel
+#  with Ct: the tank is tuned a little above the oscillator, on the steep side of its resonance, so
+#  iron, which raises the coil's inductance, brings it closer and the tank's voltage rises (copper
+#  does the opposite). The other is the divider Ra - NULL pot - Rb. A diode, 220k and 4.7 uF take the
+#  peak of each, DET and REF, and B compares them and lights the LED when DET is above. Supply,
+#  oscillator level and diode drop move both alike, so the null holds from 11 to 13 V. An iron block
+#  beside the board moves DET by about 55 mV; the pot at mid travel wants 30.
+def metal_detector(ct=2.2e-6, ra=4.7e3, rb=3.2e3):
     s = Spec('Metal Detector', 'Metal Detector',
              {'VCC': 'VCC', 'GND': 'GND', '1OUT': 'OSC', '1IN-': 'NG', '1IN+': 'WP',
               '2IN+': 'DET', '2IN-': 'REF', '2OUT': 'OUT'},
-             ['GND', 'VCC', 'M', 'OSC', 'WP', 'NG', 'n1', 'f1', 'T', 'DET', 'REF', 'OUT', 'ra', 'rb', 'led'],
+             ['GND', 'VCC', 'M', 'OSC', 'WP', 'NG', 'n1', 'f1', 'T', 'DET', 'REF', 'OUT', 'W', 'ra', 'rb', 'led'],
              vcc_gnd() + [('OUT', 1, 'OUT', 'OUT', 'R')], notes=[('NULL', 'POT')])
     s.r('Rm1', 2.2e3, 'VCC', 'M')
     s.r('Rm2', 2.2e3, 'M', 'GND')
     s.c('Cm', 47e-6, 'M', 'GND')
+    s.r('Rpd', 1e3, 'OSC', 'GND')
     s.r('Rws', 16e3, 'OSC', 'n1')
-    s.c('Cws', 10e-9, 'n1', 'WP')
+    s.c('Cws', 100e-9, 'n1', 'WP')
     s.r('Rwp', 16e3, 'WP', 'M')
-    s.c('Cwp', 10e-9, 'WP', 'M')
+    s.c('Cwp', 100e-9, 'WP', 'M')
     s.r('Rg', 10e3, 'NG', 'M')
-    s.r('Rf1', 18e3, 'OSC', 'f1')
+    s.r('Rf1', 15e3, 'OSC', 'f1')
     s.r('Rf2', 22e3, 'f1', 'NG')
     s.d('Dp', 'f1', 'NG')
     s.d('Dn', 'NG', 'f1')
     s.r('Rdrv', 4.7e3, 'OSC', 'T')
-    s.span('SC', 'SC', 0.1, 'T', 'M')
+    s.span('SC', 'SC', 1.0, 'T', 'M')
     s.c('Ct', ct, 'T', 'M')
     s.d('Dd', 'T', 'DET')
-    s.r('Rdet', 1e6, 'DET', 'M')
-    s.c('Cdet', 220e-9, 'DET', 'M')
-    s.r('Ra', ra, 'VCC', 'ra')
-    s.pot('POT', 10e3, 'ra', 'REF', 'rb')
-    s.r('Rb', rb, 'rb', 'GND')
+    s.r('Rdet', 220e3, 'DET', 'M')
+    s.c('Cdet', 4.7e-6, 'DET', 'M')
+    s.r('Ra', ra, 'OSC', 'ra')
+    s.pot('POT', 500.0, 'ra', 'W', 'rb')
+    s.r('Rb', rb, 'rb', 'M')
+    s.d('Dr', 'W', 'REF')
+    s.r('Rref', 220e3, 'REF', 'M')
+    s.c('Cref', 4.7e-6, 'REF', 'M')
     s.r('Rled', 680.0, 'OUT', 'led')
     s.led('LED', 'led', 'GND')
     return s
@@ -499,7 +527,12 @@ POS = {
         'Cf': (12, 12, 3), 'Ra': (11, 1, 0), 'POT': (12, 3, 1), 'Rb': (10, 5, 1),
         'Rled': (15, 12, 1), 'LED': (14, 14, 1), 'pin TACHO': (0, 5), 'pin OUT': (15, 7)},
     'Sound Trigger': {'U': (6, 6, 0), 'Rmic': (0, 3, 1), 'MIC': (2, 14, 2), 'C1': (2, 12, 0), 'Rbias': (2, 1, 1), 'Rm1': (5, 4, 1), 'Rm2': (3, 7, 3), 'Cm': (3, 7, 3), 'Rf': (6, 11, 0), 'Rg': (10, 12, 2), 'Cg': (8, 12, 2), 'D1': (7, 14, 0), 'Cp': (11, 8, 0), 'Rp': (8, 14, 3), 'Ra': (13, 1, 2), 'POT': (9, 2, 1), 'Rb': (10, 9, 2), 'Rled': (12, 6, 2), 'LED': (12, 7, 1), 'pin OUT': (15, 6)},
-    'Metal Detector': {'U': (6, 5, 0), 'Rm1': (0, 1, 1), 'Rm2': (0, 8, 0), 'Cm': (0, 9, 0), 'Rws': (8, 11, 0), 'Cws': (9, 11, 3), 'Rwp': (9, 10, 2), 'Cwp': (8, 9, 1), 'Rg': (7, 9, 1), 'Rf1': (5, 7, 2), 'Rf2': (4, 12, 3), 'Dp': (3, 7, 1), 'Dn': (3, 8, 2), 'Rdrv': (7, 12, 1), 'Ct': (6, 13, 2), 'Dd': (10, 12, 0), 'Rdet': (13, 13, 2), 'Cdet': (13, 14, 2), 'Ra': (3, 1, 2), 'Rb': (4, 2, 0), 'Rled': (13, 4, 1), 'LED': (14, 5, 0), 'SC': (9, 13, 0), 'POT': (4, 4, 3), 'pin OUT': (15, 2)},
+    'Metal Detector': {'U': (6, 5, 0), 'Rm1': (0, 1, 1), 'Rm2': (0, 8, 0), 'Cm': (0, 9, 0), 'Rws': (8, 11, 0),
+        'Cws': (9, 11, 3), 'Rwp': (9, 10, 2), 'Cwp': (9, 10, 2), 'Rg': (7, 9, 1), 'Rpd': (3, 6, 2),
+        'Rf1': (5, 7, 2), 'Rf2': (4, 13, 3), 'Dp': (2, 8, 0), 'Dn': (3, 8, 2), 'Rdrv': (7, 11, 1),
+        'Ct': (5, 13, 3), 'Dd': (8, 13, 1), 'Rdet': (11, 12, 1), 'Cdet': (9, 1, 1), 'Rled': (13, 6, 0),
+        'LED': (15, 9, 1), 'SC': (9, 13, 0), 'pin OUT': (15, 2), 'Ra': (3, 4, 2), 'POT': (2, 1, 1),
+        'Rb': (3, 1, 0), 'Dr': (8, 1, 1), 'Rref': (9, 3, 0), 'Cref': (8, 2, 0)},
 }
 
 SPECS = {

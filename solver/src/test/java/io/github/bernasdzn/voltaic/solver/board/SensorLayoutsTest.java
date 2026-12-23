@@ -418,7 +418,23 @@ class SensorLayoutsTest {
         double simulated = 13.0;
         double cpu = (System.nanoTime() - t0) / 1e9;
         System.out.printf("metal detector: %d solver steps for %.0f s of board time, %.1f s of CPU%n", dts.size(), simulated, cpu);
-        assertTrue(dts.size() / simulated < 120_000, "solver steps per board second: " + dts.size() / simulated);
+        assertTrue(dts.size() / simulated < 8_000, "solver steps per board second: " + dts.size() / simulated);
         assertFalse(b.partFailed(part(b, Kind.OPAMP)));
+    }
+
+    @Test
+    void theMetalDetectorKeepsItsNullOnAFlatOrAFullBattery() throws IOException {
+        // coil and reference are rectified from the same oscillator, so a supply that sags moves both
+        for (double supply : new double[] {11, 13}) {
+            Board b = load("metal_detector.pcb", "Metal Detector");
+            int out = pin(b, "OUT");
+            b.setSupplyVoltage(supply);
+            b.setSurroundings(new Surroundings(20, 300, 0));
+            run(b, 3);
+            assertFalse(high(b, out), "nothing near, on " + supply + " V: low");
+            b.setSurroundings(new Surroundings(20, 300, 0.025));
+            run(b, 2);
+            assertTrue(high(b, out), "an iron block beside it, on " + supply + " V: high");
+        }
     }
 }
