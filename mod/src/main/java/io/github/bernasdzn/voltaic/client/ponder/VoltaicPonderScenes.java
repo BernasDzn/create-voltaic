@@ -640,7 +640,7 @@ public final class VoltaicPonderScenes {
         scene.idle(10);
         scene.overlay().showText(90)
             .text("A solenoid switch is where redstone meets the grid: an inline switch that is closed while powered")
-            .pointAt(util.vector().topOf(sol))
+            .pointAt(low(util, sol))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
@@ -1377,7 +1377,7 @@ public final class VoltaicPonderScenes {
             .pointAt(util.vector().topOf(util.grid().at(4, 0, 3)))
             .placeNearTarget()
             .attachKeyFrame();
-        scene.idle(60);
+        scene.idle(80);
         show(scene, util, cnc);
         scene.idle(10);
         scene.overlay().showControls(util.vector().topOf(cnc), Pointing.DOWN, 25).rightClick()
@@ -1404,7 +1404,7 @@ public final class VoltaicPonderScenes {
         prop(scene, uv, "lit", "true");
         scene.overlay().showText(80)
             .text("The UV exposure unit prints the mask onto the resist")
-            .pointAt(util.vector().topOf(uv))
+            .pointAt(low(util, uv))
             .placeNearTarget();
         scene.idle(90);
         show(scene, util, wetHeater);
@@ -1519,7 +1519,7 @@ public final class VoltaicPonderScenes {
             .withItem(new ItemStack(VoltaicItems.LAMINATED_CORE.get()));
         scene.overlay().showText(100)
             .text("For 4 layers, the inner two are etched first: a laminate with resist becomes a laminated inner core, exposed with the 4-layer mask")
-            .pointAt(util.vector().topOf(uv))
+            .pointAt(low(util, uv))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(110);

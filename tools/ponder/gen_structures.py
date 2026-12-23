@@ -226,7 +226,7 @@ def _():
 @scene('radio/horn_speaker', (7, 3, 5))
 def _():
     return {(1, 1, 2): V + 'creative_function_generator[face=floor,facing=north]',
-            (4, 1, 2): V + 'horn_speaker[facing=south]'}
+            (4, 1, 2): V + 'horn_speaker[facing=north]'}
 
 @scene('control/voltage_regulator', (7, 3, 6))
 def _():
