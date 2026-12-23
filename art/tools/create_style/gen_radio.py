@@ -246,12 +246,17 @@ def loop_aerial():
           uv={fc: [8, 0, 9, 1] for fc in FACES})
     for x in (7.4, 8.6):                                  # leads from the winding down to the slip rings
         f.box(f'lead_{x}', (x - 0.2, 3, 6.7), (x + 0.2, 6, 7), 'copper', faces=('north', 'east', 'west'))
+    def upright(name, a, b, tex, faces):
+        """A post through both blocks, cut where they meet: one face can't show more than 16 px of texture."""
+        f.box(name + '_lower', a, (b[0], 16, b[2]), tex, faces=faces)
+        f.box(name + '_upper', (a[0], 16, a[2]), b, tex, faces=faces)
+
     # the frame: 14 wide, rails 1.5 thick, 3 deep (z 6.5..9.5)
     f.box('rail_bottom', (1, 6, 6.5), (15, 7.5, 9.5), 'wood')
     f.box('rail_top', (1, 29, 6.5), (15, 30.5, 9.5), 'wood')
-    f.box('stile_west', (1, 7.5, 6.75), (2.5, 29, 9.25), 'pole', faces=SIDES)
-    f.box('stile_east', (13.5, 7.5, 6.75), (15, 29, 9.25), 'pole', faces=SIDES)
-    f.box('spreader_v', (7.25, 7.5, 7), (8.75, 29, 9), 'pole', faces=SIDES)
+    upright('stile_west', (1, 7.5, 6.75), (2.5, 29, 9.25), 'pole', SIDES)
+    upright('stile_east', (13.5, 7.5, 6.75), (15, 29, 9.25), 'pole', SIDES)
+    upright('spreader_v', (7.25, 7.5, 7), (8.75, 29, 9), 'pole', SIDES)
     f.box('spreader_w', (2.5, 17.5, 7), (7.25, 18.5, 9), 'wood', faces=('north', 'south', 'up', 'down'))
     f.box('spreader_e', (8.75, 17.5, 7), (13.5, 18.5, 9), 'wood', faces=('north', 'south', 'up', 'down'))
     f.box('finial', (7, 30.5, 7), (9, 31.5, 9), 'brass')
@@ -263,8 +268,8 @@ def loop_aerial():
         x0, x1, y0, y1 = 2.5 + d, 13.5 - d, 7.5 + d, 29 - d
         f.box(f'turn{i}_top', (x0, y1 - w, 7.75), (x1, y1, 8.25), 'copper')
         f.box(f'turn{i}_bottom', (x0, y0, 7.75), (x1, y0 + w, 8.25), 'copper')
-        f.box(f'turn{i}_west', (x0, y0 + w, 7.75), (x0 + w, y1 - w, 8.25), 'copper', faces=('north', 'south', 'west', 'east'))
-        f.box(f'turn{i}_east', (x1 - w, y0 + w, 7.75), (x1, y1 - w, 8.25), 'copper', faces=('north', 'south', 'west', 'east'))
+        upright(f'turn{i}_west', (x0, y0 + w, 7.75), (x0 + w, y1 - w, 8.25), 'copper', ('north', 'south', 'west', 'east'))
+        upright(f'turn{i}_east', (x1 - w, y0 + w, 7.75), (x1, y1 - w, 8.25), 'copper', ('north', 'south', 'west', 'east'))
     # the two ends run down the spindle to the slip rings
     f.box('lead_out', (7.2, 6, 6.7), (7.6, 8.3, 7), 'copper', faces=('north', 'east', 'west'))
     f.write()

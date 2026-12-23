@@ -304,6 +304,9 @@ public class OscilloscopeScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        if (sy == 0) { // a sideways swipe
+            return false;
+        }
         int step = sy > 0 ? -1 : 1;
         if (inside(mx, my, left + GX, top + GY, GW, GH)) {
             change(s -> s.timebase = Mth.clamp(s.timebase + step, 0, ScopeSettings.TIMEBASES.length - 1));

@@ -131,6 +131,17 @@ def copyHandbook = tasks.register('copyHandbook', Copy) {
 sourceSets.main.resources.srcDir(files(layout.buildDirectory.dir('generated/handbook')).builtBy(copyHandbook))
 neoForge.ideSyncTask copyHandbook
 
+// The tested boards in docs/layouts ship as assets/voltaic/layouts, so every drafting table
+// lists them after the player's own.
+def copyLayouts = tasks.register('copyLayouts', Copy) {
+    from(rootProject.file('docs/layouts')) {
+        include '*/*.pcb'
+    }
+    into layout.buildDirectory.dir('generated/layouts/assets/voltaic/layouts')
+}
+sourceSets.main.resources.srcDir(files(layout.buildDirectory.dir('generated/layouts')).builtBy(copyLayouts))
+neoForge.ideSyncTask copyLayouts
+
 idea {
     module {
         downloadSources = true

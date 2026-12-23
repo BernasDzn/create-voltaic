@@ -236,12 +236,6 @@ public class HandbookScreen extends Screen {
     // ---- rendering ----
 
     @Override
-    public void render(GuiGraphics g, int mx, int my, float partialTicks) {
-        super.render(g, mx, my, partialTicks);
-        // frame on top of the widgets' background? no: draw panel first, widgets after
-    }
-
-    @Override
     public void renderBackground(GuiGraphics g, int mx, int my, float partialTicks) {
         super.renderBackground(g, mx, my, partialTicks);
         // brass frame

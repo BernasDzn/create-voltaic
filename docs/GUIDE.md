@@ -54,13 +54,17 @@ Wire gauges:
 | Medium Copper Cable | 6 mm² | 40 A | dynamo and motor circuits, 2400 V lines |
 | Heavy Copper Cable | 25 mm² | 100 A | station dynamo, battery banks, big feeders |
 
-Wire has real resistance, so long thin runs lose voltage. Overloaded wire heats up: it glows, then smokes, and if it passes 90 °C for long it **burns through** and the circuit opens. Use a thicker gauge, a shorter run, or a higher voltage.
+Wire has real resistance, so long thin runs lose voltage, and hot copper resists more than cold (about 4 % for every 10 °C). Overloaded wire heats up: it glows, then smokes, and if it passes 90 °C for long it **burns through** and the circuit opens. Use a thicker gauge, a shorter run, or a higher voltage.
 
 ### Reading what is happening
 
 - **Engineer's Goggles** (from Create): look at any electrical block to see its volts, amps, watts, temperatures and state.
 - **Multimeter** (item): right-click any electrical block to print every terminal's voltage, the current and power, charge, cable temperatures, and how big the circuit is.
 - **Ammeter / voltmeter blocks**: needles you can read from across the room, plus a comparator signal.
+
+### When nobody is near
+
+A circuit runs while any of its blocks is in a loaded chunk, and stands still when the last of them unloads: batteries keep their charge, hot things their heat and meters their count, and it all goes on when you come back. A generator or motor whose own chunk unloads while the rest of the circuit runs coasts to a stop until its shaft is there again. To keep a distant power station running, keep its chunks loaded, as for any Create machine.
 
 ### Voltages in the mod
 
@@ -162,7 +166,7 @@ Push the handle forward and the motor runs up smoothly; pull it back past off an
 
 ### Lead-Acid Battery
 
-**What:** a 120 V, 40 Ah battery (about 4.8 kWh). It charges when the circuit voltage is above its own and discharges when below. A new battery is 50 % charged; the charge stays on the item when you break it.
+**What:** a 120 V, 40 Ah battery (about 4.8 kWh). It charges when the circuit voltage is above its own and discharges when below. A new battery is 50 % charged; the charge stays on the item when you break it. A battery that runs flat stops delivering: over the last few percent its voltage falls away under load, and it gives nothing more until it is charged.
 
 **Place:** the terminals face you. **Batteries placed one behind the other with the same facing** strap together in parallel automatically (busbars), forming a bank. Goggles on any of them show the whole bank.
 
@@ -399,7 +403,7 @@ The filament is simulated. It heats and cools with a lag (a cold filament has a 
 
 ### Electrolytic Electrodes
 
-**What:** a rack of electrode plates that sits on a Create **basin** and makes it an electrolytic cell, the way a mixer makes it a mixing basin. Copper anodes hang from the + bus bar, iron cathodes from the − bar. Whatever electrolysis recipe the basin's contents match runs on the **charge** that passes between the plates (Faraday's law: metal moved is proportional to coulombs), so more current means faster work. A working cell is about 2.9 Ω: 5 kW and 42 A at 120 V DC. With nothing to work on, the plates stand in water and pass almost nothing.
+**What:** a rack of electrode plates that sits on a Create **basin** and makes it an electrolytic cell, the way a mixer makes it a mixing basin. Copper anodes hang from the + bus bar, iron cathodes from the − bar. Whatever electrolysis recipe the basin's contents match runs on the **charge** that passes between the plates (Faraday's law: metal moved is proportional to coulombs), so more current means faster work. A working cell is about 2.9 Ω: 5 kW and 42 A at 120 V DC. It needs **DC**: on AC the plates undo in one half cycle what they did in the other, so nothing is made (goggles say so); put a rectifier in front. With nothing to work on, the plates stand in water and pass almost nothing.
 
 Electrolysis recipes:
 - **Electrorefining:** crushed copper, iron, gold or zinc ore + 50 mB water → an ingot and three nuggets (copper also has a 10 % chance of a gold nugget), versus one ingot from smelting. 167 C per ore: 4 s at 42 A.
@@ -550,7 +554,7 @@ Electrolysis recipes:
 
 **Reading:** five dials, left to right 1000, 100, 10, 1 and (red ring) 0.1 kWh per division; neighbouring pointers turn opposite ways, as on a real register. Read each dial as the figure the pointer has last passed. Or right-click it with an empty hand, or look with goggles (sneak for the meter constant and its own consumption). The register wraps at 9999.9 kWh.
 
-**Behaviour:** the disc takes about a second to spin up and run down. Below about 12 W it doesn't start (pivot friction), as with real meters, and it never creeps on no load. If power flows back from the load side (a battery or a generator on the load side feeding the line), the disc turns backwards and the dials run down. The count keeps going while the chunk is unloaded.
+**Behaviour:** the disc takes about a second to spin up and run down. Below about 12 W it doesn't start (pivot friction), as with real meters, and it never creeps on no load. If power flows back from the load side (a battery or a generator on the load side feeding the line), the disc turns backwards and the dials run down. The count is saved, and goes on as long as any part of its circuit is in a loaded chunk.
 
 **Redstone:** a comparator reads a short pulse (15, for 4 ticks) each time a whole kilowatt-hour goes past, forwards or backwards: count it with a circuit board, or send it anywhere with a Redstone Link.
 
@@ -629,13 +633,13 @@ You design a circuit at the drafting table, fabricate it into a card, and lay th
 - Click a switch, button or potentiometer while the circuit runs to work it, as you would on the placed board.
 - **Interact** (under Tools) only works things: flip inputs, press buttons, turn pots, select a part to change its value, without ever placing anything. **Move** picks up a part, label or pin and drops it where you let go (pins keep their number and their wires).
 - Transistors go on a point with their leads on neighbours: scroll or press R to turn them.
-- Right-click removes. Jumpers hop over traces.
+- Right-click removes. Jumpers hop over traces. **Ctrl+Z** undoes and **Ctrl+Y** (or Ctrl+Shift+Z) redoes, Clear and Load included.
 - Set a part's value in the Value box (SI prefixes work: 4.7k, 100n, 2u2).
 - Set the board **Supply** voltage and **Name**.
 - The circuit **runs live** while you draw: nets are tinted by voltage and dots crawl along parts with current. Click an input pin to flip it between the supply and 0 V; the panel lists the first few inputs and outputs with their state.
 - **Plot mask** prints the photomask (costs 1 acetate film + 1 ink sac).
 - Right-clicking the table with a card, board or mask copies its design onto the table.
-- **Save** keeps the layout on your computer, like a Create schematic: a `.pcb` file named after the board in the `pcb_layouts` folder of your game folder. Saving under the same name updates it. **Load** lists your saved layouts (search them; hover one to preview it) and puts the one you click on the table. Copy `.pcb` files to share layouts with other players or take them to another world.
+- **Save** keeps the layout on your computer, like a Create schematic: a `.pcb` file named after the board in the `pcb_layouts` folder of your game folder. Saving under the same name updates it. **Load** lists your saved layouts, then the mod's own ready-made ones (radio, logic, computer and sensor boards); search them by name or group, hover one to preview it, and click it to put it on the table. Copy `.pcb` files to share layouts with other players or take them to another world.
 
 Problems the table flags: no GND pin (the board needs one to measure from), and a VCC pin on the GND net. A board without a VCC pin is fine: a passive board (a divider, a filter) runs off its inputs. A mask with problems will not be drilled.
 
@@ -744,7 +748,6 @@ The router only drills a multilayer blank with the mask its core was exposed wit
 | Bonding Sheet | Mixing: glass pane + phenolic resin + 2 copper sheet → 2 (resin-soaked glass cloth with an outer copper foil) |
 | Copper Plating Bath (fluid) | Mixing (heated): crushed raw copper + kelp ash + water → 1000 mB (10 panels) |
 
-All the baths and inks are ordinary fluids: carry them in plain buckets, pipe them, store them in fluid tanks.
 | Resistor | clay ball + coal + copper nugget |
 | Capacitor | paper + copper sheet |
 | Inductor | iron nugget + light copper wire |
@@ -753,11 +756,15 @@ All the baths and inks are ordinary fluids: carry them in plain buckets, pipe th
 | P-Channel MOSFET | polished rose quartz + glowstone dust + 3 copper nuggets |
 | Wire Jumper | copper nugget |
 
+All the baths and inks are ordinary fluids: carry them in plain buckets, pipe them, store them in fluid tanks.
+
 Intermediate boards (Drilled Panel, Drilled, Laminated, Exposed, Developed, Etched, Bare Copper, Masked, Assembled Card, and the inner core stages and Multilayer Blank) carry the design with them; you only make them on the line.
 
 ### Schematics
 
-Create schematics copy Voltaic builds whole: placed boards keep their card (layout, parts, pins, settings) and every wire between the copied blocks is strung again, terminal to terminal, when the schematic is printed. Wires to blocks outside the schematic's area are left out. This works with the creative **Print** and anything else that places blocks with their data (structure blocks, /clone). A survival schematicannon places the blocks but not the cards or wires: lay the cards and string the wires yourself.
+Create schematics copy Voltaic builds whole: placed boards keep their card (layout, parts, pins, settings) and every wire between the copied blocks is strung again, terminal to terminal, when the schematic is printed. Settings are copied too: a breaker's or fuse's rating, an earth-leakage breaker's sensitivity, a field rheostat, an alternator's excitation, a regulator's set point, a scope with its leads and knobs, a loop aerial's bearing, and everything on the creative instruments. What a block *holds* is not: batteries come out new and magnets empty. Wires to blocks outside the schematic's area are left out.
+
+This works with the creative **Print**, with a **schematicannon** (each board costs a finished card of the same design), and with anything else that places blocks with their data (structure blocks, /clone).
 
 ### Board parts
 
@@ -803,6 +810,16 @@ Every part is simulated as the real device, so it works (and fails) the way the 
 
 **Sensor circuits.** A sensor on a board reads the world around it: a thermistor the air, a photocell the light, a microphone the sounds, a search coil the iron nearby. Put a thermistor or photocell at the bottom of a divider with a fixed resistor above it, feed that midpoint to one input of a Dual Op-Amp and a reference voltage (a second divider, or a source on an input pin) to the other, and the op-amp is a comparator that flips as the reading crosses the reference. Add a resistor from the output back to the non-inverting input and it gains hysteresis, so it does not chatter at the threshold. Wire an LED to the output, or a transistor driving a relay, and the board is a thermostat (the thermistor next to a heat source, the LED or relay as the heater) or a daylight switch (a photocell in the open, the lamp on in the dark). Swap the two inputs to reverse which side switches on. The reading follows the world: a thermistor takes seconds to follow a fire, a photocell darkens slowly, and boards under a roof see only lamps.
 
+**Ready-made sensor layouts.** Press **Load** on a drafting table and pick one from the *sensors* group; each runs on a 12 V supply (+ to `12V`, − to `GND`). The pot marked on the board (SET, SENS or NULL) moves the point where each one switches; as drawn it stands at the value in the table. OUT is about 10 V when high and can drive a relay coil through a transistor, another card, or a comparator beside the board.
+
+| Layout | Does |
+|---|---|
+| Thermostat | OUT and the LED are on while the air at the board is colder than about 60 °C. Put it by the furnace or heater it watches. |
+| Daylight Switch | On in the dark (below about 20 lux), off in daylight. Lamps light it too, so keep it out of the light it switches. |
+| Speed Governor | A small dynamo on the shaft gives `TACHO` its speed as 0 to 24 V. OUT rises when the shaft is above half speed and falls below it, smoothly rather than on and off: feed it back to whatever loads or brakes the shaft. |
+| Sound Trigger | A bang, a bell or a note block nearby switches it on for 2 to 3 seconds. |
+| Metal Detector | On when iron comes within about a block of its search coil. Turn NULL until the LED just goes out with nothing near. |
+
 ### Example: a NOT gate card (inverter)
 
 1. Drafting table, Supply 120 V. Place a VCC pin and a GND pin.
@@ -814,7 +831,7 @@ Every part is simulated as the real device, so it works (and fails) the way the 
 
 ### Example: the Voltaic-4 computer
 
-A 4-bit computer built from four chip boards wired together. The four `.pcb` layouts are in `docs/layouts/computer`: put them in `pcb_layouts` in your game folder and load them from the drafting table's layouts list. Two of them use four copper layers, so for now they print at the creative PCB table only. A ready-made Create schematic of the whole build, supply, clock and wires included, closed in a copper cabinet with a lamp display on its front, is `docs/layouts/computer/voltaic4_computer.nbt`: put it in your `schematics` folder and print it (see *Printing the schematics* below).
+A 4-bit computer built from four chip boards wired together. The four layouts are in the drafting table's **Load** list, in the *computer* group. Two of them use four copper layers: print those at the creative PCB table, or make them in survival as *Layered boards (survival)* shows. A ready-made Create schematic of the whole build, supply, clock and wires included, closed in a copper cabinet with a lamp display on its front, is `docs/layouts/computer/voltaic4_computer.nbt`: put it in your `schematics` folder and print it (see *Printing the schematics* below).
 
 | Board | Chips | IN pins | OUT pins |
 |---|---|---|---|
@@ -847,7 +864,7 @@ The LEDs read Q3 to Q0 left to right.
 
 **The lamp display** (in the schematics). The Output board's LEDs are small, so the cabinets show the number on four amber 120 V LED pilot lights instead, each switched by a relay (they snap on and off; a filament lamp fades):
 
-1. A **Relay Driver** board (`docs/layouts/computer/relay_driver.pcb`): four channels, each a 2.2 kΩ base resistor into an NPN transistor that pulls one relay coil to ground, with a diode across the coil (it catches the coil's kick when the transistor lets go) and a 4.7 kΩ resistor beside it. Pins: IN 1-4 (`Q1`-`Q4`), OUT 1-4 (`COIL1`-`COIL4`), VCC (`COIL+ 120V`) and GND.
+1. A **Relay Driver** board (in the same *computer* group): four channels, each a 2.2 kΩ base resistor into an NPN transistor that pulls one relay coil to ground, with a diode across the coil (it catches the coil's kick when the transistor lets go) and a 4.7 kΩ resistor beside it. Pins: IN 1-4 (`Q1`-`Q4`), OUT 1-4 (`COIL1`-`COIL4`), VCC (`COIL+ 120V`) and GND.
 2. The Output board's Q0-3 (OUT 1-4) to the driver's IN 1-4, the driver's GND to the 5 V supply's −.
 3. A 120 V supply for the coils: + to the driver's VCC and to each relay's coil +; − to the 5 V supply's −.
 4. Each driver OUT to its relay's coil −.
@@ -880,7 +897,7 @@ For two computers to swap results, give each its own sender, transmitter and rec
 
 1. Print the emitter, then the receiver about 5 blocks beside it, both on open ground (the masts need the height). Give the valves a few seconds to warm up.
 2. Flip the emitter's lever off: about every 5 s it sends the number its own lamps show.
-3. At the receiver, the Tone Detector's LED flickers with the bits, and about 3 s after each word its lamps show the same number. The first word after printing is usually garbled; then 1, 2, 3, ... 15, 0. On a slow computer (the game shows boards running slow) a word can now and then come out wrong.
+3. At the receiver, the Tone Detector's LED flickers with the bits, and about 3 s after each word its lamps show the same number. The first word after printing is usually garbled; then 1, 2, 3, ... 15, 0. If the game runs slow (goggles show the boards behind real time) a word can still come out wrong now and then.
 4. If the far lamps don't follow (another transmitter nearby, or a very different distance): put the emitter's lever **on** (it stops sending), hold the transmitter board's telegraph key, and at the receiver turn the reaction up until the headphones whistle, and then a good way further (about 20 % more: a strong station close by otherwise pulls the set into step with itself and the whistle dies), then the dial until the whistle is a middle-pitched tone (about 800 Hz). The Tone Detector's LED should light while you hold the key and go dark when you let go: if hiss lights it, turn its sensitivity down a little. Let go of the key and put the lever off.
 
 **The crystal receiver: `voltaic4_crystal_receiver.nbt`.** The same receiving cabinet with the radio set swapped for one board: the Crystal Carrier Receiver hangs on the front wall (its dial and CARRIER lamp in reach) and its OUT goes straight into the Data Receiver. No valves to warm, no amplifier, no tone detector, no reaction to set; it runs off the cabinet's 5 V alone. It hears only a carrier that is near (up to about 60 blocks from the emitter), and it comes printed already tuned to the emitter's transmitter.
@@ -919,7 +936,7 @@ Draw a radio on a card and it really is one: the board runs its tuned circuits a
 
 **Horn Loudspeaker** (block). Stands on a floor on its base, hangs on a wall on a bracket (horn pointing out of the wall) or from a ceiling on a rod; the wrench turns one on a floor or ceiling. An 8 ohm horn that plays whatever current flows through it, for everyone about 50 blocks around: a function generator's tone, an alternator's whine. About 1 W is loud; it is rated 10 W and a coil held far over that burns open. A board plays its own audio through its headphone and loudspeaker parts, not through wires to a horn (boards and the grid only swap values once a tick).
 
-**Ready-made layouts.** Twelve tested layouts come as `.pcb` files (in the mod's source, `docs/layouts/radio`): put them in `pcb_layouts` in your game folder and load them from the drafting table's layouts list.
+**Ready-made layouts.** Twelve tested layouts are in the drafting table's **Load** list, in the *radio* group.
 
 | Layout | Supply | Use |
 |---|---|---|
@@ -931,8 +948,8 @@ Draw a radio on a card and it really is one: the board runs its tuned circuits a
 | Loop Receiver | 22.5 V (VCC 1), 6.3 V heater (VCC 2) | For the Loop Aerial: + post to AERIAL 1, - post to EARTH 1. Bring the reaction up until it just oscillates (about 8 %), sweep the dial (the first capacitor) for a whistle, then turn the loop's capacitor (the second, near the aerial post) for the loudest: it peaks sharply, near 70 %. Turn the frame for the loudest, or for the null to take a bearing. |
 | Audio Amplifier | 12 V | A receiver's OUT 1 into IN 1 (and the two grounds joined), a Horn Loudspeaker across OUT 1 and GND 1. The pot is the volume. |
 | Keyed Valve Transmitter | 90 V (VCC 1), 6.3 V heater (VCC 2) | The Valve Morse Transmitter with a transistor across its key: IN 1 high (2 V or more, from logic, a tone detector or a battery) keys it, so another board can send with it. The key and redstone still work too. |
-| Tone Detector | 12 V | The amplifier's OUT 1 into IN 1: OUT 1 goes to about 4 V (safe for 5 V logic) and the LED lights while a whistle is heard, and drops in the gaps. The pot is the sensitivity: too low misses a weak station, too high lets the hiss through (about a third is a good start). |
-| Data Sender | 5 V | Sends a 4-bit word: set IN 1-4, then raise IN 5 (SEND) for about half a second (a much longer press can now and then add a stray pulse after the word, which the far end reads as an extra word). OUT 1 (the line) gives a start bit and then IN 1, 2, 3, 4, about 0.45 s a bit. Wire OUT 1 to a Keyed Valve Transmitter's IN 1 (grounds joined). One word per press. |
+| Tone Detector | 12 V | The amplifier's OUT 1 into IN 1: OUT 1 goes to about 4 V (safe for 5 V logic) and the LED lights while a whistle is heard, and drops in the gaps. The pot is the sensitivity: too low misses a weak station, too high lets the hiss through (about a third is a good start). It listens for a steady tone, so the crackle of static does not trip it. |
+| Data Sender | 5 V | Sends a 4-bit word: set IN 1-4, then raise IN 5 (SEND) for about half a second. OUT 1 (the line) gives a start bit and then IN 1, 2, 3, 4, about 0.45 s a bit. Wire OUT 1 to a Keyed Valve Transmitter's IN 1 (grounds joined). One word per press. |
 | Data Receiver | 5 V | A Tone Detector's OUT 1 into IN 1 (grounds joined). A start bit starts its clock; six ticks of that clock later OUT 1-4 hold the word (OUT 1 = the sender's IN 1) and OUT 5 (READY) goes high, until the next word starts. The first word after it powers up can come out garbled. The word is already held when READY rises and stays put on that edge, so READY can clock a register directly: to keep words, feed OUT 1-4 into a Voltaic-4 Output board's A0-3 (IN 4-7) with READY on its CLK (IN 1) and its OUT (IN 3) wired to VCC. |
 | Crystal Carrier Receiver | 5 V | A short-range receiver for the data link: it answers the carrier itself, so it needs no beat note, no amplifier and no tone detector. Aerial and earth on its posts, OUT 1 straight into a Data Receiver's IN 1 (grounds joined). OUT 1 is high (about 3 V into a Data Receiver) and the LED lit while the transmitter's carrier is on. To tune, hold the transmitter's key and turn the dial slowly until the LED lights, then set it in the middle of where it stays lit. A crystal set's range: about 60 blocks from a Keyed Valve Transmitter with a 5-block mast at each end; further, use the one-valve chain. It is also much lighter to run (one board instead of three, and no audio to follow). |
 
@@ -947,7 +964,7 @@ Spark transmitters are heavy to simulate: keep the spark rate in the hundreds pe
 
 **Data over the air.** The Data Sender and Data Receiver send 4-bit words through the relay chain above: Data Sender → Keyed Valve Transmitter, and One-Valve Receiver → Audio Amplifier → Tone Detector → Data Receiver at the other end. Tune the receiver to the transmitter first (hold its key for a carrier), with the Tone Detector's LED lighting on the whistle and dark in the gaps. Within about 60 blocks a single Crystal Carrier Receiver can replace the receiver, amplifier and tone detector: its OUT 1 goes straight into the Data Receiver. About two bits a second; for wider words, use more sender and receiver pairs on different frequencies, or send the halves one after the other. Both boards are built from the same parts you can draw yourself: a two-transistor clock, a Schmitt trigger to square it, a dual flip-flop and a shift register.
 
-**Logic layouts.** Eight more `.pcb` files in `docs/layouts/logic`, all CMOS on a 5 V supply (more than 7.5 V burns them). Inputs are IN pins (an unwired input reads low); wire one to VCC through a switch or lever to make it high. Each gate's red LED lights while its output is high.
+**Logic layouts.** Eight more in the *logic* group, all CMOS on a 5 V supply (more than 7.5 V burns them). Inputs are IN pins (an unwired input reads low); wire one to VCC through a switch or lever to make it high. Each gate's red LED lights while its output is high.
 
 | Layout | Pins | Does |
 |---|---|---|

@@ -374,7 +374,7 @@ if __name__ == '__main__':
     rectifier(False)
     rectifier(True)
     induction_motor()
-    alternator()
-    refinery()
+    alternator()   # then run gen_field_control.py, which adds its field terminals
+    # refinery() is retired: basins with electrodes took its place, and its item model is gone
     for k, (p, n) in ANCHORS.items():
         print(f'{k}: + {p}  - {n}')

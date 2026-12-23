@@ -17,8 +17,10 @@
  */
 package io.github.bernasdzn.voltaic.client.board;
 
+import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,7 +35,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Board layouts saved on this computer, as Create keeps schematics: one text file per
  * layout ({@code .pcb}, the design's own text form) in {@code pcb_layouts} in the game
- * folder. Files can be copied between worlds, servers and players.
+ * folder. Files can be copied between worlds, servers and players. The mod's own tested
+ * layouts (docs/layouts, packed into the jar) are listed after them.
  */
 public final class LayoutLibrary {
     public static final String EXTENSION = ".pcb";
@@ -42,8 +45,14 @@ public final class LayoutLibrary {
 
     private LayoutLibrary() {}
 
-    /** One file in the folder: its design, or null if it can't be read. */
-    public record Entry(Path path, String name, long modified, @Nullable BoardDesign design) {}
+    /** Where the ready-made layouts are among the mod's assets, one folder per group. */
+    private static final String READY_MADE = "layouts";
+
+    /**
+     * One layout: its design, or null if the file can't be read. {@code group} is the kind of a
+     * ready-made layout (radio, logic, ...) and null for the player's own files.
+     */
+    public record Entry(String name, @Nullable String group, long modified, @Nullable BoardDesign design) {}
 
     public static Path folder() {
         return Minecraft.getInstance().gameDirectory.toPath().resolve("pcb_layouts");
@@ -107,6 +116,24 @@ public final class LayoutLibrary {
         } catch (IOException | RuntimeException e) {
             design = null;
         }
-        return new Entry(p, name, modified, design);
+        return new Entry(name, null, modified, design);
+    }
+
+    /** The mod's own layouts, by group and name. */
+    public static List<Entry> readyMade() {
+        List<Entry> out = new ArrayList<>();
+        Minecraft.getInstance().getResourceManager()
+            .listResources(READY_MADE, id -> id.getNamespace().equals(Voltaic.MOD_ID) && id.getPath().endsWith(EXTENSION))
+            .forEach((id, resource) -> {
+                String[] at = id.getPath().split("/");
+                try (InputStream in = resource.open()) {
+                    BoardDesign design = BoardDesign.decode(new String(in.readAllBytes(), StandardCharsets.UTF_8).trim());
+                    out.add(new Entry(design.name(), at[at.length - 2], 0, design));
+                } catch (IOException | RuntimeException e) {
+                    Voltaic.LOGGER.warn("Can't read the ready-made layout {}", id, e);
+                }
+            });
+        out.sort(Comparator.comparing(Entry::group).thenComparing(Entry::name));
+        return out;
     }
 }

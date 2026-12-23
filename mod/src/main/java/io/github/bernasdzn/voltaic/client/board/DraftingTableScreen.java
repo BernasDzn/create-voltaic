@@ -28,7 +28,9 @@ import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Pin;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.PinKind;
 import io.github.bernasdzn.voltaic.util.Units;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import org.jetbrains.annotations.Nullable;
@@ -221,6 +223,7 @@ public class DraftingTableScreen extends Screen {
         }
         this.design = d;
         this.savedText = designText;
+        this.drawn = d.encode();
         rebuild();
     }
 
@@ -284,6 +287,7 @@ public class DraftingTableScreen extends Screen {
                 b -> send(true))
             .bounds(left + GRID_X, by, 60, 16).build());
         addRenderableWidget(Button.builder(Component.translatable("voltaic.drafting.clear"), b -> clear())
+            .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("voltaic.drafting.clear.tip")))
             .bounds(left + GRID_X + 64, by, 60, 16).build());
         addRenderableWidget(Button.builder(Component.translatable("voltaic.drafting.save"), b -> saveLayout())
             .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("voltaic.drafting.save.tip")))
@@ -294,7 +298,6 @@ public class DraftingTableScreen extends Screen {
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
             .bounds(left + W - 64, by, 60, 16).build());
         select(selected);
-        updateLabels();
     }
 
     // ---- editing --------------------------------------------------------------------
@@ -399,10 +402,6 @@ public class DraftingTableScreen extends Screen {
         }
     }
 
-    private void updateLabels() {
-        // the list draws itself each frame from the current tool
-    }
-
     /** The design changed: rebuild the live circuit. */
     private void rebuild() {
         previewMelted = false;
@@ -421,7 +420,6 @@ public class DraftingTableScreen extends Screen {
             preview = null;
             simError = e.getMessage();
         }
-        updateLabels();
     }
 
     /** An empty design with this one's name, supply, layers and planes. */
@@ -790,8 +788,14 @@ public class DraftingTableScreen extends Screen {
             note(Component.translatable("voltaic.drafting.load_too_big"), BAD);
             return;
         }
-        design = loaded;
         inputsHigh.clear();
+        show(loaded);
+        note(Component.translatable("voltaic.drafting.loaded"), GOOD);
+    }
+
+    /** Puts another drawing on the table, in every box and the preview too. */
+    private void show(BoardDesign d) {
+        design = d;
         buttonsDown.clear();
         selected = null;
         rebuild();
@@ -800,7 +804,47 @@ public class DraftingTableScreen extends Screen {
             supplyBox.setValue(BoardDesign.formatValue(design.supplyVoltage()));
             select(null);
         }
-        note(Component.translatable("voltaic.drafting.loaded"), GOOD);
+    }
+
+    // ---- undo -----------------------------------------------------------------------
+
+    private static final int UNDO_STEPS = 200;
+    /** Earlier drawings (in the design's text form), the latest first, and those undone. */
+    private final Deque<String> undo = new ArrayDeque<>();
+    private final Deque<String> redo = new ArrayDeque<>();
+    /** The drawing as of the last look: what the next change is undone to. */
+    private String drawn;
+    /** The box being typed in: all that is typed into it at one go is one step. */
+    @Nullable
+    private Object typingIn;
+
+    /** Notes any change since the last look as a step that can be undone. */
+    private void rememberChange() {
+        String now = design.encode();
+        Object box = getFocused() instanceof EditBox b && b != searchBox ? b : null;
+        if (!now.equals(drawn)) {
+            if (box == null || box != typingIn) {
+                undo.push(drawn);
+                if (undo.size() > UNDO_STEPS) {
+                    undo.removeLast();
+                }
+            }
+            typingIn = box;
+            redo.clear();
+            drawn = now;
+        } else if (box != typingIn) {
+            typingIn = null;
+        }
+    }
+
+    private void step(Deque<String> from, Deque<String> to) {
+        rememberChange();
+        if (from.isEmpty()) {
+            return;
+        }
+        to.push(drawn);
+        drawn = from.pop();
+        show(BoardDesign.decode(drawn));
     }
 
     private Component noteText;
@@ -856,6 +900,9 @@ public class DraftingTableScreen extends Screen {
     public void tick() {
         super.tick();
         animTime += 0.05;
+        if (dragX < 0 && moveFromX < 0) {
+            rememberChange();
+        }
         if (preview == null || !preview.runnable() || previewMelted) {
             return;
         }
@@ -1356,6 +1403,14 @@ public class DraftingTableScreen extends Screen {
     public boolean keyPressed(int key, int scan, int modifiers) {
         boolean typing = getFocused() instanceof EditBox box && box.isFocused();
         if (!typing) {
+            if (hasControlDown() && (key == GLFW.GLFW_KEY_Z || key == GLFW.GLFW_KEY_Y)) {
+                if (key == GLFW.GLFW_KEY_Y || hasShiftDown()) {
+                    step(redo, undo);
+                } else {
+                    step(undo, redo);
+                }
+                return true;
+            }
             if (key == GLFW.GLFW_KEY_R) {
                 rotation = (rotation + 1) & 3;
                 return true;
@@ -1593,7 +1648,7 @@ public class DraftingTableScreen extends Screen {
             g.drawWordWrap(font, text, x, y, PANEL_W, BAD);
             int more = preview.problems().size() - 1;
             if (more > 0) {
-                g.drawString(font, "+" + more + " more", x, y + font.split(text, PANEL_W).size() * 9, BAD, false);
+                g.drawString(font, Component.translatable("voltaic.drafting.more", more), x, y + font.split(text, PANEL_W).size() * 9, BAD, false);
             }
         } else if (design.parts().isEmpty()) {
             g.drawWordWrap(font, Component.translatable("voltaic.drafting.hint"), x, y, PANEL_W, DIM);
@@ -1637,7 +1692,7 @@ public class DraftingTableScreen extends Screen {
             }
         }
         if (signals > rows) {
-            g.drawString(font, "+" + (signals - rows) + " more", x, py + rows * 12 + 2, DIM, false);
+            g.drawString(font, Component.translatable("voltaic.drafting.more", signals - rows), x, py + rows * 12 + 2, DIM, false);
         } else if (signals == 0) {
             g.drawString(font, "-", x, py + 2, DIM, false);
         }

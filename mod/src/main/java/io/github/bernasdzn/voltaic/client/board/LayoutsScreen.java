@@ -83,7 +83,8 @@ public class LayoutsScreen extends Screen {
     protected void init() {
         left = (width - W) / 2;
         top = (height - H) / 2;
-        all = LayoutLibrary.list();
+        all = new ArrayList<>(LayoutLibrary.list());
+        all.addAll(LayoutLibrary.readyMade());
         String query = search == null ? "" : search.getValue();
         search = new EditBox(font, left + LIST_X, top + 6 + 0, LIST_W, 12, Component.translatable("voltaic.drafting.search"));
         search.setHint(Component.translatable("voltaic.drafting.search").withStyle(ChatFormatting.DARK_GRAY));
@@ -102,7 +103,8 @@ public class LayoutsScreen extends Screen {
         String q = search.getValue().trim().toLowerCase(Locale.ROOT);
         shown.clear();
         for (LayoutLibrary.Entry e : all) {
-            if (q.isEmpty() || e.name().toLowerCase(Locale.ROOT).contains(q)) {
+            if (q.isEmpty() || e.name().toLowerCase(Locale.ROOT).contains(q)
+                || e.group() != null && e.group().contains(q)) {
                 shown.add(e);
             }
         }
@@ -180,6 +182,8 @@ public class LayoutsScreen extends Screen {
             g.drawString(font, font.plainSubstrByWidth(e.name(), LIST_W - 6), x + 3, y + 2, e.design() == null ? BAD : TEXT,
                 false);
             Component info = e.design() == null ? Component.translatable("voltaic.layouts.unreadable")
+                : e.group() != null ? Component.translatable("voltaic.layouts.ready_made", e.group(),
+                    BoardDesign.formatValue(e.design().supplyVoltage()))
                 : Component.translatable("voltaic.layouts.info", e.design().parts().size(), e.design().pins().size(),
                     BoardDesign.formatValue(e.design().supplyVoltage()));
             g.drawString(font, info, x + 3, y + 11, DIM, false);

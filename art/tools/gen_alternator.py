@@ -332,7 +332,7 @@ def alternator():
     # Field leads: copper straps from the exciter brush rocker up to the slip-ring brush bar.
     s += [box("field_lead_riser", (13.0, CY + 0.5, 3.0), (13.75, 14.0, 3.75), "copper"),
           box("field_lead_run", (13.0, 13.25, 3.75), (13.75, 14.0, 11.0), "copper"),
-          box("field_lead_tie", (CX + 6.8, CY - 0.25, 3.0), (13.0, CY + 0.5, 3.75), "copper")]
+          box("field_lead_tie", (13.0, CY - 0.25, 3.0), (CX + 6.8, CY + 0.5, 3.75), "copper")]
 
     # Main machine: grey-blue octagonal stator frame with black riveted end rings, laminated
     # sixteen-sided core, and the three-phase end turns sticking out of the core at both ends.
