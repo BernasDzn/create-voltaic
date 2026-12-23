@@ -67,7 +67,8 @@ import io.github.bernasdzn.voltaic.solver.grid.Network;
  * <p>A board with a pin driven past {@link #BURN_FACTOR} times its rated voltage, or
  * made to dissipate more than {@link #MAX_POWER} watts, burns out for good. A pin
  * only burns if what drives it past its rating could push {@link #BURN_AMPS}
- * into it: a valve set's line out kicking up as its B+ comes on, through 100k, is harmless.
+ * into it: a valve set's line out kicking up as its B+ comes on, through 100k, is harmless,
+ * and so is 24 V on a 12 V board's input that leads through 10k to its chip.
  */
 public final class BoardDevice extends Device {
     /** Resistance of a pin with nothing behind it, or of a dead board's, so it never floats. */
@@ -116,6 +117,8 @@ public final class BoardDevice extends Device {
 
     // last grid tick, read between ticks
     private final double[] pinReading;
+    /** What the board's own resistors put between each pin and the first part they guard (see {@link Board#guardResistance}). */
+    private final double[] pinGuard;
     /** The most a pin stood from the reference pin during the last grid tick, as far as can be told (for burning). */
     private final double[] pinPeak;
     private final double[] pinMean;
@@ -166,6 +169,10 @@ public final class BoardDevice extends Device {
         boardOhms = new double[pins];
         pinReading = new double[pins];
         pinPeak = new double[pins];
+        pinGuard = new double[pins];
+        for (int i = 0; i < pins; i++) {
+            pinGuard[i] = board.guardResistance(i);
+        }
         pinMean = new double[pins];
         pinCurrent = new double[pins];
         pinEnd = new double[pins];
@@ -395,7 +402,10 @@ public final class BoardDevice extends Device {
                 // 100 Mohm, and what it reads there is no supply at all
                 double rg = gridResistors[i] == null ? Double.NaN
                     : Board.without(gridParallel[i], gridResistors[i].resistance());
-                boolean burns = !(rg > 0) || excess / rg > BURN_AMPS;
+                // and a signal pin has the board's own resistors to hold that current back: a
+                // speed governor's TACHO, rated 24 V on a 12 V board, meets a 30k divider
+                double path = (rg > 0 ? rg : 0) + (pin.kind() == BoardDesign.PinKind.VCC ? 0 : pinGuard[i]);
+                boolean burns = !(path > 0) || excess / path > BURN_AMPS;
                 if (burns && !over) {
                     burnCause = String.format(java.util.Locale.ROOT, "%s at %.3g V (rated %.3g V, grid %.3g ohm)",
                         pin.label(), pinPeak[i], rated, rg);

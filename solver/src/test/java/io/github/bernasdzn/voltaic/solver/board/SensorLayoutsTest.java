@@ -23,6 +23,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Pin;
+import io.github.bernasdzn.voltaic.solver.element.Wire;
+import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
+import io.github.bernasdzn.voltaic.solver.grid.device.BatteryDevice;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -297,6 +300,28 @@ class SensorLayoutsTest {
             double[] early = range(speed, 100, 200); // 5 to 10 s
             assertTrue(early[0] > 0.3 && early[1] < 0.7, "tau " + tau + ": no wild swings on the way: " + early[0] + ".." + early[1]);
         }
+    }
+
+    /** The handbook gives TACHO 0 to 24 V, twice the board's supply: its divider takes it. */
+    @Test
+    void theGovernorTakesItsTachosFullVoltage() throws IOException {
+        ElectricalGrid g = new ElectricalGrid();
+        BatteryDevice supply = new BatteryDevice(1, SUPPLY, 10, 0.01, 1);
+        BatteryDevice tacho = new BatteryDevice(2, 24, 10, 0.01, 1);
+        BoardDevice card = new BoardDevice(3, load("speed_governor.pcb", "Speed Governor").design(), false);
+        g.addDevice(supply);
+        g.addDevice(tacho);
+        g.addDevice(card);
+        g.connect(supply.terminal(1), card.terminal(0), Wire.Gauge.LIGHT, 2);
+        g.connect(supply.terminal(0), card.terminal(1), Wire.Gauge.LIGHT, 2);
+        g.connect(tacho.terminal(1), card.terminal(2), Wire.Gauge.LIGHT, 2);
+        g.connect(tacho.terminal(0), card.terminal(1), Wire.Gauge.LIGHT, 2);
+        BoardHost host = new BoardHost(g);
+        for (int k = 0; k < 40; k++) {
+            host.tick(0.05);
+        }
+        assertFalse(card.burnt(), card.burnCause());
+        assertTrue(card.pinVoltage(3) > 9, "OUT at full speed " + card.pinVoltage(3));
     }
 
     @Test

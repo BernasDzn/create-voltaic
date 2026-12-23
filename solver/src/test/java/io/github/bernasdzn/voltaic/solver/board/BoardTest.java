@@ -491,7 +491,10 @@ class BoardTest {
 
     /** A 5 V inverter card on its own 5 V, its input taken to 24 V through {@code ohms}. */
     private static boolean burnsWithInputAt24Through(double ohms) {
-        BoardDesign d = inverter();
+        return burnsWithInputAt24Through(inverter(), ohms);
+    }
+
+    private static boolean burnsWithInputAt24Through(BoardDesign d, double ohms) {
         d.setSupplyVoltage(5);
         ElectricalGrid g = new ElectricalGrid();
         BatteryDevice supply = new BatteryDevice(1, 5, 10, 0.01, 1);
@@ -520,6 +523,29 @@ class BoardTest {
         // its protection, harmless; through 10 ohms, amps
         assertFalse(burnsWithInputAt24Through(100_000), "24 V through 100k");
         assertTrue(burnsWithInputAt24Through(10), "24 V through 10 ohms");
+    }
+
+    /** The inverter with {@code ohms} on the card between its input pin and the gates. */
+    private static BoardDesign inverterBehind(double ohms) {
+        BoardDesign d = new BoardDesign();
+        for (Part p : inverter().parts()) {
+            d.addPart(p);
+        }
+        d.addPart(new Part(Kind.RESISTOR, 2, 3, 0, ohms)); // (2,3) to the gates' (4,3)
+        d.addPart(new Part(Kind.WIRE, 3, 3, 0, 0));
+        d.addPin(new Pin(PinKind.VCC, 0, 5, 1));
+        d.addPin(new Pin(PinKind.GND, 0, 5, 5));
+        d.addPin(new Pin(PinKind.IN, 1, 2, 3));
+        d.addPin(new Pin(PinKind.OUT, 2, 5, 3));
+        return d;
+    }
+
+    @Test
+    void theCardsOwnResistorProtectsItsInput() {
+        // the same on the card: a divider or a series resistor is how an input takes more than
+        // the supply (a speed governor's 24 V tacho on its 12 V board)
+        assertFalse(burnsWithInputAt24Through(inverterBehind(10_000), 0.1), "24 V straight on a 10k input");
+        assertTrue(burnsWithInputAt24Through(inverterBehind(100), 0.1), "24 V straight on a 100 ohm input");
     }
 
     @Test

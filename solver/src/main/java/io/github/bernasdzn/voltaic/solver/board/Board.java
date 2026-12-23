@@ -662,6 +662,74 @@ public final class Board {
         }
     }
 
+    /**
+     * The least resistance the board's own resistors put between pin {@code pin} and the first
+     * lead of anything else (a chip, a gate, a capacitor), in ohms: what limits the current an
+     * over-voltage on the pin can push into it. 0 with such a lead right on the pin's net,
+     * infinite if resistors lead nowhere but to the supply and ground. A potentiometer counts
+     * from end to end only, for its wiper can be turned to either end.
+     */
+    double guardResistance(int pin) {
+        double[] ohms = new double[netCount];
+        Arrays.fill(ohms, Double.POSITIVE_INFINITY);
+        boolean[] target = new boolean[netCount];
+        boolean[] rail = new boolean[netCount];
+        for (int i = 0; i < pinNet.length; i++) {
+            BoardDesign.PinKind k = design.pins().get(i).kind();
+            if (pinNet[i] >= 0 && (k == BoardDesign.PinKind.VCC || k == BoardDesign.PinKind.GND)) {
+                rail[pinNet[i]] = true;
+            }
+        }
+        List<double[]> links = new ArrayList<>(); // {net, net, ohms}
+        for (BoardDesign.Part p : design.parts()) {
+            if (p.kind().isTrace() || p.kind() == BoardDesign.Kind.LABEL) {
+                continue;
+            }
+            int[][] t = p.terminals();
+            int[] n = new int[t.length];
+            for (int k = 0; k < t.length; k++) {
+                n[k] = netAt(t[k][0], t[k][1]);
+            }
+            if (p.kind() == BoardDesign.Kind.RESISTOR) {
+                links.add(new double[] {n[0], n[1], p.value()});
+            } else if (p.kind() == BoardDesign.Kind.POT) {
+                links.add(new double[] {n[0], n[2], p.value()});
+                links.add(new double[] {n[0], n[1], 0});
+                links.add(new double[] {n[1], n[2], 0});
+            } else {
+                for (int net : n) {
+                    if (net >= 0) {
+                        target[net] = true;
+                    }
+                }
+            }
+        }
+        if (pinNet[pin] < 0) {
+            return Double.POSITIVE_INFINITY;
+        }
+        ohms[pinNet[pin]] = 0;
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            for (double[] l : links) {
+                for (int way = 0; way < 2; way++) {
+                    int from = (int) l[way], to = (int) l[1 - way];
+                    if (from >= 0 && to >= 0 && !rail[from] && ohms[from] + l[2] < ohms[to]) {
+                        ohms[to] = ohms[from] + l[2];
+                        changed = true;
+                    }
+                }
+            }
+        }
+        double least = Double.POSITIVE_INFINITY;
+        for (int net = 0; net < netCount; net++) {
+            if (target[net] && !rail[net]) {
+                least = Math.min(least, ohms[net]);
+            }
+        }
+        return least;
+    }
+
     static boolean isRadioPin(BoardDesign.PinKind k) {
         return k == BoardDesign.PinKind.AERIAL || k == BoardDesign.PinKind.EARTH;
     }
