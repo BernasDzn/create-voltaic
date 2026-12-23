@@ -20,10 +20,12 @@ package io.github.bernasdzn.voltaic.grid;
 import io.github.bernasdzn.voltaic.Voltaic;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
@@ -82,8 +84,14 @@ public final class GridEvents {
         if (event.getLevel() instanceof ServerLevel level) {
             LevelGrid grid = LevelGrid.get(level);
             grid.servicePending();
-            grid.endTick();
+            grid.endTick(TickClock.spareNanos(level.getServer()));
         }
+    }
+
+    /** Before anything else in the tick, so that all of its work counts as spent. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onServerTickStart(ServerTickEvent.Pre event) {
+        TickClock.tickStarted(event.getServer());
     }
 
     @SubscribeEvent

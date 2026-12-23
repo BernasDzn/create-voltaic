@@ -103,6 +103,26 @@ class LockstepTest {
     }
 
     @Test
+    void aBoardOverItsBudgetMayUseTheTimeTheServerHasToSpare() {
+        Cmos cmos = counter(4, 100);
+        LockstepSimulator sim = new LockstepSimulator();
+        sim.setBudgetNanos(0); // one sub-step a tick at most, unless there is time to spare
+        LockstepSimulator.Board board = sim.add(cmos.circuit);
+        sim.endTick(TICK, Runnable::run);
+        sim.beginTick();
+        assertTrue(board.lastAdvance().covered() < TICK, "a busy server: cut short");
+        for (int t = 0; t < 3; t++) {
+            sim.endTick(TICK, Runnable::run, Long.MAX_VALUE / 4);
+            sim.beginTick();
+            assertEquals(TICK, board.lastAdvance().covered(), 1e-12, "time to spare: the whole tick");
+        }
+        sim.setBudgetNanos(Long.MAX_VALUE / 4);
+        sim.endTick(TICK, Runnable::run, 0);
+        sim.beginTick();
+        assertEquals(TICK, board.lastAdvance().covered(), 1e-12, "nothing to spare takes nothing from the budget");
+    }
+
+    @Test
     void restingPartsAreSkippedWithoutChangingTheResult() {
         Cmos fast = counter(8, 100);
         Cmos full = counter(8, 100);

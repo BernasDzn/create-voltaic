@@ -141,7 +141,10 @@ public final class LockstepSimulator {
     /** A board that starts after the shared deadline still gets this part of the budget. */
     private static final int MIN_SLICE_PARTS = 8;
 
-    /** Wall time each board may spend on one tick before it falls behind. Default 25 ms. */
+    /**
+     * Wall time each board may spend on one tick before it falls behind, however busy the
+     * server is (see {@link #endTick(double, Executor, long)}). Default 25 ms.
+     */
     public void setBudgetNanos(long budgetNanos) {
         this.budgetNanos = budgetNanos;
     }
@@ -184,10 +187,20 @@ public final class LockstepSimulator {
         }
     }
 
-    /** Starts every board on its next {@code dt} seconds, each as its own task on {@code executor}. */
+    /** {@link #endTick(double, Executor, long)} with nothing to spare beyond the budget. */
     public void endTick(double dt, Executor executor) {
+        endTick(dt, executor, 0);
+    }
+
+    /**
+     * Starts every board on its next {@code dt} seconds, each as its own task on
+     * {@code executor}. {@code spareNanos} is the wall time from now that nobody is waiting
+     * for the boards (the rest of a game tick the server has finished early): they may use
+     * all of it when it is more than their {@linkplain #setBudgetNanos budget}.
+     */
+    public void endTick(double dt, Executor executor, long spareNanos) {
         beginTick();
-        long deadline = System.nanoTime() + budgetNanos;
+        long deadline = System.nanoTime() + Math.max(budgetNanos, spareNanos);
         CompletableFuture<?>[] futures = new CompletableFuture<?>[boards.size()];
         // with more boards than threads the last in the queue start after the deadline and
         // get only a slice: those that fell furthest behind go first, then the dearest, so

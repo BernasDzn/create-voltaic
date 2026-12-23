@@ -20,13 +20,19 @@ package io.github.bernasdzn.voltaic.grid;
 import com.mojang.brigadier.CommandDispatcher;
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.solver.StepResult;
+import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
+import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Network;
+import io.github.bernasdzn.voltaic.solver.lockstep.LockstepSimulator;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import io.github.bernasdzn.voltaic.content.wire.WireSpoolItem;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -41,7 +47,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * Debugging commands: {@code /voltaic grid} summarises this dimension's circuits, and
+ * Debugging commands: {@code /voltaic grid} summarises this dimension's circuits and
+ * the boards that run in slow motion, and
  * {@code /voltaic connect <from> <port> <to> <port> [light|medium|heavy]} strings a cable
  * without a spool, for building test rigs.
  */
@@ -52,6 +59,40 @@ public final class VoltaicCommands {
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
         register(event.getDispatcher());
+    }
+
+    /** Most boards {@code /voltaic grid} names, slowest first. */
+    private static final int LISTED_BOARDS = 5;
+
+    /** How the circuit boards keep up: how many there are, and which run in slow motion. */
+    private static void boards(CommandSourceStack source, LevelGrid levelGrid) {
+        List<BoardDevice> running = new ArrayList<>();
+        for (Device d : levelGrid.grid().devices()) {
+            if (d instanceof BoardDevice b && levelGrid.boardEntry(b) != null) {
+                running.add(b);
+            }
+        }
+        if (running.isEmpty()) {
+            return;
+        }
+        long nanos = 0;
+        List<BoardDevice> slow = new ArrayList<>();
+        for (BoardDevice b : running) {
+            LockstepSimulator.Board e = levelGrid.boardEntry(b);
+            nanos += e.lastNanos();
+            if (e.realtimeFactor() < 0.99) {
+                slow.add(b);
+            }
+        }
+        slow.sort(Comparator.comparingDouble(b -> levelGrid.boardEntry(b).realtimeFactor()));
+        double total = nanos / 1e6;
+        source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+            "Circuit boards: %d running, %.1f ms total last tick, %d in slow motion", running.size(), total, slow.size())), false);
+        for (BoardDevice b : slow.subList(0, Math.min(LISTED_BOARDS, slow.size()))) {
+            LockstepSimulator.Board e = levelGrid.boardEntry(b);
+            source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "  %s at %s: %.0f %% speed, %.1f ms",
+                b.design().name(), BlockPos.of(b.id()).toShortString(), 100 * e.realtimeFactor(), e.lastNanos() / 1e6)), false);
+        }
     }
 
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -92,6 +133,7 @@ public final class VoltaicCommands {
                 source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
                     "Last solve: %.0f µs total, slowest circuit %.0f µs; %d running slow, %d not converging",
                     total, worst, throttledF, failingF)), false);
+                boards(source, levelGrid);
                 return networks;
             }))
             .then(Commands.literal("connect")

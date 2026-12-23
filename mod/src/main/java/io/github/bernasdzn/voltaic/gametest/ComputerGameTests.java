@@ -478,7 +478,8 @@ public final class ComputerGameTests {
         LevelGrid grid = LevelGrid.get(h.getLevel());
         // what the circuits do, not how fast this machine is: the budgets are lifted (the Data
         // Sender needs ~25 ms a tick on a 4-core runner and garbles words when cut short);
-        // -Dvoltaic.slow=0.3 gives the boards that share of their usual time, as a slower machine would
+        // -Pvoltaic.slow gives the boards that share of the test runs' 1000 s: 2.5e-5 (with
+        // -Pvoltaic.slowGrid=2e-5) is the game's own 25 and 20 ms on a server with nothing to spare
         double slow = Double.parseDouble(System.getProperty("voltaic.slow", "1000"));
         long[] budgets = grid.budgets();
         double slowGrid = Double.parseDouble(System.getProperty("voltaic.slowGrid", String.valueOf(slow)));
@@ -488,6 +489,7 @@ public final class ComputerGameTests {
         BlockPos[] out = new BlockPos[1], display = new BlockPos[1];
         List<Integer> shown = new ArrayList<>(), received = new ArrayList<>();
         java.util.Set<BlockPos> burnt = new java.util.HashSet<>();
+        java.util.Map<String, double[]> pace = new java.util.TreeMap<>();
         h.onEachTick(() -> {
             long t = h.getTick();
             if (out[0] == null) {
@@ -497,15 +499,34 @@ public final class ComputerGameTests {
                     return;
                 }
             }
-            if (t % 400 == 0) {
-                StringBuilder sb = new StringBuilder("boards:");
-                for (BlockPos p : BlockPos.betweenClosed(at, end)) {
-                    if (grid.device(p) instanceof BoardDevice d) {
-                        var entry = grid.boardEntry(d);
-                        sb.append(String.format(java.util.Locale.ROOT, " %s rt=%.2f %.1fms;", d.board().design().name(),
-                            entry == null ? -1 : entry.realtimeFactor(), entry == null ? 0 : entry.lastNanos() / 1e6));
-                    }
+            // how far each board and network got: the mean speed and the dearest tick since the last line
+            for (BlockPos p : BlockPos.betweenClosed(at, end)) {
+                if (grid.device(p) instanceof BoardDevice d && grid.boardEntry(d) != null) {
+                    var a = grid.boardEntry(d).lastAdvance();
+                    double[] m = pace.computeIfAbsent(d.board().design().name() + "@" + p.subtract(at).getX(), k -> new double[3]);
+                    m[0]++;
+                    m[1] += a == null ? 0.05 : a.covered();
+                    m[2] = Math.max(m[2], grid.boardEntry(d).lastNanos() / 1e6);
                 }
+            }
+            int k = 0;
+            for (var n : grid.grid().networks()) {
+                if (n.lastResult() != null) {
+                    double[] m = pace.computeIfAbsent("network " + k + " of " + n.devices().size(), q -> new double[3]);
+                    m[0]++;
+                    m[1] += n.lastAdvance().covered();
+                    m[2] = Math.max(m[2], n.lastSolveNanos() / 1e6);
+                }
+                k++;
+            }
+            if (t % 400 == 0) {
+                StringBuilder sb = new StringBuilder("speed and dearest tick:");
+                pace.forEach((name, m) -> {
+                    if (m[1] / m[0] < 0.0499 || m[2] > 5) {
+                        sb.append(String.format(java.util.Locale.ROOT, " %s %.0f %% %.1f ms;", name, 2000 * m[1] / m[0], m[2]));
+                    }
+                });
+                pace.clear();
                 RadioGameTests.log(h, sb.toString());
             }
             if (t == 100 || t == 400 || t == 430) {

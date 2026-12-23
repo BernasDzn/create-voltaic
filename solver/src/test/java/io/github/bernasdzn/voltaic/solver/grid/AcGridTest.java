@@ -437,5 +437,9 @@ class AcGridTest {
         assertTrue(n.isRunningSlow(), "speed " + n.simulationSpeed());
         assertTrue(n.simulationSpeed() < 0.5);
         assertTrue(n.lastResult().ok());
+        // the same grid on a server that has finished its tick early
+        g.endTick(0.05, Runnable::run, Long.MAX_VALUE / 4);
+        g.beginTick();
+        assertEquals(0.05, n.lastAdvance().covered(), 1e-12, "time to spare: the whole tick");
     }
 }

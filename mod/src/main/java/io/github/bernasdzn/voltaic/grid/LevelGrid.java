@@ -75,10 +75,12 @@ public final class LevelGrid extends SavedData {
         Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() / 2)), new SolverThreadFactory("Voltaic Solver "));
 
     /** Circuit boards run on their own threads, so a slow board never holds up a network. */
-    // every core but the server's and one for the networks: a radio set or a logic board each
-    // takes a thread for its tick, and half the cores ran six radio boards in slow motion
+    // every core but one: a radio set or a logic board each takes a thread for its tick, and
+    // the server thread mostly sleeps while they run. The networks, done in a few
+    // milliseconds, share the cores with them; leaving a core free for those too cut a
+    // four-core machine to two boards at a time, and a computer sending by radio lost bits
     private static final ExecutorService BOARDS = Executors.newFixedThreadPool(
-        Math.max(1, Math.min(8, Runtime.getRuntime().availableProcessors() - 2)), new SolverThreadFactory("Voltaic Board "));
+        Math.max(1, Math.min(8, Runtime.getRuntime().availableProcessors() - 1)), new SolverThreadFactory("Voltaic Board "));
 
     private final ElectricalGrid grid = new ElectricalGrid();
     private final BoardHost boards = new BoardHost(grid);
@@ -469,13 +471,14 @@ public final class LevelGrid extends SavedData {
         boards.beginTick();
     }
 
-    void endTick() {
+    /** {@code spareNanos}: how long from now the server will not wait for the solves (see {@link TickClock}). */
+    void endTick(long spareNanos) {
         if (grid.devices().isEmpty()) {
             return;
         }
         pauseUnloaded();
-        grid.endTick(TICK_SECONDS, SOLVER);
-        boards.endTick(TICK_SECONDS, BOARDS);
+        grid.endTick(TICK_SECONDS, SOLVER, spareNanos);
+        boards.endTick(TICK_SECONDS, BOARDS, spareNanos);
         setDirty(); // charge, temperatures etc. change every tick
     }
 
@@ -534,8 +537,9 @@ public final class LevelGrid extends SavedData {
     }
 
     /**
-     * The wall time each board and each network may spend on a tick, in nanoseconds, as
-     * {board, network}.
+     * The wall time each board and each network may spend on a tick however busy the server
+     * is, in nanoseconds, as {board, network}. On a server with time left in its tick they
+     * may use that too (see {@link TickClock}).
      */
     public long[] budgets() {
         return new long[] {boards.simulator().budgetNanos(), grid.budgetNanos()};

@@ -182,9 +182,18 @@ public final class BoardHost {
         }
     }
 
-    /** Starts every board on its next {@code dt} seconds. */
+    /** {@link #endTick(double, Executor, long)} with nothing to spare beyond the budget. */
     public void endTick(double dt, Executor executor) {
-        simulator.endTick(dt, executor);
+        endTick(dt, executor, 0);
+    }
+
+    /**
+     * Starts every board on its next {@code dt} seconds; they may use {@code spareNanos} of
+     * wall time when that is more than their budget
+     * (see {@link LockstepSimulator#endTick(double, Executor, long)}).
+     */
+    public void endTick(double dt, Executor executor, long spareNanos) {
+        simulator.endTick(dt, executor, spareNanos);
         time += dt;
         lastDt = dt;
     }

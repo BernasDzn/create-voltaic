@@ -337,24 +337,36 @@ public final class ElectricalGrid {
         this.onFault = handler;
     }
 
-    private void stepGuarded(Network n, double dt) {
+    private void stepGuarded(Network n, double dt, long deadline) {
         try {
-            n.step(dt, budgetNanos);
+            // one that only got a thread late still gets its own budget
+            n.step(dt, Math.max(budgetNanos, deadline - System.nanoTime()));
         } catch (RuntimeException e) {
             faults.add(new Fault(n, e));
         }
     }
 
-    /** Rebuilds changed networks, then starts this tick's solves on {@code executor}. */
+    /** {@link #endTick(double, Executor, long)} with nothing to spare beyond the budget. */
     public void endTick(double dt, Executor executor) {
+        endTick(dt, executor, 0);
+    }
+
+    /**
+     * Rebuilds changed networks, then starts this tick's solves on {@code executor}.
+     * {@code spareNanos} is the wall time from now that nobody is waiting for them (the rest
+     * of a game tick the server has finished early): a network that needs more than its
+     * {@linkplain #setBudgetNanos budget} may use all of it.
+     */
+    public void endTick(double dt, Executor executor, long spareNanos) {
         assertIdle();
         rebuildIfDirty();
+        long deadline = System.nanoTime() + spareNanos;
         List<CompletableFuture<?>> futures = new ArrayList<>(networks.size());
         for (Network n : networks) {
             if (n.isPaused()) {
                 n.skip(dt);
             } else {
-                futures.add(CompletableFuture.runAsync(() -> stepGuarded(n, dt), executor));
+                futures.add(CompletableFuture.runAsync(() -> stepGuarded(n, dt, deadline), executor));
             }
         }
         inFlight = CompletableFuture.allOf(futures.toArray(new CompletableFuture<?>[0]));

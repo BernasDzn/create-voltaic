@@ -896,7 +896,7 @@ For two computers to swap results, give each its own sender, transmitter and rec
 
 1. Print the emitter, then the receiver about 5 blocks beside it, both on open ground (the masts need the height). Give the valves a few seconds to warm up.
 2. Flip the emitter's lever off: about every 5 s it sends the number its own lamps show.
-3. At the receiver, the Tone Detector's LED flickers with the bits, and about 3 s after each word its lamps show the same number. The first word after printing is usually garbled; then 1, 2, 3, ... 15, 0. If the game runs slow (goggles show the boards behind real time) a word can still come out wrong now and then.
+3. At the receiver, the Tone Detector's LED flickers with the bits, and about 3 s after each word its lamps show the same number. The first word after printing is usually garbled; then 1, 2, 3, ... 15, 0. If the game runs slow (goggles show the boards behind real time, and `/voltaic grid` names them) words can still come out wrong: the pair keeps a little more than one processor core busy.
 4. If the far lamps don't follow (another transmitter nearby, or a very different distance): put the emitter's lever **on** (it stops sending), hold the transmitter board's telegraph key, and at the receiver turn the reaction up until the headphones whistle, and then a good way further (about 20 % more: a strong station close by otherwise pulls the set into step with itself and the whistle dies), then the dial until the whistle is a middle-pitched tone (about 800 Hz). The Tone Detector's LED should light while you hold the key and go dark when you let go: if hiss lights it, turn its sensitivity down a little. Let go of the key and put the lever off.
 
 **The crystal receiver: `voltaic4_crystal_receiver.nbt`.** The same receiving cabinet with the radio set swapped for one board: the Crystal Carrier Receiver hangs on the front wall (its dial and CARRIER lamp in reach) and its OUT goes straight into the Data Receiver. No valves to warm, no amplifier, no tone detector, no reaction to set; it runs off the cabinet's 5 V alone. It hears only a carrier that is near (up to about 60 blocks from the emitter), and it comes printed already tuned to the emitter's transmitter.
@@ -1091,7 +1091,7 @@ Invisible filler block of multiblocks: it gives collision, forwards your clicks 
 
 ## 10. Debug commands (ops)
 
-- `/voltaic grid` summarises the circuits in this dimension.
+- `/voltaic grid` summarises the circuits in this dimension, and names the circuit boards that run in slow motion because the server hasn't time for them.
 - `/voltaic probe <scope> <channel> voltage <a> <terminal> <b> <terminal>` or `/voltaic probe <scope> <channel> current <a> <terminal>` plugs a probe into a scope without the item. Terminal numbers are the same as for `/voltaic connect` below.
 - `/voltaic connect <from> <terminal> <to> <terminal> [light|medium|heavy]` strings one wire without a spool, for test rigs. Terminal *t* is the + (even *t*) or − (odd *t*) of the block's port *t*/2: 0 = +, 1 = −; for two-pair blocks 2 = second +, 3 = second −. Inline devices: 0 = line, 2 = load. Relay: 0/1 = coil +/−, 2 = contact line, 4 = contact load.
 
