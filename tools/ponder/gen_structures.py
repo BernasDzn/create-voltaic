@@ -98,20 +98,20 @@ def scene(name, size):
 @scene('dynamo/circuit', (5, 3, 5))
 def _():
     return {(4, 1, 2): C + 'creative_motor[facing=west]', (3, 1, 2): V + 'dynamo[facing=west]',
-            (2, 1, 2): V + 'knife_switch[face=floor,facing=west]', (1, 1, 2): V + 'incandescent_lamp[facing=up]'}
+            (2, 1, 2): V + 'knife_switch[face=floor,facing=west]', (1, 1, 2): V + 'incandescent_lamp[facing=up,bulb=120v_60w]'}
 
 @scene('wiring/terminals', (7, 4, 5))
 def _():
     return {(1, 1, 2): V + 'lead_acid_battery[facing=south]',
             (3, 1, 1): 'minecraft:andesite_wall', (3, 2, 1): V + 'wire_connector[facing=up]',
-            (5, 1, 2): V + 'incandescent_lamp[facing=up]'}
+            (5, 1, 2): V + 'incandescent_lamp[facing=up,bulb=120v_60w]'}
 
 @scene('battery/bank', (5, 3, 6))
 def _():
     return {(4, 1, 1): C + 'creative_motor[facing=west]', (3, 1, 1): V + 'dynamo[facing=west]',
             (1, 1, 2): V + 'lead_acid_battery[facing=north]', (1, 1, 3): V + 'lead_acid_battery[facing=north]',
             (1, 1, 4): V + 'lead_acid_battery[facing=north]',
-            (0, 1, 3): 'minecraft:comparator[facing=east]', (3, 1, 4): V + 'incandescent_lamp[facing=up]'}
+            (0, 1, 3): 'minecraft:comparator[facing=east]', (3, 1, 4): V + 'incandescent_lamp[facing=up,bulb=120v_60w]'}
 
 @scene('protection/fuse_box', (7, 3, 5))
 def _():
@@ -125,7 +125,7 @@ def _():
 def _():
     return {(4, 1, 2): C + 'creative_motor[facing=west]', (3, 1, 2): V + 'dynamo[facing=west]',
             (2, 1, 2): V + 'circuit_breaker[face=floor,facing=north]', (2, 1, 3): 'minecraft:stone_button[face=floor,facing=north]',
-            (0, 1, 2): V + 'incandescent_lamp[facing=up]', (2, 1, 1): 'minecraft:comparator[facing=south]',
+            (0, 1, 2): V + 'incandescent_lamp[facing=up,bulb=120v_60w]', (2, 1, 1): 'minecraft:comparator[facing=south]',
             (2, 1, 0): 'minecraft:redstone_lamp'}
 
 @scene('control/resistor_bank', (6, 3, 5))
@@ -139,7 +139,7 @@ def _():
     return {(1, 1, 1): V + 'lead_acid_battery[facing=south]', (3, 1, 1): V + 'solenoid_switch[face=floor,facing=south]',
             (3, 1, 0): 'minecraft:lever[face=floor,facing=north]',
             (5, 1, 2): V + 'relay[face=floor,facing=west]', (5, 1, 4): V + 'contactor[face=floor,facing=west]',
-            (1, 1, 4): V + 'lead_acid_battery[facing=north]', (3, 1, 4): V + 'incandescent_lamp[facing=up]'}
+            (1, 1, 4): V + 'lead_acid_battery[facing=north]', (3, 1, 4): V + 'incandescent_lamp[facing=up,bulb=120v_60w]'}
 
 @scene('loads/dc_motor', (5, 3, 5))
 def _():
@@ -174,7 +174,7 @@ def _():
 @scene('ac/rectifier', (9, 3, 6))
 def _():
     return {(1, 1, 2): V + 'power_transformer[facing=north]', (4, 1, 2): V + 'rectifier[facing=north]',
-            (7, 1, 2): V + 'incandescent_lamp[facing=up]', (4, 1, 4): V + 'capacitor_bank[facing=north]'}
+            (7, 1, 2): V + 'incandescent_lamp[facing=up,bulb=120v_60w]', (4, 1, 4): V + 'capacitor_bank[facing=north]'}
 
 @scene('ac/arc_furnace', (7, 4, 6))
 def _():
@@ -184,20 +184,20 @@ def _():
 @scene('instruments/meters', (7, 3, 5))
 def _():
     return {(6, 1, 2): C + 'creative_motor[facing=west]', (5, 1, 2): V + 'dynamo[facing=west]',
-            (3, 1, 2): V + 'ammeter[face=floor,facing=south]', (1, 1, 2): V + 'incandescent_lamp[facing=up]',
+            (3, 1, 2): V + 'ammeter[face=floor,facing=south]', (1, 1, 2): V + 'incandescent_lamp[facing=up,bulb=120v_60w]',
             (1, 1, 4): V + 'voltmeter[face=floor,facing=south]',
             (5, 2, 2): C + 'display_link[facing=up]', (5, 1, 0): C + 'nixie_tube[facing=south]', (4, 1, 0): C + 'nixie_tube[facing=south]'}
 
 @scene('instruments/oscilloscope', (6, 3, 5))
 def _():
     return {(5, 1, 2): C + 'creative_motor[facing=west]', (4, 1, 2): V + 'dynamo[facing=west]',
-            (1, 1, 2): V + 'oscilloscope[facing=south]', (3, 1, 4): V + 'incandescent_lamp[facing=up]'}
+            (1, 1, 2): V + 'oscilloscope[facing=south]', (3, 1, 4): V + 'incandescent_lamp[facing=up,bulb=120v_60w]'}
 
 @scene('pcb/circuit_board', (7, 3, 6))
 def _():
     return {(1, 1, 1): V + 'drafting_table[facing=south]', (3, 1, 1): V + 'creative_pcb_table[facing=south]',
             (3, 1, 4): V + 'circuit_board[face=floor,facing=south]', (5, 1, 4): V + 'lead_acid_battery[facing=west]',
-            (1, 1, 4): V + 'incandescent_lamp[facing=up]', (3, 1, 3): V + 'solenoid_switch[face=floor,facing=south]',
+            (1, 1, 4): V + 'incandescent_lamp[facing=up,bulb=120v_60w]', (3, 1, 3): V + 'solenoid_switch[face=floor,facing=south]',
             (4, 1, 3): 'minecraft:lever[face=floor,facing=south]'}
 
 @scene('pcb/fab_line', (9, 5, 7))
@@ -231,7 +231,7 @@ def _():
 @scene('control/voltage_regulator', (7, 3, 6))
 def _():
     return {(6, 1, 1): C + 'creative_motor[facing=west]', (5, 1, 1): V + 'dynamo[facing=west]',
-            (4, 1, 4): V + 'voltage_regulator[face=floor,facing=south]', (2, 1, 1): V + 'incandescent_lamp[facing=up]',
+            (4, 1, 4): V + 'voltage_regulator[face=floor,facing=south]', (2, 1, 1): V + 'incandescent_lamp[facing=up,bulb=120v_60w]',
             (1, 1, 4): V + 'electric_heater[facing=south]'}
 
 @scene('control/ward_leonard', (8, 3, 7))
@@ -262,13 +262,13 @@ def _():
 @scene('instruments/watt_hour_meter', (7, 3, 5))
 def _():
     return {(6, 1, 2): C + 'creative_motor[facing=west]', (5, 1, 2): V + 'dynamo[facing=west]',
-            (3, 1, 2): V + 'watt_hour_meter[face=floor,facing=south]', (1, 1, 2): V + 'electric_heater[facing=south]',
-            (3, 1, 1): 'minecraft:comparator[facing=south]', (3, 1, 0): 'minecraft:redstone_lamp'}
+            (3, 1, 2): V + 'watt_hour_meter[face=floor,facing=north]', (1, 1, 2): V + 'electric_heater[facing=south]',
+            (3, 1, 3): 'minecraft:comparator[facing=north]', (3, 1, 4): 'minecraft:redstone_lamp'}
 
 @scene('radio/morse_tape', (7, 3, 5))
 def _():
-    m = {(1, 1, 2): V + 'tape_transmitter[facing=south]', (1, 1, 1): C + 'creative_motor[facing=south]',
-         (5, 1, 2): V + 'morse_register[facing=south]'}
+    m = {(1, 1, 2): V + 'tape_transmitter[facing=north]', (1, 1, 3): C + 'creative_motor[facing=north]',
+         (5, 1, 2): V + 'morse_register[facing=north]'}
     for x in (2, 3, 4):
         m[(x, 1, 2)] = 'minecraft:redstone_wire[east=side,west=side,north=none,south=none,power=0]'
     return m

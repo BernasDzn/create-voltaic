@@ -39,15 +39,22 @@ public class WireInstruction extends TickingInstruction {
 
     private final BlockPos a;
     private final int ta;
+    /** How far the first block's section has been moved from where the block stands in the scene. */
+    private final Vec3 moved;
     private final BlockPos b;
     private final int tb;
     private final int color;
     private final Object slot = new Object();
 
     public WireInstruction(BlockPos a, int ta, BlockPos b, int tb, int color, int ticks) {
+        this(a, ta, Vec3.ZERO, b, tb, color, ticks);
+    }
+
+    public WireInstruction(BlockPos a, int ta, Vec3 moved, BlockPos b, int tb, int color, int ticks) {
         super(false, ticks);
         this.a = a;
         this.ta = ta;
+        this.moved = moved;
         this.b = b;
         this.tb = tb;
         this.color = color;
@@ -68,7 +75,7 @@ public class WireInstruction extends TickingInstruction {
     @Override
     public void tick(PonderScene scene) {
         super.tick(scene);
-        Vec3 from = terminal(scene, a, ta);
+        Vec3 from = terminal(scene, a, ta).add(moved);
         Vec3 to = terminal(scene, b, tb);
         double sag = Math.min(0.6, 0.06 * from.distanceTo(to) + 0.04);
         Vec3 prev = from;

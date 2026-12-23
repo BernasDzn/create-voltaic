@@ -948,7 +948,7 @@
   "voltaic.ponder.lifting_magnet.text_1": "A contraption takes a plain electromagnet off the grid. A lifting magnet keeps its grip with no power at all",
   "voltaic.ponder.lifting_magnet.text_2": "Two windings, each through its own switch. About 4 seconds of 120 V on the grab posts turns its magnet on, and the flag shows red",
   "voltaic.ponder.lifting_magnet.text_3": "Lift, and the block that touches its face comes along: rope pulleys, gantries, pistons and bearings all carry it",
-  "voltaic.ponder.lifting_magnet.text_4": "The same pulse on the release posts turns it off again. Both are only for pulses: left on, a winding burns out",
+  "voltaic.ponder.lifting_magnet.text_4": "Put down, its wires string themselves again. The same pulse on the release posts lets go. Both are only for pulses: left on, a winding burns out",
   "voltaic.ponder.watt_hour_meter.header": "Counting energy with a Watt-Hour Meter",
   "voltaic.ponder.watt_hour_meter.text_1": "A watt-hour meter goes between the supply and what you want to measure: line on the left pair, load on the right",
   "voltaic.ponder.watt_hour_meter.text_2": "Its disc turns once for every 4 watt-hours, so its speed is the power flowing now. Dials behind the glass add it up",
@@ -957,6 +957,6 @@
   "voltaic.ponder.morse_tape.header": "Sending and recording Morse on tape",
   "voltaic.ponder.morse_tape.text_1": "Write a message with the Tape Punch: it punches paper tape in Morse",
   "voltaic.ponder.morse_tape.text_2": "Feed the tape to a Tape Transmitter. As its shaft turns it gives a redstone signal for each dot and dash: 64 RPM is about 10 words a minute",
-  "voltaic.ponder.morse_tape.text_3": "Beside a transmitter board it works the board's telegraph key, so the message goes out by radio",
-  "voltaic.ponder.morse_tape.text_4": "A Morse Register inks what it hears, a redstone signal or current in its coil, on a roll of paper tape. Take the tape out and use it to read the marks"
+  "voltaic.ponder.morse_tape.text_3": "A Morse Register inks what it hears, a redstone signal or current in its coil, on a roll of paper tape. Take the tape out and use it to read the marks",
+  "voltaic.ponder.morse_tape.text_4": "Beside a transmitter board the tape works the board's telegraph key, so the message goes out by radio"
 }

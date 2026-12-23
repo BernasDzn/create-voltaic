@@ -89,7 +89,7 @@ public final class VoltaicPonderScenes {
 
     private static void lamp(CreateSceneBuilder scene, BlockPos pos, int light) {
         prop(scene, pos, "light", String.valueOf(light));
-        prop(scene, pos, "filament", light > 0 ? "lit" : "cold");
+        prop(scene, pos, "filament", light > 6 ? "lit" : light > 0 ? "dim" : "cold");
     }
 
     private static void smoke(CreateSceneBuilder scene, Vec3 at, int cycles) {
@@ -1609,7 +1609,7 @@ public final class VoltaicPonderScenes {
         wire(scene, board, 1, stake, 0, WireInstruction.MINUS);
         scene.overlay().showText(90)
             .text("Drive an earth stake into the ground and wire the earth post to it. Without one, the station works poorly")
-            .pointAt(util.vector().topOf(stake))
+            .pointAt(util.vector().centerOf(stake))
             .placeNearTarget();
         scene.idle(100);
         scene.overlay().showText(110)
@@ -1745,7 +1745,7 @@ public final class VoltaicPonderScenes {
         scene.idle(10);
         wire(scene, lamp, 0, heater, 0, WireInstruction.PLUS);
         wire(scene, lamp, 1, heater, 1, WireInstruction.MINUS);
-        lamp(scene, lamp, 9);
+        lamp(scene, lamp, 5);
         scene.overlay().showText(90)
             .text("A dynamo's voltage sags as its load grows: switch on something big and the lamps dim")
             .pointAt(util.vector().centerOf(lamp))
@@ -1758,7 +1758,7 @@ public final class VoltaicPonderScenes {
         wire(scene, dyn, 1, reg, 1, WireInstruction.MINUS);
         scene.overlay().showText(90)
             .text("A voltage regulator watches the output through its two sense posts")
-            .pointAt(util.vector().topOf(reg))
+            .pointAt(util.vector().centerOf(reg))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
@@ -1783,7 +1783,7 @@ public final class VoltaicPonderScenes {
         scene.idle(10);
         scene.overlay().showText(80)
             .text("Right-click it to raise the voltage it holds, sneak-right-click to lower it")
-            .pointAt(util.vector().topOf(reg))
+            .pointAt(util.vector().centerOf(reg))
             .placeNearTarget();
         scene.idle(90);
         scene.markAsFinished();
@@ -1907,7 +1907,7 @@ public final class VoltaicPonderScenes {
         wire(scene, dyn, 1, neutral, 0, WireInstruction.MINUS);
         scene.overlay().showText(90)
             .text("Earth the supply first: wire the dynamo's - to an earth stake. Clay and wet ground earth best, sand and rock badly")
-            .pointAt(util.vector().topOf(neutral))
+            .pointAt(util.vector().centerOf(neutral))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
@@ -1916,7 +1916,7 @@ public final class VoltaicPonderScenes {
         wire(scene, motor, frame, stake, 0, EARTH);
         scene.overlay().showText(100)
             .text("Then the machine: its frame has an earth terminal, marked green while you hold a spool. Wire it to a stake as well")
-            .pointAt(util.vector().topOf(stake))
+            .pointAt(util.vector().centerOf(stake))
             .placeNearTarget();
         scene.idle(110);
         show(scene, util, elcb);
@@ -1928,7 +1928,7 @@ public final class VoltaicPonderScenes {
         prop(scene, elcb, "open", "false");
         scene.overlay().showText(110)
             .text("Soil passes only a few amps, too little for a fuse. An Earth Leakage Breaker compares what goes out with what comes back")
-            .pointAt(util.vector().topOf(elcb))
+            .pointAt(util.vector().centerOf(elcb))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(120);
@@ -1939,14 +1939,14 @@ public final class VoltaicPonderScenes {
         spin(scene, drive, 0);
         scene.overlay().showText(90)
             .text("30 mA missing, and it cuts both wires within a twentieth of a second")
-            .pointAt(util.vector().topOf(elcb))
+            .pointAt(util.vector().centerOf(elcb))
             .placeNearTarget();
         scene.idle(100);
         scene.overlay().showControls(util.vector().topOf(elcb), Pointing.DOWN, 30).rightClick().whileSneaking();
         scene.idle(10);
         scene.overlay().showText(90)
             .text("Sneak-right-click it while it is on to press its test button, and while it is off to change what it trips at")
-            .pointAt(util.vector().topOf(elcb))
+            .pointAt(util.vector().centerOf(elcb))
             .placeNearTarget();
         scene.idle(100);
         scene.markAsFinished();
@@ -1967,7 +1967,9 @@ public final class VoltaicPonderScenes {
         BlockPos bat = util.grid().at(6, 1, 1);
 
         show(scene, util, depot);
-        scene.idle(5);
+        scene.idle(10);
+        scene.world().createItemOnBeltLike(depot, Direction.EAST, new ItemStack(Items.IRON_INGOT, 4));
+        scene.idle(25);
         show(scene, util, magnet);
         scene.idle(10);
         scene.overlay().showText(80)
@@ -1982,7 +1984,6 @@ public final class VoltaicPonderScenes {
         wire(scene, bat, 0, knife, 0, WireInstruction.PLUS);
         wire(scene, knife, 2, magnet, 0, WireInstruction.PLUS);
         wire(scene, magnet, 1, bat, 1, WireInstruction.MINUS);
-        scene.world().createItemOnBeltLike(depot, Direction.EAST, new ItemStack(Items.IRON_INGOT, 4));
         scene.idle(10);
         scene.overlay().showControls(util.vector().topOf(knife), Pointing.DOWN, 25).rightClick();
         scene.idle(10);
@@ -2008,6 +2009,9 @@ public final class VoltaicPonderScenes {
         scene.idle(90);
         scene.world().removeItemsFromBelt(out);
         scene.world().createItemOnBeltLike(depot, Direction.EAST, new ItemStack(AllItems.CRUSHED_GOLD.get(), 8));
+        // the magnet hides what lies on the depot
+        scene.overlay().showControls(util.vector().blockSurface(depot, Direction.NORTH), Pointing.UP, 60)
+            .withItem(new ItemStack(AllItems.CRUSHED_GOLD.get()));
         scene.idle(30);
         scene.world().flapFunnel(funnel, true);
         scene.world().createItemOnBeltLike(out, Direction.EAST, new ItemStack(Items.IRON_NUGGET, 2));
@@ -2038,7 +2042,8 @@ public final class VoltaicPonderScenes {
         BlockPos grab = util.grid().at(4, 1, 4);
         BlockPos release = util.grid().at(2, 1, 4);
 
-        show(scene, util, iron);
+        ElementLink<WorldSectionElement> cargo =
+            scene.world().showIndependentSection(util.select().position(iron), Direction.DOWN);
         scene.world().showSection(util.select().fromTo(pulley, util.grid().at(4, 5, 2)), Direction.DOWN);
         scene.idle(5);
         ElementLink<WorldSectionElement> load =
@@ -2058,6 +2063,9 @@ public final class VoltaicPonderScenes {
         show(scene, util, release);
         scene.idle(10);
         BlockPos low = util.grid().at(3, 2, 2);
+        Vec3 down = util.vector().of(0, -2, 0);
+        magnetWires(scene, magnet, down, grab, release, bat, 175);
+        scene.idle(15);
         scene.overlay().showControls(util.vector().topOf(grab), Pointing.DOWN, 30).rightClick();
         scene.idle(10);
         prop(scene, grab, "open", "false");
@@ -2070,28 +2078,48 @@ public final class VoltaicPonderScenes {
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(120);
-        scene.world().showSectionAndMerge(util.select().position(iron), Direction.UP, load);
         scene.world().movePulley(pulley, -2, 40);
         scene.world().moveSection(load, util.vector().of(0, 2, 0), 40);
+        scene.world().moveSection(cargo, util.vector().of(0, 2, 0), 40);
         scene.idle(45);
         scene.overlay().showText(90)
             .text("Lift, and the block that touches its face comes along: rope pulleys, gantries, pistons and bearings all carry it")
             .pointAt(util.vector().centerOf(util.grid().at(3, 3, 2)))
-            .placeNearTarget();
+            .placeNearTarget()
+            .attachKeyFrame();
         scene.idle(100);
+        scene.world().movePulley(pulley, 2, 40);
+        scene.world().moveSection(load, down, 40);
+        scene.world().moveSection(cargo, down, 40);
+        scene.idle(45);
+        magnetWires(scene, magnet, down, grab, release, bat, 170);
         scene.overlay().showControls(util.vector().topOf(release), Pointing.DOWN, 30).rightClick();
         scene.idle(10);
         prop(scene, release, "open", "false");
         scene.idle(30);
         prop(scene, magnet, "magnetized", "false");
         prop(scene, release, "open", "true");
-        scene.overlay().showText(90)
-            .text("The same pulse on the release posts turns it off again. Both are only for pulses: left on, a winding burns out")
-            .pointAt(util.vector().centerOf(magnet))
+        scene.overlay().showText(110)
+            .text("Put down, its wires string themselves again. The same pulse on the release posts lets go. Both are only for pulses: left on, a winding burns out")
+            .pointAt(util.vector().centerOf(low))
             .placeNearTarget()
             .attachKeyFrame();
-        scene.idle(100);
+        scene.idle(130);
+        scene.world().movePulley(pulley, -2, 40);
+        scene.world().moveSection(load, util.vector().of(0, 2, 0), 40);
+        scene.idle(50);
         scene.markAsFinished();
+    }
+
+    /** A lifting magnet's four wires, while it stands {@code moved} from its place in the scene. */
+    private static void magnetWires(CreateSceneBuilder scene, BlockPos magnet, Vec3 moved, BlockPos grab, BlockPos release,
+                                    BlockPos bat, int ticks) {
+        wire(scene, bat, 0, grab, 0, WireInstruction.PLUS, ticks);
+        wire(scene, grab, 0, release, 0, WireInstruction.PLUS, ticks);
+        scene.addInstruction(new WireInstruction(magnet, 0, moved, grab, 2, WireInstruction.PLUS, ticks));
+        scene.addInstruction(new WireInstruction(magnet, 2, moved, release, 2, WireInstruction.PLUS, ticks));
+        scene.addInstruction(new WireInstruction(magnet, 1, moved, bat, 1, WireInstruction.MINUS, ticks));
+        scene.addInstruction(new WireInstruction(magnet, 3, moved, bat, 1, WireInstruction.MINUS, ticks));
     }
 
     // ---- energy ----
@@ -2105,8 +2133,8 @@ public final class VoltaicPonderScenes {
         BlockPos dyn = util.grid().at(5, 1, 2);
         BlockPos meter = util.grid().at(3, 1, 2);
         BlockPos heater = util.grid().at(1, 1, 2);
-        BlockPos comp = util.grid().at(3, 1, 1);
-        BlockPos rlamp = util.grid().at(3, 1, 0);
+        BlockPos comp = util.grid().at(3, 1, 3);
+        BlockPos rlamp = util.grid().at(3, 1, 4);
 
         scene.world().showSection(util.select().fromTo(dyn, cm), Direction.DOWN);
         spin(scene, util.select().fromTo(dyn, cm), -128);
@@ -2148,7 +2176,7 @@ public final class VoltaicPonderScenes {
         prop(scene, rlamp, "lit", "false");
         scene.overlay().showText(90)
             .text("A comparator gives a short pulse for every kilowatt-hour: count them, or bill your neighbours")
-            .pointAt(util.vector().topOf(comp))
+            .pointAt(util.vector().centerOf(rlamp))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
@@ -2163,7 +2191,7 @@ public final class VoltaicPonderScenes {
         scene.configureBasePlate(0, 0, 7);
         base(scene, util);
         BlockPos tx = util.grid().at(1, 1, 2);
-        BlockPos motor = util.grid().at(1, 1, 1);
+        BlockPos motor = util.grid().at(1, 1, 3);
         BlockPos rx = util.grid().at(5, 1, 2);
         Selection dust = util.select().fromTo(2, 1, 2, 4, 1, 2);
 
@@ -2183,13 +2211,14 @@ public final class VoltaicPonderScenes {
         show(scene, util, motor);
         spin(scene, util.select().fromTo(motor, tx), 64);
         scene.world().showSection(dust, Direction.DOWN);
-        scene.idle(10);
-        scene.overlay().showText(100)
+        show(scene, util, rx);
+        scene.idle(15);
+        scene.overlay().showText(120)
             .text("Feed the tape to a Tape Transmitter. As its shaft turns it gives a redstone signal for each dot and dash: 64 RPM is about 10 words a minute")
             .pointAt(util.vector().topOf(tx))
             .placeNearTarget()
             .attachKeyFrame();
-        int[] letters = {4, 4, 4, 12, 4, 12, 4, 4, 12, 12, 4, 4, 4, 4}; // on, off, on, off ... ticks
+        int[] letters = {12, 4, 4, 4, 12, 4, 4, 12, 12, 4, 12, 4, 4, 4, 12, 4}; // CQ, in ticks: on, off, on, off ...
         for (int k = 0; k < letters.length; k++) {
             String on = k % 2 == 0 ? "true" : "false";
             prop(scene, tx, "powered", on);
@@ -2197,19 +2226,18 @@ public final class VoltaicPonderScenes {
             scene.idle(letters[k]);
         }
         scene.idle(20);
-        show(scene, util, rx);
-        scene.idle(10);
-        scene.overlay().showText(100)
-            .text("Beside a transmitter board it works the board's telegraph key, so the message goes out by radio")
-            .pointAt(util.vector().topOf(tx))
-            .placeNearTarget();
-        scene.idle(110);
         scene.overlay().showText(110)
             .text("A Morse Register inks what it hears, a redstone signal or current in its coil, on a roll of paper tape. Take the tape out and use it to read the marks")
-            .pointAt(util.vector().topOf(rx))
+            .pointAt(util.vector().centerOf(rx))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(120);
+        scene.overlay().showText(100)
+            .text("Beside a transmitter board the tape works the board's telegraph key, so the message goes out by radio")
+            .pointAt(util.vector().centerOf(tx))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(110);
         scene.markAsFinished();
     }
 }
