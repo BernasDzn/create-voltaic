@@ -1,0 +1,10 @@
+aad602778bfef1ab4f95058f9a5f687a
+cell gnd
+cell keep
+vcc keep
+- - gnd gnd gnd gnd gnd gnd alarm gnd gnd clear gnd - q keep
+keep clear
+clear gnd
+l n
+vcc l
+q n gnd

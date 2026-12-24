@@ -1,0 +1,21 @@
+a870abe6e4b54336223ff88e9282c9ba
+l1 a1
+l1 feed
+g1 a1 gnd
+g1 gnd
+b1 c1 feed
+b1 t1
+c1 g1
+any a1
+l2 a2
+feed l2
+g2 a2 gnd
+gnd g2
+b2 c2 feed
+t2 b2
+g2 c2
+any a2
+ab alarm feed
+any ab
+any feed
+alarm gnd

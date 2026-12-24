@@ -34,6 +34,8 @@ import java.util.concurrent.Executors;
  *   close NAME 0|1           works a switch
  *   control BOARD PART X     sets a hand control
  *   redstone BOARD 0|1       a redstone signal at a board
+ *   air BOARD CELSIUS LUX    the warmth and light its sensors feel
+ *   sound BOARD PASCAL HZ    a sound at its microphones
  *   run TICKS                runs the whole machine
  *   v A.PIN                  volts there, above the board's ground (a load's: across it)
  *   show BOARD PART          the two numbers its part shows
@@ -107,6 +109,14 @@ public final class MachineBench {
                 board(w[1]).setControl(Integer.parseInt(v[0]), Double.parseDouble(v[1]));
             }
             case "redstone" -> board(w[1]).setRedstone(w[2].equals("1"));
+            case "air" -> {
+                String[] v = w[2].split(" ");
+                ((BoardDevice) device(w[1])).setSurroundings(new Surroundings(Double.parseDouble(v[0]), Double.parseDouble(v[1]), 0));
+            }
+            case "sound" -> {
+                String[] v = w[2].split(" ");
+                ((BoardDevice) device(w[1])).hearSound(Double.parseDouble(v[0]), Double.parseDouble(v[1]));
+            }
             case "run" -> run(Integer.parseInt(w[1]), pool);
             case "v" -> {
                 End e = end(w[1]);

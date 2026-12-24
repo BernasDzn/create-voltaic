@@ -39,7 +39,9 @@ import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -60,6 +62,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
  *   use X Y Z                                   right-click a block
  *   key X Y Z LABEL                             click the key with that label on a covered board
  *   set X Y Z PART POSITION                     a knob or switch of a board, by part index, 0 to 1
+ *   drop X Y Z ITEM                             an item falls into this place
  *   digits N  X Y Z ...  TEXT  WITHIN           the seven-segment digits of N boards, left to right (_ dark, ? any)
  *   level X Y Z TERMINAL LOW HIGH WITHIN        volts from a board's ground
  *   state X Y Z PROPERTY VALUE WITHIN           a block state property
@@ -189,6 +192,13 @@ public final class MachineGameTests {
                         throw new IllegalStateException(l + ": no board");
                     }
                     d.setControl(Integer.parseInt(w[4]), Double.parseDouble(w[5]));
+                    return true;
+                }
+                case "drop" -> {
+                    Vec3 v = Vec3.atBottomCenterOf(pos(w, 1)).add(0, 0.6, 0);
+                    ItemEntity e = new ItemEntity(h.getLevel(), v.x, v.y, v.z,
+                        new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(w[4]))), 0, 0, 0);
+                    h.getLevel().addFreshEntity(e);
                     return true;
                 }
                 case "digits" -> {

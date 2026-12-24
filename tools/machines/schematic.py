@@ -237,6 +237,10 @@ class Schematic:
         """Turns a covered board's knob, or throws its switch, to a position from 0 to 1."""
         self.script.append(f'set {self.where(board)} {part} {position}')
 
+    def drop(self, at, item):
+        """Lets an item fall into this place."""
+        self.script.append(f'drop {self.where(at)} {item if ":" in item else "minecraft:" + item}')
+
     def digits(self, boards, text, ticks=100):
         """The seven-segment digits of these boards, left to right, must show text (_ for a dark one)."""
         self.script.append(f'digits {len(boards)} {" ".join(map(self.where, boards))} {text} {ticks}')

@@ -1,0 +1,19 @@
+08c6b4d12e9a716d79e45ea4b8b7eafe
+r gnd g b
+g1 r1 vcc hot warm cold warm warm cold light dusk gnd night b1
+vcc hot
+cold hot
+cold gnd
+vcc x
+dusk x
+gnd dusk
+dusk night
+vcc r1
+r1 r
+vcc g1
+g1 g
+b1 vcc
+b1 b
+vcc night
+rb g1 gnd
+r1 rb

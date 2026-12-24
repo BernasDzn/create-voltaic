@@ -57,6 +57,10 @@ class Bench:
     def set(self, name, volts):
         self.ask(f'set {name} {volts}')
 
+    def live(self, name, on=True):
+        """Whether a source is connected at all."""
+        self.ask(f'live {name} {int(on)}')
+
     def close(self, name, on=True):
         self.ask(f'close {name} {int(on)}')
 
@@ -65,6 +69,12 @@ class Bench:
 
     def redstone(self, board, on):
         self.ask(f'redstone {board} {int(on)}')
+
+    def air(self, board, celsius, lux):
+        self.ask(f'air {board} {celsius} {lux}')
+
+    def sound(self, board, pascal, hertz):
+        self.ask(f'sound {board} {pascal} {hertz}')
 
     def run(self, seconds):
         self.ask(f'run {max(1, round(seconds * 20))}')
