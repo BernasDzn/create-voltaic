@@ -281,8 +281,28 @@ public final class RadioGameTests {
             return LevelGrid.get(h.getLevel()).device(board) instanceof BoardDevice d ? d : null;
         }
 
-        /** Right-clicks part {@code index}'s knob or key, as a player does. */
+        private int knob = -1, dragged;
+        private long draggedAt;
+
+        /**
+         * Works part {@code index} as a player's hand does: presses a key, or drags a knob a little up,
+         * or down if {@code player} sneaks. Called every few ticks it is one drag that gathers speed,
+         * from 0.1 % at a time to 1.2 %: slow enough to hear a station's whistle as the dial passes it.
+         */
         void click(Player player, int index) {
+            if (design.parts().get(index).kind().isContinuousControl()) {
+                long now = h.getTick();
+                dragged = index == knob && now - draggedAt <= 6 ? dragged + 1 : 0;
+                knob = index;
+                draggedAt = now;
+                BlockState at = h.getLevel().getBlockState(board);
+                io.github.bernasdzn.voltaic.util.Dial d = ((io.github.bernasdzn.voltaic.util.Tunable) at.getBlock())
+                    .dial(at, h.getLevel(), board, index);
+                int by = Math.max(1, (int) Math.round(d.last() * (dragged < 5 ? 0.001 : dragged < 30 ? 0.004 : 0.012)));
+                int to = Math.max(0, Math.min(d.last(), d.step() + (player.isShiftKeyDown() ? -by : by)));
+                io.github.bernasdzn.voltaic.network.TunePayload.set(h.getLevel(), board, index, to);
+                return;
+            }
             BlockState state = h.getLevel().getBlockState(board);
             double[] c = CircuitBoardBlockEntity.controlCentre(design.parts().get(index));
             Vec3 hit = Placement.SURFACE_FLAT.pixel(state, c[0], 2, c[1]).add(Vec3.atLowerCornerOf(board));
