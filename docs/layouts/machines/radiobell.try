@@ -1,0 +1,6 @@
+wait 60
+level 18 2 0 0 -1 1 1
+state 18 3 2 powered false 1
+key 2 1 0 RING
+state 18 3 2 powered true 40
+state 18 3 2 powered false 80

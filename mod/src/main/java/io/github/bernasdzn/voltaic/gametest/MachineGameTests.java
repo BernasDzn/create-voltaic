@@ -66,6 +66,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
  *   drop X Y Z ITEM                             an item falls into this place
  *   digits N  X Y Z ...  TEXT  WITHIN           the seven-segment digits of N boards, left to right (_ dark, ? any)
  *   level X Y Z TERMINAL LOW HIGH WITHIN        volts from a board's ground
+ *   carrier X Y Z                               prints the radio a board's tuned circuit holds, for finding a knob's place
  *   state X Y Z PROPERTY VALUE WITHIN           a block state property
  *   block X Y Z BLOCK WITHIN                    what block stands there
  * </pre>
@@ -220,6 +221,12 @@ public final class MachineGameTests {
                     double v = volts(p, Integer.parseInt(w[4]));
                     return check(l, waited, v >= Double.parseDouble(w[5]) && v <= Double.parseDouble(w[6]),
                         String.format(Locale.ROOT, "stands at %.2f V", v));
+                }
+                case "carrier" -> {
+                    CircuitBoardBlockEntity be = (CircuitBoardBlockEntity) h.getLevel().getBlockEntity(pos(w, 1));
+                    System.out.printf(Locale.ROOT, "[machine-test %s t=%d] %s: %.3g V at %.0f Hz%n", name, h.getTick(), l,
+                        be.device().board().largestCarrier(), be.device().board().carrierBand().frequency());
+                    return true;
                 }
                 case "state" -> {
                     BlockState s = h.getLevel().getBlockState(pos(w, 1));

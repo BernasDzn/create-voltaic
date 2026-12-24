@@ -126,8 +126,8 @@ final class Components {
                 // the motional arm exists on the carrier band alone: at baseband its femtofarads
                 // pass nothing
                 int[] pa = plane.of(n[0]), pb = plane.of(n[1]);
-                c.add(new EnvQuartz(pa[1], pb[1], pa[2], pb[2], v, QUARTZ_MOTIONAL_FARADS, QUARTZ_Q, plane.band));
-                plane.watch.expectCrystal();
+                EnvQuartz arm = c.add(new EnvQuartz(pa[1], pb[1], pa[2], pb[2], v, QUARTZ_MOTIONAL_FARADS, QUARTZ_Q, plane.band));
+                plane.crystal(v, arm, pa, pb);
                 plane.tank(pa);
                 plane.tank(pb);
                 plane.noise(pa);

@@ -824,11 +824,13 @@ public final class Board {
      */
     private double resonance(int gnd, boolean atControls) {
         List<BoardDesign.Part> parts = design.parts();
-        for (int i = 0; i < parts.size(); i++) {
-            BoardDesign.Part a = parts.get(i);
+        for (BoardDesign.Part a : parts) {
             if (a.kind() == BoardDesign.Kind.QUARTZ) {
                 return a.kind().clampValue(a.value()); // a crystal decides the frequency, whatever is round it
             }
+        }
+        for (int i = 0; i < parts.size(); i++) {
+            BoardDesign.Part a = parts.get(i);
             double l = inductanceOf(a, atControls ? controls[i] : 0.5);
             if (!(l > 0)) {
                 continue;

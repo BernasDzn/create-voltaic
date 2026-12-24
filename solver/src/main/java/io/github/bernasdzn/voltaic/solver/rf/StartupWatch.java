@@ -76,15 +76,20 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
 
     /**
      * Looks for a crystal oscillator are this many times slower: quartz of Q 50,000 takes
-     * hundreds of cycles to grow by half, but its envelope is a few hundred parts per million
-     * wide, so steps of several cycles follow it.
+     * thousands of cycles to grow by half, but its envelope is a few hundred parts per million
+     * wide, so steps of 16 cycles follow it (32 lose some of the growth, 64 all of it).
      */
-    private static final int CRYSTAL_SLOWER = 64;
+    private static final int CRYSTAL_SLOWER = 128;
 
     private final Circuit circuit;
     private final Band band;
     private final DoubleSupplier amplitude;
-    private boolean crystal;
+    /** The crystal's own envelope, as volts and as (i, q); null without one. */
+    private DoubleSupplier crystalAmplitude;
+    private Supplier<double[]> crystalEnvelopes;
+    /** What this look goes by: the whole band's, or the crystal's. */
+    private DoubleSupplier looksAt;
+    private Supplier<double[]> looksInto;
     /** How much slower this look is than one for a coil and a capacitor: 1 or {@link #CRYSTAL_SLOWER}. */
     private int slower = 1;
     private boolean watching;
@@ -122,12 +127,19 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
         this.band = band;
         this.amplitude = amplitude;
         this.envelopes = envelopes;
+        looksAt = amplitude;
+        looksInto = envelopes;
         circuit.addStepListener(this);
     }
 
-    /** There is a quartz crystal on the board: every other look is a slow one, for it. */
-    public void expectCrystal() {
-        crystal = true;
+    /**
+     * There is a quartz crystal on the board: every other look is a slow one, for it. That one goes by
+     * the crystal's own ringing alone: an aerial on the same board holds millivolts of static,
+     * which come and go, and a crystal growing from microvolts beside them went unseen.
+     */
+    public void expectCrystal(DoubleSupplier amplitude, Supplier<double[]> envelopes) {
+        crystalAmplitude = amplitude;
+        crystalEnvelopes = envelopes;
     }
 
     /** Something on the board changed (a key, a control): look again on the next tick. */
@@ -142,8 +154,9 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
             return; // the last tick ran out mid-look: carry on
         }
         double a = amplitude.getAsDouble();
-        boolean under = a >= RUNNING;
-        if (under && (envelopes == null || a >= DRIVEN_LIMIT)) {
+        // a station's volts on the aerial say nothing about whether the crystal runs
+        boolean loud = a >= DRIVEN_LIMIT || a >= RUNNING && envelopes == null;
+        if (loud && (crystalAmplitude == null || crystalAmplitude.getAsDouble() >= DRIVEN_LIMIT)) {
             restTicks = REST_TICKS;
             rest = REST_TICKS;
             return;
@@ -152,7 +165,11 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
             restTicks--;
             return;
         }
-        slower = crystal && slower == 1 ? CRYSTAL_SLOWER : 1;
+        slower = crystalAmplitude != null && (slower == 1 || loud) ? CRYSTAL_SLOWER : 1;
+        looksAt = slower > 1 ? crystalAmplitude : amplitude;
+        looksInto = slower > 1 ? crystalEnvelopes : envelopes;
+        a = looksAt.getAsDouble();
+        boolean under = a >= RUNNING;
         // with a crystal the two kinds of look come one right after the other
         restTicks = slower > 1 ? 0 : rest;
         double cycle = slower / band.frequency();
@@ -162,7 +179,7 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
         window = WINDOW_CYCLES * cycle;
         startAmplitude = Math.max(1e-15, a);
         driven = under;
-        windowStart = driven ? envelopes.get() : null;
+        windowStart = driven ? looksInto.get() : null;
         lastMove = Double.NaN;
         drivenBase = a;
         windowEnd = circuit.time() + window;
@@ -206,10 +223,10 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
         if (!watching || time < windowEnd - 1e-12) {
             return;
         }
-        double a = amplitude.getAsDouble();
+        double a = looksAt.getAsDouble();
         double ratio;
         if (driven) {
-            double[] now = envelopes.get();
+            double[] now = looksInto.get();
             double move = moved(now);
             windowStart = now;
             if (Double.isNaN(lastMove)) {
@@ -237,8 +254,8 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
         // growing: hold the step to a third of the growth's time constant
         double rate = Math.log(ratio) / window;
         double cycle = slower / band.frequency();
-        // a crystal's envelope turns slowly while it is off the band: 1e-3 of the carrier, or so
-        cap = Math.max(cycle / 8, Math.min(0.3 / rate, slower > 1 ? cycle / 2 : 1e-3));
+        // a crystal's envelope turns too while it is off the band, and that sets its steps
+        cap = slower > 1 ? cycle / 8 : Math.max(cycle / 8, Math.min(0.3 / rate, 1e-3));
         window = Math.max(WINDOW_CYCLES * cycle, 10 * cap);
         startAmplitude = a;
         windowEnd = time + window;
