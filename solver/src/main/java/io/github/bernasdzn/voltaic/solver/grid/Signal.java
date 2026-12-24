@@ -127,7 +127,7 @@ public final class Signal {
         return !(acRms() < 0.5 * Math.abs(mean));
     }
 
-    boolean measuredAc() {
+    public boolean measuredAc() {
         return ac;
     }
 }

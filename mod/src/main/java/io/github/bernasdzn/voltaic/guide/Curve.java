@@ -137,8 +137,7 @@ public final class Curve {
             String label = null;
             if (seriesName != null) {
                 bench.set(seriesName, seriesValues.get(run));
-                label = seriesLabel.replace("%s", io.github.bernasdzn.voltaic.solver.board.BoardDesign.formatValue(
-                    seriesValues.get(run)) + (seriesLabel.endsWith("%s") ? bench.unit(seriesName) : ""));
+                label = seriesLabel.replace("%s", Numbers.of(seriesValues.get(run), bench.unit(seriesName)));
             }
             double[] x = new double[steps + 1];
             double[][] y = new double[readings.size()][steps + 1];

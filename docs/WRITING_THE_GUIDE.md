@@ -1,6 +1,7 @@
 # Writing the guide
 
-The in-game guide is the Markdown under `en_us/`. One file is one page; its folder is its
+The in-game guide (key H) is the Markdown under `mod/src/main/resources/assets/voltaic/guide/en_us/`.
+One file is one page; its folder is its
 chapter, and a chapter's `index.md` names it, orders its groups and introduces it. Another
 language goes in its own folder (`pt_br/`) with the same paths; a page it lacks shows in English.
 
@@ -86,6 +87,12 @@ wire: dyn.+ lamp.+ medium
 wire: lamp.- dyn.-
 ```
 
+The camera looks north, so x grows to the right and a block with `facing=south` shows its front.
+`yaw`, `pitch` and `zoom` move it (-26, 28 and 1), `tall: 160` limits the picture's height,
+`floor: none` or `floor: minecraft:grass_block` changes the ground, and `labels:` keeps the
+terminals' names on show. The reader can turn the view, click a block to work it, and point at it
+for its goggle readouts.
+
 A `curve` measures instead of drawing: the lines of a demo or a rig, then
 
 ```
@@ -95,3 +102,23 @@ series: R1.value = 1k, 10k | R = %s
 steps: 60
 settle: 0.05                  # circuit seconds at each point
 ```
+
+Draw a board as small as the circuit allows: it is shown as large as fits, and part names need
+free grid beside the part.
+
+## Pictures and lists
+
+```view
+block: lead_acid_battery[facing=south], fuse_box      # blocks standing still, side by side
+```
+
+```recipe
+item: prepreg, copper_clad_board                      # recipes that make these
+```
+
+```cards
+pages: power/dynamo, power/battery                    # links to pages
+```
+
+A page with an `item:` or `part:` shows its recipes and what it is used in by itself, at the end,
+unless it has a `recipe` of its own.
