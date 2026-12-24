@@ -121,6 +121,10 @@ final class SparseSystem {
         val[s] += x;
     }
 
+    void addAt(int s, double x) {
+        val[s] += x;
+    }
+
     /** Finds (or makes) the slot at a position without adding to it. */
     int slotAt(int row, int col) {
         return slot(row, col);

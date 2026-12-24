@@ -65,6 +65,20 @@ public final class Circuit {
     public static final int DEFAULT_SPARSE_THRESHOLD = Integer.getInteger("voltaic.solver.sparseThreshold", 24);
 
     private double gmin = 1e-12;
+    /**
+     * The capacitance to its surroundings that any real track with its leads has, farads. It is
+     * far too little to matter, so it is left out, until a step fails: then the
+     * next {@link #STRAY_STEPS} have it. Some circuits snap from one state into another (a latch,
+     * a Schmitt trigger, an amplifier whose output a speaker's coil pushes past its supply), and at
+     * that moment their equations have no solution near the state they are in, however short the
+     * step. What takes a real one across is that its nodes can't jump, and these few picofarads are
+     * all that holds them.
+     */
+    private static final double STRAY_FARADS = 10e-12;
+    private static final int STRAY_STEPS = 20;
+    /** How many more steps have {@link #STRAY_FARADS}; and what the matrix has of it, siemens. */
+    private int strayFor;
+    private double strayStamped;
     private int maxIterations = 200;
     private int sparseThreshold = DEFAULT_SPARSE_THRESHOLD;
     private boolean sparse;
@@ -302,7 +316,7 @@ public final class Circuit {
             heldStale = true;
         }
         stepTrap = trap;
-        if (dirty || dt != stampedDt || trap != stampedTrap) {
+        if (dirty || dt != stampedDt || trap != stampedTrap || strayFor > 0 != strayStamped > 0) {
             build(dt);
         }
         if (singular) {
@@ -340,6 +354,7 @@ public final class Circuit {
             iteration.index = iter;
             iteration.converged = true;
             System.arraycopy(origRightSide, 0, rightSide, 0, matrixSize);
+            holdStrays();
             if (nonLinear) {
                 if (sparse) {
                     sparseSystem.restoreBase();
@@ -359,7 +374,7 @@ public final class Circuit {
                     heldStale = true;
                 }
                 for (Element e : elements) {
-                    e.doStep(stamper, iteration);
+                    evaluate(e);
                 }
             }
             stamper.matrixLocked = false;
@@ -588,6 +603,7 @@ public final class Circuit {
     /** Stamps every element for the step being solved. */
     private void stampStep() {
         System.arraycopy(origRightSide, 0, rightSide, 0, matrixSize);
+        holdStrays();
         if (sparse) {
             sparseSystem.restoreBase();
         } else {
@@ -603,7 +619,7 @@ public final class Circuit {
                 heldStale = true;
             }
             for (Element e : elementArray) {
-                e.doStep(stamper, iteration);
+                evaluate(e);
             }
         }
         if (!followsSolution) {
@@ -922,6 +938,7 @@ public final class Circuit {
             if (!r.ok()) {
                 failures++;
                 dampNext = true;
+                strayFor = STRAY_STEPS;
                 if (shortest) {
                     // even the shortest step fails: give up on this span, keep the last good state
                     ok = false;
@@ -933,6 +950,9 @@ public final class Circuit {
                 continue;
             }
             steps++;
+            if (strayFor > 0) {
+                strayFor--;
+            }
             if (landing) {
                 time = target; // no drift from summing sub-steps
             }
@@ -1430,7 +1450,7 @@ public final class Circuit {
         }
         Element[] all = elementArray;
         for (int i : fixedElements) {
-            all[i].doStep(stamper, iteration);
+            evaluate(all[i]);
         }
         // only the stale ones, in the elements' own order (so the held sums add up as they
         // always did): on a board of a thousand transistors with a few dozen moving, walking
@@ -1747,11 +1767,18 @@ public final class Circuit {
             indexElements();
         }
 
+        strayStamped = strayFor > 0 ? STRAY_FARADS / dt : 0;
+        stamper.guess = diagonalSlots;
+        stamper.guessAt = 0;
         for (int n = 1; n < nodeCount; n++) {
-            stamper.stampMatrix(n, n, gmin);
+            stamper.stampMatrix(n, n, gmin + strayStamped);
         }
+        diagonalSlots = stamper.guess;
         for (Element e : elements) {
+            stamper.guess = e.linearSlots;
+            stamper.guessAt = 0;
             e.stamp(stamper, dt);
+            e.linearSlots = stamper.guess;
         }
         if (sparse) {
             sparseSystem.saveBase();
@@ -1771,6 +1798,26 @@ public final class Circuit {
         stampedTrap = stepTrap;
         dirty = false;
         structureDirty = false;
+    }
+
+    /** Where the matrix has its diagonal (see {@link Element#linearSlots}). */
+    private int[] diagonalSlots = Element.NO_SLOTS;
+
+    /** One element's part of an iteration, straight into the matrix. */
+    private void evaluate(Element e) {
+        stamper.guess = e.stepSlots;
+        stamper.guessAt = 0;
+        e.doStep(stamper, iteration);
+        e.stepSlots = stamper.guess;
+    }
+
+    /** The stray capacitance at each node holds it to where the step found it. */
+    private void holdStrays() {
+        if (strayStamped > 0) {
+            for (int n = 1; n < nodeCount; n++) {
+                rightSide[n - 1] += strayStamped * lastGoodNodeVoltages[n];
+            }
+        }
     }
 
     /** Copies the solved vector into node voltages and element currents. Returns false on NaN. */
@@ -1854,6 +1901,9 @@ public final class Circuit {
     private final class StamperImpl implements Stamper {
         boolean matrixLocked;
         Element recording;
+        /** The slots that the element now stamping used the last time, in order, and how far along it is. */
+        int[] guess = Element.NO_SLOTS;
+        int guessAt;
 
         @Override
         public void stampMatrix(int row, int col, double x) {
@@ -1881,7 +1931,15 @@ public final class Circuit {
                     e.bypassSlots[e.bypassStamps] = slot;
                     e.bypassValues[e.bypassStamps++] = x;
                 } else if (sparse) {
-                    sparseSystem.add(row - 1, col - 1, x);
+                    int k = guessAt++;
+                    if (k >= guess.length) {
+                        guess = Arrays.copyOf(guess, Math.max(4, 2 * k));
+                    }
+                    int slot = guess[k];
+                    if (!sparseSystem.slotIs(slot, row - 1, col - 1)) {
+                        guess[k] = slot = sparseSystem.slotAt(row - 1, col - 1);
+                    }
+                    sparseSystem.addAt(slot, x);
                 } else {
                     matrix[row - 1][col - 1] += x;
                 }

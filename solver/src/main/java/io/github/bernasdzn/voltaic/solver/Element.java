@@ -187,6 +187,15 @@ public abstract class Element {
     int[] bypassSlots = new int[8];
     double[] bypassValues = new double[8];
     int bypassStamps;
+    /**
+     * Where this element's stamps went in the sparse matrix the last time, in order: those it makes
+     * once for a step size, and those of each iteration. It makes them in the same order every time, so
+     * each is a good guess at the next (and is checked before use).
+     */
+    int[] linearSlots = NO_SLOTS;
+    int[] stepSlots = NO_SLOTS;
+    static final int[] NO_SLOTS = {};
+
     /** How many stamps the evaluation before this one made (their slots are still in bypassSlots). */
     int bypassPrev;
     int[] bypassRows = new int[4];

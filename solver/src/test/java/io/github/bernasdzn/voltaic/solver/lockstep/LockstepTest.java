@@ -182,4 +182,49 @@ class LockstepTest {
         assertTrue(b.fault() != null, "the throwing board is marked faulted");
         assertTrue(ok.fault() == null && good.time() > 0.09, "the other board ran on: " + good.time());
     }
+
+    /**
+     * A board on mains runs through all of the wave it was given before it hears from the world.
+     * One that finds no way on with that wave must hear it all the same, or it never gets away.
+     */
+    @Test
+    void aBoardThatFindsNoWayOnHearsFromTheWorldAgain() {
+        boolean[] hopeless = {false};
+        Circuit c = new Circuit();
+        int n = c.addNode();
+        c.add(new io.github.bernasdzn.voltaic.solver.element.Resistor(n, Circuit.GROUND, 1));
+        c.add(new io.github.bernasdzn.voltaic.solver.Element(n, Circuit.GROUND) {
+            @Override
+            public boolean isNonLinear() {
+                return true;
+            }
+
+            @Override
+            protected void doStep(io.github.bernasdzn.voltaic.solver.Stamper s, io.github.bernasdzn.voltaic.solver.Iteration it) {
+                if (hopeless[0]) {
+                    it.notConverged();
+                }
+            }
+
+            @Override
+            public double current() {
+                return 0;
+            }
+        });
+        LockstepSimulator sim = new LockstepSimulator();
+        sim.setBudgetNanos(Long.MAX_VALUE / 4);
+        LockstepSimulator.Board b = sim.add(c);
+        b.setMains(TICK, 50);
+        sim.tick(TICK);
+        assertTrue(b.lastAdvance().ok() && !b.inRound(), "it ran through what it had");
+        hopeless[0] = true;
+        b.setMains(TICK, 50);
+        sim.tick(TICK);
+        assertTrue(!b.lastAdvance().ok() && b.lastAdvance().covered() == 0, "no way on");
+        assertTrue(!b.inRound(), "so it may hear from the world");
+        hopeless[0] = false;
+        b.setMains(TICK, 50);
+        sim.tick(TICK);
+        assertEquals(TICK, b.lastAdvance().covered(), 1e-12, "and runs on");
+    }
 }

@@ -26,6 +26,7 @@ import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Pin;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.PinKind;
 import io.github.bernasdzn.voltaic.solver.element.Diode;
+import io.github.bernasdzn.voltaic.solver.element.Inductor;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
 import io.github.bernasdzn.voltaic.solver.element.VoltageSource;
 import java.util.ArrayList;
@@ -329,6 +330,43 @@ class AnalogDiesTest {
         assertEquals(bypassed ? 200 : 20, gain, bypassed ? 45 : 1.5);
         assertFalse(b.failed());
         assertTrue(begin > 0);
+    }
+
+    /**
+     * Driven far past what it can put out, into a real speaker. When the output has to turn round,
+     * the coil's current pushes it past the supply for a moment and it snaps from one state into
+     * another: there the solver found no way on, and the board stood still from then on.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void anOverdrivenAudioAmplifierClipsAndPlaysOn(boolean besideLogic) {
+        for (double[] sound : new double[][] {{0.5, 3000}, {1, 1000}, {2, 500}}) {
+            Bench.besideLogic = besideLogic;
+            Bench b;
+            try {
+                b = new Bench(Kind.AUDIO_AMP);
+            } finally {
+                Bench.besideLogic = false;
+            }
+            b.ground("GND", "IN-").hold("VS", 12);
+            b.capacitor("BYP", "gnd", 10e-6);
+            b.capacitor("OUT", "speaker", 220e-6);
+            b.resistor("speaker", "coil", 8);
+            b.add(new Inductor(b.node("coil"), b.node("gnd"), 0.4e-3));
+            b.sine("IN+", sound[0], sound[1]);
+            String what = sound[0] + " V at " + sound[1] + " Hz";
+            double[] out = {Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY};
+            for (int i = 0; i < 800; i++) {
+                var r = b.circuit.advance(1e-4, Long.MAX_VALUE);
+                assertTrue(r.ok() && r.covered() > 0.999e-4, what + " stopped after " + i / 10.0 + " ms: " + r);
+                if (i >= 400) {
+                    out[0] = Math.min(out[0], b.volts("OUT"));
+                    out[1] = Math.max(out[1], b.volts("OUT"));
+                }
+            }
+            assertTrue(out[1] - out[0] > 7, what + " swings from " + out[0] + " to " + out[1]);
+            assertTrue(out[0] > -1 && out[1] < 13, what + " stays by its supply: " + out[0] + " to " + out[1]);
+        }
     }
 
     @Test

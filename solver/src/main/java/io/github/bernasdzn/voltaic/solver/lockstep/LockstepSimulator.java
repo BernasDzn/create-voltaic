@@ -203,7 +203,7 @@ public final class LockstepSimulator {
             lastNanos = System.nanoTime() - t0;
             share.took(lastNanos, r.covered() / want);
             last = r;
-            left = !onMains || r.covered() >= want * (1 - 1e-9) ? 0 : want - r.covered();
+            left = onMains ? rest(want, r) : 0;
             // past a few ticks behind it runs in slow motion instead: chasing a lost second
             // would play the world's inputs to it far out of time
             behind = catchUp ? Math.max(0, Math.min(MAX_BEHIND, behind + dt - r.covered())) : Math.max(0, dt - r.covered());
@@ -228,7 +228,17 @@ public final class LockstepSimulator {
             lastNanos = System.nanoTime() - t0;
             share.took(lastNanos, r.covered() / left);
             last = r;
-            left = r.covered() >= left * (1 - 1e-9) ? 0 : left - r.covered();
+            left = rest(left, r);
+        }
+
+        /**
+         * What is left of {@code want} seconds. Nothing if the circuit found no way on at all: with
+         * the same world at its pins it would find none the next time either, and stand still for
+         * good; so the world gets to change first.
+         */
+        private static double rest(double want, AdvanceResult r) {
+            boolean stuck = !r.ok() && !(r.covered() > 0);
+            return stuck || r.covered() >= want * (1 - 1e-9) ? 0 : want - r.covered();
         }
 
         /** How far behind the game it is, to put those that need it most first. */

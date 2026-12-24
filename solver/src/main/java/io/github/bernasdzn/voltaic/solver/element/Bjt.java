@@ -164,10 +164,16 @@ public class Bjt extends Element {
         double bBe = gbe, bBc = gbc;
         // device voltages are p (Vb - Ve) and p (Vb - Vc); real currents are p times the
         // device's, so the Jacobian in node voltages is the same for both polarities
-        Linear.vccs(s, c, e, b, e, cBe);
-        Linear.vccs(s, c, e, b, c, cBc);
-        Linear.vccs(s, b, e, b, e, bBe);
-        Linear.vccs(s, b, e, b, c, bBc);
+        s.stampMatrix(b, b, bBe + bBc);
+        s.stampMatrix(b, c, -bBc);
+        s.stampMatrix(b, e, -bBe);
+        s.stampMatrix(c, b, cBe + cBc);
+        s.stampMatrix(c, c, -cBc);
+        s.stampMatrix(c, e, -cBe);
+        // what goes in at the base and the collector comes out at the emitter
+        s.stampMatrix(e, b, -(bBe + bBc + cBe + cBc));
+        s.stampMatrix(e, c, bBc + cBc);
+        s.stampMatrix(e, e, bBe + cBe);
         double icEq = p * (icNow - cBe * vbe - cBc * vbc);
         double ibEq = p * (ibNow - bBe * vbe - bBc * vbc);
         s.stampCurrentSource(c, e, icEq);
