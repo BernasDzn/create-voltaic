@@ -12,7 +12,7 @@ terminals:
 ---
 It goes [in series](term:series): what it holds back it turns into heat, and it glows when that is a lot.
 
-- **Sneak-right-click with an empty hand** to set 0.5, 1, 2, 5, 10, 20, 50 or 100 Ω.
+- **Hold right-click on it and drag** to set 0.5, 1, 2, 5, 10, 20, 50 or 100 Ω.
 - **Redstone** shorts out sections: the stronger the signal, the lower the resistance, down to almost nothing at 15.
 
 ```rig

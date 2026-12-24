@@ -12,7 +12,7 @@ terminals:
 ---
 Wire it across the generator, the battery or the far end of a line. It takes almost no current, so [light wire](item:voltaic:copper_wire_light) will do.
 
-**Right-click with an empty hand** for the range: 150, 300 or 3000 V. A comparator reads the needle.
+**Hold right-click on it and drag** for the range: 150, 300 or 3000 V. A comparator reads the needle.
 
 ```rig
 block: dyn dynamo[facing=south] 0 0 0 rpm=128

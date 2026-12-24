@@ -26,10 +26,11 @@ import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.TransformerDevice;
+import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.Facing;
+import io.github.bernasdzn.voltaic.util.Tunable;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -72,7 +73,7 @@ import org.jetbrains.annotations.Nullable;
  * on AC.
  */
 public class PowerTransformerBlock extends Block
-    implements IBE<PowerTransformerBlockEntity>, ElectricalBlock, MultiblockController,
+    implements IBE<PowerTransformerBlockEntity>, ElectricalBlock, MultiblockController, Tunable,
     com.simibubi.create.content.equipment.wrench.IWrenchable {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** Tap changer position 0..4; 2 is the nominal ratio. */
@@ -169,24 +170,20 @@ public class PowerTransformerBlock extends Block
         return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
-    /** Turns the tap changer one step: up, or down when sneaking. */
+    /** The tap changer. */
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                               BlockHitResult hit) {
-        int tap = state.getValue(TAP) + (player.isShiftKeyDown() ? -1 : 1);
-        if (tap < 0 || tap > 4) {
-            return InteractionResult.FAIL;
+    public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
+        return Dial.onRelease(Tunable.title("power_transformer"), 4, state.getValue(TAP),
+            i -> Component.literal(String.format(java.util.Locale.ROOT, "%+d%%", (i - 2) * 5)));
+    }
+
+    @Override
+    public void tune(BlockState state, ServerLevel level, BlockPos pos, int part, int step) {
+        level.setBlock(pos, state.setValue(TAP, step), Block.UPDATE_ALL);
+        if (LevelGrid.get(level).device(pos) instanceof TransformerDevice t) {
+            t.setTap(step - 2);
         }
-        if (level instanceof ServerLevel serverLevel) {
-            level.setBlock(pos, state.setValue(TAP, tap), Block.UPDATE_ALL);
-            if (LevelGrid.get(serverLevel).device(pos) instanceof TransformerDevice t) {
-                t.setTap(tap - 2);
-            }
-            level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.8f, 0.8f + 0.1f * tap);
-            player.displayClientMessage(Component.translatable("voltaic.transformer.tap",
-                String.format("%+d%%", (tap - 2) * 5)).withStyle(ChatFormatting.GOLD), true);
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.8f, 0.8f + 0.1f * step);
     }
 
     @Override

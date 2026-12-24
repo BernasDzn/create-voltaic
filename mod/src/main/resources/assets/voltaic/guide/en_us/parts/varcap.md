@@ -5,7 +5,7 @@ summary: Turning plates. The tuning dial of a radio.
 tags: variable capacitor, tuning, dial, condenser, resonance
 see: parts/coil, parts/capacitor, principles/resonance
 ---
-Its value is the capacitance with the plates fully meshed; open, it is a twentieth of that. Work it like the [Tuning Coil](guide:parts/coil): a tap is a thousandth of the dial, holding it sweeps.
+Its value is the capacitance with the plates fully meshed; open, it is a twentieth of that. Work it like the [Tuning Coil](guide:parts/coil): hold right-click on it and drag, slowly for a thousandth of the dial at a time.
 
 ```curve
 supply: 5

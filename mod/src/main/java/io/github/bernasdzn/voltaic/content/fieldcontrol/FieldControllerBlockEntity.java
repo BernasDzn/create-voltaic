@@ -30,9 +30,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -72,12 +69,12 @@ public class FieldControllerBlockEntity extends SmartBlockEntity implements IHav
         }
     }
 
-    void notch(Player player, int delta) {
-        int next = Math.max(-FieldControllerBlock.NOTCHES, Math.min(FieldControllerBlock.NOTCHES, notch + delta));
-        if (next == notch) {
-            return;
-        }
-        notch = next;
+    int notch() {
+        return notch;
+    }
+
+    void setNotch(int next) {
+        notch = Math.max(-FieldControllerBlock.NOTCHES, Math.min(FieldControllerBlock.NOTCHES, next));
         apply();
         setChanged();
         BlockState state = getBlockState();
@@ -85,12 +82,7 @@ public class FieldControllerBlockEntity extends SmartBlockEntity implements IHav
         if (state.getValue(FieldControllerBlock.HANDLE) != handle) {
             level.setBlock(worldPosition, state.setValue(FieldControllerBlock.HANDLE, handle), 3);
         }
-        level.playSound(null, worldPosition, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4f,
-            notch == 0 ? 0.8f : 1.1f);
-        String key = notch == 0 ? "voltaic.field_controller.off"
-            : notch > 0 ? "voltaic.field_controller.forward" : "voltaic.field_controller.reverse";
-        player.displayClientMessage(Component.translatable(key, Math.abs(notch * 100 / FieldControllerBlock.NOTCHES))
-            .withStyle(ChatFormatting.GOLD), true);
+        sendData();
     }
 
     @Override

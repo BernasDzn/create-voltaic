@@ -41,7 +41,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -935,7 +934,7 @@ public final class RadioGameTests {
                             frame.bearing(), emf, Math.hypot(zm[0], zm[1]), rxg.isLoop()));
                         mark[0] = t;
                         if (++bearing[0] < byBearing.length) {
-                            frame.turn(15);
+                            frame.setBearing(frame.bearing() + 15);
                         } else {
                             double lo = Double.MAX_VALUE, hi = 0;
                             int null_ = 0;

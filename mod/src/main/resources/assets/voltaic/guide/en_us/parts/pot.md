@@ -11,7 +11,7 @@ see: parts/resistor
 ---
 Wire its ends across a supply and the wiper gives any voltage in between. Use the wiper and one end alone and it is an adjustable resistor.
 
-**Right-click it** on the placed board to turn it a tenth, sneak to turn it back.
+**Hold right-click on it and drag**, on the placed board, to turn it. The slider shows the resistance up to the wiper.
 
 ```demo
 supply: 5
@@ -27,7 +27,7 @@ read: OUT1 | Output, V
 goal: Set the output to 1 V | OUT1 > 0.9 and OUT1 < 1.1
 solve: T1.set=0.2 wait=0.2
 solve: T1.set=0.8 wait=0.2
-caption: Click it to turn it a tenth.
+caption: Drag it to turn it.
 ```
 
 What you load the wiper with pulls the voltage down. Keep the load ten times the potentiometer's own resistance, or put an [op-amp](guide:parts/opamp) follower behind it.

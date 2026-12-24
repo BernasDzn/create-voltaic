@@ -110,6 +110,15 @@ public class DynamoBlockEntity extends KineticBlockEntity implements Readout {
         GridBlockEntityHelper.removeDevice(this);
     }
 
+    /** Whether the field is fed through the machine's own rheostat. */
+    public boolean shuntLinked() {
+        return shuntLinked;
+    }
+
+    public float rheostat() {
+        return rheostat;
+    }
+
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);

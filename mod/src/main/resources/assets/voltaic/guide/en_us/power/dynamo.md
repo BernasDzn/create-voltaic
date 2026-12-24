@@ -41,7 +41,7 @@ caption: Throw the switch, then slow the shaft. Below about 80 RPM the field let
 A dynamo needs a magnetic field to make a voltage, and a voltage to make its field. It starts from the trace of magnetism left in its iron: a volt or two drives a little field current, that makes more voltage, and in a second or two it has built up.
 
 - Below about **80 RPM** the field never catches, and the dynamo gives a volt or two.
-- **Sneak-right-click with an empty hand** to step its field [rheostat](term:rheostat), from 96 to 144 V at 128 RPM.
+- **Hold right-click on it and drag** to set its field [rheostat](term:rheostat), from 96 to 144 V at 128 RPM.
 - Under load the voltage sags: the [armature](term:armature) drops some volts, and the lower voltage weakens the field too.
 
 ```curve

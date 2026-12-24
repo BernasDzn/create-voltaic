@@ -27,11 +27,10 @@ import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.grid.device.AlternatorDevice;
-import net.minecraft.ChatFormatting;
+import io.github.bernasdzn.voltaic.util.Dial;
+import io.github.bernasdzn.voltaic.util.Tunable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -59,12 +58,12 @@ import org.jetbrains.annotations.Nullable;
  * across the map on a medium cable, with a transformer at the far end to bring
  * it down to 240 V. Its frequency follows the shaft, so alternators feeding one
  * grid must turn at the same speed; parallel them through a circuit breaker
- * when the synchroscope reads in step. Use the controller with an empty hand
- * (sneaking) to set the field excitation, which trims the voltage and the
+ * when the synchroscope reads in step. Hold and drag on
+ * it to set the field excitation, which trims the voltage and the
  * reactive power it supplies.
  */
 public class AlternatorBlock extends HorizontalKineticBlock
-    implements IBE<AlternatorBlockEntity>, ElectricalBlock, MultiblockController {
+    implements IBE<AlternatorBlockEntity>, ElectricalBlock, MultiblockController, Tunable {
     public static final double RATED_VOLTAGE = 2400;
     public static final double RATED_VA = 40_000;
     public static final double RATED_RPM = 128;
@@ -207,34 +206,22 @@ public class AlternatorBlock extends HorizontalKineticBlock
     }
 
     /**
-     * Sneak-use steps the field rheostat between the shaft exciter and the rotor. With the
+     * The field rheostat between the shaft exciter and the rotor. With the
      * field terminals wired out (to a voltage regulator, say) the exciter is off the rotor.
      */
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                               BlockHitResult hit) {
-        if (!player.isShiftKeyDown()) {
-            return InteractionResult.PASS;
+    public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
+        return getBlockEntityOptional(level, pos).filter(AlternatorBlockEntity::selfExcited)
+            .map(be -> Dial.live(Tunable.title("field"), EXCITATIONS.length - 1,
+                Dial.nearest(EXCITATIONS, be.excitation()),
+                i -> Component.literal(Math.round(EXCITATIONS[i] * 100) + "%"))).orElse(null);
+    }
+
+    @Override
+    public void tune(BlockState state, ServerLevel level, BlockPos pos, int part, int step) {
+        if (LevelGrid.get(level).device(pos) instanceof AlternatorDevice alt && alt.isSelfExcited()) {
+            alt.setExcitation(EXCITATIONS[step]);
         }
-        if (level instanceof ServerLevel serverLevel
-            && LevelGrid.get(serverLevel).device(pos) instanceof AlternatorDevice alt) {
-            if (!alt.isSelfExcited()) {
-                player.displayClientMessage(Component.translatable("voltaic.dc_machine.field_wired_out")
-                    .withStyle(ChatFormatting.GRAY), true);
-                return InteractionResult.SUCCESS;
-            }
-            double next = EXCITATIONS[0];
-            for (int i = 0; i < EXCITATIONS.length; i++) {
-                if (Math.abs(EXCITATIONS[i] - alt.excitation()) < 1e-6) {
-                    next = EXCITATIONS[(i + 1) % EXCITATIONS.length];
-                }
-            }
-            alt.setExcitation(next);
-            level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4f, 1.2f);
-            player.displayClientMessage(Component.translatable("voltaic.alternator.excitation",
-                Math.round(next * 100)).withStyle(ChatFormatting.GOLD), true);
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     /** The wrench turns the whole machine a quarter, if it has room; sneak-wrench picks it up. */

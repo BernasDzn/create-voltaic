@@ -631,7 +631,7 @@ public final class BoardBench implements Bench {
 
     // ---- hands on the board --------------------------------------------------------
 
-    /** A click on part {@code index}: works a control, closes a redstone relay, or swaps a failed part. */
+    /** A click on part {@code index}: works a switch or a button, closes a redstone relay, or swaps a failed part. */
     public boolean poke(int index) {
         if (index < 0 || index >= design.parts().size()) {
             return false;
@@ -645,19 +645,32 @@ public final class BoardBench implements Bench {
             board.setRedstone(!board.redstone());
             return true;
         }
-        if (!k.isControl()) {
+        if (!k.isControl() || k.isContinuousControl()) {
             return false;
         }
         double now = board.control(index);
         if (k.isMomentary()) {
             board.setControl(index, 1);
             held.add(index);
-        } else if (k.isContinuousControl()) {
-            board.setControl(index, now >= 0.95 ? 0 : Math.round((now + 0.1) * 10) / 10.0);
         } else {
             board.setControl(index, now >= 0.5 ? 0 : 1);
         }
         return true;
+    }
+
+    /** Whether part {@code index} is a knob that can be turned: by dragging it, {@link #turn}. */
+    public boolean isKnob(int index) {
+        return index >= 0 && index < design.parts().size() && !melted && !board.partFailed(index)
+            && design.parts().get(index).kind().isContinuousControl();
+    }
+
+    /** Where knob {@code index} stands, 0 to 1. */
+    public double knob(int index) {
+        return board.control(index);
+    }
+
+    public void turn(int index, double to) {
+        board.setControl(index, Math.round(Math.max(0, Math.min(1, to)) * 1000) / 1000.0);
     }
 
     /**

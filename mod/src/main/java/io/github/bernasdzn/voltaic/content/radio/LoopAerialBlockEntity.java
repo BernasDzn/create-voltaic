@@ -30,8 +30,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -70,12 +68,9 @@ public class LoopAerialBlockEntity extends SmartBlockEntity implements IHaveGogg
         return bearing;
     }
 
-    /** Turns the frame by {@code degrees} (clockwise seen from above). */
-    public void turn(int degrees) {
-        bearing = Math.floorMod(bearing + degrees, 360);
-        if (level != null) {
-            level.playSound(null, worldPosition, SoundEvents.WOODEN_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.3f, 1.6f);
-        }
+    /** Turns the frame to {@code degrees} clockwise from north. */
+    public void setBearing(int degrees) {
+        bearing = Math.floorMod(degrees, 360);
         setChanged();
         sendData();
     }

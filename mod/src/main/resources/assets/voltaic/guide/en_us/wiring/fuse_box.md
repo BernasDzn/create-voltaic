@@ -13,7 +13,7 @@ terminals:
 ---
 Put one in the + wire right after every battery and generator, and rate it at or below what the wire behind it can carry.
 
-- **Sneak-right-click with an empty hand** to change the rating: 2, 5, 10, 20, 40 or 100 A.
+- **Hold right-click on it and drag** to change the rating: 2, 5, 10, 20, 40 or 100 A.
 - Blown? **Right-click with a [Cartridge Fuse](item:voltaic:fuse).** A mechanical arm with a stack of them does it for you.
 
 ```rig

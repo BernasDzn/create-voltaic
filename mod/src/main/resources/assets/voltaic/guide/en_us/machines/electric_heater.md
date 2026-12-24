@@ -13,7 +13,7 @@ terminals:
 ---
 Put it straight under a Create basin. The basin takes it for a blaze burner, so every heated and superheated recipe runs on electricity. It doesn't heat boilers.
 
-**Sneak-right-click with an empty hand** to switch between heated and superheated.
+**Hold right-click on it and drag** to switch between heated and superheated.
 
 ```rig
 block: src creative_dc_source[face=floor,facing=south] 0 0 1 voltage=120

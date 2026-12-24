@@ -17,8 +17,11 @@
  */
 package io.github.bernasdzn.voltaic.content.switchboard;
 
+import io.github.bernasdzn.voltaic.guide.Numbers;
+import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.PlacedBlock;
 import io.github.bernasdzn.voltaic.util.Placement;
+import io.github.bernasdzn.voltaic.util.Tunable;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 
@@ -29,8 +32,6 @@ import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.BreakerDevice;
-import io.github.bernasdzn.voltaic.util.Units;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -62,18 +63,19 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * An air circuit breaker on a brass panel: an inline switch (line studs on top,
  * load bars below) that opens itself on overcurrent and can be closed again,
- * unlike a fuse. Use it to throw the lever; sneak-use to change the trip
+ * unlike a fuse. Use it to throw the lever; hold and drag on it to change the trip
  * setting. A redstone pulse energises the closing coil, so a synchroscope's
  * comparator can close it automatically when the machines are in phase.
  */
-public class CircuitBreakerBlock extends Block implements IBE<CircuitBreakerBlockEntity>, ElectricalBlock, PlacedBlock {
+public class CircuitBreakerBlock extends Block implements IBE<CircuitBreakerBlockEntity>, ElectricalBlock, PlacedBlock,
+    Tunable {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** Floor, wall or ceiling; old saves (which had no face) load as a wall. */
     public static final EnumProperty<AttachFace> FACE = Placement.FACE;
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
     public static final BooleanProperty TRIPPED = BooleanProperty.create("tripped");
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
-    /** Trip settings in amps; sneak-use steps through them. */
+    /** Trip settings in amps. */
     public static final double[] RATINGS = {10, 20, 40, 60, 100, 160};
     public static final double DEFAULT_RATING = 60;
 
@@ -130,23 +132,24 @@ public class CircuitBreakerBlock extends Block implements IBE<CircuitBreakerBloc
         if (!(grid.device(pos) instanceof BreakerDevice breaker)) {
             return InteractionResult.SUCCESS;
         }
-        if (player.isShiftKeyDown()) {
-            double next = RATINGS[0];
-            for (int i = 0; i < RATINGS.length; i++) {
-                if (RATINGS[i] == breaker.rating()) {
-                    next = RATINGS[(i + 1) % RATINGS.length];
-                }
-            }
-            BreakerDevice fresh = new BreakerDevice(breaker.id(), next, breaker.isClosed());
-            fresh.restore(breaker.isClosed(), breaker.isTripped(), 0);
-            grid.replaceDevice(fresh);
-            level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4f, 1.6f);
-            player.displayClientMessage(Component.translatable("voltaic.breaker.setting",
-                Units.si(next, "A")).withStyle(ChatFormatting.GOLD), true);
-            return InteractionResult.SUCCESS;
-        }
         setClosed(serverLevel, pos, state, !breaker.isClosed(), breaker);
         return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
+        return getBlockEntityOptional(level, pos).map(be -> Dial.onRelease(Tunable.title("breaker"), RATINGS.length - 1,
+            Dial.nearest(RATINGS, be.rating()), i -> Component.literal(Numbers.of(RATINGS[i], "A")))).orElse(null);
+    }
+
+    @Override
+    public void tune(BlockState state, ServerLevel level, BlockPos pos, int part, int step) {
+        LevelGrid grid = LevelGrid.get(level);
+        if (grid.device(pos) instanceof BreakerDevice breaker) {
+            BreakerDevice fresh = new BreakerDevice(breaker.id(), RATINGS[step], breaker.isClosed());
+            fresh.restore(breaker.isClosed(), breaker.isTripped(), 0);
+            grid.replaceDevice(fresh);
+        }
     }
 
     static void setClosed(ServerLevel level, BlockPos pos, BlockState state, boolean closed, BreakerDevice breaker) {

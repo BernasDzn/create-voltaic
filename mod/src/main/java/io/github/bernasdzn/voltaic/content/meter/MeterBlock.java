@@ -17,6 +17,8 @@
  */
 package io.github.bernasdzn.voltaic.content.meter;
 
+import io.github.bernasdzn.voltaic.guide.Numbers;
+import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.PlacedBlock;
 import io.github.bernasdzn.voltaic.util.Placement;
 
@@ -26,16 +28,11 @@ import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
 import io.github.bernasdzn.voltaic.util.Mount;
+import io.github.bernasdzn.voltaic.util.Tunable;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import io.github.bernasdzn.voltaic.util.Units;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.BlockHitResult;
 import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -60,7 +57,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * (its two studs are line and load); the voltmeter reads across one cable. Both give a
  * comparator signal proportional to the needle's deflection.
  */
-public class MeterBlock extends Block implements IBE<MeterBlockEntity>, ElectricalBlock, PlacedBlock {
+public class MeterBlock extends Block implements IBE<MeterBlockEntity>, ElectricalBlock, PlacedBlock,
+    Tunable {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** Wall (the default, so older saves keep their meters), floor or ceiling. */
     public static final EnumProperty<AttachFace> FACE = BlockStateProperties.ATTACH_FACE;
@@ -116,22 +114,17 @@ public class MeterBlock extends Block implements IBE<MeterBlockEntity>, Electric
         return r[Math.floorMod(range, r.length)];
     }
 
-    /** Using the meter with an empty hand turns its range switch (a wire spool strings a cable instead). */
+    /** The range switch. */
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                               BlockHitResult hit) {
-        if (rangeCount() < 2) {
-            return InteractionResult.PASS;
-        }
-        if (!level.isClientSide) {
-            getBlockEntityOptional(level, pos).ifPresent(be -> {
-                int range = be.cycleRange();
-                level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4f, 1.4f);
-                player.displayClientMessage(Component.translatable("voltaic.meter.range",
-                    Units.si(scaleMax(range), unit())).withStyle(ChatFormatting.GOLD), true);
-            });
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+    public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
+        return rangeCount() < 2 ? null : getBlockEntityOptional(level, pos).map(be -> Dial.onRelease(
+            Tunable.title("meter"), rangeCount() - 1, Math.floorMod(be.range(), rangeCount()),
+            i -> Component.literal(Numbers.of(scaleMax(i), unit())))).orElse(null);
+    }
+
+    @Override
+    public void tune(BlockState state, ServerLevel level, BlockPos pos, int part, int step) {
+        getBlockEntityOptional(level, pos).ifPresent(be -> be.setRange(step));
     }
 
     public String unit() {

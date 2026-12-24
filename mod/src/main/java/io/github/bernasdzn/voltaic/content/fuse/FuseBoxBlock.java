@@ -17,8 +17,10 @@
  */
 package io.github.bernasdzn.voltaic.content.fuse;
 
+import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.PlacedBlock;
 import io.github.bernasdzn.voltaic.util.Placement;
+import io.github.bernasdzn.voltaic.util.Tunable;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 
@@ -31,7 +33,6 @@ import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.FuseDevice;
 import java.util.Locale;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -39,7 +40,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -59,16 +59,17 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * An inline cartridge fuse in a cast-iron box. The supply comes in at the top and the
- * load leaves at the bottom. Sneak-use with an empty hand to change the rating; use a
+ * load leaves at the bottom. Hold and drag on it to change the rating; use a
  * fuse on a blown box to replace the cartridge.
  */
-public class FuseBoxBlock extends Block implements IBE<FuseBoxBlockEntity>, ElectricalBlock, PlacedBlock {
+public class FuseBoxBlock extends Block implements IBE<FuseBoxBlockEntity>, ElectricalBlock, PlacedBlock,
+    Tunable {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** Floor, wall or ceiling; old saves (which had no face) load as a wall. */
     public static final EnumProperty<AttachFace> FACE = Placement.FACE;
     public static final BooleanProperty BLOWN = BooleanProperty.create("blown");
 
-    /** Cartridge ratings in amps, in the order sneak-use cycles them. */
+    /** Cartridge ratings in amps, lowest first. */
     public static final double[] RATINGS = {2, 5, 10, 20, 40, 100};
     public static final double DEFAULT_RATING = 20;
 
@@ -128,32 +129,22 @@ public class FuseBoxBlock extends Block implements IBE<FuseBoxBlockEntity>, Elec
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                               BlockHitResult hit) {
-        if (!player.isShiftKeyDown()) {
-            return InteractionResult.PASS;
-        }
-        if (level instanceof ServerLevel serverLevel
-            && LevelGrid.get(serverLevel).device(pos) instanceof FuseDevice old) {
-            double rating = nextRating(old.rating());
-            FuseDevice fresh = new FuseDevice(old.id(), rating, true);
-            fresh.restore(0, old.isBlown()); // a new rating is a new cartridge, but a blown box stays open
-            LevelGrid.get(serverLevel).replaceDevice(fresh);
-            level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.6f, 1.6f);
-            player.displayClientMessage(Component.translatable("voltaic.fuse.rating",
-                String.format(Locale.ROOT, "%.0f", rating)).withStyle(ChatFormatting.GOLD), true);
-            getBlockEntityOptional(level, pos).ifPresent(FuseBoxBlockEntity::refresh);
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+    public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
+        return getBlockEntityOptional(level, pos).map(be -> Dial.onRelease(Tunable.title("fuse_box"), RATINGS.length - 1,
+            Dial.nearest(RATINGS, be.rating()), i -> Component.literal(String.format(Locale.ROOT, "%.0f A", RATINGS[i]))))
+            .orElse(null);
     }
 
-    static double nextRating(double current) {
-        for (double r : RATINGS) {
-            if (r > current + 1e-9) {
-                return r;
-            }
+    @Override
+    public void tune(BlockState state, ServerLevel level, BlockPos pos, int part, int step) {
+        LevelGrid grid = LevelGrid.get(level);
+        if (grid.device(pos) instanceof FuseDevice old) {
+            FuseDevice fresh = new FuseDevice(old.id(), RATINGS[step], true);
+            fresh.restore(0, old.isBlown()); // a new rating is a new cartridge, but a blown box stays open
+            grid.replaceDevice(fresh);
+            level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.6f, 1.6f);
+            getBlockEntityOptional(level, pos).ifPresent(FuseBoxBlockEntity::refresh);
         }
-        return RATINGS[0];
     }
 
     @Override

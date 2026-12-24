@@ -14,7 +14,7 @@ terminals:
 ---
 Two potentiometers across the supply make a reversing bridge, so the output runs smoothly from minus to plus the supply voltage. On a dynamo's field that means the dynamo's voltage follows the handle, both ways round.
 
-- **Right-click with an empty hand** to push the handle a notch forward, **sneak-right-click** a notch back. Ten notches each way from off.
+- **Hold right-click on it and drag** to move the handle. Ten notches each way from off.
 - The field follows in about a second: a winding never changes its current at once.
 - A **redstone signal** winds the output back towards off. At 15 the drive stops whichever way it was going, so a limit switch or a detector rail can stop a hoist at the top.
 

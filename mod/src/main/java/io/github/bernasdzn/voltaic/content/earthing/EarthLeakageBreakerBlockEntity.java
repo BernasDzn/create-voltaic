@@ -103,6 +103,10 @@ public class EarthLeakageBreakerBlockEntity extends SmartBlockEntity implements 
         }
     }
 
+    float sensitivity() {
+        return sensitivity;
+    }
+
     int comparatorLevel() {
         return comparator;
     }

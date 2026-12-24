@@ -19,6 +19,9 @@ package io.github.bernasdzn.voltaic.content.board;
 
 import com.simibubi.create.api.schematic.requirement.SpecialBlockItemRequirement;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
+import io.github.bernasdzn.voltaic.util.Dial;
+import io.github.bernasdzn.voltaic.util.Tunable;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.context.UseOnContext;
@@ -69,15 +72,15 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <p>Every pin of the design is a terminal post standing where the pin was drawn, as many of
  * each kind as the design has: VCC (red cap), GND (black), IN (blue) and OUT (yellow). Wires go
  * on the posts. Pin voltages are measured from the board's first GND pin. Toggle switches,
- * push buttons and potentiometers on the board are worked by hand: use the part itself (sneak
- * to turn a potentiometer back). The comparator reads the first OUT pin as a fraction of the
+ * push buttons and knobs on the board are worked by hand: use the part itself, and hold and drag
+ * on a knob to turn it. The comparator reads the first OUT pin as a fraction of the
  * supply.
  *
  * <p>A click with one of Create's casings covers the board (see {@link BoardCover}): only what
  * a hand or an eye needs still shows, and its wires leave through the back.
  */
 public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEntity>, ElectricalBlock, PlacedBlock,
-    SpecialBlockItemRequirement {
+    SpecialBlockItemRequirement, Tunable {
     public static final DirectionProperty FACING = Placement.HORIZONTAL_FACING;
     public static final EnumProperty<AttachFace> FACE = Placement.FACE;
     public static final EnumProperty<BoardCover> COVER = EnumProperty.create("cover", BoardCover.class);
@@ -170,6 +173,27 @@ public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEnt
         return getBlockEntityOptional(level, pos)
             .map(be -> be.use(player, hit.getLocation()))
             .orElse(InteractionResult.PASS);
+    }
+
+    /** The knobs on the board, by part index. */
+    @Override
+    public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
+        return getBlockEntityOptional(level, pos).map(be -> be.dial(part)).orElse(null);
+    }
+
+    @Override
+    public Dial dialAt(BlockState state, Level level, BlockPos pos, Vec3 hit) {
+        return getBlockEntityOptional(level, pos).map(be -> be.dial(be.controlAt(hit))).orElse(null);
+    }
+
+    @Override
+    public void tune(BlockState state, ServerLevel level, BlockPos pos, int part, int step) {
+        getBlockEntityOptional(level, pos).ifPresent(be -> be.turn(part, step));
+    }
+
+    @Override
+    public void preview(BlockState state, Level level, BlockPos pos, int part, int step) {
+        getBlockEntityOptional(level, pos).ifPresent(be -> be.turn(part, step));
     }
 
     // ---- the card inside -----------------------------------------------------------------

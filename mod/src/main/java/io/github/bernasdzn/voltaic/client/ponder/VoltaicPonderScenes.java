@@ -441,7 +441,7 @@ public final class VoltaicPonderScenes {
             .attachKeyFrame();
         scene.idle(100);
         scene.overlay().showText(80)
-            .text("Sneak-click it with an empty hand to change the rating, from 2 A to 100 A")
+            .text("Hold right-click on it and drag to change the rating, from 2 A to 100 A")
             .pointAt(util.vector().topOf(fuse))
             .placeNearTarget();
         scene.idle(90);
@@ -538,7 +538,7 @@ public final class VoltaicPonderScenes {
         prop(scene, br, "tripped", "true");
         lamp(scene, lamp, 0);
         scene.overlay().showText(90)
-            .text("On overcurrent it trips open. Sneak-click it to set the trip current, 10 A to 160 A")
+            .text("On overcurrent it trips open. Hold right-click on it and drag to set the trip current, 10 A to 160 A")
             .pointAt(util.vector().topOf(br))
             .placeNearTarget()
             .attachKeyFrame();
@@ -598,7 +598,7 @@ public final class VoltaicPonderScenes {
             .attachKeyFrame();
         scene.idle(100);
         scene.overlay().showText(80)
-            .text("Sneak-click it with an empty hand to set 0.5 to 100 ohms. It glows hot with power")
+            .text("Hold right-click on it and drag to set 0.5 to 100 ohms. It glows hot with power")
             .pointAt(util.vector().topOf(res))
             .placeNearTarget();
         prop(scene, res, "hot", "true");
@@ -681,7 +681,7 @@ public final class VoltaicPonderScenes {
             .placeNearTarget();
         scene.idle(100);
         scene.overlay().showText(80)
-            .text("Sneak-click a relay to swap its contact between normally open and normally closed")
+            .text("Hold right-click on a relay and drag to swap its contact between normally open and normally closed")
             .pointAt(low(util, relay))
             .placeNearTarget();
         scene.idle(90);
@@ -795,7 +795,7 @@ public final class VoltaicPonderScenes {
         prop(scene, heater, "superheat", "true");
         prop(scene, heater, "blaze", "seething");
         scene.overlay().showText(90)
-            .text("Sneak-click it with an empty hand to superheat: 8 kW, 67 A at 120 V. Feed it from a big source on heavy cable")
+            .text("Hold right-click on it and drag to superheat: 8 kW, 67 A at 120 V. Feed it from a big source on heavy cable")
             .pointAt(util.vector().centerOf(heater))
             .placeNearTarget()
             .attachKeyFrame();
@@ -1127,7 +1127,7 @@ public final class VoltaicPonderScenes {
         scene.overlay().showControls(util.vector().topOf(a2).add(0, 1, 0), Pointing.DOWN, 25).rightClick();
         scene.idle(10);
         scene.overlay().showText(90)
-            .text("Sneak-click an alternator with an empty hand to step its field from 80 to 120 %: more field, more voltage and reactive power")
+            .text("Hold right-click on an alternator and drag to set its field from 80 to 120 %: more field, more voltage and reactive power")
             .pointAt(util.vector().topOf(a2).add(0, 1, 0))
             .placeNearTarget();
         scene.idle(100);
@@ -1664,7 +1664,7 @@ public final class VoltaicPonderScenes {
             scene.idle(4);
         }
         scene.overlay().showText(100)
-            .text("Right-click turns the frame 5 degrees clockwise, sneak-right-click turns it back")
+            .text("Hold right-click on it and drag to turn the frame")
             .pointAt(util.vector().topOf(loop).add(0, 0.8, 0))
             .placeNearTarget()
             .attachKeyFrame();
@@ -1788,7 +1788,7 @@ public final class VoltaicPonderScenes {
         scene.overlay().showControls(util.vector().topOf(reg), Pointing.DOWN, 30).rightClick();
         scene.idle(10);
         scene.overlay().showText(80)
-            .text("Right-click it to raise the voltage it holds, sneak-right-click to lower it")
+            .text("Hold right-click on it and drag to set the voltage it holds")
             .pointAt(low(util, reg))
             .placeNearTarget();
         scene.idle(90);
@@ -1850,7 +1850,7 @@ public final class VoltaicPonderScenes {
         prop(scene, ctl, "handle", "4");
         spin(scene, drive, 112);
         scene.overlay().showText(90)
-            .text("Right-click pushes the handle forward: the motor runs up smoothly, and no power is burnt in resistors")
+            .text("Hold right-click and drag to push the handle forward: the motor runs up smoothly, and no power is burnt in resistors")
             .pointAt(util.vector().topOf(ctl))
             .placeNearTarget()
             .attachKeyFrame();
@@ -1861,7 +1861,7 @@ public final class VoltaicPonderScenes {
         prop(scene, ctl, "handle", "0");
         spin(scene, drive, -112);
         scene.overlay().showText(90)
-            .text("Sneak-right-click pulls it back: through off, and on into reverse")
+            .text("Drag the other way to pull it back: through off, and on into reverse")
             .pointAt(util.vector().topOf(ctl))
             .placeNearTarget();
         scene.idle(100);
@@ -1951,7 +1951,7 @@ public final class VoltaicPonderScenes {
         scene.overlay().showControls(util.vector().topOf(elcb), Pointing.DOWN, 30).rightClick().whileSneaking();
         scene.idle(10);
         scene.overlay().showText(90)
-            .text("Sneak-right-click it while it is on to press its test button, and while it is off to change what it trips at")
+            .text("Sneak-right-click it while it is on to press its test button. Hold right-click on it and drag to change what it trips at")
             .pointAt(util.vector().centerOf(elcb))
             .placeNearTarget();
         scene.idle(100);

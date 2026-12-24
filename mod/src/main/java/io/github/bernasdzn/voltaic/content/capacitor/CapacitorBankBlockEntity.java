@@ -32,7 +32,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -73,11 +72,13 @@ public class CapacitorBankBlockEntity extends SmartBlockEntity implements IHaveG
         return signal > 0 ? (int) Math.ceil(signal * CapacitorBankBlock.MAX_STEPS / 15.0) : setting;
     }
 
-    void cycleSetting(Player player) {
-        setting = (setting + 1) % (CapacitorBankBlock.MAX_STEPS + 1);
+    int setting() {
+        return setting;
+    }
+
+    void setSetting(int steps) {
+        setting = steps;
         level.playSound(null, worldPosition, SoundEvents.COPPER_BULB_TURN_ON, SoundSource.BLOCKS, 0.6f, 1.0f);
-        player.displayClientMessage(Component.translatable("voltaic.capacitor.setting", setting,
-            Units.si(setting * CapacitorBankBlock.STEP_VAR, "VAr")), true);
         setChanged();
         sendData();
     }

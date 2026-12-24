@@ -21,14 +21,18 @@ import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.grid.ElectricalTool;
+import io.github.bernasdzn.voltaic.guide.Numbers;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.VoltageRegulatorDevice;
+import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.PlacedBlock;
 import io.github.bernasdzn.voltaic.util.Placement;
+import io.github.bernasdzn.voltaic.util.Tunable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -56,14 +60,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * its pile terminals (at the top) go in series with the machine's field. The sense coil
  * pulls an armature against a spring: when the voltage rises the armature eases the
  * pressure on a stack of carbon discs, their resistance rises, the field weakens and the
- * voltage comes back down. Use it to raise the voltage it holds; sneak-use to lower it.
+ * voltage comes back down. Hold and drag on it to set the voltage it holds.
  * It reads AC (as RMS) and DC alike.
  */
 public class VoltageRegulatorBlock extends Block implements IBE<VoltageRegulatorBlockEntity>, ElectricalBlock,
-    PlacedBlock {
+    PlacedBlock, Tunable {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<AttachFace> FACE = Placement.FACE;
-    /** The voltages it can be set to hold, in the order plain use steps up through them. */
+    /** The voltages it can be set to hold, lowest first. */
     public static final double[] SETPOINTS = {24, 48, 60, 100, 110, 115, 120, 125, 200, 220, 230, 240, 250, 400, 480,
         600, 1000, 2200, 2300, 2400, 2500, 3000};
     public static final double DEFAULT_SETPOINT = 120;
@@ -114,14 +118,16 @@ public class VoltageRegulatorBlock extends Block implements IBE<VoltageRegulator
         return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
-    /** Use turns the setting knob up a step; sneak-use turns it down. */
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                               BlockHitResult hit) {
-        if (!level.isClientSide) {
-            getBlockEntityOptional(level, pos).ifPresent(be -> be.step(player, !player.isShiftKeyDown()));
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+    public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
+        return getBlockEntityOptional(level, pos).map(be -> Dial.live(Tunable.title("voltage_regulator"),
+            SETPOINTS.length - 1, Dial.nearest(SETPOINTS, be.setpoint()),
+            i -> Component.literal(Numbers.of(SETPOINTS[i], "V")))).orElse(null);
+    }
+
+    @Override
+    public void tune(BlockState state, ServerLevel level, BlockPos pos, int part, int step) {
+        getBlockEntityOptional(level, pos).ifPresent(be -> be.setSetpoint(SETPOINTS[step]));
     }
 
     public static double nextSetpoint(double current, boolean up) {

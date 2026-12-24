@@ -17,6 +17,8 @@
  */
 package io.github.bernasdzn.voltaic.content.capacitor;
 
+import io.github.bernasdzn.voltaic.guide.Numbers;
+import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.PlacedBlock;
 import io.github.bernasdzn.voltaic.util.Placement;
 
@@ -26,11 +28,12 @@ import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.CapacitorBankDevice;
-import io.github.bernasdzn.voltaic.util.Facing;
+import io.github.bernasdzn.voltaic.util.Tunable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -52,11 +55,12 @@ import net.minecraft.world.phys.Vec3;
  * A rack of oil-filled power capacitors on the 2400 V distribution, in four switched
  * steps of 5 kVAr. Their leading current cancels the lagging current of motors and the
  * arc furnace, so the alternator and the cables carry real power instead of vars, and
- * the voltage at the far end holds up. Sneak-use picks how many steps are in; a
+ * the voltage at the far end holds up. Hold and drag on it to pick how many steps are in; a
  * redstone signal (from a relay, say) overrides it, one step per quarter of the signal.
  * A step that has just come out stays out until its bleeder has drained it.
  */
-public class CapacitorBankBlock extends Block implements IBE<CapacitorBankBlockEntity>, ElectricalBlock, PlacedBlock {
+public class CapacitorBankBlock extends Block implements IBE<CapacitorBankBlockEntity>, ElectricalBlock, PlacedBlock,
+    Tunable {
     public static final double RATED_VOLTAGE = 2400;
     public static final double RATED_HZ = 50;
     public static final double STEP_VAR = 5000;
@@ -105,15 +109,15 @@ public class CapacitorBankBlock extends Block implements IBE<CapacitorBankBlockE
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                               BlockHitResult hit) {
-        if (!player.isShiftKeyDown()) {
-            return InteractionResult.PASS;
-        }
-        if (!level.isClientSide) {
-            getBlockEntityOptional(level, pos).ifPresent(be -> be.cycleSetting(player));
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+    public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
+        return getBlockEntityOptional(level, pos).map(be -> Dial.onRelease(Tunable.title("capacitor_bank"), MAX_STEPS,
+            be.setting(), i -> Component.translatable("voltaic.tuning.capacitor_bank.steps", i,
+                Numbers.of(i * STEP_VAR, "VAr")))).orElse(null);
+    }
+
+    @Override
+    public void tune(BlockState state, ServerLevel level, BlockPos pos, int part, int step) {
+        getBlockEntityOptional(level, pos).ifPresent(be -> be.setSetting(step));
     }
 
     @Override

@@ -38,7 +38,7 @@ caption: An induction motor on the end of an AC line follows the alternator's sp
 ## Speed and field
 
 - **Speed sets the frequency**: 50 Hz at 128 RPM. The voltage follows it too.
-- **The field sets the voltage.** Sneak-right-click with an empty hand to step the [rheostat](term:rheostat): 80, 90, 100, 110 or 120 %. More field also makes it supply more [reactive power](term:reactive-power), which motors ask for.
+- **The field sets the voltage.** Hold right-click on it and drag to set the [rheostat](term:rheostat): 80, 90, 100, 110 or 120 %. More field also makes it supply more [reactive power](term:reactive-power), which motors ask for.
 - A new alternator takes a few seconds to build up, while the small exciter dynamo on its own shaft brings up the rotor's field.
 
 Wire F+ or F− and the exciter comes off. A [Voltage Regulator](item:voltaic:voltage_regulator) with its pile [in series](term:series) with a 125 V battery then holds the line voltage at any load.

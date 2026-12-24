@@ -11,7 +11,7 @@ terminals:
 ---
 There is no filament to warm up, so it shows fast things exactly as they are: relay contacts, clocks, Morse. It takes 20 mA and gives light level 9.
 
-- **An empty hand** steps its rated voltage: 6, 12, 24, 48, 120 or 240 V. Sneak to step back. Match it to the supply.
+- **Hold right-click on it and drag** to set its rated voltage: 6, 12, 24, 48, 120 or 240 V. Match it to the supply.
 - **A dye** changes the lens: red, amber, green, blue or white.
 - On far too much voltage the LED burns out. Right-click with a new one to swap it; the wires stay.
 

@@ -125,6 +125,10 @@ public class CircuitBreakerBlockEntity extends SmartBlockEntity implements IHave
         return prevLeverAngle + (leverAngle - prevLeverAngle) * partialTicks;
     }
 
+    float rating() {
+        return rating;
+    }
+
     int comparatorLevel() {
         return comparator;
     }

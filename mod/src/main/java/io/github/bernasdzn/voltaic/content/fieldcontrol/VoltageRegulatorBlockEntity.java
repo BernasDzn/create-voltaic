@@ -31,9 +31,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -60,17 +57,16 @@ public class VoltageRegulatorBlockEntity extends SmartBlockEntity implements IHa
         GridBlockEntityHelper.ensureDevice(this);
     }
 
-    void step(Player player, boolean up) {
-        if (!(GridBlockEntityHelper.device(this) instanceof VoltageRegulatorDevice avr)) {
-            return;
+    float setpoint() {
+        return setpoint;
+    }
+
+    void setSetpoint(double volts) {
+        if (GridBlockEntityHelper.device(this) instanceof VoltageRegulatorDevice avr) {
+            avr.setSetpoint(volts);
+            setpoint = (float) avr.setpoint();
+            sendData();
         }
-        avr.setSetpoint(VoltageRegulatorBlock.nextSetpoint(avr.setpoint(), up));
-        setpoint = (float) avr.setpoint();
-        level.playSound(null, worldPosition, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4f,
-            up ? 1.3f : 1.0f);
-        player.displayClientMessage(Component.translatable("voltaic.voltage_regulator.setpoint",
-            Units.si(setpoint, "V")).withStyle(ChatFormatting.GOLD), true);
-        sendData();
     }
 
     @Override

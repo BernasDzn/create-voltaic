@@ -36,7 +36,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -86,12 +85,14 @@ public class ResistorBankBlockEntity extends SmartBlockEntity implements IHaveGo
         return Math.max(ResistorBankBlock.MIN_RESISTANCE, r);
     }
 
-    void cycleSetting(Player player) {
-        setting = ResistorBankBlock.nextSetting(setting);
+    double setting() {
+        return setting;
+    }
+
+    void setSetting(double ohms) {
+        setting = ohms;
         apply();
         level.playSound(null, worldPosition, SoundEvents.COPPER_BULB_TURN_ON, SoundSource.BLOCKS, 0.6f, 1.2f);
-        player.displayClientMessage(Component.translatable("voltaic.resistor.setting", Units.si(setting, "Ω")),
-            true);
         setChanged();
         sendData();
     }

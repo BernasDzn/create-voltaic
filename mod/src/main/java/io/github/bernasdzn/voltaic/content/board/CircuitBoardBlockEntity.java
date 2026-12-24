@@ -22,6 +22,7 @@ import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import io.github.bernasdzn.voltaic.VoltaicDataComponents;
 import io.github.bernasdzn.voltaic.VoltaicItems;
+import io.github.bernasdzn.voltaic.guide.Numbers;
 import io.github.bernasdzn.voltaic.network.BoardIndicatorsPayload;
 import io.github.bernasdzn.voltaic.network.BoardReadingsPayload;
 import io.github.bernasdzn.voltaic.sound.SoundStreams;
@@ -32,6 +33,7 @@ import io.github.bernasdzn.voltaic.solver.board.Board;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
 import io.github.bernasdzn.voltaic.solver.lockstep.LockstepSimulator;
+import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.Placement;
 import io.github.bernasdzn.voltaic.util.Units;
 import java.util.Arrays;
@@ -69,26 +71,15 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     static final int BUTTON_TICKS = 10;
     /** The same for a key cap on a covered board: short enough to type on, long enough to hold down (use repeats every 4 ticks). */
     static final int KEY_CAP_TICKS = 5;
-    /** One click turns a potentiometer this far. */
-    static final double POT_STEP = 0.1;
-    /** Ticks between use repeats that still count as holding a knob (use repeats every 4 while held). */
-    static final int TUNE_HOLD_TICKS = 6;
-    /** The knob last turned, when, and how many turns in a row it has had while held. */
-    private int tuneIndex = -1;
-    private long tuneAt;
-    private int tuneStreak;
+    /** Positions of a potentiometer's knob: a hundredth of its track apart. */
+    private static final int POT_STEPS = 100;
+    /** Positions of a tuning knob: 0.1 % (a few hundred hertz at broadcast frequencies, fine enough to set a beat note). */
+    private static final int TUNING_STEPS = 1000;
+    /** Ticks between two looks of the other players at a knob that is being turned. */
+    private static final int KNOB_NEWS_TICKS = 4;
+    /** Whether a knob has turned since the players were last sent the board. */
+    private boolean knobTurned;
 
-    /**
-     * How far a tuning knob turns on the {@code streak}th repeat of a held click: a tap
-     * turns it 0.1 % (a few hundred hertz at broadcast frequencies, fine enough to set a
-     * beat note), and holding it on keeps turning it.
-     */
-    static double tuneStep(int streak) {
-        // held, it sweeps 2 % a second: slow enough that a station's whistle sounds for about
-        // half a second as the dial passes it; held on past five seconds it runs at 6 % a
-        // second, to cross the dial without waiting
-        return streak < 5 ? 0.001 : streak < 30 ? 0.004 : 0.012;
-    }
     /** Ticks a telegraph key stays down after the last press: just longer than use repeats while held. */
     static final int KEY_TICKS = 5;
 
@@ -552,30 +543,8 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
                 }
                 level.playSound(null, worldPosition, SoundEvents.WOODEN_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.35f, 2.0f);
             }
-            case VARCAP, COIL, COUPLER -> {
-                // a tap turns the knob a hair (a station is only a few kHz wide); holding the
-                // button down keeps turning it, faster the longer it's held, to sweep the dial
-                long now = level.getGameTime();
-                boolean held = index == tuneIndex && now - tuneAt <= TUNE_HOLD_TICKS;
-                tuneStreak = held ? tuneStreak + 1 : 0;
-                tuneIndex = index;
-                tuneAt = now;
-                double step = (player.isShiftKeyDown() ? -1 : 1) * tuneStep(tuneStreak);
-                controls[index] = Math.round(Math.max(0, Math.min(1, controls[index] + step)) * 1000) / 1000.0;
-                if (tuneStreak % 3 == 0) {
-                    level.playSound(null, worldPosition, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.1f,
-                        1.4f + (float) controls[index] * 0.4f);
-                }
-                player.displayClientMessage(Component.translatable("voltaic.board.tuning_position",
-                    String.format(java.util.Locale.ROOT, "%.1f", controls[index] * 100)), true);
-            }
-            case POT -> {
-                double step = player.isShiftKeyDown() ? -POT_STEP : POT_STEP;
-                controls[index] = Math.round(Math.max(0, Math.min(1, controls[index] + step)) * 100) / 100.0;
-                level.playSound(null, worldPosition, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.15f,
-                    1.2f + (float) controls[index] * 0.6f);
-                player.displayClientMessage(Component.translatable("voltaic.board.pot_position",
-                    Math.round(controls[index] * 100)), true);
+            case POT, VARCAP, COIL, COUPLER -> {
+                return InteractionResult.SUCCESS; // turned by holding and dragging: see dial
             }
             default -> {
                 return InteractionResult.PASS;
@@ -585,6 +554,45 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         setChanged();
         sendData();
         return InteractionResult.SUCCESS;
+    }
+
+    /** Knob {@code index} (a part of the design) for a hand to turn, or null if that is no knob. */
+    @Nullable
+    Dial dial(int index) {
+        BoardDesign d = design();
+        if (d == null || index < 0 || index >= Math.min(d.parts().size(), controls.length)
+            || !d.parts().get(index).kind().isContinuousControl()) {
+            return null;
+        }
+        BoardDesign.Part p = d.parts().get(index);
+        int steps = knobSteps(p.kind());
+        return new Dial(index, VoltaicItems.component(p.kind()).getDescription(), steps,
+            (int) Math.round(controls[index] * steps),
+            i -> Component.literal(knobText(p, (double) i / steps)), true, false);
+    }
+
+    private static int knobSteps(BoardDesign.Kind kind) {
+        return kind == BoardDesign.Kind.POT ? POT_STEPS : TUNING_STEPS;
+    }
+
+    /** Where a knob stands and what that makes of the part. */
+    public static String knobText(BoardDesign.Part p, double at) {
+        double v = p.kind().clampValue(p.value());
+        return switch (p.kind()) {
+            case POT -> String.format(Locale.ROOT, "%.0f%%  %s", at * 100, Numbers.of(v * at, "\u03a9"));
+            case COUPLER -> String.format(Locale.ROOT, "%.1f%%  k %.3f", at * 100, Board.coupling(at));
+            default -> String.format(Locale.ROOT, "%.1f%%  %s", at * 100,
+                Numbers.of(v * Board.tuned(at), p.kind().unit));
+        };
+    }
+
+    /** Turns knob {@code index} to one of its positions. The board feels it at once, the players see it soon. */
+    void turn(int index, int step) {
+        Dial dial = dial(index);
+        if (dial != null) {
+            setControl(index, (double) step / dial.last());
+            knobTurned = true;
+        }
     }
 
     // ---- creative ROM programming --------------------------------------------------------
@@ -658,6 +666,10 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         super.tick();
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
+        }
+        if (knobTurned && level.getGameTime() % KNOB_NEWS_TICKS == 0) {
+            knobTurned = false;
+            sendData();
         }
         // a key stays down for so long by the board's time: on a server too busy to keep the
         // board up to the game's, it had come up again before the board felt it

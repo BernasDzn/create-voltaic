@@ -69,13 +69,15 @@ public class MeterBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
         return (value - meter.scaleMin()) / (meter.scaleMax(range) - meter.scaleMin());
     }
 
-    /** Steps the range switch to the next full-scale setting; returns the new position. */
-    int cycleRange() {
-        int count = getBlockState().getBlock() instanceof MeterBlock meter ? meter.rangeCount() : 1;
-        range = (range + 1) % count;
+    int range() {
+        return range;
+    }
+
+    /** Turns the range switch. */
+    void setRange(int position) {
+        range = position;
         setChanged();
         sendData();
-        return range;
     }
 
     /** Deflection as a fraction of full scale; the needle pegs at the stops. */

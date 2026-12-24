@@ -21,7 +21,7 @@ see: radio/transmitting, radio/aerials, parts/crystal, parts/coupler
 Two knobs: the **tuning capacitor** picks the frequency, the **reaction** (the RF coupler) feeds the valve's output back to its input.
 
 1. Turn the reaction up until the headphones hiss, then whistle. Back off to where it *just* starts, about 6 %. That is where it hears best.
-2. Sweep the tuning slowly while the transmitter is keyed. Tapping a knob moves it a thousandth, holding it sweeps.
+2. Sweep the tuning slowly while the transmitter is keyed. Hold right-click on a knob and drag: slowly moves it a thousandth at a time, quickly sweeps.
 3. A whistle falls in pitch, stops, and rises again. In the middle you are exactly on the station and hear nothing. Go a tap to one side.
 
 The headphones are heard within about 5 blocks of the board. A nanowatt is loud to them.

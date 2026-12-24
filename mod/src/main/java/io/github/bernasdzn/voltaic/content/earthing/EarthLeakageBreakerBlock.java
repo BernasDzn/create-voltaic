@@ -22,12 +22,13 @@ import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
+import io.github.bernasdzn.voltaic.guide.Numbers;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.EarthLeakageBreakerDevice;
+import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.PlacedBlock;
 import io.github.bernasdzn.voltaic.util.Placement;
-import io.github.bernasdzn.voltaic.util.Units;
-import net.minecraft.ChatFormatting;
+import io.github.bernasdzn.voltaic.util.Tunable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -61,12 +62,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * An earth-leakage breaker: line and neutral in on top, out underneath, through one sensing
  * core (see {@link EarthLeakageBreakerDevice}). Use it to throw the toggle; sneak-use while it
- * is on to press the test button (it should trip: that proves it works); sneak-use while it is
- * off to step its sensitivity through 30, 100 and 300 mA. A comparator reads the residual
+ * is on to press the test button (it should trip: that proves it works); hold and drag on
+ * it to set its sensitivity to 30, 100 or 300 mA. A comparator reads the residual
  * current as a fraction of the rating, for an alarm.
  */
 public class EarthLeakageBreakerBlock extends Block implements IBE<EarthLeakageBreakerBlockEntity>, ElectricalBlock,
-    PlacedBlock {
+    PlacedBlock, Tunable {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<AttachFace> FACE = Placement.FACE;
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
@@ -135,24 +136,26 @@ public class EarthLeakageBreakerBlock extends Block implements IBE<EarthLeakageB
             level.playSound(null, pos, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.5f, 1.4f);
             return InteractionResult.SUCCESS;
         }
-        if (player.isShiftKeyDown()) {
-            double[] s = EarthLeakageBreakerDevice.SENSITIVITIES;
-            double next = s[0];
-            for (int i = 0; i < s.length; i++) {
-                if (Math.abs(s[i] - rcd.sensitivity()) < 1e-9) {
-                    next = s[(i + 1) % s.length];
-                }
-            }
-            EarthLeakageBreakerDevice fresh = new EarthLeakageBreakerDevice(rcd.id(), RATED_VOLTS, next, false);
-            fresh.restore(false, rcd.isTripped());
-            grid.replaceDevice(fresh);
-            level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4f, 1.6f);
-            player.displayClientMessage(Component.translatable("voltaic.earth_leakage.setting",
-                Units.si(next, "A")).withStyle(ChatFormatting.GOLD), true);
-            return InteractionResult.SUCCESS;
-        }
         setClosed(serverLevel, pos, state, !rcd.isClosed(), rcd);
         return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
+        double[] s = EarthLeakageBreakerDevice.SENSITIVITIES;
+        return getBlockEntityOptional(level, pos).map(be -> Dial.onRelease(Tunable.title("breaker"), s.length - 1,
+            Dial.nearest(s, be.sensitivity()), i -> Component.literal(Numbers.of(s[i], "A")))).orElse(null);
+    }
+
+    @Override
+    public void tune(BlockState state, ServerLevel level, BlockPos pos, int part, int step) {
+        LevelGrid grid = LevelGrid.get(level);
+        if (grid.device(pos) instanceof EarthLeakageBreakerDevice rcd) {
+            EarthLeakageBreakerDevice fresh = new EarthLeakageBreakerDevice(rcd.id(), RATED_VOLTS,
+                EarthLeakageBreakerDevice.SENSITIVITIES[step], rcd.isClosed());
+            fresh.restore(rcd.isClosed(), rcd.isTripped());
+            grid.replaceDevice(fresh);
+        }
     }
 
     static void setClosed(ServerLevel level, BlockPos pos, BlockState state, boolean closed,

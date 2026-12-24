@@ -41,7 +41,7 @@ caption: The motor's frame has its own stake. A few amps through the soil would 
 
 - **Right-click with an empty hand** throws it on or off. A new one is off.
 - **Sneak-right-click while it is on** presses the test button. It must trip; if it doesn't, it is dead or wired wrong.
-- **Sneak-right-click while it is off** changes the setting: **30 mA** to protect people, 100 or 300 mA to protect against fire.
+- **Hold right-click on it and drag** to change the setting: **30 mA** to protect people, 100 or 300 mA to protect against fire.
 - A comparator reads the [leakage](term:leakage) against the setting, so a lamp can warn you about a damp machine.
 
 > [!IMPORTANT]

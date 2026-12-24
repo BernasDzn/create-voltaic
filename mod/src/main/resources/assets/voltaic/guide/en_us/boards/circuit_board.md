@@ -29,7 +29,7 @@ Each pin stands up as a post, capped red for VCC, black for GND, blue for IN and
 
 ## Working it
 
-**Right-click a part on the board** with an empty hand: switches flip, buttons press, potentiometers turn a tenth (sneak to turn back). A comparator reads the first OUT pin against the supply, or the board's panel meter if it has one.
+**Right-click a part on the board** with an empty hand: switches flip, buttons press, and a knob turns while you **hold and drag**. A comparator reads the first OUT pin against the supply, or the board's panel meter if it has one.
 
 A dead part smokes, and the goggles name it. **Right-click it with a new one of its kind** to swap it.
 

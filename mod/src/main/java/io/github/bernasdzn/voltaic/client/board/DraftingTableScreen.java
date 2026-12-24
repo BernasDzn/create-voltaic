@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.client.board;
 
+import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.CircuitCardItem;
 import io.github.bernasdzn.voltaic.network.DraftingTablePayload;
 import io.github.bernasdzn.voltaic.solver.AdvanceResult;
@@ -1086,6 +1087,16 @@ public class DraftingTableScreen extends Screen {
         }
         setFocused(null);
         int x = pointX(mx), y = pointY(my);
+        Part knob = partAt(mx, my);
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && tool == Tool.INTERACT && knob != null
+            && knob.kind().isContinuousControl() && live()) {
+            select(knob);
+            turning = knob;
+            turnedFrom = preview.control(design.parts().indexOf(knob));
+            turnX = mx;
+            turnY = my;
+            return true;
+        }
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT || tool == Tool.ERASE) {
             erase(mx, my, x, y);
             return true;
@@ -1159,12 +1170,22 @@ public class DraftingTableScreen extends Screen {
             scrollTo(my);
             return true;
         }
+        if (turning != null) {
+            int index = design.parts().indexOf(turning);
+            if (index >= 0 && live()) {
+                double to = turnedFrom + (mx - turnX - (my - turnY)) / KNOB_TRAVEL;
+                preview.setControl(index, Math.round(Math.max(0, Math.min(1, to)) * 1000) / 1000.0);
+                note(Component.literal(CircuitBoardBlockEntity.knobText(turning, preview.control(index))), TEXT);
+            }
+            return true;
+        }
         return super.mouseDragged(mx, my, button, dx, dy);
     }
 
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
         draggingScrollbar = false;
+        turning = null;
         if (moveFromX >= 0 && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             drop(mx, my);
             return true;
@@ -1349,6 +1370,13 @@ public class DraftingTableScreen extends Screen {
         }
     }
 
+    /** How far the mouse drags a knob from one end to the other, in GUI pixels. */
+    private static final double KNOB_TRAVEL = 160;
+    /** The knob in hand, where it stood when taken, and where the mouse took it. */
+    @org.jetbrains.annotations.Nullable
+    private Part turning;
+    private double turnedFrom, turnX, turnY;
+
     /** Works a hand control in the live preview, as a hand would on the placed board. */
     private void work(Part p) {
         int index = design.parts().indexOf(p);
@@ -1359,9 +1387,7 @@ public class DraftingTableScreen extends Screen {
                 preview.setControl(index, 1);
                 buttonsDown.put(index, animTime + (p.kind() == Kind.KEY ? 0.25 : 0.5));
             }
-            case POT, VARCAP, COIL, COUPLER ->
-                preview.setControl(index, now >= 0.95 ? 0 : Math.round((now + 0.1) * 10) / 10.0);
-            default -> {}
+            default -> {} // a knob is turned by dragging: see mouseDragged
         }
     }
 

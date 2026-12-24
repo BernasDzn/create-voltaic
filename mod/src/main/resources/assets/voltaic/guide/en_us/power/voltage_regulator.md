@@ -55,7 +55,7 @@ caption: Switch the heater on. The voltage dips, the pile tightens, and it comes
 | Dynamo | dynamo + → pile → F+, and F− → dynamo −. It still excites itself, through the pile. |
 | Alternator | battery + → pile → F+, and F− → battery −. |
 
-**Right-click with an empty hand** to raise the voltage it holds, sneak to lower it: 24 V to 3000 V in steps. On AC it reads the [RMS](term:rms) voltage.
+**Hold right-click on it and drag** to set the voltage it holds: 24 V to 3000 V in steps. On AC it reads the [RMS](term:rms) voltage.
 
 > [!NOTE]
 > It can only weaken or restore the field. If the shaft is too slow for the voltage you ask for, the pile is squeezed fully tight and the machine gives what it can. Turn the shaft a little faster than the voltage needs, about 140 RPM for 120 V.
