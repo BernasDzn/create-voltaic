@@ -19,6 +19,7 @@ package io.github.bernasdzn.voltaic.content.board;
 
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
+import io.github.bernasdzn.voltaic.solver.element.CarbonMicrophone;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -43,6 +44,10 @@ public final class BoardSounds {
 
     /** Metres at which a sound of volume 1 stops being heard by a microphone. */
     private static final double REACH = 16;
+    /** Metres at which nothing of a voice is left. */
+    private static final double VOICE_REACH = 24;
+    /** What is quieter than this isn't worth hearing, Pa. */
+    private static final double FAINTEST_PA = 1e-3;
     /** Peak pressure of a sound of volume 1 at one metre, pascals. */
     private static final double LOUDNESS_PA = 0.2;
     /** Pitch 1 sounds at this frequency. */
@@ -75,17 +80,50 @@ public final class BoardSounds {
         }
     }
 
+    /** Whether there is anything to talk into. */
+    public static boolean anyMicrophones() {
+        return !MICROPHONES.isEmpty();
+    }
+
+    /**
+     * Adds a tick of real sound (a voice) to what every microphone in earshot hears.
+     *
+     * @param pascals pressure at one metre from {@code at}, {@link CarbonMicrophone#RATE} samples a second
+     * @param heard   by board, what its microphone hears so far
+     */
+    public static void heard(Level level, Vec3 at, float[] pascals, Map<BoardDevice, float[]> heard) {
+        float peak = 0;
+        for (float p : pascals) {
+            peak = Math.max(peak, Math.abs(p));
+        }
+        for (CircuitBoardBlockEntity be : microphones()) {
+            if (be.isRemoved() || be.getLevel() != level) {
+                continue;
+            }
+            float near = (float) (1 / Math.max(Math.sqrt(at.distanceToSqr(Vec3.atCenterOf(be.getBlockPos()))), 0.5));
+            if (near < 1 / VOICE_REACH || peak * near < FAINTEST_PA || !(be.device() instanceof BoardDevice device)) {
+                continue;
+            }
+            float[] sum = heard.computeIfAbsent(device, d -> new float[pascals.length]);
+            for (int i = 0; i < pascals.length; i++) {
+                sum[i] += near * pascals[i];
+            }
+        }
+    }
+
+    private static List<CircuitBoardBlockEntity> microphones() {
+        synchronized (MICROPHONES) {
+            return new ArrayList<>(MICROPHONES.keySet());
+        }
+    }
+
     /** Hands a sound of {@code volume} and {@code pitch} at {@code at} to every microphone that can hear it. */
     public static void heard(Level level, Vec3 at, float volume, float pitch) {
         if (MICROPHONES.isEmpty()) {
             return;
         }
         double reach = REACH * Math.max(volume, 1);
-        List<CircuitBoardBlockEntity> boards;
-        synchronized (MICROPHONES) {
-            boards = new ArrayList<>(MICROPHONES.keySet());
-        }
-        for (CircuitBoardBlockEntity be : boards) {
+        for (CircuitBoardBlockEntity be : microphones()) {
             if (be.isRemoved() || be.getLevel() != level) {
                 continue;
             }
@@ -95,7 +133,7 @@ public final class BoardSounds {
                 continue;
             }
             double p = LOUDNESS_PA * volume / Math.max(d, 0.5);
-            if (p < 1e-3) {
+            if (p < FAINTEST_PA) {
                 continue;
             }
             if (be.device() instanceof BoardDevice device) {

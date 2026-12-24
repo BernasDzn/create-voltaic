@@ -19,12 +19,17 @@ package io.github.bernasdzn.voltaic.gametest;
 
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.PanelLayout;
+import io.github.bernasdzn.voltaic.content.recorder.TapeRecorderBlock;
+import io.github.bernasdzn.voltaic.content.recorder.TapeRecorderBlockEntity;
+import io.github.bernasdzn.voltaic.sound.SoundStreams;
+import io.github.bernasdzn.voltaic.sound.Voices;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
 import io.github.bernasdzn.voltaic.util.Placement;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -173,9 +178,43 @@ public final class MachineScript {
                 return true;
             }
             case "put" -> {
-                Container c = (Container) level.getBlockEntity(pos(w, 1));
-                c.setItem(0, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(w[4])), Integer.parseInt(w[5])));
+                ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(w[4])), Integer.parseInt(w[5]));
+                if (level.getBlockEntity(pos(w, 1)) instanceof TapeRecorderBlockEntity deck) {
+                    deck.setReel(stack);
+                } else {
+                    ((Container) level.getBlockEntity(pos(w, 1))).setItem(0, stack);
+                }
                 return true;
+            }
+            case "press" -> {
+                BlockPos p = pos(w, 1);
+                click(p, TapeRecorderBlock.keyAt(level.getBlockState(p), p, TapeRecorderBlockEntity.Key.valueOf(w[4])));
+                return true;
+            }
+            case "voice" -> {
+                Vec3 mouth = Vec3.atCenterOf(pos(w, 1));
+                int said = (int) waited, words = Integer.parseInt(w[4]) * 20;
+                if (said < words) {
+                    Voices.spoke(VOICE, () -> new Voices.Mouth(level, mouth), speech(said), false);
+                    return false;
+                }
+                Voices.fellSilent(VOICE);
+                return true;
+            }
+            case "hear" -> {
+                BlockPos p = pos(w, 1);
+                List<BoardDesign.Part> parts = board(p).design().parts();
+                int speaker = 0;
+                while (parts.get(speaker).kind() != BoardDesign.Kind.SPEAKER) {
+                    speaker++;
+                }
+                Double loud = RadioGameTests.AUDIO.remove(SoundStreams.key(p, speaker));
+                if (waited == 0) {
+                    return false; // that was played before
+                }
+                double rms = loud == null ? 0 : loud;
+                return check(l, waited, rms >= Double.parseDouble(w[4]) && rms <= Double.parseDouble(w[5]),
+                    String.format(Locale.ROOT, "plays at %.3f", rms));
             }
             case "note" -> {
                 level.playSound(null, pos(w, 1), SoundEvents.NOTE_BLOCK_HARP.value(), SoundSource.RECORDS, 3, Float.parseFloat(w[4]));
@@ -220,6 +259,23 @@ public final class MachineScript {
             }
             default -> throw new IllegalStateException("unknown line " + l);
         }
+    }
+
+    private static final UUID VOICE = UUID.randomUUID();
+
+    /** A tick of something like speech, as a voice chat hands it over: four syllables a second, each a buzz that glides through two vowels. */
+    static short[] speech(int tick) {
+        short[] out = new short[Voices.RATE / 20];
+        for (int i = 0; i < out.length; i++) {
+            double t = tick / 20.0 + (double) i / Voices.RATE, syllable = Math.sin(Math.PI * 4 * t % Math.PI);
+            double pitch = 130 * t + 0.6 * Math.sin(2 * Math.PI * 1.3 * t), v = 0;
+            for (int k = 1; k <= 24; k++) {
+                double f = 130 * k, a = f / (450 + 250 * Math.sin(2 * Math.PI * 2 * t)), b = f / (1500 + 500 * Math.cos(2 * Math.PI * t));
+                v += (Math.exp(-8 * (a - 1) * (a - 1)) + 0.5 * Math.exp(-20 * (b - 1) * (b - 1))) * Math.sin(2 * Math.PI * k * pitch);
+            }
+            out[i] = (short) (32767 * 0.1 * syllable * v);
+        }
+        return out;
     }
 
     private boolean check(String l, long waited, boolean holds, String shows) {

@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "WGW",
+    "CAC",
+    "SHS"
+  ],
+  "key": {
+    "W": {
+      "item": "voltaic:copper_wire_light"
+    },
+    "G": {
+      "item": "minecraft:redstone"
+    },
+    "C": {
+      "item": "create:cogwheel"
+    },
+    "A": {
+      "item": "create:andesite_casing"
+    },
+    "S": {
+      "item": "create:brass_sheet"
+    },
+    "H": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "voltaic:tape_recorder",
+    "count": 1
+  }
+}

@@ -219,6 +219,13 @@ CAPTIONS = {
         'gate': ('Gate', 'The CALL key, and a green lamp while the door is open.'),
         'lodge': ('Lodge', "The caller's buzzer and lamp, and the OPEN key. Its capacitor holds the Darlington on for some five seconds."),
     },
+    'recorder': {
+        '': ('Voice recorder',
+             'One board and a tape recorder. REC takes the voice to the head, and TAPE brings back the millivolts that the tape makes in it.'),
+        'voice': ('Voice', 'The upper half of the op-amp makes the microphone 47 times louder and holds the head at 0.6 mA, the bias it records '
+                  'best with. The lower half makes up for the tape, which gives the highs strong and the lows weak. The amplifier drives the speaker.'),
+        'blocks': 'The recorder has one head, a coil. Its keys switch that between the two wires. A motor behind it turns the reels.',
+    },
     'radiobell': {
         '': ('Radio call bell',
              'Two circuits with nothing but air between them. The button makes the sender swing 620,000 times a second. Its aerial throws '
@@ -238,5 +245,6 @@ def blocks(m, devices):
     """Title and text for blocks of a machine that are no boards: {name: (position, block, ...)}."""
     kinds = {d[1] for d in devices.values()}
     lamps = sum('lamp' in d[1] or 'light' in d[1] for d in devices.values())
-    names = ['supply'] * any('source' in k for k in kinds) + ['motor'] * ('dc_motor' in kinds) + ['aerial'] * ('aerial_insulator' in kinds) + ['lamps'] * (lamps > 1)
+    names = ['supply'] * any('source' in k for k in kinds) + ['motor'] * ('dc_motor' in kinds) + ['tape recorder'] * ('tape_recorder' in kinds) \
+        + ['aerial'] * ('aerial_insulator' in kinds) + ['lamps'] * (lamps > 1)
     return ' and '.join(names).capitalize(), CAPTIONS[m.module].get('blocks', 'Blocks that stand in the case beside the boards.')

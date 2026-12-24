@@ -52,6 +52,7 @@ import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SynchroscopeDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.TapeHeadDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.TransformerDevice;
 import java.util.HashMap;
 import java.util.List;
@@ -244,6 +245,9 @@ public final class DeviceCodecs {
                 t.putDouble("Speed", d.speed());
             }, (id, t) -> new io.github.bernasdzn.voltaic.solver.grid.device.WattHourMeterDevice(id, t.getDouble("Revs"),
                 t.getDouble("Speed"))),
+
+        // the reel and the shaft are its block entity's
+        new Codec<>("tape_head", TapeHeadDevice.class, (d, t) -> {}, (id, t) -> new TapeHeadDevice(id)),
 
         new Codec<>("junction", JunctionDevice.class, (d, t) -> {}, (id, t) -> new JunctionDevice(id)),
 

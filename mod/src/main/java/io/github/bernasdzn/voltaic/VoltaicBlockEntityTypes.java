@@ -149,6 +149,12 @@ public final class VoltaicBlockEntityTypes {
             .renderer(() -> io.github.bernasdzn.voltaic.client.render.TelegraphRenderer::tapeTransmitter)
             .register();
 
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.recorder.TapeRecorderBlockEntity> TAPE_RECORDER =
+        REGISTRATE.blockEntity("tape_recorder", io.github.bernasdzn.voltaic.content.recorder.TapeRecorderBlockEntity::new)
+            .validBlocks(VoltaicBlocks.TAPE_RECORDER)
+            .renderer(() -> io.github.bernasdzn.voltaic.client.render.TapeRecorderRenderer::new)
+            .register();
+
     public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.telegraph.MorseRegisterBlockEntity> MORSE_REGISTER =
         REGISTRATE.blockEntity("morse_register", io.github.bernasdzn.voltaic.content.telegraph.MorseRegisterBlockEntity::new)
             .validBlocks(VoltaicBlocks.MORSE_REGISTER)

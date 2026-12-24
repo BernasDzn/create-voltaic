@@ -21,6 +21,7 @@ import io.github.bernasdzn.voltaic.solver.Element;
 import io.github.bernasdzn.voltaic.solver.Iteration;
 import io.github.bernasdzn.voltaic.solver.Stamper;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -46,6 +47,9 @@ import java.util.List;
  * (a fundamental and an inharmonic overtone, struck fast and ringing down). While a burst
  * is live the element limits the solver's step to a 24th of the highest period so the
  * waveform is followed; when the room is silent it asks for nothing, so the board coasts.
+ *
+ * <p>A voice arrives as it is spoken instead, as pressure samples at {@link #RATE} (see
+ * {@link #hear(float[], double)}), and while it sounds each step ends on a sample.
  */
 public class CarbonMicrophone extends Element {
     /** Fractional resistance swing at full squeeze. */
@@ -62,9 +66,21 @@ public class CarbonMicrophone extends Element {
     private static final double RING_DOWN = 0.35;
     private static final double OVERTONE = 2.37;
     private static final double OPEN = 1e9;
+    /** Samples a second of a sound that arrives as it is made. */
+    public static final int RATE = 8000;
+    private static final double PERIOD = 1.0 / RATE;
+    /** A board too slow for the voice it hears lags at most this far behind, then skips to {@link #CAUGHT_UP}, s. */
+    private static final double MOST_BEHIND = 0.3;
+    private static final double CAUGHT_UP = 0.1;
+    /** Samples over which a skip is blended, so that it doesn't click. */
+    private static final int BLEND = 32;
 
     private final double r0;
     private final List<double[]> bursts = new ArrayList<>(); // amplitude, frequency, start
+    /** The sound that arrives as it is made, pascals: sample k is at {@code voiceStart + k / RATE}. */
+    private float[] voice = new float[0];
+    private int voiceCount;
+    private double voiceStart;
     private double pressure;
     private double resistance;
     private boolean open;
@@ -90,14 +106,67 @@ public class CarbonMicrophone extends Element {
         }
     }
 
+    /**
+     * The next stretch of a sound that arrives as it is made: pressures in pascals at {@link #RATE}, from
+     * where the last stretch ended, or from {@code now} (circuit time) if that is over. Only between advances.
+     */
+    public void hear(float[] pascals, double now) {
+        double end = voiceStart + voiceCount * PERIOD;
+        if (voiceCount == 0 || end < now - PERIOD) {
+            // on a whole period, where a loudspeaker on the same board takes its samples too; and from the
+            // end of the first step on, so that the last step of a tick finds its sample there and not a tick late
+            voiceStart = (Math.ceil(now * RATE - 1e-3) + 1) * PERIOD;
+            voiceCount = 0;
+        } else {
+            forget(now);
+        }
+        int n = voiceCount + pascals.length;
+        if (n > voice.length) {
+            voice = Arrays.copyOf(voice, Math.max(n, 2 * voice.length));
+        }
+        System.arraycopy(pascals, 0, voice, voiceCount, pascals.length);
+        voiceCount = n;
+        double behind = voiceStart + voiceCount * PERIOD - now;
+        if (behind > MOST_BEHIND) {
+            int skip = Math.min(voiceCount - 1, (int) ((behind - CAUGHT_UP) * RATE));
+            int blend = Math.min(BLEND, Math.min(skip, voiceCount - skip));
+            for (int k = 0; k < blend; k++) {
+                float w = (k + 1f) / (blend + 1);
+                voice[skip + k] = voice[k] * (1 - w) + voice[skip + k] * w;
+            }
+            voiceCount -= skip;
+            System.arraycopy(voice, skip, voice, 0, voiceCount);
+        }
+    }
+
+    /** Drops the samples that lie a whole period or more before {@code time}. */
+    private void forget(double time) {
+        int past = Math.min(voiceCount, (int) Math.floor((time - voiceStart) * RATE + 1e-6));
+        if (past > 0) {
+            voiceCount -= past;
+            System.arraycopy(voice, past, voice, 0, voiceCount);
+            voiceStart += past * PERIOD;
+        }
+    }
+
+    private double voiceAt(double time) {
+        double u = (time - voiceStart) * RATE;
+        if (voiceCount == 0 || u < 0 || u > voiceCount) {
+            return 0;
+        }
+        int k = Math.min((int) u, voiceCount - 1);
+        double next = k + 1 < voiceCount ? voice[k + 1] : voice[k];
+        return voice[k] + (next - voice[k]) * (u - k);
+    }
+
     /** Whether any sound is still ringing. */
     public boolean hearing() {
-        return !bursts.isEmpty();
+        return !bursts.isEmpty() || voiceCount > 0;
     }
 
     /** Sound pressure at the diaphragm at {@code time}, pascals. */
     public double pressureAt(double time) {
-        double p = 0;
+        double p = voiceAt(time);
         for (double[] b : bursts) {
             double s = time - b[2];
             if (s < 0) {
@@ -155,6 +224,9 @@ public class CarbonMicrophone extends Element {
     protected void stepFinished(double dt) {
         double t = stepTime();
         bursts.removeIf(b -> b[0] * Math.exp(-(t - b[2]) / RING_DOWN) < INAUDIBLE);
+        if (voiceCount > 0 && t >= voiceStart + voiceCount * PERIOD - 1e-9) {
+            voiceCount = 0;
+        }
     }
 
     @Override
@@ -163,7 +235,12 @@ public class CarbonMicrophone extends Element {
         for (double[] b : bursts) {
             top = Math.max(top, b[1]);
         }
-        return top > 0 ? 1 / (10 * top) : Double.POSITIVE_INFINITY;
+        return Math.min(top > 0 ? 1 / (10 * top) : Double.POSITIVE_INFINITY, voiceCount > 0 ? PERIOD : Double.POSITIVE_INFINITY);
+    }
+
+    @Override
+    protected double maxStepUntil(double time) {
+        return voiceCount > 0 ? (Math.floor(time * RATE + 1e-6) + 1) * PERIOD : Double.POSITIVE_INFINITY;
     }
 
     @Override

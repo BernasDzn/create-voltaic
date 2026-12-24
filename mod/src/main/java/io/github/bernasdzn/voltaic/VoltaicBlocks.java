@@ -380,6 +380,15 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.recorder.TapeRecorderBlock> TAPE_RECORDER =
+        REGISTRATE.block("tape_recorder", io.github.bernasdzn.voltaic.content.recorder.TapeRecorderBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.STONE).noOcclusion().strength(1.5f))
+            .transform(axeOrPickaxe())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     public static final BlockEntry<io.github.bernasdzn.voltaic.content.telegraph.MorseRegisterBlock> MORSE_REGISTER =
         REGISTRATE.block("morse_register", io.github.bernasdzn.voltaic.content.telegraph.MorseRegisterBlock::new)
             .initialProperties(SharedProperties::stone)

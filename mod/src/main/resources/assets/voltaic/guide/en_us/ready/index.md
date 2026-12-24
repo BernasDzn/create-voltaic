@@ -1,6 +1,6 @@
 ---
 title: Machines to print
-summary: Nineteen finished machines, from a doorbell by radio to a sixteen-bit calculator. Turn them, look inside, take them away.
+summary: Twenty finished machines, from a doorbell by radio to a sixteen-bit calculator. Turn them, look inside, take them away.
 icon: create:schematic
 order: 105
 groups:

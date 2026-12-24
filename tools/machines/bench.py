@@ -79,6 +79,25 @@ class Bench:
     def sound(self, board, pascal, hertz):
         self.ask(f'sound {board} {pascal} {hertz}')
 
+    def say(self, board, path):
+        """A voice at its microphones from now on: a file of 32-bit floats, pascals at 8 kHz."""
+        self.ask(f'say {board} {path}')
+
+    def listen(self, board, part):
+        self.ask(f'listen {board} {part}')
+
+    def heard(self, board, part, path):
+        """Writes what a speaker has played since listen(), or since this was last asked: floats, -1..1 at 8 kHz."""
+        self.ask(f'heard {board} {part} {path}')
+
+    def deck(self, name):
+        """A tape recorder with a fresh tape. Its ends: 1 records, 2 plays, 3 is common."""
+        self.ask(f'deck {name}')
+
+    def tape(self, name, state):
+        """Works it from the start of the tape: stop, record or play."""
+        self.ask(f'tape {name} {state}')
+
     def run(self, seconds):
         self.ask(f'run {max(1, round(seconds * 20))}')
 

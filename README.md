@@ -53,9 +53,11 @@ Every volt is worked out by a circuit simulator, not read from a table.
 </tr>
 </table>
 
+With [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) installed as well, microphones hear the players who talk near them: amplify your voice, put it on tape, or send it by radio.
+
 ## Machines to print
 
-Nineteen finished machines come with the mod. The front has only the keys, knobs and lamps. The boards and wires are inside, and every number they show is worked out by those boards: no command blocks.
+Twenty finished machines come with the mod. The front has only the keys, knobs and lamps. The boards and wires are inside, and every number they show is worked out by those boards: no command blocks.
 
 <table>
 <tr>

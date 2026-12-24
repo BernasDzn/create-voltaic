@@ -146,6 +146,9 @@ public final class BoardDevice extends Device {
     /** Sounds heard since the last exchange: {pressure Pa, frequency Hz}. */
     private final java.util.concurrent.ArrayBlockingQueue<double[]> pendingSounds =
         new java.util.concurrent.ArrayBlockingQueue<>(MAX_PENDING_SOUNDS);
+    /** Stretches of voices heard since the last exchange, pascals (see {@link Board#hearSound(float[])}). */
+    private final java.util.concurrent.ArrayBlockingQueue<float[]> pendingVoices =
+        new java.util.concurrent.ArrayBlockingQueue<>(MAX_PENDING_SOUNDS);
     /** What the parts showed over the last tick (see {@link Board#takeIndicators}), read from the game thread. */
     private volatile float[] indicators = new float[0];
     private volatile boolean[] partFailed = new boolean[0];
@@ -401,6 +404,9 @@ public final class BoardDevice extends Device {
             }
             for (double[] sound; (sound = pendingSounds.poll()) != null; ) {
                 board.hearSound(sound[0], sound[1]);
+            }
+            for (float[] voice; (voice = pendingVoices.poll()) != null; ) {
+                board.hearSound(voice);
             }
             board.setListening(listening);
             indicators = running() ? board.takeIndicators() : new float[0];
@@ -753,6 +759,15 @@ public final class BoardDevice extends Device {
      */
     public void hearSound(double pressurePa, double frequencyHz) {
         pendingSounds.offer(new double[] {pressurePa, frequencyHz});
+    }
+
+    /**
+     * The next tick of a sound that reaches the placed board's microphones as it is made: pressures in
+     * pascals at {@link io.github.bernasdzn.voltaic.solver.element.CarbonMicrophone#RATE}. Safe from any
+     * thread, and like {@link #hearSound(double, double)} heard at the next exchange.
+     */
+    public void hearSound(float[] pascals) {
+        pendingVoices.offer(pascals);
     }
 
     /** Whether the board has parts that sense its surroundings (from the design: true even when not running). */

@@ -124,6 +124,12 @@ class Schematic:
         foot = turn((0.5, 0.1, 0.5), face, facing)
         self.named[name] = (tuple(pos), {k: (i, foot) for k, i in POLES.items()})
 
+    def deck(self, name, pos, facing='north'):
+        """A tape recorder. It is printed without its reel, as whatever holds something is."""
+        self.device(name, 'voltaic:tape_recorder', pos, facing=facing)
+        self.named[name] = (tuple(pos), {k: (i, turn((x / 16, 4 / 16, 16.25 / 16), 'wall', facing))
+                                         for k, i, x in (('REC', 0, 12), ('COM', 1, 4), ('PLAY', 2, 8))})
+
     def comparator(self, pos, facing):
         """Reads the board (or a block behind it) on its `facing` side and gives redstone on the other."""
         self.set(*pos, 'comparator', {'id': 'minecraft:comparator', 'OutputSignal': 0}, facing=facing, mode='compare', powered=False)
@@ -310,6 +316,18 @@ class Schematic:
     def put(self, at, item, count):
         """Fills a container: Create prints them empty, whatever the schematic holds."""
         self.script.append(f'put {self.where(at)} {item if ":" in item else "minecraft:" + item} {count}')
+
+    def press(self, deck, key):
+        """Presses a tape recorder's key: RECORD, REWIND, PLAY, FORWARD or STOP."""
+        self.script.append(f'press {self.where(deck)} {key}')
+
+    def voice(self, at, seconds):
+        """Somebody talks right in front of this block."""
+        self.script.append(f'voice {self.where(at)} {seconds}')
+
+    def hear(self, board, low, high, ticks=100):
+        """The board's loudspeaker must come to be this loud (RMS over a tick, of full volume)."""
+        self.script.append(f'hear {self.where(board)} {low} {high} {ticks}')
 
     def drop(self, at, item):
         """Lets an item fall into this place."""

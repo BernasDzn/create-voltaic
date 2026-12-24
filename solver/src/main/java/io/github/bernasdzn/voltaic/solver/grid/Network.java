@@ -138,6 +138,7 @@ public final class Network {
             c.element = w;
             c.signal = signals.through(w, nodes.get(c.a()), nodes.get(c.b()));
         }
+        keepFaintAwake();
         // every terminal's voltage, and every port's, for meters, goggles and phasors
         nodeSignals = new Signal[circuit.nodeCount()];
         for (int node : new java.util.TreeSet<>(nodes.values())) {
@@ -166,6 +167,44 @@ public final class Network {
         for (Device d : devices) {
             if (!Double.isNaN(d.sourceFrequency())) {
                 kind = Kind.AC;
+            }
+        }
+    }
+
+    /** Follows the wires from every {@linkplain Device#isFaint faint} terminal, on through what only joins them. */
+    private void keepFaintAwake() {
+        java.util.ArrayDeque<Terminal> open = new java.util.ArrayDeque<>();
+        java.util.Set<Terminal> seen = new java.util.HashSet<>();
+        Map<Long, Device> byId = new HashMap<>();
+        for (Device d : devices) {
+            byId.put(d.id(), d);
+            for (int i = 0; i < d.terminalCount(); i++) {
+                Terminal t = new Terminal(d.id(), i);
+                if (d.isFaint(i) && seen.add(t)) {
+                    open.add(t);
+                }
+            }
+        }
+        while (!open.isEmpty()) {
+            Terminal t = open.remove();
+            circuit.keepAwake(nodes.get(t));
+            List<Terminal> next = new ArrayList<>();
+            if (byId.get(t.device()) instanceof io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice s) {
+                for (int i = 0; i < s.terminalCount(); i++) {
+                    next.add(new Terminal(s.id(), i));
+                }
+            }
+            for (Connection c : connections) {
+                if (c.a().equals(t)) {
+                    next.add(c.b());
+                } else if (c.b().equals(t)) {
+                    next.add(c.a());
+                }
+            }
+            for (Terminal n : next) {
+                if (seen.add(n)) {
+                    open.add(n);
+                }
             }
         }
     }

@@ -1,0 +1,23 @@
+{
+  "type": "create:compacting",
+  "ingredients": [
+    {
+      "item": "voltaic:acetate_film"
+    },
+    {
+      "item": "voltaic:acetate_film"
+    },
+    {
+      "item": "create:crushed_raw_iron"
+    },
+    {
+      "item": "create:iron_sheet"
+    }
+  ],
+  "results": [
+    {
+      "count": 1,
+      "id": "voltaic:magnetic_tape"
+    }
+  ]
+}
