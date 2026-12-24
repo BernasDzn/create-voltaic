@@ -35,10 +35,10 @@ import org.junit.jupiter.api.Test;
 
 /** How boards with a loudspeaker or a buzzer are stepped. */
 class SoundBoardStepsTest {
-    /** The intercom's amplifier behind too weak a supply, as while a battery is being wired up, takes no more than sound does. */
+    /** An intercom's amplifier at full gain behind too weak a supply, as while a battery is being wired up, takes no more than sound does. */
     @Test
     void anAmplifierOnAWeakSupplyDoesNotCrawl() throws IOException {
-        BoardDesign d = BoardDesign.decode(Files.readString(Path.of("../docs/layouts/machines/intercom_station.pcb")).trim());
+        BoardDesign d = BoardDesign.decode(Files.readString(Path.of("src/test/resources/loud_station.pcb")).trim());
         Board b = new Board(d);
         b.openAllPins();
         for (int i = 0; i < d.pins().size(); i++) {
@@ -120,6 +120,38 @@ class SoundBoardStepsTest {
         }
         assertEquals(20 * 0.05 * Audio.RATE, samples, 1);
         assertTrue(steps < 1.25 * samples, steps + " steps for " + samples + " samples");
+    }
+
+    /** A sound three times as loud leaves the shipped intercom's speaker three times as loud: a footstep doesn't drive its amplifier into its supply. */
+    @Test
+    void theIntercomDoesNotClip() throws IOException {
+        double quiet = loudest(0.03), loud = loudest(0.09);
+        assertTrue(quiet > 0.01, "plays " + quiet);
+        assertEquals(3, loud / quiet, 0.4); // (the output pair passes a little less of what is small)
+    }
+
+    /** The peak of what the intercom plays of a tone of {@code volts} on its wire. */
+    private static double loudest(double volts) throws IOException {
+        BoardDesign d = BoardDesign.decode(Files.readString(Path.of("../docs/layouts/machines/intercom_station.pcb")).trim());
+        Board b = new Board(d);
+        b.setSupplyVoltage(12);
+        int hear = pin(d, "HEAR"), speaker = 0;
+        while (d.parts().get(speaker).kind() != Kind.SPEAKER) {
+            speaker++;
+        }
+        for (int i = 0; i < 40; i++) {
+            b.circuit().advance(0.05, Long.MAX_VALUE);
+        }
+        b.takeAudio(speaker);
+        double most = 0;
+        for (int i = 0; i < 800; i++) {
+            b.setPinDrive(hear, volts * Math.sin(2 * Math.PI * 400 * i / Audio.RATE), 100);
+            b.circuit().advance(1.0 / Audio.RATE, Long.MAX_VALUE);
+        }
+        for (float x : b.takeAudio(speaker)) {
+            most = Math.max(most, Math.abs(x));
+        }
+        return most;
     }
 
     /** Someone talking into the intercom, and it playing what comes in: less than a step to a sample. */
