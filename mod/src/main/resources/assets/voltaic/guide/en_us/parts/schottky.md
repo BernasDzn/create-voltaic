@@ -24,8 +24,8 @@ pin: IN 0,1
 pin: GND 3,4
 drive: IN1 = 1
 slider: IN1 0..1.5 = 1 | Input, V
-read: SK1.volts | Across the Schottky, V
-read: D1.volts | Across the silicon diode, V
+read: SK1.volts | Schottky, V
+read: D1.volts | Silicon diode, V
 read: SK1.amps | Schottky, A
 read: D1.amps | Silicon, A
 caption: Both diodes sit behind 10 Ω. Slide up slowly and see which one wakes first.

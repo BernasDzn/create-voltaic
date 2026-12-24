@@ -22,7 +22,7 @@ slider: dyn.rpm 0..160 = 140 | Shaft speed, RPM
 read: -bat.amps | Into the battery, A
 read: dyn.amps | Out of the dynamo, A
 read: lamp.volts | Lamp
-plot: -bat.amps | Into the battery, A
+plot: -bat.amps -10..10 | Into the battery, A
 span: 20
 warm: 5
 goal: Find the speed where the battery neither fills nor empties | bat.amps > -1.5 and bat.amps < 1.5

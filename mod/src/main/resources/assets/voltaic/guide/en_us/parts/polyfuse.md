@@ -22,7 +22,7 @@ pin: IN 0,2
 pin: OUT 6,2
 pin: GND 3,4
 drive: IN1 = 12
-toggle: S1.set | Short the output through 8 Ω
+toggle: S1.set | Short it (8 Ω)
 read: PF1.amps | Current, A
 plot: OUT1 | After the fuse, V
 span: 20

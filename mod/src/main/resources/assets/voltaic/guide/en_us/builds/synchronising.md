@@ -30,9 +30,9 @@ wire: new.- s.2- light
 slider: new.frequency 49.7..50.3 = 50.2 | New machine, Hz
 toggle: cb.closed | Close the breaker
 read: s.angle | Angle
-read: cb.amps | Through the breaker
-read: cb.tripped | Tripped
-plot: cb.amps | Through the breaker, A
+read: cb.amps | Breaker
+read: cb.tripped | Tripped, ?
+plot: cb.amps 0..5 | Breaker, A
 span: 15
 caption: Slow the new one until the needle creeps, and close as it passes the top. Then try it at the bottom.
 ```

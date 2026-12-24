@@ -26,7 +26,7 @@ toggle: sw.closed | Knife switch
 slider: dyn.rpm 0..256 = 128 | Shaft speed, RPM
 read: dyn.volts | Dynamo
 read: lamp.amps | Lamp current
-plot: dyn.volts | Dynamo, V
+plot: dyn.volts 0..120 | Dynamo, V
 warm: 4
 goal: Light the lamp | lamp.brightness > 0.5
 goal: Stop the shaft until the dynamo dies, then bring it back | dyn.rpm > 100 and dyn.volts > 100 and lamp.brightness > 0.5

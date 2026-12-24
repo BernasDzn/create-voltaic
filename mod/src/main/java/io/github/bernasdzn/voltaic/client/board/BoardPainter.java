@@ -483,6 +483,14 @@ public final class BoardPainter {
                 label = "I" + p.index();
                 bg = live != null && high.test(p) ? 0xFF40A0F0 : 0xFF2060A0;
             }
+            case AERIAL -> {
+                label = p.index() > 1 ? "A" + p.index() : "A";
+                bg = 0xFFA85A2A;
+            }
+            case EARTH -> {
+                label = p.index() > 1 ? "E" + p.index() : "E";
+                bg = 0xFF2F7A3A;
+            }
             default -> {
                 label = "O" + p.index();
                 bg = 0xFFA07020;

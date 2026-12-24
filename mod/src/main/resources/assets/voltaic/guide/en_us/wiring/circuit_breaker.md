@@ -26,7 +26,7 @@ wire: load.- bat.-
 toggle: cb.closed | Breaker
 slider: load.resistance 0.5..30 log = 12 | Load, Ω
 read: cb.amps | Current
-read: cb.heat | Closeness to tripping, %
+read: cb.heat | Near tripping, %
 plot: cb.amps | Current, A
 span: 20
 goal: Make it trip | cb.tripped > 0

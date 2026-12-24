@@ -29,7 +29,7 @@ slider: fc.notch -10..10 = 0 | Handle, notches
 slider: m.load 0..1 = 0.4 | Load on the shaft
 read: gen.volts | Dynamo
 read: m.amps | Armature current
-plot: m.rpm | Motor, RPM
+plot: m.rpm -60..60 | Motor, RPM
 span: 15
 warm: 2
 goal: Run it backwards at 60 RPM or more | m.rpm < -60

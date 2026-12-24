@@ -18,6 +18,8 @@
 package io.github.bernasdzn.voltaic.guide;
 
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * A live circuit on a page: a board ({@link BoardBench}) or blocks and wires in the world
@@ -43,12 +45,21 @@ public interface Bench {
     /** Mistakes that keep it from running, worded for a page's author; empty when it runs. */
     List<String> problems();
 
-    /** A quantity with its unit, and what it reads over (its label). */
-    record Reading(Expr expr, String label, String unit) {
-        /** {@code "lamp.volts * 2 | Label, unit"}: the label and the unit may be left out. */
+    /** A quantity with its unit, what it reads over (its label), and the range a plot of it shows at least. */
+    record Reading(Expr expr, String label, String unit, double low, double high) {
+        private static final Pattern RANGE = Pattern.compile("(.*\\S)\\s+(-?[\\d.]+[a-zA-Zµ]?)\\.\\.(-?[\\d.]+[a-zA-Zµ]?)");
+
+        /** {@code "lamp.volts * 2 0..240 | Label, unit"}: the range, the label and the unit may be left out. */
         static Reading parse(String text, Bench bench) {
             int bar = text.indexOf('|');
             String e = (bar < 0 ? text : text.substring(0, bar)).strip();
+            Matcher range = RANGE.matcher(e);
+            double low = Double.NaN, high = Double.NaN;
+            if (range.matches()) {
+                e = range.group(1);
+                low = number(range.group(2));
+                high = number(range.group(3));
+            }
             Expr expr = Expr.parse(e);
             String label = bar < 0 ? e : text.substring(bar + 1).strip();
             String unit = expr.names().size() == 1 ? bench.unit(expr.names().get(0)) : "";
@@ -57,7 +68,7 @@ public interface Bench {
                 unit = label.substring(comma + 2);
                 label = label.substring(0, comma);
             }
-            return new Reading(expr, label, unit);
+            return new Reading(expr, label, unit, low, high);
         }
     }
 

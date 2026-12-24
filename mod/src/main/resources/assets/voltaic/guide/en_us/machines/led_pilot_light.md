@@ -27,7 +27,7 @@ slider: gen.offset 0..60 = 0 | Offset, V
 slider: gen.frequency 0.5..10 log = 2 | Frequency, Hz
 read: led.brightness | LED
 read: lamp.brightness | Filament
-plot: led.brightness | LED
+plot: led.brightness 0..1 | LED
 plot: lamp.brightness | Filament
 span: 2
 caption: The same wave on both. The LED follows every edge; the filament smooths them over.

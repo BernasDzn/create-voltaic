@@ -33,7 +33,7 @@ slider: fc.notch -10..10 = 0 | Handle, notches
 read: fc.output | Field out
 read: dyn.field | Field current
 read: dyn.volts | Dynamo
-plot: dyn.volts | Dynamo, V
+plot: dyn.volts -120..120 | Dynamo, V
 span: 12
 warm: 1
 goal: Make the dynamo run backwards at 60 V or more | dyn.volts < -60

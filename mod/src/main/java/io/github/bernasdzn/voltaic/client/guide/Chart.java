@@ -45,6 +45,9 @@ final class Chart {
     /** Ends of the y axis, or NaN to fit the lines. */
     double low = Double.NaN;
     double high = Double.NaN;
+    /** Values the y axis shows whatever the lines do. */
+    double coverLow = Double.NaN;
+    double coverHigh = Double.NaN;
     /** The least the y axis covers: below it the lines only show the arithmetic's last digits. */
     double least = 1e-9;
     /** Whether the x axis gets numbers, or only its label. */
@@ -97,6 +100,8 @@ final class Chart {
                 }
             }
         }
+        lo = Math.min(lo, Double.isNaN(coverLow) ? lo : coverLow);
+        hi = Math.max(hi, Double.isNaN(coverHigh) ? hi : coverHigh);
         if (!(hi >= lo)) {
             lo = 0;
             hi = 1;
@@ -131,9 +136,14 @@ final class Chart {
                 hi = mid + pad;
                 lo = mid - pad;
             }
-            double step = Numbers.step(hi - lo, Math.max(2, ph / 18));
-            lo = Double.isNaN(low) ? Math.floor(lo / step + 1e-6) * step : lo;
-            hi = Double.isNaN(high) ? Math.ceil(hi / step - 1e-6) * step : hi;
+            double from = lo, to = hi, step;
+            int most = Math.max(2, ph / 18);
+            do {
+                step = Numbers.step(to - from, most);
+                lo = Double.isNaN(low) ? Math.floor(from / step + 1e-6) * step : from;
+                hi = Double.isNaN(high) ? Math.ceil(to / step - 1e-6) * step : to;
+                // rounding out to whole steps can leave the numbers too little room
+            } while (ph * step < 10 * (hi - lo) && --most > 0);
             for (double v = Math.ceil(lo / step - 1e-6) * step; v <= hi + step * 1e-6; v += step) {
                 ticks.add(Math.abs(v) < step * 1e-6 ? 0 : v);
             }

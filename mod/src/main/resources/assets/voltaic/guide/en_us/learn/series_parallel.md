@@ -22,8 +22,8 @@ wire: d.- c.-
 wire: c.- bat.-
 read: a.volts | Front lamps, V each
 read: c.volts | Back lamps, V each
-read: a.amps | Through the front pair
-read: c.amps + d.amps | Into the back pair
+read: a.amps | Front pair
+read: c.amps + d.amps | Back pair, A
 warm: 3
 caption: In front, one after the other. At the back, side by side.
 ```

@@ -18,7 +18,7 @@ trace: 4,0 5,0 5,1
 trace: 5,2 5,3 0,3
 pin: VCC 0,0
 pin: GND 0,3
-toggle: redstone | Redstone at the board
+toggle: redstone | Redstone
 read: E1.amps | LED current, A
 caption: Click the reed to give the board a signal.
 ```

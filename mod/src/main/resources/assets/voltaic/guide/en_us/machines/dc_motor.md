@@ -28,7 +28,7 @@ slider: m.rheostat 0.8..1.2 = 1 | Field rheostat
 read: m.rpm | Speed
 read: m.amps | Armature current
 read: m.field | Field current
-plot: m.rpm | Speed, RPM
+plot: m.rpm 0..140 | Speed, RPM
 span: 10
 warm: 3
 goal: Run it at 160 RPM without raising the voltage past 130 V | m.rpm > 155 and src.voltage < 130

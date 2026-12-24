@@ -17,7 +17,7 @@ wire: bat.+ sw.line
 wire: sw.load lamp.+
 wire: lamp.- bat.-
 toggle: sw.closed | Knife switch
-read: lamp.amps | Current round the loop
+read: lamp.amps | Round the loop
 goal: Close the loop | lamp.brightness > 0.5
 solve: sw.closed=1 wait=2
 caption: Click the switch. The dots are the current, going round.

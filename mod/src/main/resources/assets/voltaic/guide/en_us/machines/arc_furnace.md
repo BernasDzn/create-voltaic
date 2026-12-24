@@ -26,7 +26,7 @@ toggle: arc.melting | Something to melt
 read: alt.watts | Alternator output
 read: arc.amps | Furnace current
 read: alt.volts | Line
-plot: arc.amps | Furnace current, A
+plot: arc.amps 0..10 | Furnace current, A
 span: 6
 warm: 8
 tall: 210

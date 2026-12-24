@@ -144,8 +144,11 @@ final class Contents {
                 if (!r.icon.isEmpty()) {
                     c.item(r.icon, x + 15, at + 1, 9);
                 }
-                c.text(c.fit(r.text, w - 34), x + 27, at + 2, over || here ? Look.BRIGHT : Look.ON_WOOD);
-                if (over && c.font.width(r.text) > w - 34) {
+                boolean fits = c.font.width(r.text) <= w - 34;
+                // the words say more than a chip's number does
+                Component name = fits ? r.text : Component.literal(r.text.getString().replaceFirst(" \\([^)]*\\)$", ""));
+                c.text(c.fit(name, w - 34), x + 27, at + 2, over || here ? Look.BRIGHT : Look.ON_WOOD);
+                if (over && !fits) {
                     c.tip(r.text);
                 }
             }

@@ -31,7 +31,7 @@ pin: IN 0,0
 pin: OUT 8,2
 pin: GND 0,6
 wave: IN1 sine 50 17
-toggle: S1.set | Add the 100 µF capacitor
+toggle: S1.set | 100 µF capacitor
 plot: IN1 | AC in, V
 plot: OUT1 | DC out, V
 speed: 0.04

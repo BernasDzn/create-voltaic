@@ -32,7 +32,7 @@ pin: IN 0,5
 pin: OUT 8,3
 slider: IN1 0..9 = 0 | Input, V
 read: OUT1 | Output, V
-read: OUT1 * R1.amps * 1000 | Heat in the transistor, mW
+read: OUT1 * R1.amps * 1000 | Transistor heat, mW
 goal: Find the setting where the transistor gets hottest | OUT1 * R1.amps > 0.0195
 solve: IN1=2.7 wait=0.1
 caption: Fully off or fully on, the transistor stays cool. In between it takes half the voltage and half the current, and gets hot.

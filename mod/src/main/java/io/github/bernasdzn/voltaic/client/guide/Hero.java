@@ -71,6 +71,9 @@ final class Hero extends Prose.Linked {
     private int nameWidth;
     private int leftWidth;
     private int viewHeight;
+    private int viewWide;
+    /** How far down the picture starts. */
+    private int viewTop;
     private int[] ponderBox;
     /** The terminal the mouse is on, in the list or the picture. */
     @Nullable
@@ -132,11 +135,19 @@ final class Hero extends Prose.Linked {
     @Override
     protected int layout(int width) {
         boolean pictured = scene != null || symbol != null;
-        leftWidth = pictured ? width - VIEW - 12 : width;
+        // where there is no room for the picture beside the words, it stands under the summary
+        boolean beside = pictured && width >= VIEW + 12 + 170;
+        leftWidth = beside ? width - VIEW - 12 : width;
+        viewWide = beside || !pictured ? VIEW : width;
         int head = (leftWidth - 38) / 2;
         titleFlow = new Flow(title, head);
         summary = new Flow(Words.of(page.summary), leftWidth);
         int y = Math.max(36, 10 + titleFlow.lines().size() * 19) + 6 + summary.height();
+        viewTop = pictured && !beside ? y + 6 : 0;
+        if (viewTop > 0) {
+            viewHeight = scene != null ? 158 : 104;
+            y = viewTop + viewHeight + (ponder ? 20 : 0);
+        }
         nameWidth = 0;
         for (Entry e : entries) {
             nameWidth = Math.max(nameWidth, font().width(e.name));
@@ -154,6 +165,9 @@ final class Hero extends Prose.Linked {
             }
         }
         // a block fills its picture; a symbol needs no more than the text beside it
+        if (viewTop > 0) {
+            return y + 4;
+        }
         viewHeight = !pictured ? 0 : scene != null ? 158 : Math.max(96, Math.min(158, y - (ponder ? 20 : 0)));
         return Math.max(y, viewHeight + (ponder ? 20 : 0)) + 4;
     }
@@ -184,18 +198,18 @@ final class Hero extends Prose.Linked {
 
         String was = hot;
         hot = null;
-        int vx = x + w - VIEW;
+        int vx = x + w - viewWide, vy = y + viewTop;
         if (scene != null || symbol != null) {
-            c.sprite("well", vx, y, VIEW, viewHeight);
+            c.sprite("well", vx, vy, viewWide, viewHeight);
         }
         if (scene != null) {
-            block(c, vx + 1, y + 1, was);
+            block(c, vx + 1, vy + 1, was);
         } else if (symbol != null) {
-            symbol(c, vx + 1, y + 1, was);
+            symbol(c, vx + 1, vy + 1, was);
         }
         if (ponder) {
-            int bw = scene == null && symbol == null ? 96 : VIEW;
-            ponderBox = new int[] {x + w - bw, y + viewHeight + 3, bw, 16};
+            int bw = scene == null && symbol == null ? 96 : viewWide;
+            ponderBox = new int[] {x + w - bw, vy + viewHeight + 3, bw, 16};
             boolean over = c.over(ponderBox[0], ponderBox[1], bw, 16);
             c.sprite(over ? "button_hot" : "button", ponderBox[0], ponderBox[1], bw, 16);
             Component t = Component.translatable("voltaic.guide.ponder");
@@ -204,6 +218,7 @@ final class Hero extends Prose.Linked {
             c.text(t, at + 15, ponderBox[1] + 4, Look.TEXT);
         }
         if (!entries.isEmpty()) {
+            cy = viewTop > 0 ? vy + viewHeight + (ponder ? 20 : 0) : cy;
             cy += 8;
             c.text(Component.translatable(symbol == null ? "voltaic.guide.terminals" : "voltaic.guide.leads"), x, cy,
                 Look.BRASS);
@@ -231,7 +246,7 @@ final class Hero extends Prose.Linked {
     private String over;
 
     private void block(Canvas c, int vx, int vy, @Nullable String was) {
-        int vw = VIEW - 2, vh = viewHeight - 2;
+        int vw = viewWide - 2, vh = viewHeight - 2;
         scene.draw(c, vx, vy, vw, vh, null);
         c.clip(vx, vy, vw, vh);
         Posts.Post on = Posts.tags(c, scene, posts, p -> brief(p.name()), was, vx, vy, vw, vh);
@@ -257,7 +272,7 @@ final class Hero extends Prose.Linked {
     }
 
     private void symbol(Canvas c, int vx, int vy, @Nullable String was) {
-        int vw = VIEW - 2, vh = viewHeight - 2;
+        int vw = viewWide - 2, vh = viewHeight - 2;
         Part p = symbol.parts().get(0);
         int[][] t = p.terminals();
         int lx = p.x(), ly = p.y(), hx = p.x(), hy = p.y();
@@ -318,6 +333,11 @@ final class Hero extends Prose.Linked {
         return link;
     }
 
+    /** Whether this point is in the block's picture. */
+    private boolean inView(double mx, double my) {
+        return scene != null && mx >= x + w - viewWide && my >= y + viewTop && my < y + viewTop + viewHeight;
+    }
+
     @Override
     boolean click(double mx, double my, int button) {
         if (ponderBox != null && mx >= ponderBox[0] && my >= ponderBox[1] && mx < ponderBox[0] + ponderBox[2]
@@ -326,8 +346,8 @@ final class Hero extends Prose.Linked {
             maker.openScreen(PonderUI.of(icon));
             return true;
         }
-        if (scene != null && mx >= x + w - VIEW && my < y + viewHeight) {
-            if (!scene.atHome() && mx >= x + w - 18 && my < y + 18) {
+        if (inView(mx, my)) {
+            if (!scene.atHome() && mx >= x + w - 18 && my < y + viewTop + 18) {
                 scene.home();
                 return true;
             }
@@ -355,8 +375,7 @@ final class Hero extends Prose.Linked {
 
     @Override
     boolean wheel(double mx, double my, double by) {
-        if (scene != null && net.minecraft.client.gui.screens.Screen.hasControlDown() && mx >= x + w - VIEW
-            && my < y + viewHeight) {
+        if (scene != null && net.minecraft.client.gui.screens.Screen.hasControlDown() && inView(mx, my)) {
             scene.zoom(by);
             return true;
         }

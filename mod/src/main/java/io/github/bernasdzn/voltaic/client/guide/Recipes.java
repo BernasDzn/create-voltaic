@@ -159,7 +159,7 @@ final class Recipes {
             }
             p.getFluidResults().forEach(f -> out.add(fluid(List.of(f))));
             if (p.getRequiredHeat() != HeatCondition.NONE) {
-                needs.add(Component.translatable(p.getRequiredHeat().getTranslationKey())
+                needs.add(Component.translatable("create." + p.getRequiredHeat().getTranslationKey())
                     .withStyle(s -> s.withColor(p.getRequiredHeat().getColor())));
             }
             if (p instanceof ElectrolysisRecipe e) {

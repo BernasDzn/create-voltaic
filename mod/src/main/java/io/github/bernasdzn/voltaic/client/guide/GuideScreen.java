@@ -173,6 +173,7 @@ final class GuideScreen extends Screen {
 
     /** Opens another screen over the guide; it comes back to this page when that one closes. */
     void leaveFor(Screen other) {
+        GuideClient.away(this);
         net.createmod.catnip.gui.ScreenOpener.open(this, other);
     }
 
@@ -205,7 +206,8 @@ final class GuideScreen extends Screen {
     private void measure() {
         Window w = minecraft.getWindow();
         int most = Math.max(1, Math.min(w.getWidth() / 380, w.getHeight() / 220));
-        int natural = Math.max(1, Math.min(w.getWidth() / 560, w.getHeight() / 315));
+        // letters one pixel wide are too small to read a page of, so a small window gets a tighter page instead
+        int natural = Math.max(Math.min(2, most), Math.min(w.getWidth() / 560, w.getHeight() / 315));
         scale = Math.max(1, Math.min(most, natural + GuideClient.state().size()));
         width_ = w.getWidth() / scale;
         height_ = w.getHeight() / scale;
@@ -366,6 +368,7 @@ final class GuideScreen extends Screen {
         hitScroll = Math.max(0, Math.min(Math.max(0, total - h), hitScroll));
         int at = y + 8 - (int) hitScroll;
         c.text(hits.isEmpty() ? Component.translatable("voltaic.guide.none", query)
+            : search != null && search.partly ? Component.translatable("voltaic.guide.found_some")
             : hits.size() == 1 ? Component.translatable("voltaic.guide.found_one")
             : Component.translatable("voltaic.guide.found", hits.size()), x + 12, at, Look.DIM);
         at += 14;

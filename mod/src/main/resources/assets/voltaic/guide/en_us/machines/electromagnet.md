@@ -23,7 +23,7 @@ wire: mag.- src.-
 toggle: sw.closed | Supply
 read: mag.amps | Coil current
 read: mag.temperature | Coil temperature
-plot: mag.amps | Coil current, A
+plot: mag.amps 0..1 | Coil current, A
 span: 8
 goal: Fill the coil, then switch it off and wait for the current to die | sw.closed < 1 and mag.amps > 1
 solve: sw.closed=1 wait=5

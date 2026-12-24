@@ -22,7 +22,7 @@ wire: fuse.load lamp.+ medium
 wire: lamp.- bat.- medium
 wire: lamp.+ sw.line medium
 wire: sw.load lamp.- medium
-toggle: sw.closed | Somebody drops a wrench across the lamp
+toggle: sw.closed | Drop a wrench on it
 read: fuse.amps | Current
 goal: Make a short and see the fuse go | fuse.blown > 0
 solve: sw.closed=1 wait=2

@@ -45,7 +45,7 @@ A small dynamo on the shaft tells it the speed. OUT rises smoothly above half sp
 
 ```demo
 layout: sensors/speed_governor
-slider: TACHO 0..24 = 6 | From the small dynamo, V
+slider: TACHO 0..24 = 6 | Small dynamo, V
 slider: T1.set 0..1 = 0.5 | SET
 read: OUT1 | Output, V
 goal: Half open: 4 to 7 V | OUT1 > 4 and OUT1 < 7

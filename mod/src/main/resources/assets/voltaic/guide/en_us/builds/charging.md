@@ -25,7 +25,7 @@ wire: bat.+ lamp.+
 wire: bat.- lamp.-
 slider: dyn.rpm 0..160 = 140 | Shaft speed, RPM
 read: dyn.volts | Dynamo
-read: k.pulled | Relay pulled in
+read: k.pulled | Relay pulled in, ?
 read: -bat.amps | Into the battery, A
 read: lamp.volts | Lamp
 goal: Stop the shaft and keep the lamp lit | dyn.rpm < 20 and k.pulled < 1 and lamp.brightness > 0.5

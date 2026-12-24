@@ -19,7 +19,7 @@ layout: radio/valve_morse_transmitter
 warm: 8
 slider: CP1.set 0..1 = 0.02 | Reaction
 toggle: KY1 | Hold the key
-read: VC1.carrier | Carrier on the tuned circuit, V
+read: VC1.carrier | Tuned circuit, V
 read: aerial.amps | In the aerial, A
 read: carrier | Frequency
 goal: Make it oscillate | VC1.carrier > 10

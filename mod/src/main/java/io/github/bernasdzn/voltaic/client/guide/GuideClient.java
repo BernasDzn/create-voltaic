@@ -37,6 +37,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import net.createmod.ponder.foundation.ui.AbstractPonderScreen;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -86,6 +87,8 @@ public final class GuideClient {
     /** The item whose tooltip is on screen, and when it was last drawn. */
     private static ItemStack hovered = ItemStack.EMPTY;
     private static long hoveredAt;
+    @Nullable
+    private static GuideScreen away;
 
     private GuideClient() {}
 
@@ -96,6 +99,7 @@ public final class GuideClient {
         NeoForge.EVENT_BUS.addListener(GuideClient::onTick);
         NeoForge.EVENT_BUS.addListener(GuideClient::onKey);
         NeoForge.EVENT_BUS.addListener(GuideClient::onScreen);
+        NeoForge.EVENT_BUS.addListener(GuideClient::onClosing);
         NeoForge.EVENT_BUS.addListener(GuideClient::onTooltip);
         NeoForge.EVENT_BUS.addListener((RecipesUpdatedEvent e) -> Recipes.forget());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> Recipes.forget());
@@ -196,6 +200,27 @@ public final class GuideClient {
         if (page != null) {
             event.addListener(new HelpButton(event.getScreen().width - 20, 4, page));
         }
+    }
+
+    /** The guide was left for Ponder, which closes to the game and not to where it was opened from. */
+    static void away(GuideScreen from) {
+        away = from;
+    }
+
+    private static void onClosing(ScreenEvent.Closing event) {
+        if (away == null || !(event.getScreen() instanceof AbstractPonderScreen)) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        mc.tell(() -> {
+            if (mc.screen instanceof AbstractPonderScreen) {
+                return; // from one scene to the next
+            }
+            if (mc.screen == null && away != null && mc.level != null) {
+                mc.setScreen(away);
+            }
+            away = null;
+        });
     }
 
     private static void onTooltip(RenderTooltipEvent.GatherComponents event) {

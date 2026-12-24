@@ -26,6 +26,7 @@ import io.github.bernasdzn.voltaic.network.CableSyncPayload;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -39,9 +40,12 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 final class ThisOne extends Element {
     private final BlockPos pos;
-    private List<FormattedCharSequence> left = List.of();
-    private List<FormattedCharSequence> right = List.of();
+    private List<Line> left = List.of();
+    private List<Line> right = List.of();
     private int half;
+
+    /** One line as it fits, and how far in it stands. */
+    private record Line(FormattedCharSequence text, int in) {}
 
     ThisOne(PageMaker maker, BlockPos pos) {
         this.pos = pos;
@@ -58,8 +62,8 @@ final class ThisOne extends Element {
     private void read() {
         Minecraft mc = Minecraft.getInstance();
         Level level = mc.level;
-        List<FormattedCharSequence> readings = new ArrayList<>();
-        List<FormattedCharSequence> wires = new ArrayList<>();
+        List<Line> readings = new ArrayList<>();
+        List<Line> wires = new ArrayList<>();
         BlockState state = level == null ? null : level.getBlockState(pos);
         if (state != null) {
             List<Component> lines = new ArrayList<>();
@@ -67,16 +71,26 @@ final class ThisOne extends Element {
                 g.addToGoggleTooltip(lines, false);
             }
             for (Component line : lines) {
-                readings.addAll(mc.font.split(line, half));
+                split(mc.font, line, readings);
             }
             if (state.getBlock() instanceof ElectricalBlock block) {
                 for (int t : RigPart.terminals(block, state)) {
-                    wires.addAll(mc.font.split(wired(level, state, block, t), half));
+                    split(mc.font, wired(level, state, block, t), wires);
                 }
             }
         }
         left = readings;
         right = wires;
+    }
+
+    /** What runs on from a line stands a little further in than its start. */
+    private void split(Font font, Component line, List<Line> to) {
+        String s = line.getString();
+        int in = font.width(" ") * (s.length() - s.stripLeading().length());
+        List<FormattedCharSequence> parts = font.split(line, half - in - 8);
+        for (int i = 0; i < parts.size(); i++) {
+            to.add(new Line(parts.get(i), i == 0 ? 0 : in + 8));
+        }
     }
 
     /** "Line: Dynamo +, 3.2 m" or "Line: nothing" for terminal {@code t}. */
@@ -113,10 +127,10 @@ final class ThisOne extends Element {
         c.text(Component.translatable("voltaic.guide.this_one", pos.getX(), pos.getY(), pos.getZ()), x + 8, y + 6,
             Look.BRASS);
         for (int i = 0; i < left.size(); i++) {
-            c.text(left.get(i), x + 8, y + 18 + 10 * i, Look.TEXT);
+            c.text(left.get(i).text, x + 8 + left.get(i).in, y + 18 + 10 * i, Look.TEXT);
         }
         for (int i = 0; i < right.size(); i++) {
-            c.text(right.get(i), x + 18 + half, y + 18 + 10 * i, Look.TEXT);
+            c.text(right.get(i).text, x + 18 + half + right.get(i).in, y + 18 + 10 * i, Look.TEXT);
         }
     }
 }

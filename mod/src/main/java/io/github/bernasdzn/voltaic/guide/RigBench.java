@@ -20,11 +20,13 @@ package io.github.bernasdzn.voltaic.guide;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.VoltaicConfig;
+import io.github.bernasdzn.voltaic.content.multiblock.MultiblockController;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.Connection;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -57,7 +59,18 @@ public final class RigBench implements Bench {
         "labels", "tall", "wall");
 
     /** One block as the page places it. */
-    public record Placed(String name, BlockState state, BlockPos pos, Map<String, String> options, int line) {}
+    public record Placed(String name, BlockState state, BlockPos pos, Map<String, String> options, int line) {
+        /** Every block space it fills: a big machine's frames too. */
+        List<BlockPos> fills() {
+            List<BlockPos> out = new ArrayList<>(List.of(pos));
+            if (state.getBlock() instanceof MultiblockController machine) {
+                for (int[] o : machine.frameOffsets()) {
+                    out.add(MultiblockController.offset(pos, machine.facing(state), o[0], o[1], o[2]));
+                }
+            }
+            return out;
+        }
+    }
 
     private record Joint(String a, String b, Wire.Gauge gauge, double length, int line) {}
 
@@ -77,6 +90,16 @@ public final class RigBench implements Bench {
         }
         if (plan.blocks.isEmpty()) {
             throw new GuideException("a rig needs at least one 'block'");
+        }
+        Map<BlockPos, Placed> taken = new HashMap<>();
+        for (Placed p : plan.blocks) {
+            for (BlockPos at : p.fills()) {
+                Placed other = taken.putIfAbsent(at, p);
+                if (other != null) {
+                    throw new GuideException("line " + p.line + ": '" + p.name + "' stands in the same space as '"
+                        + other.name + "', at " + at.toShortString());
+                }
+            }
         }
         for (Fields.Field x : f.each("wire")) {
             plan.wires.add(LiveSpec.at(x, () -> wire(x)));
@@ -117,8 +140,11 @@ public final class RigBench implements Bench {
             options.put(eq[0], eq[1]);
         }
         try {
-            return new Placed(w[0], state(w[1]), new BlockPos(Integer.parseInt(w[2]), Integer.parseInt(w[3]),
+            Placed p = new Placed(w[0], state(w[1]), new BlockPos(Integer.parseInt(w[2]), Integer.parseInt(w[3]),
                 Integer.parseInt(w[4])), options, f.line());
+            // y is where a machine stands, as when a player places it, not where its controller is
+            int sunk = p.fills().stream().mapToInt(BlockPos::getY).min().orElseThrow() - p.pos.getY();
+            return new Placed(p.name, p.state, p.pos.above(-sunk), options, p.line);
         } catch (NumberFormatException e) {
             throw new GuideException("'" + w[2] + " " + w[3] + " " + w[4] + "' is not a position");
         }

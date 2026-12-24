@@ -38,7 +38,7 @@ slider: avr.setpoint 100..140 = 120 | Voltage to hold, V
 slider: dyn.rpm 110..200 = 140 | Shaft speed, RPM
 read: dyn.volts | Dynamo
 read: avr.ohms | Carbon pile
-plot: dyn.volts | Dynamo, V
+plot: dyn.volts 0..120 | Dynamo, V
 warm: 12
 span: 10
 tall: 200

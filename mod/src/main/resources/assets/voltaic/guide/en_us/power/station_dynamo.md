@@ -33,7 +33,7 @@ slider: dyn.rpm 0..160 = 128 | Shaft speed, RPM
 read: dyn.volts | Dynamo
 read: dyn.amps | Current
 read: dyn.watts | Power
-plot: dyn.volts | Dynamo, V
+plot: dyn.volts 0..240 | Dynamo, V
 span: 20
 warm: 12
 tall: 210

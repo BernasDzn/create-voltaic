@@ -71,7 +71,8 @@ final class Cards extends Element {
             return font.split(Component.literal(text), w);
         }
         for (int end = text.lastIndexOf(' '); end > 0; end = text.lastIndexOf(' ', end - 1)) {
-            List<FormattedCharSequence> cut = font.split(Component.literal(text.substring(0, end) + "…"), w);
+            String some = text.substring(0, end);
+            List<FormattedCharSequence> cut = font.split(Component.literal(some.endsWith(".") ? some : some + "…"), w);
             if (cut.size() <= LINES) {
                 return cut;
             }

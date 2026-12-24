@@ -56,7 +56,7 @@ own simulator. Shared lines:
 slider: R2.value 1k..100k log = 10k | Lower resistor, Ω
 toggle: sw.closed | Knife switch
 read: OUT1 | Output, V
-plot: OUT1 | Output, V
+plot: OUT1 0..5 | Output, V   # the range is what the plot shows at least; it may be left out
 goal: Bring the output to 6 V | OUT1 > 5.9 and OUT1 < 6.1
 solve: R2.value=20k wait=1   # how the check reaches the goals: a line a step, seconds after each
 speed: 0.01      # circuit seconds per second, to slow down what is too fast to see
@@ -64,6 +64,9 @@ span: 0.1        # circuit seconds across the plot
 warm: 2          # circuit seconds run before it is shown
 caption: One or two sentences.
 ```
+
+A reading's unit may be `?` for yes or no (`read: fuse.blown | Blown, ?`). Keep names short: the
+panel beside the picture has room for about 17 letters and the value.
 
 A `demo` takes `design: VB2|...` (a layout file's text), `layout: logic/not_gate` (one that
 ships with the mod), or draws its board on the drafting table's grid:
@@ -97,7 +100,9 @@ wire: dyn.+ lamp.+ medium
 wire: lamp.- dyn.-
 ```
 
-The camera looks north, so x grows to the right and a block with `facing=south` shows its front.
+A position is x, y, z; y is where the block stands, for big machines the lowest of their blocks, and
+no two may share a space. The camera looks north, so x grows to the right and a block with
+`facing=south` shows its front.
 `yaw`, `pitch` and `zoom` move it (-26, 28 and 1), `tall: 160` limits the picture's height,
 `wall:` puts a wall behind the blocks at z 0, for those with `face=wall,facing=south`,
 `floor: none` or `floor: minecraft:grass_block` changes the ground, and `labels:` keeps the

@@ -16,7 +16,7 @@ It does this at a few millivolts, where an ordinary diode is still shut.
 layout: radio/crystal_set
 station: 610k 60m tone 440
 slider: VC1.set 0..1 = 0.6 | Tuning
-read: VC1.carrier | Carrier on the tuned circuit, V
+read: VC1.carrier | Tuned circuit, V
 plot: HP1.volts | Headphones, V
 speed: 0.01
 span: 0.01

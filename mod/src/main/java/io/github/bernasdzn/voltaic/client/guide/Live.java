@@ -39,7 +39,7 @@ abstract class Live extends Element {
     private static final int BAR = 16;
     private static final int SIDE = 156;
     private static final int GAP = 8;
-    private static final int STRIP = 66;
+    private static final int STRIP = 72;
     /** Most real time spent on one frame's worth of circuit. */
     private static final long BUDGET_NANOS = 7_000_000L;
     private static final int POINTS = 400;
@@ -122,6 +122,7 @@ abstract class Live extends Element {
         traces = new double[plots.size()][POINTS * 2];
         filled = 0;
         warming = spec.warm;
+        asked = ran = 0;
     }
 
     /** A fresh circuit is in place: the picture shows that one from now on. */
@@ -230,7 +231,16 @@ abstract class Live extends Element {
         bodyHeight = beside ? Math.max(stageTall, side) : stageTall + side;
         stage = new int[] {0, 0, stageWidth, beside ? bodyHeight : stageTall};
         caption = spec.caption.isEmpty() ? null : new Flow(Words.of(spec.caption), width - 12);
-        return BAR + bodyHeight + strips.size() * STRIP + goalsHeight() + 2 + (caption == null ? 0 : caption.height() + 4);
+        return BAR + bodyHeight + stripsHeight() + goalsHeight() + 2 + (caption == null ? 0 : caption.height() + 4);
+    }
+
+    /** Plots that share a unit share a strip, which then needs room for their names. */
+    private static int stripHeight(List<Integer> which) {
+        return which.size() > 1 ? STRIP + 14 : STRIP;
+    }
+
+    private int stripsHeight() {
+        return strips.values().stream().mapToInt(Live::stripHeight).sum();
     }
 
     private int goalsHeight() {
@@ -247,7 +257,7 @@ abstract class Live extends Element {
     @Override
     void draw(Canvas c) {
         run(c.time);
-        int panel = BAR + bodyHeight + strips.size() * STRIP + goalsHeight() + 2;
+        int panel = BAR + bodyHeight + stripsHeight() + goalsHeight() + 2;
         c.sprite("well", x, y, w, panel);
         bar(c);
         int by = y + BAR;
@@ -271,7 +281,7 @@ abstract class Live extends Element {
         int sy = by + bodyHeight;
         for (Map.Entry<String, List<Integer>> e : strips.entrySet()) {
             strip(c, e.getKey(), e.getValue(), sy);
-            sy += STRIP;
+            sy += stripHeight(e.getValue());
         }
         if (!goals.isEmpty()) {
             c.fill(x + 1, sy, w - 2, 1, Look.LINE);
@@ -295,7 +305,8 @@ abstract class Live extends Element {
         iconButton(c, "reset", resetBox, "voltaic.guide.reset");
         Component state;
         int color = Look.DIM;
-        if (warming > 0) {
+        // a big board's first moments are all solver and hardly any circuit time: no speed to speak of yet
+        if (warming > 0 || !paused && ran < 0.01 * asked) {
             state = Component.translatable("voltaic.guide.settling");
         } else if (paused) {
             state = Component.translatable("voltaic.guide.paused");
@@ -334,7 +345,7 @@ abstract class Live extends Element {
             boolean over = c.over(sx, sy, sw, 16);
             buttons.put(t, new int[] {sx, sy, sw, 16});
             c.sprite(on ? "button_on" : over ? "button_hot" : "button", sx, sy, sw, 16);
-            c.text(c.fit(Component.literal(t.label()), sw - 34), sx + 6, sy + 4, on ? 0xFF2A1B0C : Look.TEXT);
+            label(c, t.label(), sx + 6, sy + 4, sw - 34, on ? 0xFF2A1B0C : Look.TEXT);
             Component s = Component.translatable(on ? "voltaic.guide.on" : "voltaic.guide.off");
             c.text(s, sx + sw - 6 - c.font.width(s), sy + 4, on ? 0xFF2A1B0C : Look.DIM);
             sy += 18;
@@ -343,7 +354,7 @@ abstract class Live extends Element {
             double v = get(s.name());
             String value = Numbers.of(v, s.unit());
             int vw = c.font.width(value);
-            c.text(c.fit(Component.literal(s.label()), sw - vw - 6), sx, sy + 1, Look.TEXT);
+            label(c, s.label(), sx, sy + 1, sw - vw - 6, Look.TEXT);
             c.text(value, sx + sw - vw, sy + 1, Look.BRIGHT);
             boolean hot = held == s || c.over(sx - 3, sy + 9, sw + 6, 14);
             tracks.put(s, new int[] {sx, sy + 9, sw, 14});
@@ -364,11 +375,21 @@ abstract class Live extends Element {
             } catch (RuntimeException e) {
                 v = Double.NaN;
             }
-            String value = Numbers.steady(Math.abs(v) < nothing() ? 0 : v, r.unit());
+            String value = r.unit().equals("?") ? Component.translatable(v > 0.5 ? "voltaic.guide.yes" : "voltaic.guide.no").getString()
+                : Numbers.steady(Math.abs(v) < nothing() ? 0 : v, r.unit());
             int vw = c.font.width(value);
-            c.text(c.fit(Component.literal(r.label()), sw - vw - 6), sx, sy + 2, Look.DIM);
+            label(c, r.label(), sx, sy + 2, sw - vw - 6, Look.DIM);
             c.text(value, sx + sw - vw, sy + 2, Look.BRIGHT);
             sy += 12;
+        }
+    }
+
+    /** A name beside its value; one there is no room for is cut, and whole under the mouse. */
+    private static void label(Canvas c, String text, int lx, int ly, int room, int color) {
+        Component t = Component.literal(text);
+        c.text(c.fit(t, room), lx, ly, color);
+        if (c.font.width(t) > room && c.over(lx, ly, room, 9)) {
+            c.tip(t);
         }
     }
 
@@ -398,9 +419,13 @@ abstract class Live extends Element {
         }
         List<Chart.Series> lines = new ArrayList<>();
         for (int i : which) {
+            if (!Double.isNaN(plots.get(i).low())) {
+                chart.coverLow = plots.get(i).low();
+                chart.coverHigh = plots.get(i).high();
+            }
             lines.add(new Chart.Series(plots.get(i).label(), clock, traces[i], from, filled - from));
         }
-        chart.draw(c, x + 1, sy + 2, w - 2, STRIP - 2, lines);
+        chart.draw(c, x + 1, sy + 2, w - 2, stripHeight(which) - 2, lines);
     }
 
     // ---- the mouse ------------------------------------------------------------------------

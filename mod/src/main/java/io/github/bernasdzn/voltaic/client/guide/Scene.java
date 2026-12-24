@@ -23,7 +23,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.bernasdzn.voltaic.Voltaic;
+import io.github.bernasdzn.voltaic.content.multiblock.MultiblockController;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import net.minecraft.client.Minecraft;
@@ -108,6 +111,9 @@ final class Scene {
         for (BlockPos p : blocks.keySet()) {
             AABB b = bounds(p, blocks.get(p));
             box = box == null ? b : box.minmax(b);
+            for (BlockPos f : rest(p)) {
+                box = box.minmax(new AABB(f));
+            }
         }
         if (box != null) {
             // even a small part gets a view the size of most of a block
@@ -143,8 +149,25 @@ final class Scene {
         for (BlockPos p : blocks.keySet()) {
             lo = lo == null ? p : BlockPos.min(lo, p);
             hi = hi == null ? p : BlockPos.max(hi, p);
+            for (BlockPos f : rest(p)) {
+                lo = BlockPos.min(lo, f);
+                hi = BlockPos.max(hi, f);
+            }
         }
         return new BlockPos[] {lo, hi};
+    }
+
+    /** The other blocks a big machine fills: its model is drawn by the one it is placed as. */
+    private List<BlockPos> rest(BlockPos at) {
+        BlockState state = blocks.get(at);
+        if (!(state.getBlock() instanceof MultiblockController machine)) {
+            return List.of();
+        }
+        List<BlockPos> out = new ArrayList<>();
+        for (int[] o : machine.frameOffsets()) {
+            out.add(MultiblockController.offset(at, machine.facing(state), o[0], o[1], o[2]));
+        }
+        return out;
     }
 
     void turn(double dx, double dy) {

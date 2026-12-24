@@ -26,7 +26,7 @@ slider: dyn.rpm 0..160 = 140 | Shaft speed, RPM
 read: -bat.amps | Into the battery, A
 read: bat.volts | Battery
 read: bat.charge | Charge, %
-plot: -bat.amps | Into the battery, A
+plot: -bat.amps -10..10 | Into the battery, A
 warm: 3
 goal: Charge the battery | bat.amps < -1
 solve: rec.closed=1 wait=3

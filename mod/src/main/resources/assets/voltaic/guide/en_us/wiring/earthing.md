@@ -24,12 +24,12 @@ wire: m.- ac.-
 wire: ac.- s1.post light
 wire: m.earth sw.line medium
 wire: sw.load ac.- medium
-toggle: sw.closed | Earth wire on the frame
+toggle: sw.closed | Frame earthed
 toggle: m.fault | Broken insulation
 toggle: m.touch | Someone touching it
 read: m.frame | Frame voltage
-read: m.leak | Current out of the frame
-read: cb.closed | Breaker closed
+read: m.leak | Out of the frame
+read: cb.closed | Breaker closed, ?
 floor: minecraft:grass_block
 warm: 1
 goal: Break the motor and have the breaker clear it | cb.tripped > 0

@@ -81,35 +81,72 @@ final class Search {
         return s.toLowerCase(Locale.ROOT);
     }
 
-    /** The pages that hold every word of {@code query}, at most {@code most}. */
+    /** Whether the last {@link #find} met no page with every word, and gave those with the most of them. */
+    boolean partly;
+
+    /** The pages that hold every word of {@code query}, or as many of them as any page does; at most {@code most}. */
     List<Hit> find(String query, int most) {
         String[] words = lower(query).strip().split("\\s+");
-        List<Hit> out = new ArrayList<>();
-        if (words.length == 0 || words[0].isEmpty()) {
-            return out;
+        partly = false;
+        if (words[0].isEmpty()) {
+            return List.of();
         }
+        List<Hit> out = matches(words, words.length);
+        if (out.isEmpty()) {
+            shorten(words);
+            for (int need = words.length; need > 0 && out.isEmpty(); need--) {
+                out = matches(words, need);
+                partly = need < words.length;
+            }
+        }
+        return out.size() > most ? out.subList(0, most) : out;
+    }
+
+    private List<Hit> matches(String[] words, int need) {
+        List<Hit> out = new ArrayList<>();
         for (Entry e : entries) {
-            Hit hit = match(e, words);
+            Hit hit = match(e, words, need);
             if (hit != null) {
                 out.add(hit);
             }
         }
         out.sort(Comparator.comparingDouble((Hit h) -> -h.score).thenComparing(h -> h.page.id));
-        return out.size() > most ? out.subList(0, most) : out;
+        return out;
     }
 
-    private static Hit match(Entry e, String[] words) {
-        double score = 0;
+    /**
+     * Cuts the words nothing in the guide has to the longest beginning that something has, so that
+     * "synchronising" finds what says "synchronous".
+     */
+    private void shorten(String[] words) {
+        for (int i = 0; i < words.length; i++) {
+            String w = words[i];
+            while (w.length() > 4 && !known(w)) {
+                w = w.substring(0, w.length() - 1);
+            }
+            words[i] = w;
+        }
+    }
+
+    private boolean known(String w) {
+        return entries.stream().anyMatch(e -> e.title.contains(w) || e.names.contains(w)
+            || e.pieces.stream().anyMatch(p -> p.lower.contains(w)));
+    }
+
+    private static Hit match(Entry e, String[] words, int need) {
+        // the page that is called what was typed comes first, then those that have it in their name
+        String query = String.join(" ", words);
+        double score = e.title.equals(query) ? 200 : 60 * words.length * at(e.title, query);
+        boolean named = true;
+        int held = 0;
         Piece best = null;
         double bestFit = 0;
         double[] fits = new double[e.pieces.size()];
         for (String w : words) {
             double word = 0;
             double t = at(e.title, w);
-            if (t > 0) {
-                word += 60 * t * (e.title.length() == w.length() ? 2 : 1);
-            }
-            word += 40 * at(e.names, w);
+            word += 60 * t + 40 * at(e.names, w);
+            named &= t > 0;
             double most = 0;
             for (int i = 0; i < fits.length; i++) {
                 double fit = at(e.pieces.get(i).lower, w) * e.pieces.get(i).weight;
@@ -117,10 +154,11 @@ final class Search {
                 most = Math.max(most, fit);
             }
             word += most;
-            if (word == 0) {
-                return null;
-            }
+            held += word > 0 ? 1 : 0;
             score += word;
+        }
+        if (held < need) {
+            return null;
         }
         for (int i = 0; i < fits.length; i++) {
             if (fits[i] > bestFit) {
@@ -131,8 +169,9 @@ final class Search {
         if (e.page.body.isEmpty()) {
             score *= 0.5;
         }
-        return new Hit(e.page, score, best == null ? Component.literal(Inline.plain(e.page.summary)) : around(best, words),
-            best == null ? "" : best.anchor);
+        // a page found by its name opens at its top, one found by what it says opens there
+        return new Hit(e.page, score, best == null || named ? around(Inline.plain(e.page.summary), words) : around(best.text, words),
+            best == null || named ? "" : best.anchor);
     }
 
     /** 1 where a word of {@code text} starts with {@code w}, less where it is only inside one, 0 where it isn't. */
@@ -149,16 +188,16 @@ final class Search {
     }
 
     /** Some of the text around the first word found, the words lit up. */
-    private static Component around(Piece p, String[] words) {
-        int first = p.text.length();
+    private static Component around(String text, String[] words) {
+        int first = text.length();
         for (String w : words) {
-            int i = p.lower.indexOf(w);
+            int i = lower(text).indexOf(w);
             if (i >= 0) {
                 first = Math.min(first, i);
             }
         }
-        int from = first < 40 || first == p.text.length() ? 0 : p.text.indexOf(' ', first - 30) + 1;
-        String cut = p.text.substring(from, Math.min(p.text.length(), from + 150));
+        int from = first < 40 || first == text.length() ? 0 : text.indexOf(' ', first - 30) + 1;
+        String cut = text.substring(from, Math.min(text.length(), from + 150));
         String low = lower(cut);
         var out = Component.literal(from > 0 ? "…" : "");
         int done = 0;
