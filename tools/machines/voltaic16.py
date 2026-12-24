@@ -370,7 +370,7 @@ for _k in KEYS:
 def display():
     """Two digits and a minus. Dark while LIT is low."""
     b = Board('V16 Display', 5, 4, FOUR)
-    for i, x in ((1, 3), (0, 10)):
+    for i, x in ((1, 2), (0, 9)):
         seg = [f'{s}{i}' for s in 'abcdefg']
         b.part('SEVEN_SEGMENT', {**{s: f's{s}{i}' for s in 'abcdefg'}, 'CC': 'gnd'}, 'red', at=(x, 5, 0))
         b.part('SEGMENT_DRIVER', {**by('A B C D', bus(f'd{i}')), '/LT': 'vcc', '/BL': 'lit', 'LE': 'gnd',
@@ -378,7 +378,7 @@ def display():
         for s in 'abcdefg':
             b.r('330', f'{s}{i}', f's{s}{i}')
         b.ins(*bus(f'd{i}'))
-    b.led('red', 'bar', 'gnd', at=(0, 8, 0))  # the minus
+    b.led('red', 'bar', 'gnd', at=(1, 13, 0))  # the minus
     b.r('330', 'neg', 'bar')
     b.ins('lit', 'neg')
     b.power()
@@ -389,12 +389,12 @@ def status():
     """Lamps: the operator at work, ERROR and BUSY. NEG goes to the display's minus when the result is below nothing."""
     b = Board('V16 Status', 5, 2)
     for i, (n, sign) in enumerate((('/add', '+'), ('/subt', '-'), ('/mul', 'x'), ('/div', '/'))):
-        x = 2 + 4 * i
+        x = (2, 6, 9, 13)[i]
         b.led('green', f'r{i}', n, at=(x, 2, 1))
         b.r('330', 'vcc', f'r{i}')
         b.label(x, 6, sign, size=2.6)
         b.pin('IN', n)
-    for n, colour, x in (('err', 'red', 4), ('busy', 'amber', 11)):
+    for n, colour, x in (('err', 'red', 4), ('busy', 'yellow', 11)):
         b.led(colour, 'l' + n, 'gnd', at=(x, 9, 1))
         b.r('330', n, 'l' + n)
         b.label(x, 13, {'err': 'ERROR', 'busy': 'BUSY'}[n], size=1.7)
@@ -411,10 +411,10 @@ def status():
 def plate():
     """The name plate, with a lamp that says the supply is on."""
     b = Board('V16 Name plate', 5, 1)
-    b.led('green', 'on', 'gnd', at=(7, 11, 0))
+    b.led('green', 'on', 'gnd', at=(7, 12, 0))
     b.r('330', 'vcc', 'on')
-    b.label(7, 4, 'VOLTAIC', size=2.4)
-    b.label(7, 7, '16', size=3.2)
+    b.label(7, 3, 'VOLTAIC', size=2.1)
+    b.label(7, 7, '16', size=4)
     b.power()
     return b
 
@@ -430,7 +430,7 @@ def machine(m):
         m.board(f'operand_{p}', 'operand')
         m.board(f'adder_{p}', 'adder')
         for row, word in (('entry', 'ENTRY'), ('result', 'RESULT'), ('rest', 'REMAINDER')):
-            m.board(f'show_{row}_{p}', 'display', [(7, 14, 0, 1.7, word)] if p == 'hi' else [])
+            m.board(f'show_{row}_{p}', 'display', [(9, 13, 0, 1.4, word)] if p == 'hi' else [])
     seq, drv, kb, op, sg, bt, dg = 'sequencer', 'drive', 'keys', 'operation', 'sign', 'beat', 'digit_in'
     # numbers
     for i in range(4):

@@ -23,6 +23,7 @@ import io.github.bernasdzn.voltaic.solver.element.Barretter;
 import io.github.bernasdzn.voltaic.solver.element.Bjt;
 import io.github.bernasdzn.voltaic.solver.element.Capacitor;
 import io.github.bernasdzn.voltaic.solver.element.CarbonMicrophone;
+import io.github.bernasdzn.voltaic.solver.element.Coils;
 import io.github.bernasdzn.voltaic.solver.element.CurrentSource;
 import io.github.bernasdzn.voltaic.solver.element.Photocell;
 import io.github.bernasdzn.voltaic.solver.element.Thermistor;
@@ -264,6 +265,8 @@ public final class Board {
     private final List<EdgeSource> edgeSources = new ArrayList<>();
     private final List<Resistor> edgeResistors = new ArrayList<>();
     private final List<Integer> edgeNodes = new ArrayList<>();
+    /** The nodes between those edges' resistors and sources: what the outside is said to come to. */
+    private final java.util.BitSet edgeFar = new java.util.BitSet();
     private final List<Integer> edgeNets = new ArrayList<>();
     private double[] meanEdgeCurrent = new double[0];
     /** The carrier band, for a board with radio parts or radio-frequency tanks; else null. */
@@ -947,6 +950,7 @@ public final class Board {
     private void addEdge(int node, int net, double voltage, double resistance) {
         int far = circuit.addNode();
         edgeNodes.add(node);
+        edgeFar.set(far);
         edgeNets.add(net);
         Resistor r = circuit.add(new Resistor(node, far, resistance));
         EdgeSource src = circuit.add(new EdgeSource(Circuit.GROUND, far, voltage));
@@ -1957,7 +1961,11 @@ public final class Board {
             // a carrier's envelope is no voltage a pin can be held at (its tank can ring at
             // tens of volts on 5 V): counting it let a crystal receiver tell a Data Receiver
             // its output stood at 13.6 V, and the receiver burnt
-            if (!circuit.isEnvelopeNode(n)) {
+            // nor is a node outside a pin's edge: it stands at what the board was told of the
+            // other side. Counting those, two boards on one wire each said what the other had
+            // said of them and a bit more: a lamp board's output, switched on on a busy server,
+            // told a display 30 V on a 5 V supply
+            if (!circuit.isEnvelopeNode(n) && !edgeFar.get(n)) {
                 lo = Math.min(lo, circuit.nodeVoltage(n));
                 hi = Math.max(hi, circuit.nodeVoltage(n));
             }
@@ -1968,7 +1976,7 @@ public final class Board {
         // wired to each other (a schematic printed before its supply) talked each other up
         // through their input diodes a tick at a time, 3 V, 6, 12, until their chips failed
         double margin = inductive() ? hi - lo : 0;
-        swingLimit = Math.max(hi - lo, design.highestSupply());
+        swingLimit = Math.max(Math.max(hi, -lo), design.highestSupply());
         double[][] byEdge = new double[edges][];
         double period = 0;
         for (int e = 0; e < edges; e++) {
@@ -2025,20 +2033,7 @@ public final class Board {
     private boolean inductive() {
         if (inductiveOf != circuit) {
             inductiveOf = circuit;
-            inductive = false;
-            for (var e : circuit.elements()) {
-                if (e instanceof io.github.bernasdzn.voltaic.solver.element.Inductor
-                    || e instanceof io.github.bernasdzn.voltaic.solver.element.SaturableInductor
-                    || e instanceof io.github.bernasdzn.voltaic.solver.element.SeriesRl
-                    || e instanceof io.github.bernasdzn.voltaic.solver.element.IdealTransformer
-                    || e instanceof io.github.bernasdzn.voltaic.solver.element.Buzzer
-                    || e instanceof io.github.bernasdzn.voltaic.solver.element.DcMachine
-                    || e instanceof io.github.bernasdzn.voltaic.solver.element.InductionMachine
-                    || e instanceof io.github.bernasdzn.voltaic.solver.element.SynchronousMachine) {
-                    inductive = true;
-                    break;
-                }
-            }
+            inductive = Coils.in(circuit);
         }
         return inductive;
     }
@@ -2083,8 +2078,9 @@ public final class Board {
 
     /**
      * The furthest from ground a pin's open-circuit voltage can be, swing and all: the
-     * board's highest supply, or the span of its nodes at the last {@link #takePinEquivalents}
-     * if wider. Past that a recorded swing is a surge's current magnified by the board's
+     * board's highest supply, or the furthest any of its nodes stood at the last
+     * {@link #takePinEquivalents} if that is further (not their span from lowest to highest: two
+     * boards swinging about ground would double what they send each other every tick). Past that a recorded swing is a surge's current magnified by the board's
      * resistance over a tick (an amplifier's 1000 uF output capacitor counts as 50 ohms there,
      * and its power-up surge read as -30 V into the speaker and burnt the board).
      */

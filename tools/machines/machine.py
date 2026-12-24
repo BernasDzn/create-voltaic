@@ -70,9 +70,9 @@ class Machine:
         wired = {e for n in self.nets for e in n} | {e for r in self.rails.values() for e in r}
         return [f'{b}.{p}' for b in self.boards for k, _, p in self.pins(b) if f'{b}.{p}' not in wired]
 
-    def bench(self):
+    def bench(self, **k):
         """The machine on the solver bench, its supply on, nothing run yet."""
-        m = Bench()
+        m = Bench(**k)
         for name in self.boards:
             m.board(name, self.text(name))
         m.source('ps', self.volts)

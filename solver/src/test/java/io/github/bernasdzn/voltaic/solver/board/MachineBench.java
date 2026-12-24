@@ -38,7 +38,8 @@ import java.util.concurrent.Executors;
  *   v A.PIN                  volts there, above the board's ground (a load's: across it)
  *   show BOARD PART          the two numbers its part shows
  *   burnt                    boards that burnt, and why
- *   cost                     what each board cost since the last call: ms a tick, worst ms, share of real time
+ *   cost                     since the last call: ms a tick and worst ms of the grid and of each board, the grid's
+ *                            sub-steps and factorizations a tick, its nodes
  * </pre>
  */
 public final class MachineBench {
@@ -50,6 +51,9 @@ public final class MachineBench {
     private final Map<String, double[]> cost = new LinkedHashMap<>();
     private long ids = 1;
     private int ticks;
+    private long factored;
+    /** Of the grid since the last call: ms, worst ms, sub-steps, matrices factored. */
+    private final double[] gridCost = new double[4];
 
     public static void main(String[] args) throws IOException {
         PrintStream out = System.out;
@@ -96,6 +100,7 @@ public final class MachineBench {
                 grid.connect(a.device.terminal(a.terminal), b.device.terminal(b.terminal), Wire.Gauge.LIGHT, 3);
             }
             case "set" -> ((SignalSourceDevice) device(w[1])).setWaveform(Waveform.dc(Double.parseDouble(w[2])));
+            case "live" -> ((SignalSourceDevice) device(w[1])).setConnected(w[2].equals("1"));
             case "close" -> ((SwitchDevice) device(w[1])).setClosed(w[2].equals("1"));
             case "control" -> {
                 String[] v = w[2].split(" ");
@@ -126,6 +131,10 @@ public final class MachineBench {
             }
             case "cost" -> {
                 StringBuilder sb = new StringBuilder();
+                sb.append(String.format(Locale.ROOT, "GRID %.2f %.1f;", gridCost[0] / Math.max(1, ticks), gridCost[1]));
+                sb.append(String.format(Locale.ROOT, "STEPS %.1f %.1f;", gridCost[2] / Math.max(1, ticks), gridCost[3] / Math.max(1, ticks)));
+                sb.append(String.format(Locale.ROOT, "NODES %d 0;", grid.networks().stream().mapToInt(n -> n.nodeCount()).sum()));
+                java.util.Arrays.fill(gridCost, 0);
                 cost.forEach((n, c) -> sb.append(String.format(Locale.ROOT, "%s %.2f %.1f;", n, c[0] / Math.max(1, ticks), c[1])));
                 cost.clear();
                 ticks = 0;
@@ -144,15 +153,26 @@ public final class MachineBench {
             host.endTick(DT, pool);
             grid.beginTick();
             host.simulator().beginTick();
+            double ms = 0;
+            long made = 0;
+            for (var n : grid.networks()) {
+                ms = Math.max(ms, n.lastSolveNanos() / 1e6);
+                gridCost[2] += n.subSteps();
+                made += n.factorizations();
+            }
+            gridCost[0] += ms;
+            gridCost[1] = Math.max(gridCost[1], ms);
+            gridCost[3] += Math.max(0, made - factored);
+            factored = made;
             ticks++;
             devices.forEach((n, d) -> {
                 if (d instanceof BoardDevice b) {
                     LockstepSimulator.Board e = host.entry(b);
                     if (e != null) {
-                        double ms = e.lastNanos() / 1e6;
+                        double spent = e.lastNanos() / 1e6;
                         double[] c = cost.computeIfAbsent(n, k -> new double[2]);
-                        c[0] += ms;
-                        c[1] = Math.max(c[1], ms);
+                        c[0] += spent;
+                        c[1] = Math.max(c[1], spent);
                     }
                 }
             });

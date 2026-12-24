@@ -21,6 +21,7 @@ import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -138,6 +139,8 @@ public final class PanelLayout {
             boolean alongX = w.dir() % 2 == 0;
             boxes.add(new Box(x - at * BoardDesign.DX[w.dir()], z - at * BoardDesign.DY[w.dir()], alongX ? hw : hh, alongX ? hh : hw, true));
         }
+        double[] scale = new double[shown.size()];
+        Map<Kind, Double> least = new EnumMap<>(Kind.class);
         for (int k = 0; k < shown.size(); k++) {
             Box b = boxes.get(k);
             Kind kind = d.parts().get(shown.get(k)).kind();
@@ -153,7 +156,14 @@ public final class PanelLayout {
                 s = Math.min(s, o.fixed ? Math.max((dx - o.hx) / b.hx, (dz - o.hz) / b.hz)
                     : Math.max(dx / (b.hx + o.hx), dz / (b.hz + o.hz)));
             }
-            s = Math.max(1, s);
+            scale[k] = Math.max(1, s);
+            least.merge(kind, scale[k], Math::min);
+        }
+        for (int k = 0; k < shown.size(); k++) {
+            // a row of digits, lamps or keys is one size: as large as the most cramped of them
+            Box b = boxes.get(k);
+            Kind kind = d.parts().get(shown.get(k)).kind();
+            double s = least.get(kind);
             items.add(new Item(shown.get(k), kind, b.x, b.z, b.hx * s, b.hz * s, s, caps[k] == null ? "" : caps[k]));
         }
     }

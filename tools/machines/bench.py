@@ -17,12 +17,14 @@ GLYPHS = {'abcdef': '0', 'bc': '1', 'abdeg': '2', 'abcdg': '3', 'bcfg': '4', 'ac
 
 
 class Bench:
-    def __init__(self):
+    def __init__(self, budget_ms=None):
+        """budget_ms: the wall time a tick's boards and grid get, as on a busy server; without it, all they need."""
+        nanos = int(budget_ms * 1e6) if budget_ms else 1000000000000
         out = os.path.join(ROOT, 'solver/build/classes/java')
         path = [os.path.join(out, 'test'), os.path.join(out, 'main')]
         path += glob.glob(os.path.expanduser('~/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/*/*/*.jar'))
         self.proc = subprocess.Popen(
-            ['java', '-Dvoltaic.grid.budgetNanos=1000000000000', '-Dvoltaic.board.budgetNanos=1000000000000', '-Xmx2g',
+            ['java', f'-Dvoltaic.grid.budgetNanos={nanos}', f'-Dvoltaic.board.budgetNanos={nanos}', '-Xmx2g',
              '-cp', os.pathsep.join(path), 'io.github.bernasdzn.voltaic.solver.board.MachineBench'],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         self.boards = {}

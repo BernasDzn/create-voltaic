@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DX, DY = (1, 0, -1, 0), (0, 1, 0, -1)
 SIZE = 16
 PREFIX = {'p': 1e-12, 'n': 1e-9, 'u': 1e-6, 'm': 1e-3, 'k': 1e3, 'M': 1e6}
-COLOURS = {'red': 1, 'green': 2, 'blue': 3, 'amber': 4, 'white': 5}
+COLOURS = {'red': 1, 'yellow': 2, 'green': 3, 'blue': 4, 'white': 5}
 
 # leads a chip drives; every other lead has to be wired or is tied to ground
 OUTPUTS = {

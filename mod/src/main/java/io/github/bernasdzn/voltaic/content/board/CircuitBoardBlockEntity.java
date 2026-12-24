@@ -627,6 +627,8 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             return;
         }
         if (device.burnt() && !card.isEmpty() && !CircuitCardItem.isBurnt(card)) {
+            io.github.bernasdzn.voltaic.Voltaic.LOGGER.info("Circuit board {} at {} burnt: {}", device.design().name(),
+                worldPosition.toShortString(), device.burnCause());
             card.set(VoltaicDataComponents.BURNT.get(), true);
             Vec3 c = Placement.SURFACE_FLAT.pixel(getBlockState(), 8, 2, 9).add(Vec3.atLowerCornerOf(worldPosition));
             serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 12, 0.2, 0.05, 0.2, 0.02);

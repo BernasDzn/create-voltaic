@@ -74,6 +74,14 @@ public class PlaybackSource extends VoltageSource {
         super(negative, positive, voltage);
     }
 
+    /**
+     * The node between it and its resistor. What it stands at is only what the other side would
+     * come to with nothing on it, not a voltage anything holds.
+     */
+    public int farNode() {
+        return node(1);
+    }
+
     /** The resistor in series with it, between it and its own side. */
     public void setSeries(Resistor series) {
         this.series = series;

@@ -1,4 +1,4 @@
-e4925976e59e253674331bf3a48f6750
+822f797f0889345e404aaa35fadba9a1
 r0 /add
 vcc r0
 r1 /subt
@@ -6,11 +6,11 @@ vcc r1
 r2 /mul
 r2 vcc
 r3 /div
-r3 vcc
+vcc r3
 lerr gnd
-lerr err
+err lerr
 lbusy gnd
-busy lbusy
+lbusy busy
 neg s
 neg any
 neg vcc
