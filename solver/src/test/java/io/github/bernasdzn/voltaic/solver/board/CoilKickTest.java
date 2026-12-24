@@ -28,6 +28,7 @@ import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Terminal;
 import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.SignalSourceDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -93,5 +94,39 @@ class CoilKickTest {
     @Test
     void withoutOneItBurnsTheBoard() {
         assertTrue(drive(false).burnt());
+    }
+
+    /**
+     * A motor's field on a board's output: its current builds as on a stiff supply, and the network
+     * steps by ticks. Traded as audio it took 500 steps a tick, or with a contactor's coil let go
+     * 65,000, and the field got a tenth of its volts.
+     */
+    @Test
+    void aFieldWindingBuildsAndCostsNothing() {
+        ElectricalGrid g = new ElectricalGrid();
+        BoardDevice b = new BoardDevice(1, BoardDesign.decode(DRIVER), false);
+        SignalSourceDevice mains = new SignalSourceDevice(2, Waveform.dc(120), 0.1, Device.Domain.DC);
+        SignalSourceDevice on = new SignalSourceDevice(3, Waveform.dc(5), 0.1, Device.Domain.DC);
+        WoundDcMachineDevice motor = new WoundDcMachineDevice(4, new WoundDcMachineDevice.Rating(120, 128, 20, 0.05, 0.03, 0.6, false));
+        for (Device d : List.of(b, mains, on, motor)) {
+            g.addDevice(d);
+        }
+        g.connect(mains.terminal(0), pin(b, "VCC"), Wire.Gauge.LIGHT, 2);
+        g.connect(mains.terminal(1), pin(b, "GND"), Wire.Gauge.LIGHT, 2);
+        g.connect(on.terminal(0), pin(b, "ON"), Wire.Gauge.LIGHT, 2);
+        g.connect(on.terminal(1), pin(b, "GND"), Wire.Gauge.LIGHT, 2);
+        g.connect(mains.terminal(0), motor.terminal(2), Wire.Gauge.LIGHT, 2);
+        g.connect(motor.terminal(3), pin(b, "COIL"), Wire.Gauge.LIGHT, 2);
+        g.connect(motor.terminal(1), pin(b, "GND"), Wire.Gauge.LIGHT, 2);
+        BoardHost host = new BoardHost(g);
+        long steps = 0;
+        for (int n = 0; n < 100; n++) {
+            host.tick(DT);
+            steps += motor.network().subSteps();
+        }
+        assertFalse(b.burnt(), b.burnCause());
+        double settled = 119 / motor.rating().fieldWindingResistance();
+        assertEquals(settled, motor.fieldCurrent(), 0.05 * settled);
+        assertTrue(steps < 1000, steps + " steps in 100 ticks");
     }
 }

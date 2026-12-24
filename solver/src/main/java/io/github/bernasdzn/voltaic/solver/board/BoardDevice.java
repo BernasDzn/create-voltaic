@@ -89,6 +89,10 @@ public final class BoardDevice extends Device {
     public static final double TIE_RESISTANCE = 1e-3;
     /** How often the two sides swap equivalents: one game tick. */
     public static final double EXCHANGE_SECONDS = 0.05;
+    /** How many times a pin's resistance on the board must rise in a tick for it to have let go of what it held. */
+    private static final double LETS_GO = 100;
+    /** How long a transistor takes to let go: what a coil's kick comes from. */
+    private static final double LETTING_GO_SECONDS = 1e-4;
     /** Change in the board's resistance at a pin worth restamping the grid for. */
     private static final double RESTAMP_FRACTION = 0.01;
 
@@ -123,6 +127,8 @@ public final class BoardDevice extends Device {
     private final double[] pinPeak;
     /** Each pin's current in the last tick that had no kick, amps, and the coil's kick it is being tried with, volts (0: none). */
     private final double[] pinCurrentBefore, kick;
+    /** Pins whose kick comes from the board letting go of them, which the grid's reading of the pin then says nothing of. */
+    private final boolean[] letGo;
     private final double[] pinMean;
     private final double[] pinCurrent;
     /** Each pin's voltage and the current into the board there at the tick's end (see {@link #exchange}). */
@@ -173,6 +179,7 @@ public final class BoardDevice extends Device {
         pinPeak = new double[pins];
         pinCurrentBefore = new double[pins];
         kick = new double[pins];
+        letGo = new boolean[pins];
         pinGuard = new double[pins];
         for (int i = 0; i < pins; i++) {
             pinGuard[i] = board.guardResistance(i);
@@ -399,7 +406,7 @@ public final class BoardDevice extends Device {
             // the aerial and earth posts carry radio, not the grid's volts: the wire on them is
             // the aerial itself, floating as far as the grid can tell
             double excess = pinPeak[i] - rated * BURN_FACTOR;
-            if (excess > 0 && !Board.isRadioPin(pin.kind())) {
+            if (excess > 0 && !letGo[i] && !Board.isRadioPin(pin.kind())) {
                 // a pin burns only if what drives it there is stiff enough to push real current
                 // into it (the grid's own resistance there). That holds for VCC too: a board
                 // printed before its supply, its VCC wired only to other boards, floats behind
@@ -434,6 +441,7 @@ public final class BoardDevice extends Device {
                         pin.label(), stands, rated);
                 }
                 kick[i] = 0;
+                letGo[i] = false;
             }
         }
         supplyPower = supply;
@@ -495,6 +503,21 @@ public final class BoardDevice extends Device {
                 double most = net.hasCoils() ? 2 * span : span;
                 vg = Math.max(-most - refVolts, Math.min(most - refVolts, vg));
             }
+            double[] eq = boardSide[i];
+            if (kick[i] == 0 && eq != null && net != null && net.hasCoils() && eq[1] > LETS_GO * rb
+                && Math.abs(pinCurrent[i]) > BURN_AMPS) {
+                // the board let go of a pin with current in it: if that is a coil's, it goes on for
+                // now whatever the board does, so the board's next tick is spent under it and the
+                // board judged by what it has to take it (above). A coil's kick goes with how fast
+                // its current falls, and the grid's steps, a tick long when nothing hurries
+                // them, make little of it
+                double henries = coilBehind(i, rb);
+                if (henries > 0) {
+                    letGo[i] = true;
+                    pinCurrentBefore[i] = pinCurrent[i];
+                    kick[i] = pinCurrent[i] * henries / LETTING_GO_SECONDS;
+                }
+            }
             if (kick[i] != 0 && Math.abs(pinCurrentBefore[i]) > BURN_AMPS) {
                 board.setPinDrive(i, kick[i], Math.abs(kick[i] / pinCurrentBefore[i]));
             } else {
@@ -507,7 +530,6 @@ public final class BoardDevice extends Device {
             board.playPinSwing(i, board.hasChips() ? null : gridSwing[i]);
             gridOhms[i] = rg < Board.OPEN ? rg : Double.NaN;
             gridSources[i].setOwnResistance(gridOhms[i]);
-            double[] eq = boardSide[i];
             double[] swing = boardSwing[i];
             if (swing != null && board.swingLimit() > 0) {
                 within(swing, eq != null ? eq[0] : boardVolts[i], -board.swingLimit(), board.swingLimit());
@@ -567,6 +589,19 @@ public final class BoardDevice extends Device {
     /** The design part (of the board as made) holding the hottest copper, or -1 (a plane, or none). */
     public int hottestCopperPart() {
         return hottestPart;
+    }
+
+    /** Henries in the way of a change in pin {@code pin}'s current on the grid, or 0; {@code own}: the board's ohms there. */
+    private double coilBehind(int pin, double own) {
+        try {
+            int[] a = {pin}, b = {board.referencePin()};
+            double tick = Board.without(network().drivingPointResistances(this, a, b, EXCHANGE_SECONDS)[0], own);
+            double settled = Board.without(network().drivingPointResistances(this, a, b, 1e6 * EXCHANGE_SECONDS)[0], own);
+            double henries = (tick - settled) * EXCHANGE_SECONDS;
+            return henries > 1e-3 * tick * EXCHANGE_SECONDS ? henries : 0;
+        } catch (IllegalArgumentException e) {
+            return 0; // the network was rebuilt without this device
+        }
     }
 
     /** The grid's driving-point resistance at each coupled pin, from the reference pin (NaN where unknown). */

@@ -111,7 +111,7 @@ public final class MachineGameTests {
         if (RadioGameTests.skip(h, test)) {
             return;
         }
-        BlockPos at = h.absolutePos(new BlockPos(3, 1, 3));
+        BlockPos at = h.absolutePos(new BlockPos(3, 2, 3)); // on the hall's floor
         StructureTemplate t = h.getLevel().getStructureManager().get(ResourceLocation.fromNamespaceAndPath(Voltaic.MOD_ID, "machines/" + name))
             .orElseThrow(() -> new IllegalStateException("no schematic " + name));
         ComputerGameTests.print(h, t, at, Rotation.NONE, 0);

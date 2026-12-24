@@ -4,9 +4,11 @@ import io.github.bernasdzn.voltaic.solver.element.Waveform;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
+import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SignalSourceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
 import io.github.bernasdzn.voltaic.solver.lockstep.LockstepSimulator;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -103,6 +105,25 @@ public final class MachineBench {
             }
             case "resistor" -> add(w[1], new ResistorDevice(ids++, Double.parseDouble(w[2])));
             case "switch" -> add(w[1], new SwitchDevice(ids++, false));
+            // the mod's DC motor (terminals 1 to 4: armature, field), running light on its own inertia
+            case "motor" -> {
+                WoundDcMachineDevice d = new WoundDcMachineDevice(ids++, new WoundDcMachineDevice.Rating(120, 128, 20, 0.05, 0.03, 0.6, false));
+                d.releaseShaft();
+                add(w[1], d);
+            }
+            case "rpm" -> {
+                WoundDcMachineDevice d = (WoundDcMachineDevice) device(w[1]);
+                if (w.length > 2) {
+                    d.setRpm(Double.parseDouble(w[2]));
+                }
+                return String.format(Locale.ROOT, "%.6g %.6g %.6g", d.rpm(), d.current(), d.fluxPu());
+            }
+            // the mod's contactor: its coil under the name, its contact under the name and _contact
+            case "contactor" -> {
+                RelayLink link = new RelayLink(ids++, ids++, 120, 30, 0.05, 100, false);
+                add(w[1], link.coil());
+                add(w[1] + "_contact", link.contact());
+            }
             case "wire" -> {
                 End a = end(w[1]), b = end(w[2]);
                 grid.connect(a.device.terminal(a.terminal), b.device.terminal(b.terminal), Wire.Gauge.LIGHT, 3);
@@ -228,6 +249,6 @@ public final class MachineBench {
             }
             throw new IllegalArgumentException("no pin " + text);
         }
-        return new End(d, pin.equals("-") || pin.equals("2") ? 1 : 0);
+        return new End(d, pin.equals("+") ? 0 : pin.equals("-") ? 1 : Integer.parseInt(pin) - 1);
     }
 }

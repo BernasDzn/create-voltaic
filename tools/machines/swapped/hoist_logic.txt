@@ -1,0 +1,25 @@
+3132d4975d0ad1369827de23d74cab37
+nr up rises rises nr offr gnd offs ns sinks sinks down ns vcc
+gnd gnd - gnd gnd - gnd runs rises sinks - gnd gnd vcc
+halt most trip gnd field most go vcc
+most vcc
+most gnd
+down offr
+halt offr
+stop offr
+gnd offr
+up offs
+halt offs
+stop offs
+gnd offs
+vcc halt
+go vcc
+trip runs
+trip gnd
+trip runs
+field runs
+field gnd
+field runs
+key field gnd
+up key
+key down

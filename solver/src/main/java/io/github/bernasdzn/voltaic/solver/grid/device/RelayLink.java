@@ -18,8 +18,7 @@
 package io.github.bernasdzn.voltaic.solver.grid.device;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
-import io.github.bernasdzn.voltaic.solver.element.Inductor;
-import io.github.bernasdzn.voltaic.solver.element.Resistor;
+import io.github.bernasdzn.voltaic.solver.element.SeriesRl;
 import io.github.bernasdzn.voltaic.solver.element.Switch;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.Signal;
@@ -128,8 +127,7 @@ public final class RelayLink {
 
     /** The coil: R in series with L. Works in either kind of network. */
     public final class Coil extends Device {
-        private Resistor resistor;
-        private Inductor inductor;
+        private SeriesRl winding;
         private Signal coilCurrent;
         private double force; // RMS current: the armature's pull goes with i squared
         private double current;
@@ -153,21 +151,25 @@ public final class RelayLink {
             return Domain.ANY;
         }
 
+        /** A coil of tens of milliseconds follows a tick's mean and nothing within it. */
+        @Override
+        public boolean hearsSwings() {
+            return false;
+        }
+
         @Override
         protected void build(Circuit circuit, int[] t) {
-            int mid = circuit.addNode();
             double r = coilResistance();
-            resistor = circuit.add(new Resistor(t[0], mid, r));
             // keep the current through rebuilds: a network rebuild must not drop a held relay
-            inductor = circuit.add(new Inductor(mid, t[1], timeConstant * r, held));
-            coilCurrent = measure(inductor::current);
+            winding = circuit.add(new SeriesRl(t[0], t[1], r, timeConstant * r, held, true));
+            coilCurrent = measure(winding::current);
         }
 
         private double held; // coil current at the end of the last tick, kept through rebuilds
 
         @Override
         protected void afterStep(double dt) {
-            held = inductor.current();
+            held = winding.current();
             current = coilCurrent.reading();
             force = coilCurrent.rms();
             voltage = network().voltageBetween(this, 0, 1);

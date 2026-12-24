@@ -1,0 +1,18 @@
+use 6 1 0
+wait 40
+key 7 2 0 DOWN
+wait 5
+level 7 2 0 4 10 13 10
+block 1 7 1 minecraft:air 60
+block 1 0 1 create:linear_chassis 200
+block 3 0 3 create:linear_chassis 5
+level 7 2 0 4 -1 1 200
+key 7 2 0 UP
+block 1 0 1 minecraft:air 60
+block 1 7 1 create:linear_chassis 200
+block 3 7 3 create:linear_chassis 5
+key 7 2 0 DOWN
+block 1 7 1 minecraft:air 60
+wait 20
+key 7 2 0 STOP
+level 7 2 0 4 -1 1 10
