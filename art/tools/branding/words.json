@@ -1,0 +1,106 @@
+{
+ "styles": {
+  "stone": {
+   "fill": [
+    "#ddd6d2",
+    "#c3bab5",
+    "#a49a96"
+   ],
+   "hi": "#f4efec",
+   "lo": "#8d8380",
+   "side": "#5a5252",
+   "deep": "#332e30",
+   "plates": [
+    "#8f8683",
+    "#e9e3e0"
+   ]
+  },
+  "copper": {
+   "fill": [
+    "#ffc49a",
+    "#f08a5c",
+    "#c4502f"
+   ],
+   "hi": "#ffe3c8",
+   "lo": "#9c3a22",
+   "side": "#7c2b1d",
+   "deep": "#3d1414",
+   "shine": "rgba(255,240,220,.22)",
+   "inlay": [
+    "#ffffff",
+    "#9ff2ff",
+    "#3cc4ff"
+   ]
+  },
+  "spark": {
+   "fill": [
+    "#eaffff",
+    "#6fe8ff",
+    "#28a8f0"
+   ],
+   "hi": "#ffffff",
+   "lo": "#1c7fd0",
+   "side": "#1d4f96",
+   "deep": "#122a5c"
+  }
+ },
+ "lines": [
+  {
+   "name": "tagline",
+   "text": "REAL CIRCUITS",
+   "scale": 0.4,
+   "y": -10.6,
+   "tilt": -22,
+   "depth": 4,
+   "style": "spark",
+   "gap": 1
+  },
+  {
+   "name": "voltaic",
+   "text": "<VOLTaIC>",
+   "scale": 0.9,
+   "y": -3.2,
+   "tilt": -24,
+   "depth": 6,
+   "style": "copper",
+   "glyphStyles": {
+    "<": "spark",
+    ">": "spark"
+   },
+   "gap": 1,
+   "kern": {
+    "LT": -1.6,
+    "<V": 0.4,
+    "C>": 0.4
+   }
+  },
+  {
+   "name": "create",
+   "text": "CREATE",
+   "scale": 0.92,
+   "y": 8.2,
+   "tilt": 24,
+   "depth": 6,
+   "style": "stone",
+   "gap": 0.9
+  },
+  {
+   "name": "icon_v",
+   "text": "V",
+   "scale": 3.1,
+   "y": 1.5,
+   "tilt": -18,
+   "depth": 4,
+   "style": "copper"
+  },
+  {
+   "name": "icon_bolt",
+   "text": "<",
+   "scale": 1.9,
+   "y": -0.5,
+   "tilt": -10,
+   "depth": 3,
+   "style": "spark"
+  }
+ ]
+}
