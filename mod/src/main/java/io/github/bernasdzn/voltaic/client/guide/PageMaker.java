@@ -29,6 +29,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -74,6 +76,11 @@ final class PageMaker {
 
     void openScreen(Screen other) {
         screen.leaveFor(other);
+    }
+
+    /** Opens a screen of the guide's own, which goes back to the one it is given. */
+    void openScreen(Function<Screen, Screen> other) {
+        Minecraft.getInstance().setScreen(other.apply(screen));
     }
 
     /** What stands over a page's title: its chapter and its group. */

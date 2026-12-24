@@ -16,7 +16,17 @@ From the front each of these is a case with keys, knobs, lamps and numbers. Ever
 file: quiz
 ```
 
-**Look inside** takes the case away and leaves the boards hanging in their wires. **Save its schematic** puts the machine with your schematics.
+**Look inside** takes the case away and leaves the boards hanging in their wires. **Circuit diagram** draws all of its boards and every wire between them on one big sheet. **Save its schematic** puts the machine with your schematics.
+
+## Reading its circuit
+
+The circuit diagram has a frame for each board, with a line or two on what that board does. The blue lines are its own copper, the orange ones the wires between boards.
+
+- Drag to move, scroll to go nearer. A click on a title goes to that board, and so does a click on a board in the picture above.
+- Point at a wire and it lights up wherever it goes, through every board. A click keeps it lit.
+- Point at a part to see what it is, and at a chip's lead to see what that lead does. A click opens the part's page. Close it, and the sheet is still there.
+- A thick line is a **bus**: a few wires that go the same way, such as the four bits of a digit.
+- A red bar is the supply and the blue sign is ground. They stand in for the wires to the supply, which would only be in the way.
 
 ## Printing one
 

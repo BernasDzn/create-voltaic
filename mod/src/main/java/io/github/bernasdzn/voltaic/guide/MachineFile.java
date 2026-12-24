@@ -18,6 +18,8 @@
 package io.github.bernasdzn.voltaic.guide;
 
 import io.github.bernasdzn.voltaic.Voltaic;
+import io.github.bernasdzn.voltaic.VoltaicDataComponents;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -103,5 +105,13 @@ public final class MachineFile {
                 palette.get(b.getInt("state")), b.contains("nbt") ? b.getCompound("nbt") : null));
         }
         return out;
+    }
+
+    /** What a circuit board of a machine was made of, or null if this block is none. */
+    @Nullable
+    public static BoardDesign board(Placed p) {
+        String text = p.data() == null ? "" : p.data().getCompound("Card").getCompound("components")
+            .getString(String.valueOf(BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(VoltaicDataComponents.BOARD_DESIGN.get())));
+        return text.isEmpty() ? null : BoardDesign.decode(text);
     }
 }

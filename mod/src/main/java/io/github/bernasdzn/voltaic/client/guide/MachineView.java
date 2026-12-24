@@ -24,6 +24,7 @@ import io.github.bernasdzn.voltaic.client.render.CableRenderer;
 import io.github.bernasdzn.voltaic.content.board.BoardCover;
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlock;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
+import io.github.bernasdzn.voltaic.guide.Diagram;
 import io.github.bernasdzn.voltaic.guide.Fields;
 import io.github.bernasdzn.voltaic.guide.GuidePage;
 import io.github.bernasdzn.voltaic.guide.MachineFile;
@@ -51,8 +52,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * A machine that ships with the mod, to turn, to look inside and to take away: one button drops
- * its case and the covers of its boards and leaves the boards hanging in their wires, the other
- * puts it with the player's schematics.
+ * its case and the covers of its boards and leaves the boards hanging in their wires, one shows the
+ * circuit they make together, and one puts it with the player's schematics.
  */
 final class MachineView extends Element {
     private static final int BUTTON = 16;
@@ -169,7 +170,7 @@ final class MachineView extends Element {
 
     /** Where button {@code i} is. */
     private int[] button(int i) {
-        int wide = (w - 9) / 2;
+        int wide = (w - 12) / 3;
         return new int[] {x + 3 + i * (wide + 3), y + h - BUTTON - 3, wide, BUTTON};
     }
 
@@ -194,11 +195,18 @@ final class MachineView extends Element {
             Live.iconButton(c, "turn", home(), "voltaic.guide.home_view");
         }
         button(c, button(0), Component.translatable(open ? "voltaic.guide.machine.close" : "voltaic.guide.machine.open"));
-        button(c, button(1), saved != null ? saved : Component.translatable("voltaic.guide.machine.save"));
+        button(c, button(1), Component.translatable("voltaic.guide.machine.diagram"));
+        button(c, button(2), saved != null ? saved : Component.translatable("voltaic.guide.machine.save"));
+        if (saved != null && in(button(2), c.mx, c.my)) {
+            c.tip(saved);
+        }
         if (under != null) {
             BlockState state = scene.level.getBlockState(GuideLevel.ORIGIN.offset(under));
             List<Component> tip = new ArrayList<>();
             tip.add(state.getBlock().getName().withStyle(s -> s.withColor(Look.BRASS & 0xFFFFFF)));
+            if (state.getBlock() instanceof CircuitBoardBlock) {
+                tip.add(BoardLive.act("voltaic.guide.machine.act.diagram"));
+            }
             if (page(state) != null) {
                 tip.add(BoardLive.act("voltaic.guide.act.read"));
             }
@@ -242,6 +250,12 @@ final class MachineView extends Element {
         }
     }
 
+    /** Opens the circuit diagram, at a board if one is given. */
+    private void diagram(@Nullable BlockPos board) {
+        Live.press();
+        maker.openScreen(screen -> new DiagramScreen(screen, Diagram.read(machine.name), board));
+    }
+
     // ---- the mouse ------------------------------------------------------------------------
 
     private static boolean in(int[] box, double mx, double my) {
@@ -258,6 +272,10 @@ final class MachineView extends Element {
             return true;
         }
         if (in(button(1), mx, my)) {
+            diagram(null);
+            return true;
+        }
+        if (in(button(2), mx, my)) {
             Live.press();
             save();
             return true;
@@ -297,7 +315,15 @@ final class MachineView extends Element {
 
     @Override
     void release() {
-        held = moved = false;
+        boolean clicked = held && !moved;
+        held = moved = false; // first, as a screen that opens lets go of this one once more
+        if (clicked) {
+            BlockHitResult hit = shown().pick(pressX, pressY);
+            if (hit != null && shown().level.getBlockState(GuideLevel.ORIGIN.offset(hit.getBlockPos())).getBlock()
+                instanceof CircuitBoardBlock) {
+                diagram(hit.getBlockPos());
+            }
+        }
     }
 
     @Override

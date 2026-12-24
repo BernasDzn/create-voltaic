@@ -266,7 +266,7 @@ class Board:
                 vias.append((int(w[1]), int(w[2])))
         self.write_proms()
         parts, ties = [], []
-        layer_of = {n: l for l, n in self.planes.items()}
+        layer_of = {n: l for l, n in self.planes.items() if n is not None}
         for i, p in enumerate(self.parts):
             x, y, d = place[i]
             text = f',0,{p.text}' if p.text else ''
@@ -354,10 +354,10 @@ class Board:
             hole(*xy)
             want.append((net, xy))
         copper = {}
-        for n, xy in want:
+        for i, (n, xy) in enumerate(want):
             got = find((0, *xy))
             if n is None:
-                if any(m is not None and find((0, *q)) == got for m, q in want):
+                if any(find((0, *q)) == got for m, q in want[:i] + want[i + 1:]):
                     return False
             elif copper.setdefault(n, got) != got:
                 return False

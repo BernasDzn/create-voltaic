@@ -203,12 +203,16 @@ final class GuideScreen extends Screen {
     // ---- drawing ----------------------------------------------------------------------------
 
     /** Picks the scale: the largest at which a page fits comfortably, moved by the reader's own choice. */
-    private void measure() {
-        Window w = minecraft.getWindow();
+    static int scaleFor(Window w) {
         int most = Math.max(1, Math.min(w.getWidth() / 380, w.getHeight() / 220));
         // letters one pixel wide are too small to read a page of, so a small window gets a tighter page instead
         int natural = Math.max(Math.min(2, most), Math.min(w.getWidth() / 560, w.getHeight() / 315));
-        scale = Math.max(1, Math.min(most, natural + GuideClient.state().size()));
+        return Math.max(1, Math.min(most, natural + GuideClient.state().size()));
+    }
+
+    private void measure() {
+        Window w = minecraft.getWindow();
+        scale = scaleFor(w);
         width_ = w.getWidth() / scale;
         height_ = w.getHeight() / scale;
         ww = Math.min(width_ - 8, 780);
