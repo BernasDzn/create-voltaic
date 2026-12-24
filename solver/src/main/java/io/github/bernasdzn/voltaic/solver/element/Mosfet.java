@@ -227,12 +227,13 @@ public class Mosfet extends Element {
         // of a logic board's clock-edge time) instead of the slot it used last time
         int g = node(0);
         int n1 = node(1), n2 = node(2);
-        s.stampMatrix(n1, n1, swapped ? gds + gm : gds);
-        s.stampMatrix(n1, n2, swapped ? -gds : -gds - gm);
-        s.stampMatrix(n1, g, swapped ? -gm : gm);
-        s.stampMatrix(n2, n1, swapped ? -gds - gm : -gds);
-        s.stampMatrix(n2, n2, swapped ? gds : gds + gm);
-        s.stampMatrix(n2, g, swapped ? gm : -gm);
+        double by1 = swapped ? gds + gm : gds, by2 = swapped ? -gds : -gds - gm, byGate = swapped ? -gm : gm;
+        s.stampMatrix(n1, n1, by1);
+        s.stampMatrix(n1, n2, by2);
+        s.stampMatrix(n1, g, byGate);
+        s.stampMatrix(n2, n1, -by1);
+        s.stampMatrix(n2, n2, -by2);
+        s.stampMatrix(n2, g, -byGate);
         double ieq = polarity * (ids - gm * vgsEff - gds * vdsEff);
         s.stampCurrentSource(d, src, ieq);
         current = (swapped ? -1 : 1) * polarity * ids;

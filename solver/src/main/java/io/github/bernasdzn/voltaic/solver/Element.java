@@ -217,6 +217,12 @@ public abstract class Element {
     int[] bypassSlots = new int[8];
     double[] bypassValues = new double[8];
     int bypassStamps;
+    /** If they are all of one {@link Stamper#stampThree}: which of its nine each is (some are at ground, and none). */
+    int[] bypassWhich;
+    /** And the size of what it stamped, siemens. */
+    double bypassSize;
+    /** Whether those stamps are in the matrix; if not, they are zeros that tell where they went. */
+    boolean held;
     /**
      * Where this element's stamps went in the sparse matrix the last time, in order: those it makes
      * once for a step size, and those of each iteration. It makes them in the same order every time, so
@@ -226,8 +232,6 @@ public abstract class Element {
     int[] stepSlots = NO_SLOTS;
     static final int[] NO_SLOTS = {};
 
-    /** How many stamps the evaluation before this one made (their slots are still in bypassSlots). */
-    int bypassPrev;
     int[] bypassRows = new int[4];
     double[] bypassRhs = new double[4];
     int bypassRhsCount;

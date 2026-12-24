@@ -45,11 +45,12 @@ final class SparseSystem {
     private int baseCount;
     private boolean patternChanged = true;
 
-    // compressed-column layout of the pattern: entry e holds slot cscSlot[e]
+    // compressed-column layout of the pattern: entry e is slot e, once layout() has put the slots in that order
     private int[] ap;
     private int[] ai;
-    private int[] cscSlot;
+    /** The values last factored, and room for the next. */
     private double[] ax;
+    private double[] axNext;
     private SparseLu lu;
     // the same slots by row, for residuals: row r holds slots rowSlot[rp[r]..rp[r+1])
     private int[] rp;
@@ -141,11 +142,21 @@ final class SparseSystem {
         held[s] += x;
     }
 
+    /** Replaces the first {@code count} of the stamps {@code was}, held at {@code slots}, by those of {@code now} that {@code which} names. */
+    void replaceHeld(int[] slots, double[] was, int count, double[] now, int[] which) {
+        double[] held = this.held;
+        for (int k = 0; k < count; k++) {
+            double x = now[which[k]];
+            held[slots[k]] += x - was[k];
+            was[k] = x;
+        }
+    }
+
     void clearHeld() {
         Arrays.fill(held, 0, slotCount, 0);
     }
 
-    /** Bumped by every {@link #reset}, so slot numbers kept from before can be told stale. */
+    /** Bumped whenever slots change their numbers, so that those kept from before can be told stale. */
     int generation() {
         return generation;
     }
@@ -458,9 +469,8 @@ final class SparseSystem {
             return true;
         }
         for (int e = 0; e < ax.length; e++) {
-            int sl = cscSlot[e];
             double was = ax[e];
-            if (Math.abs(val[sl] + held[sl] - was) > rounding * Math.abs(was)) {
+            if (Math.abs(val[e] + held[e] - was) > rounding * Math.abs(was)) {
                 return true;
             }
         }
@@ -470,7 +480,7 @@ final class SparseSystem {
     /** Whether {@link #ax} holds the values the factors were made of. */
     private boolean factored;
 
-    /** Factors the matrix as it stands. Returns false if it is singular. */
+    /** Factors the matrix as it stands, unless no value in it has moved since. Returns false if it is singular. */
     boolean factor() {
         if (patternChanged) {
             layout();
@@ -486,10 +496,15 @@ final class SparseSystem {
             }
             return subLu.refactor(sap, sai, sax) || subLu.factor(sap, sai, sax);
         }
-        for (int e = 0; e < ax.length; e++) {
-            int sl = cscSlot[e];
-            ax[e] = val[sl] + held[sl];
+        double[] was = ax, now = axNext;
+        for (int e = 0; e < now.length; e++) {
+            now[e] = val[e] + held[e];
         }
+        if (factored && Arrays.equals(now, was)) {
+            return true;
+        }
+        ax = now;
+        axNext = was;
         // the pivots of the last factorization usually still serve: only redo the
         // search when one of them has become too small
         factored = lu.refactor(ap, ai, ax) || lu.factor(ap, ai, ax);
@@ -525,8 +540,7 @@ final class SparseSystem {
             for (int e = ap[j]; e < ap[j + 1]; e++) {
                 int si = subOf[ai[e]];
                 if (si >= 0) {
-                    int sl = cscSlot[e];
-                    sb[si] -= (val[sl] + held[sl]) * xj;
+                    sb[si] -= (val[e] + held[e]) * xj;
                 }
             }
         }
@@ -596,7 +610,7 @@ final class SparseSystem {
                 int si = subOf[ai[e]];
                 if (si >= 0) {
                     sai[q] = si;
-                    sSlot[q] = cscSlot[e];
+                    sSlot[q] = e;
                     q++;
                 }
             }
@@ -626,6 +640,34 @@ final class SparseSystem {
         return slotCount;
     }
 
+    /** Moves every slot to a new number, {@code to[s]}. What remembers slots finds that they aren't what it takes them for. */
+    private void renumber(int[] to) {
+        double[] oldVal = val, oldBase = base, oldHeld = held, oldSteady = steady;
+        int[] oldRow = slotRow, oldCol = slotCol;
+        val = new double[oldVal.length];
+        base = new double[oldVal.length];
+        held = new double[oldVal.length];
+        steady = new double[oldVal.length];
+        slotRow = new int[oldVal.length];
+        slotCol = new int[oldVal.length];
+        for (int s = 0; s < slotCount; s++) {
+            int e = to[s];
+            val[e] = oldVal[s];
+            base[e] = s < baseCount ? oldBase[s] : 0;
+            held[e] = oldHeld[s];
+            steady[e] = s < steadyCount ? oldSteady[s] : 0;
+            slotRow[e] = oldRow[s];
+            slotCol[e] = oldCol[s];
+        }
+        baseCount = steadyCount = slotCount;
+        for (int h = 0; h < keys.length; h++) {
+            if (keys[h] != -1L) {
+                slotOf[h] = to[slotOf[h]];
+            }
+        }
+        generation++;
+    }
+
     private void layout() {
         ap = new int[n + 1];
         for (int s = 0; s < slotCount; s++) {
@@ -635,14 +677,15 @@ final class SparseSystem {
             ap[j + 1] += ap[j];
         }
         int[] next = Arrays.copyOf(ap, n);
-        ai = new int[slotCount];
-        cscSlot = new int[slotCount];
-        ax = new double[slotCount];
+        int[] to = new int[slotCount];
         for (int s = 0; s < slotCount; s++) {
-            int e = next[slotCol[s]]++;
-            ai[e] = slotRow[s];
-            cscSlot[e] = s;
+            to[s] = next[slotCol[s]]++;
         }
+        renumber(to);
+        ai = Arrays.copyOf(slotRow, slotCount);
+        ax = new double[slotCount];
+        axNext = new double[slotCount];
+        factored = false;
         lu = new SparseLu(n, SparseLu.minimumDegree(n, ap, ai));
         Arrays.fill(layouts, null); // laid out for the old pattern
         rp = new int[n + 1];

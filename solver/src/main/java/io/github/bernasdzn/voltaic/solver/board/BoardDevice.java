@@ -308,9 +308,19 @@ public final class BoardDevice extends Device {
         return onMains ? gridTime : Double.POSITIVE_INFINITY;
     }
 
-    /** Whether it has had all the mains there was: it waits, with its pins as they are, for the grid to go on. */
+    /**
+     * Whether it has had all the mains there was, but for a scrap: it waits, with its pins as they are, for the
+     * grid to go on. A scrap is less than a cycle, or a tick if that is shorter. In a millisecond of a wave
+     * no mains can be seen: a power supply was given the volts it ended at as if they stood still, and the
+     * direct current they drove through its transformer tripped its fuse for good.
+     */
     boolean waitsForGrid() {
-        return onMains && heardFor == 0 && network() != null && running();
+        Network n = network();
+        if (!onMains || n == null || !running()) {
+            return false;
+        }
+        double cycle = n.frequency() > 0 ? 1 / n.frequency() : 0;
+        return heardFor == 0 || heardFor < Math.min(cycle, EXCHANGE_SECONDS) * (1 - 1e-6);
     }
 
     /**

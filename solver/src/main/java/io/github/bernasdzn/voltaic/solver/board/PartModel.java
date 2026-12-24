@@ -64,6 +64,8 @@ abstract class PartModel {
     private double sumA;
     private double sumB;
     private double span;
+    /** What it dissipates now, for a part with a rating (worked out once a step: {@link #dissipation} may be long). */
+    double watts;
 
     PartModel(Element main) {
         this.main = main;
@@ -78,7 +80,8 @@ abstract class PartModel {
         if (!failed) {
             if (ratedPower > 0) {
                 double k = dt / wearSeconds;
-                wear = (wear + k * Math.abs(dissipation()) / ratedPower) / (1 + k);
+                watts = dissipation();
+                wear = (wear + k * Math.abs(watts) / ratedPower) / (1 + k);
                 if (wear > burnRatio) {
                     fail();
                 }
@@ -200,7 +203,7 @@ abstract class PartModel {
 
         @Override
         void update(double dt) {
-            showA = dissipation();
+            showA = watts;
         }
 
         @Override
@@ -253,7 +256,7 @@ abstract class PartModel {
 
         @Override
         void update(double dt) {
-            showA = dissipation();
+            showA = watts;
         }
 
         @Override

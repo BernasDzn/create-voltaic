@@ -227,4 +227,33 @@ class LockstepTest {
         sim.tick(TICK);
         assertEquals(TICK, b.lastAdvance().covered(), 1e-12, "and runs on");
     }
+
+    /**
+     * What changes at a board's pins makes it start over with the smallest steps. On a busy server
+     * a power supply's regulators heard of the next change before those had grown, tick after tick:
+     * they stood still in the middle of a jump, and what they said of themselves there burnt them.
+     */
+    @Test
+    void aBoardThatFallsBehindGetsSomewhereBeforeItHearsFromTheWorld() {
+        Cmos cmos = counter(4, 100);
+        LockstepSimulator sim = new LockstepSimulator();
+        sim.setBudgetNanos(100_000);
+        LockstepSimulator.Board b = sim.add(cmos.circuit);
+        double heard = 0;
+        int times = 0, waited = 0;
+        for (int t = 0; t < 20_000 && times < 5; t++) {
+            sim.tick(TICK);
+            double since = cmos.circuit.time() - heard;
+            if (b.inRound()) {
+                assertTrue(since < TICK / 4, "it hears as soon as it has come so far: " + since);
+                waited++;
+            } else {
+                assertTrue(since > TICK / 4 * (1 - 1e-6), "covered " + since);
+                heard = cmos.circuit.time();
+                times++;
+            }
+        }
+        assertEquals(5, times, "it does hear");
+        assertTrue(waited > 0, "the budget was to be too short for a quarter of a tick");
+    }
 }

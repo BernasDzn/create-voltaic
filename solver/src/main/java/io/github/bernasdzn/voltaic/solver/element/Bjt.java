@@ -56,6 +56,7 @@ public class Bjt extends Element {
     private double lastGm = GMIN;
     private double ic;
     private double ib;
+    private double watts;
     /** The lines the last evaluation stamped: what the collector and base drew at lastVbe and lastVbc, and the slopes. */
     private double icAt, ibAt, icBe, icBc, ibBe, ibBc;
     /** Below this a junction carries nothing to speak of ({@link #IDLE_AMPS}), however far it moves. */
@@ -137,10 +138,11 @@ public class Bjt extends Element {
     /** Whether the junctions' currents still follow the lines stamped at the last evaluation to within what {@code limit} volts bend them. */
     private boolean linearWithin(double vbe, double vbc, double limit) {
         double dbe = Math.abs(vbe - lastVbe), dbc = Math.abs(vbc - lastVbc);
-        return (dbe <= limit || vbe < idle && lastVbe < idle)
-            && (dbc <= limit || vbc < idle && lastVbc < idle)
+        // (with no branches: which of thirty transistors has moved is nothing a processor could foretell)
+        return (dbe <= limit | vbe < idle & lastVbe < idle)
+            & (dbc <= limit | vbc < idle & lastVbc < idle)
             // (the Early effect bends the collector current with both at once)
-            && dbe * dbc <= limit * limit / (2 * vt) * early;
+            & dbe * dbc <= limit * limit / (2 * vt) * early;
     }
 
     @Override
@@ -152,9 +154,12 @@ public class Bjt extends Element {
     @Override
     protected void calculateCurrent() {
         double p = pnp ? -1 : 1;
-        double dbe = p * (volts(0) - volts(2)) - lastVbe, dbc = p * (volts(0) - volts(1)) - lastVbc;
-        ic = p * (icAt + icBe * dbe + icBc * dbc);
-        ib = p * (ibAt + ibBe * dbe + ibBc * dbc);
+        double vbe = p * (volts(0) - volts(2)), vbc = p * (volts(0) - volts(1));
+        double dbe = vbe - lastVbe, dbc = vbc - lastVbc;
+        double c = icAt + icBe * dbe + icBc * dbc, b = ibAt + ibBe * dbe + ibBc * dbc;
+        ic = p * c;
+        ib = p * b;
+        watts = c * (vbe - vbc) + b * vbe;
     }
 
     @Override
@@ -205,16 +210,9 @@ public class Bjt extends Element {
         double bBe = gbe, bBc = gbc;
         // device voltages are p (Vb - Ve) and p (Vb - Vc); real currents are p times the
         // device's, so the Jacobian in node voltages is the same for both polarities
-        s.stampMatrix(b, b, bBe + bBc);
-        s.stampMatrix(b, c, -bBc);
-        s.stampMatrix(b, e, -bBe);
-        s.stampMatrix(c, b, cBe + cBc);
-        s.stampMatrix(c, c, -cBc);
-        s.stampMatrix(c, e, -cBe);
         // what goes in at the base and the collector comes out at the emitter
-        s.stampMatrix(e, b, -(bBe + bBc + cBe + cBc));
-        s.stampMatrix(e, c, bBc + cBc);
-        s.stampMatrix(e, e, bBe + cBe);
+        s.stampThree(b, c, e, bBe + bBc, -bBc, -bBe, cBe + cBc, -cBc, -cBe,
+            -(bBe + bBc + cBe + cBc), bBc + cBc, bBe + cBe);
         double icEq = p * (icNow - cBe * vbe - cBc * vbc);
         double ibEq = p * (ibNow - bBe * vbe - bBc * vbc);
         s.stampCurrentSource(c, e, icEq);
@@ -304,6 +302,6 @@ public class Bjt extends Element {
 
     @Override
     public double power() {
-        return ic * (volts(1) - volts(2)) + ib * (volts(0) - volts(2));
+        return watts;
     }
 }

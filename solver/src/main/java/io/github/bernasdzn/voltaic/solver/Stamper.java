@@ -58,6 +58,23 @@ public interface Stamper {
         stampConductance(n1, n2, g);
     }
 
+    /**
+     * The whole of a three-terminal element's part, its only stamps on the matrix: how the currents into
+     * {@code a}, {@code b} and {@code c} (the rows) follow the volts at each (the columns).
+     */
+    default void stampThree(int a, int b, int c, double aa, double ab, double ac, double ba, double bb, double bc,
+                            double ca, double cb, double cc) {
+        stampMatrix(a, a, aa);
+        stampMatrix(a, b, ab);
+        stampMatrix(a, c, ac);
+        stampMatrix(b, a, ba);
+        stampMatrix(b, b, bb);
+        stampMatrix(b, c, bc);
+        stampMatrix(c, a, ca);
+        stampMatrix(c, b, cb);
+        stampMatrix(c, c, cc);
+    }
+
     /** A current source pushing {@code i} amps from {@code n1}, through the source, into {@code n2}. */
     default void stampCurrentSource(int n1, int n2, double i) {
         stampRightSide(n1, -i);

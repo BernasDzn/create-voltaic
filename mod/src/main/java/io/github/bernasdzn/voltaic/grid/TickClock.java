@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.grid;
 
+import net.minecraft.Util;
 import net.minecraft.server.MinecraftServer;
 
 /**
@@ -34,25 +35,16 @@ final class TickClock {
     /** Left free before the next tick is due, so its start never waits for a solve to notice. */
     private static final long MARGIN_NANOS = 4_000_000L;
 
-    private static long start;
-    private static long previous;
-
-    /** On the server thread, first thing in every tick. */
-    static void tickStarted(MinecraftServer server) {
-        previous = start;
-        start = System.nanoTime();
-    }
-
     /**
      * The wall time left before the next tick is due, in nanoseconds; 0 when the server is
      * running ticks back to back (catching up after a stall, or sprinting), as there the next
      * tick waits for the solves and time given to them is time lost.
      */
     static long spareNanos(MinecraftServer server) {
-        long tick = server.tickRateManager().nanosecondsPerTick();
-        if (server.tickRateManager().isSprinting() || start - previous < tick * 9 / 10) {
+        if (server.tickRateManager().isSprinting()) {
             return 0;
         }
-        return Math.max(0, start + tick - MARGIN_NANOS - System.nanoTime());
+        // (on the server's own clock, which in a single player's game is the window's, not System.nanoTime)
+        return Math.max(0, server.getNextTickTime() - Util.getNanos() - MARGIN_NANOS);
     }
 }

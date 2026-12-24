@@ -503,11 +503,10 @@ public final class Board {
             linkTank((SparkGap) g[0], (int) g[1], (int) g[2]);
         }
         pendingGaps.clear();
+        PartModel[] modelled = Arrays.stream(models).filter(m -> m != null).toArray(PartModel[]::new);
         circuit.addStepListener((time, dt) -> {
-            for (PartModel m : models) {
-                if (m != null) {
-                    m.stepped(dt);
-                }
+            for (PartModel m : modelled) {
+                m.stepped(dt);
             }
             if (copper != null) {
                 sinceSample += dt;

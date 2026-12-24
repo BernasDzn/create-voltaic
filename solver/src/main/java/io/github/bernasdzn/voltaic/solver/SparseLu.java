@@ -99,7 +99,7 @@ public final class SparseLu {
 
     /** Nonzeros in L and U together, a measure of fill. */
     public int factorNonzeros() {
-        return merged ? up[n] : lp[n] + up[n];
+        return lp[n] + up[n];
     }
 
     /**
@@ -109,13 +109,8 @@ public final class SparseLu {
      */
     public boolean factor(int[] ap, int[] ai, double[] ax) {
         factored = false;
-        if (merged) {
-            li = ownLi;
-            lx = ownLx;
-            ui = ownUi;
-            ux = ownUx;
-            merged = false;
-        }
+        plan = null;
+        planned = false;
         Arrays.fill(pinv, -1);
         int lnz = 0;
         int unz = 0;
@@ -180,7 +175,6 @@ public final class SparseLu {
         for (int p = 0; p < lnz; p++) {
             li[p] = pinv[li[p]];
         }
-        structure++;
         factored = true;
         return true;
     }
@@ -196,124 +190,16 @@ public final class SparseLu {
         if (!factored) {
             return false;
         }
-        if (!merged) {
-            layOutSteps(ap, ai);
+        if (plan == null) {
+            plan = new EliminationPlan(n, lp, li, up, ui, ap, ai, q, pinv);
         }
-        double[] v = lx; // L and then U, both in the one array
-        System.arraycopy(blank, 0, v, 0, blank.length);
-        int[] place = this.place;
-        for (int e = 0; e < place.length; e++) {
-            v[place[e]] += ax[e];
-        }
-        int[] to = stepTo, of = stepOf, times = stepTimes, ends = stepEnd;
-        int s = 0;
-        for (int k = 0; k < n; k++) {
-            for (int end = ends[k]; s < end; s++) {
-                v[to[s]] -= v[of[s]] * v[times[s]];
-            }
-            double pivot = v[up[k + 1] - 1];
-            double largest = 0;
-            for (int p = lp[k] + 1, end = lp[k + 1]; p < end; p++) {
-                double y = v[p];
-                largest = Math.max(largest, Math.abs(y));
-                v[p] = y / pivot;
-            }
-            if (!(Math.abs(pivot) > SINGULAR) || !Double.isFinite(pivot)
-                || Math.abs(pivot) < KEEP_TOLERANCE * largest) {
-                factored = false;
-                return false;
-            }
-        }
-        return true;
+        planned = factored = plan.factor(ax, KEEP_TOLERANCE);
+        return factored;
     }
 
-    /** Whether L and U share one array (see {@link #layOutSteps}): then {@code lx == ux}, and {@link #up} counts on from L's end. */
-    private boolean merged;
-    // what factor() fills, put aside while they are merged
-    private int[] ownLi, ownUi;
-    private double[] ownLx, ownUx;
-    /** The factors before any arithmetic: zeros, and L's unit diagonal. */
-    private double[] blank;
-    /** Where each entry of the matrix goes in the factors. */
-    private int[] place;
-    /** The arithmetic, in order: {@code v[stepTo] -= v[stepOf] * v[stepTimes]}, column k's up to {@code stepEnd[k]}. */
-    private int[] stepTo, stepOf, stepTimes, stepEnd;
-    /** L off its diagonal, column by column: {@code y[downTo] -= v[downAt] * y[downFrom]} solves with it. */
-    private int[] downTo, downFrom, downAt;
-
-    /**
-     * Writes down every step of the elimination for the pattern as last factored, so that {@link #refactor}
-     * runs through them in one go. Most columns of a circuit's factors hold two or three
-     * entries: finding the way through them cost several times the arithmetic.
-     */
-    private void layOutSteps(int[] ap, int[] ai) {
-        int lnz = lp[n];
-        int unz = up[n];
-        int[] at = new int[lnz + unz];
-        double[] v = new double[lnz + unz];
-        System.arraycopy(li, 0, at, 0, lnz);
-        System.arraycopy(ui, 0, at, lnz, unz);
-        ownLi = li;
-        ownLx = lx;
-        ownUi = ui;
-        ownUx = ux;
-        li = at;
-        ui = at;
-        lx = v;
-        ux = v;
-        for (int k = 0; k <= n; k++) {
-            up[k] += lnz;
-        }
-        rowsOf = -1; // U's entries have moved
-        blank = new double[lnz + unz];
-        int count = 0;
-        for (int k = 0; k < n; k++) {
-            blank[lp[k]] = 1;
-            for (int p = up[k]; p < up[k + 1] - 1; p++) {
-                count += lp[at[p] + 1] - lp[at[p]] - 1;
-            }
-        }
-        stepTo = new int[count];
-        stepOf = new int[count];
-        stepTimes = new int[count];
-        stepEnd = new int[n];
-        place = new int[ap[n]];
-        int[] slot = new int[n]; // of each row in the column at hand
-        int s = 0;
-        for (int k = 0; k < n; k++) {
-            for (int p = lp[k]; p < lp[k + 1]; p++) {
-                slot[at[p]] = p;
-            }
-            for (int p = up[k]; p < up[k + 1]; p++) {
-                slot[at[p]] = p; // (the pivot's, over L's one)
-            }
-            int col = q[k];
-            for (int p = ap[col]; p < ap[col + 1]; p++) {
-                place[p] = slot[pinv[ai[p]]];
-            }
-            for (int p = up[k]; p < up[k + 1] - 1; p++) {
-                int j = at[p];
-                for (int pp = lp[j] + 1; pp < lp[j + 1]; pp++) {
-                    stepTo[s] = slot[at[pp]];
-                    stepOf[s] = pp;
-                    stepTimes[s++] = p;
-                }
-            }
-            stepEnd[k] = s;
-        }
-        downTo = new int[lnz - n];
-        downFrom = new int[lnz - n];
-        downAt = new int[lnz - n];
-        s = 0;
-        for (int k = 0; k < n; k++) {
-            for (int p = lp[k] + 1; p < lp[k + 1]; p++) {
-                downTo[s] = at[p];
-                downFrom[s] = k;
-                downAt[s++] = p;
-            }
-        }
-        merged = true;
-    }
+    /** The elimination with the pivots of the last {@link #factor}, once {@link #refactor} has needed it, and whether the factors are there. */
+    private EliminationPlan plan;
+    private boolean planned;
 
     private void clearWork(int top) {
         for (int p = top; p < n; p++) {
@@ -397,26 +283,21 @@ public final class SparseLu {
 
     /** Solves A x = b after a successful {@link #factor}; b is overwritten with x. */
     public void solve(double[] b) {
+        if (planned) {
+            plan.solve(b, pinv, q);
+            return;
+        }
         double[] y = work;
         for (int i = 0; i < n; i++) {
             y[pinv[i]] = b[i];
         }
-        if (merged) {
-            // (L as one run of entries: most of its columns are two or three long)
-            double[] v = lx;
-            int[] to = downTo, from = downFrom, at = downAt;
-            for (int s = 0; s < to.length; s++) {
-                y[to[s]] -= v[at[s]] * y[from[s]];
+        for (int j = 0; j < n; j++) {
+            double yj = y[j];
+            if (yj == 0) {
+                continue;
             }
-        } else {
-            for (int j = 0; j < n; j++) {
-                double yj = y[j];
-                if (yj == 0) {
-                    continue;
-                }
-                for (int p = lp[j] + 1; p < lp[j + 1]; p++) {
-                    y[li[p]] -= lx[p] * yj;
-                }
+            for (int p = lp[j] + 1; p < lp[j + 1]; p++) {
+                y[li[p]] -= lx[p] * yj;
             }
         }
         for (int j = n - 1; j >= 0; j--) {
@@ -442,109 +323,27 @@ public final class SparseLu {
      * thousand, which counts when a network is asked at every pin of every board on it.
      */
     double across(int a, int b) {
-        if (rowsOf != structure) {
-            layOutRows();
-        }
-        // with A Q = P L U and c = e_a - e_b: c' A^-1 c = (U^-T Q' c) . (L^-1 P' c)
-        double[] y = acrossL, v = acrossU;
-        long[] left = acrossLeft;
-        int touched = 0;
-        if (a >= 0) {
-            y[pinv[a]] += 1;
-            left[pinv[a] >> 6] |= 1L << pinv[a];
-        }
-        if (b >= 0) {
-            y[pinv[b]] -= 1;
-            left[pinv[b] >> 6] |= 1L << pinv[b];
-        }
-        // what a column reaches lies after it, so the marks can be taken in order while more are made
-        for (int w = 0; w < left.length; w++) {
-            while (left[w] != 0) {
-                int j = (w << 6) + Long.numberOfTrailingZeros(left[w]);
-                left[w] &= left[w] - 1;
-                acrossTouched[touched++] = j;
-                double yj = y[j];
-                for (int p = lp[j] + 1, end = lp[j + 1]; p < end; p++) {
-                    int i = li[p];
-                    y[i] -= lx[p] * yj;
-                    left[i >> 6] |= 1L << i;
-                }
+        if (!planned) {
+            double[] x = new double[n];
+            if (a >= 0) {
+                x[a] += 1;
             }
-        }
-        if (a >= 0) {
-            v[qinv[a]] += 1;
-            left[qinv[a] >> 6] |= 1L << qinv[a];
-        }
-        if (b >= 0) {
-            v[qinv[b]] -= 1;
-            left[qinv[b] >> 6] |= 1L << qinv[b];
-        }
-        double sum = 0;
-        for (int w = 0; w < left.length; w++) {
-            while (left[w] != 0) {
-                int k = (w << 6) + Long.numberOfTrailingZeros(left[w]);
-                left[w] &= left[w] - 1;
-                double vk = v[k] / ux[up[k + 1] - 1];
-                v[k] = 0;
-                sum += vk * y[k];
-                for (int p = urp[k], end = urp[k + 1]; p < end; p++) {
-                    int i = urj[p];
-                    v[i] -= ux[urx[p]] * vk;
-                    left[i >> 6] |= 1L << i;
-                }
+            if (b >= 0) {
+                x[b] -= 1;
             }
+            solve(x);
+            return (a < 0 ? 0 : x[a]) - (b < 0 ? 0 : x[b]);
         }
-        for (int t = 0; t < touched; t++) {
-            y[acrossTouched[t]] = 0;
-        }
-        return sum;
-    }
-
-    /** Counts the times {@link #factor} laid the factors out anew, and which of them {@link #urp} is of. */
-    private int structure;
-    private int rowsOf = -1;
-    /** U off its diagonal, by rows: row k has columns {@code urj[urp[k]..urp[k+1])}, values at {@code ux[urx[..]]}. */
-    private int[] urp;
-    private int[] urj;
-    private int[] urx;
-    private int[] qinv;
-    /** {@link #across}'s two solutions, all zero between calls, the unknowns it has yet to get to, and those of the first it got to. */
-    private double[] acrossL, acrossU;
-    private long[] acrossLeft;
-    private int[] acrossTouched;
-
-    private void layOutRows() {
         if (qinv == null) {
             qinv = new int[n];
             for (int k = 0; k < n; k++) {
                 qinv[q[k]] = k;
             }
-            acrossL = new double[n];
-            acrossU = new double[n];
-            acrossLeft = new long[n + 63 >> 6];
-            acrossTouched = new int[n];
         }
-        urp = new int[n + 1];
-        for (int k = 0; k < n; k++) {
-            for (int p = up[k]; p < up[k + 1] - 1; p++) {
-                urp[ui[p] + 1]++;
-            }
-        }
-        for (int k = 0; k < n; k++) {
-            urp[k + 1] += urp[k];
-        }
-        urj = new int[urp[n]];
-        urx = new int[urp[n]];
-        int[] next = Arrays.copyOf(urp, n);
-        for (int k = 0; k < n; k++) {
-            for (int p = up[k]; p < up[k + 1] - 1; p++) {
-                int e = next[ui[p]]++;
-                urj[e] = k;
-                urx[e] = p;
-            }
-        }
-        rowsOf = structure;
+        return plan.across(a < 0 ? -1 : pinv[a], a < 0 ? -1 : qinv[a], b < 0 ? -1 : pinv[b], b < 0 ? -1 : qinv[b]);
     }
+
+    private int[] qinv;
 
     /**
      * A fill-reducing column order: minimum degree on the graph of A + A<sup>T</sup>

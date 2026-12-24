@@ -66,7 +66,7 @@ public final class LockstepSimulator {
         private final Runnable settled;
         /** The boards it keeps in step with, or null: it runs by itself. */
         private Team team;
-        /** What it has yet to cover of its team's round, or of its mains, in seconds. */
+        /** What it has yet to cover before it hears from the world: of its team's round, of its mains, or of {@link #LEAST_PARTS}. */
         private volatile double left;
 
         Board(Circuit circuit, boolean catchUp, Runnable settled) {
@@ -99,7 +99,8 @@ public final class LockstepSimulator {
 
         /**
          * Whether its team is still at work on a round: until all of its boards have covered
-         * it, none of them may hear from the world or from another, or start on the next.
+         * it, none of them may hear from the world or from another, or start on the next. A board
+         * by itself has to get somewhere too before it hears from the world.
          */
         public boolean inRound() {
             return team != null ? !team.over : left > 0;
@@ -176,10 +177,10 @@ public final class LockstepSimulator {
             }
         }
 
-        /** Before a tick of {@code dt}: a board by itself on mains takes on what it was given of it. */
+        /** Before a tick of {@code dt}: a board by itself on mains takes on what it was given of it, any other its least. */
         private void begin(double dt) {
-            if (team == null && left <= 0 && mains < Double.POSITIVE_INFINITY) {
-                left = piece(dt);
+            if (team == null && left <= 0) {
+                left = mains < Double.POSITIVE_INFINITY ? piece(dt) : dt / LEAST_PARTS;
             }
         }
 
@@ -203,7 +204,7 @@ public final class LockstepSimulator {
             lastNanos = System.nanoTime() - t0;
             share.took(lastNanos, r.covered() / want);
             last = r;
-            left = onMains ? rest(want, r) : 0;
+            left = rest(left, r);
             // past a few ticks behind it runs in slow motion instead: chasing a lost second
             // would play the world's inputs to it far out of time
             behind = catchUp ? Math.max(0, Math.min(MAX_BEHIND, behind + dt - r.covered())) : Math.max(0, dt - r.covered());
@@ -230,6 +231,16 @@ public final class LockstepSimulator {
             last = r;
             left = rest(left, r);
         }
+
+        /**
+         * A board by itself covers at least one part in so many of a tick before it hears from the
+         * world again. Whatever changes at its pins makes it start over with steps of nanoseconds,
+         * and on a busy server a tick's budget may be gone before those have grown. A power supply's
+         * regulators that heard of the next change every tick went on for a second without getting
+         * past a microsecond, and what they told the network of themselves in the middle of that
+         * drove their supply to twice its volts.
+         */
+        private static final int LEAST_PARTS = 4;
 
         /**
          * What is left of {@code want} seconds. Nothing if the circuit found no way on at all: with

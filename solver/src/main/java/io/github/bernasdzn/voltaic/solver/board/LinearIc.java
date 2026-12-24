@@ -110,6 +110,9 @@ class LinearIc implements Dissipates {
     private final boolean flipped;
     /** Everything on the die that dissipates power. */
     private final List<Element> dissipators = new ArrayList<>();
+    /** The same, by kind, once they are all there: asked at every step. */
+    private Bjt[] transistors;
+    private Element[] others;
 
     LinearIc(Circuit circuit, int vcc, int gnd) {
         this(circuit, vcc, gnd, false);
@@ -238,8 +241,15 @@ class LinearIc implements Dissipates {
     /** Power the chip dissipates now: every transistor's and resistor's. */
     @Override
     public double dissipation() {
+        if (transistors == null || transistors.length + others.length != dissipators.size()) {
+            transistors = dissipators.stream().filter(e -> e instanceof Bjt).toArray(Bjt[]::new);
+            others = dissipators.stream().filter(e -> !(e instanceof Bjt)).toArray(Element[]::new);
+        }
         double w = 0;
-        for (Element e : dissipators) {
+        for (Bjt q : transistors) {
+            w += Math.abs(q.power());
+        }
+        for (Element e : others) {
             w += Math.abs(e.power());
         }
         return w;

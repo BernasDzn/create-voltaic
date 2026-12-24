@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
@@ -90,6 +91,8 @@ public final class WorldBench {
     private static final boolean SHOW = Boolean.getBoolean("voltaic.bench.show");
     /** Ticks between two scenes, for collections and stragglers. */
     private static final int REST = 20;
+    /** Ticks a scene waits, once settled, for the server to have made up what building it took. */
+    private static final int LONGEST_CATCHING_UP = 400;
 
     private static final List<String> MACHINES = List.of("voltaic16", "crossing", "quiz", "vault", "stopwatch", "slots", "alarm",
         "weather", "beats", "supply", "packing", "link", "departures", "theatre", "hoist", "lighthouse", "organ", "intercom",
@@ -188,6 +191,7 @@ public final class WorldBench {
             record.addProperty("settling_max_ms", Math.max(record.get("settling_max_ms").getAsDouble(), nanos / 1e6));
             if (clock == SETTLE) {
                 System.gc();
+            } else if (clock > SETTLE && (caughtUp(level.getServer()) || clock > SETTLE + LONGEST_CATCHING_UP)) {
                 level.getServer().execute(() -> meter = new Meter(LevelGrid.get(level), onlooker));
             }
             return;
@@ -230,6 +234,11 @@ public final class WorldBench {
             scenes = null;
             level.getServer().halt(false);
         }
+    }
+
+    /** Whether the server is on time: running ticks back to back, it gives the solves less time than a tick has. */
+    private static boolean caughtUp(MinecraftServer server) {
+        return Util.getNanos() < server.getNextTickTime();
     }
 
     /** What a shown scene is seen from: turned away from it, from above, from in front of it, from its middle. */

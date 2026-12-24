@@ -20,6 +20,7 @@
  */
 package io.github.bernasdzn.voltaic.solver;
 
+import io.github.bernasdzn.voltaic.solver.element.Bjt;
 import io.github.bernasdzn.voltaic.solver.element.Capacitor;
 import io.github.bernasdzn.voltaic.solver.element.Inductor;
 import io.github.bernasdzn.voltaic.solver.element.Mosfet;
@@ -469,9 +470,7 @@ public final class Circuit {
             gates.show(nodeVoltages, time + dt - advanceStart);
         }
         stepEndTime = time + dt;
-        for (Element e : solvedHere) {
-            e.startIteration(dt);
-        }
+        startIteration(dt);
 
         boolean converged = false;
         boolean latent = sparse && nonLinear && sparseSystem.frozenCount() > 0;
@@ -531,7 +530,7 @@ public final class Circuit {
                     converged = true;
                     break;
                 }
-                boolean factored = holdsLinear && sparse && !latent && !sparseSystem.moved(0) || factor();
+                boolean factored = factor();
                 if (!factored && latent) {
                     // leaving parts out made the rest singular: solve everything
                     sparseSystem.thawAll();
@@ -569,9 +568,7 @@ public final class Circuit {
             unwake(latentAtStart);
             return new StepResult(StepResult.Status.NOT_CONVERGED, iter);
         }
-        for (Element e : elementArray) {
-            e.calculateCurrent();
-        }
+        calculateCurrents();
         if (acceptor != null && !acceptor.accept(nodeVoltages)) {
             restoreLastGood();
             unwake(latentAtStart);
@@ -582,7 +579,16 @@ public final class Circuit {
     }
 
     private void finishStep(double dt) {
-        for (Element e : elementArray) {
+        for (Element e : ends.capacitors) {
+            e.stepFinished(dt);
+        }
+        for (Element e : ends.transistors) {
+            e.stepFinished(dt);
+        }
+        for (Element e : ends.fets) {
+            e.stepFinished(dt);
+        }
+        for (Element e : ends.others) {
             e.stepFinished(dt);
         }
         time += dt;
@@ -624,9 +630,7 @@ public final class Circuit {
             acceptor.predictAll(x);
             System.arraycopy(x, 0, nodeVoltages, 1, nodes);
         }
-        for (Element e : solvedHere) {
-            e.startIteration(dt);
-        }
+        startIteration(dt);
         boolean converged = false;
         boolean fresh = false; // the factorization was made this iteration
         double lastCorrection = Double.POSITIVE_INFINITY;
@@ -729,9 +733,7 @@ public final class Circuit {
             restoreLastGood();
             return new StepResult(StepResult.Status.NOT_CONVERGED, iter);
         }
-        for (Element e : elementArray) {
-            e.calculateCurrent();
-        }
+        calculateCurrents();
         if (acceptor != null && !acceptor.accept(nodeVoltages)) {
             restoreLastGood();
             return new StepResult(StepResult.Status.REJECTED, iter + 1);
@@ -1046,9 +1048,12 @@ public final class Circuit {
         boolean ok = true;
         ErrorControl control = errorControl;
         control.resize(nodeCount);
+        if (structureDirty || stagesFor != solvedHere.size()) {
+            listStages();
+        }
         double longest = maxStep;
         double horizon = Double.POSITIVE_INFINITY;
-        for (Element e : solvedHere) {
+        for (Element e : limiting) {
             longest = Math.min(longest, e.maxStep());
             horizon = Math.min(horizon, e.maxStepUntil(time));
         }
@@ -1064,7 +1069,7 @@ public final class Circuit {
                 // an element's step limit has run out: read them all again
                 longest = maxStep;
                 horizon = Double.POSITIVE_INFINITY;
-                for (Element e : solvedHere) {
+                for (Element e : limiting) {
                     longest = Math.min(longest, e.maxStep());
                     horizon = Math.min(horizon, e.maxStepUntil(time));
                 }
@@ -1598,7 +1603,7 @@ public final class Circuit {
     private double nextBreakpoint(double t) {
         double after = t + minStep * 1e-3;
         double next = Double.POSITIVE_INFINITY;
-        for (Element e : solvedHere) {
+        for (Element e : breaking) {
             next = Math.min(next, e.nextBreakpoint(after));
         }
         return next;
@@ -1731,6 +1736,7 @@ public final class Circuit {
 
     /** Whether {@link #advance} may leave nodes at rest out of the solve (default true). */
     public void setLatencyEnabled(boolean enabled) {
+        heldStale |= latencyEnabled != enabled; // (what is stale is told another way)
         latencyEnabled = enabled;
         if (!enabled && sparse) {
             sparseSystem.thawAll();
@@ -1773,72 +1779,80 @@ public final class Circuit {
                 // nothing of it is held now, but the slots it stamped stay its guesses for
                 // the next evaluation (each is checked before use): forgetting them sent every
                 // stamp of every transistor through the hash table after each new step size
-                e.bypassPrev = Math.max(e.bypassPrev, e.bypassStamps);
-                e.bypassStamps = 0;
-                e.bypassRhsCount = 0;
+                if (heldGeneration != generation) {
+                    e.bypassStamps = 0; // (or not even that)
+                    e.bypassRhsCount = 0;
+                }
+                Arrays.fill(e.bypassValues, 0);
+                Arrays.fill(e.bypassRhs, 0);
+                e.held = false;
             }
             System.arraycopy(bypassables, 0, stale, 0, stale.length);
             Arrays.fill(markedVolts, Double.NaN);
             heldGeneration = generation;
             heldStale = false;
         }
-        long[] stale = this.stale;
-        // elements on nodes that moved are stale
-        for (int i = 1; i < nodeCount; i++) {
-            double v = nodeVoltages[i];
-            if (!(Math.abs(v - markedVolts[i]) <= BYPASS_VOLTS)) {
-                markedVolts[i] = v;
-                for (int p = nodeElementStart[i]; p < nodeElementStart[i + 1]; p++) {
-                    int k = nodeElements[p];
-                    stale[k >> 6] |= 1L << k;
-                }
-            }
-        }
         Element[] all = elementArray;
         for (int i : bent ? bentElements : fixedElements) {
             evaluate(all[i]);
         }
-        // only the stale ones, in the elements' own order (so the held sums add up as they
-        // always did): on a board of a thousand transistors with a few dozen moving, walking
-        // every element each Newton iteration was a sixth of its time
         int evaluated = 0;
         boolean loud = false;
-        for (int w = 0; w < stale.length; w++) {
-            for (long left = stale[w]; left != 0; left &= left - 1) {
-                int i = (w << 6) + Long.numberOfTrailingZeros(left);
-                Element e = all[i];
-                if (holdsLinear && e.bypassStamps > 0 && e.stillLinear()) {
-                    stale[w] &= ~(1L << i);
-                    continue;
+        if (holdsLinear && !latencyEnabled) {
+            // everything moves at every step: ask each whether its lines still hold
+            int n = 0;
+            Element[] due = this.due;
+            for (Element e : bending.transistors) {
+                if (!e.held || !e.stillLinear()) {
+                    due[n++] = e;
                 }
-                evaluated++;
-                // take its old stamps out, evaluate it again, recording the new ones
-                for (int k = 0; k < e.bypassStamps; k++) {
-                    sparseSystem.addHeld(e.bypassSlots[k], -e.bypassValues[k]);
-                    // a junction guessed far past its knee stamps so much that taking it out again
-                    // leaves a rounding error to be reckoned with, or no number at all
-                    loud |= !(Math.abs(e.bypassValues[k]) < LOUD);
+            }
+            for (Element e : bending.fets) {
+                if (!e.held || !e.stillLinear()) {
+                    due[n++] = e;
                 }
-                for (int k = 0; k < e.bypassRhsCount; k++) {
-                    heldRhs[e.bypassRows[k]] -= e.bypassRhs[k];
+            }
+            for (Element e : bending.others) {
+                if (!e.held || !e.stillLinear()) {
+                    due[n++] = e;
                 }
-                boolean was = iteration.converged;
-                iteration.converged = true;
-                if (e.bypassStamps > 0) {
-                    e.bypassPrev = e.bypassStamps;
+            }
+            for (int k = 0; k < n; k++) {
+                loud |= reevaluate(due[k]);
+            }
+            evaluated = n;
+        } else {
+            long[] stale = this.stale;
+            // elements on nodes that moved are stale
+            for (int i = 1; i < nodeCount; i++) {
+                double v = nodeVoltages[i];
+                if (!(Math.abs(v - markedVolts[i]) <= BYPASS_VOLTS)) {
+                    markedVolts[i] = v;
+                    for (int p = nodeElementStart[i]; p < nodeElementStart[i + 1]; p++) {
+                        int k = nodeElements[p];
+                        stale[k >> 6] |= 1L << k;
+                    }
                 }
-                e.bypassStamps = 0;
-                e.bypassRhsCount = 0;
-                stamper.recording = e;
-                try {
-                    e.doStep(stamper, iteration);
-                } finally {
-                    stamper.recording = null;
-                }
-                boolean clean = iteration.converged;
-                iteration.converged = was && clean;
-                if (clean) {
-                    stale[w] &= ~(1L << i);
+            }
+            // only the stale ones, in the elements' own order (so the held sums add up as they
+            // always did): on a board of a thousand transistors with a few dozen moving, walking
+            // every element each Newton iteration was a sixth of its time
+            for (int w = 0; w < stale.length; w++) {
+                for (long left = stale[w]; left != 0; left &= left - 1) {
+                    int i = (w << 6) + Long.numberOfTrailingZeros(left);
+                    Element e = all[i];
+                    if (holdsLinear && e.held && e.stillLinear()) {
+                        stale[w] &= ~(1L << i);
+                        continue;
+                    }
+                    evaluated++;
+                    boolean was = iteration.converged;
+                    iteration.converged = true;
+                    loud |= reevaluate(e);
+                    if (iteration.converged) {
+                        stale[w] &= ~(1L << i);
+                    }
+                    iteration.converged &= was;
                 }
             }
         }
@@ -1847,6 +1861,27 @@ public final class Circuit {
         for (int i = 0; i < matrixSize; i++) {
             rightSide[i] += heldRhs[i];
         }
+    }
+
+    /** Takes a bypassable element's old stamps out and evaluates it again, recording the new ones. Returns whether they leave a trace. */
+    private boolean reevaluate(Element e) {
+        StamperImpl s = stamper;
+        s.recording = e;
+        s.loud = false;
+        s.stamps = 0;
+        s.rights = 0;
+        boolean done = false;
+        try {
+            e.doStep(s, iteration);
+            done = true;
+        } finally {
+            s.recording = null;
+            heldStale |= !done;
+        }
+        s.takeOut(e, s.stamps);
+        s.takeOutRight(e, s.rights);
+        e.held = true;
+        return s.loud;
     }
 
     /** Elements replayed instead of evaluated, since this circuit was made (for tests and benchmarks). */
@@ -2026,8 +2061,76 @@ public final class Circuit {
         return sparse ? sparseSystem.factor() : LuDecomposition.factor(matrix, matrixSize, permute);
     }
 
+    /**
+     * The elements with something to do at one stage of a step, by kind: a loop over elements of one class runs
+     * several times as fast as one that has to look at each what it is.
+     */
+    private record Stage(Element[] capacitors, Element[] transistors, Element[] fets, Element[] others) {
+        Stage(Element[] all) {
+            this(of(all, Capacitor.class), of(all, Bjt.class), of(all, Mosfet.class), Arrays.stream(all)
+                .filter(e -> e.getClass() != Capacitor.class && e.getClass() != Bjt.class && e.getClass() != Mosfet.class)
+                .toArray(Element[]::new));
+        }
+
+        private static Element[] of(Element[] all, Class<? extends Element> kind) {
+            return Arrays.stream(all).filter(e -> e.getClass() == kind).toArray(Element[]::new);
+        }
+    }
+
+    private static final Stage NOTHING = new Stage(new Element[0]);
+    /** Who has something to do as a step starts, for its currents once it is solved, and as it ends. */
+    private Stage starts = NOTHING, currents = NOTHING, ends = NOTHING;
+    /** The bypassable elements, and room for those of them to evaluate again. */
+    private Stage bending = NOTHING;
+    private Element[] due = new Element[0];
+    /** Who goes back when a step is given up, who tells of breakpoints, and who limits the step. */
+    private Element[] rollingBack = new Element[0], breaking = new Element[0], limiting = new Element[0];
+    private int stagesFor = -1;
+
+    private void listStages() {
+        starts = new Stage(Overrides.START_ITERATION.among(solvedHere));
+        currents = new Stage(Overrides.CALCULATE_CURRENT.among(solvedHere));
+        ends = new Stage(Overrides.STEP_FINISHED.among(solvedHere));
+        rollingBack = Overrides.ROLLBACK.among(solvedHere);
+        breaking = Overrides.NEXT_BREAKPOINT.among(solvedHere);
+        limiting = solvedHere.stream().filter(e -> Overrides.MAX_STEP.by(e) || Overrides.MAX_STEP_UNTIL.by(e))
+            .toArray(Element[]::new);
+        stagesFor = solvedHere.size();
+    }
+
+    private void startIteration(double dt) {
+        for (Element e : starts.capacitors) {
+            e.startIteration(dt);
+        }
+        for (Element e : starts.transistors) {
+            e.startIteration(dt);
+        }
+        for (Element e : starts.fets) {
+            e.startIteration(dt);
+        }
+        for (Element e : starts.others) {
+            e.startIteration(dt);
+        }
+    }
+
+    private void calculateCurrents() {
+        for (Element e : currents.capacitors) {
+            e.calculateCurrent();
+        }
+        for (Element e : currents.transistors) {
+            e.calculateCurrent();
+        }
+        for (Element e : currents.fets) {
+            e.calculateCurrent();
+        }
+        for (Element e : currents.others) {
+            e.calculateCurrent();
+        }
+    }
+
     /** Arrays over the elements that stepping uses; rebuilt when elements or nodes are added. */
     private void indexElements() {
+        listStages();
         elementArray = solvedHere.toArray(new Element[0]);
         sourceElements = solvedHere.stream().filter((e) -> e.voltageSourceNumbers().length > 0).toArray(Element[]::new);
         bypassFlags = new boolean[elementArray.length];
@@ -2036,6 +2139,8 @@ public final class Circuit {
             bypassFlags[i] = elementArray[i].bypassable();
             fixed += bypassFlags[i] ? 0 : 1;
         }
+        bending = new Stage(Arrays.stream(elementArray).filter(Element::bypassable).toArray(Element[]::new));
+        due = new Element[elementArray.length - fixed];
         fixedElements = new int[fixed];
         for (int i = 0, k = 0; i < elementArray.length; i++) {
             if (!bypassFlags[i]) {
@@ -2167,7 +2272,9 @@ public final class Circuit {
             boolean bends = e.isNonLinear();
             nonLinear |= bends;
             followsSolution |= bends && !e.fixedInStep();
-            (bends ? each : once).add(e);
+            if (bends || Overrides.DO_STEP.by(e)) {
+                (bends ? each : once).add(e);
+            }
             if (e.stampsStep()) {
                 stepped.add(e);
             }
@@ -2312,17 +2419,20 @@ public final class Circuit {
         } else {
             solved = new double[0]; // the very first step failed: there is nothing to go back to
         }
-        for (Element e : solvedHere) {
-            e.calculateCurrent();
-        }
-        for (Element e : solvedHere) {
+        calculateCurrents();
+        for (Element e : rollingBack) {
             e.rollback();
         }
     }
 
     private final class StamperImpl implements Stamper {
         boolean matrixLocked;
+        /** The element whose stamps are being kept (see {@link #reevaluate}), and how many it has made. */
         Element recording;
+        int stamps;
+        int rights;
+        /** Whether it took out a stamp so large that it leaves a trace. */
+        boolean loud;
         /** The slots that the element now stamping used the last time, in order, and how far along it is. */
         int[] guess = Element.NO_SLOTS;
         int guessAt;
@@ -2338,20 +2448,7 @@ public final class Circuit {
                     throw new IllegalArgumentException("non-finite matrix stamp " + x);
                 }
                 if (recording != null) {
-                    Element e = recording;
-                    if (e.bypassStamps == e.bypassSlots.length) {
-                        e.bypassSlots = Arrays.copyOf(e.bypassSlots, 2 * e.bypassStamps);
-                        e.bypassValues = Arrays.copyOf(e.bypassValues, 2 * e.bypassStamps);
-                    }
-                    // an element stamps the same positions in the same order every time it
-                    // is evaluated: the slot it used last time at this point is a check, not
-                    // a hash lookup, away
-                    int k = e.bypassStamps;
-                    int slot = k < e.bypassPrev && sparseSystem.slotIs(e.bypassSlots[k], row - 1, col - 1)
-                        ? e.bypassSlots[k] : sparseSystem.slotAt(row - 1, col - 1);
-                    sparseSystem.addHeld(slot, x);
-                    e.bypassSlots[e.bypassStamps] = slot;
-                    e.bypassValues[e.bypassStamps++] = x;
+                    record(recording, row - 1, col - 1, x);
                 } else if (sparse) {
                     int k = guessAt++;
                     if (k >= guess.length) {
@@ -2368,22 +2465,118 @@ public final class Circuit {
             }
         }
 
+        private final double[] nine = new double[9];
+
+        @Override
+        public void stampThree(int a, int b, int c, double aa, double ab, double ac, double ba, double bb, double bc,
+                               double ca, double cb, double cc) {
+            Element e = recording;
+            if (e == null || stamps > 0) {
+                Stamper.super.stampThree(a, b, c, aa, ab, ac, ba, bb, bc, ca, cb, cc);
+                return;
+            }
+            // (every stamp of a transistor is a sum of these, and none is larger than all of them)
+            double size = Math.abs(aa) + Math.abs(bb) + Math.abs(cc);
+            if (!Double.isFinite(size)) {
+                throw new IllegalArgumentException("non-finite matrix stamp of " + e);
+            }
+            loud |= !(e.bypassSize < LOUD);
+            e.bypassSize = size;
+            if (e.bypassStamps == 0 || e.bypassWhich == null) {
+                Stamper.super.stampThree(a, b, c, aa, ab, ac, ba, bb, bc, ca, cb, cc);
+                e.bypassWhich = which(a > 0, b > 0, c > 0);
+                return;
+            }
+            double[] g = nine;
+            g[0] = aa;
+            g[1] = ab;
+            g[2] = ac;
+            g[3] = ba;
+            g[4] = bb;
+            g[5] = bc;
+            g[6] = ca;
+            g[7] = cb;
+            g[8] = cc;
+            stamps = e.bypassStamps;
+            sparseSystem.replaceHeld(e.bypassSlots, e.bypassValues, stamps, g, e.bypassWhich);
+        }
+
+        private static int[] which(boolean a, boolean b, boolean c) {
+            boolean[] there = {a, b, c};
+            return java.util.stream.IntStream.range(0, 9).filter(k -> there[k / 3] && there[k % 3]).toArray();
+        }
+
+        /**
+         * A stamp of an element whose stamps are kept, in the place of the one it made there last. An element
+         * stamps the same positions in the same order every time: the slot it used last time at this point is
+         * a check, not a hash lookup, away.
+         */
+        private void record(Element e, int row, int col, double x) {
+            int k = stamps++;
+            if (k < e.bypassStamps && sparseSystem.slotIs(e.bypassSlots[k], row, col)) {
+                double was = e.bypassValues[k];
+                // a junction guessed far past its knee stamps so much that taking it out again
+                // leaves a rounding error to be reckoned with, or no number at all
+                loud |= !(Math.abs(was) < LOUD);
+                sparseSystem.addHeld(e.bypassSlots[k], x - was);
+                e.bypassValues[k] = x;
+                return;
+            }
+            takeOut(e, k);
+            if (k == e.bypassSlots.length) {
+                e.bypassSlots = Arrays.copyOf(e.bypassSlots, 2 * k);
+                e.bypassValues = Arrays.copyOf(e.bypassValues, 2 * k);
+            }
+            int slot = sparseSystem.slotAt(row, col);
+            sparseSystem.addHeld(slot, x);
+            e.bypassSlots[k] = slot;
+            e.bypassValues[k] = x;
+            e.bypassStamps = k + 1;
+        }
+
+        /** Takes the stamps an element made the last time, from the {@code from}th on, out of the matrix. */
+        void takeOut(Element e, int from) {
+            for (int k = from; k < e.bypassStamps; k++) {
+                loud |= !(Math.abs(e.bypassValues[k]) < LOUD);
+                sparseSystem.addHeld(e.bypassSlots[k], -e.bypassValues[k]);
+            }
+            e.bypassStamps = Math.min(e.bypassStamps, from);
+        }
+
+        void takeOutRight(Element e, int from) {
+            for (int k = from; k < e.bypassRhsCount; k++) {
+                heldRhs[e.bypassRows[k]] -= e.bypassRhs[k];
+            }
+            e.bypassRhsCount = Math.min(e.bypassRhsCount, from);
+        }
+
         @Override
         public void stampRightSide(int row, double x) {
             if (row > 0) {
-                Element e = recording;
-                if (e == null) {
+                if (recording == null) {
                     rightSide[row - 1] += x;
                 } else {
-                    heldRhs[row - 1] += x;
-                    if (e.bypassRhsCount == e.bypassRows.length) {
-                        e.bypassRows = Arrays.copyOf(e.bypassRows, 2 * e.bypassRhsCount);
-                        e.bypassRhs = Arrays.copyOf(e.bypassRhs, 2 * e.bypassRhsCount);
-                    }
-                    e.bypassRows[e.bypassRhsCount] = row - 1;
-                    e.bypassRhs[e.bypassRhsCount++] = x;
+                    recordRight(recording, row - 1, x);
                 }
             }
+        }
+
+        private void recordRight(Element e, int row, double x) {
+            int k = rights++;
+            if (k < e.bypassRhsCount && e.bypassRows[k] == row) {
+                heldRhs[row] += x - e.bypassRhs[k];
+                e.bypassRhs[k] = x;
+                return;
+            }
+            takeOutRight(e, k);
+            if (k == e.bypassRows.length) {
+                e.bypassRows = Arrays.copyOf(e.bypassRows, 2 * k);
+                e.bypassRhs = Arrays.copyOf(e.bypassRhs, 2 * k);
+            }
+            heldRhs[row] += x;
+            e.bypassRows[k] = row;
+            e.bypassRhs[k] = x;
+            e.bypassRhsCount = k + 1;
         }
 
         @Override

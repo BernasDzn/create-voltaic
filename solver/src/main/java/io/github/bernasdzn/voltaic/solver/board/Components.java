@@ -349,7 +349,7 @@ final class Components {
 
         @Override
         void update(double dt) {
-            showA = dissipation() / ratedPower;
+            showA = watts / ratedPower;
         }
 
         @Override

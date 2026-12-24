@@ -20,6 +20,7 @@ package io.github.bernasdzn.voltaic.solver.board;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.bernasdzn.voltaic.solver.element.Polyfuse;
 import io.github.bernasdzn.voltaic.solver.element.Waveform;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
@@ -185,5 +186,33 @@ class BusyServerTest {
         assertTrue(highest < 25, "the smoothing capacitors stood at " + highest + " V");
         double raw = plus.pinVoltage(pin(plus, "RAW").index()), neg = minus.pinVoltage(pin(minus, "RAW").index());
         assertTrue(raw > 16 && neg < -16, "it stands at " + raw + " and " + neg + " V with time enough");
+    }
+
+    /**
+     * The same supply on wires that cover less than a millisecond of a tick. In such a scrap of the wave
+     * there is no mains to be seen, and the boards took the volts it ended at for direct current. A
+     * transformer is a short circuit to that, and their fuses tripped for good.
+     */
+    @Test
+    void aPowerSupplyWaitsForAWholeCycleOfItsMains() throws IOException {
+        BoardDevice plus = board("supply_plus.pcb");
+        SignalSourceDevice mains = new SignalSourceDevice(ids++, Waveform.sineRms(120, 50, 0), 0.01, Device.Domain.AC);
+        g.addDevice(mains);
+        g.connect(mains.terminal(1), pin(plus, "GND"), Wire.Gauge.LIGHT, 2);
+        g.connect(mains.terminal(0), pin(plus, "LIVE"), Wire.Gauge.LIGHT, 2);
+        BoardHost host = new BoardHost(g);
+        for (int t = 0; t < 40; t++) {
+            host.tick(DT);
+        }
+        Polyfuse fuse = plus.board().circuit().elements().stream().filter(e -> e instanceof Polyfuse)
+            .map(e -> (Polyfuse) e).findFirst().orElseThrow();
+        double warm = fuse.celsius();
+        for (int t = 0; t < 200; t++) {
+            g.tick(0.0007);
+            host.beginTick();
+            host.simulator().tick(DT);
+            assertFalse(plus.burnt(), "burnt at tick " + t + ": " + plus.burnCause());
+        }
+        assertTrue(fuse.celsius() < warm + 2, "its fuse went from " + warm + " to " + fuse.celsius() + " degrees");
     }
 }
