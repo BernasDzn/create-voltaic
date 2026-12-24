@@ -310,7 +310,11 @@ public final class GuideCheck {
             goals.removeIf(g -> g.done().holds(bench::get));
         }
         for (Bench.Goal g : goals) {
-            bad(p, at + "no solve line reaches the goal '" + g.text() + "'");
+            if (spec.solution().isEmpty()) {
+                unwritten.add(p.id + ".md: " + at + "no solve line says how to reach '" + g.text() + "'");
+            } else {
+                bad(p, at + "the solve lines don't reach the goal '" + g.text() + "'");
+            }
         }
     }
 

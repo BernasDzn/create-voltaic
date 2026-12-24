@@ -29,7 +29,7 @@ import java.util.List;
  * y: OUT1 | Output, V        (one line each)
  * series: R1.value = 1k, 10k | R = %s   (one line for each value)
  * steps: 60
- * settle: 0.05               (seconds of circuit time at each point)
+ * settle: 0.05               (seconds of circuit time at each point; "warm" before the first)
  * scale: log                 (a logarithmic y axis)
  * </pre>
  */
@@ -150,7 +150,7 @@ public final class Curve {
                     }
                 } else {
                     bench.set(sweep, x[i]);
-                    bench.advance(i == 0 ? 4 * settle : settle, Long.MAX_VALUE);
+                    bench.advance(i == 0 ? Math.max(4 * settle, circuit.warm) : settle, Long.MAX_VALUE);
                 }
                 for (int k = 0; k < y.length; k++) {
                     double v = readings.get(k).expr().eval(bench::get);

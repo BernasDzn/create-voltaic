@@ -9,7 +9,7 @@ tags: light, bulb, filament, socket, lumen, tungsten
 see: machines/led_pilot_light, power/voltage_regulator
 terminals:
   +: Red post. A filament works either way round, and on AC.
-  -: Black post.
+  -: Blue post.
 ---
 The socket comes empty. **Right-click it with a bulb** to screw it in, with an empty hand to take it out.
 

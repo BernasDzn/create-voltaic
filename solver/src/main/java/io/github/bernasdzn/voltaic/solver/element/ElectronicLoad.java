@@ -33,8 +33,8 @@ import io.github.bernasdzn.voltaic.solver.Stamper;
  *   <li>{@link Mode#POWER}: a conductance P&nbsp;/&nbsp;V<sup>2</sup>, with V<sup>2</sup>
  *       averaged over {@value #POWER_LOOP_SECONDS}&nbsp;s by its regulation loop (a mean
  *       square, so on AC it holds the true mean power), and never below
- *       {@value #MIN_VOLTS}&nbsp;V. Like a real constant-power load it can pull a weak supply
- *       down until it collapses.</li>
+ *       {@value #MIN_VOLTS}&nbsp;V. It measures for that long before it draws anything. Like a
+ *       real constant-power load it can pull a weak supply down until it collapses.</li>
  * </ul>
  *
  * <p>Terminal 0 is positive, 1 negative; {@link #current()} is what it draws, from + to &minus;.
@@ -54,9 +54,9 @@ public class ElectronicLoad extends Element {
     private double setCurrent;
     private double setPower;
     private boolean enabled = true;
-    private double meanSquare = Double.NaN;
-    private double powerG;
-    private double firstSquare = -1;
+    private double meanSquare;
+    /** How long the power loop has measured, until it has seen one loop time. */
+    private double measured;
     private double lastG = LEAK;
     private double current;
 
@@ -121,17 +121,8 @@ public class ElectronicLoad extends Element {
                     g = setCurrent / KNEE_VOLTS * (1 - th * th) + LEAK;
                 }
                 default -> {
-                    double ms = meanSquare;
-                    if (Double.isNaN(ms)) {
-                        // the loop's first step: regulate on the voltage being solved for
-                        ms = v * v;
-                        if (Math.abs(ms - firstSquare) > 1e-3 * Math.max(1, ms)) {
-                            it.notConverged();
-                        }
-                        firstSquare = ms;
-                    }
-                    powerG = setPower / Math.max(ms, MIN_VOLTS * MIN_VOLTS);
-                    g = powerG + LEAK;
+                    g = LEAK + (measured < POWER_LOOP_SECONDS ? 0
+                        : setPower / Math.max(meanSquare, MIN_VOLTS * MIN_VOLTS));
                     i = g * v;
                 }
             }
@@ -149,8 +140,9 @@ public class ElectronicLoad extends Element {
     protected void stepFinished(double dt) {
         if (mode == Mode.POWER && enabled) {
             double v = volts(0) - volts(1);
-            if (Double.isNaN(meanSquare)) {
-                meanSquare = v * v;
+            if (measured < POWER_LOOP_SECONDS) {
+                meanSquare = (meanSquare * measured + v * v * dt) / (measured + dt);
+                measured += dt;
                 return;
             }
             double a = 1 - Math.exp(-dt / POWER_LOOP_SECONDS);

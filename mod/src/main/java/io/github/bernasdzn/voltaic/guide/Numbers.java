@@ -62,7 +62,7 @@ public final class Numbers {
     /** Like {@link #of}, but keeps its zeros, so that a changing number holds its width. */
     public static String steady(double v, String unit) {
         double a = Math.abs(v);
-        if (!Double.isFinite(v) || a >= 1e12 || a < 1e-9) {
+        if (!Double.isFinite(v) || a >= 1e12 || a < 1e-9 || unit.isEmpty() && a < 1000 && v == Math.rint(v)) {
             return of(v, unit);
         }
         int e = PREFIXED.contains(unit) ? Math.max(-4, Math.min(3, (int) Math.floor(Math.log10(a * 1.0005) / 3))) : 0;

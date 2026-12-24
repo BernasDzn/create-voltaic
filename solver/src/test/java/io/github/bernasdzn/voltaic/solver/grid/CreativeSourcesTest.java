@@ -222,6 +222,23 @@ class CreativeSourcesTest {
     }
 
     @Test
+    void constantPowerOnAWeakSupplySettlesHighOrCollapses() {
+        // 120 V behind 1 ohm can give 3600 W: below that the load finds the higher of its two voltages
+        SignalSourceDevice dc = new SignalSourceDevice(1, Waveform.dc(120), 1, Device.Domain.DC);
+        ElectronicLoadDevice load = new ElectronicLoadDevice(2, ElectronicLoad.Mode.POWER, 10, 3, 1000);
+        ElectricalGrid g = new ElectricalGrid();
+        g.addDevice(dc);
+        g.addDevice(load);
+        across(g, dc, load, Wire.Gauge.HEAVY, 1);
+        run(g, 1);
+        assertEquals(1000, load.power(), 5);
+        assertEquals(60 + Math.sqrt(60 * 60 - 1000), load.voltage(), 0.5);
+        load.configure(ElectronicLoad.Mode.POWER, 10, 3, 4500, true);
+        run(g, 2);
+        assertTrue(load.voltage() < 10, "collapsed: " + load.voltage());
+    }
+
+    @Test
     void electronicLoadSinksConstantPowerFromAc() {
         SignalSourceDevice ac = new SignalSourceDevice(1, Waveform.sineRms(240, 50, 0), 0.01, Device.Domain.AC);
         ElectronicLoadDevice load = new ElectronicLoadDevice(2, ElectronicLoad.Mode.POWER, 10, 3, 1000);
