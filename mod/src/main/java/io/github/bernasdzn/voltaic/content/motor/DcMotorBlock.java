@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.content.motor;
 
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
+import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.PlacedBlock;
 import io.github.bernasdzn.voltaic.util.Placement;
 import com.simibubi.create.foundation.block.IBE;
@@ -26,10 +27,9 @@ import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.content.dynamo.FieldTerminals;
 import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
+import io.github.bernasdzn.voltaic.util.Tunable;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -45,7 +45,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * and the current it draws follows the stress on its kinetic network. Stalled, it
  * draws its locked-rotor current: about twenty times the rating.
  */
-public class DcMotorBlock extends DirectionalKineticBlock implements PlacedBlock, IBE<DcMotorBlockEntity>, ElectricalBlock {
+public class DcMotorBlock extends DirectionalKineticBlock implements PlacedBlock, IBE<DcMotorBlockEntity>, ElectricalBlock,
+    Tunable {
     /** No-load speed at {@link #RATED_VOLTAGE}; twice the voltage gives twice the speed. */
     public static final double RATED_RPM = 128;
     public static final double RATED_VOLTAGE = 120;
@@ -117,14 +118,16 @@ public class DcMotorBlock extends DirectionalKineticBlock implements PlacedBlock
         return Placement.DIRECTIONAL.pixel(state, 0, 1, 13);
     }
 
-    /** Sneak-use with an empty hand steps the shunt field rheostat (while the field terminals are free). */
+    /** The shunt field rheostat, while the field terminals are free. */
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                               BlockHitResult hit) {
-        if (!player.isShiftKeyDown()) {
-            return super.useWithoutItem(state, level, pos, player, hit);
-        }
-        return FieldTerminals.stepRheostat(level, pos, player);
+    public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
+        return getBlockEntityOptional(level, pos).filter(DcMotorBlockEntity::shuntLinked)
+            .map(be -> FieldTerminals.dial(false, RATED_VOLTAGE, be.rheostat())).orElse(null);
+    }
+
+    @Override
+    public void tune(BlockState state, ServerLevel level, BlockPos pos, int part, int step) {
+        FieldTerminals.setRheostat(level, pos, step);
     }
 
     @Override

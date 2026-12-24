@@ -23,12 +23,15 @@ import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.FieldControllerDevice;
+import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.PlacedBlock;
 import io.github.bernasdzn.voltaic.util.Placement;
+import io.github.bernasdzn.voltaic.util.Tunable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -54,12 +57,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * terminals take a steady exciter voltage (a battery, a small dynamo); its output goes to
  * a generator's field. The handle sweeps from full reverse through off to full forward:
  * the output voltage, and with it the generator's voltage and the motor's speed, follows
- * smoothly, and reverses through zero. Use moves the handle a notch forward, sneak-use a
- * notch back. A redstone signal winds the output back towards off: at 15 the drive stops,
+ * smoothly, and reverses through zero. Hold and drag on it to move the handle. A redstone signal winds the output back towards off: at 15 the drive stops,
  * whichever way it was going.
  */
 public class FieldControllerBlock extends Block implements IBE<FieldControllerBlockEntity>, ElectricalBlock,
-    PlacedBlock {
+    PlacedBlock, Tunable {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** The handle as the model shows it: 0 full reverse, 2 off, 4 full forward. */
     public static final IntegerProperty HANDLE = IntegerProperty.create("handle", 0, 4);
@@ -113,12 +115,20 @@ public class FieldControllerBlock extends Block implements IBE<FieldControllerBl
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                               BlockHitResult hit) {
-        if (!level.isClientSide) {
-            getBlockEntityOptional(level, pos).ifPresent(be -> be.notch(player, player.isShiftKeyDown() ? -1 : 1));
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+    public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
+        return getBlockEntityOptional(level, pos).map(be -> Dial.live(Tunable.title("field_controller"), 2 * NOTCHES,
+            be.notch() + NOTCHES, i -> notchText(i - NOTCHES))).orElse(null);
+    }
+
+    @Override
+    public void tune(BlockState state, ServerLevel level, BlockPos pos, int part, int step) {
+        getBlockEntityOptional(level, pos).ifPresent(be -> be.setNotch(step - NOTCHES));
+    }
+
+    private static Component notchText(int notch) {
+        String key = notch == 0 ? "voltaic.field_controller.off"
+            : notch > 0 ? "voltaic.field_controller.forward" : "voltaic.field_controller.reverse";
+        return Component.translatable(key, Math.abs(notch * 100 / NOTCHES));
     }
 
     /** The model step for a handle notch. */

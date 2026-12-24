@@ -24,10 +24,11 @@ import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.LedDevice;
+import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.PlacedBlock;
 import io.github.bernasdzn.voltaic.util.Placement;
+import io.github.bernasdzn.voltaic.util.Tunable;
 import java.util.Locale;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -35,7 +36,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeItem;
@@ -64,11 +64,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * moment it stops, with no filament to warm or cool. Inside are a dropping resistor, a small
  * bridge rectifier and the LED (see {@link LedDevice}), so it works either way round and on AC.
  *
- * <p>Mounts on walls, floors and ceilings ({@link Placement#SURFACE}). Using it with an empty hand
- * steps its rated voltage (the dropping resistor) through {@link #RATINGS}; a dye changes the lens;
+ * <p>Mounts on walls, floors and ceilings ({@link Placement#SURFACE}). Hold and drag on
+ * it to set its rated voltage (the dropping resistor) to one of {@link #RATINGS}; a dye changes the lens;
  * a fresh pilot light on a burnt one swaps the insert and keeps the wires.
  */
-public class LedPilotLightBlock extends Block implements IBE<LedPilotLightBlockEntity>, ElectricalBlock, PlacedBlock {
+public class LedPilotLightBlock extends Block implements IBE<LedPilotLightBlockEntity>, ElectricalBlock, PlacedBlock,
+    Tunable {
     /** Supplies the dropping resistor can be picked for, volts. */
     public static final double[] RATINGS = {6, 12, 24, 48, 120, 240};
     /** 120 V: the grid's lamp and relay voltage. */
@@ -156,22 +157,20 @@ public class LedPilotLightBlock extends Block implements IBE<LedPilotLightBlockE
         }
     }
 
-    /** An empty hand steps the rated voltage, i.e. fits the dropping resistor for another supply. */
+    /** The rated voltage, i.e. the dropping resistor fitted for a supply. */
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                               BlockHitResult hit) {
-        if (level instanceof ServerLevel serverLevel) {
-            int step = player.isShiftKeyDown() ? RATINGS.length - 1 : 1;
-            BlockState next = state.setValue(RATING, (state.getValue(RATING) + step) % RATINGS.length);
-            level.setBlock(pos, next, Block.UPDATE_ALL);
-            if (LevelGrid.get(serverLevel).device(pos) instanceof LedDevice led) {
-                led.setRatedVoltage(ratedVoltage(next));
-            }
-            level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.3f, 1.8f);
-            player.displayClientMessage(Component.translatable("voltaic.led.rating",
-                String.format(Locale.ROOT, "%.0f", ratedVoltage(next))).withStyle(ChatFormatting.GOLD), true);
+    public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
+        return Dial.onRelease(Tunable.title("led_pilot_light"), RATINGS.length - 1, state.getValue(RATING),
+            i -> Component.literal(String.format(Locale.ROOT, "%.0f V", RATINGS[i])));
+    }
+
+    @Override
+    public void tune(BlockState state, ServerLevel level, BlockPos pos, int part, int step) {
+        BlockState next = state.setValue(RATING, step);
+        level.setBlock(pos, next, Block.UPDATE_ALL);
+        if (LevelGrid.get(level).device(pos) instanceof LedDevice led) {
+            led.setRatedVoltage(ratedVoltage(next));
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

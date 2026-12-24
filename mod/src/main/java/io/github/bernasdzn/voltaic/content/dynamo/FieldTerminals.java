@@ -19,22 +19,19 @@ package io.github.bernasdzn.voltaic.content.dynamo;
 
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
+import io.github.bernasdzn.voltaic.util.Dial;
+import io.github.bernasdzn.voltaic.util.Tunable;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
 
 /**
  * What the wound-field DC machines (dynamo, station dynamo, DC motor) share: the field
  * terminals F+ and F- beside the armature's, the built-in shunt field rheostat that
- * sneak-use steps while the shunt links are in, and the goggle line for the field.
+ * a hand turns while the shunt links are in, and the goggle line for the field.
  */
 public final class FieldTerminals {
     private FieldTerminals() {}
@@ -49,29 +46,17 @@ public final class FieldTerminals {
         };
     }
 
-    /** Sneak-use: steps the shunt field rheostat, or says the field is wired out. */
-    public static InteractionResult stepRheostat(Level level, BlockPos pos, Player player) {
-        if (level instanceof ServerLevel serverLevel
-            && LevelGrid.get(serverLevel).device(pos) instanceof WoundDcMachineDevice machine) {
-            if (!machine.isShuntLinked()) {
-                player.displayClientMessage(Component.translatable("voltaic.dc_machine.field_wired_out")
-                    .withStyle(ChatFormatting.GRAY), true);
-                return InteractionResult.SUCCESS;
-            }
-            double[] settings = WoundDcMachineDevice.RHEOSTAT_SETTINGS;
-            double next = settings[0];
-            for (int i = 0; i < settings.length; i++) {
-                if (Math.abs(settings[i] - machine.rheostat()) < 1e-6) {
-                    next = settings[(i + 1) % settings.length];
-                }
-            }
-            machine.setRheostat(next);
-            level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4f, 1.2f);
-            player.displayClientMessage(Component.translatable("voltaic.dc_machine.rheostat",
-                rheostatText(machine.rating().generator(), machine.rating().volts(), next))
-                .withStyle(ChatFormatting.GOLD), true);
+    /** The shunt field rheostat, for a hand to turn. */
+    public static Dial dial(boolean generator, double ratedVolts, double rheostat) {
+        double[] settings = WoundDcMachineDevice.RHEOSTAT_SETTINGS;
+        return Dial.live(Tunable.title("field"), settings.length - 1, Dial.nearest(settings, rheostat),
+            i -> rheostatText(generator, ratedVolts, settings[i]));
+    }
+
+    public static void setRheostat(ServerLevel level, BlockPos pos, int step) {
+        if (LevelGrid.get(level).device(pos) instanceof WoundDcMachineDevice machine && machine.isShuntLinked()) {
+            machine.setRheostat(WoundDcMachineDevice.RHEOSTAT_SETTINGS[step]);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     /** A dynamo's rheostat is marked in the volts it builds up to; a motor's in field strength. */

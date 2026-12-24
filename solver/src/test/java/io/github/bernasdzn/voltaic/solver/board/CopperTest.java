@@ -70,6 +70,24 @@ class CopperTest {
         return melted;
     }
 
+    /**
+     * The intercom's lodge while its bell rings: 40 mA at most. A buzzer's contact that closed under
+     * the coil's 120 V was read as carrying 2 kA, for one sample, and the board's copper melted.
+     */
+    @Test
+    void aRingingBellLeavesItsCopperCold() throws java.io.IOException {
+        Board b = new Board(BoardDesign.decode(java.nio.file.Files.readString(
+            java.nio.file.Path.of("..", "docs", "layouts", "machines", "intercom_lodge.pcb")).trim()));
+        for (int i = 0; i < b.design().pins().size(); i++) {
+            if (b.design().pins().get(i).name().equals("CALL")) {
+                b.setPinDrive(i, 12, 1);
+            }
+        }
+        assertEquals(List.of(), run(b, 5), "copper that melted");
+        assertTrue(b.copper().hottest().temperature() < Copper.AMBIENT + 1,
+            "its hottest copper is at " + b.copper().hottest().temperature());
+    }
+
     @Test
     void everyTraceInSeriesCarriesTheLoadCurrent() {
         Board b = new Board(load(12, 1, 0));

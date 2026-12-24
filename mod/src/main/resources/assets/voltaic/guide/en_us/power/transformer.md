@@ -35,7 +35,7 @@ warm: 0.5
 caption: A tenth of the voltage, ten times the current: the power is the same on both sides.
 ```
 
-- **Right-click with an empty hand** to move the tap up 5 %, **sneak-right-click** to move it down, from −10 % to +10 %. Use it to make up for what a long line loses.
+- **Hold right-click on it and drag** to move the tap in steps of 5 %, from −10 % to +10 %. Use it to make up for what a long line loses.
 - Overloaded, its oil heats. Goggles say so before anything fails.
 
 > [!DANGER]

@@ -15,7 +15,7 @@ Motors, transformers and the arc furnace draw a magnetising current that sloshes
 
 Four steps of 5 kVAr:
 
-- **Sneak-right-click with an empty hand** steps from 0 to 4.
+- **Hold right-click on it and drag** to put 0 to 4 steps in.
 - A **redstone signal** overrides it: one step for each quarter of the signal.
 - Lamps on the front show the steps that are in. A step taken out must drain through its bleeder before it can go back.
 

@@ -41,7 +41,7 @@ caption: Load it and the speed drops a little while the current climbs.
 | How | What you get |
 |---|---|
 | Supply voltage | Speed in proportion. The best way, with a [Ward Leonard drive](guide:builds/ward_leonard) in front. |
-| Field rheostat | **Sneak-right-click with an empty hand**, 80 to 120 %. A weaker field runs it *faster*, with less torque per amp. |
+| Field rheostat | **Hold right-click on it and drag**, 80 to 120 %. A weaker field runs it *faster*, with less torque per amp. |
 | Resistor bank in the + wire | Slower, and the speed then sags with every bit of load. |
 
 > [!WARNING]

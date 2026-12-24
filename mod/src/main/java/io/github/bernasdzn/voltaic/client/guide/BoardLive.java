@@ -23,7 +23,6 @@ import io.github.bernasdzn.voltaic.client.board.PartSymbols;
 import io.github.bernasdzn.voltaic.guide.Bench;
 import io.github.bernasdzn.voltaic.guide.BoardBench;
 import io.github.bernasdzn.voltaic.guide.Fields;
-import io.github.bernasdzn.voltaic.guide.GuideBook;
 import io.github.bernasdzn.voltaic.guide.GuidePage;
 import io.github.bernasdzn.voltaic.guide.LiveSpec;
 import io.github.bernasdzn.voltaic.guide.Numbers;
@@ -377,6 +376,8 @@ final class BoardLive extends Live {
             }
             if (board.melted() || b.partFailed(i)) {
                 tip.add(act("voltaic.guide.act.replace"));
+            } else if (p.kind().isContinuousControl()) {
+                tip.add(act("voltaic.guide.act.turn"));
             } else if (p.kind().isControl() || p.kind() == Kind.REDSTONE_RELAY) {
                 tip.add(act("voltaic.guide.act.work"));
             }
@@ -449,6 +450,13 @@ final class BoardLive extends Live {
             }
             return p != null;
         }
+        if (board.isKnob(i)) {
+            knob = i;
+            knobAt = board.knob(i);
+            knobX = mx;
+            knobY = my;
+            return true;
+        }
         boolean replaces = board.melted() || board.board().partFailed(i);
         if (board.poke(i)) {
             if (replaces) {
@@ -461,8 +469,22 @@ final class BoardLive extends Live {
         return false;
     }
 
+    /** The knob in hand, or -1; where it stood when taken, and where the mouse took it. */
+    private int knob = -1;
+    private double knobAt, knobX, knobY;
+    /** How far the mouse drags a knob from one end to the other, in pixels. */
+    private static final double KNOB_TRAVEL = 120;
+
+    @Override
+    void dragStage(double mx, double my, int button) {
+        if (board.isKnob(knob)) {
+            board.turn(knob, knobAt + (mx - knobX - (my - knobY)) / KNOB_TRAVEL);
+        }
+    }
+
     @Override
     void releaseStage() {
+        knob = -1;
         // a quick tap still holds the button down long enough to see
         if (board.holding()) {
             release = 12;

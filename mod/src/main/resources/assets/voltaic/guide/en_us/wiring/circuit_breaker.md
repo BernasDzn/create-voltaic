@@ -11,7 +11,7 @@ terminals:
   load: The brass post underneath.
 ---
 - **Right-click with an empty hand** to close or open it. A new one is **open**.
-- **Sneak-right-click** changes the trip setting: 10, 20, 40, 60, 100 or 160 A.
+- **Hold right-click on it and drag** to change the trip setting: 10, 20, 40, 60, 100 or 160 A.
 - A **rising redstone signal closes it**. Redstone never opens it.
 - A comparator reads how close it is to tripping: put a lamp on it for a warning.
 

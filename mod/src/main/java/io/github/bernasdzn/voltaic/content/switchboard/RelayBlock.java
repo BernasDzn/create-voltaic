@@ -17,8 +17,10 @@
  */
 package io.github.bernasdzn.voltaic.content.switchboard;
 
+import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.PlacedBlock;
 import io.github.bernasdzn.voltaic.util.Placement;
+import io.github.bernasdzn.voltaic.util.Tunable;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 
@@ -65,11 +67,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * circuits, so a small 120 V push-button circuit can switch a 2400 V line, over any length of
  * cable and through unloaded chunks.
  * <p>
- * Sneak-use with an empty hand rewires the contact between normally open and normally
- * closed, or dresses a contact that overcurrent has welded shut. While the armature is
+ * Hold and drag on it to rewire the contact between normally open and normally
+ * closed. Sneak-use dresses a contact that overcurrent has welded shut. While the armature is
  * pulled in the relay gives a redstone signal, and a comparator reads the coil current.
  */
-public class RelayBlock extends Block implements IBE<RelayBlockEntity>, ElectricalBlock, PlacedBlock {
+public class RelayBlock extends Block implements IBE<RelayBlockEntity>, ElectricalBlock, PlacedBlock,
+    Tunable {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** Floor, wall or ceiling; old saves (which had no face) load as a wall. */
     public static final EnumProperty<AttachFace> FACE = Placement.FACE;
@@ -172,13 +175,23 @@ public class RelayBlock extends Block implements IBE<RelayBlockEntity>, Electric
                 .withStyle(ChatFormatting.GOLD), true);
             return InteractionResult.SUCCESS;
         }
-        boolean nc = !contact.isNormallyClosed();
-        contact.setNormallyClosed(nc);
-        level.setBlock(pos, state.setValue(NORMALLY_CLOSED, nc), Block.UPDATE_ALL);
-        level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4f, 1.6f);
-        player.displayClientMessage(Component.translatable(nc ? "voltaic.relay.set_nc" : "voltaic.relay.set_no")
-            .withStyle(ChatFormatting.GOLD), true);
         return InteractionResult.SUCCESS;
+    }
+
+    /** The contact: open or closed while the coil is dead. A welded one has to be filed apart first. */
+    @Override
+    public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
+        return getBlockEntityOptional(level, pos).filter(be -> !be.welded()).map(be -> Dial.onRelease(
+            Tunable.title("relay"), 1, state.getValue(NORMALLY_CLOSED) ? 1 : 0,
+            i -> Component.translatable(i == 1 ? "voltaic.tuning.relay.nc" : "voltaic.tuning.relay.no"))).orElse(null);
+    }
+
+    @Override
+    public void tune(BlockState state, ServerLevel level, BlockPos pos, int part, int step) {
+        if (LevelGrid.get(level).device(pos) instanceof RelayLink.Coil coil && !coil.link().contact().isWelded()) {
+            coil.link().contact().setNormallyClosed(step == 1);
+            level.setBlock(pos, state.setValue(NORMALLY_CLOSED, step == 1), Block.UPDATE_ALL);
+        }
     }
 
     @Override

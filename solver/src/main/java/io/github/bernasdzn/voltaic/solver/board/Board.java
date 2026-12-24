@@ -976,12 +976,12 @@ public final class Board {
     }
 
     /** Fraction of a tuning part's full value at hand position {@code control}: a twentieth to all of it. */
-    static double tuned(double control) {
+    public static double tuned(double control) {
         return 0.05 + 0.95 * Math.max(0, Math.min(1, control));
     }
 
     /** Coupling of a coupler at hand position {@code control}. */
-    static double coupling(double control) {
+    public static double coupling(double control) {
         return 0.02 + 0.88 * Math.max(0, Math.min(1, control));
     }
 

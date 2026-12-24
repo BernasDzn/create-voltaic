@@ -21,6 +21,7 @@ import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.VoltaicBlocks;
 import io.github.bernasdzn.voltaic.content.lamp.LedPilotLightBlock;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
+import io.github.bernasdzn.voltaic.network.TunePayload;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.device.LedDevice;
 import net.minecraft.core.BlockPos;
@@ -81,19 +82,14 @@ public final class LedGameTests {
             .thenWaitUntil(() -> h.assertTrue(!lit(h, led) && light(h, led) == 0, "dark with a wire cut"))
             .thenExecute(() -> {
                 grid.connect(src, 0, led, 0, Wire.Gauge.LIGHT, 3.5);
-                // two steps back from 24 V: 12 V, then 6 V
-                p.setShiftKeyDown(true);
-                h.getLevel().getBlockState(led).useWithoutItem(h.getLevel(), p, hit);
-                h.getLevel().getBlockState(led).useWithoutItem(h.getLevel(), p, hit);
-                p.setShiftKeyDown(false);
+                h.assertTrue(TunePayload.set(h.getLevel(), led, 0, 0), "set to its first rating, 6 V");
                 h.assertTrue(LedPilotLightBlock.ratedVoltage(h.getLevel().getBlockState(led)) == 6, "rerated to 6 V");
             })
             .thenWaitUntil(() -> h.assertTrue(h.getLevel().getBlockState(led).getValue(LedPilotLightBlock.BURNT),
                 "a 6 V light on 24 V burns out"))
             .thenExecute(() -> {
                 h.assertTrue(!lit(h, led), "a burnt light is dark");
-                h.getLevel().getBlockState(led).useWithoutItem(h.getLevel(), p, hit);
-                h.getLevel().getBlockState(led).useWithoutItem(h.getLevel(), p, hit);
+                h.assertTrue(TunePayload.set(h.getLevel(), led, 0, 2), "set back to 24 V");
                 ItemStack fresh = VoltaicBlocks.LED_PILOT_LIGHT.asStack();
                 p.setItemInHand(InteractionHand.MAIN_HAND, fresh);
                 BlockState s = h.getLevel().getBlockState(led);

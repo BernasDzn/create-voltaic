@@ -17,6 +17,8 @@
  */
 package io.github.bernasdzn.voltaic.content.resistor;
 
+import io.github.bernasdzn.voltaic.guide.Numbers;
+import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.PlacedBlock;
 import io.github.bernasdzn.voltaic.util.Placement;
 
@@ -26,10 +28,12 @@ import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
+import io.github.bernasdzn.voltaic.util.Tunable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -49,14 +53,15 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A cast-iron grid resistor wired in series: a load bank, a current limiter, or a
- * rheostat for a motor's speed. Sneak-use with an empty hand picks the resistance;
+ * rheostat for a motor's speed. Hold and drag on it to pick the resistance;
  * a redstone signal shorts out sections of the grid, down to almost nothing at 15.
  */
-public class ResistorBankBlock extends Block implements IBE<ResistorBankBlockEntity>, ElectricalBlock, PlacedBlock {
+public class ResistorBankBlock extends Block implements IBE<ResistorBankBlockEntity>, ElectricalBlock, PlacedBlock,
+    Tunable {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty HOT = BooleanProperty.create("hot");
 
-    /** Settings in ohms, in the order sneak-use cycles them. */
+    /** Settings in ohms, lowest first. */
     public static final double[] SETTINGS = {0.5, 1, 2, 5, 10, 20, 50, 100};
     public static final double DEFAULT_RESISTANCE = 5;
     /** What's left at full redstone signal: the grid's leads and contacts. */
@@ -102,15 +107,15 @@ public class ResistorBankBlock extends Block implements IBE<ResistorBankBlockEnt
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                               BlockHitResult hit) {
-        if (!player.isShiftKeyDown()) {
-            return InteractionResult.PASS;
-        }
-        if (!level.isClientSide) {
-            getBlockEntityOptional(level, pos).ifPresent(be -> be.cycleSetting(player));
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+    public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
+        return getBlockEntityOptional(level, pos).map(be -> Dial.onRelease(Tunable.title("resistor_bank"),
+            SETTINGS.length - 1, Dial.nearest(SETTINGS, be.setting()),
+            i -> Component.literal(Numbers.of(SETTINGS[i], "\u03a9")))).orElse(null);
+    }
+
+    @Override
+    public void tune(BlockState state, ServerLevel level, BlockPos pos, int part, int step) {
+        getBlockEntityOptional(level, pos).ifPresent(be -> be.setSetting(SETTINGS[step]));
     }
 
     public static double nextSetting(double current) {

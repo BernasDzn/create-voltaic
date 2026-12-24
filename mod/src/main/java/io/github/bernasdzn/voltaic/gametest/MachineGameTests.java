@@ -99,6 +99,10 @@ public final class MachineGameTests {
                 if (LevelGrid.get(h.getLevel()).device(p) instanceof BoardDevice d && d.burnt()) {
                     h.fail(name + ": board at " + p.subtract(at).toShortString() + " burnt: " + d.burnCause());
                 }
+                // melted copper and failed parts smoke too, and leave the board running without them
+                if (h.getLevel().getBlockEntity(p) instanceof CircuitBoardBlockEntity be && be.broken()) {
+                    h.fail(name + ": board at " + p.subtract(at).toShortString() + " has melted copper or a failed part");
+                }
             }
             if (h.getTick() < 10) {
                 return; // wires join and boards start in the first ticks

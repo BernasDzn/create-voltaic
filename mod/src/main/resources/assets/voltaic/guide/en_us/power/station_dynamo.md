@@ -42,7 +42,7 @@ caption: Two 120 V heaters in series share its 240 V. Its big field takes severa
 
 ## Its field
 
-It works like the small dynamo's: self-excited until F+ or F− is wired, with a [rheostat](term:rheostat) you step by **sneak-right-clicking with an empty hand**, from 192 to 288 V.
+It works like the small dynamo's: self-excited until F+ or F− is wired, with a [rheostat](term:rheostat) you set by **holding right-click on it and dragging**, from 192 to 288 V.
 
 > [!WARNING]
 > At 125 A only [heavy cable](guide:wiring/wire) survives, and even that only up to 100 A. Run two cables side by side for the full load.

@@ -123,6 +123,15 @@ public class AlternatorBlockEntity extends KineticBlockEntity implements Readout
         GridBlockEntityHelper.removeDevice(this);
     }
 
+    /** Whether the field is fed from the machine's own exciter. */
+    public boolean selfExcited() {
+        return selfExcited;
+    }
+
+    public float excitation() {
+        return excitation;
+    }
+
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);

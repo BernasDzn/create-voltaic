@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.content.dynamo;
 
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
+import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.PlacedBlock;
 import io.github.bernasdzn.voltaic.util.Placement;
 import com.simibubi.create.foundation.block.IBE;
@@ -25,10 +26,9 @@ import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
+import io.github.bernasdzn.voltaic.util.Tunable;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -44,7 +44,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * shaft generates a voltage proportional to speed, and the electrical load
  * comes back as stress on the kinetic network.
  */
-public class DynamoBlock extends DirectionalKineticBlock implements PlacedBlock, IBE<DynamoBlockEntity>, ElectricalBlock {
+public class DynamoBlock extends DirectionalKineticBlock implements PlacedBlock, IBE<DynamoBlockEntity>, ElectricalBlock,
+    Tunable {
     /** No-load voltage at {@link #RATED_RPM}. */
     public static final double RATED_VOLTAGE = 120;
     public static final double RATED_RPM = 128;
@@ -106,14 +107,16 @@ public class DynamoBlock extends DirectionalKineticBlock implements PlacedBlock,
             : Placement.DIRECTIONAL.pixel(state, 8, 17.25, 3);
     }
 
-    /** Sneak-use with an empty hand steps the shunt field rheostat (while the field terminals are free). */
+    /** The shunt field rheostat, while the field terminals are free. */
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                               BlockHitResult hit) {
-        if (!player.isShiftKeyDown()) {
-            return super.useWithoutItem(state, level, pos, player, hit);
-        }
-        return FieldTerminals.stepRheostat(level, pos, player);
+    public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
+        return getBlockEntityOptional(level, pos).filter(DynamoBlockEntity::shuntLinked)
+            .map(be -> FieldTerminals.dial(true, RATED_VOLTAGE, be.rheostat())).orElse(null);
+    }
+
+    @Override
+    public void tune(BlockState state, ServerLevel level, BlockPos pos, int part, int step) {
+        FieldTerminals.setRheostat(level, pos, step);
     }
 
     @Override

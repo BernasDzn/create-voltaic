@@ -43,6 +43,6 @@ caption: Two batteries, two circuits. A few milliamps on the left switch the lam
 ```
 
 - It pulls in at about 70 % of the coil's voltage and lets go at about 35 %. In between it stays where it was, so it never chatters.
-- **Sneak-right-click with an empty hand** to change the contact between **normally open** and **normally closed**.
-- Overload the contact and it can **weld shut**. The same click files it apart.
+- **Hold right-click on it and drag** to change the contact between **normally open** and **normally closed**.
+- Overload the contact and it can **weld shut**. **Sneak-right-click with an empty hand** files it apart.
 - It gives redstone 15 while pulled in. A comparator reads the coil current.

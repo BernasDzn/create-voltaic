@@ -133,6 +133,10 @@ public class RelayBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
         GridBlockEntityHelper.removeDevice(this);
     }
 
+    boolean welded() {
+        return welded;
+    }
+
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);

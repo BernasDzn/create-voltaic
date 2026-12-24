@@ -25,9 +25,10 @@ import io.github.bernasdzn.voltaic.content.multiblock.MultiblockController;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
+import io.github.bernasdzn.voltaic.util.Dial;
+import io.github.bernasdzn.voltaic.util.Tunable;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.BlockHitResult;
 import io.github.bernasdzn.voltaic.util.Facing;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,7 +50,7 @@ import org.jetbrains.annotations.Nullable;
  * steam engine or large windmill.
  */
 public class StationDynamoBlock extends HorizontalKineticBlock
-    implements IBE<DynamoBlockEntity>, ElectricalBlock, MultiblockController {
+    implements IBE<DynamoBlockEntity>, ElectricalBlock, MultiblockController, Tunable {
     public static final double RATED_VOLTAGE = 240;
     public static final double RATED_RPM = 128;
     public static final double RATED_CURRENT = 125;
@@ -146,14 +147,16 @@ public class StationDynamoBlock extends HorizontalKineticBlock
         return Facing.pixel(8, 32, port == 1 ? 19 : 16, state.getValue(HORIZONTAL_FACING));
     }
 
-    /** Sneak-use with an empty hand steps the shunt field rheostat (while the field terminals are free). */
+    /** The shunt field rheostat, while the field terminals are free. */
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                               BlockHitResult hit) {
-        if (!player.isShiftKeyDown()) {
-            return super.useWithoutItem(state, level, pos, player, hit);
-        }
-        return FieldTerminals.stepRheostat(level, pos, player);
+    public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
+        return getBlockEntityOptional(level, pos).filter(DynamoBlockEntity::shuntLinked)
+            .map(be -> FieldTerminals.dial(true, RATED_VOLTAGE, be.rheostat())).orElse(null);
+    }
+
+    @Override
+    public void tune(BlockState state, ServerLevel level, BlockPos pos, int part, int step) {
+        FieldTerminals.setRheostat(level, pos, step);
     }
 
     @Override

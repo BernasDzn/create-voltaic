@@ -23,12 +23,15 @@ import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
+import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.PlacedBlock;
 import io.github.bernasdzn.voltaic.util.Placement;
+import io.github.bernasdzn.voltaic.util.Tunable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -57,18 +60,17 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <p>A loop hears a station loudest edge-on and not at all face-on, so turning the frame
  * until a station fades away points its face (the null, shown by the pointer) straight at
  * the transmitter, or straight away from it. Two loops some way apart, each on its null,
- * cross at the transmitter. Right-click turns the frame 5 degrees clockwise, sneak-right-click
- * 5 degrees back.
+ * cross at the transmitter. Hold right-click on it and drag to
+ * turn the frame.
  *
  * <p>Next to a mast and wire the loop is a poor aerial (a few millimetres of effective
  * height), so it wants a sensitive receiver and a station not too far off. A flat-top
  * transmitting aerial's horizontal wire blurs the nulls, as on real loops; a plain vertical
  * gives sharp ones.
  */
-public class LoopAerialBlock extends Block implements IBE<LoopAerialBlockEntity>, ElectricalBlock, PlacedBlock {
+public class LoopAerialBlock extends Block implements IBE<LoopAerialBlockEntity>, ElectricalBlock, PlacedBlock,
+    Tunable {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    /** Degrees one click turns the frame. */
-    public static final int STEP_DEGREES = 5;
     /** Copper resistance of the turns at DC, ohms (the grid sees the loop as this between its posts). */
     public static final double DC_OHMS = 0.2;
 
@@ -126,14 +128,21 @@ public class LoopAerialBlock extends Block implements IBE<LoopAerialBlockEntity>
         return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
+    /** Its bearing, a degree at a time. */
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                               BlockHitResult hit) {
-        if (!level.isClientSide) {
-            getBlockEntityOptional(level, pos).ifPresent(be -> be.turn(player.isShiftKeyDown() ? -STEP_DEGREES
-                : STEP_DEGREES));
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+    public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
+        return getBlockEntityOptional(level, pos).map(be -> new Dial(0, Tunable.title("loop_aerial"), 359, be.bearing(),
+            i -> Component.literal(i + "\u00b0"), true, true)).orElse(null);
+    }
+
+    @Override
+    public void tune(BlockState state, ServerLevel level, BlockPos pos, int part, int step) {
+        getBlockEntityOptional(level, pos).ifPresent(be -> be.setBearing(step));
+    }
+
+    @Override
+    public void preview(BlockState state, Level level, BlockPos pos, int part, int step) {
+        getBlockEntityOptional(level, pos).ifPresent(be -> be.setBearing(step));
     }
 
     @Override

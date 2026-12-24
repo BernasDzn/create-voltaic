@@ -7,7 +7,7 @@ see: parts/varcap, parts/inductor, principles/resonance
 ---
 Its value is the inductance with the slider all the way up; down, it is a twentieth of that.
 
-**Right-click** the placed coil to move the slider up a hair (a thousandth of the way), sneak to go down, hold to sweep. The more coil, the lower the frequency.
+**Hold right-click on it and drag**, on the placed board, to move the slider. Drag slowly to move it a hair (a thousandth of the way), or scroll while you hold. The more coil, the lower the frequency.
 
 ```demo
 supply: 5

@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.heater;
 
+import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.PlacedBlock;
 import io.github.bernasdzn.voltaic.util.Placement;
 
@@ -30,7 +31,7 @@ import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
 import io.github.bernasdzn.voltaic.util.Facing;
-import net.minecraft.ChatFormatting;
+import io.github.bernasdzn.voltaic.util.Tunable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -38,7 +39,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -58,13 +58,14 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A resistance heater for Create's basins. It carries the blaze burner's heat level
- * property, so a basin above reads it exactly like a burner. Sneak-use with an empty
- * hand switches between the 2 kW heated coil and the 8 kW superheated coil.
+ * property, so a basin above reads it exactly like a burner. Hold and drag on
+ * it to switch between the 2 kW heated coil and the 8 kW superheated coil.
  * <p>
  * It deliberately doesn't heat boilers: a steam engine turns heat into far more
  * shaft power than the heater consumes, which would make a perpetual motion loop.
  */
-public class ElectricHeaterBlock extends Block implements IBE<ElectricHeaterBlockEntity>, ElectricalBlock, PlacedBlock {
+public class ElectricHeaterBlock extends Block implements IBE<ElectricHeaterBlockEntity>, ElectricalBlock, PlacedBlock,
+    Tunable {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty SUPERHEAT = BooleanProperty.create("superheat");
 
@@ -120,23 +121,19 @@ public class ElectricHeaterBlock extends Block implements IBE<ElectricHeaterBloc
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                               BlockHitResult hit) {
-        if (!player.isShiftKeyDown()) {
-            return InteractionResult.PASS;
+    public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
+        return Dial.onRelease(Tunable.title("electric_heater"), 1, state.getValue(SUPERHEAT) ? 1 : 0,
+            i -> Component.translatable(i == 1 ? "voltaic.tuning.electric_heater.super" : "voltaic.tuning.electric_heater.heated"));
+    }
+
+    @Override
+    public void tune(BlockState state, ServerLevel level, BlockPos pos, int part, int step) {
+        boolean superheat = step == 1;
+        level.setBlock(pos, state.setValue(SUPERHEAT, superheat), Block.UPDATE_ALL);
+        if (LevelGrid.get(level).device(pos) instanceof ResistorDevice coil) {
+            coil.setResistance(resistance(superheat));
         }
-        boolean superheat = !state.getValue(SUPERHEAT);
-        if (level instanceof ServerLevel serverLevel) {
-            level.setBlock(pos, state.setValue(SUPERHEAT, superheat), Block.UPDATE_ALL);
-            if (LevelGrid.get(serverLevel).device(pos) instanceof ResistorDevice coil) {
-                coil.setResistance(resistance(superheat));
-            }
-            level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.6f, superheat ? 1.2f : 0.9f);
-            player.displayClientMessage(Component.translatable(
-                superheat ? "voltaic.heater.mode_superheated" : "voltaic.heater.mode_heated")
-                .withStyle(ChatFormatting.GOLD), true);
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.6f, superheat ? 1.2f : 0.9f);
     }
 
     @Override

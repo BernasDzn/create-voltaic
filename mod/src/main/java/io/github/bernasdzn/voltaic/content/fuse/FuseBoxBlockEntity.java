@@ -97,6 +97,10 @@ public class FuseBoxBlockEntity extends SmartBlockEntity implements IHaveGoggleI
         serverLevel.sendParticles(ParticleTypes.SMOKE, door.x, door.y, door.z, 8, 0.1, 0.1, 0.1, 0.02);
     }
 
+    float rating() {
+        return rating;
+    }
+
     /** Re-reads the device right away, e.g. after its rating changed. */
     void refresh() {
         if (GridBlockEntityHelper.device(this) instanceof FuseDevice fuse) {

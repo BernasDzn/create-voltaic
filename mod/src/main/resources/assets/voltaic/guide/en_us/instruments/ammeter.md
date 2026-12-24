@@ -12,7 +12,7 @@ terminals:
 ---
 Cut one wire and put it in between. It has next to no resistance, so it changes nothing.
 
-**Right-click with an empty hand** for the range: 30, 150 or 300 A full scale. A comparator reads the needle.
+**Hold right-click on it and drag** for the range: 30, 150 or 300 A full scale. A comparator reads the needle.
 
 ```rig
 block: bat lead_acid_battery[facing=south] 0 0 0 charge=80

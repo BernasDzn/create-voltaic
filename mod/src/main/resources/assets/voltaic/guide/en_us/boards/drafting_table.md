@@ -16,7 +16,8 @@ see: boards/layers, boards/circuit_board, parts/index
 | lay a transistor or chip | click a point; scroll or press **R** to turn it |
 | remove anything | right-click it |
 | move a part, label or pin | the **Move** tool: pick it up, drop it |
-| work a switch, a knob or an input | the **Interact** tool, or click it with any tool that would do nothing there |
+| work a switch or an input | the **Interact** tool, or click it with any tool that would do nothing there |
+| turn a knob | the **Interact** tool: drag it |
 | undo, redo | **Ctrl+Z**, **Ctrl+Y** |
 | set a part's value | the Value box: `4.7k`, `100n`, `2u2` |
 
