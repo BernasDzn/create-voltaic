@@ -328,6 +328,47 @@ class MorseLayoutsTest {
     }
 
     /**
+     * Key down means carrier, however the key line comes up: from the grid it may take a tick
+     * through a fraction of a volt, or stand at its full voltage behind a high resistance
+     * first. A look for the oscillation that came before the valve's bias had settled once
+     * left the transmitter silent for the next half second, and a data link lost a bit.
+     */
+    @Test
+    void aKeyedTransmitterStartsHoweverItsLineRises() {
+        BoardDesign d = keyedTransmitter();
+        Board b = new Board(d);
+        for (int i = 0; i < d.pins().size(); i++) {
+            if (d.pins().get(i).kind() == PinKind.VCC) {
+                b.setInput(i, d.pins().get(i).index() == 1 ? 90 : 6.3);
+            }
+        }
+        ((VacuumTube) b.element(index(d, Kind.TRIODE))).setHeat(1);
+        int in = pin(d, PinKind.IN);
+        for (int k = 0; k < 40; k++) {
+            b.setInput(in, 0);
+            ticks(b, 2 + k % 7);
+            assertTrue(b.largestCarrier() < 1, "key " + k + " is up");
+            if (k % 2 == 0) {
+                b.setInput(in, 0.5 + 0.03 * k);
+                ticks(b, 1);
+            } else {
+                b.setPinDrive(in, 4.5, 100 * Math.pow(10, k / 10.0));
+                ticks(b, k == 39 ? 60 : 1);
+            }
+            b.setInput(in, 4.5);
+            ticks(b, 2);
+            assertTrue(b.largestCarrier() > 10, "no carrier two ticks after key " + k + " went down");
+        }
+    }
+
+    private static void ticks(Board b, int n) {
+        for (int k = 0; k < n; k++) {
+            b.tickRadio();
+            b.circuit().advance(DT, Long.MAX_VALUE);
+        }
+    }
+
+    /**
      * The whole chain: a 5 V line keys the keyed transmitter through its IN pin; 200 blocks
      * off, the one-valve set, the audio amplifier and the tone detector give it back as a
      * clean on/off on the detector's OUT, a few ticks late.

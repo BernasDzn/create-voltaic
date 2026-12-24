@@ -55,13 +55,16 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
     private static final int WINDOW_CYCLES = 32;
     /** Growth over a window that counts as an oscillator starting. */
     private static final double GROWING = 1.3;
-    /** Ticks between looks at a board that was stable. */
+    /** Ticks between looks at a board whose own oscillation just stopped or that was jolted. */
     private static final int REST_TICKS = 10;
     /**
-     * The longest rest: each look that finds the board stable doubles the rest, up to this,
-     * until something changes ({@link #wake}). A crystal set looked every half second, a few
-     * hundred eighth-of-a-cycle steps each time, and a look that landed as a carrier came on
-     * held it so long that it fell behind and chopped the carrier.
+     * The longest rest: each look that finds the board stable makes the next rest longer (0,
+     * 1, 3, 7 ticks and so on), up to this, until something changes ({@link #wake}). The first
+     * look after a change can come too soon: it lasts some fifty microseconds, and a valve
+     * just keyed on may not have settled its bias by then. Resting ten ticks after such a look
+     * lost a transmitter half a second now and then, a dot or a data bit. A crystal set looked
+     * every half second, a few hundred eighth-of-a-cycle steps each time, and a look that
+     * landed as a carrier came on held it so long that it fell behind and chopped the carrier.
      */
     private static final int MAX_REST_TICKS = 160;
     /**
@@ -91,7 +94,7 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
     private double startAmplitude;
     private int restTicks;
     /** The rest after the next stable look. */
-    private int rest = REST_TICKS;
+    private int rest;
     private long looks;
     private double lastRatio = Double.NaN;
     /** Every tank node's (i, q) envelope, when the board gives them; else null. */
@@ -130,7 +133,7 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
     /** Something on the board changed (a key, a control): look again on the next tick. */
     public void wake() {
         restTicks = 0;
-        rest = REST_TICKS;
+        rest = 0;
     }
 
     /** Between advances: starts a look if the band is quiet and it is time to. */
@@ -248,7 +251,7 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
             rest = REST_TICKS;
         } else {
             restTicks = slower > 1 ? 0 : rest;
-            rest = slower > 1 ? rest : Math.min(MAX_REST_TICKS, 2 * rest);
+            rest = slower > 1 ? rest : Math.min(MAX_REST_TICKS, 2 * rest + 1);
         }
     }
 

@@ -1765,14 +1765,19 @@ public final class Board {
         return circuit == null || pinNet[pin] < 0 ? 0 : netVoltage(pinNet[pin]);
     }
 
+    /** A change of a pin's drive (volts) between ticks that wakes the carrier band's {@link StartupWatch}. */
+    private static final double PIN_WAKE = 0.5;
+    /**
+     * How many times larger or smaller what drives a pin gets between ticks that wakes it too:
+     * a key that takes a pin to ground closes at the nothing volts it stood open at.
+     */
+    private static final double PIN_WAKE_RATIO = 10;
+
     /**
      * Sets the outside world at pin {@code pin}: a source of {@code voltage} volts behind
      * {@code resistance} ohms, clamped to [{@link #SHORT}, {@link #OPEN}]. Ignored for a
      * pin without an edge of its own.
      */
-    /** A change of a pin's drive (volts) between ticks that wakes the carrier band's {@link StartupWatch}. */
-    private static final double PIN_WAKE = 0.5;
-
     public void setPinDrive(int pin, double voltage, double resistance) {
         if (circuit == null || pinEdge[pin] < 0) {
             return;
@@ -1786,19 +1791,19 @@ public final class Board {
         if (chips && jump > INPUT_STEP || fets && jump > 0.5 * supplyVoltage()) {
             circuit.discontinuity();
         }
+        Resistor r = edgeResistors.get(e);
+        double ohms = Math.max(SHORT, Math.min(OPEN, resistance));
+        double old = r.resistance();
         // a pin keyed or switched (a transmitter keyed through IN, a supply coming on): look for
         // an oscillator starting. Not an OUT pin: what it meets moves with the board's own
         // output (a crystal receiver's OUT into a Data Receiver's input, flipping with every
         // bit), and each look held the receiver to an eighth of a carrier cycle per step for
         // hundreds of steps just as the carrier came or went, so it fell behind and chopped
-        if (plane != null && Math.abs(voltage - edgeSources.get(e).voltage()) > PIN_WAKE
-            && design.pins().get(pin).kind() != BoardDesign.PinKind.OUT) {
+        if (plane != null && design.pins().get(pin).kind() != BoardDesign.PinKind.OUT
+            && (jump > PIN_WAKE || ohms > PIN_WAKE_RATIO * old || old > PIN_WAKE_RATIO * ohms)) {
             plane.watch.wake();
         }
         edgeSources.get(e).setVoltage(voltage);
-        Resistor r = edgeResistors.get(e);
-        double ohms = Math.max(SHORT, Math.min(OPEN, resistance));
-        double old = r.resistance();
         if (Math.abs(ohms - old) > 1e-3 * old) { // a new resistance means refactoring the board
             r.setResistance(ohms);
         }
