@@ -269,6 +269,7 @@ public final class Board {
     private final java.util.BitSet edgeFar = new java.util.BitSet();
     private final List<Integer> edgeNets = new ArrayList<>();
     private double[] meanEdgeCurrent = new double[0];
+    private double[] meanEdgePower = new double[0];
     /** The carrier band, for a board with radio parts or radio-frequency tanks; else null. */
     private CarrierPlane plane;
     /** What each tuning part turns, by part index: {baseband, envelope} elements. */
@@ -465,6 +466,7 @@ public final class Board {
             }
         });
         meanEdgeCurrent = new double[0];
+        meanEdgePower = new double[0];
         for (int i = 0; i < pins.size(); i++) {
             if (i == referencePin || isRadioPin(pins.get(i).kind())) {
                 continue;
@@ -504,6 +506,7 @@ public final class Board {
             addEdge(node, net, d.supplyOf(pins.get(i)), driven ? SHORT : OPEN);
         }
         meanEdgeCurrent = new double[edgeSources.size()];
+        meanEdgePower = new double[edgeSources.size()];
         if (latencyAllowed) {
             // what the chips' own gates do between edges may be held; the rest of the board
             // may be anything, an amplifier's input among it, or the film of an electrolytic
@@ -1904,6 +1907,15 @@ public final class Board {
         return pinEdge[pin] < 0 ? 0 : meanEdgeCurrent[pinEdge[pin]];
     }
 
+    /**
+     * Mean power into the board at pin {@code pin}'s edge over the last {@link #takePinEquivalents}
+     * period: of each moment's volts and amps, not the product of their means, which gives a
+     * transistor that spends half the tick shut and half of it open tens of watts it never had.
+     */
+    public double meanPinPower(int pin) {
+        return pinEdge[pin] < 0 ? 0 : meanEdgePower[pinEdge[pin]];
+    }
+
     /** The supply voltage the design was drawn for. */
     public double supplyVoltage() {
         return design.supplyVoltage();
@@ -2009,10 +2021,10 @@ public final class Board {
             boolean level = !src.isRecording() && !src.isPlaying() && !hasChips();
             double i = level ? -src.current() : meanI;
             double vg = level ? src.lastApplied() : meanVg;
-            src.charge = 0;
-            src.time = 0;
-            meanEdgeCurrent[e] = meanI;
             double rg = edgeResistors.get(e).resistance();
+            meanEdgeCurrent[e] = meanI;
+            meanEdgePower[e] = src.time > 0 ? (src.energy - src.square * rg) / src.time : 0;
+            src.charge = src.time = src.energy = src.square = 0;
             double rb = without(parallel[e], rg);
             src.setOwnResistance(rb);
             if (Double.isNaN(rb)) {
@@ -2109,6 +2121,8 @@ public final class Board {
     private static final class EdgeSource extends PlaybackSource {
         double charge;
         double time;
+        /** What the source gave, joules, and the current's square over time, for what its resistor kept. */
+        double energy, square;
 
         EdgeSource(int negative, int positive, double voltage) {
             super(negative, positive, voltage);
@@ -2116,7 +2130,10 @@ public final class Board {
 
         @Override
         protected void stepFinished(double dt) {
-            charge += current() * dt;
+            double i = current();
+            charge += i * dt;
+            energy -= voltageDiff() * i * dt;
+            square += i * i * dt;
             time += dt;
             super.stepFinished(dt);
         }

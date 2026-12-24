@@ -4,6 +4,7 @@ import io.github.bernasdzn.voltaic.solver.element.Waveform;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
+import io.github.bernasdzn.voltaic.solver.grid.device.LampDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SignalSourceDevice;
@@ -104,6 +105,10 @@ public final class MachineBench {
                     Double.parseDouble(v[2]), Device.Domain.AC));
             }
             case "resistor" -> add(w[1], new ResistorDevice(ids++, Double.parseDouble(w[2])));
+            case "lamp" -> { // a filament lamp: volts, watts
+                String[] v = w[2].split(" ");
+                add(w[1], new LampDevice(ids++, Double.parseDouble(v[0]), Double.parseDouble(v[1])));
+            }
             case "switch" -> add(w[1], new SwitchDevice(ids++, false));
             // the mod's DC motor (terminals 1 to 4: armature, field), running light on its own inertia
             case "motor" -> {
@@ -152,10 +157,31 @@ public final class MachineBench {
                 }
                 return String.format(Locale.ROOT, "%.4f", e.device.network() == null ? 0 : e.device.network().voltageBetween(e.device, 0, 1));
             }
+            case "amps" -> { // into a board at a pin
+                End e = end(w[1]);
+                return String.format(Locale.ROOT, "%.6g", ((BoardDevice) e.device).pinCurrent(e.terminal));
+            }
+            case "swap" -> { // a pin's last exchange: the board's volts and ohms, the grid's ohms, the pin's mean and peak
+                End e = end(w[1]);
+                BoardDevice b = (BoardDevice) e.device;
+                double[] x = b.exchangeOf(e.terminal);
+                return String.format(Locale.ROOT, "%.4g V %.4g ohm, grid %.4g ohm, stands %.4g peak %.4g", x[0], x[1], x[2],
+                    b.pinVoltage(e.terminal), b.pinPeak(e.terminal));
+            }
             case "show" -> {
                 float[] s = board(w[1]).indicators();
                 int i = Integer.parseInt(w[2]) * 2;
                 return i + 1 < s.length ? String.format(Locale.ROOT, "%.9g %.6g", s[i], s[i + 1]) : "0 0";
+            }
+            case "failed" -> { // parts of a board that have failed, by index
+                BoardDevice b = board(w[1]);
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < b.design().parts().size(); i++) {
+                    if (b.partFailed(i)) {
+                        sb.append(i).append(' ').append(b.design().parts().get(i).kind()).append("; ");
+                    }
+                }
+                return sb.isEmpty() ? "none" : sb.toString();
             }
             case "burnt" -> {
                 StringBuilder sb = new StringBuilder();

@@ -1,0 +1,20 @@
+6b5be838ee2ef1bb53ac2d5ab8866866
+sun day
+hi set lo
+sun vcc
+low day
+day x
+x low
+low vcc
+low gnd
+gnd low
+hi vcc
+lo gnd
+ref set
+out ref
+- day ref gnd - out vcc -
+out y
+y dark
+gnd dark
+l gnd
+dark l

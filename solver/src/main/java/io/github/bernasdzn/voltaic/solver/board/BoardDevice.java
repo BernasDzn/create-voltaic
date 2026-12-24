@@ -389,13 +389,15 @@ public final class BoardDevice extends Device {
         double supply = 0, total = 0;
         boolean over = false;
         for (int i = 0; i < pins; i++) {
-            // the current the board itself took over the tick, not the grid side's: the grid
+            // the power the board itself took over the tick, not the grid side's: the grid
             // holds the board's last equivalent for a whole tick, and a board whose supply
             // came on (printed before it, or its wire just joined) looks like its empty
             // decoupling capacitors there, 0.7 ohm, so the grid side reads amps for the whole
-            // tick where the board took them for microseconds. That burnt half-printed computers
-            double into = board.runnable() ? -board.meanPinCurrent(i) : pinCurrent[i];
-            double p = pinMean[i] * into;
+            // tick where the board took them for microseconds. That burnt half-printed computers.
+            // Nor one side's volts times the other's amps: a transistor that turns a lamp on has
+            // the lamp's current while the grid, a tick behind, still sees it hold the whole supply,
+            // 200 W by that sum, and a few flashes of a lighthouse burnt its board
+            double p = board.runnable() ? board.meanPinPower(i) : pinMean[i] * pinCurrent[i];
             total += p;
             BoardDesign.Pin pin = design().pins().get(i);
             if (pin.kind() == BoardDesign.PinKind.VCC) {
@@ -455,9 +457,10 @@ public final class BoardDevice extends Device {
                 StringBuilder sb = new StringBuilder(String.format(java.util.Locale.ROOT, "dissipating %.3g W", total));
                 for (int i = 0; i < pins; i++) {
                     double into = board.runnable() ? -board.meanPinCurrent(i) : pinCurrent[i];
-                    if (Math.abs(pinMean[i] * into) > 0.1) {
-                        sb.append(String.format(java.util.Locale.ROOT, "; %s %.3g V %.3g A", design().pins().get(i).label(),
-                            pinMean[i], into));
+                    double p = board.runnable() ? board.meanPinPower(i) : pinMean[i] * pinCurrent[i];
+                    if (Math.abs(p) > 0.1) {
+                        sb.append(String.format(java.util.Locale.ROOT, "; %s %.3g V %.3g A %.3g W", design().pins().get(i).label(),
+                            pinMean[i], into, p));
                     }
                 }
                 burnCause = sb.toString();

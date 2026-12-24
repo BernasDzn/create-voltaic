@@ -1,0 +1,14 @@
+ac4c0a1c99d58f6e7c2d9ab0e2b1deed
+gnd c ck dark - c d vcc
+vcc d
+d c
+c gnd
+b day gnd
+dark b
+vcc day
+- - - - - q3 q2 gnd q1 ck day - - - - vcc
+d3 d2 d1 d0 now - shut gnd q3 q2 q1 d7 d6 d5 d4 vcc
+ck shut
+day shut
+gnd shut
+now flash

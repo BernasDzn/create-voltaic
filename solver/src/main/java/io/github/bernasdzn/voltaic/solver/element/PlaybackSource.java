@@ -59,6 +59,8 @@ public class PlaybackSource extends VoltageSource {
     private double lastOffset;
     private double lastTotal = Double.NaN;
     private boolean hadSwing;
+    /** The series resistance in the last finished step. */
+    private double lastSeries;
     /** Seconds over which a new swing takes over from where the last one left off. */
     private static final double FADE = 0.02;
 
@@ -164,7 +166,11 @@ public class PlaybackSource extends VoltageSource {
             playStart = stepTime() - dt;
             double first = playing == null ? 0 : playing[0];
             jump = moves() ? lastTotal - (voltage() + first) : 0;
-            if (!Double.isFinite(jump)) {
+            // where it stood behind another resistance is no voltage to come from: a transistor
+            // that opens hands over from what 100 megohms let it say to one ohm, and the
+            // 190 V left of that burnt a board on 120 V in the 20 ms it took to fade
+            double ohms = series == null ? 0 : series.resistance();
+            if (!Double.isFinite(jump) || ohms > 10 * lastSeries || lastSeries > 10 * ohms) {
                 jump = 0;
             }
             hadSwing = playing != null;
@@ -214,6 +220,7 @@ public class PlaybackSource extends VoltageSource {
         double t = stepTime();
         lastOffset = offsetAt(t);
         lastTotal = voltage() + lastOffset;
+        lastSeries = series == null ? 0 : series.resistance();
         appliedSum += lastTotal * dt;
         appliedTime += dt;
         if (!recording || series == null || !(ownResistance > 0) || Double.isInfinite(ownResistance)) {
@@ -258,8 +265,9 @@ public class PlaybackSource extends VoltageSource {
         int n = recN;
         recN = 0;
         if (stale && n > 0) {
+            // nor is its last sample where the next recording starts: a transistor just opened
+            // had its lamp's amps times the 100 megohms it was shut with there
             stale = false;
-            push(recT[n - 1], recV[n - 1]);
             quietFor += tickLength;
             return null;
         }
