@@ -55,13 +55,14 @@ public class Mosfet extends Element {
     private double current;
 
     /**
-     * @param threshold Vth in volts (positive for both kinds)
+     * @param threshold Vth in volts (positive for both kinds; negative for a depletion device,
+     *                  one that conducts with its gate at its source: a junction FET)
      * @param beta      transconductance parameter in A/V&sup2; (mu Cox W/L)
      * @param lambda    channel-length modulation in 1/V (0 for none)
      */
     public Mosfet(int gate, int drain, int source, boolean pChannel, double threshold, double beta, double lambda) {
         super(gate, drain, source);
-        if (!(threshold > 0) || !(beta > 0) || lambda < 0) {
+        if (Double.isNaN(threshold) || !(beta > 0) || lambda < 0) {
             throw new IllegalArgumentException("bad MOSFET model");
         }
         this.pChannel = pChannel;
@@ -76,6 +77,14 @@ public class Mosfet extends Element {
 
     public static Mosfet pChannel(int gate, int drain, int source, double threshold, double beta) {
         return new Mosfet(gate, drain, source, true, threshold, beta, 0.01);
+    }
+
+    /**
+     * The channel of a junction FET that carries {@code idss} with its gate at its source and
+     * is pinched off {@code pinchOff} volts beyond (the gate's junctions are diodes of their own).
+     */
+    public static Mosfet junction(int gate, int drain, int source, boolean pChannel, double pinchOff, double idss) {
+        return new Mosfet(gate, drain, source, pChannel, -pinchOff, 2 * idss / (pinchOff * pinchOff), 0.01);
     }
 
     public boolean isPChannel() {

@@ -118,6 +118,14 @@ abstract class PartModel {
 
     abstract void breakIt();
 
+    /**
+     * Which elements carry the current between which leads, {element, from lead, to lead}, for
+     * the board's copper to warm by; null to have it work that out from the main element.
+     */
+    Object[][] flows() {
+        return null;
+    }
+
     /** Restores saved state: before the circuit first runs. */
     void restore(boolean failed, double memory) {
         this.memory = memory;

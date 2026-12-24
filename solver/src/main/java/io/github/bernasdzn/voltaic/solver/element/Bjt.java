@@ -43,11 +43,14 @@ public class Bjt extends Element {
     private static final double GMIN = 1e-12;
 
     private final boolean pnp;
-    private final double is;
+    /** Saturation current at the reference temperature, and as the junction stands now. */
+    private final double is0;
+    private double is;
+    private double vt = VT;
     private final double betaF;
     private final double betaR;
     private final double early;
-    private final double vcrit;
+    private double vcrit;
     private double lastVbe;
     private double lastVbc;
     private double lastGm = GMIN;
@@ -67,6 +70,7 @@ public class Bjt extends Element {
             throw new IllegalArgumentException("bad BJT model");
         }
         this.pnp = pnp;
+        this.is0 = saturationCurrent;
         this.is = saturationCurrent;
         this.betaF = betaF;
         this.betaR = betaR;
@@ -77,6 +81,30 @@ public class Bjt extends Element {
     /** A small-signal transistor (about a 2N3904 / 2N3906) with current gain {@code beta}. */
     public static Bjt smallSignal(int base, int collector, int emitter, boolean pnp, double beta) {
         return new Bjt(base, collector, emitter, pnp, 1e-14, beta, 1, 100);
+    }
+
+    /** Temperature the thermal voltage {@link #VT} belongs to, K. */
+    public static final double REFERENCE_KELVIN = 300.15;
+    /** Silicon's bandgap, eV, and Boltzmann's constant over the electron's charge, V/K. */
+    private static final double BANDGAP = 1.12, K_OVER_Q = 8.617333e-5;
+
+    /**
+     * Takes the junctions to {@code kelvin}: the thermal voltage grows in proportion and the
+     * saturation current as SPICE has it, T cubed times the bandgap's Boltzmann factor, so
+     * the base-emitter drop falls by about 2 mV a degree.
+     */
+    public void setTemperature(double kelvin) {
+        double t = Math.max(100, Math.min(600, kelvin));
+        double ratio = t / REFERENCE_KELVIN;
+        double next = VT * ratio;
+        if (Math.abs(next - vt) < 1e-9) {
+            return;
+        }
+        vt = next;
+        is = is0 * ratio * ratio * ratio
+            * Math.exp(BANDGAP / K_OVER_Q * (1 / REFERENCE_KELVIN - 1 / t));
+        vcrit = vt * Math.log(vt / (Math.sqrt(2) * is));
+        requestRestamp();
     }
 
     public boolean isPnp() {
@@ -101,8 +129,8 @@ public class Bjt extends Element {
         if (Math.abs(vbe - lastVbe) > 1e-3 || Math.abs(vbc - lastVbc) > 1e-3) {
             it.notConverged();
         }
-        double lbe = Linear.pnjlim(vbe, lastVbe, VT, vcrit);
-        double lbc = Linear.pnjlim(vbc, lastVbc, VT, vcrit);
+        double lbe = Linear.pnjlim(vbe, lastVbe, vt, vcrit);
+        double lbc = Linear.pnjlim(vbc, lastVbc, vt, vcrit);
         if (lbe != vbe || lbc != vbc) {
             it.notConverged();
         }
@@ -111,16 +139,16 @@ public class Bjt extends Element {
         lastVbe = vbe;
         lastVbc = vbc;
 
-        double ebe = Math.exp(Math.min(vbe / VT, 80));
-        double ebc = Math.exp(Math.min(vbc / VT, 80));
+        double ebe = Math.exp(Math.min(vbe / vt, 80));
+        double ebc = Math.exp(Math.min(vbc / vt, 80));
         // Early effect: the collector current grows as the base-collector junction widens
         double q = Math.max(0.1, 1 - vbc / early);
         double ict0 = is * (ebe - ebc);
         double ict = ict0 * q;
-        double gmF = is / VT * ebe * q;              // dIct/dVbe
-        double gmR = is / VT * ebc * q + ict0 / early; // -dIct/dVbc
-        double gbe = is / (betaF * VT) * ebe + GMIN;
-        double gbc = is / (betaR * VT) * ebc + GMIN;
+        double gmF = is / vt * ebe * q;              // dIct/dVbe
+        double gmR = is / vt * ebc * q + ict0 / early; // -dIct/dVbc
+        double gbe = is / (betaF * vt) * ebe + GMIN;
+        double gbc = is / (betaR * vt) * ebc + GMIN;
         double ibe = is / betaF * (ebe - 1) + GMIN * vbe;
         double ibc = is / betaR * (ebc - 1) + GMIN * vbc;
         double icNow = ict - ibc;

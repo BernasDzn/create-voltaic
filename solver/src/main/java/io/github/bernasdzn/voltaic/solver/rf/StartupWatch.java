@@ -71,9 +71,19 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
      */
     public static final double DRIVEN_LIMIT = 2;
 
+    /**
+     * Looks for a crystal oscillator are this many times slower: quartz of Q 50,000 takes
+     * hundreds of cycles to grow by half, but its envelope is a few hundred parts per million
+     * wide, so steps of several cycles follow it.
+     */
+    private static final int CRYSTAL_SLOWER = 64;
+
     private final Circuit circuit;
     private final Band band;
     private final DoubleSupplier amplitude;
+    private boolean crystal;
+    /** How much slower this look is than one for a coil and a capacitor: 1 or {@link #CRYSTAL_SLOWER}. */
+    private int slower = 1;
     private boolean watching;
     private double cap = Double.POSITIVE_INFINITY;
     private double windowEnd = Double.POSITIVE_INFINITY;
@@ -112,6 +122,11 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
         circuit.addStepListener(this);
     }
 
+    /** There is a quartz crystal on the board: every other look is a slow one, for it. */
+    public void expectCrystal() {
+        crystal = true;
+    }
+
     /** Something on the board changed (a key, a control): look again on the next tick. */
     public void wake() {
         restTicks = 0;
@@ -134,8 +149,10 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
             restTicks--;
             return;
         }
-        restTicks = rest;
-        double cycle = 1 / band.frequency();
+        slower = crystal && slower == 1 ? CRYSTAL_SLOWER : 1;
+        // with a crystal the two kinds of look come one right after the other
+        restTicks = slower > 1 ? 0 : rest;
+        double cycle = slower / band.frequency();
         watching = true;
         looks++;
         cap = cycle / 8;
@@ -216,8 +233,9 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
         }
         // growing: hold the step to a third of the growth's time constant
         double rate = Math.log(ratio) / window;
-        double cycle = 1 / band.frequency();
-        cap = Math.max(cycle / 8, Math.min(0.3 / rate, 1e-3));
+        double cycle = slower / band.frequency();
+        // a crystal's envelope turns slowly while it is off the band: 1e-3 of the carrier, or so
+        cap = Math.max(cycle / 8, Math.min(0.3 / rate, slower > 1 ? cycle / 2 : 1e-3));
         window = Math.max(WINDOW_CYCLES * cycle, 10 * cap);
         startAmplitude = a;
         windowEnd = time + window;
@@ -229,8 +247,8 @@ public final class StartupWatch extends Element implements Circuit.StepListener 
         if (grew) {
             rest = REST_TICKS;
         } else {
-            restTicks = rest;
-            rest = Math.min(MAX_REST_TICKS, 2 * rest);
+            restTicks = slower > 1 ? 0 : rest;
+            rest = slower > 1 ? rest : Math.min(MAX_REST_TICKS, 2 * rest);
         }
     }
 

@@ -103,6 +103,9 @@ public final class Board {
     private final List<Thermistor> thermistors = new ArrayList<>();
     private final List<PartModel.Ldr> photocells = new ArrayList<>();
     private final List<PartModel.Photo> photodiodes = new ArrayList<>();
+    /** Other parts that are told the light on the board (lux), and its air's temperature (deg C). */
+    final List<java.util.function.DoubleConsumer> lightSensors = new ArrayList<>();
+    final List<java.util.function.DoubleConsumer> airSensors = new ArrayList<>();
     private final List<CarbonMicrophone> microphones = new ArrayList<>();
     /** Search coils: the inductor, and its inductance in free air. */
     private final List<Object[]> searchCoils = new ArrayList<>();
@@ -133,6 +136,12 @@ public final class Board {
         }
         for (PartModel.Photo d : photodiodes) {
             d.setLux(s.lux());
+        }
+        for (var sensor : lightSensors) {
+            sensor.accept(s.lux());
+        }
+        for (var sensor : airSensors) {
+            sensor.accept(s.ambientCelsius());
         }
         for (Object[] c : searchCoils) {
             double l = (double) c[1] * (1 + s.ferrous());
@@ -192,7 +201,7 @@ public final class Board {
         for (BoardDesign.Part p : d.parts()) {
             switch (p.kind()) {
                 case INDUCTOR, SEARCH_COIL, COIL, COUPLER -> coil = true;
-                case CAPACITOR, VARCAP -> capacitor = true;
+                case CAPACITOR, ELECTROLYTIC, VARCAP -> capacitor = true;
                 default -> {
                 }
             }
@@ -237,6 +246,8 @@ public final class Board {
     private boolean redstone;
     /** The wiper-to-far-end half of each potentiometer's track, by part index. */
     private final Resistor[] potFarHalf;
+    /** The second throw of each slide switch, by part index. */
+    final Switch[] farThrow;
     /** Where each hand control stands: 0 or 1 for a switch or button, 0..1 for a potentiometer. */
     private final double[] controls;
     /*
@@ -374,6 +385,7 @@ public final class Board {
         partElements = new Element[d.parts().size()];
         models = new PartModel[d.parts().size()];
         potFarHalf = new Resistor[d.parts().size()];
+        farThrow = new Switch[d.parts().size()];
         controls = new double[d.parts().size()];
         for (int i = 0; i < controls.length; i++) {
             controls[i] = d.parts().get(i).kind().isContinuousControl() ? 0.5 : 0;
@@ -570,7 +582,13 @@ public final class Board {
             if (k.isTrace() || k.isHole() || k == BoardDesign.Kind.JUMPER || k == BoardDesign.Kind.LABEL || e == null) {
                 continue;
             }
-            if (models[i] instanceof PartModel.Relay r) {
+            Object[][] flows = models[i] == null ? null : models[i].flows();
+            if (flows != null) {
+                for (Object[] f : flows) {
+                    contribute(f[0], t[(int) f[1]], ELEMENT, -1);
+                    contribute(f[0], t[(int) f[2]], ELEMENT, 1);
+                }
+            } else if (models[i] instanceof PartModel.Relay r) {
                 contribute(r.main, t[0], ELEMENT, -1);
                 contribute(r.main, t[1], ELEMENT, 1);
                 for (int pole = 0; pole < r.normallyOpen.length; pole++) {
@@ -589,6 +607,11 @@ public final class Board {
                 // gate, drain, source: current from drain to source
                 contribute(e, t[1], ELEMENT, -1);
                 contribute(e, t[2], ELEMENT, 1);
+            } else if (k == BoardDesign.Kind.SLIDE_SWITCH) {
+                contribute(e, t[1], ELEMENT, -1);
+                contribute(e, t[0], ELEMENT, 1);
+                contribute(farThrow[i], t[1], ELEMENT, -1);
+                contribute(farThrow[i], t[2], ELEMENT, 1);
             } else if (k == BoardDesign.Kind.POT) {
                 contribute(e, t[0], ELEMENT, -1);
                 contribute(e, t[1], ELEMENT, 1);
@@ -778,6 +801,9 @@ public final class Board {
         List<BoardDesign.Part> parts = design.parts();
         for (int i = 0; i < parts.size(); i++) {
             BoardDesign.Part a = parts.get(i);
+            if (a.kind() == BoardDesign.Kind.QUARTZ) {
+                return a.kind().clampValue(a.value()); // a crystal decides the frequency, whatever is round it
+            }
             double l = inductanceOf(a, atControls ? controls[i] : 0.5);
             if (!(l > 0)) {
                 continue;
@@ -1153,6 +1179,7 @@ public final class Board {
                 PartModel.Coil tapper = new PartModel.Coil(circuit, n[2], n[3], v, TAPPER_WATTS, 0.004);
                 yield model(index, new PartModel.Coherer(filings, env, tapper, TAPPER_WATTS));
             }
+            default -> Components.build(this, p.kind(), index, n, v, ctl);
         };
     }
 
@@ -1262,11 +1289,11 @@ public final class Board {
     static final double PHONES_FINE_WATTS = 1e-7;
     static final double SPEAKER_LOUD_WATTS = 0.2;
 
-    private Resistor res(int a, int b, double r) {
+    Resistor res(int a, int b, double r) {
         return plane != null ? plane.resistor(a, b, r) : circuit.add(new Resistor(a, b, r));
     }
 
-    private Capacitor cap(int a, int b, double c, int index) {
+    Capacitor cap(int a, int b, double c, int index) {
         if (plane == null) {
             Capacitor base = circuit.add(new Capacitor(a, b, c));
             if (index >= 0) {
@@ -1282,7 +1309,7 @@ public final class Board {
         return base;
     }
 
-    private Inductor ind(int a, int b, double l, int index) {
+    Inductor ind(int a, int b, double l, int index) {
         if (plane == null) {
             Inductor base = circuit.add(new Inductor(a, b, l));
             if (index >= 0) {
@@ -1298,7 +1325,7 @@ public final class Board {
         return base;
     }
 
-    private Switch sw(int a, int b, boolean closed, double on, double off) {
+    Switch sw(int a, int b, boolean closed, double on, double off) {
         Switch s = circuit.add(new Switch(a, b, closed, on, off));
         if (plane != null) {
             plane.follow(a, b, s::resistance);
@@ -1307,7 +1334,7 @@ public final class Board {
     }
 
     /** A nonlinear part on the carrier band: its own law, sampled across the carrier cycle. */
-    private SampledDevice sampled(Characteristic law, int report, int... nodes) {
+    SampledDevice sampled(Characteristic law, int report, int... nodes) {
         return circuit.add(new SampledDevice(law, nodes, plane.inPhase(nodes), plane.quadrature(nodes)))
             .reporting(report);
     }
@@ -1398,7 +1425,7 @@ public final class Board {
         return model(index, new PartModel.Chip(leak, ic));
     }
 
-    private Element model(int index, PartModel m) {
+    Element model(int index, PartModel m) {
         models[index] = m;
         return m.main;
     }
@@ -1435,7 +1462,10 @@ public final class Board {
         if (plane != null) {
             plane.watch.wake();
         }
-        if (partElements[index] instanceof Switch sw) {
+        if (kind == BoardDesign.Kind.SLIDE_SWITCH && partElements[index] instanceof Switch near) {
+            near.setClosed(v < 0.5);
+            farThrow[index].setClosed(v >= 0.5);
+        } else if (partElements[index] instanceof Switch sw) {
             sw.setClosed(v >= 0.5 || kind == BoardDesign.Kind.KEY && redstone);
         } else if (kind == BoardDesign.Kind.POT && partElements[index] instanceof Resistor near) {
             double r = kind.clampValue(design.parts().get(index).value());
