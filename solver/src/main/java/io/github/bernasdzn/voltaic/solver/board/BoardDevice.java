@@ -373,8 +373,13 @@ public final class BoardDevice extends Device {
                 // of a chip board's input. Keeping sound-sized steps (8 kHz) for those held a
                 // crystal receiver feeding a Data Receiver to 400 steps a tick for the
                 // microvolts its saturated output transistor wobbled by
+                // But mains that swings into a board swings out of it to anything there is, not only to
+                // what listens: a triac's lamp lives on it, and got a seventh of its volts from the means
                 if (kind == BoardDesign.PinKind.OUT && !board.hasChips() && swingHeard(i)) {
                     boardSwing[i] = board.takePinSwing(i, EXCHANGE_SECONDS);
+                } else if (kind == BoardDesign.PinKind.OUT && !board.hasChips() && stirred) {
+                    double[] swing = board.takePinSwing(i, EXCHANGE_SECONDS);
+                    boardSwing[i] = swing != null && carriesPower(swing, pinMean[i]) ? swing : null;
                 } else if (kind == BoardDesign.PinKind.OUT) {
                     board.ignorePinSwing(i);
                 } else if (kind == BoardDesign.PinKind.IN && !board.hasChips() && swingSent(i)) {
@@ -383,6 +388,10 @@ public final class BoardDevice extends Device {
                     gridSources[i].ignore();
                 }
             }
+        }
+        stirred = false;
+        for (double[] swing : gridSwing) {
+            stirred |= swing != null;
         }
 
         double highest = design().highestSupply();
@@ -880,6 +889,15 @@ public final class BoardDevice extends Device {
         return false;
     }
 
+    /** Whether a swing is more than the ripple on a supply: a tenth of the volts it rides on. */
+    private static boolean carriesPower(double[] swing, double mean) {
+        double peak = 0;
+        for (double v : swing) {
+            peak = Math.max(peak, Math.abs(v));
+        }
+        return peak > Math.max(0.5, 0.1 * Math.abs(mean));
+    }
+
     /** Cuts {@code swing} about {@code base} off at {@code low} and {@code high}. */
     private static void within(double[] swing, double base, double low, double high) {
         for (int k = 0; k < swing.length; k++) {
@@ -936,6 +954,8 @@ public final class BoardDevice extends Device {
     }
 
     private Network heardIn;
+    /** Whether anything swung into the board on an input last tick: AC, or sound. */
+    private boolean stirred;
     /** By pin: whether an output's swing is heard, or an input's sent; null until followed. */
     private Boolean[] heard;
 

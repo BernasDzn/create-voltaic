@@ -1,0 +1,54 @@
+b2b5a009003bf91237bf6139de1684d9
+m gnd
+f f e2
+vcc m
+g m
+g gnd
+g d s
+vcc d
+gnd s
+s gnd
+b d
+b loud e2
+loud b
+vcc loud
+gnd f
+loud lowx
+lowx gnd
+lowx lowc
+lowb lowx
+lowb lowc
+lowb lowc gnd
+gnd lowb
+vcc lowc
+lowc lowd
+gnd lowd
+lowd lowp
+lowp gnd
+lowp vcc low
+midx loud
+gnd midx
+midc midx
+midb midx
+midc midb
+midb midc gnd
+gnd midb
+midc vcc
+midc midd
+gnd midd
+midd midp
+midp gnd
+midp vcc mid
+highx loud
+highx gnd
+highx highc
+highb highx
+highc highb
+highb highc gnd
+highb gnd
+highc vcc
+highd highc
+gnd highd
+highd highp
+gnd highp
+highp vcc high

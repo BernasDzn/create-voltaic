@@ -25,6 +25,7 @@ import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Terminal;
+import io.github.bernasdzn.voltaic.solver.grid.device.LampDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SignalSourceDevice;
 import java.util.List;
@@ -41,6 +42,9 @@ class SwitchedLoadTest {
     private static final String SCHMITT = "VB2|12.0|Schmitt|2|U4132,3,6,0,0.0;W,2,6,0,0.0;W,3,9,0,0.0;W,3,9,1,0.0;W,4,6,0,0.0;W,5,5,0,0.0;"
         + "W,5,5,1,0.0;W,5,9,1,0.0;W,6,5,0,0.0;W,6,9,0,0.0;W,7,5,1,0.0;W,7,6,0,0.0;W,7,6,1,0.0;W,7,7,1,0.0;W,7,8,0,0.0;W,7,8,1,0.0;"
         + "W,8,8,0,0.0;W,9,8,1,0.0|I,1,3,10,0.0,A;O,1,5,10,0.0,Y;V,1,2,6,0.0,VCC;G,1,5,5,0.0,GND";
+    /** A triac from LIVE to OUT, its gate a kilohm from LIVE: on all the time. */
+    private static final String TRIAC = "VB2|120.0|Triac|1|TA,1,11,2,0.01;R,3,11,1,1000.0;W,1,9,1,0.0;W,1,12,0,0.0;W,2,11,0,0.0;W,2,12,0,0.0|"
+        + "I,1,2,12,0.0,LIVE;O,1,1,9,0.0,OUT;V,1,4,6,0.0,VCC;G,1,11,13,0.0,GND";
     private static final double DT = 0.05;
 
     private static Terminal pin(BoardDevice b, String name) {
@@ -84,6 +88,29 @@ class SwitchedLoadTest {
         }
         assertFalse(b.burnt(), b.burnCause());
         assertTrue(peak < 130, "peak " + peak);
+    }
+
+    /** What a triac lets through is alternating: a lamp gets the mains' volts from it, not the mean of each tick. */
+    @Test
+    void aTriacLightsItsLampOnMains() {
+        ElectricalGrid g = new ElectricalGrid();
+        BoardDevice b = new BoardDevice(1, BoardDesign.decode(TRIAC), false);
+        SignalSourceDevice mains = new SignalSourceDevice(2, Waveform.sineRms(120, 50, 0), 0.1, Device.Domain.AC);
+        LampDevice lamp = new LampDevice(3, 120, 60);
+        for (Device d : List.of(b, mains, lamp)) {
+            g.addDevice(d);
+        }
+        g.connect(mains.terminal(0), pin(b, "LIVE"), Wire.Gauge.LIGHT, 2);
+        g.connect(mains.terminal(0), pin(b, "VCC"), Wire.Gauge.LIGHT, 2);
+        g.connect(mains.terminal(1), pin(b, "GND"), Wire.Gauge.LIGHT, 2);
+        g.connect(pin(b, "OUT"), lamp.terminal(0), Wire.Gauge.LIGHT, 2);
+        g.connect(lamp.terminal(1), mains.terminal(1), Wire.Gauge.LIGHT, 2);
+        BoardHost host = new BoardHost(g);
+        for (int n = 0; n < 60; n++) {
+            host.tick(DT);
+        }
+        assertFalse(b.burnt(), b.burnCause());
+        assertTrue(lamp.power() > 45, "the lamp gets " + lamp.power() + " W of its 60");
     }
 
     /** A Schmitt trigger is there for inputs that take their time: halfway, on 12 V, it draws a few milliamps. */
