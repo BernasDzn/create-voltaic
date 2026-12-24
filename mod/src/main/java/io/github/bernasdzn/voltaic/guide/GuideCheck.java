@@ -50,6 +50,7 @@ public final class GuideCheck {
     private final List<String> problems = new ArrayList<>();
     private final List<String> unwritten = new ArrayList<>();
     private final List<String> readings = new ArrayList<>();
+    private final Set<String> machines = new HashSet<>();
     private final String only;
 
     private GuideCheck(GuideBook book, String only) {
@@ -255,6 +256,13 @@ public final class GuideCheck {
                         }
                     }
                 }
+                case "machine" -> {
+                    MachineFile machine = MachineFile.read(w.fields().get("file", ""));
+                    machines.add(machine.name);
+                    if (!machine.unknown.isEmpty()) {
+                        bad(p, at + "the machine is made of " + machine.unknown + ", which aren't in the game");
+                    }
+                }
                 case "cards" -> {
                     for (String id : w.fields().list("pages")) {
                         if (book.page(id) == null) {
@@ -354,6 +362,15 @@ public final class GuideCheck {
         }
         for (ResourceLocation id : missing) {
             unwritten.add("no page is about the item " + id);
+        }
+        try {
+            for (String machine : MachineFile.names()) {
+                if (!machines.contains(machine)) {
+                    unwritten.add("no page shows the machine " + machine);
+                }
+            }
+        } catch (java.io.IOException e) {
+            problems.add("the machines can't be listed: " + e);
         }
         Set<BoardDesign.Kind> two = new HashSet<>();
         for (GuidePage p : book.pages()) {

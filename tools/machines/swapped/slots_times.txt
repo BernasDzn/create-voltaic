@@ -1,11 +1,16 @@
-c0fef23938bd180f23a4c677996b8b61
-c2 stop2 c1 stop1 c3 stop3 gnd - gnd - gnd - gnd vcc
+caafc5e93656dabbe27e4a807e953ff8
+sway turn gnd - c1 stop1 gnd stop2 c2 stop3 c3 - gnd vcc
+sway turn
+sway gnd
+sway vcc follow
+drain follow
+drain gnd
 spin c1
 c1 gnd
-c1 gnd
+drain c1
 spin c2
 c2 gnd
-c2 gnd
+drain c2
 spin c3
 c3 gnd
-gnd c3
+c3 drain

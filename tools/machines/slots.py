@@ -37,13 +37,23 @@ def winner():
 
 
 def times():
-    """One press keeps the reels running for one and a half, two and three seconds."""
+    """One press keeps the reels running, each for a time of its own, from one and a half to five seconds.
+
+    How long depends on when the key was pressed: a slow oscillator goes up and down all the while, and what
+    it stands at is where the three capacitors drain to. That is the machine's only chance.
+    """
     b = Board('Slots times', 5, 2)
-    b.part('HEX_SCHMITT', {'1A': 'c1', '1Y': 'stop1', '2A': 'c2', '2Y': 'stop2', '3A': 'c3', '3Y': 'stop3', '4Y': None, '5Y': None, '6Y': None})
-    for i, r in ((1, '150k'), (2, '220k'), (3, '330k')):
+    b.part('HEX_SCHMITT', {'1A': 'c1', '1Y': 'stop1', '2A': 'c2', '2Y': 'stop2', '3A': 'c3', '3Y': 'stop3', '4A': 'sway', '4Y': 'turn',
+                           '5Y': None, '6Y': None})
+    b.r('220k', 'turn', 'sway')
+    b.part('ELECTROLYTIC', ['sway', 'gnd'], '33u')
+    b.part('NPN', {'B': 'sway', 'C': 'vcc', 'E': 'follow'}, 300)
+    b.r('4.7k', 'follow', 'drain')
+    b.r('15k', 'drain', 'gnd')
+    for i, r in ((1, '100k'), (2, '150k'), (3, '220k')):
         b.d('spin', f'c{i}')
         b.part('ELECTROLYTIC', [f'c{i}', 'gnd'], '10u')
-        b.r(r, f'c{i}', 'gnd')
+        b.r(r, f'c{i}', 'drain')
         b.outs(f'stop{i}')
     b.ins('spin')
     b.power()

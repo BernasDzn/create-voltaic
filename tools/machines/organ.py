@@ -1,8 +1,8 @@
 """A colour organ: play its note blocks and three coloured windows light up, red for low notes, green for the
 middle ones, blue for high ones, brighter the louder the sound.
 
-A microphone hears the note, three resonant filters pick its pitch, and a triac for each lamp cuts every half
-wave of the mains where the sound says so.
+A microphone hears the note and three resonant filters pick its pitch. Each filter's peaks charge a capacitor,
+and a Darlington gives that voltage to the lamp behind the window.
 """
 from pcb import Board
 from schematic import Schematic

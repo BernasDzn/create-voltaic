@@ -128,6 +128,19 @@ final class Scene {
         }
     }
 
+    /** Looks at what {@code other} does, from the same distance. */
+    void frameAs(Scene other) {
+        all = other.all;
+        centre = other.centre;
+    }
+
+    /** Turns as {@code other} is turned now. */
+    void turnAs(Scene other) {
+        yaw = other.yaw;
+        pitch = other.pitch;
+        zoom = other.zoom;
+    }
+
     /** Puts a wall of this behind everything placed, for what hangs on one. */
     void wall(BlockState block) {
         BlockPos[] corners = corners();
