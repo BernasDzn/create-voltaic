@@ -51,7 +51,7 @@ class Schematic:
 
     # ---- blocks ----
 
-    def set(self, x, y, z, block, nbt=None, **props):
+    def set(self, x, y, z, block, nbt=None, /, **props):
         if ':' not in block:
             block = 'minecraft:' + block
         assert all(0 <= a < b for a, b in zip((x, y, z), self.size)), (self.name, x, y, z)
@@ -61,7 +61,7 @@ class Schematic:
             return
         self.blocks[x, y, z] = [block, {k.rstrip('_'): str(v).lower() for k, v in props.items()}, nbt]
 
-    def fill(self, x0, y0, z0, x1, y1, z1, block, **props):
+    def fill(self, x0, y0, z0, x1, y1, z1, block, /, **props):
         for x in range(x0, x1 + 1):
             for y in range(y0, y1 + 1):
                 for z in range(z0, z1 + 1):
