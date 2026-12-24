@@ -18,6 +18,7 @@ public class SeriesRl extends Element {
     private double inductorVolts;
     private double committedInductorVolts;
     private double history;
+    private final boolean damped;
     private boolean trap;
 
     public SeriesRl(int a, int b, double resistance, double inductance) {
@@ -25,10 +26,19 @@ public class SeriesRl extends Element {
     }
 
     public SeriesRl(int a, int b, double resistance, double inductance, double initialCurrent) {
+        this(a, b, resistance, inductance, initialCurrent, false);
+    }
+
+    /**
+     * @param damped backward Euler always, for a coil something may switch off: with nowhere for
+     *     its current to go, the trapezoidal rule throws its voltage to and fro at every step for good
+     */
+    public SeriesRl(int a, int b, double resistance, double inductance, double initialCurrent, boolean damped) {
         super(a, b);
         if (!(resistance >= 0) || !(inductance >= 0) || resistance + inductance <= 0) {
             throw new IllegalArgumentException("bad R-L branch");
         }
+        this.damped = damped;
         this.resistance = resistance;
         this.inductance = inductance;
         this.current = initialCurrent;
@@ -78,7 +88,7 @@ public class SeriesRl extends Element {
 
     @Override
     protected void stamp(Stamper s, double dt) {
-        trap = trapezoidalStep();
+        trap = !damped && trapezoidalStep();
         // row: V(a) - V(b) - (R + lk) i = -(lk i0 [+ vL0]); i leaves a through the branch
         int row = s.voltageSourceIndex(vs(0));
         s.stampMatrix(node(0), row, 1);

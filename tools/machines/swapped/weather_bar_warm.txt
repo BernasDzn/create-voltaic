@@ -1,0 +1,16 @@
+705d12d721d187e95b5c71e82255f78a
+vcc l1
+vcc l2
+vcc l3
+vcc l4
+vcc l5
+vcc l6
+vcc l7
+vcc l8
+vcc l9
+vcc l10
+l1 gnd vcc lo sig hi ref gnd vcc l10 l9 l8 l7 l6 l5 l4 l3 l2
+gnd ref
+hi vcc
+hi gnd
+lo gnd

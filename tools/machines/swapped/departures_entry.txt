@@ -1,0 +1,7 @@
+f4a4d9b1312634ef135498c889ecaa3a
+u0 on on - vcc gnd gnd u2 u1 gnd u3 u0 - u
+t0 on on - vcc gnd gnd t2 t1 gnd t3 t0 - t
+look u0 d7 u3 d5 u1 d4 u2 d6 gnd t2 d2 t0 d1 t1 d3 t3 d0 look vcc
+gnd d7 d0 d3 d4 d1 d2 d5 d6
+vcc on
+gnd on

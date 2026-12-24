@@ -1,0 +1,6 @@
+089bd643d8dadf8f03c349b4e5a8aaed
+gnd - gnd - gnd - gnd ck y y x - gnd vcc
+y x
+gnd x
+stop x
+q0 gnd gnd - vcc gnd gnd q2 q1 gnd q3 q0 - ck

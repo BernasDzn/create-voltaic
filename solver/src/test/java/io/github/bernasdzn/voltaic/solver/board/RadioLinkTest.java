@@ -115,4 +115,40 @@ class RadioLinkTest {
         // millivolts on a crystal: square-law detection, a faint click in the phones
         assertTrue(heardCurrent > 1e-8, "the crystal passes current to the phones: " + heardCurrent);
     }
+
+    /** A Pierce oscillator on a 620 kHz crystal, its drain to the aerial through 10 pF and a loading coil. */
+    private static final String CRYSTAL_SENDER = "VB2|12.0|Crystal sender|1|R,9,7,0,470.0;JF,11,8,3,2.0;QZ,10,9,1,620000.0;C,11,6,0,2.1999999999999998e-11;"
+        + "C,11,10,0,2.1999999999999998e-11;R,11,11,0,1000000.0;C,10,6,3,1e-11;TC,10,4,3,0.0015;R,11,4,0,100000.0;W,9,7,1,0.0;"
+        + "W,10,1,1,0.0;W,10,4,0,0.0;W,10,4,1,0.0;W,10,6,0,0.0;W,10,6,1,0.0;W,10,7,1,0.0;W,10,8,1,0.0;W,10,11,0,0.0;W,11,9,1,0.0;"
+        + "W,11,10,1,0.0;W,12,4,1,0.0;W,12,5,1,0.0;W,12,6,1,0.0;W,12,7,1,0.0;W,12,8,1,0.0;W,12,9,1,0.0;"
+        + "W,12,10,1,0.0|A,1,10,1,0.0,AERIAL;E,1,12,7,0.0,EARTH;V,1,9,8,0.0,VCC;G,1,12,5,0.0,GND";
+
+    /**
+     * A crystal on a board with an aerial starts within half a second of its supply, however long the
+     * static on the aerial had the band to itself before; and it stays where the crystal is.
+     */
+    @Test
+    void aCrystalTransmitterStartsUnderItsAerialsStatic() {
+        BoardDesign d = BoardDesign.decode(CRYSTAL_SENDER);
+        Board b = new Board(d);
+        int vcc = 0;
+        while (d.pins().get(vcc).kind() != BoardDesign.PinKind.VCC) {
+            vcc++;
+        }
+        b.setPinDrive(vcc, 0, 0.1);
+        RadioField field = new RadioField();
+        field.add(b.circuit(), b.carrierBand(), b.aerial(aerialPin(d)), 1, b::naturalFrequency, b::largestCarrier)
+            .setGeometry(invertedL(0), 25, 1e-6);
+        double[] time = {0};
+        for (int k = 0; k < 20; k++) {
+            tick(field, time, b);
+        }
+        b.setPinDrive(vcc, 12, 0.1);
+        for (int k = 0; k < 10; k++) {
+            tick(field, time, b);
+        }
+        assertTrue(b.carrierAt(12, 10) < 0.1 && b.carrierAt(10, 9) > 1, "the crystal rings: " + b.carrierAt(10, 9));
+        double f = b.carrierBand().frequency();
+        assertTrue(f > 620e3 && f < 620.62e3, "at its own frequency: " + f);
+    }
 }

@@ -1,0 +1,5 @@
+a65a0e062b6b39fce4a323fa2fd52c13
+vcc ask
+ask gnd
+a gnd
+wait a

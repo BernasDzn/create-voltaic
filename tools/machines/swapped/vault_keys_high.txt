@@ -1,0 +1,20 @@
+60183fc1577b17cbde48335e71e8c3a7
+vcc k7
+k7 gnd
+k7 any
+vcc k8
+gnd k8
+k8 any
+vcc k9
+k9 gnd
+k9 any
+vcc star
+star gnd
+star any
+vcc k0
+k0 gnd
+k0 any
+vcc hash
+gnd hash
+hash any
+gnd any

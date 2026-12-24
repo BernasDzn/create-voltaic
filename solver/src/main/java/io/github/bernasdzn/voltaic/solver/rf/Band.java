@@ -57,6 +57,25 @@ public final class Band {
         return Math.max(MIN_FREQUENCY, Math.min(MAX_FREQUENCY, f));
     }
 
+    private double lowest = MIN_FREQUENCY, highest = MAX_FREQUENCY;
+
+    /**
+     * Keeps the reference within {@code reach} of {@code hertz} from now on: a quartz crystal's carrier
+     * will be there and nowhere else. The hiss on an aerial's tank is there long before
+     * the crystal has started, and another station's carrier too; a reference that went
+     * after those left the crystal ringing 100 kHz off it, which no step that shows its growth
+     * would take, so a crystal transmitter with an aerial never started.
+     */
+    public void stayNear(double hertz, double reach) {
+        lowest = clamp(hertz - reach);
+        highest = clamp(hertz + reach);
+    }
+
+    /** Whether the reference may go to {@code f} Hz. */
+    public boolean reaches(double f) {
+        return f >= lowest && f <= highest;
+    }
+
     /** The reference frequency, Hz. */
     public double frequency() {
         return frequency;
@@ -78,7 +97,7 @@ public final class Band {
      * valid across the move; band elements restamp).
      */
     public void setFrequency(double f, double t) {
-        f = clamp(f);
+        f = Math.max(lowest, Math.min(highest, clamp(f)));
         if (f == frequency) {
             return;
         }

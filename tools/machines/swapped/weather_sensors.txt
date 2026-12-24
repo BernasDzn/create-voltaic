@@ -1,0 +1,11 @@
+39dbb03b7ab37b494d2bc926d759323a
+vcc t gnd
+sun l
+sun vcc
+l gnd
+l gnd
+n4 n4 gnd vcc t ta warm light la l gnd gnd n3 n3
+ta warm
+ta gnd
+light la
+la gnd

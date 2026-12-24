@@ -90,6 +90,7 @@ final class SparseSystem {
         Arrays.fill(held, 0);
         patternChanged = true;
         lu = null;
+        factored = false;
         if (frozen.length != size) {
             frozen = new boolean[size];
         } else {
@@ -382,6 +383,27 @@ final class SparseSystem {
         }
     }
 
+    /**
+     * Whether any value has moved, by more than rounding, since {@link #factor} last took them
+     * (or it failed then): if not, its factors still serve.
+     */
+    boolean moved() {
+        if (patternChanged || !factored) {
+            return true;
+        }
+        for (int e = 0; e < ax.length; e++) {
+            int sl = cscSlot[e];
+            double was = ax[e];
+            if (Math.abs(val[sl] + held[sl] - was) > 1e-9 * Math.abs(was)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether {@link #ax} holds the values the factors were made of. */
+    private boolean factored;
+
     /** Factors the matrix as it stands. Returns false if it is singular. */
     boolean factor() {
         if (patternChanged) {
@@ -404,7 +426,8 @@ final class SparseSystem {
         }
         // the pivots of the last factorization usually still serve: only redo the
         // search when one of them has become too small
-        return lu.refactor(ap, ai, ax) || lu.factor(ap, ai, ax);
+        factored = lu.refactor(ap, ai, ax) || lu.factor(ap, ai, ax);
+        return factored;
     }
 
     void solve(double[] b) {

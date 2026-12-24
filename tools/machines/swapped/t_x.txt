@@ -1,0 +1,2 @@
+8350eafc4c1f673632e3bf345cc0ace9
+vcc a gnd gnd gnd gnd vcc gnd vcc vcc - - - y - vcc

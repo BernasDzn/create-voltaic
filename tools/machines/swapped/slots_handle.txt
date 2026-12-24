@@ -1,0 +1,3 @@
+f845591bc9f46aac5fa554629e6a5a50
+vcc spin
+gnd spin

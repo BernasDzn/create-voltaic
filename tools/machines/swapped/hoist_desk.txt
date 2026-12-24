@@ -1,0 +1,11 @@
+8b7cb47e43e7ee6cdda8885c27934302
+vcc up
+up gnd
+vcc stop
+gnd stop
+vcc down
+down gnd
+rises2 gnd
+rises rises2
+sinks2 gnd
+sinks sinks2

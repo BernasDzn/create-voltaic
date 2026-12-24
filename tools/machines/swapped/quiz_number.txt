@@ -1,0 +1,3 @@
+f81224792d78814c95d0bb82dada3a71
+w4 vcc vcc vcc gnd n2 n1 gnd n0 vcc w1 w2 w3 none - vcc
+n1 d1 gnd - gnd - gnd lit none d0 n0 d2 n2 vcc

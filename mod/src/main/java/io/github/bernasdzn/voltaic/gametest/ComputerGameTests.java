@@ -395,6 +395,11 @@ public final class ComputerGameTests {
         } catch (java.io.IOException e) {
             throw new IllegalStateException("can't read " + file, e);
         }
+        print(h, t, at, rotation, ticksPerBlock);
+    }
+
+    /** Prints a schematic as Create's printers do (see {@link #printShipped}). */
+    static void print(GameTestHelper h, StructureTemplate t, BlockPos at, Rotation rotation, int ticksPerBlock) {
         SchematicLevel schem = new SchematicLevel(at, h.getLevel());
         StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(rotation);
         t.placeInWorld(schem, at, at, settings, schem.getRandom(), 2);

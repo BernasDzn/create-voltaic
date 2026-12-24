@@ -1,0 +1,6 @@
+7f66f22fbb2dcd586c95d77746b16a58
+gnd full halt gnd full r gnd g vcc full - gnd vcc vcc
+lg gnd
+lr gnd
+lg g
+r lr

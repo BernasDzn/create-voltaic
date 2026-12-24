@@ -1,0 +1,16 @@
+822f797f0889345e404aaa35fadba9a1
+r0 /add
+vcc r0
+r1 /subt
+vcc r1
+r2 /mul
+r2 vcc
+r3 /div
+vcc r3
+lerr gnd
+err lerr
+lbusy gnd
+lbusy busy
+neg s
+neg any
+neg vcc

@@ -23,6 +23,7 @@ import io.github.bernasdzn.voltaic.solver.element.Barretter;
 import io.github.bernasdzn.voltaic.solver.element.Bjt;
 import io.github.bernasdzn.voltaic.solver.element.Capacitor;
 import io.github.bernasdzn.voltaic.solver.element.CarbonMicrophone;
+import io.github.bernasdzn.voltaic.solver.element.Coils;
 import io.github.bernasdzn.voltaic.solver.element.CurrentSource;
 import io.github.bernasdzn.voltaic.solver.element.Photocell;
 import io.github.bernasdzn.voltaic.solver.element.Thermistor;
@@ -94,6 +95,7 @@ public final class Board {
     public static final double INPUT_PULLDOWN = 100_000;
     /** Whether the board has logic chips on it. */
     private boolean chips;
+    private boolean plain;
     /** Discrete MOSFETs, which may be wired as latches (see {@link #setPinDrive}). */
     private boolean fets;
 
@@ -181,6 +183,29 @@ public final class Board {
         return chips;
     }
 
+    /**
+     * Whether nothing on the board keeps time or makes a sound: keys, lamps, displays and what
+     * joins them, all of it as the pins and the hands on it have it.
+     */
+    public boolean isPlain() {
+        return plain;
+    }
+
+    private static boolean isPlain(BoardDesign d) {
+        for (BoardDesign.Part p : d.parts()) {
+            BoardDesign.Kind k = p.kind();
+            boolean plain = switch (k.category) {
+                case "traces", "control", "output", "protection", "semiconductor", "other" -> k != BoardDesign.Kind.SPEAKER
+                    && k != BoardDesign.Kind.BUZZER && k != BoardDesign.Kind.NEON;
+                default -> k == BoardDesign.Kind.RESISTOR || k == BoardDesign.Kind.RESISTOR_NETWORK;
+            };
+            if (!plain) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static boolean hasChip(BoardDesign d) {
         for (BoardDesign.Part p : d.parts()) {
             if (p.kind().isChip()) {
@@ -264,8 +289,11 @@ public final class Board {
     private final List<EdgeSource> edgeSources = new ArrayList<>();
     private final List<Resistor> edgeResistors = new ArrayList<>();
     private final List<Integer> edgeNodes = new ArrayList<>();
+    /** The nodes between those edges' resistors and sources: what the outside is said to come to. */
+    private final java.util.BitSet edgeFar = new java.util.BitSet();
     private final List<Integer> edgeNets = new ArrayList<>();
     private double[] meanEdgeCurrent = new double[0];
+    private double[] meanEdgePower = new double[0];
     /** The carrier band, for a board with radio parts or radio-frequency tanks; else null. */
     private CarrierPlane plane;
     /** What each tuning part turns, by part index: {baseband, envelope} elements. */
@@ -414,11 +442,17 @@ public final class Board {
             plane = new CarrierPlane(circuit, initialFrequency(gnd), d.encode().hashCode());
         }
         List<BoardDesign.Part> parts = d.parts();
+        java.util.BitSet inside = new java.util.BitSet(); // the inner nodes of parts that aren't chips
         for (int i = 0; i < parts.size(); i++) {
+            int first = circuit.nodeCount();
             partElements[i] = addPart(parts.get(i), i);
+            if (!parts.get(i).kind().isChip()) {
+                inside.set(first, circuit.nodeCount());
+            }
         }
         pushSurroundings();
         chips = hasChip(d);
+        plain = isPlain(d);
         if (plane == null && !chips && hasTank(d)) {
             circuit.setIntegration(Circuit.Integration.TRAPEZOIDAL);
             circuit.setStepTolerance(TANK_TOLERANCE, 0.0002);
@@ -457,6 +491,7 @@ public final class Board {
             }
         });
         meanEdgeCurrent = new double[0];
+        meanEdgePower = new double[0];
         for (int i = 0; i < pins.size(); i++) {
             if (i == referencePin || isRadioPin(pins.get(i).kind())) {
                 continue;
@@ -496,9 +531,13 @@ public final class Board {
             addEdge(node, net, d.supplyOf(pins.get(i)), driven ? SHORT : OPEN);
         }
         meanEdgeCurrent = new double[edgeSources.size()];
+        meanEdgePower = new double[edgeSources.size()];
         if (latencyAllowed) {
             // what the chips' own gates do between edges may be held; the rest of the board
-            // may be anything, an amplifier's input among it
+            // may be anything, an amplifier's input among it, or the film of an electrolytic
+            // behind its series resistance: held, that kept a slow timer's capacitor from
+            // ever running down
+            inside.stream().forEach(circuit::keepAwake);
             for (BoardDesign.Part p : parts) {
                 if (!p.kind().isChip()) {
                     for (int[] t : p.terminals()) {
@@ -810,11 +849,13 @@ public final class Board {
      */
     private double resonance(int gnd, boolean atControls) {
         List<BoardDesign.Part> parts = design.parts();
-        for (int i = 0; i < parts.size(); i++) {
-            BoardDesign.Part a = parts.get(i);
+        for (BoardDesign.Part a : parts) {
             if (a.kind() == BoardDesign.Kind.QUARTZ) {
                 return a.kind().clampValue(a.value()); // a crystal decides the frequency, whatever is round it
             }
+        }
+        for (int i = 0; i < parts.size(); i++) {
+            BoardDesign.Part a = parts.get(i);
             double l = inductanceOf(a, atControls ? controls[i] : 0.5);
             if (!(l > 0)) {
                 continue;
@@ -947,6 +988,7 @@ public final class Board {
     private void addEdge(int node, int net, double voltage, double resistance) {
         int far = circuit.addNode();
         edgeNodes.add(node);
+        edgeFar.set(far);
         edgeNets.add(net);
         Resistor r = circuit.add(new Resistor(node, far, resistance));
         EdgeSource src = circuit.add(new EdgeSource(Circuit.GROUND, far, voltage));
@@ -1892,6 +1934,15 @@ public final class Board {
         return pinEdge[pin] < 0 ? 0 : meanEdgeCurrent[pinEdge[pin]];
     }
 
+    /**
+     * Mean power into the board at pin {@code pin}'s edge over the last {@link #takePinEquivalents}
+     * period: of each moment's volts and amps, not the product of their means, which gives a
+     * transistor that spends half the tick shut and half of it open tens of watts it never had.
+     */
+    public double meanPinPower(int pin) {
+        return pinEdge[pin] < 0 ? 0 : meanEdgePower[pinEdge[pin]];
+    }
+
     /** The supply voltage the design was drawn for. */
     public double supplyVoltage() {
         return design.supplyVoltage();
@@ -1957,7 +2008,11 @@ public final class Board {
             // a carrier's envelope is no voltage a pin can be held at (its tank can ring at
             // tens of volts on 5 V): counting it let a crystal receiver tell a Data Receiver
             // its output stood at 13.6 V, and the receiver burnt
-            if (!circuit.isEnvelopeNode(n)) {
+            // nor is a node outside a pin's edge: it stands at what the board was told of the
+            // other side. Counting those, two boards on one wire each said what the other had
+            // said of them and a bit more: a lamp board's output, switched on on a busy server,
+            // told a display 30 V on a 5 V supply
+            if (!circuit.isEnvelopeNode(n) && !edgeFar.get(n)) {
                 lo = Math.min(lo, circuit.nodeVoltage(n));
                 hi = Math.max(hi, circuit.nodeVoltage(n));
             }
@@ -1968,7 +2023,7 @@ public final class Board {
         // wired to each other (a schematic printed before its supply) talked each other up
         // through their input diodes a tick at a time, 3 V, 6, 12, until their chips failed
         double margin = inductive() ? hi - lo : 0;
-        swingLimit = Math.max(hi - lo, design.highestSupply());
+        swingLimit = Math.max(Math.max(hi, -lo), design.highestSupply());
         double[][] byEdge = new double[edges][];
         double period = 0;
         for (int e = 0; e < edges; e++) {
@@ -1993,10 +2048,10 @@ public final class Board {
             boolean level = !src.isRecording() && !src.isPlaying() && !hasChips();
             double i = level ? -src.current() : meanI;
             double vg = level ? src.lastApplied() : meanVg;
-            src.charge = 0;
-            src.time = 0;
-            meanEdgeCurrent[e] = meanI;
             double rg = edgeResistors.get(e).resistance();
+            meanEdgeCurrent[e] = meanI;
+            meanEdgePower[e] = src.time > 0 ? (src.energy - src.square * rg) / src.time : 0;
+            src.charge = src.time = src.energy = src.square = 0;
             double rb = without(parallel[e], rg);
             src.setOwnResistance(rb);
             if (Double.isNaN(rb)) {
@@ -2025,20 +2080,7 @@ public final class Board {
     private boolean inductive() {
         if (inductiveOf != circuit) {
             inductiveOf = circuit;
-            inductive = false;
-            for (var e : circuit.elements()) {
-                if (e instanceof io.github.bernasdzn.voltaic.solver.element.Inductor
-                    || e instanceof io.github.bernasdzn.voltaic.solver.element.SaturableInductor
-                    || e instanceof io.github.bernasdzn.voltaic.solver.element.SeriesRl
-                    || e instanceof io.github.bernasdzn.voltaic.solver.element.IdealTransformer
-                    || e instanceof io.github.bernasdzn.voltaic.solver.element.Buzzer
-                    || e instanceof io.github.bernasdzn.voltaic.solver.element.DcMachine
-                    || e instanceof io.github.bernasdzn.voltaic.solver.element.InductionMachine
-                    || e instanceof io.github.bernasdzn.voltaic.solver.element.SynchronousMachine) {
-                    inductive = true;
-                    break;
-                }
-            }
+            inductive = Coils.in(circuit);
         }
         return inductive;
     }
@@ -2083,8 +2125,9 @@ public final class Board {
 
     /**
      * The furthest from ground a pin's open-circuit voltage can be, swing and all: the
-     * board's highest supply, or the span of its nodes at the last {@link #takePinEquivalents}
-     * if wider. Past that a recorded swing is a surge's current magnified by the board's
+     * board's highest supply, or the furthest any of its nodes stood at the last
+     * {@link #takePinEquivalents} if that is further (not their span from lowest to highest: two
+     * boards swinging about ground would double what they send each other every tick). Past that a recorded swing is a surge's current magnified by the board's
      * resistance over a tick (an amplifier's 1000 uF output capacitor counts as 50 ohms there,
      * and its power-up surge read as -30 V into the speaker and burnt the board).
      */
@@ -2105,6 +2148,8 @@ public final class Board {
     private static final class EdgeSource extends PlaybackSource {
         double charge;
         double time;
+        /** What the source gave, joules, and the current's square over time, for what its resistor kept. */
+        double energy, square;
 
         EdgeSource(int negative, int positive, double voltage) {
             super(negative, positive, voltage);
@@ -2112,7 +2157,10 @@ public final class Board {
 
         @Override
         protected void stepFinished(double dt) {
-            charge += current() * dt;
+            double i = current();
+            charge += i * dt;
+            energy -= voltageDiff() * i * dt;
+            square += i * i * dt;
             time += dt;
             super.stepFinished(dt);
         }

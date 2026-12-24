@@ -9,6 +9,8 @@ see: principles/simulation
 ---
 When a circuit takes longer to work out than it should last, it runs in slow motion. Nothing breaks, and nothing goes wrong in it. But clocks tick slowly and radio words get garbled.
 
+Boards that signal each other slow down together. A machine of many boards waits for the slowest of them, so it does everything it should, only later. A board that only shares a supply with it goes on at its own pace.
+
 What costs the most, first to last:
 
 1. **Sparks.** Keep a spark transmitter to a few hundred sparks a second, and don't leave it keyed.

@@ -1,0 +1,17 @@
+088301836cce208b2336218fc0d62e80
+ready n3
+n3 k0
+n3 k1
+n3 kd
+ready n-
+n- o0
+n- o1
+n- ko
+ready n=
+n= ko
+ready n+
+n+ o0
+n+ ko
+o0 gnd
+gnd o1
+gnd o2

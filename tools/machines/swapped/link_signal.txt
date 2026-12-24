@@ -1,0 +1,7 @@
+d9ab07f38f070fa696b5480132ea5c96
+lr gnd
+lg gnd
+b r vcc
+s b
+r lr
+s lg

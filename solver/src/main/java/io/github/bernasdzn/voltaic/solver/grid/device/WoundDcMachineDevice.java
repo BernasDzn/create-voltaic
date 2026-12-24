@@ -167,6 +167,12 @@ public class WoundDcMachineDevice extends TwoTerminalDevice<WoundDcMachine> impl
         return Math.max(0.01, total - rating.fieldWindingResistance());
     }
 
+    /** Its windings take tens of milliseconds to follow anything, and its shaft the longer: only a tick's mean counts. */
+    @Override
+    public boolean hearsSwings() {
+        return false;
+    }
+
     @Override
     protected WoundDcMachine createElement(Circuit circuit, int a, int b) {
         int[] t = terminalNodes;

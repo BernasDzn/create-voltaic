@@ -130,6 +130,10 @@ free grid beside the part.
 block: lead_acid_battery[facing=south], fuse_box      # blocks standing still, side by side
 ```
 
+```machine
+file: voltaic16                                       # structure/machines/voltaic16.nbt: to turn, open and save
+```
+
 ```recipe
 item: prepreg, copper_clad_board                      # recipes that make these
 ```

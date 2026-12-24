@@ -1,0 +1,10 @@
+2196c7940fa8e1154863476b64a92c08
+se sd gnd sc - sb sa gnd sf sg
+d1 d2 vcc lit hold d3 d0 gnd e d c b a g f vcc
+a sa
+b sb
+sc c
+d sd
+se e
+sf f
+g sg

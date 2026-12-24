@@ -1,0 +1,26 @@
+"""Lays out, tries and builds machines.
+
+    python3 tools/machines/make.py [name ...]     lay out what changed and write the schematics
+"""
+import importlib
+import sys
+
+from machine import Machine
+
+MACHINES = ('voltaic16', 'crossing', 'quiz', 'vault', 'stopwatch', 'slots', 'alarm', 'weather', 'beats', 'supply', 'packing', 'link', 'departures', 'theatre', 'hoist',
+            'lighthouse', 'organ', 'intercom', 'radiobell')
+
+
+def load(name):
+    m = Machine(name)
+    m.source.machine(m)
+    loose = m.unwired()
+    if loose:
+        print(f'{name}: not wired: {", ".join(loose)}')
+    return m
+
+
+if __name__ == '__main__':
+    for n in sys.argv[1:] or MACHINES:
+        m = load(n)
+        m.source.schematic(m).write()

@@ -1,0 +1,18 @@
+07cbb5ab3e0958932e496621f39224b3
+c1 c1 v1 ready opened /all gnd /third shut ready v2 c2 c2 vcc
+vcc c1
+c1 gnd
+c2 vcc
+c2 gnd
+gnd v1
+v2 gnd
+tb /third gnd
+tb third
+/third vcc
+vcc ready
+ready gnd
+- - - - - - third gnd - - - - gnd wrong fresh vcc
+opened fresh
+shut fresh
+vcc fresh
+fresh gnd

@@ -1,0 +1,11 @@
+8f51db8c174760032195e22a16440af9
+ready n1
+n1 k0
+n1 kd
+ready n2
+n2 k1
+n2 kd
+quiet low
+low gnd
+ready n0
+n0 kd

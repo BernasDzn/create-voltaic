@@ -20,8 +20,11 @@ package io.github.bernasdzn.voltaic.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import io.github.bernasdzn.voltaic.content.board.BoardCover;
 import io.github.bernasdzn.voltaic.content.board.BoardLayout;
+import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlock;
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
+import io.github.bernasdzn.voltaic.content.board.PanelLayout;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
@@ -92,25 +95,31 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         Draw g = new Draw(ms, buffer.getBuffer(RenderType.entityCutout(PARTS)), light);
         g.skipBottom = true; // nothing on a board is seen from below
 
-        Fixed fixed = fixed(be, d);
-        fixed.replay(g);
-        List<Glow> glows = new ArrayList<>(fixed.glows);
-        List<Text> texts = new ArrayList<>();
+        List<Glow> glows = new ArrayList<>();
+        List<Text> texts = new ArrayList<>(), lettering = List.of();
         if (d.partCount(Kind.BUZZER) > 0) {
             io.github.bernasdzn.voltaic.client.board.ClientBoards.sound(be);
         }
-        for (int i = 0; i < d.parts().size(); i++) {
-            Part p = d.parts().get(i);
-            if (isFixed(p.kind())) {
-                continue;
+        if (CircuitBoardBlock.isCovered(state)) {
+            covered(be, d, state.getValue(CircuitBoardBlock.COVER), g, glows, texts);
+        } else {
+            Fixed fixed = fixed(be, d);
+            fixed.replay(g);
+            glows.addAll(fixed.glows);
+            lettering = fixed.texts;
+            for (int i = 0; i < d.parts().size(); i++) {
+                Part p = d.parts().get(i);
+                if (isFixed(p.kind())) {
+                    continue;
+                }
+                part(g, p, be.control(i));
+                more(g, p, be.control(i), be.indicator(i, 0), be.indicator(i, 1), be.packedIndicator(i),
+                    be.partFailed(i) || be.burnt(), glows, texts);
             }
-            part(g, p, be.control(i));
-            more(g, p, be.control(i), be.indicator(i, 0), be.indicator(i, 1), be.packedIndicator(i),
-                be.partFailed(i) || be.burnt(), glows, texts);
         }
         if (be.getBlockPos().getCenter().distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition())
             < TEXT_DISTANCE * TEXT_DISTANCE || be.isVirtual()) {
-            texts.addAll(fixed.texts);
+            texts.addAll(lettering);
         } else {
             texts.clear();
         }
@@ -133,6 +142,72 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
             }
         }
         ms.popPose();
+    }
+
+    /**
+     * The front of a covered board: the parts that come through the casing, each grown to the
+     * room it has (see {@link PanelLayout}), key caps and lettering.
+     */
+    private static void covered(CircuitBoardBlockEntity be, BoardDesign d, BoardCover cover, Draw g, List<Glow> glows,
+                                List<Text> texts) {
+        PanelLayout panel = PanelLayout.of(d);
+        List<Glow> partGlows = new ArrayList<>();
+        List<Text> partTexts = new ArrayList<>();
+        for (PanelLayout.Item item : panel.items()) {
+            int i = item.index();
+            Part p = d.parts().get(i);
+            if (p.kind() == Kind.BUTTON) {
+                keyCap(g, item, p.dir(), be.control(i) >= 0.5, texts);
+                continue;
+            }
+            float s = (float) item.scale(), h = 1 + (s - 1) * 0.5f;
+            float x = (float) item.x(), z = (float) item.z();
+            g.ms.pushPose();
+            g.ms.translate(x, PanelLayout.TOP, z);
+            g.ms.scale(s, h, s);
+            g.ms.translate(-x, -TOP, -z);
+            g.refresh();
+            part(g, p, be.control(i));
+            more(g, p, be.control(i), be.indicator(i, 0), be.indicator(i, 1), be.packedIndicator(i),
+                be.partFailed(i) || be.burnt(), partGlows, partTexts);
+            g.ms.popPose();
+            g.refresh();
+            for (Glow gl : partGlows) {
+                glows.add(new Glow(x + (gl.x0 - x) * s, PanelLayout.TOP + (gl.y0 - TOP) * h, z + (gl.z0 - z) * s,
+                    x + (gl.x1 - x) * s, PanelLayout.TOP + (gl.y1 - TOP) * h, z + (gl.z1 - z) * s, gl.cell, gl.alpha, gl.emissive,
+                    gl.tint));
+            }
+            for (Text t : partTexts) {
+                Matrix4f m = new Matrix4f().translate(x, (float) PanelLayout.TOP, z).scale(s, h, s).translate(-x, -TOP, -z).mul(t.matrix);
+                texts.add(new Text(t.text, m, t.color, t.centred));
+            }
+            partGlows.clear();
+            partTexts.clear();
+        }
+        int ink = cover == BoardCover.BRASS || cover == BoardCover.COPPER ? 0xFF3A2412 : 0xFFF0E6CC;
+        for (Part label : panel.labels()) {
+            texts.add(new Text(label.text(), flat(BoardLayout.x(label.x()), PanelLayout.TOP + 0.04, BoardLayout.z(label.y()), label.dir(),
+                PanelLayout.size(label) / 7), ink, PanelLayout.centred(label)));
+        }
+    }
+
+    /** A push button's cap on a covered board, its label on top: ivory for numbers, red for clear and stop, else dark. */
+    private static void keyCap(Draw g, PanelLayout.Item item, int dir, boolean pressed, List<Text> texts) {
+        double x = item.x(), z = item.z(), hx = item.halfX(), hz = item.halfZ();
+        double y = PanelLayout.TOP, top = y + (pressed ? 0.45 : 1.1);
+        String label = item.label();
+        boolean number = !label.isEmpty() && label.chars().allMatch(Character::isDigit);
+        boolean clear = label.equals("C") || label.equals("STOP") || label.equals("RESET") || label.equals("CLEAR") || label.equals("OFF");
+        g.box(x - hx, y, z - hz, x + hx, y + 0.25, z + hz, STEEL); // the well it moves in
+        int cell = clear ? RED : number ? MILKY : BAKELITE;
+        g.box(x - hx + 0.25, y + 0.2, z - hz + 0.25, x + hx - 0.25, top - 0.25, z + hz - 0.25, cell);
+        g.box(x - hx + 0.5, top - 0.25, z - hz + 0.5, x + hx - 0.5, top, z + hz - 0.5, cell); // its raised top
+        if (!label.isEmpty()) {
+            boolean along = dir % 2 == 0;
+            double wide = 2 * (along ? hx : hz) - 1.4, high = 2 * (along ? hz : hx) - 1.6;
+            double scale = Math.min(Math.min(high / 7, 0.5), wide / Math.max(1, Minecraft.getInstance().font.width(label)));
+            texts.add(new Text(label, flat(x, top + 0.03, z, dir, scale), number ? 0xFF2A241C : 0xFFF4EBD2, true));
+        }
     }
 
     /** How far off the lettering on a board is still drawn, in blocks: past this it can't be read. */

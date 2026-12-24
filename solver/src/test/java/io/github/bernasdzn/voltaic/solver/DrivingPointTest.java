@@ -112,4 +112,78 @@ class DrivingPointTest {
         assertEquals(1 / (1 / 1000.0 + 1 / 3000.0), rAt(c, nodes[10], Circuit.GROUND, 0.01), 1e-3);
         assertEquals(3, c.nodeVoltage(nodes[10]), 1e-6);
     }
+
+    /** What it keeps from one question to the next must never show: a circuit asked at every step answers as one never asked. */
+    @Test
+    void askedAgainItSeesWhatHasChanged() {
+        for (int rungs : new int[] {3, 40}) { // dense and sparse
+            Ladder asked = new Ladder(rungs);
+            for (int i = 0; i < 12; i++) {
+                if (i == 3) {
+                    asked.first.setResistance(330);
+                }
+                if (i == 6) {
+                    asked.source.setVoltage(0.2); // the diode closes
+                }
+                if (i == 9) {
+                    asked.c.add(new Resistor(asked.end, Circuit.GROUND, 47));
+                }
+                settle(asked.c);
+                rAt(asked.c, asked.end, Circuit.GROUND, 0.05);
+                Ladder fresh = new Ladder(rungs);
+                fresh.first.setResistance(i < 3 ? 100 : 330);
+                fresh.source.setVoltage(i < 6 ? 12 : 0.2);
+                if (i >= 9) {
+                    fresh.c.add(new Resistor(fresh.end, Circuit.GROUND, 47));
+                }
+                settle(fresh.c);
+                double want = rAt(fresh.c, fresh.end, Circuit.GROUND, 0.05);
+                assertEquals(want, rAt(asked.c, asked.end, Circuit.GROUND, 0.05), 1e-3 * want, rungs + " rungs, step " + i);
+            }
+        }
+    }
+
+    @Test
+    void aCircuitThatStandsStillIsSolvedOnlyOnce() {
+        Ladder l = new Ladder(40);
+        settle(l.c);
+        long version = l.c.prepareDrivingPoints(0.05);
+        l.c.step(0.01);
+        assertEquals(version, l.c.prepareDrivingPoints(0.05));
+        l.source.setVoltage(3);
+        l.c.step(0.01);
+        assertTrue(version != l.c.prepareDrivingPoints(0.05), "the diode carries another current");
+    }
+
+    private static void settle(Circuit c) {
+        for (int i = 0; i < 5; i++) {
+            c.step(0.01);
+        }
+    }
+
+    /** A source, a run of resistors and a diode across the far end. */
+    private static final class Ladder {
+        final Circuit c = new Circuit();
+        final VoltageSource source;
+        final Resistor first;
+        final int end;
+
+        Ladder(int rungs) {
+            int at = c.addNode();
+            source = new VoltageSource(Circuit.GROUND, at, 12);
+            c.add(source);
+            Resistor r = null;
+            for (int i = 0; i < rungs; i++) {
+                int next = c.addNode();
+                Resistor made = new Resistor(at, next, 100);
+                c.add(made);
+                r = r == null ? made : r;
+                at = next;
+            }
+            first = r;
+            end = at;
+            c.add(new Resistor(end, Circuit.GROUND, 1000));
+            c.add(Diode.rectifier(end, Circuit.GROUND));
+        }
+    }
 }

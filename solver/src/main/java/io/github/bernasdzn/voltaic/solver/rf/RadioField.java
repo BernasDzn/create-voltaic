@@ -300,7 +300,7 @@ public final class RadioField {
             if (Math.abs(fj - f) <= WINDOW) {
                 inWindow = Math.max(inWindow, weight);
             }
-            if (weight > best) {
+            if (weight > best && r.band.reaches(fj)) {
                 best = weight;
                 bestF = fj;
             }

@@ -1,0 +1,4 @@
+a8182bc30fefe1ef60d63fac616d886b
+l3 n3 l1 n1 c0 q0 gnd n0 l0 q1 c1 n2 l2 vcc
+vcc c3 q3 gnd gnd - gnd - gnd gnd q2 c2 vcc vcc
+vcc clk n0 n1 n2 n3 dec gnd /sh vcc c3 c2 c1 c0 spent vcc

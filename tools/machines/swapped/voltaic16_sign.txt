@@ -1,0 +1,5 @@
+9ccb5ecdb8a3c4ce50488f3ac961e1bd
+- /turn late begin gnd flip gnd gnd gnd flip flip clrs late - s vcc
+/minus minus md /md gnd - gnd - gnd /c c - gnd vcc
+b1 spent /c skip /minus minus /takes gnd - gnd gnd - gnd gnd - vcc
+/turn sub s /md vcc /minus gnd sub vcc /takes /turn plain /c vcc

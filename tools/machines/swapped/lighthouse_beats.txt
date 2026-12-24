@@ -1,0 +1,9 @@
+666089fdd20d1b16007bde31288182dd
+- d0 vcc
+gnd d0
+- d1 vcc
+gnd d1
+- d2 vcc
+gnd d2
+- d3 vcc
+d3 gnd

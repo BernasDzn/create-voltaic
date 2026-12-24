@@ -1,0 +1,3 @@
+d827e5a2f7972d98f3c157d2aaf2ee47
+- gnd gnd - gnd gnd gnd last go stop walk walk dont vcc
+amber dont gnd walk stop go gnd gnd vcc - green red walk_on - dont_on yellow

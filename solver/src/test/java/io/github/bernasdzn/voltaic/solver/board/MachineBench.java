@@ -1,0 +1,291 @@
+package io.github.bernasdzn.voltaic.solver.board;
+
+import io.github.bernasdzn.voltaic.solver.element.Waveform;
+import io.github.bernasdzn.voltaic.solver.element.Wire;
+import io.github.bernasdzn.voltaic.solver.grid.Device;
+import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
+import io.github.bernasdzn.voltaic.solver.grid.device.LampDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
+import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.SignalSourceDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
+import io.github.bernasdzn.voltaic.solver.lockstep.LockstepSimulator;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * A bench for machines of several boards, worked from a script on standard input: one
+ * command a line, one line back. tools/machines/bench.py drives it.
+ *
+ * <pre>
+ *   board NAME DESIGN        place a board (DESIGN is .pcb text, to the end of the line)
+ *   source NAME VOLTS OHMS   a source; its ends are NAME.+ and NAME.-
+ *   ac NAME VOLTS HZ OHMS    the same with a sine, volts RMS
+ *   resistor NAME OHMS       a load; its ends are NAME.1 and NAME.2
+ *   switch NAME              an open switch; NAME.1 and NAME.2
+ *   wire A.PIN B.PIN         a wire between two terminals (a pin's name, or its label: "IN 2")
+ *   set NAME VOLTS           sets a source
+ *   close NAME 0|1           works a switch
+ *   control BOARD PART X     sets a hand control
+ *   redstone BOARD 0|1       a redstone signal at a board
+ *   air BOARD CELSIUS LUX    the warmth and light its sensors feel
+ *   sound BOARD PASCAL HZ    a sound at its microphones
+ *   run TICKS                runs the whole machine
+ *   until BOARD N            runs it until that board has met the grid N times more: N ticks, or more on a busy
+ *                            server; answers how many it took
+ *   v A.PIN                  volts there, above the board's ground (a load's: across it)
+ *   show BOARD PART          the two numbers its part shows
+ *   burnt                    boards that burnt, and why
+ *   cost                     since the last call: ms a tick and worst ms of the grid and of each board, the grid's
+ *                            sub-steps and factorizations a tick, its nodes
+ * </pre>
+ */
+public final class MachineBench {
+    private static final double DT = 0.05;
+
+    private final ElectricalGrid grid = new ElectricalGrid();
+    private final BoardHost host = new BoardHost(grid);
+    private final Map<String, Device> devices = new LinkedHashMap<>();
+    private final Map<String, double[]> cost = new LinkedHashMap<>();
+    private long ids = 1;
+    private int ticks;
+    private long factored;
+    /** Of the grid since the last call: ms, worst ms, sub-steps, matrices factored. */
+    private final double[] gridCost = new double[4];
+
+    public static void main(String[] args) throws IOException {
+        PrintStream out = System.out;
+        System.setOut(System.err); // only answers go to standard output
+        MachineBench bench = new MachineBench();
+        ExecutorService pool = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors(), r -> {
+            Thread t = new Thread(r, "bench");
+            t.setDaemon(true);
+            return t;
+        });
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+        for (String line = in.readLine(); line != null; line = in.readLine()) {
+            String answer;
+            try {
+                answer = bench.answer(line.strip(), pool);
+            } catch (RuntimeException e) {
+                answer = "error " + e;
+            }
+            out.println(answer.replace('\n', ' '));
+            out.flush();
+        }
+    }
+
+    private String answer(String line, ExecutorService pool) {
+        String[] w = line.split(" ", 3);
+        switch (w[0]) {
+            case "board" -> {
+                BoardDesign d = BoardDesign.decode(w[2].strip());
+                BoardDevice b = new BoardDevice(ids++, d, false);
+                if (b.board().circuit() == null) {
+                    return "error " + d.name() + ": " + b.board().problems();
+                }
+                add(w[1], b);
+            }
+            case "source" -> {
+                String[] v = w[2].split(" ");
+                add(w[1], new SignalSourceDevice(ids++, Waveform.dc(Double.parseDouble(v[0])), Double.parseDouble(v[1]),
+                    Device.Domain.DC));
+            }
+            case "ac" -> {
+                String[] v = w[2].split(" ");
+                add(w[1], new SignalSourceDevice(ids++, Waveform.sineRms(Double.parseDouble(v[0]), Double.parseDouble(v[1]), 0),
+                    Double.parseDouble(v[2]), Device.Domain.AC));
+            }
+            case "resistor" -> add(w[1], new ResistorDevice(ids++, Double.parseDouble(w[2])));
+            case "lamp" -> { // a filament lamp: volts, watts
+                String[] v = w[2].split(" ");
+                add(w[1], new LampDevice(ids++, Double.parseDouble(v[0]), Double.parseDouble(v[1])));
+            }
+            case "switch" -> add(w[1], new SwitchDevice(ids++, false));
+            // the mod's DC motor (terminals 1 to 4: armature, field), running light on its own inertia
+            case "motor" -> {
+                WoundDcMachineDevice d = new WoundDcMachineDevice(ids++, new WoundDcMachineDevice.Rating(120, 128, 20, 0.05, 0.03, 0.6, false));
+                d.releaseShaft();
+                add(w[1], d);
+            }
+            case "rpm" -> {
+                WoundDcMachineDevice d = (WoundDcMachineDevice) device(w[1]);
+                if (w.length > 2) {
+                    d.setRpm(Double.parseDouble(w[2]));
+                }
+                return String.format(Locale.ROOT, "%.6g %.6g %.6g", d.rpm(), d.current(), d.fluxPu());
+            }
+            // the mod's contactor: its coil under the name, its contact under the name and _contact
+            case "contactor" -> {
+                RelayLink link = new RelayLink(ids++, ids++, 120, 30, 0.05, 100, false);
+                add(w[1], link.coil());
+                add(w[1] + "_contact", link.contact());
+            }
+            case "wire" -> {
+                End a = end(w[1]), b = end(w[2]);
+                grid.connect(a.device.terminal(a.terminal), b.device.terminal(b.terminal), Wire.Gauge.LIGHT, 3);
+            }
+            case "set" -> ((SignalSourceDevice) device(w[1])).setWaveform(Waveform.dc(Double.parseDouble(w[2])));
+            case "live" -> ((SignalSourceDevice) device(w[1])).setConnected(w[2].equals("1"));
+            case "close" -> ((SwitchDevice) device(w[1])).setClosed(w[2].equals("1"));
+            case "control" -> {
+                String[] v = w[2].split(" ");
+                board(w[1]).setControl(Integer.parseInt(v[0]), Double.parseDouble(v[1]));
+            }
+            case "redstone" -> board(w[1]).setRedstone(w[2].equals("1"));
+            case "air" -> {
+                String[] v = w[2].split(" ");
+                ((BoardDevice) device(w[1])).setSurroundings(new Surroundings(Double.parseDouble(v[0]), Double.parseDouble(v[1]), 0));
+            }
+            case "sound" -> {
+                String[] v = w[2].split(" ");
+                ((BoardDevice) device(w[1])).hearSound(Double.parseDouble(v[0]), Double.parseDouble(v[1]));
+            }
+            case "run" -> run(Integer.parseInt(w[1]), pool);
+            case "until" -> {
+                BoardDevice b = board(w[1]);
+                long to = b.exchangeCount() + Integer.parseInt(w[2]);
+                int n = 0;
+                for (; b.exchangeCount() < to; n++) {
+                    run(1, pool);
+                }
+                return Integer.toString(n);
+            }
+            case "v" -> {
+                End e = end(w[1]);
+                if (e.device instanceof BoardDevice b) {
+                    return String.format(Locale.ROOT, "%.4f", b.pinVoltage(e.terminal));
+                }
+                return String.format(Locale.ROOT, "%.4f", e.device.network() == null ? 0 : e.device.network().voltageBetween(e.device, 0, 1));
+            }
+            case "amps" -> { // into a board at a pin
+                End e = end(w[1]);
+                return String.format(Locale.ROOT, "%.6g", ((BoardDevice) e.device).pinCurrent(e.terminal));
+            }
+            case "swap" -> { // a pin's last exchange: the board's volts and ohms, the grid's ohms, the pin's mean and peak
+                End e = end(w[1]);
+                BoardDevice b = (BoardDevice) e.device;
+                double[] x = b.exchangeOf(e.terminal);
+                return String.format(Locale.ROOT, "%.4g V %.4g ohm, grid %.4g ohm, stands %.4g peak %.4g", x[0], x[1], x[2],
+                    b.pinVoltage(e.terminal), b.pinPeak(e.terminal));
+            }
+            case "show" -> {
+                float[] s = board(w[1]).indicators();
+                int i = Integer.parseInt(w[2]) * 2;
+                return i + 1 < s.length ? String.format(Locale.ROOT, "%.9g %.6g", s[i], s[i + 1]) : "0 0";
+            }
+            case "failed" -> { // parts of a board that have failed, by index
+                BoardDevice b = board(w[1]);
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < b.design().parts().size(); i++) {
+                    if (b.partFailed(i)) {
+                        sb.append(i).append(' ').append(b.design().parts().get(i).kind()).append("; ");
+                    }
+                }
+                return sb.isEmpty() ? "none" : sb.toString();
+            }
+            case "burnt" -> {
+                StringBuilder sb = new StringBuilder();
+                devices.forEach((n, d) -> {
+                    if (d instanceof BoardDevice b && b.burnt()) {
+                        sb.append(n).append(": ").append(b.burnCause()).append("; ");
+                    }
+                });
+                return sb.isEmpty() ? "none" : sb.toString();
+            }
+            case "cost" -> {
+                StringBuilder sb = new StringBuilder();
+                sb.append(String.format(Locale.ROOT, "GRID %.2f %.1f;", gridCost[0] / Math.max(1, ticks), gridCost[1]));
+                sb.append(String.format(Locale.ROOT, "STEPS %.1f %.1f;", gridCost[2] / Math.max(1, ticks), gridCost[3] / Math.max(1, ticks)));
+                sb.append(String.format(Locale.ROOT, "NODES %d 0;", grid.networks().stream().mapToInt(n -> n.nodeCount()).sum()));
+                java.util.Arrays.fill(gridCost, 0);
+                cost.forEach((n, c) -> sb.append(String.format(Locale.ROOT, "%s %.2f %.1f;", n, c[0] / Math.max(1, ticks), c[1])));
+                cost.clear();
+                ticks = 0;
+                return sb.toString();
+            }
+            default -> throw new IllegalArgumentException("unknown command " + w[0]);
+        }
+        return "ok";
+    }
+
+    private void run(int count, ExecutorService pool) {
+        for (int i = 0; i < count; i++) {
+            grid.beginTick();
+            host.beginTick();
+            grid.endTick(DT, pool);
+            host.endTick(DT, pool);
+            grid.beginTick();
+            host.simulator().beginTick();
+            double ms = 0;
+            long made = 0;
+            for (var n : grid.networks()) {
+                ms = Math.max(ms, n.lastSolveNanos() / 1e6);
+                gridCost[2] += n.subSteps();
+                made += n.factorizations();
+            }
+            gridCost[0] += ms;
+            gridCost[1] = Math.max(gridCost[1], ms);
+            gridCost[3] += Math.max(0, made - factored);
+            factored = made;
+            ticks++;
+            devices.forEach((n, d) -> {
+                if (d instanceof BoardDevice b) {
+                    LockstepSimulator.Board e = host.entry(b);
+                    if (e != null) {
+                        double spent = e.lastNanos() / 1e6;
+                        double[] c = cost.computeIfAbsent(n, k -> new double[2]);
+                        c[0] += spent;
+                        c[1] = Math.max(c[1], spent);
+                    }
+                }
+            });
+        }
+        grid.beginTick();
+    }
+
+    private void add(String name, Device d) {
+        grid.addDevice(d);
+        devices.put(name, d);
+    }
+
+    private Device device(String name) {
+        Device d = devices.get(name);
+        if (d == null) {
+            throw new IllegalArgumentException("no device " + name);
+        }
+        return d;
+    }
+
+    private BoardDevice board(String name) {
+        return (BoardDevice) device(name);
+    }
+
+    private record End(Device device, int terminal) {}
+
+    private End end(String text) {
+        int dot = text.indexOf('.');
+        Device d = device(text.substring(0, dot));
+        String pin = text.substring(dot + 1);
+        if (d instanceof BoardDevice b) {
+            List<BoardDesign.Pin> pins = b.board().design().pins();
+            for (int i = 0; i < pins.size(); i++) {
+                if (pins.get(i).name().equals(pin) || pins.get(i).label().equals(pin.replace('_', ' '))) {
+                    return new End(d, i);
+                }
+            }
+            throw new IllegalArgumentException("no pin " + text);
+        }
+        return new End(d, pin.equals("+") ? 0 : pin.equals("-") ? 1 : Integer.parseInt(pin) - 1);
+    }
+}

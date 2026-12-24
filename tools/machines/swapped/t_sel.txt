@@ -1,0 +1,2 @@
+b9429a555797178b86bf24696d24a061
+gnd gnd gnd vcc y - gnd gnd gnd gnd a gnd gnd gnd gnd vcc

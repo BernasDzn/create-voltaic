@@ -1,0 +1,17 @@
+c1343eca797d39df36a284c403fe8ed7
+zeroed /clear /clear clear /l hold_it gnd /l l turn /s /s s vcc
+start s
+s gnd
+lap l
+gnd l
+hold - hold_it clear vcc vcc gnd gnd gnd vcc vcc fresh turn /run run vcc
+fresh vcc
+fresh gnd
+fresh zeroed
+zero zeroed
+zeroed /run
+gnd c beat run v c d vcc
+vcc d
+d c
+gnd c
+gnd v

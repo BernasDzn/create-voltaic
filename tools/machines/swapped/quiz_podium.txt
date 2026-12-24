@@ -1,0 +1,5 @@
+d2741ab01a56170c96271a39aa097b36
+gnd press
+vcc press
+a won
+a vcc

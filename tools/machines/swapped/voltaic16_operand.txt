@@ -1,0 +1,5 @@
+e2d05f52e4e53fb4f20eff8cbf2c1c99
+x01 x02 x03 x00 d00 d03 d05 gnd d02 d01 d06 d04 d07 - - vcc
+sub d02 d06 b02 d00 d04 b00 gnd b03 d07 d03 b01 d05 d01 - vcc
+x11 x13 x10 x12 d10 d16 d12 gnd d13 d17 d14 d11 d15 - - vcc
+sub d12 d16 b12 d10 d14 b10 gnd b11 d15 d11 b13 d17 d13 - vcc

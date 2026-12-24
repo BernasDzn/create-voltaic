@@ -1,0 +1,16 @@
+019cd46f801e3c9710f4166bbede4a9d
+lv12 gnd
+v12 lv12
+lv5 gnd
+v5 lv5
+lv3 gnd
+lv3 v3
+gnd lm5
+lm5 m5
+ladj gnd
+ladj adj
+ref gnd k
+ref v5
+gnd ref
+a k
+a v5

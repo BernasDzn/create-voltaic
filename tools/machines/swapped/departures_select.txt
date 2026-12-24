@@ -1,0 +1,14 @@
+a5982c5297e0c24f951665a8b1ec9df9
+p1 any
+p2 a0
+p2 any
+p3 a1
+p3 any
+p4 a0
+p4 a1
+p4 any
+a0 gnd
+a1 gnd
+gnd any
+gnd gnd - look any /r gnd /w any set set look vcc vcc
+/r a0 a1 /r1 /r2 /r3 /r4 gnd /w4 /w3 /w2 /w1 a1 a0 /w vcc

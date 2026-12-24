@@ -1,0 +1,4 @@
+5ba1666c468e5e5117f089909e6c2fc3
+- feed vcc
+a gnd
+a feed

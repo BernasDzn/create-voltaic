@@ -1346,7 +1346,28 @@ public final class Circuit {
         return bypassed;
     }
 
-    private SparseSystem probeSystem;
+    /**
+     * The matrix with every independent source at rest, for {@link #drivingPointResistances}. It
+     * keeps its layout, its pivots and, while no value in it moves, its factors.
+     */
+    private final SparseSystem probe = new SparseSystem();
+    /** Counts the times an element's linear part may have changed. */
+    private long changes;
+    /** Counts the times elements or nodes were added or taken away. */
+    private int structures;
+    private int probeStructures = -1;
+    private long probeChanges = -1;
+    private double probeScale;
+    /** The last questions and their answers, good while {@link #probeVersion} stands. */
+    private int[] askedA;
+    private int[] askedB;
+    private double[] answers;
+    private long answersVersion;
+    private boolean probeReady;
+    private long probeVersion;
+    /** One count for every circuit, so that answers kept from a circuit since replaced don't pass for the new one's. */
+    private static final java.util.concurrent.atomic.AtomicLong PROBES = new java.util.concurrent.atomic.AtomicLong();
+    private double[] probeRhs = new double[0];
 
     /**
      * Driving-point resistance between each pair of nodes {@code a[k]}, {@code b[k]}:
@@ -1361,16 +1382,66 @@ public final class Circuit {
      * matrix and factorization alone. Call it between steps.
      */
     public double[] drivingPointResistances(int[] a, int[] b, double timeScale) {
-        double[] out = new double[a.length];
-        Arrays.fill(out, Double.NaN);
+        long version = prepareDrivingPoints(timeScale);
+        if (answers == null || version != answersVersion || !Arrays.equals(a, askedA) || !Arrays.equals(b, askedB)) {
+            answers = preparedDrivingPoints(a, b);
+            askedA = a.clone();
+            askedB = b.clone();
+            answersVersion = version;
+        }
+        return answers.clone();
+    }
+
+    /**
+     * The first half of {@link #drivingPointResistances}, for many questions about a circuit that
+     * stands still between them: looks at the circuit as it is now. Returns a number that stays the
+     * same as long as the answers do.
+     */
+    public long prepareDrivingPoints(double timeScale) {
+        probeReady = false;
         if (matrixSize == 0 || Double.isNaN(stampedDt) || !(timeScale > 0) || (!sparse && origMatrix == null)) {
-            return out;
+            return probeVersion = PROBES.incrementAndGet();
         }
-        if (probeSystem == null) {
-            probeSystem = new SparseSystem();
+        SparseSystem p = probe;
+        if (probeStructures == structures && probeChanges == changes && probeScale == timeScale && !dirty) {
+            p.restoreBase(); // no part has changed but the nonlinear ones
+        } else {
+            if (probeStructures != structures || p.size() != matrixSize) {
+                p.reset(matrixSize);
+            } else {
+                p.clearValues();
+            }
+            stampAtRest(p, timeScale);
+            p.saveBase();
+            probeStructures = structures;
+            probeChanges = dirty ? -1 : changes;
+            probeScale = timeScale;
         }
-        SparseSystem p = probeSystem;
-        p.reset(matrixSize);
+        if (nonLinear) {
+            if (sparse) {
+                sparseSystem.addNonlinearPartTo(p);
+            } else {
+                for (int i = 0; i < matrixSize; i++) {
+                    for (int j = 0; j < matrixSize; j++) {
+                        double x = matrix[i][j] - origMatrix[i][j];
+                        if (x != 0) {
+                            p.add(i, j, x);
+                        }
+                    }
+                }
+            }
+        }
+        if (p.moved()) {
+            probeVersion = PROBES.incrementAndGet();
+            probeReady = p.factor();
+        } else {
+            probeReady = true;
+        }
+        return probeVersion;
+    }
+
+    /** Adds every element's linear part to {@code p}, as over a step of {@code timeScale} seconds. */
+    private void stampAtRest(SparseSystem p, double timeScale) {
         int base = nodeCount;
         Stamper into = new Stamper() {
             @Override
@@ -1417,24 +1488,19 @@ public final class Circuit {
                 e.stamp(discard, stampedDt);
             }
         }
-        if (nonLinear) {
-            if (sparse) {
-                sparseSystem.addNonlinearPartTo(p);
-            } else {
-                for (int i = 0; i < matrixSize; i++) {
-                    for (int j = 0; j < matrixSize; j++) {
-                        double x = matrix[i][j] - origMatrix[i][j];
-                        if (x != 0) {
-                            p.add(i, j, x);
-                        }
-                    }
-                }
-            }
-        }
-        if (!p.factor()) {
+    }
+
+    /** The second half of {@link #drivingPointResistances}: the answers for the circuit as last prepared. */
+    public double[] preparedDrivingPoints(int[] a, int[] b) {
+        double[] out = new double[a.length];
+        Arrays.fill(out, Double.NaN);
+        if (!probeReady) {
             return out;
         }
-        double[] rhs = new double[matrixSize];
+        if (probeRhs.length != matrixSize) {
+            probeRhs = new double[matrixSize];
+        }
+        double[] rhs = probeRhs;
         for (int k = 0; k < a.length; k++) {
             if (a[k] == b[k]) {
                 out[k] = 0;
@@ -1447,7 +1513,7 @@ public final class Circuit {
             if (b[k] > 0) {
                 rhs[b[k] - 1] -= 1;
             }
-            p.solve(rhs);
+            probe.solve(rhs);
             double va = a[k] > 0 ? rhs[a[k] - 1] : 0, vb = b[k] > 0 ? rhs[b[k] - 1] : 0;
             double r = va - vb;
             out[k] = Double.isFinite(r) ? r : Double.NaN;
@@ -1509,6 +1575,9 @@ public final class Circuit {
 
     private void build(double dt) {
         builds++;
+        if (dirty) {
+            changes++;
+        }
         matrixSize = nodeCount - 1 + voltageSourceCount;
         sparse = matrixSize > sparseThreshold;
         if (sparse && !structureDirty && sparseSystem.size() == matrixSize) {
@@ -1538,6 +1607,7 @@ public final class Circuit {
             nonLinear |= e.isNonLinear();
         }
         if (structureDirty || elementArray.length != elements.size()) {
+            structures++;
             indexElements();
         }
 

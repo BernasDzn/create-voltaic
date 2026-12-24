@@ -25,6 +25,7 @@ import io.github.bernasdzn.voltaic.solver.rf.Band;
 import io.github.bernasdzn.voltaic.solver.rf.CarrierTracker;
 import io.github.bernasdzn.voltaic.solver.rf.EnvCapacitor;
 import io.github.bernasdzn.voltaic.solver.rf.EnvInductor;
+import io.github.bernasdzn.voltaic.solver.rf.EnvQuartz;
 import io.github.bernasdzn.voltaic.solver.rf.EnvResistor;
 import io.github.bernasdzn.voltaic.solver.rf.EnvSource;
 import io.github.bernasdzn.voltaic.solver.rf.StartupWatch;
@@ -179,6 +180,28 @@ final class CarrierPlane {
         }
     }
 
+    /** What a crystal's current meets outside it, roughly: 22 pF. */
+    private static final double CRYSTAL_OHMS = 10e3;
+    /** The nodes of the board's first quartz crystal; empty without one. */
+    private final List<int[]> crystalNodes = new ArrayList<>();
+
+    /**
+     * A quartz crystal of {@code hertz} between two nodes: it decides the carrier, so the band's
+     * reference follows the envelope on it, and nothing else on the board.
+     */
+    void crystal(double hertz, EnvQuartz arm, int[] pa, int[] pb) {
+        if (!crystalNodes.isEmpty()) {
+            return;
+        }
+        crystalNodes.add(new int[] {pa[1], pa[2]});
+        crystalNodes.add(new int[] {pb[1], pb[2]});
+        // (what rings is the current in the quartz: it shows growth long before the nodes, where the
+        // same microvolts of noise come and go)
+        watch.expectCrystal(() -> arm.currentAmplitude() * CRYSTAL_OHMS, () -> arm.envelope(CRYSTAL_OHMS));
+        // its load can pull it a few hundredths of a percent, no more
+        band.stayNear(hertz, hertz * 1e-3);
+    }
+
     /** Thermal noise into a node: what starts an oscillator, and the hiss under a weak signal. */
     void noise(int[] p) {
         if (p[1] == Circuit.GROUND || !noisy.add(p[1])) {
@@ -199,7 +222,7 @@ final class CarrierPlane {
     void retune() {
         int[] best = null;
         double bestAmp = 0;
-        for (int[] n : tankNodes) {
+        for (int[] n : crystalNodes.isEmpty() ? tankNodes : crystalNodes) {
             double a = Math.hypot(circuit.nodeVoltage(n[0]), circuit.nodeVoltage(n[1]));
             if (a > bestAmp) {
                 bestAmp = a;
@@ -216,8 +239,12 @@ final class CarrierPlane {
 
     /** The largest envelope on any tank node, peak volts. */
     double largestAmplitude() {
+        return largest(tankNodes);
+    }
+
+    private double largest(List<int[]> nodes) {
         double best = 0;
-        for (int[] n : tankNodes) {
+        for (int[] n : nodes) {
             best = Math.max(best, Math.hypot(circuit.nodeVoltage(n[0]), circuit.nodeVoltage(n[1])));
         }
         return best;
@@ -225,9 +252,13 @@ final class CarrierPlane {
 
     /** Every tank node's (i, q) envelope, flattened. */
     double[] tankEnvelopes() {
-        double[] out = new double[2 * tankNodes.size()];
-        for (int k = 0; k < tankNodes.size(); k++) {
-            int[] n = tankNodes.get(k);
+        return envelopes(tankNodes);
+    }
+
+    private double[] envelopes(List<int[]> nodes) {
+        double[] out = new double[2 * nodes.size()];
+        for (int k = 0; k < nodes.size(); k++) {
+            int[] n = nodes.get(k);
             out[2 * k] = circuit.nodeVoltage(n[0]);
             out[2 * k + 1] = circuit.nodeVoltage(n[1]);
         }

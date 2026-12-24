@@ -1,0 +1,2 @@
+f6cbc91586fe82583a68e68169fbd0dd
+- - - - - - - gnd y a gnd - - - - vcc

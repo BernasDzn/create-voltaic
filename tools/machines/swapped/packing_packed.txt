@@ -1,0 +1,6 @@
+f75471ebf6189318a8bb17dcc4fa26e3
+vcc clear
+vcc clear
+gnd clear
+u0 clear clear - vcc gnd gnd u2 u1 gnd u3 u0 - some
+t0 clear clear - vcc gnd gnd t2 t1 gnd t3 t0 - u3

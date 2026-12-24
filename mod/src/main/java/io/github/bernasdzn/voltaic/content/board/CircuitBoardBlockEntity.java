@@ -63,6 +63,8 @@ import org.jetbrains.annotations.Nullable;
 public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
     /** How long a push button stays down after a press, in ticks. */
     static final int BUTTON_TICKS = 10;
+    /** The same for a key cap on a covered board: short enough to type on, long enough to hold down (use repeats every 4 ticks). */
+    static final int KEY_CAP_TICKS = 5;
     /** One click turns a potentiometer this far. */
     static final double POT_STEP = 0.1;
     /** Ticks between use repeats that still count as holding a knob (use repeats every 4 while held). */
@@ -90,6 +92,8 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     /** Control positions by part index of the card's design (see Board#setControl). */
     private double[] controls = new double[0];
     private int[] buttonTimers = new int[0];
+    /** How often the board had met the grid when its keys were last looked at. */
+    private long ranTo = -1;
     // readouts, synced to clients for goggles
     private float supplyVoltage;
     private float supplyPower;
@@ -322,6 +326,10 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         }
         Vec3 local = hit.subtract(Vec3.atLowerCornerOf(worldPosition));
         BlockState state = getBlockState();
+        if (CircuitBoardBlock.isCovered(state)) {
+            Vec3 on = Placement.SURFACE_FLAT.toModel(state, local);
+            return PanelLayout.of(d).controlAt(on.x * 16, on.z * 16);
+        }
         int best = -1;
         double bestD = Double.MAX_VALUE;
         for (int i = 0; i < d.parts().size(); i++) {
@@ -358,7 +366,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     /** The part (any but traces and labels) whose body is nearest {@code hit} (world coordinates), or -1. */
     public int partAt(Vec3 hit) {
         BoardDesign d = design();
-        if (d == null) {
+        if (d == null || CircuitBoardBlock.isCovered(getBlockState())) {
             return -1;
         }
         Vec3 local = hit.subtract(Vec3.atLowerCornerOf(worldPosition));
@@ -463,7 +471,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         int index = controlAt(hit);
         if (index < 0) {
             // creative: a click anywhere else on a board with a PROM opens its program to edit
-            if (player.getAbilities().instabuild && !romParts().isEmpty()) {
+            if (player.getAbilities().instabuild && !romParts().isEmpty() && !CircuitBoardBlock.isCovered(getBlockState())) {
                 if (level.isClientSide && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
                     int at = partAt(hit);
                     io.github.bernasdzn.voltaic.client.board.RomEditorScreen.open(worldPosition,
@@ -484,8 +492,12 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
                     controls[index] > 0 ? 1.9f : 1.6f);
             }
             case BUTTON -> {
+                boolean held = buttonTimers[index] > 0; // (use repeats every few ticks while the hand keeps pressing)
                 controls[index] = 1;
-                buttonTimers[index] = BUTTON_TICKS;
+                buttonTimers[index] = CircuitBoardBlock.isCovered(getBlockState()) ? KEY_CAP_TICKS : BUTTON_TICKS;
+                if (held) {
+                    return InteractionResult.SUCCESS;
+                }
                 level.playSound(null, worldPosition, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.4f, 1.8f);
             }
             case KEY -> {
@@ -605,8 +617,13 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
+        // a key stays down for so long by the board's time: on a server too busy to keep the
+        // board up to the game's, it had come up again before the board felt it
+        long exchanges = GridBlockEntityHelper.device(this) instanceof BoardDevice d ? d.exchangeCount() : -1;
+        boolean ran = exchanges < 0 || exchanges != ranTo;
+        ranTo = exchanges;
         for (int i = 0; i < buttonTimers.length; i++) {
-            if (buttonTimers[i] > 0 && --buttonTimers[i] == 0) {
+            if (ran && buttonTimers[i] > 0 && --buttonTimers[i] == 0) {
                 controls[i] = 0;
                 pushControl(i);
                 boolean key = design() != null && i < design().parts().size()
@@ -621,6 +638,8 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             return;
         }
         if (device.burnt() && !card.isEmpty() && !CircuitCardItem.isBurnt(card)) {
+            io.github.bernasdzn.voltaic.Voltaic.LOGGER.info("Circuit board {} at {} burnt: {}", device.design().name(),
+                worldPosition.toShortString(), device.burnCause());
             card.set(VoltaicDataComponents.BURNT.get(), true);
             Vec3 c = Placement.SURFACE_FLAT.pixel(getBlockState(), 8, 2, 9).add(Vec3.atLowerCornerOf(worldPosition));
             serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 12, 0.2, 0.05, 0.2, 0.02);

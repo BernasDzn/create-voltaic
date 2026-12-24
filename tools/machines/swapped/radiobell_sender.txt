@@ -1,0 +1,22 @@
+063923880e6703bbcfead03dce4d96f4
+vcc key
+a aer
+t a
+run key
+run gnd
+gnd run
+d run
+run gnd
+g d gnd
+d g
+d gnd
+g gnd
+g gnd
+b d
+b gnd
+b pa gnd
+vcc pa
+pa t
+gnd vcc
+l gnd
+l run

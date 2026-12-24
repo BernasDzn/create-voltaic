@@ -1,0 +1,11 @@
+d72fc3ec75799bc675ee7d7cb155498b
+hi vcc
+hi lo
+lo gnd
+t1 t1 vcc a hi lo a lo c c hi gnd t2 t2
+a vcc
+a gnd
+t1 vcc
+vcc c
+c gnd
+vcc t2

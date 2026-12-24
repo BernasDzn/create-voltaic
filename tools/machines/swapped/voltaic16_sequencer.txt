@@ -1,0 +1,10 @@
+3985fa4b85a25df5832c3bdba87d1e90
+/reset step j0 j1 j2 j3 vcc gnd /jump vcc pc3 pc2 pc1 pc0 - vcc
+pc0 pc1 pc2 pc3 flip lsh j3 gnd busy j0 /cnt0 xen /za - - vcc
+pc0 pc2 pc1 pc3 /sh begin sel2 gnd sel1 ga sel0 j2 j1 - - vcc
+skip mul div last - /jump gnd gnd sel2 sel1 sel0 more plain vcc md vcc
+step late gnd
+vcc late
+vcc clk
+clk late
+clk ga

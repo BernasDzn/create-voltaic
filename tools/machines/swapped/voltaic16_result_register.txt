@@ -1,0 +1,5 @@
+751adc2ee5fdfb9eb5990039a31c6dfc
+/sh l2 r02 m02 l1 r01 m01 gnd m03 r03 l3 m00 r00 l0 - vcc
+- m01 m00 m02 m03 vcc gnd clk clr a03 a02 a00 a01 vcc
+/sh a00 r10 m10 a02 r12 m12 gnd m11 r11 a01 m13 r13 a03 - vcc
+- m11 m12 m10 m13 vcc gnd clk clr a13 a10 a12 a11 vcc

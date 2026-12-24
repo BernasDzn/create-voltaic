@@ -1,0 +1,16 @@
+bf3039fbefb7fad57acfced2bcdaee06
+vcc item
+gnd item
+full late /done /done on clear gnd step item /full /full vcc full vcc
+q0 clear clear - vcc gnd gnd q2 q1 gnd q3 q0 - step
+s3 gnd vcc gnd - full - gnd s0 q0 s1 q1 q2 s2 q3 vcc
+late full
+late full
+late gnd
+vcc on
+on gnd
+q0 some
+q1 some
+q2 some
+q3 some
+some gnd

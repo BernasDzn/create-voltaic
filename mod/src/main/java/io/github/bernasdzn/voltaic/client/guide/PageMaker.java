@@ -226,6 +226,7 @@ final class PageMaker {
                     yield new RecipeView(this, recipes);
                 }
                 case "view" -> new Gallery(this, w.fields().list("block").stream().map(RigBench::state).toList());
+                case "machine" -> new MachineView(this, w.fields());
                 case "cards" -> new Cards(this, w.fields().list("pages").stream().map(book::page)
                     .filter(java.util.Objects::nonNull).toList());
                 default -> throw new GuideException("line " + w.line() + ": '" + w.type() + "'?");

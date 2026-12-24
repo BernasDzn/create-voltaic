@@ -22,7 +22,9 @@ import io.github.bernasdzn.voltaic.solver.Circuit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
@@ -42,10 +44,12 @@ import java.util.concurrent.Executor;
  *
  * <p>A board that can't cover a tick within its {@linkplain #setBudgetNanos budget}
  * stops where it got to and carries on from there next tick: it runs in slow motion
- * ({@link Board#realtimeFactor()} below 1) rather than holding the game up.
+ * ({@link Board#realtimeFactor()} below 1) rather than holding the game up. Boards that
+ * work together as one machine fall behind together (see {@link Team}).
  */
 public final class LockstepSimulator {
     private final List<Board> boards = new ArrayList<>();
+    private final List<Team> teams = new ArrayList<>();
     // half a tick of wall time; tests lift it (voltaic.board.budgetNanos) so results don't
     // depend on how fast the machine is
     private long budgetNanos = Long.getLong("voltaic.board.budgetNanos", 25_000_000L);
@@ -59,6 +63,10 @@ public final class LockstepSimulator {
         private volatile double realtimeFactor = 1;
 
         private final boolean catchUp;
+        /** The boards it keeps in step with, or null: it runs by itself. */
+        private Team team;
+        /** What it has yet to cover of its team's round, in seconds. */
+        private volatile double left;
 
         Board(Circuit circuit, boolean catchUp) {
             this.circuit = circuit;
@@ -84,7 +92,15 @@ public final class LockstepSimulator {
          * board keeps up, below 1 when it runs in slow motion.
          */
         public double realtimeFactor() {
-            return realtimeFactor;
+            return team == null ? realtimeFactor : team.speed;
+        }
+
+        /**
+         * Whether its team is still at work on a round: until all of its boards have covered
+         * it, none of them may hear from the world or from another, or start on the next.
+         */
+        public boolean inRound() {
+            return team != null && !team.over;
         }
 
         /**
@@ -102,7 +118,11 @@ public final class LockstepSimulator {
                 return;
             }
             try {
-                advance(dt, deadline, slice);
+                if (team == null) {
+                    advance(dt, deadline, slice);
+                } else {
+                    finishRound(deadline, slice);
+                }
             } catch (RuntimeException e) {
                 fault = e;
             }
@@ -128,11 +148,135 @@ public final class LockstepSimulator {
             realtimeFactor += (Math.min(1, r.covered() / dt) - realtimeFactor) * 0.3;
         }
 
+        /** Works on what is left of the team's round, with the world at its pins as the round found it. */
+        private void finishRound(long deadline, long slice) {
+            if (left <= 0) {
+                lastNanos = 0;
+                return;
+            }
+            long t0 = System.nanoTime();
+            AdvanceResult r = circuit.advance(left, Math.max(deadline, t0 + slice));
+            lastNanos = System.nanoTime() - t0;
+            last = r;
+            left = r.covered() >= left * (1 - 1e-9) ? 0 : left - r.covered();
+        }
+
+        /** How far behind the game it is, to put those that need it most first. */
+        private double lag() {
+            return team == null ? behind : team.behind;
+        }
+
         /**
          * Simulated time the board is behind the game, which it makes up when it can; for a
          * board that doesn't catch up, how much of the last tick it missed.
          */
         private volatile double behind;
+    }
+
+    /**
+     * Boards that work each other through their pins: the parts of one machine. They run in
+     * rounds. All of them cover the same stretch of time, and only when the last has does any
+     * of them see what the others came to; those that are done early wait. So a signal takes as
+     * long from board to board on a busy server as on an idle one, by the boards' own clocks,
+     * and the machine as a whole runs slower but works the same. Left to themselves, each
+     * would cover what it could: a calculator's sequencer, on a tick that was over before its
+     * clock edge was worked out, fell a beat behind the registers it clocks, and got sums wrong.
+     */
+    public static final class Team {
+        /** Ticks a team waits for its slowest board; one that needs more is left behind. */
+        private static final int LONGEST_ROUND = 100;
+
+        private final Set<Board> members;
+        private final double stretch;
+        private double behind;
+        private double round;
+        private int ticks;
+        private volatile boolean over = true;
+        private volatile double speed = 1;
+
+        /**
+         * {@code stretch} is how much longer than a tick its rounds may be, as a part of a tick,
+         * to make up time it fell behind. The world keeps the time that a machine listens to, but
+         * boards that signal each other at the ends of rounds see each other's signals later by
+         * that much.
+         */
+        public Team(Set<Board> members, double stretch) {
+            this.members = Set.copyOf(members);
+            this.stretch = stretch;
+        }
+
+        /** Takes over from what its boards were in: one that was in the middle of a round finishes it. */
+        private void form() {
+            for (Board b : members) {
+                behind = Math.max(behind, b.lag());
+                speed = Math.min(speed, b.realtimeFactor());
+            }
+            for (Board b : members) {
+                b.team = this;
+            }
+            look();
+        }
+
+        /** With no board running: sees whether the round is over. */
+        private void look() {
+            boolean done = true;
+            for (Board b : members) {
+                done &= b.left <= 0 || b.fault != null;
+            }
+            over = done || ticks >= LONGEST_ROUND;
+        }
+
+        /** Another {@code dt} of the game goes by: on with the round, or with the next if it is over. */
+        private void tick(double dt) {
+            if (!over) {
+                behind = Math.min(MAX_BEHIND, behind + dt);
+                ticks++;
+                return;
+            }
+            if (ticks > 0 && round > 0) {
+                speed += (Math.min(1, round / (ticks * dt)) - speed) * 0.3;
+            }
+            round = dt + Math.min(behind, stretch * dt);
+            // (time that won't be made up is nothing to hurry for)
+            behind = stretch > 0 ? Math.min(MAX_BEHIND, Math.max(0, behind + dt - round)) : 0;
+            ticks = 1;
+            over = false;
+            for (Board b : members) {
+                b.left = round;
+            }
+        }
+    }
+
+    /** Sorts the boards into teams. Those in none run by themselves; a team that is there already carries on. */
+    public void setTeams(List<Team> wanted) {
+        beginTick();
+        List<Team> now = new ArrayList<>();
+        for (Team w : wanted) {
+            Team same = null;
+            for (Team t : teams) {
+                if (t.stretch == w.stretch && t.members.equals(w.members)) {
+                    same = t;
+                }
+            }
+            now.add(same == null ? w : same);
+        }
+        Set<Board> placed = new HashSet<>();
+        for (Team t : now) {
+            placed.addAll(t.members);
+            if (!teams.contains(t)) {
+                t.form();
+            }
+        }
+        for (Board b : boards) {
+            if (b.team != null && !placed.contains(b)) {
+                b.behind = b.catchUp ? b.team.behind : 0;
+                b.realtimeFactor = b.team.speed;
+                b.team = null;
+                b.left = 0;
+            }
+        }
+        teams.clear();
+        teams.addAll(now);
     }
 
     /** How far behind the game a board may fall and still make the time up, in seconds. */
@@ -184,6 +328,7 @@ public final class LockstepSimulator {
         if (f != null) {
             inFlight = null;
             f.join();
+            teams.forEach(Team::look);
         }
     }
 
@@ -206,8 +351,9 @@ public final class LockstepSimulator {
         // get only a slice: those that fell furthest behind go first, then the dearest, so
         // a short machine slows every board a little, not the same few (a radio receiver's
         // tone detector and data receiver, last placed, ran at half speed every tick)
+        teams.forEach(t -> t.tick(dt));
         List<Board> order = new ArrayList<>(boards);
-        order.sort(Comparator.comparingDouble((Board b) -> b.behind).thenComparingLong(b -> b.lastNanos).reversed());
+        order.sort(Comparator.comparingDouble(Board::lag).thenComparingLong(b -> b.lastNanos).reversed());
         for (int i = 0; i < futures.length; i++) {
             Board b = order.get(i);
             futures[i] = CompletableFuture.runAsync(() -> b.run(dt, deadline, budgetNanos / MIN_SLICE_PARTS), executor);
@@ -218,10 +364,12 @@ public final class LockstepSimulator {
     /** Runs every board for {@code dt} on the calling thread, for tests and simple use. */
     public void tick(double dt) {
         beginTick();
+        teams.forEach(t -> t.tick(dt));
         long deadline = System.nanoTime() + budgetNanos;
         for (Board b : boards) {
             b.run(dt, deadline, budgetNanos / MIN_SLICE_PARTS);
         }
+        teams.forEach(Team::look);
     }
 
     public boolean isRunning() {

@@ -426,34 +426,40 @@ final class LogicIc implements Dissipates {
         int up = vcc, down = gnd;
         if (in.length == 1) {
             int p = node(true), n = node(true);
-            fet(true, in[0], p, vcc, BETA);
-            fet(true, in[0], out, p, BETA);
-            fet(true, out, gnd, p, SCHMITT_BETA);
-            fet(false, in[0], n, gnd, BETA);
-            fet(false, in[0], out, n, BETA);
-            fet(false, out, vcc, n, SCHMITT_BETA);
+            fet(true, in[0], p, vcc, INPUT_BETA);
+            fet(true, in[0], out, p, INPUT_BETA);
+            fet(true, out, gnd, p, HOLD_BETA);
+            fet(false, in[0], n, gnd, INPUT_BETA);
+            fet(false, in[0], out, n, INPUT_BETA);
+            fet(false, out, vcc, n, HOLD_BETA);
             return out;
         }
         // a NAND of Schmitt triggers: the inputs' pull-ups side by side, their pull-downs in series
         for (int i = 0; i < in.length; i++) {
             int p = node(true);
-            fet(true, in[i], p, up, BETA);
-            fet(true, in[i], out, p, BETA);
-            fet(true, out, gnd, p, SCHMITT_BETA);
+            fet(true, in[i], p, up, INPUT_BETA);
+            fet(true, in[i], out, p, INPUT_BETA);
+            fet(true, out, gnd, p, HOLD_BETA);
         }
         int below = down;
         for (int i = 0; i < in.length; i++) {
             int n = node(true), top = i == in.length - 1 ? out : node(true);
-            fet(false, in[i], n, below, BETA * in.length);
-            fet(false, in[i], top, n, BETA * in.length);
-            fet(false, out, vcc, n, SCHMITT_BETA * in.length);
+            fet(false, in[i], n, below, INPUT_BETA * in.length);
+            fet(false, in[i], top, n, INPUT_BETA * in.length);
+            fet(false, out, vcc, n, HOLD_BETA * in.length);
             below = top;
         }
         return out;
     }
 
-    /** Of a Schmitt trigger's holding transistors: they set how far apart its thresholds are. */
-    private static final double SCHMITT_BETA = BETA * 0.6;
+    /**
+     * Of a Schmitt trigger's transistors: small ones, as its input may take its time. Until it
+     * flips, supply current runs through the holding transistors; at the size of the others a
+     * slow oscillator on 12 V drew 85 mA there, and the chip died of the heat.
+     */
+    private static final double INPUT_BETA = BETA * 0.04;
+    /** Of its holding transistors: they set how far apart its thresholds are. */
+    private static final double HOLD_BETA = INPUT_BETA * 0.6;
 
     /**
      * A three-state output: {@code lead} follows {@code in} while {@code on} is high, and is

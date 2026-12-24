@@ -1,0 +1,12 @@
+2ee81f06764437f36fe5754f50c4fb0c
+gnd c strobe alarm v c d vcc
+d vcc
+c d
+c gnd
+gnd v
+b coil gnd
+strobe b
+vcc coil
+vcc coil
+coil vcc
+vcc gnd

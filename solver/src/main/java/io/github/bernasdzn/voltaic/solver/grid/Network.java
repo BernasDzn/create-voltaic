@@ -4,6 +4,9 @@ import io.github.bernasdzn.voltaic.solver.AdvanceResult;
 import io.github.bernasdzn.voltaic.solver.Circuit;
 import io.github.bernasdzn.voltaic.solver.StepResult;
 import io.github.bernasdzn.voltaic.solver.ac.Complex;
+import io.github.bernasdzn.voltaic.solver.element.Coils;
+import io.github.bernasdzn.voltaic.solver.element.CompliantCurrentSource;
+import io.github.bernasdzn.voltaic.solver.element.PlaybackSource;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.device.EarthElectrodeDevice;
 
@@ -145,6 +148,14 @@ public final class Network {
             portSignals.put(d.id(), ports);
         }
         circuit.addStepListener(this::subStep);
+        coils = Coils.in(circuit);
+        for (var e : circuit.elements()) {
+            if (e instanceof PlaybackSource p) {
+                told.set(p.farNode());
+            } else if (e instanceof CompliantCurrentSource s) {
+                compliance += s.compliance();
+            }
+        }
         kind = Kind.DC;
         for (Device d : devices) {
             if (!Double.isNaN(d.sourceFrequency())) {
@@ -278,6 +289,7 @@ public final class Network {
             m.finish();
         }
         lastResult = new StepResult(r.ok() ? StepResult.Status.OK : StepResult.Status.NOT_CONVERGED, r.iterations());
+        measureHeld();
         double covered = r.covered();
         speed += (covered / dt - speed) * 0.2;
         for (Tap tap : taps) {
@@ -392,6 +404,38 @@ public final class Network {
         return s == null ? 0 : s.mean();
     }
 
+    /**
+     * The furthest from the network's ground anything in it could hold a node, as it stood over
+     * the last tick: the highest any terminal went, any inner node of a device now (a battery's
+     * EMF behind its resistance), the compliance of a current source. What the boards on it
+     * say they would hold is not counted: they say it from what they were told of this
+     * network, and two boards wired together would talk each other up on it.
+     */
+    public double mostHeld() {
+        return mostHeld;
+    }
+
+    /** Whether anything in the network can kick a node past what it holds (see {@link Coils}). */
+    public boolean hasCoils() {
+        return coils;
+    }
+
+    private double mostHeld;
+    private boolean coils;
+    /** Nodes that stand at what the other side of a board's pin says, not at a voltage of the network. */
+    private final java.util.BitSet told = new java.util.BitSet();
+    private double compliance;
+
+    private void measureHeld() {
+        double most = highestPeak();
+        for (int n = 1; n < circuit.nodeCount(); n++) {
+            if (!told.get(n)) {
+                most = Math.max(most, Math.abs(circuit.nodeVoltage(n)));
+            }
+        }
+        mostHeld = most + compliance;
+    }
+
     /** Largest instantaneous magnitude of any node's voltage (from the network's ground) during the last tick. */
     public double highestPeak() {
         double most = 0;
@@ -461,6 +505,39 @@ public final class Network {
             return out;
         }
         return circuit.drivingPointResistances(na, nb, timeScale);
+    }
+
+    /**
+     * Looks at the network once for all the devices that will ask {@link #preparedDrivingPoints}
+     * before anything on it changes. A network with forty boards was factored forty times a tick,
+     * most of a server's time.
+     */
+    public void prepareDrivingPoints(double timeScale) {
+        if (circuit != null) {
+            drivingPoints = circuit.prepareDrivingPoints(timeScale);
+        }
+    }
+
+    private long drivingPoints;
+
+    /** Stays the same from one {@link #prepareDrivingPoints} to the next while the answers would. */
+    public long drivingPointsVersion() {
+        return drivingPoints;
+    }
+
+    /** {@link #drivingPointResistances} of the network as it was last prepared. */
+    public double[] preparedDrivingPoints(Device device, int[] a, int[] b) {
+        double[] out = new double[a.length];
+        java.util.Arrays.fill(out, Double.NaN);
+        if (circuit == null) {
+            return out;
+        }
+        int[] na = new int[a.length], nb = new int[b.length];
+        for (int k = 0; k < a.length; k++) {
+            na[k] = Math.max(0, nodeOf(device, a[k]));
+            nb[k] = Math.max(0, nodeOf(device, b[k]));
+        }
+        return circuit.preparedDrivingPoints(na, nb);
     }
 
     /** Mean voltage across a device's port over the last tick, or NaN if it wasn't measured. */

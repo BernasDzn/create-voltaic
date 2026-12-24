@@ -130,6 +130,11 @@ public final class EnvQuartz extends Element implements Band.BandElement {
         return Math.hypot(ir, iq);
     }
 
+    /** The envelope of the current through it, in phase and in quadrature, as volts on {@code ohms}. */
+    public double[] envelope(double ohms) {
+        return new double[] {ir * ohms, iq * ohms};
+    }
+
     @Override
     public double current() {
         return ir;

@@ -1,0 +1,9 @@
+2ff6d11181487b713a9bbb1f96f3a2ae
+x c c
+- mode vcc
+mode gnd
+gnd c step vcc v c d vcc
+vcc d
+d x
+c gnd
+gnd v

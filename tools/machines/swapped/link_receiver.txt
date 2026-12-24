@@ -1,0 +1,8 @@
+690e5037e266994a9f9032300daf94b0
+s1 s2 s3 s4 s5 s6 s7 gnd - on ck pause gnd data s0 vcc
+gnd - gnd - c pause gnd - gnd - gnd - gnd vcc
+ck c
+c gnd
+gnd c
+vcc on
+on gnd

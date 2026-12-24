@@ -1,0 +1,25 @@
+e6af2a9a0e6d717215c423714ca8d1d0
+aer gnd
+aer gnd
+aer b0
+b0 vcc e0
+vcc b0
+b0 gnd
+gnd e0
+vcc bias
+bias bias gnd
+gnd bias
+e0 det
+det bias
+det on
+on gnd
+bias on
+on c1 gnd
+vcc c1
+c1 gnd
+b2 ring vcc
+c1 b2
+ring gnd
+l gnd
+l ring
+gnd vcc

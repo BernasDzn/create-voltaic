@@ -1,0 +1,46 @@
+use 17 1 0
+wait 30
+level 4 5 0 0 -1 1 100
+level 3 5 0 0 -1 1 100
+level 2 5 0 0 -1 1 100
+level 1 5 0 0 -1 1 100
+level 4 4 0 0 -1 1 100
+level 3 4 0 0 -1 1 100
+level 2 4 0 0 -1 1 100
+level 1 4 0 0 -1 1 100
+set 16 2 0 0 1
+set 15 2 0 2 1
+set 15 2 0 6 1
+wait 20
+level 4 5 0 0 -1 1 100
+level 3 5 0 0 -1 1 100
+level 2 5 0 0 -1 1 100
+level 1 5 0 0 -1 1 100
+level 4 4 0 0 -1 1 100
+level 3 4 0 0 -1 1 100
+level 2 4 0 0 -1 1 100
+level 1 4 0 0 -1 1 100
+key 16 1 0 SEND
+level 4 5 0 0 3 6 100
+level 4 5 0 0 3 6 100
+level 3 5 0 0 -1 1 100
+level 2 5 0 0 -1 1 100
+level 1 5 0 0 -1 1 100
+level 4 4 0 0 -1 1 100
+level 3 4 0 0 3 6 100
+level 2 4 0 0 -1 1 100
+level 1 4 0 0 3 6 100
+wait 20
+set 16 2 0 0 0
+set 16 2 0 4 1
+wait 10
+key 16 1 0 SEND
+level 2 5 0 0 3 6 100
+level 4 5 0 0 -1 1 100
+level 3 5 0 0 -1 1 100
+level 2 5 0 0 3 6 100
+level 1 5 0 0 -1 1 100
+level 4 4 0 0 -1 1 100
+level 3 4 0 0 3 6 100
+level 2 4 0 0 -1 1 100
+level 1 4 0 0 3 6 100

@@ -1,0 +1,5 @@
+cb2e312bbe6821ead27e06ca2bf16c07
+gnd c y a - c d vcc
+vcc d
+c d
+c gnd

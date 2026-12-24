@@ -1,0 +1,2 @@
+8badc5af0922b454f624a17b0426399f
+vcc rises a gnd gnd b sinks v32 - - - gnd gnd - - vcc

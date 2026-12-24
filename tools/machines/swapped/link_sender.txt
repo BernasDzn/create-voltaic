@@ -1,0 +1,10 @@
+ebdeed1bfabf6e5c325af509bdcadbc9
+- - - - - - eight gnd ck rtc rs idle - - - vcc
+x rs
+x rtc
+ck x
+- gnd gnd idle send sending gnd idle ck shift idle end sending vcc
+eight end
+end vcc
+gnd end
+sending shift l4 l5 l6 l7 - gnd data gnd l0 l1 l2 l3 gnd vcc
