@@ -38,6 +38,7 @@ slider: IN1 0..5 = 1 | Input, V
 slider: T1.set 0..1 = 0.5 | Threshold
 read: REF | Threshold, V
 goal: Light the LED with less than 2 V in | IN1 < 2 and E1.glow > 0.3
+solve: IN1=1 T1.set=.1 wait=.1
 caption: The LED lights while the input is above the threshold.
 ```
 

@@ -36,6 +36,7 @@ slider: R2.value 100..2.4k log = 1.2k | R2, Ω
 read: OUT1 | Output, V
 read: U3171.glow * 100 | Chip, °C
 goal: Set it to 9 V | OUT1 > 8.8 and OUT1 < 9.2
+solve: R2.value=1488 wait=.5
 caption: 15 V in, 240 Ω for R1, 100 Ω for a load.
 ```
 

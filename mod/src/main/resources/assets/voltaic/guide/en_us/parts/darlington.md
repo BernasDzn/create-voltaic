@@ -26,6 +26,7 @@ slider: IN1 0..5 = 0 | Input, V
 read: R1.amps | Base current, A
 read: LB1.amps | Lamp current, A
 goal: Light the lamp | LB1.glow > 0.5
+solve: IN1=5 wait=1
 caption: Compare the two currents once the lamp is on.
 ```
 

@@ -69,6 +69,7 @@ pin: IN 0,8 C
 pin: IN 0,10 B
 pin: IN 0,9 A
 goal: Light number 5 | C > 4 and B < 1 and A > 4
+solve: C=5 A=5 wait=.05
 caption: The LEDs hang from VCC, so the low output is the one that lights.
 ```
 

@@ -30,6 +30,7 @@ slider: R1.value 10..1k log = 120 | Load, Ω
 read: OUT1 | Output, V
 read: U78121.glow * 100 | Chip, °C
 goal: Bring the input so low that it lets go of 12 V | IN1 > 8 and OUT1 < 11.5
+solve: IN1=12 wait=.5
 caption: Below 14 V in, the output sinks along with the input.
 ```
 

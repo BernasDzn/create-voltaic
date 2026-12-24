@@ -53,6 +53,10 @@ pin: IN 0,7 D2
 pin: IN 0,3 D3
 pin: IN 0,2 D4
 goal: Store a one, then take its input away | E1.glow > 0.3 and D1 < 1
+solve: D1=5 wait=.02
+solve: B1.set=1 wait=.05
+solve: B1.set=0 wait=.05
+solve: D1=0 wait=.05
 caption: Set the inputs, then press B1. Nothing you do to them matters until you press it again.
 ```
 

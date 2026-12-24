@@ -57,6 +57,7 @@ drive: EN = 5
 drive: A = 5
 read: LB1.amps | Through the load, A
 goal: Turn it round | E2.glow > 0.2
+solve: A=0 B=5 wait=.5
 caption: Click A and B. The lamp lights either way, and the two LEDs show which. MOTOR feeds the load 12 V while the logic runs on 5 V.
 ```
 

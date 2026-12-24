@@ -45,6 +45,7 @@ pin: IN 0,0 C
 pin: IN 0,1 B
 pin: IN 0,2 A
 goal: Win the vote | E1.glow > 0.3
+solve: A=5 B=5 wait=.05
 caption: D3, D5, D6 and D7 are on VCC and the rest on ground: the LED lights when at least two of the three inputs are high.
 ```
 

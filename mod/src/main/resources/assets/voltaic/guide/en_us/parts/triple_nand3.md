@@ -36,6 +36,7 @@ pin: IN 0,7 B
 pin: IN 0,3 C
 pin: OUT 8,1 Y
 goal: Put the LED out | E1.glow < 0.05
+solve: A=5 B=5 C=5 wait=.05
 caption: Click A, B and C. All of them have to be high.
 ```
 

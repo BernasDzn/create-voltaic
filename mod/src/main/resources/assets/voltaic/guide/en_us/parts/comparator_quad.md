@@ -69,6 +69,7 @@ pin: IN 0,4
 drive: IN1 = 2.5
 slider: IN1 0..5 = 2.5 | Input, V
 goal: Light the yellow but not the red | E3.glow > 0.3 and E4.glow < 0.02
+solve: IN1=3.5 wait=.1
 caption: Five equal resistors make steps of 1 V. Each LED lights as the input passes its step.
 ```
 

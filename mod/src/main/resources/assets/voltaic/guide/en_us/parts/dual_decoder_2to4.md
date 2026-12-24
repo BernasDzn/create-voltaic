@@ -54,6 +54,7 @@ pin: IN 0,1 B
 pin: IN 0,3 A
 pin: IN 0,5 /G
 goal: Light the last one | E4.glow > 0.3
+solve: B=5 A=5 wait=.05
 caption: Click B and A to choose, and /G to switch the lot off.
 ```
 

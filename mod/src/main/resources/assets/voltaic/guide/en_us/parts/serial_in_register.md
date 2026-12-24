@@ -58,6 +58,14 @@ pin: VCC 0,0
 pin: GND 13,15
 pin: IN 0,9 DATA
 goal: Get a light to the third LED | E3.glow > 0.3
+solve: DATA=5 wait=.02
+solve: B1.set=1 wait=.05
+solve: B1.set=0 wait=.05
+solve: DATA=0 wait=.02
+solve: B1.set=1 wait=.05
+solve: B1.set=0 wait=.05
+solve: B1.set=1 wait=.05
+solve: B1.set=0 wait=.05
 caption: Click DATA to choose a one or a zero, and press B1 to clock it in.
 ```
 

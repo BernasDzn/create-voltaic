@@ -65,6 +65,7 @@ drive: /5 = 5
 drive: /6 = 5
 drive: /7 = 5
 goal: Read out the number 6 | E1.glow > 0.3 and E2.glow > 0.3 and E3.glow < 0.05
+solve: /6=0 wait=.05
 caption: Click an input to pull it low. The three green LEDs show the number, 4 2 1, and the yellow one says that somebody called.
 ```
 

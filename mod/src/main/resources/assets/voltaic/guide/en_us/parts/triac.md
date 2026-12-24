@@ -30,6 +30,7 @@ read: LB1.glow | Lamp brightness
 speed: 0.04
 span: 0.08
 goal: Dim the lamp without putting it out | LB1.glow < 0.6 and LB1.glow > 0.05
+solve: R1.value=1.2k wait=1
 caption: A bigger resistor makes the gate wait for more voltage, so the triac fires later. Watch the front of each hump go missing.
 ```
 

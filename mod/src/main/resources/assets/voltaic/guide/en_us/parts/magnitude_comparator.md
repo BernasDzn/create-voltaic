@@ -62,6 +62,7 @@ pin: IN 0,4 A0
 pin: IN 0,0 B1
 pin: IN 0,5 B0
 goal: Make them equal, but not zero | E2.glow > 0.3 and A1 > 4
+solve: A1=5 B1=5 wait=.05
 caption: The two low bits of each number are on pins, A1 A0 and B1 B0. Red: A is greater. Green: equal. Blue: A is smaller.
 ```
 

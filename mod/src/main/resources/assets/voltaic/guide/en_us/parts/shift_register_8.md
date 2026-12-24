@@ -67,6 +67,17 @@ pin: VCC 8,0
 pin: GND 9,9
 pin: IN 0,1 SER
 goal: Light the first and the third | E1.glow > 0.3 and E2.glow < 0.05 and E3.glow > 0.3
+solve: SER=5 wait=.02
+solve: B1.set=1 wait=.05
+solve: B1.set=0 wait=.05
+solve: SER=0 wait=.02
+solve: B1.set=1 wait=.05
+solve: B1.set=0 wait=.05
+solve: SER=5 wait=.02
+solve: B1.set=1 wait=.05
+solve: B1.set=0 wait=.05
+solve: B2.set=1 wait=.05
+solve: B2.set=0 wait=.05
 caption: Set SER, then press B1 to shift. Press B2 to show what has been shifted. To make 1 0 1: shift a one, a zero and a one.
 ```
 

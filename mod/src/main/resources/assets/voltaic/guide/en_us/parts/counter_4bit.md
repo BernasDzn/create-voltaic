@@ -60,6 +60,8 @@ drive: COUNT = 5
 drive: /CLR = 5
 slider: CLK.frequency 0.5..8 log = 2 | Clock, Hz
 goal: Stop it at 12 | E1.glow > 0.3 and E2.glow > 0.3 and E3.glow < 0.05 and E4.glow < 0.05 and COUNT < 1
+solve: wait=4.7
+solve: COUNT=0 wait=.5
 caption: The LEDs count 8, 4, 2, 1. COUNT holds it, /CLR sends it home.
 ```
 

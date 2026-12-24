@@ -32,6 +32,7 @@ slider: R2.value 1k..30k log = 10k | R2, Ω
 read: OUT1 | K, V
 read: U4311.amps | Through it, A
 goal: Make 7.5 V | OUT1 > 7.4 and OUT1 < 7.6
+solve: R2.value=20k wait=.2
 caption: 12 V feeds it through 1 kΩ. What the load doesn't use, it swallows.
 ```
 

@@ -48,6 +48,7 @@ slider: R1.value 10k..220k log = 47k | Resistor, Ω
 plot: CAP | Capacitor, V
 span: 3
 goal: Stop the blinking | EN < 1
+solve: EN=0 wait=.5
 caption: It blinks while EN is high. Click EN to stop it.
 ```
 

@@ -46,6 +46,7 @@ pin: OUT 11,2 B1
 read: A1 | A side, V
 read: B1 | B side, V
 goal: Carry a high from B to A | A < 1 and A1 > 4
+solve: DIR=0 A=0 B=5 wait=.05
 caption: Each side has a weak signal of its own, through 10 kΩ. Whichever side is driven has to give way.
 ```
 

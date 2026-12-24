@@ -53,6 +53,9 @@ pin: GND 4,8
 pin: IN 0,1 J
 pin: IN 0,3 K
 goal: Make it change over at each press | J > 4 and K > 4
+solve: J=5 K=5 wait=.02
+solve: B1.set=1 wait=.05
+solve: B1.set=0 wait=.05
 caption: Set J and K, then press B1.
 ```
 

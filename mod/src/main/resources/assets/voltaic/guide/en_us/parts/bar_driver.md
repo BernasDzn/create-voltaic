@@ -68,6 +68,7 @@ slider: IN1 0..1.3 = 0.6 | Signal, V
 toggle: S1.set | Bar instead of dot
 read: supply.amps | Supply, A
 goal: Light all ten | E10.glow > 0.3 and E1.glow > 0.3
+solve: S1.set=1 IN1=1.3 wait=.2
 caption: RHI is on the 1.25 V reference, so each step is 0.125 V.
 ```
 

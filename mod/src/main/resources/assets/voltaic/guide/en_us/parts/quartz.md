@@ -35,6 +35,7 @@ plot: GATE | Gate bias, V
 read: supply.amps | Supply current, A
 span: 2
 goal: Make it oscillate | GATE < -2
+solve: S1.set=1 wait=2
 caption: A Pierce oscillator at 1 MHz. It is far too fast to draw, but it shows: once it runs, the gate charges itself several volts negative.
 ```
 

@@ -27,6 +27,7 @@ read: PF1.amps | Current, A
 plot: OUT1 | After the fuse, V
 span: 20
 goal: Trip it | PF1.glow > 0.5
+solve: S1.set=1 wait=15
 caption: Trip it, then clear the short. The lamp stays off: click IN1 to cut the power for ten seconds or so, and then back on.
 ```
 

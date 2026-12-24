@@ -24,6 +24,7 @@ slider: light 1..10k log = 300 | Light, lux
 read: PT1.amps | Current, A
 read: OUT1 | Output, V
 goal: Find the light that brings the output to half | OUT1 > 2.3 and OUT1 < 2.7
+solve: light=200 wait=.5
 caption: 10 kΩ from the emitter to ground turns the current into a voltage.
 ```
 
