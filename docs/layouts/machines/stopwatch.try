@@ -1,0 +1,23 @@
+use 1 1 0
+digits 4 5 2 0 4 2 0 3 2 0 2 2 0 0000 40
+wait 10
+key 4 1 0 START
+digits 4 5 2 0 4 2 0 3 2 0 2 2 0 002? 60
+key 4 1 0 LAP
+wait 10
+digits 4 5 2 0 4 2 0 3 2 0 2 2 0 00[23]? 1
+wait 80
+digits 4 5 2 0 4 2 0 3 2 0 2 2 0 00[23]? 1
+key 4 1 0 LAP
+digits 4 5 2 0 4 2 0 3 2 0 2 2 0 00[678]? 10
+wait 10
+key 4 1 0 RESET
+digits 4 5 2 0 4 2 0 3 2 0 2 2 0 010? 100
+wait 5
+key 4 1 0 START
+wait 10
+digits 4 5 2 0 4 2 0 3 2 0 2 2 0 01[01]? 1
+wait 30
+digits 4 5 2 0 4 2 0 3 2 0 2 2 0 01[01]? 1
+key 4 1 0 RESET
+digits 4 5 2 0 4 2 0 3 2 0 2 2 0 0000 20

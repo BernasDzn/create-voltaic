@@ -142,3 +142,28 @@ def machine(m):
     m.net('judge.THREE', 'cashier.THREE')
     m.net('cashier.WIN', 'winner.WIN')
     m.spare('cashier.COIN')
+
+
+def schematic(m):
+    """The coins fall from a dropper under the reels, worked by the cashier through a comparator."""
+    s = Schematic.cased('slots', m, (('', 'winner', ''), ('digit1', 'digit2', 'digit3'), ('*', 'handle', '|'), ('', '', '')), 'brass',
+                        'create:brass_casing', trim='red_concrete', rack=2, power=False)
+    x, y = 2, 1                        # the dropper, in the bottom row's middle
+    nuggets = [{'Slot': i, 'id': 'minecraft:gold_nugget', 'count': 64} for i in range(9)]
+    s.set(x, y, 1, 'dropper', {'id': 'minecraft:dropper', 'Items': nuggets}, facing='north', triggered=False)
+    s.comparator(s.cell((x, y, 2)), 'south')
+    s.board('cashier', m.text('cashier'), s.cell((x, y, 3)))
+    s.source('ps', s.cell((1, 2, 2)), m.volts)
+    s.stow(m)
+    s.use(s.lever)
+    s.digits(['digit1', 'digit2', 'digit3'], '[0-9]' * 3, 40)
+    s.wait(20)
+    for _ in range(3):
+        s.key('handle', 'SPIN')
+        s.level('times.STOP3', -1, 1, 20)
+        s.level('times.STOP3', 4, 6, 120)
+        s.wait(15)
+        s.digits(['digit1', 'digit2', 'digit3'], '[0-9]' * 3, 1)
+        s.wait(30)
+    s.level('cashier.COIN', -1, 1, 160)
+    return s

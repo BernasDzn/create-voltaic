@@ -20,7 +20,7 @@ def keys():
 def brain():
     """Two flip-flops that turn over at each press, and ten beats a second while the first is set."""
     b = Board('Stopwatch brain', 5, 4, FOUR)
-    b.part('HEX_SCHMITT', {'1A': 's', '1Y': '/s', '2A': '/s', '2Y': 'turn', '3A': 'l', '3Y': '/l', '4A': '/l', '4Y': 'hold_it', '5Y': None, '6Y': None})
+    b.part('HEX_SCHMITT', {'1A': 's', '1Y': '/s', '2A': '/s', '2Y': 'turn', '3A': 'l', '3Y': '/l', '4A': '/l', '4Y': 'hold_it', '5A': 'zeroed', '5Y': '/clear', '6A': '/clear', '6Y': 'clear'})
     for line, soft in (('start', 's'), ('lap', 'l')):
         b.r('22k', line, soft)
         b.c('1u', soft, 'gnd')
@@ -28,10 +28,8 @@ def brain():
                        'J2': 'vcc', 'K2': 'vcc', 'CLK2': 'hold_it', 'RST2': 'clear', 'Q2': 'hold', '/Q2': None})
     b.c('4.7u', 'vcc', 'fresh')
     b.r('47k', 'fresh', 'gnd')
-    b.d('fresh', 'clear')
-    b.d('zeroed', 'clear')
-    b.r('10k', 'clear', 'gnd')
-    b.r('4.7k', 'zero', 'zeroed')
+    b.d('fresh', 'zeroed')
+    b.r('10k', 'zero', 'zeroed')
     b.d('zeroed', '/run')             # RESET means nothing while it runs
     b.part('TIMER', {'TRIG': 'c', 'THR': 'c', 'DIS': 'd', 'CTRL': 'v', '/RST': 'run', 'OUT': 'beat'})
     b.r('6.8k', 'vcc', 'd')

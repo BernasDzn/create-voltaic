@@ -1,19 +1,17 @@
-e2855a5c15953e07ac181ebab1fc8505
-s /s /s turn /l hold_it gnd - gnd /l l - gnd vcc
+c1343eca797d39df36a284c403fe8ed7
+zeroed /clear /clear clear /l hold_it gnd /l l turn /s /s s vcc
 start s
-gnd s
-l lap
+s gnd
+lap l
 gnd l
 hold - hold_it clear vcc vcc gnd gnd gnd vcc vcc fresh turn /run run vcc
-vcc fresh
+fresh vcc
 fresh gnd
-fresh clear
-zeroed clear
-clear gnd
-zeroed zero
+fresh zeroed
+zero zeroed
 zeroed /run
 gnd c beat run v c d vcc
-d vcc
+vcc d
 d c
 gnd c
 gnd v
