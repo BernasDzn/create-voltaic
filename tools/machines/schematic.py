@@ -83,7 +83,7 @@ class Schematic:
         """A placed board. controls: {part index: position 0..1} for switches and knobs."""
         f = text.strip().split('|')
         parts = f[4].split(';')
-        at = [0] * len(parts)
+        at = [500 if q.split(',')[0] in ('T', 'VC', 'TC', 'CP') else 0 for q in parts]  # a knob starts in the middle
         for i, v in (controls or {}).items():
             at[i] = round(v * 1000)
         self.set(*pos, 'voltaic:circuit_board', {
@@ -102,11 +102,12 @@ class Schematic:
         self.set(*pos, block, nbt, **props)
         self.named[name] = (tuple(pos), {k: (i, (0.5, 0.5, 0.5)) for k, i in (terminals or TERMINALS.get(self.blocks[tuple(pos)][0], POLES)).items()})
 
-    def source(self, name, pos, volts, redstone=True, ohms=0.01, face='floor', facing='north'):
-        """A creative supply; on while it gets redstone, unless told otherwise."""
-        self.device(name, 'voltaic:creative_dc_source', pos, {
+    def source(self, name, pos, volts, redstone=True, ohms=0.01, face='floor', facing='north', hertz=0):
+        """A creative supply, a sine of volts RMS if it has a frequency; on while it gets redstone, unless told otherwise."""
+        settings = {'voltage_rms': float(volts), 'frequency': float(hertz), 'phase': 0.0} if hertz else {'voltage': float(volts)}
+        self.device(name, f'voltaic:creative_{"ac" if hertz else "dc"}_source', pos, {
             'id': 'voltaic:creative_source', 'Powered': False,
-            'Settings': {'voltage': float(volts), 'resistance': float(ohms), 'output': 2.0 if redstone else 0.0},
+            'Settings': {**settings, 'resistance': float(ohms), 'output': 2.0 if redstone else 0.0},
         }, face=face, facing=facing)
 
     def pilot(self, name, pos, color, volts, face='wall', facing='north'):
@@ -136,8 +137,9 @@ class Schematic:
         """A machine in a closed case: its front hangs on it, every other board stands on a rack inside.
 
         rows: the front from its top row, each from the viewer's left: a board's name, '|' for the lever that
-        switches the supply on, '*' for the lamp beside it, '' for bare casing. at: the case's corner in the
-        schematic, for one with more round it. rack: how many boards stand one behind the other.
+        switches the supply on, '*' for the lamp beside it, '' for bare casing; 'name!' leaves that board
+        without a cover, for one a player wires to. at: the case's corner in the schematic, for one with more
+        round it. rack: how many boards stand one behind the other.
         """
         cols = max(map(len, rows))
         w, h, d = cols + 2, len(rows) + 2, 3 + rack
@@ -154,12 +156,13 @@ class Schematic:
                 elif what == '*':
                     s.pilot('pilot', pos, 'amber', m.volts)
                 elif what:
-                    s.board(what, m.text(what), pos, cover=cover)
+                    bare, what = what.endswith('!'), what.rstrip('!')
+                    s.board(what, m.text(what), pos, cover='none' if bare else cover, controls=m.controls[what])
         s.cells = [(x, y, z) for z in range(z0 + 1 + rack, z0 + 1, -1) for y in range(y0 + h - 2, y0, -1)
                    for x in range(x0 + w - 2, x0, -1)]
         s.lever = lever
         if power:
-            s.source('ps', s.cell((lever[0], lever[1], z0 + 2)), m.volts)
+            s.source('ps', s.cell((lever[0], lever[1], z0 + 2)), m.volts, hertz=m.hertz)
         return s
 
     def cell(self, at=None):
@@ -171,7 +174,7 @@ class Schematic:
         inside = [b for b in m.boards if b not in self.named]
         assert len(inside) <= len(self.cells), (self.name, len(inside), 'boards for', len(self.cells), 'places')
         for name in inside:
-            self.board(name, m.text(name), self.cell())
+            self.board(name, m.text(name), self.cell(), controls=m.controls[name])
         self.wire_machine(m)
         if 'pilot' in self.named:
             self.net('ps.+', 'pilot.+')

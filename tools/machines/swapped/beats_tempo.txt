@@ -1,0 +1,9 @@
+96f208eefa089e00adaccb89f82c863b
+x c c
+- run vcc
+run gnd
+gnd c beat run v c d vcc
+d vcc
+d x
+c gnd
+gnd v

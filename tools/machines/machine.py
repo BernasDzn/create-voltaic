@@ -18,9 +18,11 @@ class Machine:
     def __init__(self, module, volts=5, seconds=60):
         self.module, self.volts, self.seconds = module, volts, seconds
         self.source = importlib.import_module(module)
+        self.hertz = 0      # of the supply; 0 for DC
         self.designs = {}   # drawing: .pcb text
         self.boards = {}    # name: drawing
         self.words = {}     # name: labels of its own, for a board whose drawing others share
+        self.controls = {}  # name: {part: position}, for switches and knobs that aren't at rest
         self.nets = []      # lists of 'name.PIN'
         self.rails = {'vcc': [], 'gnd': []}
         self.spares = set()  # pins nobody needs
@@ -39,6 +41,10 @@ class Machine:
         text = self.design(self.boards[name])
         return relabel(text, self.words[name]) if name in self.words else text
 
+    def part(self, name, code, nth=0):
+        """Which part of a board's design has this code: how switches and knobs are named to the game."""
+        return [i for i, q in enumerate(self.design(self.boards[name]).split('|')[4].split(';')) if q.split(',')[0] == code][nth]
+
     def pins(self, name):
         """[(kind, label, name)] of a board's pins."""
         out = []
@@ -50,8 +56,9 @@ class Machine:
     def has(self, name, pin):
         return any(p == pin for _, _, p in self.pins(name))
 
-    def board(self, name, drawing, words=None):
+    def board(self, name, drawing, words=None, controls=None):
         self.boards[name] = drawing
+        self.controls[name] = controls or {}
         if words is not None:
             self.words[name] = words
         for kind, _, pin in self.pins(name):
@@ -90,7 +97,12 @@ class Machine:
         m = Bench(**k)
         for name in self.boards:
             m.board(name, self.text(name))
-        m.source('ps', self.volts)
+            for part, at in self.controls[name].items():
+                m.control(name, part, at)
+        if self.hertz:
+            m.ac('ps', self.volts, self.hertz)
+        else:
+            m.source('ps', self.volts)
         for name, ohms in self.loads.items():
             m.resistor(name, ohms)
 

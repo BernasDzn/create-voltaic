@@ -27,6 +27,7 @@ import java.util.concurrent.Executors;
  * <pre>
  *   board NAME DESIGN        place a board (DESIGN is .pcb text, to the end of the line)
  *   source NAME VOLTS OHMS   a source; its ends are NAME.+ and NAME.-
+ *   ac NAME VOLTS HZ OHMS    the same with a sine, volts RMS
  *   resistor NAME OHMS       a load; its ends are NAME.1 and NAME.2
  *   switch NAME              an open switch; NAME.1 and NAME.2
  *   wire A.PIN B.PIN         a wire between two terminals (a pin's name, or its label: "IN 2")
@@ -94,6 +95,11 @@ public final class MachineBench {
                 String[] v = w[2].split(" ");
                 add(w[1], new SignalSourceDevice(ids++, Waveform.dc(Double.parseDouble(v[0])), Double.parseDouble(v[1]),
                     Device.Domain.DC));
+            }
+            case "ac" -> {
+                String[] v = w[2].split(" ");
+                add(w[1], new SignalSourceDevice(ids++, Waveform.sineRms(Double.parseDouble(v[0]), Double.parseDouble(v[1]), 0),
+                    Double.parseDouble(v[2]), Device.Domain.AC));
             }
             case "resistor" -> add(w[1], new ResistorDevice(ids++, Double.parseDouble(w[2])));
             case "switch" -> add(w[1], new SwitchDevice(ids++, false));

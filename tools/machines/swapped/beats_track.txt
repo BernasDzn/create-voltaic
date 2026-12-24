@@ -1,0 +1,19 @@
+f8c0cce852211f91545503d8da279f6e
+vcc s0 -
+vcc s1 -
+vcc s2 -
+vcc s3 -
+vcc s4 -
+vcc s5 -
+vcc s6 -
+vcc s7 -
+gnd s0
+gnd s1
+gnd s2
+gnd s3
+s4 gnd
+s5 gnd
+gnd s6
+s7 gnd
+s4 s6 hit s7 s5 rest gnd gnd c b a s3 s0 s1 s2 vcc
+gnd hit

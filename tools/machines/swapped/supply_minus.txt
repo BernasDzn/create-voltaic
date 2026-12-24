@@ -1,0 +1,8 @@
+b15ea11be758af826e61b083d71b619d
+live p
+p gnd s1 s2
+gnd s1 s2 rough
+gnd rough
+gnd rough
+gnd rough
+rough raw

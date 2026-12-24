@@ -44,6 +44,9 @@ class Bench:
     def source(self, name, volts, ohms=0.01):
         self.ask(f'source {name} {volts} {ohms}')
 
+    def ac(self, name, volts, hertz=50, ohms=0.01):
+        self.ask(f'ac {name} {volts} {hertz} {ohms}')
+
     def resistor(self, name, ohms):
         self.ask(f'resistor {name} {ohms}')
 

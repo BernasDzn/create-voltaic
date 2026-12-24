@@ -1,0 +1,13 @@
+98296f2b173fe745150e1eca68f7cb56
+run rest gnd gnd gnd gnd vcc gnd vcc vcc - c b a - vcc
+a b c gnd gnd run y7 gnd y6 y5 y4 y3 y2 y1 y0 vcc
+gnd - gnd - gnd - gnd rest beat - gnd - gnd vcc
+on y0
+on y1
+on y2
+on y3
+on y4
+on y5
+on y6
+on y7
+on vcc

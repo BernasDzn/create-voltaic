@@ -7,7 +7,7 @@ import sys
 
 from machine import Machine
 
-MACHINES = ('voltaic16', 'crossing', 'quiz', 'vault', 'stopwatch', 'slots')
+MACHINES = ('voltaic16', 'crossing', 'quiz', 'vault', 'stopwatch', 'slots', 'alarm', 'weather', 'beats', 'supply')
 
 
 def load(name):
