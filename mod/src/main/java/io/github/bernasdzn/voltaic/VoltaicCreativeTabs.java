@@ -20,6 +20,7 @@ package io.github.bernasdzn.voltaic;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -40,5 +41,7 @@ public final class VoltaicCreativeTabs {
 
     static void register(IEventBus modEventBus) {
         REGISTER.register(modEventBus);
+        // last, when every item has been added
+        modEventBus.addListener(EventPriority.LOWEST, CreativeSection::sort);
     }
 }
