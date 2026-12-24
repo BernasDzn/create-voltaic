@@ -122,7 +122,7 @@ public class FieldControllerBlock extends Block implements IBE<FieldControllerBl
     }
 
     /** The model step for a handle notch. */
-    static int handleState(int notch) {
+    public static int handleState(int notch) {
         return Math.round((notch + NOTCHES) * 4f / (2 * NOTCHES));
     }
 

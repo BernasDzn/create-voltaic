@@ -41,7 +41,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class LedPilotLightBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
     /** Junction current (of rated) above which the lens visibly glows. */
-    static final double GLOW = 0.03;
+    public static final double GLOW = 0.03;
     /** Light level at the rated current: a panel indicator, not a room light. */
     static final int FULL_LIGHT = 9;
 
@@ -97,7 +97,7 @@ public class LedPilotLightBlockEntity extends SmartBlockEntity implements IHaveG
     }
 
     /** Light level from relative output; the eye reads brightness roughly logarithmically. */
-    static int lightLevel(double brightness) {
+    public static int lightLevel(double brightness) {
         if (brightness < GLOW) {
             return 0;
         }

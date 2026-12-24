@@ -41,7 +41,7 @@ public enum Filament implements StringRepresentable {
         this.name = name;
     }
 
-    static Filament of(double brightness) {
+    public static Filament of(double brightness) {
         return brightness < GLOW ? COLD : brightness < FULL ? DIM : LIT;
     }
 
