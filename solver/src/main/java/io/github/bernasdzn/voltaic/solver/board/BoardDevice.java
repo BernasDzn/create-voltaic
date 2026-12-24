@@ -268,8 +268,9 @@ public final class BoardDevice extends Device {
             // frequency over the tick, and an edge of a slow square wave (a 2 Hz clock) inside
             // one tick reads far past the wave's own peak. The pin's peak from the reference
             // is at least its own peak less the reference's
-            pinPeak[i] = i == ref ? 0
+            double peak = i == ref ? 0
                 : Math.max(Math.abs(pinMean[i]), n.peakVoltage(this, i) - n.peakVoltage(this, ref));
+            pinPeak[i] = exchanged ? peak : Math.max(pinPeak[i], peak); // (a board may sit out a few ticks)
             // the branch's resistance held still all tick, so the mean voltage less the mean of
             // what its source applied (swing and all, not just its held level) gives the mean
             // current exactly (into the board at the pin)
@@ -280,7 +281,11 @@ public final class BoardDevice extends Device {
                 : (pinEnd[i] - gridSources[i].lastApplied()) / gridResistors[i].resistance();
             tieCurrent[i] = tieResistors[i] == null ? 0 : tieResistors[i].current();
         }
+        exchanged = false;
     }
+
+    /** Whether the board has swapped equivalents since the grid's last tick. */
+    private boolean exchanged = true;
 
     /**
      * Reads what the grid presents at each pin over the tick just solved, before this or any
@@ -313,6 +318,7 @@ public final class BoardDevice extends Device {
      * a tick, when neither the grid nor the board is being solved.
      */
     public void exchange() {
+        exchanged = true;
         if (board.runnable()) {
             for (var it = pendingControls.entrySet().iterator(); it.hasNext(); ) {
                 var e = it.next();
@@ -964,6 +970,34 @@ public final class BoardDevice extends Device {
         return heard[pin];
     }
 
+    /**
+     * Whether the board keeps step with the boards it works and is worked by (see
+     * {@link io.github.bernasdzn.voltaic.solver.lockstep.LockstepSimulator.Team}): any but those that trade sound, or radio, with the
+     * world or with another board. What those hear and say goes by the game's time, and
+     * what they miss of it is gone.
+     */
+    boolean keepsStep() {
+        if (!running() || network() == null || board.streamsPerTick()) {
+            return false;
+        }
+        if (board.hasChips() || board.isPlain()) {
+            return true;
+        }
+        if (board.hasMicrophone()) {
+            return false;
+        }
+        for (int i = 0; i < pins; i++) {
+            BoardDesign.PinKind own = design().pins().get(i).kind();
+            BoardDesign.PinKind other = own == BoardDesign.PinKind.OUT ? BoardDesign.PinKind.IN : BoardDesign.PinKind.OUT;
+            if ((own == BoardDesign.PinKind.OUT || own == BoardDesign.PinKind.IN) && reaches(network(), i,
+                (d, terminal) -> d instanceof BoardDevice b && terminal < b.pins && b.design().pins().get(terminal).kind() == other
+                    && !b.board.hasChips() && !b.board.isPlain())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** A network's wiring never changes (a change makes a new one), so it is followed once. */
     private void follow(Network n) {
         if (n != heardIn) {
@@ -1002,10 +1036,7 @@ public final class BoardDevice extends Device {
                 if (wanted.test(d, other.index())) {
                     return true;
                 }
-                if (d instanceof io.github.bernasdzn.voltaic.solver.grid.device.JunctionDevice
-                    || d instanceof io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice
-                    || d instanceof io.github.bernasdzn.voltaic.solver.grid.device.FuseDevice
-                    || d instanceof io.github.bernasdzn.voltaic.solver.grid.device.BreakerDevice) {
+                if (onlyJoins(d)) {
                     for (int k = 0; k < d.terminalCount(); k++) {
                         var t = d.terminal(k);
                         if (seen.add(t)) {
@@ -1016,5 +1047,13 @@ public final class BoardDevice extends Device {
             }
         }
         return false;
+    }
+
+    /** Whether a device only joins wires. */
+    static boolean onlyJoins(Device d) {
+        return d instanceof io.github.bernasdzn.voltaic.solver.grid.device.JunctionDevice
+            || d instanceof io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice
+            || d instanceof io.github.bernasdzn.voltaic.solver.grid.device.FuseDevice
+            || d instanceof io.github.bernasdzn.voltaic.solver.grid.device.BreakerDevice;
     }
 }

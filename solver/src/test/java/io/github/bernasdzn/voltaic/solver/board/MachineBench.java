@@ -41,6 +41,8 @@ import java.util.concurrent.Executors;
  *   air BOARD CELSIUS LUX    the warmth and light its sensors feel
  *   sound BOARD PASCAL HZ    a sound at its microphones
  *   run TICKS                runs the whole machine
+ *   until BOARD N            runs it until that board has met the grid N times more: N ticks, or more on a busy
+ *                            server; answers how many it took
  *   v A.PIN                  volts there, above the board's ground (a load's: across it)
  *   show BOARD PART          the two numbers its part shows
  *   burnt                    boards that burnt, and why
@@ -150,6 +152,15 @@ public final class MachineBench {
                 ((BoardDevice) device(w[1])).hearSound(Double.parseDouble(v[0]), Double.parseDouble(v[1]));
             }
             case "run" -> run(Integer.parseInt(w[1]), pool);
+            case "until" -> {
+                BoardDevice b = board(w[1]);
+                long to = b.exchangeCount() + Integer.parseInt(w[2]);
+                int n = 0;
+                for (; b.exchangeCount() < to; n++) {
+                    run(1, pool);
+                }
+                return Integer.toString(n);
+            }
             case "v" -> {
                 End e = end(w[1]);
                 if (e.device instanceof BoardDevice b) {

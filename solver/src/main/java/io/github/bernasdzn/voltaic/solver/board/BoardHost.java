@@ -94,6 +94,7 @@ public final class BoardHost {
                 dropStations(b);
             }
         }
+        keepStep(present);
         Set<Network> looked = Collections.newSetFromMap(new IdentityHashMap<>());
         for (BoardDevice b : present) {
             if (b.running() && b.network() != null && looked.add(b.network())) {
@@ -102,10 +103,56 @@ public final class BoardHost {
             b.readGrid();
         }
         for (BoardDevice b : present) {
-            b.exchange();
+            LockstepSimulator.Board e = running.get(b);
+            if (e == null || !e.inRound()) {
+                b.exchange();
+            }
         }
         syncStations(present);
         radio.exchange(time, lastDt);
+    }
+
+    /** The boards that ran when the teams were last made up, each with the network it was on. */
+    private final Map<BoardDevice, Network> teamed = new IdentityHashMap<>();
+    /**
+     * How much longer than a tick a round may be for a machine that has time to make up: a
+     * machine that takes in what a radio or a sound board sends must keep up with that. Any
+     * other just runs late, and right: rounds only a fifth longer had a calculator read its
+     * carries before they had come round.
+     */
+    private static final double LIVE_STRETCH = 1;
+
+    /**
+     * Makes teams of the boards that work each other: those a wire joins from an output of one
+     * to a pin of the other. A supply they share makes no team of them.
+     */
+    private void keepStep(List<BoardDevice> present) {
+        boolean same = teamed.size() == running.size();
+        for (BoardDevice b : running.keySet()) {
+            same &= teamed.containsKey(b) && teamed.get(b) == b.network();
+        }
+        if (same) {
+            return;
+        }
+        teamed.clear();
+        Map<Network, List<BoardDevice>> onNetwork = new IdentityHashMap<>();
+        for (BoardDevice b : present) {
+            if (running.containsKey(b)) {
+                teamed.put(b, b.network());
+                if (b.network() != null) {
+                    onNetwork.computeIfAbsent(b.network(), n -> new ArrayList<>()).add(b);
+                }
+            }
+        }
+        List<LockstepSimulator.Team> teams = new ArrayList<>();
+        onNetwork.forEach((n, boards) -> {
+            for (Wired w : Wired.in(n, boards)) {
+                Set<LockstepSimulator.Board> members = new java.util.HashSet<>();
+                w.boards().forEach(b -> members.add(running.get(b)));
+                teams.add(new LockstepSimulator.Team(members, w.live() ? LIVE_STRETCH : 0));
+            }
+        });
+        simulator.setTeams(teams);
     }
 
     /** A board on a network that stands still stands still with it, and is off the air. */

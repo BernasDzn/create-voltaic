@@ -82,10 +82,15 @@ class Bench:
     def run(self, seconds):
         self.ask(f'run {max(1, round(seconds * 20))}')
 
+    def until(self, board, seconds):
+        """Runs until the board has lived so long: longer than that, on a busy server. Says how much longer."""
+        n = max(1, round(seconds * 20))
+        return int(self.ask(f'until {board} {n}')) / n
+
     def press(self, board, part, after=0.0):
-        """Presses a key of a covered board as a click does: it stays down a quarter of a second."""
+        """Presses a key of a covered board as a click does: it stays down a quarter of a second of the board's time."""
         self.control(board, part, 1)
-        self.run(0.25)
+        self.until(board, 0.25)
         self.control(board, part, 0)
         if after:
             self.run(after)

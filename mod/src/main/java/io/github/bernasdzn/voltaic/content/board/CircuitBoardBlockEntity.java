@@ -92,6 +92,8 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     /** Control positions by part index of the card's design (see Board#setControl). */
     private double[] controls = new double[0];
     private int[] buttonTimers = new int[0];
+    /** How often the board had met the grid when its keys were last looked at. */
+    private long ranTo = -1;
     // readouts, synced to clients for goggles
     private float supplyVoltage;
     private float supplyPower;
@@ -611,8 +613,13 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
+        // a key stays down for so long by the board's time: on a server too busy to keep the
+        // board up to the game's, it had come up again before the board felt it
+        long exchanges = GridBlockEntityHelper.device(this) instanceof BoardDevice d ? d.exchangeCount() : -1;
+        boolean ran = exchanges < 0 || exchanges != ranTo;
+        ranTo = exchanges;
         for (int i = 0; i < buttonTimers.length; i++) {
-            if (buttonTimers[i] > 0 && --buttonTimers[i] == 0) {
+            if (ran && buttonTimers[i] > 0 && --buttonTimers[i] == 0) {
                 controls[i] = 0;
                 pushControl(i);
                 boolean key = design() != null && i < design().parts().size()

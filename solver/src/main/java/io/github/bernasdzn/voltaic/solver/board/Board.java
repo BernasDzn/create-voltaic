@@ -95,6 +95,7 @@ public final class Board {
     public static final double INPUT_PULLDOWN = 100_000;
     /** Whether the board has logic chips on it. */
     private boolean chips;
+    private boolean plain;
     /** Discrete MOSFETs, which may be wired as latches (see {@link #setPinDrive}). */
     private boolean fets;
 
@@ -180,6 +181,29 @@ public final class Board {
     /** Whether the board carries logic chips. */
     public boolean hasChips() {
         return chips;
+    }
+
+    /**
+     * Whether nothing on the board keeps time or makes a sound: keys, lamps, displays and what
+     * joins them, all of it as the pins and the hands on it have it.
+     */
+    public boolean isPlain() {
+        return plain;
+    }
+
+    private static boolean isPlain(BoardDesign d) {
+        for (BoardDesign.Part p : d.parts()) {
+            BoardDesign.Kind k = p.kind();
+            boolean plain = switch (k.category) {
+                case "traces", "control", "output", "protection", "semiconductor", "other" -> k != BoardDesign.Kind.SPEAKER
+                    && k != BoardDesign.Kind.BUZZER && k != BoardDesign.Kind.NEON;
+                default -> k == BoardDesign.Kind.RESISTOR || k == BoardDesign.Kind.RESISTOR_NETWORK;
+            };
+            if (!plain) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean hasChip(BoardDesign d) {
@@ -428,6 +452,7 @@ public final class Board {
         }
         pushSurroundings();
         chips = hasChip(d);
+        plain = isPlain(d);
         if (plane == null && !chips && hasTank(d)) {
             circuit.setIntegration(Circuit.Integration.TRAPEZOIDAL);
             circuit.setStepTolerance(TANK_TOLERANCE, 0.0002);

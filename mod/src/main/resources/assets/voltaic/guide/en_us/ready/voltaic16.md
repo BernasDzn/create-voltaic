@@ -27,7 +27,7 @@ The [Voltaic-4](guide:builds/voltaic4) counts. This one reckons: numbers to 9999
 - `12 + 34 =` gives 46. `5 - 7 =` gives 2 with the minus lamp lit. `99 / 7 =` gives 14, remainder 1.
 - Press another sign instead of **=** and it goes on with the answer: `12 + 34 x 2 =` is 92.
 - **C** starts over. It is also the way out of an error: an answer over 9999, or a division by nothing.
-- The four lamps by the keys say which sum it is on, and BUSY that it is working. Adding takes about a second, a long multiplication ten or so.
+- The four lamps by the keys say which sum it is on, and BUSY that it is working. It takes no keys until BUSY goes out: about a second after a sign, ten or more after a long multiplication.
 
 ## How it reckons
 
@@ -51,4 +51,4 @@ A program of sixteen steps in two more PROMs says which of these happens when.
 | quotient, multiplier | Q, and its counting |
 | operator, sequencer, driver, sign, beat | the program, its clock, and what is wrong |
 
-303 parts and 334 wires. 48 of the parts are logic chips, 10 are PROMs, and each of them is made of transistors.
+303 parts and 335 wires. 48 of the parts are logic chips, 10 are PROMs, and each of them is made of transistors.
