@@ -59,14 +59,14 @@ Nineteen finished machines come with the mod. The front has only the keys, knobs
 
 <table>
 <tr>
-<td width="33%"><img src="docs/readme/voltaic16.jpg" alt="A wooden desk calculator with three rows of red digits and a keypad"><br><b>Voltaic-16</b>: a four-digit calculator that adds, subtracts, multiplies and divides, built from 37 boards</td>
-<td width="33%"><img src="docs/readme/vault.jpg" alt="A steel wall with a keypad beside a vault door"><br><b>Vault</b>: four digits open the door, and three wrong ones sound the alarm</td>
-<td width="33%"><img src="docs/readme/slots.jpg" alt="A red slot machine showing three digits"><br><b>Slot machine</b>: three reels that stop one after another, and pay in coins</td>
+<td width="33%" valign="top"><img src="docs/readme/voltaic16.jpg" alt="A wooden desk calculator with three rows of red digits and a keypad"><br><b>Voltaic-16</b>: a four-digit calculator that adds, subtracts, multiplies and divides, built from 37 boards</td>
+<td width="33%" valign="top"><img src="docs/readme/vault.jpg" alt="A steel wall with a keypad beside a vault door"><br><b>Vault</b>: four digits open the door, and three wrong ones sound the alarm</td>
+<td width="33%" valign="top"><img src="docs/readme/slots.jpg" alt="A red slot machine showing three digits"><br><b>Slot machine</b>: three reels that stop one after another, and pay in coins</td>
 </tr>
 <tr>
-<td><img src="docs/readme/departures.jpg" alt="A station board showing platform numbers and trains"><br><b>Departure board</b>: four platforms, and a desk that writes their train numbers</td>
-<td><img src="docs/readme/theatre.jpg" alt="A theatre sign reading VOLTAIC, framed in lamps"><br><b>Theatre sign</b>: twenty-eight bulbs that chase each other round a name</td>
-<td><img src="docs/readme/organ.jpg" alt="A cabinet with red, green and blue windows above a row of note blocks"><br><b>Colour organ</b>: play its note blocks, and the windows light up with the pitch and loudness</td>
+<td valign="top"><img src="docs/readme/departures.jpg" alt="A station board showing platform numbers and trains"><br><b>Departure board</b>: four platforms, and a desk that writes their train numbers</td>
+<td valign="top"><img src="docs/readme/theatre.jpg" alt="A theatre sign reading VOLTAIC, framed in lamps"><br><b>Theatre sign</b>: twenty-eight bulbs that chase each other round a name</td>
+<td valign="top"><img src="docs/readme/organ.jpg" alt="A cabinet with red, green and blue windows above a row of note blocks"><br><b>Colour organ</b>: play its note blocks, and the windows light up with the pitch and loudness</td>
 </tr>
 </table>
 
@@ -146,7 +146,7 @@ On Windows, use `gradlew.bat`.
 ### Tests
 
 ```sh
-./gradlew -Pvoltaic.solverOnly=true :solver:check   # the simulator alone, no Minecraft download
+./gradlew -Pvoltaic.solverOnly=true :solver:check   # the simulator alone
 ./gradlew :mod:runGameTestServer                    # in-game tests on a real server
 ```
 
