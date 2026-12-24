@@ -472,6 +472,26 @@ class AnalogDiesTest {
     }
 
     @Test
+    void theAdjustableRegulatorLetsGoOfAChargedOutput() {
+        for (double in : new double[] {10, 15, 30}) {
+            Bench b = new Bench(Kind.REGULATOR_ADJ);
+            b.hold("IN", in);
+            b.hold("knob", 5);
+            b.resistor("knob", "ADJ", 1);
+            b.resistor("OUT", "ADJ", 240);
+            b.resistor("OUT", "gnd", 100);
+            b.capacitor("OUT", "gnd", 47e-6);
+            b.run(0.2);
+            assertEquals(6.25, b.volts("OUT"), 0.1);
+            // turned down faster than the capacitor empties
+            b.hold("knob", 0);
+            b.run(0.2);
+            assertEquals(1.25, b.volts("OUT"), 0.1, "from " + in + " V");
+            assertFalse(b.failed());
+        }
+    }
+
+    @Test
     void theShuntReferenceHoldsTwoAndAHalfVolts() {
         Bench b = new Bench(Kind.SHUNT_REFERENCE);
         b.ground("A").hold("in", 9);

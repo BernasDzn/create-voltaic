@@ -117,6 +117,20 @@ final class PowerDies {
         int in = ic.vcc;
         int e = ic.node(), e2 = ic.node(), c1 = ic.node(), c2 = ic.node(), drive = ic.node(), em = ic.node();
         Bjt[] pair = cell(ic, sense, foot, in, c1, c2, e, e2);
+        if (foot != ic.gnd) {
+            // An adjustable one whose ADJ is turned down while something (a capacitor will do) still
+            // holds OUT up has volts across the cell: both its collectors fall below OUT, which is the
+            // amplifier's ground, and down there its inputs can't tell them apart and it leaves the pass
+            // transistor on for good. Two followers, on one junction and on one and a half, keep them up
+            // where the amplifier sees them, the first still the lower, and it lets go of the output.
+            int one = ic.node(), more = ic.node();
+            ic.resistor(in, more, 47e3);
+            ic.resistor(more, one, 20e3);
+            ic.resistor(one, ic.gnd, 40e3);
+            ic.npn(one, more, ic.gnd, 1);
+            ic.npn(one, in, c1, 1);
+            ic.npn(more, in, c2, 1);
+        }
         int base = drive;
         if (low) {
             base = ic.node();
