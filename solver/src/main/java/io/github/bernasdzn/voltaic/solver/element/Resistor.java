@@ -55,6 +55,11 @@ public class Resistor extends Element {
     }
 
     @Override
+    protected boolean stampsStep() {
+        return false;
+    }
+
+    @Override
     protected void stamp(Stamper s, double dt) {
         solved = resistance;
         s.stampResistor(node(0), node(1), resistance);

@@ -38,6 +38,11 @@ import java.util.Arrays;
 public final class SparseLu {
     /** A candidate on the diagonal is kept if it is at least this fraction of the largest. */
     public static final double PIVOT_TOLERANCE = 0.1;
+    /**
+     * {@link #refactor} keeps a pivot down to this fraction of the largest. A pivot this small loses three
+     * digits of sixteen; searching again whenever a transistor turned on or off cost far more than that is worth.
+     */
+    static final double KEEP_TOLERANCE = 1e-3;
     /** Pivots smaller than this (relative to the column's largest entry seen) count as singular. */
     private static final double SINGULAR = 1e-300;
 
@@ -94,7 +99,7 @@ public final class SparseLu {
 
     /** Nonzeros in L and U together, a measure of fill. */
     public int factorNonzeros() {
-        return lp[n] + up[n];
+        return merged ? up[n] : lp[n] + up[n];
     }
 
     /**
@@ -104,6 +109,13 @@ public final class SparseLu {
      */
     public boolean factor(int[] ap, int[] ai, double[] ax) {
         factored = false;
+        if (merged) {
+            li = ownLi;
+            lx = ownLx;
+            ui = ownUi;
+            ux = ownUx;
+            merged = false;
+        }
         Arrays.fill(pinv, -1);
         int lnz = 0;
         int unz = 0;
@@ -184,43 +196,123 @@ public final class SparseLu {
         if (!factored) {
             return false;
         }
-        double[] x = this.x;
+        if (!merged) {
+            layOutSteps(ap, ai);
+        }
+        double[] v = lx; // L and then U, both in the one array
+        System.arraycopy(blank, 0, v, 0, blank.length);
+        int[] place = this.place;
+        for (int e = 0; e < place.length; e++) {
+            v[place[e]] += ax[e];
+        }
+        int[] to = stepTo, of = stepOf, times = stepTimes, ends = stepEnd;
+        int s = 0;
         for (int k = 0; k < n; k++) {
-            int col = q[k];
-            for (int p = ap[col]; p < ap[col + 1]; p++) {
-                x[pinv[ai[p]]] += ax[p];
+            for (int end = ends[k]; s < end; s++) {
+                v[to[s]] -= v[of[s]] * v[times[s]];
             }
-            int diag = up[k + 1] - 1;
-            for (int p = up[k]; p < diag; p++) {
-                int j = ui[p];
-                double xj = x[j];
-                ux[p] = xj;
-                x[j] = 0;
-                int end = lp[j + 1];
-                for (int pp = lp[j] + 1; pp < end; pp++) {
-                    x[li[pp]] -= lx[pp] * xj;
-                }
-            }
-            double pivot = x[k];
-            x[k] = 0;
-            ux[diag] = pivot;
-            int lend = lp[k + 1];
+            double pivot = v[up[k + 1] - 1];
             double largest = 0;
-            for (int pp = lp[k] + 1; pp < lend; pp++) {
-                int i = li[pp];
-                double v = x[i];
-                x[i] = 0;
-                largest = Math.max(largest, Math.abs(v));
-                lx[pp] = v / pivot;
+            for (int p = lp[k] + 1, end = lp[k + 1]; p < end; p++) {
+                double y = v[p];
+                largest = Math.max(largest, Math.abs(y));
+                v[p] = y / pivot;
             }
             if (!(Math.abs(pivot) > SINGULAR) || !Double.isFinite(pivot)
-                || Math.abs(pivot) < PIVOT_TOLERANCE * largest) {
-                Arrays.fill(x, 0);
+                || Math.abs(pivot) < KEEP_TOLERANCE * largest) {
                 factored = false;
                 return false;
             }
         }
         return true;
+    }
+
+    /** Whether L and U share one array (see {@link #layOutSteps}): then {@code lx == ux}, and {@link #up} counts on from L's end. */
+    private boolean merged;
+    // what factor() fills, put aside while they are merged
+    private int[] ownLi, ownUi;
+    private double[] ownLx, ownUx;
+    /** The factors before any arithmetic: zeros, and L's unit diagonal. */
+    private double[] blank;
+    /** Where each entry of the matrix goes in the factors. */
+    private int[] place;
+    /** The arithmetic, in order: {@code v[stepTo] -= v[stepOf] * v[stepTimes]}, column k's up to {@code stepEnd[k]}. */
+    private int[] stepTo, stepOf, stepTimes, stepEnd;
+    /** L off its diagonal, column by column: {@code y[downTo] -= v[downAt] * y[downFrom]} solves with it. */
+    private int[] downTo, downFrom, downAt;
+
+    /**
+     * Writes down every step of the elimination for the pattern as last factored, so that {@link #refactor}
+     * runs through them in one go. Most columns of a circuit's factors hold two or three
+     * entries: finding the way through them cost several times the arithmetic.
+     */
+    private void layOutSteps(int[] ap, int[] ai) {
+        int lnz = lp[n];
+        int unz = up[n];
+        int[] at = new int[lnz + unz];
+        double[] v = new double[lnz + unz];
+        System.arraycopy(li, 0, at, 0, lnz);
+        System.arraycopy(ui, 0, at, lnz, unz);
+        ownLi = li;
+        ownLx = lx;
+        ownUi = ui;
+        ownUx = ux;
+        li = at;
+        ui = at;
+        lx = v;
+        ux = v;
+        for (int k = 0; k <= n; k++) {
+            up[k] += lnz;
+        }
+        rowsOf = -1; // U's entries have moved
+        blank = new double[lnz + unz];
+        int count = 0;
+        for (int k = 0; k < n; k++) {
+            blank[lp[k]] = 1;
+            for (int p = up[k]; p < up[k + 1] - 1; p++) {
+                count += lp[at[p] + 1] - lp[at[p]] - 1;
+            }
+        }
+        stepTo = new int[count];
+        stepOf = new int[count];
+        stepTimes = new int[count];
+        stepEnd = new int[n];
+        place = new int[ap[n]];
+        int[] slot = new int[n]; // of each row in the column at hand
+        int s = 0;
+        for (int k = 0; k < n; k++) {
+            for (int p = lp[k]; p < lp[k + 1]; p++) {
+                slot[at[p]] = p;
+            }
+            for (int p = up[k]; p < up[k + 1]; p++) {
+                slot[at[p]] = p; // (the pivot's, over L's one)
+            }
+            int col = q[k];
+            for (int p = ap[col]; p < ap[col + 1]; p++) {
+                place[p] = slot[pinv[ai[p]]];
+            }
+            for (int p = up[k]; p < up[k + 1] - 1; p++) {
+                int j = at[p];
+                for (int pp = lp[j] + 1; pp < lp[j + 1]; pp++) {
+                    stepTo[s] = slot[at[pp]];
+                    stepOf[s] = pp;
+                    stepTimes[s++] = p;
+                }
+            }
+            stepEnd[k] = s;
+        }
+        downTo = new int[lnz - n];
+        downFrom = new int[lnz - n];
+        downAt = new int[lnz - n];
+        s = 0;
+        for (int k = 0; k < n; k++) {
+            for (int p = lp[k] + 1; p < lp[k + 1]; p++) {
+                downTo[s] = at[p];
+                downFrom[s] = k;
+                downAt[s++] = p;
+            }
+        }
+        merged = true;
     }
 
     private void clearWork(int top) {
@@ -309,13 +401,22 @@ public final class SparseLu {
         for (int i = 0; i < n; i++) {
             y[pinv[i]] = b[i];
         }
-        for (int j = 0; j < n; j++) {
-            double yj = y[j];
-            if (yj == 0) {
-                continue;
+        if (merged) {
+            // (L as one run of entries: most of its columns are two or three long)
+            double[] v = lx;
+            int[] to = downTo, from = downFrom, at = downAt;
+            for (int s = 0; s < to.length; s++) {
+                y[to[s]] -= v[at[s]] * y[from[s]];
             }
-            for (int p = lp[j] + 1; p < lp[j + 1]; p++) {
-                y[li[p]] -= lx[p] * yj;
+        } else {
+            for (int j = 0; j < n; j++) {
+                double yj = y[j];
+                if (yj == 0) {
+                    continue;
+                }
+                for (int p = lp[j] + 1; p < lp[j + 1]; p++) {
+                    y[li[p]] -= lx[p] * yj;
+                }
             }
         }
         for (int j = n - 1; j >= 0; j--) {

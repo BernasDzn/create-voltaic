@@ -208,7 +208,7 @@ public final class Board {
         return true;
     }
 
-    /** Amps of error a step may make in the coil of a loudspeaker or a buzzer. */
+    /** Amps of error a step may make in a coil that doesn't say itself what it can bear. */
     static final double COIL_TOLERANCE = 1e-3;
 
     private static boolean hasChip(BoardDesign d) {
@@ -237,6 +237,17 @@ public final class Board {
             }
         }
         return coil && capacitor;
+    }
+
+    /**
+     * Whether the design is a microphone with nothing but transistors after it. Their filters ring as a tank does,
+     * though there is no coil in them: by the backward-Euler rule the colour organ's heard a note a quarter weaker
+     * than it was, and took more steps for it. Not with an amplifier chip, a loudspeaker or a buzzer there: see
+     * where the rule is set.
+     */
+    private static boolean filtersSound(BoardDesign d) {
+        return d.hasMicrophone() && d.parts().stream().map(BoardDesign.Part::kind)
+            .noneMatch(k -> k.isIntegrated() || k == BoardDesign.Kind.SPEAKER || k == BoardDesign.Kind.BUZZER);
     }
 
     /** Volts of error a step may make on a board that {@linkplain #hasTank can ring}. */
@@ -458,14 +469,20 @@ public final class Board {
         pushSurroundings();
         chips = hasChip(d);
         plain = isPlain(d);
+        circuit.setHoldsLinear(plane == null);
         if (plane == null && !chips && hasTank(d)) {
             circuit.setIntegration(Circuit.Integration.TRAPEZOIDAL);
             circuit.setStepTolerance(TANK_TOLERANCE, 0.0002);
+        } else if (plane == null && filtersSound(d)) {
+            circuit.setIntegration(Circuit.Integration.TRAPEZOIDAL);
         } else if (plane == null && d.parts().stream().anyMatch(
-            p -> p.kind() == BoardDesign.Kind.SPEAKER || p.kind() == BoardDesign.Kind.BUZZER)) {
+            p -> p.kind() == BoardDesign.Kind.SPEAKER || p.kind() == BoardDesign.Kind.BUZZER || p.kind() == BoardDesign.Kind.MICROPHONE)) {
             // (not the trapezoidal rule for these: a VT386 on a supply still coming up then sings to itself at
             // tens of kilohertz, which backward Euler damps, and a tick took twelve thousand steps)
             circuit.setCoilTolerance(COIL_TOLERANCE);
+            // (an amplifier's inner nodes follow the sound at once and store next to nothing: how they bend
+            // is no error, and going by it took twice the steps)
+            circuit.setErrorThroughMatrix(true);
         }
         fets = plane == null && d.parts().stream().anyMatch(p -> p.kind() == BoardDesign.Kind.NMOS || p.kind() == BoardDesign.Kind.PMOS);
         if (chips) {
@@ -1124,6 +1141,7 @@ public final class Board {
                 int a = circuit.addNode(), b = circuit.addNode();
                 Resistor winding = circuit.add(new Resistor(a, b, r));
                 Inductor coil = circuit.add(new Inductor(b, n[1], r * 3e-4));
+                coil.setStepTolerance(SPEAKER_TOLERANCE * v / r);
                 Buzzer contact = circuit.add(new Buzzer(n[0], a, coil, v / r, 10 * r));
                 yield model(index, new PartModel.Sounder(contact, winding, BUZZER_COIL_WATTS));
             }
@@ -1155,11 +1173,14 @@ public final class Board {
                 boolean phones = p.kind() == BoardDesign.Kind.HEADPHONES;
                 int mid = circuit.addNode();
                 Resistor winding = res(n[0], mid, v);
-                ind(mid, n[1], v * (phones ? PHONES_TIME_CONSTANT : SPEAKER_TIME_CONSTANT), -1);
+                Inductor coil = ind(mid, n[1], v * (phones ? PHONES_TIME_CONSTANT : SPEAKER_TIME_CONSTANT), -1);
+                if (!phones) {
+                    coil.setStepTolerance(SPEAKER_TOLERANCE * Math.sqrt(SPEAKER_LOUD_WATTS / v));
+                }
                 PartModel.Transducer sound = phones
                     ? new PartModel.Transducer(winding, PHONES_WATTS, PHONES_LOUD_WATTS, PHONES_FINE_WATTS)
                     : new PartModel.Transducer(winding, SPEAKER_WATTS, SPEAKER_LOUD_WATTS);
-                sound.clock = circuit.add(new PartModel.AudioClock());
+                sound.clock = circuit.add(new PartModel.AudioClock(plane == null && !phones));
                 yield model(index, sound);
             }
             case RF_AMMETER -> {
@@ -1359,6 +1380,8 @@ public final class Board {
     /** Phones hold their board to fine steps from about a hundredth of a microwatt. */
     static final double PHONES_FINE_WATTS = 1e-7;
     static final double SPEAKER_LOUD_WATTS = 0.2;
+    /** The error a step may make in a loudspeaker's current, as a part of the current that makes it play its loudest. */
+    static final double SPEAKER_TOLERANCE = 0.05;
 
     Resistor res(int a, int b, double r) {
         return plane != null ? plane.resistor(a, b, r) : circuit.add(new Resistor(a, b, r));

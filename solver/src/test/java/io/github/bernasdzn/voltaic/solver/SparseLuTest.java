@@ -118,6 +118,53 @@ class SparseLuTest {
         assertFalse(lu.factor(s[0], s[1], vals.stream().mapToDouble(Double::doubleValue).toArray()));
     }
 
+    /** New values in the same places, factored along the old path: as good as from scratch, however often. */
+    @Test
+    void refactorsLikeAFreshFactorization() {
+        Random r = new Random(7);
+        int kept = 0;
+        for (int trial = 0; trial < 100; trial++) {
+            int n = 2 + r.nextInt(60);
+            boolean[][] at = new boolean[n][n];
+            for (int i = 0; i < n; i++) {
+                at[i][i] = true;
+                for (int k = 0; k < 3; k++) {
+                    at[i][r.nextInt(n)] = true;
+                }
+            }
+            SparseLu lu = null;
+            for (int round = 0; round < 6; round++) {
+                double[][] a = new double[n][n];
+                double[] b = new double[n];
+                for (int i = 0; i < n; i++) {
+                    b[i] = r.nextGaussian();
+                    for (int j = 0; j < n; j++) {
+                        // (now and then a diagonal so small that its pivot won't do any more)
+                        a[i][j] = !at[i][j] ? 0 : i != j ? r.nextGaussian() : r.nextInt(100) == 0 ? 1e-9 : 3 + r.nextDouble() * 4;
+                    }
+                }
+                List<Double> vals = new ArrayList<>();
+                int[][] s = csc(a, vals);
+                double[] ax = vals.stream().mapToDouble(Double::doubleValue).toArray();
+                if (lu == null) {
+                    lu = new SparseLu(n, SparseLu.minimumDegree(n, s[0], s[1]));
+                    assertTrue(lu.factor(s[0], s[1], ax));
+                } else if (lu.refactor(s[0], s[1], ax)) {
+                    kept++;
+                } else {
+                    assertTrue(lu.factor(s[0], s[1], ax));
+                }
+                double[] x = b.clone();
+                lu.solve(x);
+                double[] exact = solveDense(a, b);
+                for (int i = 0; i < n; i++) {
+                    assertEquals(exact[i], x[i], 1e-7 * (1 + Math.abs(exact[i])), "trial " + trial + " round " + round);
+                }
+            }
+        }
+        assertTrue(kept > 400, kept + " of 500 kept their pivots");
+    }
+
     /** A random circuit of resistors, capacitors, inductors, diodes and sources. */
     static Circuit randomCircuit(long seed, int threshold) {
         Random r = new Random(seed);

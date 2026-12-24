@@ -52,6 +52,8 @@ public class Mosfet extends Element {
     private double goodVgs;
     private double goodVds;
     private boolean rolledBack;
+    /** Where the stamps in use were made, the current there and its slopes, in the device's sense. */
+    private double atVgs, atVds, at, atGm, atGds;
     private double current;
 
     /**
@@ -122,6 +124,44 @@ public class Mosfet extends Element {
     @Override
     protected boolean bypassable() {
         return true;
+    }
+
+    /** Relative error of the current along the lines last stamped at which the transistor is evaluated again. */
+    private static final double HOLD = 1e-5;
+    /** The same as a voltage across its channel, V, and a current, A: what is no error to anyone. */
+    private static final double HOLD_VOLTS = 1e-6, HOLD_AMPS = 1e-12;
+
+    @Override
+    protected boolean stillLinear() {
+        double polarity = pChannel ? -1 : 1;
+        double vgs = polarity * (volts(0) - volts(2));
+        double vds = polarity * (volts(1) - volts(2));
+        double over = Math.max(vgs, vgs - vds) - threshold;
+        double overAt = Math.max(atVgs, atVgs - atVds) - threshold;
+        if (over <= 0 && overAt <= 0) {
+            return true; // off before, off now: only the leak, which is a straight line
+        }
+        double dg = Math.abs(vgs - atVgs), dd = Math.abs(vds - atVds);
+        double error;
+        if (vds >= over && atVds >= overAt) {
+            // saturated: a parabola of the gate's voltage, all but straight in the drain's
+            error = beta * dg * (dg * (1 + lambda * vds) + lambda * Math.max(over, overAt) * dd);
+        } else {
+            error = beta * (dg + dd) * (dg + dd) * (1 + lambda * Math.abs(vds));
+        }
+        return error <= HOLD * at + HOLD_VOLTS * atGds + HOLD_AMPS;
+    }
+
+    @Override
+    protected void calculateCurrent() {
+        double polarity = pChannel ? -1 : 1;
+        double dg = polarity * (volts(0) - volts(2)) - atVgs, dd = polarity * (volts(1) - volts(2)) - atVds;
+        current = polarity * (atVds < 0 ? -(at + atGm * (dg - dd) - atGds * dd) : at + atGm * dg + atGds * dd);
+    }
+
+    @Override
+    protected boolean stampsStep() {
+        return false;
     }
 
     @Override
@@ -196,6 +236,11 @@ public class Mosfet extends Element {
         double ieq = polarity * (ids - gm * vgsEff - gds * vdsEff);
         s.stampCurrentSource(d, src, ieq);
         current = (swapped ? -1 : 1) * polarity * ids;
+        atVgs = vgs;
+        atVds = vds;
+        at = ids;
+        atGm = gm;
+        atGds = gds;
     }
 
     @Override

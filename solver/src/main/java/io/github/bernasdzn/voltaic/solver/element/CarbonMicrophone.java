@@ -163,7 +163,7 @@ public class CarbonMicrophone extends Element {
         for (double[] b : bursts) {
             top = Math.max(top, b[1]);
         }
-        return top > 0 ? 1 / (24 * top) : Double.POSITIVE_INFINITY;
+        return top > 0 ? 1 / (10 * top) : Double.POSITIVE_INFINITY;
     }
 
     @Override

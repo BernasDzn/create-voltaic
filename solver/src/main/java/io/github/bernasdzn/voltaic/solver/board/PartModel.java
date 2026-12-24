@@ -883,6 +883,9 @@ abstract class PartModel {
      * current, and the moment it moves by an audible amount on a long step (or plays at
      * all) the steps come down to the sound's own scale. A silent board keeps its long
      * steps. (A fixed cap of 125 us to 1 ms was worse: a silent crystal set grew a sawtooth.)
+     *
+     * <p>A loudspeaker on a board without radio needs only the sound itself: there each step ends just where
+     * {@link Audio} takes a sample, one step to a sample.
      */
     static final class AudioClock extends io.github.bernasdzn.voltaic.solver.Element {
         static final double STEP = 1.0 / io.github.bernasdzn.voltaic.solver.rf.AerialRecorder.RATE;
@@ -899,15 +902,27 @@ abstract class PartModel {
          * the server at 60 % speed.
          */
         volatile boolean listening = true;
+        /** Whether each step ends where {@link Audio} takes a sample, rather than two to a sample. */
+        final boolean onSamples;
+
+        AudioClock(boolean onSamples) {
+            this.onSamples = onSamples;
+        }
 
         @Override
         protected double maxStep() {
-            return listening && quietFor < HOLD ? STEP : Double.POSITIVE_INFINITY;
+            return listening && quietFor < HOLD ? onSamples ? Audio.PERIOD : STEP : Double.POSITIVE_INFINITY;
         }
 
         @Override
         protected double maxStepUntil(double time) {
-            return !listening || quietFor < HOLD ? Double.POSITIVE_INFINITY : time + LOOK;
+            if (!listening) {
+                return Double.POSITIVE_INFINITY;
+            }
+            if (quietFor < HOLD) {
+                return onSamples ? Audio.sampleAfter(time) : Double.POSITIVE_INFINITY;
+            }
+            return time + LOOK;
         }
 
         @Override
@@ -983,7 +998,7 @@ abstract class PartModel {
             if (clock != null) {
                 // audible: a twentieth of full volume playing, or a tenth moving on one long step
                 boolean sounding = Math.abs(ac) > 0.05 * soundingCurrent
-                    || dt > 1.5 * AudioClock.STEP && !Double.isNaN(lastI) && Math.abs(i - lastI) > 0.1 * soundingCurrent;
+                    || dt > 1.5 * (clock.onSamples ? Audio.PERIOD : AudioClock.STEP) && !Double.isNaN(lastI) && Math.abs(i - lastI) > 0.1 * soundingCurrent;
                 if (sounding && clock.quietFor >= AudioClock.HOLD) {
                     settling = SETTLE_SECONDS;
                 }

@@ -29,7 +29,7 @@ package io.github.bernasdzn.voltaic.solver.board;
 public final class Audio {
     /** Samples a second. */
     public static final int RATE = 8000;
-    private static final double PERIOD = 1.0 / RATE;
+    static final double PERIOD = 1.0 / RATE;
     /** At most this many samples wait (half a second); older ones are dropped. */
     private static final int CAPACITY = RATE / 2;
 
@@ -61,6 +61,11 @@ public final class Audio {
         this.soft = soft;
     }
 
+    /** The first time after {@code time} that a sample is taken: they are taken at whole periods of the circuit's time. */
+    static double sampleAfter(double time) {
+        return (Math.floor(time / PERIOD + 1e-6) + 1) * PERIOD;
+    }
+
     /** A step of {@code dt} ending at value {@code v}. */
     public void sample(double dt, double v) {
         double t0 = time;
@@ -68,9 +73,9 @@ public final class Audio {
         if (!started) {
             started = true;
             lastValue = v;
-            nextSample = time;
+            nextSample = sampleAfter(t0);
         }
-        while (nextSample <= time) {
+        while (nextSample <= time + 1e-6 * PERIOD) {
             double f = dt > 0 ? (nextSample - t0) / dt : 1;
             double x = lastValue + (v - lastValue) * Math.max(0, Math.min(1, f));
             if (count < CAPACITY) {

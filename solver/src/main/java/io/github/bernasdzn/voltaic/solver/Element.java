@@ -125,6 +125,14 @@ public abstract class Element {
     /** Stamps the constant part of the matrix. Called when the circuit is built. */
     protected void stamp(Stamper s, double dt) {}
 
+    /**
+     * Whether {@link #stamp} depends on the step it is for, its length or its method (default true). An
+     * element that says no is stamped again only once something {@linkplain #requestRestamp changed}.
+     */
+    protected boolean stampsStep() {
+        return true;
+    }
+
     /** Called once per timestep before Newton iteration starts. */
     protected void startIteration(double dt) {}
 
@@ -180,6 +188,28 @@ public abstract class Element {
      * moved, and reuse the stamps it made last time. Only nonlinear elements need it.
      */
     protected boolean bypassable() {
+        return false;
+    }
+
+    /**
+     * For an element that {@linkplain #storesEnergy stores energy}: how much more current than it was
+     * solved with it would have carried, from terminal 0 to terminal 1, had the step followed it
+     * exactly, with its terminals where they are. A backward-Euler step takes its rate of change at
+     * the end of the step for that of the whole of it; {@code part} (the step over it and the one
+     * before) of how far that rate moved since the last step is what it missed. NaN if it can't say.
+     */
+    protected double stepErrorCurrent(double part) {
+        return Double.NaN;
+    }
+
+    /**
+     * For a {@linkplain #bypassable bypassable} element whose nodes have moved: whether the
+     * straight lines it stamped at its last evaluation still tell its currents at the voltages
+     * now, to well within what Newton iteration is asked for. {@link Circuit#advance} then keeps
+     * the stamps rather than evaluate it again (see {@link Circuit#setHoldsLinear}). An element that
+     * says so reports its currents along those lines from {@link #calculateCurrent} on.
+     */
+    protected boolean stillLinear() {
         return false;
     }
 

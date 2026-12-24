@@ -129,6 +129,11 @@ public class Capacitor extends Element {
     }
 
     @Override
+    protected double stepErrorCurrent(double part) {
+        return trap() ? Double.NaN : part * (current - committedCurrent);
+    }
+
+    @Override
     protected void stepFinished(double dt) {
         committedVoltdiff = voltdiff;
         committedCurrent = current;

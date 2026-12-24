@@ -21,6 +21,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Pin;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign.PinKind;
 import io.github.bernasdzn.voltaic.solver.element.Inductor;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
 import io.github.bernasdzn.voltaic.solver.element.VoltageSource;
@@ -29,7 +33,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
-/** How boards with a loudspeaker are stepped. */
+/** How boards with a loudspeaker or a buzzer are stepped. */
 class SoundBoardStepsTest {
     /** The intercom's amplifier behind too weak a supply, as while a battery is being wired up, takes no more than sound does. */
     @Test
@@ -47,6 +51,149 @@ class SoundBoardStepsTest {
             steps += b.circuit().advance(0.05, Long.MAX_VALUE).steps();
         }
         assertTrue(steps < 20 * 800, steps + " steps for a second");
+    }
+
+    /** A part between a supply and ground, and nothing else. */
+    private static Board alone(Kind kind, double value, double volts) {
+        BoardDesign d = new BoardDesign();
+        d.setSupplyVoltage(Math.max(volts, 1));
+        d.addPart(new Part(kind, 0, 0, 0, value));
+        d.addPin(new Pin(PinKind.VCC, 0, 0, 0));
+        d.addPin(new Pin(PinKind.GND, 0, 2, 0));
+        Board b = new Board(d);
+        b.setSupplyVoltage(volts);
+        return b;
+    }
+
+    /** A buzzer's note is that of its diaphragm and coil: it doesn't waver with where the steps happen to end. */
+    @Test
+    void aBuzzerKeepsAnEvenNote() {
+        for (double volts : new double[] {5, 12}) {
+            Board b = alone(Kind.BUZZER, volts, volts);
+            double least = Double.POSITIVE_INFINITY, most = 0;
+            int steps = 0;
+            for (int i = 0; i < 40; i++) {
+                int took = b.circuit().advance(0.05, Long.MAX_VALUE).steps();
+                double pitch = b.takeIndicators()[1];
+                if (i >= 20) { // once it has settled
+                    least = Math.min(least, pitch);
+                    most = Math.max(most, pitch);
+                    steps += took;
+                }
+            }
+            // (a simulation in steps of a microsecond gives 472 Hz at 12 V)
+            assertEquals(0.472, (least + most) / 2, 0.005, volts + " V: from " + least + " to " + most + " kHz");
+            assertTrue(most - least < 5e-4, volts + " V: from " + least + " to " + most + " kHz");
+            assertTrue(steps < 20 * 700, steps + " steps for a second");
+        }
+    }
+
+    /** One with too little to lift its contact just draws its current, and costs what a resistor does. */
+    @Test
+    void aBuzzerThatHoldsStillIsNotStepped() {
+        Board b = alone(Kind.BUZZER, 12, 5);
+        for (int i = 0; i < 20; i++) {
+            b.circuit().advance(0.05, Long.MAX_VALUE);
+        }
+        int steps = 0;
+        for (int i = 0; i < 20; i++) {
+            steps += b.circuit().advance(0.05, Long.MAX_VALUE).steps();
+        }
+        assertEquals(0, b.takeIndicators()[0], 0.01);
+        assertTrue(Math.abs(b.partCurrent(0)) > 0.005, "draws " + b.partCurrent(0) + " A");
+        assertTrue(steps <= 60, steps + " steps for a second");
+    }
+
+    /** A sounding loudspeaker takes one step to each sample it plays. */
+    @Test
+    void aLoudspeakerIsSteppedFromSampleToSample() {
+        Board b = alone(Kind.SPEAKER, 8, 0);
+        int steps = 0, samples = 0;
+        for (int i = 0; i < 40; i++) {
+            b.setSupplyVoltage(i % 2 == 0 ? 1 : 0);
+            int took = b.circuit().advance(0.05, Long.MAX_VALUE).steps();
+            float[] played = b.takeAudio(0);
+            if (i >= 20) {
+                steps += took;
+                samples += played.length;
+            }
+        }
+        assertEquals(20 * 0.05 * Audio.RATE, samples, 1);
+        assertTrue(steps < 1.25 * samples, steps + " steps for " + samples + " samples");
+    }
+
+    /** Someone talking into the intercom, and it playing what comes in: less than a step to a sample. */
+    @Test
+    void anAmplifierFollowsSpeechInFewSteps() throws IOException {
+        BoardDesign d = BoardDesign.decode(Files.readString(Path.of("../docs/layouts/machines/intercom_station.pcb")).trim());
+        Board b = new Board(d);
+        b.setSupplyVoltage(12);
+        for (int i = 0; i < 40; i++) {
+            b.circuit().advance(0.05, Long.MAX_VALUE);
+        }
+        int steps = 0;
+        double loudest = 0;
+        for (int i = 0; i < 20; i++) {
+            b.hearSound(0.3 * Math.pow(0.7, i % 5), 440);
+            steps += b.circuit().advance(0.05, Long.MAX_VALUE).steps();
+            loudest = Math.max(loudest, Math.abs(b.pinVoltage(pin(d, "SAY"))));
+        }
+        assertTrue(loudest > 0.05, "says " + loudest + " V");
+        assertTrue(steps < 20 * 400, steps + " steps for a second");
+    }
+
+    /** The colour organ's filters pick a low note out as strongly as their parts do, not weaker for the length of the steps. */
+    @Test
+    void aFilterRingsAsItsPartsLetIt() throws IOException {
+        double coarse = lowLamp(0.05), fine = lowLamp(1e-5);
+        assertTrue(fine > 5, "a lamp at " + fine + " V");
+        assertEquals(fine, coarse, 0.05 * fine);
+    }
+
+    /** What the organ's low lamp gets at most from two low notes, solved {@code stretch} seconds at a time. */
+    private static double lowLamp(double stretch) throws IOException {
+        Board b = organ(0.01);
+        int low = pin(b.design(), "LOW");
+        b.setPinDrive(low, 0, 14.4);
+        b.circuit().advance(2, Long.MAX_VALUE);
+        b.hearSound(0.095, 200);
+        b.hearSound(0.111, 224.5);
+        double[] most = {0};
+        b.circuit().addStepListener((t, dt) -> most[0] = Math.max(most[0], b.pinVoltage(low)));
+        for (int i = 0; i < Math.round(0.2 / stretch); i++) {
+            b.circuit().advance(stretch, Long.MAX_VALUE);
+        }
+        return most[0];
+    }
+
+    /** Nor does it take more steps than sound does behind too weak a supply. */
+    @Test
+    void theOrganOnAWeakSupplyDoesNotCrawl() throws IOException {
+        Board b = organ(900);
+        int steps = 0;
+        for (int i = 0; i < 20; i++) {
+            b.hearSound(0.3, 370);
+            steps += b.circuit().advance(0.05, Long.MAX_VALUE).steps();
+        }
+        assertTrue(steps < 20 * 800, steps + " steps for a second");
+    }
+
+    /** The organ's ear on 15 V behind {@code ohms}. */
+    private static Board organ(double ohms) throws IOException {
+        BoardDesign d = BoardDesign.decode(Files.readString(Path.of("../docs/layouts/machines/organ_ear.pcb")).trim());
+        Board b = new Board(d);
+        b.openAllPins();
+        b.setPinDrive(pin(d, "VCC"), 15, ohms);
+        return b;
+    }
+
+    private static int pin(BoardDesign d, String label) {
+        for (int i = 0; i < d.pins().size(); i++) {
+            if (label.equals(d.pins().get(i).name())) {
+                return i;
+            }
+        }
+        throw new AssertionError("no pin " + label);
     }
 
     /** A loudspeaker coil switched on and off, its steps judged by nothing but its current: that is as it should be. */

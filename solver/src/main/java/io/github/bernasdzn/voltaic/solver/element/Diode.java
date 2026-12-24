@@ -42,6 +42,11 @@ public class Diode extends Element {
     private final double zoffset;
     private double lastvoltdiff;
     private double lastGeq; // conductance stamped last iteration
+    /** Between these the junction carries nothing to speak of, wherever it moves. */
+    private final double idleBelow, idleAbove;
+    private static final double IDLE_AMPS = 1e-13;
+    /** How far a conducting junction may move, in volts, before it is evaluated again: 0.01 % of its current. */
+    private static final double HOLD = 3e-4;
 
     /**
      * @param saturationCurrent    Is, in amps (1e-14 for a small-signal silicon diode)
@@ -66,6 +71,8 @@ public class Diode extends Element {
             double i = -.005;
             this.zoffset = zvoltage - Math.log(-(1 + i / leakage)) / VZ_COEF;
         }
+        this.idleBelow = Math.max(vscale * Math.log(IDLE_AMPS / leakage), -10 * vscale);
+        this.idleAbove = zvoltage == 0 ? Double.NEGATIVE_INFINITY : -zoffset - VT * Math.log(IDLE_AMPS / leakage);
     }
 
     /** Silicon rectifier diode, about 0.7 V at 1 A. */
@@ -94,6 +101,13 @@ public class Diode extends Element {
         return true;
     }
 
+    @Override
+    protected boolean stillLinear() {
+        double v = volts(0) - volts(1);
+        return Math.abs(v - lastvoltdiff) <= HOLD
+            || v < idleBelow && lastvoltdiff < idleBelow && v > idleAbove && lastvoltdiff > idleAbove;
+    }
+
     private double limitStep(double vnew, double vold, Iteration it) {
         double arg;
         if (vnew > vcrit && Math.abs(vnew - vold) > (vscale + vscale)) {
@@ -120,6 +134,11 @@ public class Diode extends Element {
             vnew = -(vnew + zoffset);
         }
         return vnew;
+    }
+
+    @Override
+    protected boolean stampsStep() {
+        return false;
     }
 
     @Override

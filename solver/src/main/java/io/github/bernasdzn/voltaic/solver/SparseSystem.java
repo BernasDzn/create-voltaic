@@ -231,6 +231,25 @@ final class SparseSystem {
         }
     }
 
+    /** Remembers the current values as the part of the matrix that doesn't depend on the step. */
+    void saveSteady() {
+        if (steady.length < slotCount) {
+            steady = new double[val.length];
+        }
+        System.arraycopy(val, 0, steady, 0, slotCount);
+        steadyCount = slotCount;
+    }
+
+    /** Resets every value to the part last saved by {@link #saveSteady}. */
+    void restoreSteady() {
+        System.arraycopy(steady, 0, val, 0, steadyCount);
+        Arrays.fill(val, steadyCount, slotCount, 0);
+        baseCount = 0;
+    }
+
+    private double[] steady = new double[0];
+    private int steadyCount;
+
     /** Resets every value to the saved linear part (positions added since then go to 0). */
     void restoreBase() {
         System.arraycopy(base, 0, val, 0, baseCount);

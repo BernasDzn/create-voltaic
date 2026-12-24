@@ -35,6 +35,7 @@ public class Inductor extends Element {
     private double compResistance;
     private double current;
     private double committed; // current at the end of the last finished step
+    private double committedVolts; // and the voltage across it then
     private double curSourceValue;
 
     public Inductor(int a, int b, double inductance) {
@@ -75,6 +76,18 @@ public class Inductor extends Element {
         return 0.5 * inductance * current * current;
     }
 
+    /** Has step control judge this coil's current to {@code amps} instead of what it judges coils by (see {@link io.github.bernasdzn.voltaic.solver.Circuit#setCoilTolerance}). */
+    public void setStepTolerance(double amps) {
+        stepTolerance = amps;
+    }
+
+    /** The error a step may make in its current, A (0: as the circuit has it for all). */
+    public double stepTolerance() {
+        return stepTolerance;
+    }
+
+    private double stepTolerance;
+
     private boolean trap() {
         return trapezoidal != null ? trapezoidal : trapezoidalStep();
     }
@@ -108,8 +121,14 @@ public class Inductor extends Element {
     }
 
     @Override
+    protected double stepErrorCurrent(double part) {
+        return trap() ? Double.NaN : -part * (voltageDiff() - committedVolts) / compResistance;
+    }
+
+    @Override
     protected void stepFinished(double dt) {
         committed = current;
+        committedVolts = voltageDiff();
     }
 
     @Override

@@ -56,6 +56,17 @@ public class Bjt extends Element {
     private double lastGm = GMIN;
     private double ic;
     private double ib;
+    /** The lines the last evaluation stamped: what the collector and base drew at lastVbe and lastVbc, and the slopes. */
+    private double icAt, ibAt, icBe, icBc, ibBe, ibBc;
+    /** Below this a junction carries nothing to speak of ({@link #IDLE_AMPS}), however far it moves. */
+    private double idle;
+    private static final double IDLE_AMPS = 1e-13;
+    /**
+     * How far a conducting junction may be, in volts, from where it was evaluated: 1 mV bends its
+     * current 0.07 % off the straight line, which is where Newton iteration stops. A tenth of that bends
+     * it a hundredth as much: then its lines serve on as they are.
+     */
+    private static final double CONVERGED = 1e-3, HOLD = 1e-4;
 
     /**
      * @param saturationCurrent Is in amps (1e-14 for a small-signal transistor)
@@ -76,6 +87,7 @@ public class Bjt extends Element {
         this.betaR = betaR;
         this.early = earlyVoltage;
         this.vcrit = VT * Math.log(VT / (Math.sqrt(2) * is));
+        this.idle = VT * Math.log(IDLE_AMPS / is);
     }
 
     /** A small-signal transistor (about a 2N3904 / 2N3906) with current gain {@code beta}. */
@@ -104,6 +116,7 @@ public class Bjt extends Element {
         is = is0 * ratio * ratio * ratio
             * Math.exp(BANDGAP / K_OVER_Q * (1 / REFERENCE_KELVIN - 1 / t));
         vcrit = vt * Math.log(vt / (Math.sqrt(2) * is));
+        idle = vt * Math.log(IDLE_AMPS / is);
         requestRestamp();
     }
 
@@ -121,12 +134,40 @@ public class Bjt extends Element {
         return true;
     }
 
+    /** Whether the junctions' currents still follow the lines stamped at the last evaluation to within what {@code limit} volts bend them. */
+    private boolean linearWithin(double vbe, double vbc, double limit) {
+        double dbe = Math.abs(vbe - lastVbe), dbc = Math.abs(vbc - lastVbc);
+        return (dbe <= limit || vbe < idle && lastVbe < idle)
+            && (dbc <= limit || vbc < idle && lastVbc < idle)
+            // (the Early effect bends the collector current with both at once)
+            && dbe * dbc <= limit * limit / (2 * vt) * early;
+    }
+
+    @Override
+    protected boolean stillLinear() {
+        double p = pnp ? -1 : 1;
+        return linearWithin(p * (volts(0) - volts(2)), p * (volts(0) - volts(1)), HOLD);
+    }
+
+    @Override
+    protected void calculateCurrent() {
+        double p = pnp ? -1 : 1;
+        double dbe = p * (volts(0) - volts(2)) - lastVbe, dbc = p * (volts(0) - volts(1)) - lastVbc;
+        ic = p * (icAt + icBe * dbe + icBc * dbc);
+        ib = p * (ibAt + ibBe * dbe + ibBc * dbc);
+    }
+
+    @Override
+    protected boolean stampsStep() {
+        return false;
+    }
+
     @Override
     protected void doStep(Stamper s, Iteration it) {
         double p = pnp ? -1 : 1;
         double vbe = p * (volts(0) - volts(2));
         double vbc = p * (volts(0) - volts(1));
-        if (Math.abs(vbe - lastVbe) > 1e-3 || Math.abs(vbc - lastVbc) > 1e-3) {
+        if (!linearWithin(vbe, vbc, CONVERGED)) {
             it.notConverged();
         }
         double lbe = Linear.pnjlim(vbe, lastVbe, vt, vcrit);
@@ -180,6 +221,12 @@ public class Bjt extends Element {
         s.stampCurrentSource(b, e, ibEq);
         ic = p * icNow;
         ib = p * ibNow;
+        icAt = icNow;
+        ibAt = ibNow;
+        icBe = cBe;
+        icBc = cBc;
+        ibBe = bBe;
+        ibBc = bBc;
     }
 
     /** e^x, continued as its tangent past x = xm so a sampled cycle can't overflow: {value, derivative}. */

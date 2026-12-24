@@ -20,6 +20,7 @@
  */
 package io.github.bernasdzn.voltaic.solver;
 
+import io.github.bernasdzn.voltaic.solver.element.Capacitor;
 import io.github.bernasdzn.voltaic.solver.element.Inductor;
 import io.github.bernasdzn.voltaic.solver.element.Mosfet;
 import java.util.ArrayList;
@@ -122,6 +123,8 @@ public final class Circuit {
     private boolean[] bypassFlags = new boolean[0];
     /** The elements that can't be bypassed, in order. */
     private int[] fixedElements = new int[0];
+    /** Those of them that are nonlinear, and so are evaluated at every iteration. */
+    private int[] bentElements = new int[0];
     /** The bypassable elements to evaluate again, a bit for each element; and all the bypassable ones. */
     private long[] stale = new long[0];
     private long[] bypassables = new long[0];
@@ -484,8 +487,18 @@ public final class Circuit {
         for (iter = 0; iter < maxIterations; iter++) {
             iteration.index = iter;
             iteration.converged = true;
-            System.arraycopy(origRightSide, 0, rightSide, 0, matrixSize);
-            holdStrays();
+            if (iter == 0) {
+                System.arraycopy(origRightSide, 0, rightSide, 0, matrixSize);
+                holdStrays();
+                stamper.matrixLocked = true;
+                for (Element e : onceElements) {
+                    e.doStep(stamper, iteration);
+                }
+                stamper.matrixLocked = false;
+                System.arraycopy(rightSide, 0, stepRight, 0, matrixSize);
+            } else {
+                System.arraycopy(stepRight, 0, rightSide, 0, matrixSize);
+            }
             if (nonLinear) {
                 if (sparse) {
                     sparseSystem.restoreBase();
@@ -500,19 +513,17 @@ public final class Circuit {
                 gates.stampLoad(rightSide, sparseSystem);
             }
 
-            stamper.matrixLocked = !nonLinear;
             if (bypass && sparse && nonLinear) {
-                stepElementsWithBypass();
+                stepElementsWithBypass(true);
             } else {
                 if (sparse && !heldStale) {
                     sparseSystem.clearHeld();
                     heldStale = true;
                 }
-                for (Element e : solvedHere) {
+                for (Element e : eachElements) {
                     evaluate(e);
                 }
             }
-            stamper.matrixLocked = false;
 
             if (nonLinear) {
                 // elements check for convergence in doStep(), against the previous solution
@@ -520,7 +531,7 @@ public final class Circuit {
                     converged = true;
                     break;
                 }
-                boolean factored = factor();
+                boolean factored = holdsLinear && sparse && !latent && !sparseSystem.moved() || factor();
                 if (!factored && latent) {
                     // leaving parts out made the rest singular: solve everything
                     sparseSystem.thawAll();
@@ -703,13 +714,13 @@ public final class Circuit {
             }
             System.arraycopy(x, 0, rightSide, 0, matrixSize);
             applySolution(rightSide);
+            // while the matrix holds still, the next correction can be told from this one
+            if (worst * chordRate <= 0.3 && (!followsSolution || stampsStillHold())) {
+                converged = true;
+                iter++;
+                break;
+            }
             if (!followsSolution) {
-                if (worst * chordRate <= 0.3) {
-                    // the matrix holds still, so the next correction can be told from this one
-                    converged = true;
-                    iter++;
-                    break;
-                }
                 System.arraycopy(stepRightSide, 0, rightSide, 0, matrixSize);
             }
         }
@@ -727,6 +738,21 @@ public final class Circuit {
         }
         finishStep(dt);
         return new StepResult(StepResult.Status.OK, iter + 1);
+    }
+
+    /**
+     * Whether what this iteration stamped still serves at the voltages it led to: every element
+     * whose stamps follow them says so ({@link Element#stillLinear}). Stamping it all again only to
+     * see that nothing changed was two thirds of the work on a network of wires, boards and a
+     * pilot lamp, whose one diode hardly moves from step to step.
+     */
+    private boolean stampsStillHold() {
+        for (Element e : eachElements) {
+            if (!e.fixedInStep() && !e.stillLinear()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Whether any element's matrix part depends on what the step being solved comes to (see {@link Element#fixedInStep}). */
@@ -750,7 +776,7 @@ public final class Circuit {
             }
         }
         if (bypass && sparse) {
-            stepElementsWithBypass();
+            stepElementsWithBypass(false);
         } else {
             if (sparse && !heldStale) {
                 sparseSystem.clearHeld();
@@ -1012,6 +1038,7 @@ public final class Circuit {
         if (gates != null) {
             gates.startAdvance();
         }
+        heldStale |= holdsLinear; // sums kept up by adding and taking away are made afresh now and then
         double h = Double.isNaN(nextStep) ? restartStep : nextStep;
         int steps = 0;
         int iterations = 0;
@@ -1094,7 +1121,7 @@ public final class Circuit {
                 maxIterations = Math.min(maxIterations, advanceIterations);
             }
             StepResult r;
-            bypass = latencyEnabled;
+            bypass = latencyEnabled || holdsLinear;
             try {
                 r = step(dt, control);
             } finally {
@@ -1262,6 +1289,9 @@ public final class Circuit {
                         }
                     }
                 }
+                errorThroughMatrix = judgeThroughMatrix && coilTolerance > 0
+                    && solvedHere.stream().allMatch(e -> !e.storesEnergy() || e instanceof Capacitor || e instanceof Inductor);
+                stores = errorThroughMatrix ? solvedHere.stream().filter(Element::storesEnergy).toArray(Element[]::new) : new Element[0];
                 watched = new int[count];
                 int k = 0;
                 for (int i = 1; i < n; i++) {
@@ -1306,7 +1336,7 @@ public final class Circuit {
 
         private double tolerance(int k, double a, double b) {
             if (k >= watched.length + branches.length) {
-                return coilTolerance + relTolerance * Math.max(Math.abs(a), Math.abs(b));
+                return tolerance((Inductor) coils.get(k - watched.length - branches.length));
             }
             double abs = k < watched.length ? absTolerance : AMPS_PER_VOLT * absTolerance;
             if (k < watched.length) {
@@ -1322,6 +1352,11 @@ public final class Circuit {
                 }
             }
             return abs + relTolerance * Math.max(Math.abs(a), Math.abs(b));
+        }
+
+        private double tolerance(Inductor coil) {
+            double amps = coil.stepTolerance();
+            return (amps > 0 ? amps : coilTolerance) + relTolerance * Math.abs(coil.current());
         }
 
         /** The node voltages being judged (set in {@link #accept}). */
@@ -1437,6 +1472,9 @@ public final class Circuit {
                     double err = w * Math.abs(sNow[k] - predicted);
                     worst = Math.max(worst, err / tolerance(k, sNow[k], sBefore[k]));
                 }
+                if (errorThroughMatrix && worst > 0.2) {
+                    worst = Math.min(worst, errorOfStep(w));
+                }
                 ratio = worst;
                 return worst <= 4 || mustAccept;
             }
@@ -1448,6 +1486,76 @@ public final class Circuit {
             ratio = worst * worst; // the same footing as an error, which grows with dt squared
             return true;
         }
+
+        /**
+         * The error of the step just solved, in tolerances: what each capacitor and coil missed over it
+         * (see {@link Element#stepErrorCurrent}), as currents through the circuit as it was solved, gives how far
+         * its voltages came out from where they should be. A node that merely follows the rest of the
+         * circuit (an amplifier's output, whatever hangs on it) may bend as it likes: it is no less exact for that.
+         * Infinite if it can't be told.
+         */
+        private double errorOfStep(double part) {
+            int n = nodeCount - 1;
+            if (errors.length != matrixSize) {
+                errors = new double[matrixSize];
+                still = new double[matrixSize];
+            }
+            if (missed.length != stores.length) {
+                missed = new double[stores.length];
+            }
+            double[] e = errors;
+            Arrays.fill(e, 0);
+            for (int k = 0; k < stores.length; k++) {
+                Element s = stores[k];
+                double i = s.stepErrorCurrent(part);
+                if (!Double.isFinite(i)) {
+                    return Double.POSITIVE_INFINITY;
+                }
+                missed[k] = i;
+                int a = s.node(0), b = s.node(1);
+                if (a > 0) {
+                    e[a - 1] -= i;
+                }
+                if (b > 0) {
+                    e[b - 1] += i;
+                }
+            }
+            if (sparse) {
+                sparseSystem.solve(e, still);
+            } else {
+                if (nonLinear && !LuDecomposition.factor(matrix, matrixSize, permute)) {
+                    return Double.POSITIVE_INFINITY;
+                }
+                LuDecomposition.solve(matrix, matrixSize, permute, e);
+            }
+            double worst = 0;
+            int nw = watched.length;
+            for (int k = 0; k < nw; k++) {
+                worst = Math.max(worst, Math.abs(e[watched[k] - 1]) / tolerance(k, sNow[k], sBefore[k]));
+            }
+            for (int k = 0; k < stores.length; k++) {
+                Element s = stores[k];
+                int a = s.node(0), b = s.node(1);
+                double v = (a > 0 ? e[a - 1] : 0) - (b > 0 ? e[b - 1] : 0);
+                double i = missed[k];
+                if (s instanceof Inductor coil) {
+                    double off = v * i > 0 ? i : i + v * dt / coil.inductance();
+                    worst = Math.max(worst, Math.abs(off) / tolerance(coil));
+                } else if (v * i > 0) {
+                    // the circuit drives it on the way it errs (two transistors about to change
+                    // places): what the matrix says of a step longer than that takes is no guide
+                    double off = i * dt / ((Capacitor) s).capacitance();
+                    worst = Math.max(worst, Math.abs(off) / (absTolerance + relTolerance * Math.abs(s.voltageDiff())));
+                }
+            }
+            return Double.isNaN(worst) ? Double.POSITIVE_INFINITY : worst;
+        }
+
+        private double[] errors = new double[0];
+        private double[] still = new double[0];
+        private double[] missed = new double[0];
+        /** The elements that store energy, if {@link #errorOfStep} can tell the error of all of them. */
+        private Element[] stores = new Element[0];
 
         /** How much to scale the step just tried for the next one. */
         double factor() {
@@ -1595,6 +1703,32 @@ public final class Circuit {
     /** Steps since the first of the nodes going to rest was ready to. */
     private int waitingToRest;
 
+    /**
+     * Whether {@link #advance} keeps the stamps of transistors and diodes that have moved so little
+     * that they still hold (default false; see {@link Element#stillLinear}). In an amplifier every
+     * node moves at every step, but few junctions move enough to bend: the rest needn't be
+     * evaluated, and when none was, the factors of the matrix serve again.
+     */
+    public void setHoldsLinear(boolean holds) {
+        holdsLinear = holds;
+    }
+
+    private boolean holdsLinear;
+
+    /**
+     * Whether {@link #advance} judges a backward-Euler step by what its error comes to in the circuit as solved,
+     * rather than by how far the energy-storing nodes bend (default false). Needs
+     * {@link #setCoilTolerance a tolerance for coils}, and a circuit of plain capacitors and coils; others are
+     * judged as before.
+     */
+    public void setErrorThroughMatrix(boolean through) {
+        judgeThroughMatrix = through;
+        errorControl.watchedFor = -1;
+    }
+
+    private boolean judgeThroughMatrix;
+    private boolean errorThroughMatrix;
+
     /** Whether {@link #advance} may leave nodes at rest out of the solve (default true). */
     public void setLatencyEnabled(boolean enabled) {
         latencyEnabled = enabled;
@@ -1626,9 +1760,10 @@ public final class Circuit {
      * bypassed} keeps the stamps of its last clean evaluation in the matrix (in the
      * sparse system's held part) and is evaluated again only once one of its nodes has
      * moved. Stale elements are found from the nodes that moved, so a board at rest
-     * costs next to nothing per iteration whatever its size.
+     * costs next to nothing per iteration whatever its size. {@code bent}: leave out the linear
+     * elements, whose part of the step is on the right-hand side already.
      */
-    private void stepElementsWithBypass() {
+    private void stepElementsWithBypass(boolean bent) {
         int generation = sparseSystem.generation();
         if (heldGeneration != generation || heldStale) {
             // the held stamps don't match this pattern (or a plain step wrote over them)
@@ -1660,7 +1795,7 @@ public final class Circuit {
             }
         }
         Element[] all = elementArray;
-        for (int i : fixedElements) {
+        for (int i : bent ? bentElements : fixedElements) {
             evaluate(all[i]);
         }
         // only the stale ones, in the elements' own order (so the held sums add up as they
@@ -1672,6 +1807,10 @@ public final class Circuit {
             for (long left = stale[w]; left != 0; left &= left - 1) {
                 int i = (w << 6) + Long.numberOfTrailingZeros(left);
                 Element e = all[i];
+                if (holdsLinear && e.bypassStamps > 0 && e.stillLinear()) {
+                    stale[w] &= ~(1L << i);
+                    continue;
+                }
                 evaluated++;
                 // take its old stamps out, evaluate it again, recording the new ones
                 for (int k = 0; k < e.bypassStamps; k++) {
@@ -1943,11 +2082,60 @@ public final class Circuit {
         if (dirty) {
             changes++;
         }
+        if (dirty || structureDirty || steadyRight.length != matrixSize) {
+            buildSteady();
+        } else if (sparse) {
+            sparseSystem.restoreSteady(); // only the step has changed
+        } else {
+            for (int i = 0; i < matrixSize; i++) {
+                System.arraycopy(steadyMatrix[i], 0, matrix[i], 0, matrixSize);
+            }
+        }
+        System.arraycopy(steadyRight, 0, rightSide, 0, matrixSize);
+        strayStamped = strayFor > 0 ? STRAY_FARADS / dt : 0;
+        if (strayStamped > 0) {
+            stampDiagonal(strayStamped);
+        }
+        for (Element e : steppedElements) {
+            stampLinear(e, dt);
+        }
+        if (sparse) {
+            sparseSystem.saveBase();
+        } else {
+            for (int i = 0; i < matrixSize; i++) {
+                System.arraycopy(matrix[i], 0, origMatrix[i], 0, matrixSize);
+            }
+        }
+        System.arraycopy(rightSide, 0, origRightSide, 0, matrixSize);
+
+        singular = false;
+        if (!nonLinear && matrixSize > 0) {
+            // linear circuit: factor once, then each step is just a back-substitution
+            singular = !factor();
+        }
+        stampedDt = dt;
+        stampedTrap = stepTrap;
+        dirty = false;
+        structureDirty = false;
+    }
+
+    /** What of the matrix and the right-hand side doesn't depend on the step, and the elements whose part of it does. */
+    private double[][] steadyMatrix;
+    private double[] steadyRight = new double[0];
+    private Element[] steppedElements = new Element[0];
+    /** Linear elements, which put the same on the right-hand side at every iteration of a step, and the others. */
+    private Element[] onceElements = new Element[0];
+    private Element[] eachElements = new Element[0];
+    /** The right-hand side of the step being solved with all that stays the same over it. */
+    private double[] stepRight = new double[0];
+
+    /** The first half of {@link #build}, for when an element has changed: lays the matrix out and stamps what no step changes. */
+    private void buildSteady() {
         matrixSize = nodeCount - 1 + voltageSourceCount;
         sparse = matrixSize > sparseThreshold || gates != null;
         if (sparse && !structureDirty && sparseSystem.size() == matrixSize) {
-            // same elements, new values (a switch flipped, or a new dt): keep the
-            // sparsity pattern and its fill-reducing order
+            // same elements, new values (a switch flipped): keep the sparsity pattern and
+            // its fill-reducing order
             sparseSystem.clearValues();
             matrix = null;
             origMatrix = null;
@@ -1974,46 +2162,64 @@ public final class Circuit {
 
         nonLinear = gates != null; // (their transistors, though not in the matrix)
         followsSolution = false;
+        List<Element> stepped = new ArrayList<>(), once = new ArrayList<>(), each = new ArrayList<>();
         for (Element e : solvedHere) {
-            nonLinear |= e.isNonLinear();
-            followsSolution |= e.isNonLinear() && !e.fixedInStep();
+            boolean bends = e.isNonLinear();
+            nonLinear |= bends;
+            followsSolution |= bends && !e.fixedInStep();
+            (bends ? each : once).add(e);
+            if (e.stampsStep()) {
+                stepped.add(e);
+            }
         }
+        steppedElements = stepped.toArray(new Element[0]);
+        onceElements = once.toArray(new Element[0]);
+        eachElements = each.toArray(new Element[0]);
         if (structureDirty || elementArray.length != solvedHere.size()) {
             structures++;
             indexElements();
         }
+        int bent = 0;
+        int[] at = new int[fixedElements.length];
+        for (int i : fixedElements) {
+            if (elementArray[i].isNonLinear()) {
+                at[bent++] = i;
+            }
+        }
+        bentElements = Arrays.copyOf(at, bent);
+        stampDiagonal(gmin);
+        for (Element e : solvedHere) {
+            if (!e.stampsStep()) {
+                stampLinear(e, 0);
+            }
+        }
+        if (sparse) {
+            sparseSystem.saveSteady();
+        } else {
+            steadyMatrix = new double[matrixSize][];
+            for (int i = 0; i < matrixSize; i++) {
+                steadyMatrix[i] = matrix[i].clone();
+            }
+        }
+        steadyRight = rightSide.clone();
+        stepRight = new double[matrixSize];
+    }
 
-        strayStamped = strayFor > 0 ? STRAY_FARADS / dt : 0;
+    private void stampDiagonal(double siemens) {
         stamper.guess = diagonalSlots;
         stamper.guessAt = 0;
         for (int n = 1; n < nodeCount; n++) {
-            stamper.stampMatrix(n, n, gmin + strayStamped);
+            stamper.stampMatrix(n, n, siemens);
         }
         diagonalSlots = stamper.guess;
-        for (Element e : solvedHere) {
-            stamper.guess = e.linearSlots;
-            stamper.guessAt = 0;
-            e.stamp(stamper, dt);
-            e.linearSlots = stamper.guess;
-        }
-        if (sparse) {
-            sparseSystem.saveBase();
-        } else {
-            for (int i = 0; i < matrixSize; i++) {
-                System.arraycopy(matrix[i], 0, origMatrix[i], 0, matrixSize);
-            }
-        }
-        System.arraycopy(rightSide, 0, origRightSide, 0, matrixSize);
+    }
 
-        singular = false;
-        if (!nonLinear && matrixSize > 0) {
-            // linear circuit: factor once, then each step is just a back-substitution
-            singular = !factor();
-        }
-        stampedDt = dt;
-        stampedTrap = stepTrap;
-        dirty = false;
-        structureDirty = false;
+    /** One element's linear part, for a step of {@code dt}. */
+    private void stampLinear(Element e, double dt) {
+        stamper.guess = e.linearSlots;
+        stamper.guessAt = 0;
+        e.stamp(stamper, dt);
+        e.linearSlots = stamper.guess;
     }
 
     /** Where the matrix has its diagonal (see {@link Element#linearSlots}). */

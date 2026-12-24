@@ -55,6 +55,11 @@ public class VoltageSource extends Element {
     }
 
     @Override
+    protected boolean stampsStep() {
+        return false;
+    }
+
+    @Override
     protected void stamp(Stamper s, double dt) {
         s.stampVoltageSource(node(0), node(1), vs(0));
     }

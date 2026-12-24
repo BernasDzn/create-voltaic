@@ -37,8 +37,12 @@ public class Buzzer extends Switch {
     /** Deflection at which the contact lifts, and the one at which it touches again. */
     private static final double OPEN_AT = 0.6;
     private static final double CLOSE_AT = 0.25;
-    /** Longest step while it sounds: twenty to a cycle of its resonance. */
-    private static final double STEP = 1 / (RESONANCE * 20);
+    /** Longest step while it sounds: ten to a cycle of its resonance. */
+    private static final double STEP = 1 / (RESONANCE * 10);
+    /** The diaphragm's own steps: eighty to a cycle. */
+    private static final double FINE = 1 / (RESONANCE * 80);
+    /** The contact changes in a step that ends within this long of the diaphragm reaching it. */
+    private static final double NEAR = 1e-6;
 
     private final Inductor coil;
     private final double ratedCurrent;
@@ -47,6 +51,12 @@ public class Buzzer extends Switch {
     private double loud;
     private double pitch;
     private double sinceOpen = Double.POSITIVE_INFINITY;
+    /** Coil current over rated at the end of the last step. */
+    private double before;
+    /** When the diaphragm will reach the contact, as it moves now, or +&infin; if not within {@link #STEP}. */
+    private double meets = Double.POSITIVE_INFINITY;
+    /** Whether this advance keeps to {@link #STEP}. */
+    private boolean capped;
 
     /**
      * @param coil         the coil's inductance (its current drives the diaphragm)
@@ -62,39 +72,80 @@ public class Buzzer extends Switch {
     @Override
     protected void stepFinished(double dt) {
         super.stepFinished(dt);
-        double w = 2 * Math.PI * RESONANCE;
-        double i = coil.current() / ratedCurrent;
-        double drive = i * i;
-        int n = Math.max(1, (int) Math.ceil(dt / (STEP / 4)));
+        double now = coil.current() / ratedCurrent;
+        int n = Math.max(1, (int) Math.ceil(dt / FINE));
         double h = dt / n;
         for (int k = 0; k < n; k++) {
-            // semi-implicit Euler: stable for a lightly damped oscillator at this step
-            v += h * (w * w * (drive - x) - 2 * DAMPING * w * v);
-            x += h * v;
+            double i = before + (now - before) * (k + 0.5) / n;
+            swing(i * i, h);
         }
+        before = now;
         sinceOpen += dt;
-        if (isClosed() && x > OPEN_AT) {
+        double early = Math.abs(v) * NEAR;
+        if (isClosed() && x > OPEN_AT - early) {
             if (sinceOpen < 0.05) {
                 double f = 1 / sinceOpen;
                 pitch = pitch == 0 ? f : pitch + (f - pitch) * 0.2;
             }
             sinceOpen = 0;
             setClosed(false);
-        } else if (!isClosed() && x < CLOSE_AT) {
+        } else if (!isClosed() && x < CLOSE_AT + early) {
             setClosed(true);
         }
         if (sinceOpen > 0.05) {
             pitch = 0; // no longer buzzing
         }
         // how loud: the diaphragm's swing, smoothed over a few cycles
-        double swing = Math.min(1.5, Math.abs(v) / w);
+        double swing = Math.min(1.5, Math.abs(v) / OMEGA);
         loud += (swing - loud) * Math.min(1, dt / 0.02);
+        meets = isStill() ? Double.POSITIVE_INFINITY : stepTime() + untilContact(now * now);
+    }
+
+    private static final double OMEGA = 2 * Math.PI * RESONANCE;
+
+    /** Moves the diaphragm on by {@code h} seconds under {@code drive} (semi-implicit Euler: stable for a lightly damped oscillator at this step). */
+    private void swing(double drive, double h) {
+        v += h * (OMEGA * OMEGA * (drive - x) - 2 * DAMPING * OMEGA * v);
+        x += h * v;
+    }
+
+    /** Seconds until the diaphragm reaches where the contact changes, if the drive stays as it is. */
+    private double untilContact(double drive) {
+        double xWas = x, vWas = v;
+        double at = isClosed() ? OPEN_AT : CLOSE_AT;
+        double t = Double.POSITIVE_INFINITY;
+        for (double s = 0; s < STEP; s += FINE) {
+            double from = x;
+            swing(drive, FINE);
+            if (isClosed() ? x > at : x < at) {
+                t = s + FINE * (at - from) / (x - from);
+                break;
+            }
+        }
+        x = xWas;
+        v = vWas;
+        return t;
+    }
+
+    /** Whether the diaphragm sits where the current holds it. */
+    private boolean isStill() {
+        double i = coil.current() / ratedCurrent;
+        return Math.abs(x - i * i) < 1e-3 && Math.abs(v) < 1e-3 * OMEGA;
+    }
+
+    /** The contact's next change: the current kinks there, and the step is to end just then for the note to come out even. */
+    @Override
+    protected double nextBreakpoint(double time) {
+        if (meets > time) {
+            return capped || isStill() ? meets : Math.min(meets, time + STEP);
+        }
+        return isStill() ? Double.POSITIVE_INFINITY : time + STEP;
     }
 
     @Override
-    protected double nextBreakpoint(double time) {
-        boolean still = Math.abs(x) < 1e-4 && Math.abs(v) < 1e-2 && Math.abs(coil.current()) < 1e-3 * ratedCurrent;
-        return still ? Double.POSITIVE_INFINITY : time + STEP;
+    protected double maxStep() {
+        capped = !isStill();
+        return capped ? STEP : Double.POSITIVE_INFINITY;
     }
 
     /** How hard it sounds: about 0 (silent) to 1. */
