@@ -1,0 +1,14 @@
+647b45ea9d1e73a248ac0d7dc007991d
+g gnd
+y ny
+r gnd
+opened g
+y vcc
+nb gnd ny
+opened nb
+shut r
+zb coil gnd
+zb shut
+vcc coil
+coil vcc
+vcc gnd

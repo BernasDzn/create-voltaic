@@ -1,0 +1,20 @@
+532f5dcaa948a1a83559497f715a7215
+long long c1 vcc on hit gnd n beep on c2 n nd vcc
+base fall gnd
+base any
+fall vcc
+hit fall
+vcc hit
+hit vcc
+long vcc
+long gnd
+c1 gnd
+gnd c2
+nd vcc
+nd n
+gnd n
+drive coil gnd
+drive beep
+vcc coil
+coil vcc
+vcc gnd

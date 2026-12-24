@@ -1,0 +1,60 @@
+use 5 2 0
+wait 30
+key 6 3 0 2
+wait 12
+key 6 3 0 5
+wait 12
+key 6 2 0 8
+wait 12
+key 6 2 0 0
+wait 12
+state 3 1 2 open true 40
+state 3 1 2 open false 160
+wait 10
+key 6 3 0 2
+wait 12
+key 6 3 0 5
+wait 12
+key 6 2 0 9
+wait 12
+wait 20
+state 3 1 2 open false 1
+key 6 3 0 2
+wait 12
+key 6 3 0 5
+wait 12
+key 6 2 0 8
+wait 12
+key 6 2 0 0
+wait 12
+state 3 1 2 open true 40
+state 3 1 2 open false 160
+wait 10
+key 6 3 0 1
+wait 12
+key 6 3 0 1
+wait 12
+key 6 3 0 1
+wait 12
+level 6 1 2 3 4 6 20
+key 6 3 0 2
+wait 12
+key 6 3 0 5
+wait 12
+key 6 2 0 8
+wait 12
+key 6 2 0 0
+wait 12
+wait 20
+state 3 1 2 open false 1
+level 6 1 2 3 -1 1 300
+wait 10
+key 6 3 0 2
+wait 12
+key 6 3 0 5
+wait 12
+key 6 2 0 8
+wait 12
+key 6 2 0 0
+wait 12
+state 3 1 2 open true 40

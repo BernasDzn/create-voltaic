@@ -15,6 +15,7 @@ SHIPPED = os.path.join(ROOT, 'mod/src/main/resources/data/voltaic/structure/mach
 SCRIPTS = os.path.join(ROOT, 'docs/layouts/machines')
 DATA_VERSION = 3955
 
+PILOT_VOLTS = (6, 12, 24, 48, 120, 240)
 # terminals of the blocks that aren't boards, by name
 POLES = {'+': 0, '-': 1}
 TERMINALS = {
@@ -107,6 +108,74 @@ class Schematic:
             'id': 'voltaic:creative_source', 'Powered': False,
             'Settings': {'voltage': float(volts), 'resistance': float(ohms), 'output': 2.0 if redstone else 0.0},
         }, face=face, facing=facing)
+
+    def pilot(self, name, pos, color, volts, face='wall', facing='north'):
+        """A pilot light rated for these volts."""
+        rating = next(i for i, v in enumerate(PILOT_VOLTS) if v >= volts)
+        self.device(name, 'voltaic:led_pilot_light', pos, face=face, facing=facing, color=color, light=0, lit=False, rating=rating,
+                    burnt=False)
+
+    def comparator(self, pos, facing):
+        """Reads the board (or a block behind it) on its `facing` side and gives redstone on the other."""
+        self.set(*pos, 'comparator', {'id': 'minecraft:comparator', 'OutputSignal': 0}, facing=facing, mode='compare', powered=False)
+
+    def door(self, x, y, z, facing, block='iron_door', hinge='left'):
+        for half in ('lower', 'upper'):
+            self.set(x, y + (half == 'upper'), z, block, facing=facing, half=half, hinge=hinge, open=False, powered=False)
+
+    def dust(self, *cells):
+        """Redstone dust that joins these cells to each other and to whatever stands beside them."""
+        for x, y, z in cells:
+            self.set(x, y, z, 'redstone_wire', power=0, **{
+                side: 'side' for side in ('north', 'south', 'east', 'west')})
+
+    # ---- a cabinet ----
+
+    @classmethod
+    def cased(cls, name, m, rows, cover, wall, trim=None, at=(0, 0, 0), size=None, rack=1, power=True, window=None, **k):
+        """A machine in a closed case: its front hangs on it, every other board stands on a rack inside.
+
+        rows: the front from its top row, each from the viewer's left: a board's name, '|' for the lever that
+        switches the supply on, '*' for the lamp beside it, '' for bare casing. at: the case's corner in the
+        schematic, for one with more round it. rack: how many boards stand one behind the other.
+        """
+        cols = max(map(len, rows))
+        w, h, d = cols + 2, len(rows) + 2, 3 + rack
+        x0, y0, z0 = at
+        s = cls(name, size or (x0 + w, y0 + h, z0 + d))
+        s.cabinet(x0, y0, z0 + 1, x0 + w - 1, y0 + h - 1, z0 + d - 1, wall=wall, trim=trim, **k)
+        s.place, lever = {}, None
+        for r, row in enumerate(rows):
+            for c, what in enumerate(row):
+                pos = (x0 + w - 2 - c, y0 + h - 2 - r, z0)
+                if what == '|':
+                    lever = pos
+                    s.set(*pos, 'lever', face='wall', facing='north', powered=False)
+                elif what == '*':
+                    s.pilot('pilot', pos, 'amber', m.volts)
+                elif what:
+                    s.board(what, m.text(what), pos, cover=cover)
+        s.cells = [(x, y, z) for z in range(z0 + 1 + rack, z0 + 1, -1) for y in range(y0 + h - 2, y0, -1)
+                   for x in range(x0 + w - 2, x0, -1)]
+        s.lever = lever
+        if power:
+            s.source('ps', s.cell((lever[0], lever[1], z0 + 2)), m.volts)
+        return s
+
+    def cell(self, at=None):
+        """Takes a place inside the case."""
+        return self.cells.pop(self.cells.index(at) if at else 0)
+
+    def stow(self, m):
+        """Puts the boards that hang nowhere else into the case, and wires everything."""
+        inside = [b for b in m.boards if b not in self.named]
+        assert len(inside) <= len(self.cells), (self.name, len(inside), 'boards for', len(self.cells), 'places')
+        for name in inside:
+            self.board(name, m.text(name), self.cell())
+        self.wire_machine(m)
+        if 'pilot' in self.named:
+            self.net('ps.+', 'pilot.+')
+            self.net('ps.-', 'pilot.-')
 
     # ---- wires ----
 

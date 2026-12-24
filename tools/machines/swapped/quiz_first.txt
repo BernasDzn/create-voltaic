@@ -1,0 +1,5 @@
+a68863cffefb8d5d777860565da81241
+gnd - gnd gnd - - gnd gnd - gnd open w2 p2 p3 w3 w1 p1 p4 w4 vcc
+w4 w1 - w3 w2 any gnd open any vcc - vcc go vcc
+go vcc
+go gnd

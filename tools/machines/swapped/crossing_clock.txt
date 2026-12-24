@@ -1,0 +1,11 @@
+0d8af384215869a79691351d3ee1353f
+gnd c ck vcc ct c d vcc
+vcc d
+d c
+c gnd
+ct gnd
+- - gnd gnd gnd gnd gnd gnd ask gnd gnd off gnd idle wait vcc
+served off
+vcc off
+off gnd
+idle rest hold gnd gnd - gnd - gnd gnd - gnd gnd vcc

@@ -3,8 +3,8 @@ se sd gnd sc - sb sa gnd sf sg
 d1 d2 vcc lit gnd d3 d0 gnd e d c b a g f vcc
 a sa
 sb b
-sc c
-sd d
-e se
+c sc
+d sd
+se e
 sf f
-g sg
+sg g

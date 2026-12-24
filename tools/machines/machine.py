@@ -23,6 +23,8 @@ class Machine:
         self.words = {}     # name: labels of its own, for a board whose drawing others share
         self.nets = []      # lists of 'name.PIN'
         self.rails = {'vcc': [], 'gnd': []}
+        self.spares = set()  # pins nobody needs
+        self.loads = {}     # lamps, motors and coils by name, with ends '+' and '-': what the bench puts there, in ohms
 
     def design(self, drawing):
         if drawing not in self.designs:
@@ -68,8 +70,19 @@ class Machine:
     def high(self, *ends):
         self.rails['vcc'] += ends
 
+    def low(self, *ends):
+        self.rails['gnd'] += ends
+
+    def load(self, name, ohms):
+        """Something that isn't a board; the schematic places the real thing under the same name."""
+        self.loads[name] = ohms
+
+    def spare(self, *ends):
+        """Pins that are meant to stay open."""
+        self.spares |= set(ends)
+
     def unwired(self):
-        wired = {e for n in self.nets for e in n} | {e for r in self.rails.values() for e in r}
+        wired = self.spares | {e for n in self.nets for e in n} | {e for r in self.rails.values() for e in r}
         return [f'{b}.{p}' for b in self.boards for k, _, p in self.pins(b) if f'{b}.{p}' not in wired]
 
     def bench(self, **k):
@@ -78,8 +91,14 @@ class Machine:
         for name in self.boards:
             m.board(name, self.text(name))
         m.source('ps', self.volts)
-        m.net('ps.+', *self.rails['vcc'])
-        m.net('ps.-', *self.rails['gnd'])
+        for name, ohms in self.loads.items():
+            m.resistor(name, ohms)
+
+        def end(e):
+            b, t = e.split('.', 1)
+            return f"{b}.{'+-'.index(t) + 1}" if b in self.loads else e
+        m.net('ps.+', *map(end, self.rails['vcc']))
+        m.net('ps.-', *map(end, self.rails['gnd']))
         for n in self.nets:
-            m.net(*n)
+            m.net(*map(end, n))
         return m

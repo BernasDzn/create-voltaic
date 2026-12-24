@@ -1,0 +1,11 @@
+9a9d92e691e8fc33a1e190aa1124af8c
+s4 s3 s2 s1 - miss gnd gnd gnd b a gnd gnd gnd gnd vcc
+clear ck gnd gnd gnd gnd vcc gnd /miss vcc - all b a - vcc
+/ck ck late /ck gnd - gnd open all clear stop /miss miss vcc
+/ck miss ck - wrong - gnd - - - gnd gnd gnd vcc
+any late
+late gnd
+opened stop
+shut stop
+vcc stop
+stop gnd

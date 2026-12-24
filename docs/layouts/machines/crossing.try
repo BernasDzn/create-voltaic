@@ -1,0 +1,30 @@
+use 1 1 0
+state 3 4 0 lit true 60
+state 3 6 0 lit false 60
+state 3 5 0 lit false 60
+state 1 5 0 lit true 60
+state 1 4 0 lit false 60
+wait 40
+state 3 4 0 lit true 1
+state 1 5 0 lit true 1
+key 2 2 0 PRESS
+state 3 5 0 lit true 80
+state 3 4 0 lit false 80
+state 1 5 0 lit true 80
+state 1 4 0 lit false 80
+state 3 6 0 lit true 60
+state 3 5 0 lit false 60
+state 1 4 0 lit true 60
+state 1 5 0 lit false 60
+state 3 6 0 lit true 60
+state 1 4 0 lit false 100
+state 1 5 0 lit true 100
+state 3 6 0 lit true 100
+state 3 5 0 lit true 100
+state 3 6 0 lit true 100
+state 3 4 0 lit true 60
+state 3 6 0 lit false 60
+state 3 5 0 lit false 60
+wait 60
+state 3 4 0 lit true 1
+state 1 5 0 lit true 1

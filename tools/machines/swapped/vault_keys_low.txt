@@ -1,0 +1,20 @@
+60183fc1577b17cbde48335e71e8c3a7
+vcc k1
+gnd k1
+k1 any
+vcc k2
+k2 gnd
+k2 any
+vcc k3
+gnd k3
+k3 any
+vcc k4
+k4 gnd
+k4 any
+vcc k5
+k5 gnd
+k5 any
+vcc k6
+gnd k6
+k6 any
+gnd any
