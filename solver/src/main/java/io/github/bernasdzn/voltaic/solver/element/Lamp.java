@@ -54,7 +54,7 @@ public class Lamp extends Element {
     private final double ratedPower;
     private final double coldResistance;
     private final double radiationCoefficient;
-    private final double thermalTimeConstant;
+    private final double heatCapacity;
     private double temperature = AMBIENT_K;
     private double light;
     private double lastV2;
@@ -78,11 +78,11 @@ public class Lamp extends Element {
         }
         this.ratedVoltage = ratedVoltage;
         this.ratedPower = ratedPower;
-        this.thermalTimeConstant = thermalTimeConstant;
         double hotResistance = ratedVoltage * ratedVoltage / ratedPower;
         this.coldResistance = hotResistance / resistanceFactor(RATED_FILAMENT_K);
         // radiated power = k (T^4 - Tamb^4); at rated power the filament sits at RATED_FILAMENT_K
         this.radiationCoefficient = ratedPower / (Math.pow(RATED_FILAMENT_K, 4) - Math.pow(AMBIENT_K, 4));
+        this.heatCapacity = 4 * radiationCoefficient * Math.pow(RATED_FILAMENT_K, 3) * thermalTimeConstant;
         this.resistance = coldResistance;
     }
 
@@ -129,7 +129,9 @@ public class Lamp extends Element {
         if (temperature < 900) {
             return 0;
         }
-        return Math.pow(temperature / RATED_FILAMENT_K, 8);
+        double u = temperature / RATED_FILAMENT_K;
+        double u2 = u * u, u4 = u2 * u2;
+        return u4 * u4;
     }
 
     @Override
@@ -139,8 +141,40 @@ public class Lamp extends Element {
     }
 
     @Override
+    protected boolean fixedInStep() {
+        return true;
+    }
+
+    @Override
     protected void startIteration(double dt) {
-        resistance = coldResistance * resistanceFactor(temperature);
+        resistance = coldResistance * factorAt(temperature);
+    }
+
+    // Powers of the temperature are most of what a lamp costs, some ten of them for each of the
+    // thousands of steps an AC network makes in a second. The filament hardly moves in a step,
+    // so the resistance is worked out from a value close by, and the others from that.
+    private double nearK = AMBIENT_K;
+    private double nearFactor = 1;
+    private static final double RATED_FACTOR = resistanceFactor(RATED_FILAMENT_K);
+
+    /** {@link #resistanceFactor}, to eleven digits. */
+    private double factorAt(double kelvin) {
+        double d = (kelvin - nearK) / nearK;
+        if (!(Math.abs(d) < 0.01)) {
+            nearK = kelvin;
+            nearFactor = resistanceFactor(kelvin);
+            return nearFactor;
+        }
+        // (1 + d)^1.2
+        return nearFactor * (1 + d * (1.2 + d * (0.12 + d * (-0.032 + d * (0.0144 - d * 0.008064)))));
+    }
+
+    /** How many times faster than at its rated temperature the filament wears: the temperature's ratio to the {@link #LIFE_EXPONENT}. */
+    private double wearRate(double kelvin) {
+        double u = kelvin / RATED_FILAMENT_K;
+        double u2 = u * u, u4 = u2 * u2, u8 = u4 * u4, u16 = u8 * u8;
+        // u^33.8 = u^32 u^3 / u^1.2
+        return u16 * u16 * u2 * u * RATED_FACTOR / factorAt(kelvin);
     }
 
     /**
@@ -196,10 +230,10 @@ public class Lamp extends Element {
         double nowV2 = v * v;
         double startV2 = lastV2;
         lastV2 = nowV2;
-        double c = 4 * radiationCoefficient * Math.pow(RATED_FILAMENT_K, 3) * thermalTimeConstant;
-        double ambient4 = Math.pow(AMBIENT_K, 4);
+        double c = heatCapacity;
+        double ambient4 = AMBIENT_K * AMBIENT_K * AMBIENT_K * AMBIENT_K;
         double t = temperature;
-        double p0 = Math.max(startV2, nowV2) / (coldResistance * resistanceFactor(t)) + carrierPower;
+        double p0 = Math.max(startV2, nowV2) / (coldResistance * factorAt(t)) + carrierPower;
         double rate = (4 * radiationCoefficient * t * t * t + TEMP_EXPONENT * p0 / t) / c;
         int n = (int) Math.max(1, Math.min(400, Math.ceil(dt * rate / 0.1)));
         double h = dt / n;
@@ -207,7 +241,7 @@ public class Lamp extends Element {
             double v2 = startV2 + (nowV2 - startV2) * (k + 0.5) / n;
             double t0 = t;
             for (int i = 0; i < 20; i++) {
-                double p = v2 / (coldResistance * resistanceFactor(t));
+                double p = v2 / (coldResistance * factorAt(t));
                 double t3 = t * t * t;
                 double g = t - t0 - h * (p + carrierPower - radiationCoefficient * (t3 * t - ambient4)) / c;
                 double slope = 1 + h * (TEMP_EXPONENT * p / t + 4 * radiationCoefficient * t3) / c;
@@ -221,7 +255,7 @@ public class Lamp extends Element {
             temperature = t;
             if (!broken && ratedLife < Double.POSITIVE_INFINITY) {
                 // tungsten evaporates from the hottest spot until it thins through
-                wear += h * Math.pow(t / RATED_FILAMENT_K, LIFE_EXPONENT) / ratedLife;
+                wear += h * wearRate(t) / ratedLife;
                 if (wear >= 1 || t >= MELTING_K) {
                     wear = Math.min(wear, 1);
                     breakFilament();

@@ -21,6 +21,7 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.grid.Readout;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.Network;
@@ -46,6 +47,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * device; measures what it puts out (or takes in) for the panel and the goggles.
  */
 public class CreativeSourceBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
+    private final ReadingNews news = new ReadingNews(this, 5);
     private CompoundTag settings = new CompoundTag();
     private boolean powered;
     private boolean dirty = true;
@@ -124,7 +126,7 @@ public class CreativeSourceBlockEntity extends SmartBlockEntity implements IHave
             dirty = false;
         }
         readFrom(d);
-        if (level.getGameTime() % 5 == 0) {
+        if (news.due()) {
             sendData();
         }
     }

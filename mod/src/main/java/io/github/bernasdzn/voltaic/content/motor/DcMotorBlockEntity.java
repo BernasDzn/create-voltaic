@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.motor;
 
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
@@ -45,6 +46,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * enough to matter.
  */
 public class DcMotorBlockEntity extends GeneratingKineticBlockEntity implements Readout {
+    private final ReadingNews news = new ReadingNews(this, 10);
     /** Ticks between speed re-announcements; each one rebuilds Create's network. */
     private static final int SPEED_UPDATE_INTERVAL = 10;
 
@@ -133,7 +135,7 @@ public class DcMotorBlockEntity extends GeneratingKineticBlockEntity implements 
             cooldown = SPEED_UPDATE_INTERVAL;
             announced = rounded;
             updateGeneratedRotation();
-        } else if (level.getGameTime() % 10 == 0) {
+        } else if (news.due()) {
             sendData();
         }
     }

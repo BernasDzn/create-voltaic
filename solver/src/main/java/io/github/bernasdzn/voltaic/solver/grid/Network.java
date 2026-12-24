@@ -9,6 +9,7 @@ import io.github.bernasdzn.voltaic.solver.element.CompliantCurrentSource;
 import io.github.bernasdzn.voltaic.solver.element.PlaybackSource;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.device.EarthElectrodeDevice;
+import io.github.bernasdzn.voltaic.solver.lockstep.Share;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -56,12 +57,13 @@ public final class Network {
     private double frequency;
     private double referencePhase;
     private final Metering metering = new Metering();
-    private final List<Signal> signals = new ArrayList<>();
+    private SignalBank signals;
     private final List<PowerMeter> powerMeters = new ArrayList<>();
     private final Map<Long, Signal[]> portSignals = new HashMap<>();
     private Signal[] nodeSignals = new Signal[0];
     private final List<Device> samplers = new ArrayList<>();
     private final List<Tap> taps = new ArrayList<>();
+    private final List<Device> onlookers = new ArrayList<>();
     private boolean building;
     private boolean ladderSet;
 
@@ -88,10 +90,11 @@ public final class Network {
         circuit.setGmin(1e-9);
         circuit.setStepTolerance(0.05, 0.005);
         nodes.clear();
-        signals.clear();
+        signals = new SignalBank(circuit);
         powerMeters.clear();
         portSignals.clear();
         samplers.clear();
+        onlookers.clear();
         for (Device d : devices) {
             d.network = this;
         }
@@ -107,6 +110,9 @@ public final class Network {
                 d.build(circuit, nodesOf(d));
                 if (d.samplesSubSteps()) {
                     samplers.add(d);
+                }
+                if (d.looksAtNetwork()) {
+                    onlookers.add(d);
                 }
             }
             // the network's earth electrodes share one body of soil
@@ -130,23 +136,23 @@ public final class Network {
             Wire w = circuit.add(new Wire(nodes.get(c.a()), nodes.get(c.b()), c.gauge(), c.length()));
             w.setTemperatureC(c.temperatureC);
             c.element = w;
-            c.signal = newSignal(w::current);
+            c.signal = signals.through(w, nodes.get(c.a()), nodes.get(c.b()));
         }
         // every terminal's voltage, and every port's, for meters, goggles and phasors
         nodeSignals = new Signal[circuit.nodeCount()];
         for (int node : new java.util.TreeSet<>(nodes.values())) {
-            final int n = node;
-            nodeSignals[n] = newSignal(() -> circuit.nodeVoltage(n));
+            nodeSignals[node] = signals.between(node, 0);
         }
         for (Device d : devices) {
             Signal[] ports = new Signal[d.portCount()];
             for (int p = 0; p < ports.length; p++) {
                 int pos = nodes.get(new Terminal(d.id(), d.positiveTerminal(p)));
                 int neg = nodes.get(new Terminal(d.id(), d.negativeTerminal(p)));
-                ports[p] = newSignal(() -> circuit.nodeVoltage(pos) - circuit.nodeVoltage(neg));
+                ports[p] = signals.between(pos, neg);
             }
             portSignals.put(d.id(), ports);
         }
+        signals.seal();
         circuit.addStepListener(this::subStep);
         coils = Coils.in(circuit);
         for (var e : circuit.elements()) {
@@ -178,9 +184,12 @@ public final class Network {
 
     /** A measured quantity; devices make theirs while they build. */
     Signal newSignal(DoubleSupplier source) {
-        Signal s = new Signal(source);
-        signals.add(s);
-        return s;
+        return signals.of(source);
+    }
+
+    /** The product of two of them, moment by moment. */
+    Signal newProduct(Signal a, Signal b) {
+        return signals.product(a, b);
     }
 
     PowerMeter newPowerMeter(DoubleSupplier v, DoubleSupplier i) {
@@ -225,9 +234,7 @@ public final class Network {
 
     private void subStep(double time, double dt) {
         metering.sample(time, dt);
-        for (Signal s : signals) {
-            s.sample(metering);
-        }
+        signals.sample(metering);
         double t = timeOffset + time;
         for (Device d : samplers) {
             d.subStep(t, dt);
@@ -246,7 +253,22 @@ public final class Network {
         this.paused = paused;
     }
 
-    /** A tick this network sat out. Its clock keeps up with the others', for the scopes. */
+    private final Share share = new Share();
+
+    /** What it takes of each tick's time for solving. */
+    Share share() {
+        return share;
+    }
+
+    /** A tick whose time for solving was spent before this network's turn: it falls behind the game by that. */
+    void sitOut(double dt) {
+        speed -= speed * 0.2;
+        lastAdvance = new AdvanceResult(0, 0, 0, 0, true);
+        lastSolveNanos = 0;
+        share.none();
+    }
+
+    /** A tick this network stood still. Its clock keeps up with the others', for the scopes. */
     void skip(double dt) {
         timeOffset += dt;
     }
@@ -279,12 +301,11 @@ public final class Network {
             c.element.followTemperature();
         }
         metering.begin(frequency, referencePhase, circuit.time());
+        signals.begin();
         AdvanceResult r = circuit.advance(dt, t0 + budgetNanos);
         lastAdvance = r;
         referencePhase = metering.finish(circuit.time());
-        for (Signal s : signals) {
-            s.finish(metering);
-        }
+        signals.finish(metering);
         for (PowerMeter m : powerMeters) {
             m.finish();
         }
@@ -307,7 +328,11 @@ public final class Network {
                 c.temperatureC = c.element.temperatureC();
             }
         }
+        for (Device d : onlookers) {
+            d.lookAtNetwork();
+        }
         lastSolveNanos = System.nanoTime() - t0;
+        share.took(lastSolveNanos, covered / dt);
     }
 
     /** DC, or AC when a machine sets a frequency. */

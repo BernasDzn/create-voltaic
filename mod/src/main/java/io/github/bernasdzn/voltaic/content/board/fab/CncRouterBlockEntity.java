@@ -20,6 +20,7 @@ package io.github.bernasdzn.voltaic.content.board.fab;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.content.board.DesignItem;
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -33,6 +34,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class CncRouterBlockEntity extends KineticBlockEntity implements FabMachine {
+    private final ReadingNews news = new ReadingNews(this, 5);
     /** Ticks per hole at 64 RPM. */
     public static final float TICKS_PER_HOLE = 5;
     public static final float STRESS_PER_RPM = 4;
@@ -108,7 +110,7 @@ public class CncRouterBlockEntity extends KineticBlockEntity implements FabMachi
             // a layered board's holes join nothing until they are plated through
             slots.advance(design.layers() > 1 ? VoltaicItems.DRILLED_PANEL.get() : VoltaicItems.DRILLED_BOARD.get(),
                 design);
-        } else if (level.getGameTime() % 5 == 0) {
+        } else if (news.due()) {
             sendData();
         }
     }

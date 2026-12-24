@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.lamp;
 
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
@@ -43,6 +44,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * or burnt filament, and a bulb that fails goes out with a tink.
  */
 public class LampBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
+    private final ReadingNews news = new ReadingNews(this, 10);
     private float voltage;
     private float current;
     private float filamentK;
@@ -101,7 +103,7 @@ public class LampBlockEntity extends SmartBlockEntity implements IHaveGoggleInfo
                 level.playSound(null, worldPosition, SoundEvents.GLASS_HIT, SoundSource.BLOCKS, 0.6f, 1.9f);
             }
         }
-        if (level.getGameTime() % 10 == 0) {
+        if (news.due()) {
             sendData();
         }
     }

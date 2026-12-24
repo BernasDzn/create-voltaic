@@ -69,6 +69,18 @@ public abstract class Device {
      */
     protected void afterStep(double dt) {}
 
+    /**
+     * Called once all devices have had their {@link #afterStep}, with the network as it will stand
+     * until the next tick, on the thread that solved it: work out here what the game would else
+     * have to wait for. Only for devices that {@link #looksAtNetwork}.
+     */
+    protected void lookAtNetwork() {}
+
+    /** Whether {@link #lookAtNetwork} should be called. */
+    protected boolean looksAtNetwork() {
+        return false;
+    }
+
     /** Called before each tick's solve, with the tick's length: apply inputs. */
     protected void beforeStep(double dt) {}
 

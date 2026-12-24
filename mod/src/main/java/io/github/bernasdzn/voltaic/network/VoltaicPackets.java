@@ -28,12 +28,13 @@ public final class VoltaicPackets {
 
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1")
+        event.registrar("2")
             .playToClient(CableSyncPayload.TYPE, CableSyncPayload.CODEC, CableSyncPayload::handleClient)
             .playToClient(CableHeatPayload.TYPE, CableHeatPayload.CODEC, CableHeatPayload::handleClient)
             .playToServer(DraftingTablePayload.TYPE, DraftingTablePayload.CODEC, DraftingTablePayload::handleServer)
             .playToClient(ScopeDataPayload.TYPE, ScopeDataPayload.CODEC, ScopeDataPayload::handleClient)
             .playToClient(BoardIndicatorsPayload.TYPE, BoardIndicatorsPayload.CODEC, BoardIndicatorsPayload::handleClient)
+            .playToClient(BoardReadingsPayload.TYPE, BoardReadingsPayload.CODEC, BoardReadingsPayload::handleClient)
             .playToClient(SoundStreamPayload.TYPE, SoundStreamPayload.CODEC, SoundStreamPayload::handleClient)
             .playToServer(ScopeActionPayload.TYPE, ScopeActionPayload.CODEC, ScopeActionPayload::handleServer)
             .playToServer(CreativeSourcePayload.TYPE, CreativeSourcePayload.CODEC, CreativeSourcePayload::handleServer)

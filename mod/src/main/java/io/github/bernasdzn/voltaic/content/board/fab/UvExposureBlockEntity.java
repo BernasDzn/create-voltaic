@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.board.fab;
 
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
@@ -42,6 +43,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 public class UvExposureBlockEntity extends SmartBlockEntity implements FabMachine, IHaveGoggleInformation, Readout {
+    private final ReadingNews news = new ReadingNews(this, 10);
     public static final double RATED_VOLTS = 120;
     public static final double RATED_WATTS = 400;
     /** Below this fraction of the rated voltage the arc doesn't strike. */
@@ -144,7 +146,7 @@ public class UvExposureBlockEntity extends SmartBlockEntity implements FabMachin
         if (next != state) {
             level.setBlock(worldPosition, next, Block.UPDATE_ALL);
         }
-        if (level.getGameTime() % 10 == 0) {
+        if (news.due()) {
             sendData();
         }
     }

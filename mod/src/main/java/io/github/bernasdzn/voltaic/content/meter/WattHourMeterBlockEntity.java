@@ -21,6 +21,7 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.grid.Readout;
 import io.github.bernasdzn.voltaic.solver.grid.device.WattHourMeterDevice;
 import io.github.bernasdzn.voltaic.util.Units;
@@ -39,6 +40,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * itself lives in the grid device, which keeps turning while the chunk is unloaded.
  */
 public class WattHourMeterBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
+    private final ReadingNews news = new ReadingNews(this, 10);
     /** Ticks the pulse contact stays closed for each kilowatt-hour. */
     static final int PULSE_TICKS = 4;
 
@@ -103,7 +105,7 @@ public class WattHourMeterBlockEntity extends SmartBlockEntity implements IHaveG
             level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
         }
         lastWholeKwh = whole;
-        if (level.getGameTime() % 10 == 0) {
+        if (news.due()) {
             sendData();
         }
     }

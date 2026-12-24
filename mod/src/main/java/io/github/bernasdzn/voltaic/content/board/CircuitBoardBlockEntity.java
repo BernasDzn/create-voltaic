@@ -23,14 +23,18 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import io.github.bernasdzn.voltaic.VoltaicDataComponents;
 import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.network.BoardIndicatorsPayload;
+import io.github.bernasdzn.voltaic.network.BoardReadingsPayload;
 import io.github.bernasdzn.voltaic.sound.SoundStreams;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
+import io.github.bernasdzn.voltaic.solver.board.Board;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
 import io.github.bernasdzn.voltaic.solver.lockstep.LockstepSimulator;
 import io.github.bernasdzn.voltaic.util.Placement;
 import io.github.bernasdzn.voltaic.util.Units;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
@@ -110,6 +114,18 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     private double[] memory = new double[0];
     /** What the parts show, two values a part in thousandths (see Board#takeIndicators); synced by packet. */
     private short[] indicators = new short[0];
+    /** Those the players last heard of, and which of them had failed; and the readings. */
+    private short[] indicatorsSent = new short[0];
+    private boolean[] failedSent = new boolean[0];
+    @Nullable
+    private BoardReadingsPayload readingsSent;
+    private int readingsLooks;
+    /** Where each part of the design is on the board as made, -1 for a bad joint; for this board. */
+    private int[] madeAt = new int[0];
+    @Nullable
+    private BoardDesign madeOf;
+    @Nullable
+    private Board madeFor;
     private boolean redstone;
     /** The device's exchange count when saved state was last pushed into it: before that, its own state is stale. */
     private long restoredAt = Long.MAX_VALUE;
@@ -180,9 +196,26 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     }
 
     /** Client: what the parts show now, from the server. */
-    public void receiveIndicators(short[] values, boolean[] failedParts) {
-        indicators = values;
-        failed = failedParts;
+    public void receive(BoardIndicatorsPayload news) {
+        for (int i = 0; i < news.parts().length; i++) {
+            int part = news.parts()[i];
+            if (part < failed.length && 2 * part + 1 < indicators.length) {
+                indicators[2 * part] = news.values()[2 * i];
+                indicators[2 * part + 1] = news.values()[2 * i + 1];
+                failed[part] = news.failed()[i];
+            }
+        }
+    }
+
+    /** Client: what goggles read off the board now, from the server. */
+    public void receive(BoardReadingsPayload news) {
+        supplyVoltage = news.supplyVolts();
+        supplyPower = news.supplyWatts();
+        hottestCopper = news.copper();
+        around = new io.github.bernasdzn.voltaic.solver.board.Surroundings(news.air(), news.lux(), news.iron());
+        realtime = news.realtime();
+        problem = news.problem();
+        pinVoltage = news.pinVolts();
     }
 
     /** Lays {@code stack} (one card) in this board: right after the block is placed. */
@@ -283,8 +316,18 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
 
     /** Index in the board as made of part {@code index} of the design, or -1 if it isn't there (a bad joint). */
     private int madeIndex(BoardDevice device, int index) {
-        BoardDesign.Part p = design().parts().get(index);
-        return device.board().partIndexAt(p.kind(), p.x(), p.y());
+        BoardDesign d = design();
+        Board board = device.board();
+        if (madeFor != board || madeOf != d) {
+            madeAt = new int[d.parts().size()];
+            for (int i = 0; i < madeAt.length; i++) {
+                BoardDesign.Part p = d.parts().get(i);
+                madeAt[i] = board.partIndexAt(p.kind(), p.x(), p.y());
+            }
+            madeFor = board;
+            madeOf = d;
+        }
+        return madeAt[index];
     }
 
     /**
@@ -306,11 +349,10 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         if (d == null || index >= d.parts().size() || !(GridBlockEntityHelper.device(this) instanceof BoardDevice device)) {
             return;
         }
-        BoardDesign.Part p = d.parts().get(index);
-        if (!p.kind().isControl()) {
+        if (!d.parts().get(index).kind().isControl()) {
             return;
         }
-        int made = device.board().partIndexAt(p.kind(), p.x(), p.y());
+        int made = madeIndex(device, index);
         if (made >= 0) {
             device.setControl(made, controls[index]);
         }
@@ -665,10 +707,10 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         }
         problem = device.board().problems().isEmpty() ? ""
             : device.board().problems().get(0).name().toLowerCase(Locale.ROOT);
-        if (level.getGameTime() % 10 == 0) {
+        if (ReadingNews.turn(level.getGameTime(), worldPosition.asLong(), 10)) {
             LockstepSimulator.Board entry = LevelGrid.get(serverLevel).boardEntry(device);
             realtime = entry == null ? 1 : (float) entry.realtimeFactor();
-            sendData();
+            sendReadings(serverLevel);
         }
         if (level.getGameTime() % 20 == 7) {
             scanAerials(serverLevel, device);
@@ -887,17 +929,94 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         if (saved) {
             setChanged();
         }
-        if (changed) {
+        if (changed || indicatorsSent.length != indicators.length
+            || ReadingNews.turn(level.getGameTime(), worldPosition.asLong(), INDICATORS_EXACT_TICKS)) {
             sendIndicators();
         }
         return gauge;
     }
 
+    /** A part that shows this much more or less than players last saw looks the same to them, in thousandths. */
+    private static final int INDICATOR_STEP = 4;
+    /** Every so many ticks, the least change is sent on all the same. */
+    private static final int INDICATORS_EXACT_TICKS = 20;
+
+    /**
+     * Sends players what the parts show now, of the parts where they would see the difference: a
+     * trembling needle or a lamp on a rippling supply mustn't send word of the whole board every tick.
+     */
     private void sendIndicators() {
-        if (level instanceof ServerLevel serverLevel) {
-            PacketDistributor.sendToPlayersTrackingChunk(serverLevel, new ChunkPos(worldPosition),
-                new BoardIndicatorsPayload(worldPosition, indicators.clone(), failed.clone()));
+        BoardDesign d = design();
+        if (d == null || !(level instanceof ServerLevel serverLevel)) {
+            return;
         }
+        int n = Math.min(d.parts().size(), Math.min(failed.length, indicators.length / 2));
+        if (indicatorsSent.length != indicators.length || failedSent.length != failed.length) {
+            indicatorsSent = new short[indicators.length]; // as a fresh board on the client has them
+            failedSent = new boolean[failed.length];
+        }
+        boolean exact = ReadingNews.turn(serverLevel.getGameTime(), worldPosition.asLong(), INDICATORS_EXACT_TICKS);
+        int[] parts = new int[n];
+        int count = 0;
+        for (int i = 0; i < n; i++) {
+            int step = exact || d.parts().get(i).kind().showsPacked() ? 0 : INDICATOR_STEP;
+            if (failed[i] != failedSent[i] || Math.abs(indicators[2 * i] - indicatorsSent[2 * i]) > step
+                || Math.abs(indicators[2 * i + 1] - indicatorsSent[2 * i + 1]) > step) {
+                parts[count++] = i;
+            }
+        }
+        if (count == 0) {
+            return;
+        }
+        short[] values = new short[2 * count];
+        boolean[] out = new boolean[count];
+        for (int k = 0; k < count; k++) {
+            int i = parts[k];
+            values[2 * k] = indicatorsSent[2 * i] = indicators[2 * i];
+            values[2 * k + 1] = indicatorsSent[2 * i + 1] = indicators[2 * i + 1];
+            out[k] = failedSent[i] = failed[i];
+        }
+        PacketDistributor.sendToPlayersTrackingChunk(serverLevel, new ChunkPos(worldPosition),
+            new BoardIndicatorsPayload(worldPosition, Arrays.copyOf(parts, count), values, out));
+    }
+
+    /** Every so many looks, readings go out at the least change (see {@link ReadingNews}). */
+    private static final int READINGS_EXACT_LOOKS = 5;
+    /** The change of a reading that goggles would show: part of its value. */
+    private static final double READING_STEP = 0.002;
+
+    /** Sends players what goggles read off the board, if they would read something else. */
+    private void sendReadings(ServerLevel serverLevel) {
+        BoardReadingsPayload now = new BoardReadingsPayload(worldPosition, supplyVoltage, supplyPower, hottestCopper,
+            (float) around.ambientCelsius(), (float) around.lux(), (float) around.ferrous(), realtime, problem,
+            pinVoltage.clone());
+        BoardReadingsPayload was = readingsSent;
+        double step = ++readingsLooks % READINGS_EXACT_LOOKS == 0 ? 0 : READING_STEP;
+        if (was != null && close(was, now, step)) {
+            return;
+        }
+        readingsSent = now;
+        PacketDistributor.sendToPlayersTrackingChunk(serverLevel, new ChunkPos(worldPosition), now);
+    }
+
+    private static boolean close(BoardReadingsPayload a, BoardReadingsPayload b, double step) {
+        if (!a.problem().equals(b.problem()) || a.pinVolts().length != b.pinVolts().length) {
+            return false;
+        }
+        for (int i = 0; i < a.pinVolts().length; i++) {
+            if (!closeVolts(a.pinVolts()[i], b.pinVolts()[i], step)) {
+                return false;
+            }
+        }
+        return closeVolts(a.supplyVolts(), b.supplyVolts(), step)
+            && ReadingNews.close(a.supplyWatts(), b.supplyWatts(), step) && ReadingNews.close(a.copper(), b.copper(), step)
+            && ReadingNews.close(a.air(), b.air(), step) && ReadingNews.close(a.lux(), b.lux(), step)
+            && ReadingNews.close(a.iron(), b.iron(), step) && ReadingNews.close(a.realtime(), b.realtime(), step);
+    }
+
+    /** Pins at rest read a few microvolts, now this way and now that: goggles say 0 V. */
+    private static boolean closeVolts(double a, double b, double step) {
+        return Math.abs(a - b) <= step || ReadingNews.close(a, b, step);
     }
 
     private static int firstPin(BoardDesign d, BoardDesign.PinKind kind) {

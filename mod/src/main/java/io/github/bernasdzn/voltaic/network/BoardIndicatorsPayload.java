@@ -26,40 +26,40 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * What the parts of a placed circuit board show (see
+ * What parts of a placed circuit board show (see
  * {@link io.github.bernasdzn.voltaic.solver.board.Board#takeIndicators}), two values a part
- * in thousandths, and which parts have failed. Sent each tick something changed, so LEDs
- * blink and needles swing without resending the whole block entity.
+ * in thousandths, and whether it has failed: only of the parts where that changed. Sent each
+ * tick something did, so LEDs blink and needles swing without resending the whole block entity.
  */
-public record BoardIndicatorsPayload(BlockPos pos, short[] values, boolean[] failed) implements CustomPacketPayload {
+public record BoardIndicatorsPayload(BlockPos pos, int[] parts, short[] values, boolean[] failed)
+    implements CustomPacketPayload {
     public static final Type<BoardIndicatorsPayload> TYPE = new Type<>(Voltaic.asResource("board_indicators"));
     public static final StreamCodec<FriendlyByteBuf, BoardIndicatorsPayload> CODEC =
         StreamCodec.ofMember(BoardIndicatorsPayload::write, BoardIndicatorsPayload::read);
 
     private static BoardIndicatorsPayload read(FriendlyByteBuf buf) {
         BlockPos pos = buf.readBlockPos();
-        int n = Math.min(buf.readVarInt(), 4096);
-        short[] v = new short[n];
+        int n = Math.min(buf.readVarInt(), 2048);
+        int[] p = new int[n];
+        short[] v = new short[2 * n];
+        boolean[] f = new boolean[n];
         for (int i = 0; i < n; i++) {
-            v[i] = buf.readShort();
+            int head = buf.readVarInt();
+            p[i] = head >> 1;
+            f[i] = (head & 1) != 0;
+            v[2 * i] = buf.readShort();
+            v[2 * i + 1] = buf.readShort();
         }
-        int m = Math.min(buf.readVarInt(), 2048);
-        boolean[] f = new boolean[m];
-        for (int i = 0; i < m; i++) {
-            f[i] = buf.readBoolean();
-        }
-        return new BoardIndicatorsPayload(pos, v, f);
+        return new BoardIndicatorsPayload(pos, p, v, f);
     }
 
     private void write(FriendlyByteBuf buf) {
         buf.writeBlockPos(pos);
-        buf.writeVarInt(values.length);
-        for (short s : values) {
-            buf.writeShort(s);
-        }
-        buf.writeVarInt(failed.length);
-        for (boolean b : failed) {
-            buf.writeBoolean(b);
+        buf.writeVarInt(parts.length);
+        for (int i = 0; i < parts.length; i++) {
+            buf.writeVarInt(parts[i] << 1 | (failed[i] ? 1 : 0));
+            buf.writeShort(values[2 * i]);
+            buf.writeShort(values[2 * i + 1]);
         }
     }
 
@@ -69,6 +69,6 @@ public record BoardIndicatorsPayload(BlockPos pos, short[] values, boolean[] fai
     }
 
     public static void handleClient(BoardIndicatorsPayload payload, IPayloadContext context) {
-        ClientBoards.receive(payload.pos(), payload.values(), payload.failed());
+        ClientBoards.receive(payload);
     }
 }

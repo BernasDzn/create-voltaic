@@ -136,6 +136,11 @@ public class CarbonMicrophone extends Element {
     }
 
     @Override
+    protected boolean fixedInStep() {
+        return true;
+    }
+
+    @Override
     protected void startIteration(double dt) {
         pressure = pressureAt(stepTime());
         resistance = r0 * (1 - DEPTH * Math.tanh(pressure / PACKING));

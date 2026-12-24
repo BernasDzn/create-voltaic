@@ -95,7 +95,8 @@ public final class BoardHost {
             if (d instanceof BoardDevice b && !paused(b)) {
                 present.add(b);
                 if (b.running() && !running.containsKey(b)) {
-                    running.put(b, simulator.add(b.board().circuit(), !b.board().streamsPerTick()));
+                    running.put(b, simulator.add(b.board().circuit(), !b.board().streamsPerTick(),
+                        () -> b.board().prepareEquivalents(BoardDevice.EXCHANGE_SECONDS)));
                 }
             }
         }

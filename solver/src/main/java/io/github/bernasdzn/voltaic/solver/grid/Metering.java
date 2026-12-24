@@ -48,6 +48,11 @@ final class Metering {
         s = this.frequency > 0 ? Math.sin(phase) : 0;
     }
 
+    /** Whether the network has a frequency, and so a fundamental to fit. */
+    boolean turning() {
+        return frequency > 0;
+    }
+
     /** Reference angle at circuit time t. */
     double angle(double t) {
         return phase0 + 2 * Math.PI * frequency * (t - t0);

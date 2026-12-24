@@ -21,6 +21,7 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
 import io.github.bernasdzn.voltaic.util.Units;
 import java.util.List;
@@ -33,6 +34,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class MeterBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, io.github.bernasdzn.voltaic.grid.Readout {
+    private final ReadingNews news = new ReadingNews(this, 4);
     /** Spring stiffness and damping of the needle, per tick: slightly underdamped, so it overshoots a little. */
     private static final float STIFFNESS = 0.18f;
     private static final float DAMPING = 0.55f;
@@ -103,7 +105,7 @@ public class MeterBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
             comparator = newComparator;
             level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
         }
-        if (level.getGameTime() % 4 == 0) {
+        if (news.due()) {
             sendData();
         }
     }

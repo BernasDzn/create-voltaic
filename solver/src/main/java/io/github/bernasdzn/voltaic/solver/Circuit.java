@@ -262,6 +262,11 @@ public final class Circuit {
         return node < nodeVoltages.length ? nodeVoltages[node] : 0;
     }
 
+    /** Copies the solved voltage of every node into {@code into}, by node index. */
+    public void copyVoltages(double[] into) {
+        System.arraycopy(nodeVoltages, 0, into, 0, Math.min(into.length, nodeVoltages.length));
+    }
+
     /** Advances the circuit by {@code dt} seconds. */
     public StepResult step(double dt) {
         if (sparse && sparseSystem.frozenCount() > 0) {
@@ -275,10 +280,14 @@ public final class Circuit {
         /** Sets the starting guess for Newton iteration (default: the last solution). */
         default void predict(double[] nodeVoltages) {}
 
+        /** The same for a whole solution vector, node voltages and then source currents. */
+        default void predictAll(double[] solution) {}
+
         boolean accept(double[] nodeVoltages);
     }
 
     private StepResult step(double dt, Acceptor acceptor) {
+        tries++;
         if (!(dt > 0)) {
             throw new IllegalArgumentException("dt must be positive: " + dt);
         }
@@ -414,7 +423,7 @@ public final class Circuit {
     }
 
     private void finishStep(double dt) {
-        for (Element e : elements) {
+        for (Element e : elementArray) {
             e.stepFinished(dt);
         }
         time += dt;
@@ -436,24 +445,25 @@ public final class Circuit {
      */
     private StepResult stepReusing(double dt, Acceptor acceptor) {
         rememberLastGood();
-        if (acceptor != null) {
-            acceptor.predict(nodeVoltages);
-        }
         stepEndTime = time + dt;
-        for (Element e : elements) {
-            e.startIteration(dt);
-        }
         if (residual.length != matrixSize) {
             residual = new double[matrixSize];
             previousSolution = new double[matrixSize];
         }
         double[] x = previousSolution;
         int nodes = nodeCount - 1;
-        for (int i = 0; i < matrixSize; i++) {
-            x[i] = i < nodes ? nodeVoltages[i + 1] : 0;
-        }
+        System.arraycopy(nodeVoltages, 1, x, 0, nodes);
         if (solved.length == matrixSize) {
             System.arraycopy(solved, nodes, x, nodes, matrixSize - nodes); // source currents
+        } else {
+            Arrays.fill(x, nodes, matrixSize, 0);
+        }
+        if (acceptor != null) {
+            acceptor.predictAll(x);
+            System.arraycopy(x, 0, nodeVoltages, 1, nodes);
+        }
+        for (Element e : elements) {
+            e.startIteration(dt);
         }
         boolean converged = false;
         boolean fresh = false; // the factorization was made this iteration
@@ -465,31 +475,18 @@ public final class Circuit {
         // matrix stiffer than the present one makes every correction small): it counts
         // once a fresh factorization was used, or the corrections shrink fast
         boolean trusted = false;
+        // it has drifted since it was last measured, by no more than this
+        chordRate = Math.min(1, 4 * chordRate + 1e-4);
         int iter;
         for (iter = 0; iter < maxIterations; iter++) {
             iteration.index = iter;
             iteration.converged = true;
             iteration.jacobianMoved = false;
-            System.arraycopy(origRightSide, 0, rightSide, 0, matrixSize);
-            if (sparse) {
-                sparseSystem.restoreBase();
-            } else {
-                for (int i = 0; i < matrixSize; i++) {
-                    System.arraycopy(origMatrix[i], 0, matrix[i], 0, matrixSize);
-                }
+            if (iter == 0 || followsSolution) {
+                stampStep();
             }
-            if (bypass && sparse) {
-                stepElementsWithBypass();
-            } else {
-                if (sparse && !heldStale) {
-                    sparseSystem.clearHeld();
-                    heldStale = true;
-                }
-                for (Element e : elements) {
-                    e.doStep(stamper, iteration);
-                }
-            }
-            if (iteration.converged && iter > 0 && (small && trusted || freshSolves >= 3 && lastCorrection < 1e3)) {
+            if (followsSolution && iteration.converged && iter > 0
+                && (small && trusted || freshSolves >= 3 && lastCorrection < 1e3)) {
                 // (after a few fresh factorizations the corrections left are rounding noise)
                 converged = true;
                 break;
@@ -509,20 +506,14 @@ public final class Circuit {
                 fresh = true;
                 freshSolves++;
                 sinceFactor = 0;
+                chordRate = FRESH_RATE;
             }
             // r = b - A x, then the correction F^-1 r
             if (sparse) {
                 sparseSystem.residual(x, rightSide, residual);
                 sparseSystem.solve(residual);
             } else {
-                for (int i = 0; i < matrixSize; i++) {
-                    double[] row = matrix[i];
-                    double r = rightSide[i];
-                    for (int j = 0; j < matrixSize; j++) {
-                        r -= row[j] * x[j];
-                    }
-                    residual[i] = r;
-                }
+                residualDense(x, nodes);
                 LuDecomposition.solve(luMatrix, matrixSize, luPermute, residual);
             }
             double worst = 0;
@@ -545,8 +536,11 @@ public final class Circuit {
                 continue;
             }
             sinceFactor++;
+            if (!fresh && sinceFactor > 1) {
+                chordRate = Math.max(FRESH_RATE, worst / lastCorrection);
+            }
             boolean contracting = worst <= 0.3 * lastCorrection || worst < 1e-3;
-            if (!fresh && sinceFactor > 1 && !contracting) {
+            if (!fresh && sinceFactor > 1 && (!contracting || !followsSolution && chordRate > 0.1)) {
                 // converging too slowly: the matrix has moved on from the factorization
                 factorValid = false;
             }
@@ -558,6 +552,15 @@ public final class Circuit {
             }
             System.arraycopy(x, 0, rightSide, 0, matrixSize);
             applySolution(rightSide);
+            if (!followsSolution) {
+                if (worst * chordRate <= 0.3) {
+                    // the matrix holds still, so the next correction can be told from this one
+                    converged = true;
+                    iter++;
+                    break;
+                }
+                System.arraycopy(stepRightSide, 0, rightSide, 0, matrixSize);
+            }
         }
         if (!converged) {
             factorValid = false;
@@ -573,6 +576,77 @@ public final class Circuit {
         }
         finishStep(dt);
         return new StepResult(StepResult.Status.OK, iter + 1);
+    }
+
+    /** Whether any element's matrix part depends on what the step being solved comes to (see {@link Element#fixedInStep}). */
+    private boolean followsSolution;
+    /** The right-hand side as stamped, for a circuit that is stamped once a step. */
+    private double[] stepRightSide = new double[0];
+    /** How much a fresh factorization shrinks what is left to correct, at worst: rounding, in a circuit that all but floats. */
+    private static final double FRESH_RATE = 1e-5;
+    /** The same for the factorization in use, as last measured: how far the matrix has moved on from it. */
+    private double chordRate = 1;
+
+    /** Stamps every element for the step being solved. */
+    private void stampStep() {
+        System.arraycopy(origRightSide, 0, rightSide, 0, matrixSize);
+        if (sparse) {
+            sparseSystem.restoreBase();
+        } else {
+            for (int i = 0; i < matrixSize; i++) {
+                System.arraycopy(origMatrix[i], 0, matrix[i], 0, matrixSize);
+            }
+        }
+        if (bypass && sparse) {
+            stepElementsWithBypass();
+        } else {
+            if (sparse && !heldStale) {
+                sparseSystem.clearHeld();
+                heldStale = true;
+            }
+            for (Element e : elementArray) {
+                e.doStep(stamper, iteration);
+            }
+        }
+        if (!followsSolution) {
+            if (stepRightSide.length != matrixSize) {
+                stepRightSide = new double[matrixSize];
+            }
+            System.arraycopy(rightSide, 0, stepRightSide, 0, matrixSize);
+        }
+    }
+
+    /**
+     * {@code residual = rightSide - matrix x}. The currents between nodes are taken from the
+     * voltages between them, not as differences of two huge products: nothing holds a circuit
+     * that floats but a gigohm of leakage, and there the rounding of 18 siemens times 170 volts
+     * was worth millivolts, so an AC lamp on its own went round eight times a step looking for
+     * a solution it had after two.
+     */
+    private void residualDense(double[] x, int nodes) {
+        int n = matrixSize;
+        for (int i = 0; i < n; i++) {
+            double[] row = matrix[i];
+            double r = rightSide[i];
+            if (i < nodes) {
+                double xi = x[i];
+                double sum = 0;
+                for (int j = 0; j < nodes; j++) {
+                    double g = row[j];
+                    sum += g;
+                    r -= g * (x[j] - xi);
+                }
+                r -= sum * xi;
+                for (int j = nodes; j < n; j++) {
+                    r -= row[j] * x[j];
+                }
+            } else {
+                for (int j = 0; j < n; j++) {
+                    r -= row[j] * x[j];
+                }
+            }
+            residual[i] = r;
+        }
     }
 
     /** Factors the matrix as stamped into a copy kept for later steps. */
@@ -1032,8 +1106,30 @@ public final class Circuit {
         private double strongest;
         private static final double ENVELOPE_FLOOR = 0.1;
 
+        // the whole solution at the start of the step, and one and two steps before that, to
+        // foretell the next from (see predictAll), and how many of the earlier two there are
+        private double[] xBefore = new double[0];
+        private double[] xEarlier = new double[0];
+        private double[] xEarliest = new double[0];
+        private int known;
+        /** Whether the last step came out where the parabola through those before it said, within the tolerance. */
+        private boolean smooth;
+
         void begin(double[] v, double dt, boolean mustAccept) {
             System.arraycopy(v, 0, before, 0, before.length);
+            if (reuseJacobian) {
+                if (xBefore.length != matrixSize) {
+                    xBefore = new double[matrixSize];
+                    xEarlier = new double[matrixSize];
+                    xEarliest = new double[matrixSize];
+                    known = 0;
+                }
+                if (solved.length == matrixSize) {
+                    System.arraycopy(solved, 0, xBefore, 0, matrixSize);
+                } else {
+                    known = 0;
+                }
+            }
             gather(v, sBefore);
             this.dt = dt;
             this.mustAccept = mustAccept;
@@ -1046,6 +1142,30 @@ public final class Circuit {
                 double k = dt / prevDt;
                 for (int i = 1; i < before.length; i++) {
                     v[i] = before[i] + (before[i] - earlier[i]) * k;
+                }
+            }
+        }
+
+        @Override
+        public void predictAll(double[] x) {
+            if (known == 0 || xBefore.length != x.length) {
+                return;
+            }
+            double h = dt, h1 = prevDt, h2 = prevDt2;
+            if (known > 1 && smooth && stepTrap && !followsSolution) {
+                // the parabola through the last three: on a sine at 50 Hz a tenth of what the line leaves
+                double l0 = (h + h1) * (h + h1 + h2) / (h1 * (h1 + h2));
+                double l1 = -h * (h + h1 + h2) / (h1 * h2);
+                double l2 = h * (h + h1) / ((h1 + h2) * h2);
+                for (int i = 0; i < x.length; i++) {
+                    x[i] = l0 * xBefore[i] + l1 * xEarlier[i] + l2 * xEarliest[i];
+                }
+            } else {
+                double k = h / h1;
+                int nodes = nodeCount - 1;
+                int to = followsSolution ? nodes : x.length;
+                for (int i = 0; i < to; i++) {
+                    x[i] = xBefore[i] + (xBefore[i] - xEarlier[i]) * k;
                 }
             }
         }
@@ -1080,6 +1200,7 @@ public final class Circuit {
                 }
                 ratio = worst;
                 order = 3;
+                smooth = worst <= 1;
                 return worst <= 4 || mustAccept;
             }
             if (history) {
@@ -1119,6 +1240,13 @@ public final class Circuit {
             sEarliest = sEarlier;
             sEarlier = sBefore;
             sBefore = t;
+            if (reuseJacobian) {
+                t = xEarliest;
+                xEarliest = xEarlier;
+                xEarlier = xBefore;
+                xBefore = t;
+                known = Math.min(2, known + 1);
+            }
             prevDt2 = prevDt;
             prevDt = dt;
             history2 = history;
@@ -1128,6 +1256,8 @@ public final class Circuit {
         void forget() {
             history = false;
             history2 = false;
+            known = 0;
+            smooth = false;
         }
     }
 
@@ -1353,6 +1483,9 @@ public final class Circuit {
     private final SparseSystem probe = new SparseSystem();
     /** Counts the times an element's linear part may have changed. */
     private long changes;
+    /** Counts the steps tried: each may have left the nonlinear part of the matrix elsewhere. */
+    private long tries;
+    private long probeTries;
     /** Counts the times elements or nodes were added or taken away. */
     private int structures;
     private int probeStructures = -1;
@@ -1367,7 +1500,6 @@ public final class Circuit {
     private long probeVersion;
     /** One count for every circuit, so that answers kept from a circuit since replaced don't pass for the new one's. */
     private static final java.util.concurrent.atomic.AtomicLong PROBES = new java.util.concurrent.atomic.AtomicLong();
-    private double[] probeRhs = new double[0];
 
     /**
      * Driving-point resistance between each pair of nodes {@code a[k]}, {@code b[k]}:
@@ -1398,6 +1530,9 @@ public final class Circuit {
      * same as long as the answers do.
      */
     public long prepareDrivingPoints(double timeScale) {
+        if (probeTries == tries && probeStructures == structures && probeChanges == changes && probeScale == timeScale && !dirty) {
+            return probeVersion; // it stands where it was looked at last
+        }
         probeReady = false;
         if (matrixSize == 0 || Double.isNaN(stampedDt) || !(timeScale > 0) || (!sparse && origMatrix == null)) {
             return probeVersion = PROBES.incrementAndGet();
@@ -1407,7 +1542,7 @@ public final class Circuit {
             p.restoreBase(); // no part has changed but the nonlinear ones
         } else {
             if (probeStructures != structures || p.size() != matrixSize) {
-                p.reset(matrixSize);
+                p.reset(matrixSize, nodeCount - 1);
             } else {
                 p.clearValues();
             }
@@ -1437,6 +1572,7 @@ public final class Circuit {
         } else {
             probeReady = true;
         }
+        probeTries = tries;
         return probeVersion;
     }
 
@@ -1497,25 +1633,12 @@ public final class Circuit {
         if (!probeReady) {
             return out;
         }
-        if (probeRhs.length != matrixSize) {
-            probeRhs = new double[matrixSize];
-        }
-        double[] rhs = probeRhs;
         for (int k = 0; k < a.length; k++) {
             if (a[k] == b[k]) {
                 out[k] = 0;
                 continue;
             }
-            Arrays.fill(rhs, 0);
-            if (a[k] > 0) {
-                rhs[a[k] - 1] += 1;
-            }
-            if (b[k] > 0) {
-                rhs[b[k] - 1] -= 1;
-            }
-            probe.solve(rhs);
-            double va = a[k] > 0 ? rhs[a[k] - 1] : 0, vb = b[k] > 0 ? rhs[b[k] - 1] : 0;
-            double r = va - vb;
+            double r = probe.across(a[k] - 1, b[k] - 1);
             out[k] = Double.isFinite(r) ? r : Double.NaN;
         }
         return out;
@@ -1587,7 +1710,7 @@ public final class Circuit {
             matrix = null;
             origMatrix = null;
         } else if (sparse) {
-            sparseSystem.reset(matrixSize);
+            sparseSystem.reset(matrixSize, nodeCount - 1);
             matrix = null;
             origMatrix = null;
         } else {
@@ -1603,8 +1726,10 @@ public final class Circuit {
         }
 
         nonLinear = false;
+        followsSolution = false;
         for (Element e : elements) {
             nonLinear |= e.isNonLinear();
+            followsSolution |= e.isNonLinear() && !e.fixedInStep();
         }
         if (structureDirty || elementArray.length != elements.size()) {
             structures++;

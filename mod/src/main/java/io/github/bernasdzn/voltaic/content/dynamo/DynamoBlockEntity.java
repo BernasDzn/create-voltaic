@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.dynamo;
 
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
@@ -34,6 +35,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class DynamoBlockEntity extends KineticBlockEntity implements Readout {
+    private final ReadingNews news = new ReadingNews(this, 10);
     /** Stress impact in SU per RPM, derived from the electrical load. */
     private float impact;
     // readouts synced to the client
@@ -80,7 +82,7 @@ public class DynamoBlockEntity extends KineticBlockEntity implements Readout {
                 getOrCreateNetwork().updateStressFor(this, calculateStressApplied());
             }
         }
-        if (level.getGameTime() % 10 == 0) {
+        if (news.due()) {
             sendData();
         }
     }

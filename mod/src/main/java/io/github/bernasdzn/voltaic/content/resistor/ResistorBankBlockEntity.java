@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.resistor;
 
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
@@ -41,6 +42,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class ResistorBankBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
+    private final ReadingNews news = new ReadingNews(this, 10);
     public static final double AMBIENT_C = 20;
     /** Steady temperature rise per watt dissipated, in kelvin. */
     public static final double KELVIN_PER_WATT = 0.25;
@@ -135,7 +137,7 @@ public class ResistorBankBlockEntity extends SmartBlockEntity implements IHaveGo
             serverLevel.sendParticles(ParticleTypes.SMOKE, worldPosition.getX() + 0.5, worldPosition.getY() + 1.05,
                 worldPosition.getZ() + 0.5, 2, 0.25, 0.02, 0.25, 0.01);
         }
-        if (level.getGameTime() % 10 == 0) {
+        if (news.due()) {
             sendData();
         }
     }

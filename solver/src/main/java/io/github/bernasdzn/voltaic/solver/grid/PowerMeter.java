@@ -21,7 +21,7 @@ public final class PowerMeter {
     PowerMeter(Network n, Metering m, DoubleSupplier v, DoubleSupplier i) {
         this.voltage = n.newSignal(v);
         this.current = n.newSignal(i);
-        this.product = n.newSignal(() -> v.getAsDouble() * i.getAsDouble());
+        this.product = n.newProduct(voltage, current);
         this.metering = m;
     }
 

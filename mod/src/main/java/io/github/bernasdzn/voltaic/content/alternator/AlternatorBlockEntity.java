@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.alternator;
 
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
@@ -37,6 +38,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Turns shaft power into AC, and the electrical load back into stress on the shaft. */
 public class AlternatorBlockEntity extends KineticBlockEntity implements Readout {
+    private final ReadingNews news = new ReadingNews(this, 10);
     /** Mechanical to electrical efficiency at full load. */
     private static final double EFFICIENCY = 0.97;
 
@@ -95,7 +97,7 @@ public class AlternatorBlockEntity extends KineticBlockEntity implements Readout
                 getOrCreateNetwork().updateStressFor(this, calculateStressApplied());
             }
         }
-        if (level.getGameTime() % 10 == 0) {
+        if (news.due()) {
             sendData();
         }
     }

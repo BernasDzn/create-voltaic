@@ -24,6 +24,7 @@ import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.content.board.CircuitCardItem;
 import io.github.bernasdzn.voltaic.content.board.DesignItem;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
 import java.util.ArrayList;
@@ -45,6 +46,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 public class AssemblyBenchBlockEntity extends SmartBlockEntity implements FabMachine, IHaveGoggleInformation {
+    private final ReadingNews news = new ReadingNews(this, 10);
     /** Ticks to place and solder one part when the legend shows where it goes. */
     public static final int TICKS_PER_PART = 20;
     /** Solder (tin-lead) melts here. */
@@ -227,7 +229,7 @@ public class AssemblyBenchBlockEntity extends SmartBlockEntity implements FabMac
                 finish();
             }
         }
-        if (level.getGameTime() % 10 == 0) {
+        if (news.due()) {
             sendData();
         }
     }

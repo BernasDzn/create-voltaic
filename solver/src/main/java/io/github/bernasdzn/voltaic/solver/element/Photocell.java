@@ -97,6 +97,11 @@ public class Photocell extends Element {
     }
 
     @Override
+    protected boolean fixedInStep() {
+        return true;
+    }
+
+    @Override
     protected void startIteration(double dt) {
         g = Math.exp(logG);
     }

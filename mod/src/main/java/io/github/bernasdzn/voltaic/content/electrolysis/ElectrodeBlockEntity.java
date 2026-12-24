@@ -25,6 +25,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import io.github.bernasdzn.voltaic.VoltaicRecipeTypes;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.grid.Readout;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
 import io.github.bernasdzn.voltaic.util.Units;
@@ -51,6 +52,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * the basin once enough has passed.
  */
 public class ElectrodeBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
+    private final ReadingNews news = new ReadingNews(this, 10);
     /** How often the basin's contents are matched against the recipes again, ticks. */
     private static final int RECHECK = 10;
 
@@ -148,7 +150,7 @@ public class ElectrodeBlockEntity extends SmartBlockEntity implements IHaveGoggl
             product = nowProduct;
             needed = nowNeeded;
             sendData();
-        } else if (level.getGameTime() % 10 == 0) {
+        } else if (news.due()) {
             sendData();
         }
     }

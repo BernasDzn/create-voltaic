@@ -21,6 +21,7 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.grid.Readout;
 import io.github.bernasdzn.voltaic.solver.grid.device.EarthLeakageBreakerDevice;
 import io.github.bernasdzn.voltaic.util.Units;
@@ -41,6 +42,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Mirrors the breaker's contacts onto the block (a trip throws the toggle) and shows its readings. */
 public class EarthLeakageBreakerBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
+    private final ReadingNews news = new ReadingNews(this, 10);
     private float residual;
     private float load;
     private float sensitivity = (float) EarthLeakageBreakerDevice.SENSITIVITIES[0];
@@ -96,7 +98,7 @@ public class EarthLeakageBreakerBlockEntity extends SmartBlockEntity implements 
             comparator = newComparator;
             level.updateNeighbourForOutputSignal(worldPosition, state.getBlock());
         }
-        if (level.getGameTime() % 10 == 0) {
+        if (news.due()) {
             sendData();
         }
     }

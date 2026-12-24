@@ -63,14 +63,16 @@ public final class LockstepSimulator {
         private volatile double realtimeFactor = 1;
 
         private final boolean catchUp;
+        private final Runnable settled;
         /** The boards it keeps in step with, or null: it runs by itself. */
         private Team team;
         /** What it has yet to cover of its team's round, in seconds. */
         private volatile double left;
 
-        Board(Circuit circuit, boolean catchUp) {
+        Board(Circuit circuit, boolean catchUp, Runnable settled) {
             this.circuit = circuit;
             this.catchUp = catchUp;
+            this.settled = settled;
         }
 
         public Circuit circuit() {
@@ -113,15 +115,28 @@ public final class LockstepSimulator {
 
         private volatile RuntimeException fault;
 
+        private final Share share = new Share();
+
         void run(double dt, long deadline, long slice) {
             if (fault != null) {
+                return;
+            }
+            if (System.nanoTime() - deadline >= 0 && (team == null || left > 0)) {
+                sitOut(dt);
                 return;
             }
             try {
                 if (team == null) {
                     advance(dt, deadline, slice);
-                } else {
+                    settled.run();
+                } else if (left > 0) {
                     finishRound(deadline, slice);
+                    if (left <= 0) {
+                        settled.run();
+                    }
+                } else {
+                    lastNanos = 0;
+                    share.took(0, 1);
                 }
             } catch (RuntimeException e) {
                 fault = e;
@@ -136,11 +151,11 @@ public final class LockstepSimulator {
             // its clock ran slow against the real-time bits it was reading (a data receiver
             // read every word wrong at 30 % speed)
             double want = dt + (catchUp ? Math.min(behind, dt) : 0);
-            // a board that only got a thread late still gets a slice of its own: else, with
-            // more boards than threads, the last ones in the queue made one step a tick and
-            // never caught up (an oscillator's start-up watch stuck mid-look for good)
+            // one that got a thread just before the deadline still gets a slice of its own, not
+            // a single step
             AdvanceResult r = circuit.advance(want, Math.max(deadline, t0 + slice));
             lastNanos = System.nanoTime() - t0;
+            share.took(lastNanos, r.covered() / want);
             last = r;
             // past a few ticks behind it runs in slow motion instead: chasing a lost second
             // would play the world's inputs to it far out of time
@@ -148,15 +163,23 @@ public final class LockstepSimulator {
             realtimeFactor += (Math.min(1, r.covered() / dt) - realtimeFactor) * 0.3;
         }
 
+        /** The tick's time was spent before its turn came. */
+        private void sitOut(double dt) {
+            lastNanos = 0;
+            share.none();
+            if (team == null) {
+                last = new AdvanceResult(0, 0, 0, 0, true);
+                behind = catchUp ? Math.min(MAX_BEHIND, behind + dt) : dt;
+                realtimeFactor -= realtimeFactor * 0.3;
+            }
+        }
+
         /** Works on what is left of the team's round, with the world at its pins as the round found it. */
         private void finishRound(long deadline, long slice) {
-            if (left <= 0) {
-                lastNanos = 0;
-                return;
-            }
             long t0 = System.nanoTime();
             AdvanceResult r = circuit.advance(left, Math.max(deadline, t0 + slice));
             lastNanos = System.nanoTime() - t0;
+            share.took(lastNanos, r.covered() / left);
             last = r;
             left = r.covered() >= left * (1 - 1e-9) ? 0 : left - r.covered();
         }
@@ -282,11 +305,11 @@ public final class LockstepSimulator {
     /** How far behind the game a board may fall and still make the time up, in seconds. */
     static final double MAX_BEHIND = 0.25;
 
-    /** A board that starts after the shared deadline still gets this part of the budget. */
+    /** A board that starts just before the shared deadline still gets this part of the budget. */
     private static final int MIN_SLICE_PARTS = 8;
 
     /**
-     * Wall time each board may spend on one tick before it falls behind, however busy the
+     * Wall time the boards may take for one tick before they fall behind, however busy the
      * server is (see {@link #endTick(double, Executor, long)}). Default 25 ms.
      */
     public void setBudgetNanos(long budgetNanos) {
@@ -307,8 +330,13 @@ public final class LockstepSimulator {
      * budget to spare (nothing on it streams sound or a carrier tick by tick).
      */
     public Board add(Circuit circuit, boolean catchUp) {
+        return add(circuit, catchUp, () -> {});
+    }
+
+    /** The same, with {@code settled} run each time the circuit has come to where it will be read, on the thread it ran on. */
+    public Board add(Circuit circuit, boolean catchUp, Runnable settled) {
         beginTick();
-        Board b = new Board(circuit, catchUp);
+        Board b = new Board(circuit, catchUp, settled);
         boards.add(b);
         return b;
     }
@@ -341,19 +369,21 @@ public final class LockstepSimulator {
      * Starts every board on its next {@code dt} seconds, each as its own task on
      * {@code executor}. {@code spareNanos} is the wall time from now that nobody is waiting
      * for the boards (the rest of a game tick the server has finished early): they may use
-     * all of it when it is more than their {@linkplain #setBudgetNanos budget}.
+     * all of it when it is more than their {@linkplain #setBudgetNanos budget}. That is for all
+     * of them together: those that find it spent sit the tick out (see {@link Share}).
      */
     public void endTick(double dt, Executor executor, long spareNanos) {
         beginTick();
-        long deadline = System.nanoTime() + Math.max(budgetNanos, spareNanos);
+        long nanos = Math.max(budgetNanos, spareNanos);
+        long deadline = System.nanoTime() + nanos;
         CompletableFuture<?>[] futures = new CompletableFuture<?>[boards.size()];
-        // with more boards than threads the last in the queue start after the deadline and
-        // get only a slice: those that fell furthest behind go first, then the dearest, so
-        // a short machine slows every board a little, not the same few (a radio receiver's
-        // tone detector and data receiver, last placed, ran at half speed every tick)
         teams.forEach(t -> t.tick(dt));
+        // with time for all, those that fell furthest behind go first, then the dearest, so a
+        // short machine slows every board a little, not the same few (a radio receiver's tone
+        // detector and data receiver, last placed, ran at half speed every tick)
         List<Board> order = new ArrayList<>(boards);
-        order.sort(Comparator.comparingDouble(Board::lag).thenComparingLong(b -> b.lastNanos).reversed());
+        Share.inTurn(order, b -> b.share, nanos, executor,
+            Comparator.comparingDouble(Board::lag).thenComparingLong(b -> b.lastNanos).reversed());
         for (int i = 0; i < futures.length; i++) {
             Board b = order.get(i);
             futures[i] = CompletableFuture.runAsync(() -> b.run(dt, deadline, budgetNanos / MIN_SLICE_PARTS), executor);

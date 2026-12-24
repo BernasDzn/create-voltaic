@@ -21,6 +21,7 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.solver.grid.device.VoltageRegulatorDevice;
 import io.github.bernasdzn.voltaic.util.Units;
 import java.util.List;
@@ -37,6 +38,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class VoltageRegulatorBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+    private final ReadingNews news = new ReadingNews(this, 10);
     // readouts synced to the client
     private float setpoint = (float) VoltageRegulatorBlock.DEFAULT_SETPOINT;
     private float sensed;
@@ -86,7 +88,7 @@ public class VoltageRegulatorBlockEntity extends SmartBlockEntity implements IHa
         pileAmps = (float) avr.pileCurrent();
         travel = (float) avr.travel();
         ac = avr.acScale();
-        if (level.getGameTime() % 10 == 0) {
+        if (news.due()) {
             sendData();
         }
     }

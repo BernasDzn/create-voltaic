@@ -247,10 +247,6 @@ public class PlaybackSource extends VoltageSource {
     }
 
     /**
-     * What its own side did since the last call: the swing about the mean, sampled at
-     * {@link #RATE}, or null when it hardly swung. Starts a new recording.
-     */
-    /**
      * Stops recording until the next {@link #take}: nobody will play what it records, so it
      * keeps no fine steps for it (the steps its own side asks for stay).
      */
@@ -260,7 +256,16 @@ public class PlaybackSource extends VoltageSource {
         quietFor = HOLD;
     }
 
+    /** {@link #take(double, double)} of anything past {@link #MIN_SWING}. */
     public double[] take(double tickLength) {
+        return take(tickLength, MIN_SWING);
+    }
+
+    /**
+     * What its own side did since the last call: the swing about the mean, sampled at
+     * {@link #RATE}, or null when it swung less than {@code least} volts. Starts a new recording.
+     */
+    public double[] take(double tickLength, double least) {
         recording = true;
         int n = recN;
         recN = 0;
@@ -310,7 +315,7 @@ public class PlaybackSource extends VoltageSource {
         }
         // the next recording starts where this one ended
         push(t1, recV[n - 1]);
-        if (!(peak >= MIN_SWING) || !Double.isFinite(peak)) {
+        if (!(peak >= least) || !Double.isFinite(peak)) {
             quietFor += tickLength;
             return null;
         }

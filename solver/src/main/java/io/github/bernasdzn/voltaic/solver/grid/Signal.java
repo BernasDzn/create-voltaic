@@ -2,8 +2,6 @@ package io.github.bernasdzn.voltaic.solver.grid;
 
 import io.github.bernasdzn.voltaic.solver.ac.Complex;
 
-import java.util.function.DoubleSupplier;
-
 /**
  * One measured quantity (a voltage or a current), read the way an instrument reads
  * it over the last game tick: its mean (what a moving-coil DC meter shows), its true
@@ -11,10 +9,9 @@ import java.util.function.DoubleSupplier;
  * The waveform itself was solved sub-step by sub-step; these are summaries of it.
  */
 public final class Signal {
-    private final DoubleSupplier source;
-    // window sums
-    double sx, sxc, sxs, sxx;
-    private double peakNow;
+    /** Its place in the {@link SignalBank}, and whether that is among the plain ones until the bank is sealed. */
+    int index;
+    final boolean plain;
     // results
     double d, a, b; // fit: d + a cos + b sin
     private double mean;
@@ -23,34 +20,17 @@ public final class Signal {
     private double peak;
     private boolean ac;
     private double last;
-    private boolean primed;
 
-    Signal(DoubleSupplier source) {
-        this.source = source;
+    Signal(int index, boolean plain) {
+        this.index = index;
+        this.plain = plain;
     }
 
-    void sample(Metering m) {
-        double x = source.getAsDouble();
-        if (!Double.isFinite(x)) {
-            return;
-        }
-        double p = primed ? last : x;
-        primed = true;
-        last = x;
-        double w = m.w;
-        sx += w * (p + x);
-        sxc += w * (p * m.cPrev + x * m.c);
-        sxs += w * (p * m.sPrev + x * m.s);
-        sxx += w * (p * p + x * x);
-        peakNow = Math.max(peakNow, Math.abs(x));
-    }
-
-    void finish(Metering m) {
+    /** Takes a tick's sums (see {@link SignalBank}): of the signal, times the reference's cosine and sine, and squared. */
+    void finish(Metering m, double sx, double sxc, double sxs, double sxx, double peak, double last) {
         double sw = m.window;
-        if (!(sw > 0)) {
-            // no step was taken: keep the last readings
-            return;
-        }
+        this.last = last;
+        this.peak = peak;
         ac = m.ac;
         timeMean = sx / sw;
         if (ac) {
@@ -70,9 +50,6 @@ public final class Signal {
             mean = d;
             rms = Math.sqrt(Math.max(0, sxx / sw));
         }
-        peak = peakNow;
-        sx = sxc = sxs = sxx = 0;
-        peakNow = 0;
     }
 
     /** Mean over the last tick. */

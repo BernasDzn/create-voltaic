@@ -27,6 +27,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.EarthElectrodeDevice;
 import net.minecraft.core.BlockPos;
@@ -42,6 +43,7 @@ import org.jetbrains.annotations.Nullable;
 public class EarthStakeBlockEntity extends WireConnectorBlockEntity implements IHaveGoggleInformation {
     /** Ticks between surveys of the ground. */
     static final int SURVEY_TICKS = 100;
+    private final ReadingNews news = new ReadingNews(this, 10);
     @Nullable
     private Soil.Survey survey;
     // what the goggles show (synced)
@@ -68,7 +70,7 @@ public class EarthStakeBlockEntity extends WireConnectorBlockEntity implements I
         if ((level.getGameTime() + worldPosition.hashCode()) % SURVEY_TICKS == 0) {
             resurvey();
         }
-        if (level.getGameTime() % 10 == 0 && LevelGrid.get(server).device(worldPosition) instanceof EarthElectrodeDevice e) {
+        if (LevelGrid.get(server).device(worldPosition) instanceof EarthElectrodeDevice e) {
             ohms = (float) e.resistance();
             networkOhms = (float) e.networkResistance();
             amps = (float) e.earthCurrent();
@@ -78,7 +80,9 @@ public class EarthStakeBlockEntity extends WireConnectorBlockEntity implements I
                 soil = survey.top().ordinal();
                 wet = survey.wet();
             }
-            sendData();
+            if (news.due()) {
+                sendData();
+            }
         }
     }
 

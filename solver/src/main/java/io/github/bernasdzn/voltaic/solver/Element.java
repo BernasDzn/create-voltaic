@@ -74,6 +74,15 @@ public abstract class Element {
     }
 
     /**
+     * Whether a nonlinear element's stamps are settled as a step begins, by what the steps before
+     * left (a filament's warmth, a rotor's speed), whatever the step itself comes to. A circuit
+     * with no nonlinear elements but such is linear within each step.
+     */
+    protected boolean fixedInStep() {
+        return false;
+    }
+
+    /**
      * Whether this element stores energy (a capacitor or an inductor). {@link Circuit#advance}
      * sizes its steps by the error at these elements' nodes only: a node with nothing
      * storing energy on it follows the others instantly, so a jump there is no error.

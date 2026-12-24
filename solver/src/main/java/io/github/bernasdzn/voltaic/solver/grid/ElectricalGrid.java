@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.solver.grid;
 
 import io.github.bernasdzn.voltaic.solver.element.Wire;
+import io.github.bernasdzn.voltaic.solver.lockstep.Share;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -284,8 +285,8 @@ public final class ElectricalGrid {
     }
 
     /**
-     * Wall time a network's solve may take per tick before it gives up for that tick and
-     * its simulated time falls behind (it {@linkplain Network#isRunningSlow runs slow}).
+     * Wall time the solves may take per tick, however busy the server is, before networks give up
+     * for that tick and their simulated time falls behind (they {@linkplain Network#isRunningSlow run slow}).
      */
     public long budgetNanos() {
         return budgetNanos;
@@ -337,10 +338,17 @@ public final class ElectricalGrid {
         this.onFault = handler;
     }
 
+    /** A network that gets a thread just before the deadline still gets this part of the budget. */
+    private static final int MIN_SLICE_PARTS = 10;
+
     private void stepGuarded(Network n, double dt, long deadline) {
+        long left = deadline - System.nanoTime();
+        if (left <= 0) {
+            n.sitOut(dt); // the tick's time is spent: those that have had least of it go first in the next
+            return;
+        }
         try {
-            // one that only got a thread late still gets its own budget
-            n.step(dt, Math.max(budgetNanos, deadline - System.nanoTime()));
+            n.step(dt, Math.max(left, budgetNanos / MIN_SLICE_PARTS));
         } catch (RuntimeException e) {
             faults.add(new Fault(n, e));
         }
@@ -354,20 +362,27 @@ public final class ElectricalGrid {
     /**
      * Rebuilds changed networks, then starts this tick's solves on {@code executor}.
      * {@code spareNanos} is the wall time from now that nobody is waiting for them (the rest
-     * of a game tick the server has finished early): a network that needs more than its
-     * {@linkplain #setBudgetNanos budget} may use all of it.
+     * of a game tick the server has finished early). All the networks together get that, or the
+     * {@linkplain #setBudgetNanos budget} if it is more; those that find it spent sit the
+     * tick out (see {@link Share}).
      */
     public void endTick(double dt, Executor executor, long spareNanos) {
         assertIdle();
         rebuildIfDirty();
-        long deadline = System.nanoTime() + spareNanos;
-        List<CompletableFuture<?>> futures = new ArrayList<>(networks.size());
+        long nanos = Math.max(budgetNanos, spareNanos);
+        long deadline = System.nanoTime() + nanos;
+        List<Network> order = new ArrayList<>(networks.size());
         for (Network n : networks) {
             if (n.isPaused()) {
                 n.skip(dt);
             } else {
-                futures.add(CompletableFuture.runAsync(() -> stepGuarded(n, dt, deadline), executor));
+                order.add(n);
             }
+        }
+        Share.inTurn(order, Network::share, nanos, executor, Share.dearest(Network::share));
+        List<CompletableFuture<?>> futures = new ArrayList<>(order.size());
+        for (Network n : order) {
+            futures.add(CompletableFuture.runAsync(() -> stepGuarded(n, dt, deadline), executor));
         }
         inFlight = CompletableFuture.allOf(futures.toArray(new CompletableFuture<?>[0]));
         time += dt;

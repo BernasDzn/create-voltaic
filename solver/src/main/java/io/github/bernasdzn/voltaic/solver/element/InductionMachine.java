@@ -112,6 +112,11 @@ public class InductionMachine extends Element {
     }
 
     @Override
+    protected boolean fixedInStep() {
+        return true;
+    }
+
+    @Override
     protected boolean storesEnergy() {
         return true;
     }

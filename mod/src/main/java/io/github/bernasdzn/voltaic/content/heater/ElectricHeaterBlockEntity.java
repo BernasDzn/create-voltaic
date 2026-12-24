@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.heater;
 
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
@@ -39,6 +40,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class ElectricHeaterBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
+    private final ReadingNews news = new ReadingNews(this, 10);
     /** Seconds for the coil to warm up or cool down. */
     public static final double TIME_CONSTANT = 3;
     /** Fraction of the coil's rated power needed to hold the heat level. */
@@ -96,7 +98,7 @@ public class ElectricHeaterBlockEntity extends SmartBlockEntity implements IHave
         if (state.getValue(BlazeBurnerBlock.HEAT_LEVEL) != heat) {
             level.setBlock(worldPosition, state.setValue(BlazeBurnerBlock.HEAT_LEVEL, heat), Block.UPDATE_ALL);
         }
-        if (level.getGameTime() % 10 == 0) {
+        if (news.due()) {
             sendData();
         }
     }

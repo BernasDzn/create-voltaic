@@ -95,6 +95,11 @@ public class CarbonPile extends Element {
     }
 
     @Override
+    protected boolean fixedInStep() {
+        return true;
+    }
+
+    @Override
     protected double maxStep() {
         // the regulating loop (field, pile, armature) works at a few hertz: follow it
         return 0.004;

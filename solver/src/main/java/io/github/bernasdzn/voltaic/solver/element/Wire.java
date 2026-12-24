@@ -114,6 +114,14 @@ public class Wire extends Resistor {
         lastSquare = i * i;
         double steady = AMBIENT_C
             + square / (gauge.ampacity * gauge.ampacity) * (gauge.maxTemperatureC - AMBIENT_C);
-        temperatureC += (steady - temperatureC) * (1 - Math.exp(-dt / THERMAL_TIME_CONSTANT));
+        if (dt != lastDt) {
+            lastDt = dt; // (a town has thousands of wires, and its steps are mostly alike)
+            settles = 1 - Math.exp(-dt / THERMAL_TIME_CONSTANT);
+        }
+        temperatureC += (steady - temperatureC) * settles;
     }
+
+    private double lastDt;
+    /** The part of the way to its steady temperature that the wire goes in a step of {@link #lastDt}. */
+    private double settles;
 }

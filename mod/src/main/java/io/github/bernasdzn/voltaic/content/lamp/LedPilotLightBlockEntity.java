@@ -21,6 +21,7 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.grid.Readout;
 import io.github.bernasdzn.voltaic.solver.grid.device.LedDevice;
 import io.github.bernasdzn.voltaic.util.Units;
@@ -40,6 +41,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * the tick just solved, with no smoothing, so the light switches as sharply as the circuit does.
  */
 public class LedPilotLightBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
+    private final ReadingNews news = new ReadingNews(this, 10);
     /** Junction current (of rated) above which the lens visibly glows. */
     public static final double GLOW = 0.03;
     /** Light level at the rated current: a panel indicator, not a room light. */
@@ -91,7 +93,7 @@ public class LedPilotLightBlockEntity extends SmartBlockEntity implements IHaveG
             level.setBlock(worldPosition, state.setValue(LedPilotLightBlock.LIT, lit)
                 .setValue(LedPilotLightBlock.LIGHT, light).setValue(LedPilotLightBlock.BURNT, burnt), Block.UPDATE_ALL);
         }
-        if (level.getGameTime() % 10 == 0) {
+        if (news.due()) {
             sendData();
         }
     }

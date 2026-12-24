@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.acmachines;
 
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
@@ -43,6 +44,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * meter or an undersized breaker will notice.
  */
 public class InductionMotorBlockEntity extends GeneratingKineticBlockEntity implements Readout {
+    private final ReadingNews news = new ReadingNews(this, 10);
     private static final int SPEED_UPDATE_INTERVAL = 10;
     /** Run-up time constant of rotor plus load, in seconds. */
     private static final double RUN_UP_SECONDS = 0.4;
@@ -115,7 +117,7 @@ public class InductionMotorBlockEntity extends GeneratingKineticBlockEntity impl
             cooldown = SPEED_UPDATE_INTERVAL;
             announced = rounded;
             updateGeneratedRotation();
-        } else if (level.getGameTime() % 10 == 0) {
+        } else if (news.due()) {
             sendData();
         }
     }

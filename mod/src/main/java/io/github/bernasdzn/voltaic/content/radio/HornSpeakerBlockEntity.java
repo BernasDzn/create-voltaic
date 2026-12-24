@@ -21,6 +21,7 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.grid.Readout;
 import io.github.bernasdzn.voltaic.solver.grid.device.LoudspeakerDevice;
 import io.github.bernasdzn.voltaic.sound.SoundStreams;
@@ -43,6 +44,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Sends what the horn's coil played each tick to the players in earshot, and keeps a burnt coil burnt. */
 public class HornSpeakerBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
+    private final ReadingNews news = new ReadingNews(this, 10);
     private boolean burnt;
     private float voltage;
     private float current;
@@ -88,7 +90,7 @@ public class HornSpeakerBlockEntity extends SmartBlockEntity implements IHaveGog
         voltage = (float) horn.voltage();
         current = (float) horn.current();
         loudness = (float) horn.loudness();
-        if (level.getGameTime() % 10 == 0) {
+        if (news.due()) {
             sendData();
         }
     }

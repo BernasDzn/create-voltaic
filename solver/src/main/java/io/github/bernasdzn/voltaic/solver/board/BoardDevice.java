@@ -296,6 +296,23 @@ public final class BoardDevice extends Device {
      * The network has been looked at already ({@link Network#prepareDrivingPoints}).
      */
     void readGrid() {
+        look();
+        gridRead = true;
+    }
+
+    @Override
+    protected boolean looksAtNetwork() {
+        return running();
+    }
+
+    /** Reads the grid as soon as it is solved, on the thread that did; {@link #readGrid} then finds it read, if nothing has changed since. */
+    @Override
+    protected void lookAtNetwork() {
+        network().prepareDrivingPoints(EXCHANGE_SECONDS);
+        look();
+    }
+
+    private void look() {
         if (!running()) {
             readGrid = null;
         } else if (network() == null || readGrid == null || readNetwork != network()
@@ -304,7 +321,6 @@ public final class BoardDevice extends Device {
             readNetwork = network();
             readVersion = readNetwork == null ? 0 : readNetwork.drivingPointsVersion();
         }
-        gridRead = true;
     }
 
     /** What the grid presented at each pin when it was last read, and which look at which network that was. */
@@ -400,15 +416,15 @@ public final class BoardDevice extends Device {
                 // microvolts its saturated output transistor wobbled by
                 // But mains that swings into a board swings out of it to anything there is, not only to
                 // what listens: a triac's lamp lives on it, and got a seventh of its volts from the means
-                if (kind == BoardDesign.PinKind.OUT && !board.hasChips() && swingHeard(i)) {
-                    boardSwing[i] = board.takePinSwing(i, EXCHANGE_SECONDS);
+                if (kind == BoardDesign.PinKind.OUT && !board.hasChips() && swingHeard(i) < Double.POSITIVE_INFINITY) {
+                    boardSwing[i] = board.takePinSwing(i, EXCHANGE_SECONDS, swingHeard(i));
                 } else if (kind == BoardDesign.PinKind.OUT && !board.hasChips() && stirred) {
-                    double[] swing = board.takePinSwing(i, EXCHANGE_SECONDS);
+                    double[] swing = board.takePinSwing(i, EXCHANGE_SECONDS, PlaybackSource.MIN_SWING);
                     boardSwing[i] = swing != null && carriesPower(swing, pinMean[i]) ? swing : null;
                 } else if (kind == BoardDesign.PinKind.OUT) {
                     board.ignorePinSwing(i);
                 } else if (kind == BoardDesign.PinKind.IN && !board.hasChips() && swingSent(i)) {
-                    gridSwing[i] = gridSources[i].take(EXCHANGE_SECONDS);
+                    gridSwing[i] = gridSources[i].take(EXCHANGE_SECONDS, leastHeard());
                 } else if (kind == BoardDesign.PinKind.IN) {
                     gridSources[i].ignore();
                 }
@@ -931,23 +947,41 @@ public final class BoardDevice extends Device {
     }
 
     /**
-     * Whether anything wired to pin {@code pin} does something with a swing it plays out:
-     * followed from the pin along wires, and on through junctions, switches, fuses and
-     * breakers, which only join wires. Not the whole network: a receiver's ground is shared
-     * with a lamp driver, and that board listening on its own inputs is no reason to record
-     * the receiver's output.
+     * The least swing, volts, that means anything to a board of nothing but keys, lamps, displays
+     * and the transistors that work them: under it, not even a transistor's junction (26 mV for
+     * each time its current grows by e) tells the difference.
      */
-    private boolean swingHeard(int pin) {
+    static final double PLAIN_SWING = 0.01;
+
+    /**
+     * The least swing on an input that this board does anything with. The microvolts a sign lamp's
+     * wire moved by, as the boards beside it drew more or less, are sound to an amplifier; taken
+     * for sound, they held a calculator of forty boards to steps of a sample, a third of its speed.
+     */
+    private double leastHeard() {
+        return board.isPlain() ? PLAIN_SWING : PlaybackSource.MIN_SWING;
+    }
+
+    /**
+     * The least swing out of pin {@code pin} that anything wired to it does something with,
+     * infinite if nothing there takes any: followed from the pin along wires, and on through
+     * junctions, switches, fuses and breakers, which only join wires. Not the whole network: a
+     * receiver's ground is shared with a lamp driver, and that board listening on its own inputs
+     * is no reason to record the receiver's output.
+     */
+    private double swingHeard(int pin) {
         Network n = network();
         // (a scope's probe doesn't count: it watches what the circuit does, and recording for
         // it put the output back on the swing trade, where a crystal receiver probed on CARRIER
         // got one word in four wrong that it got right unprobed)
         if (n == null) {
-            return true;
+            return PlaybackSource.MIN_SWING;
         }
         follow(n);
-        if (heard[pin] == null) {
-            heard[pin] = reaches(n, pin, (d, terminal) -> d.hearsSwings());
+        if (Double.isNaN(heard[pin])) {
+            heard[pin] = reaches(n, pin, (d, terminal) -> d.hearsSwings() && !(d instanceof BoardDevice b && b.board.isPlain()))
+                ? PlaybackSource.MIN_SWING
+                : reaches(n, pin, (d, terminal) -> d.hearsSwings()) ? PLAIN_SWING : Double.POSITIVE_INFINITY;
         }
         return heard[pin];
     }
@@ -963,11 +997,12 @@ public final class BoardDevice extends Device {
             return true;
         }
         follow(n);
-        if (heard[pin] == null) {
+        if (Double.isNaN(heard[pin])) {
             heard[pin] = reaches(n, pin, (d, terminal) -> !(d instanceof BoardDevice b)
-                || !b.board.hasChips() && terminal < b.pins && b.design().pins().get(terminal).kind() != BoardDesign.PinKind.IN);
+                || !b.board.hasChips() && terminal < b.pins && b.design().pins().get(terminal).kind() != BoardDesign.PinKind.IN)
+                ? leastHeard() : Double.POSITIVE_INFINITY;
         }
-        return heard[pin];
+        return heard[pin] < Double.POSITIVE_INFINITY;
     }
 
     /**
@@ -1002,15 +1037,16 @@ public final class BoardDevice extends Device {
     private void follow(Network n) {
         if (n != heardIn) {
             heardIn = n;
-            heard = new Boolean[pins];
+            heard = new double[pins];
+            java.util.Arrays.fill(heard, Double.NaN);
         }
     }
 
     private Network heardIn;
     /** Whether anything swung into the board on an input last tick: AC, or sound. */
     private boolean stirred;
-    /** By pin: whether an output's swing is heard, or an input's sent; null until followed. */
-    private Boolean[] heard;
+    /** By pin: the least of an output's swing that is heard, or of an input's that is sent (infinite: none); NaN until followed. */
+    private double[] heard;
 
     private boolean reaches(Network n, int pin, java.util.function.BiPredicate<Device, Integer> wanted) {
         java.util.Map<Long, Device> byId = new java.util.HashMap<>();

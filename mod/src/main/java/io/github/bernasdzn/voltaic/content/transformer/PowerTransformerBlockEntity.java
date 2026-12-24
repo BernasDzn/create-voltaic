@@ -21,6 +21,7 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.solver.grid.Network;
 import io.github.bernasdzn.voltaic.solver.grid.device.TransformerDevice;
 import io.github.bernasdzn.voltaic.util.Units;
@@ -44,6 +45,7 @@ import net.minecraft.world.phys.Vec3;
  * sustained one scorches the radiators.
  */
 public class PowerTransformerBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+    private final ReadingNews news = new ReadingNews(this, 10);
     private static final double AMBIENT_C = 20;
     /** Top-oil temperature rise at rated load. */
     private static final double RATED_RISE_C = 55;
@@ -104,7 +106,7 @@ public class PowerTransformerBlockEntity extends SmartBlockEntity implements IHa
             Vec3 top = Vec3.atLowerCornerOf(worldPosition).add(1, 1.5, 1);
             serverLevel.sendParticles(ParticleTypes.SMOKE, top.x, top.y, top.z, 2, 0.6, 0.1, 0.6, 0.01);
         }
-        if (level.getGameTime() % 10 == 0) {
+        if (news.due()) {
             sendData();
         }
     }

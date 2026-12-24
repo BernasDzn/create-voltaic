@@ -168,6 +168,7 @@ public final class SparseLu {
         for (int p = 0; p < lnz; p++) {
             li[p] = pinv[li[p]];
         }
+        structure++;
         factored = true;
         return true;
     }
@@ -331,6 +332,97 @@ public final class SparseLu {
         for (int k = 0; k < n; k++) {
             b[q[k]] = y[k];
         }
+    }
+
+    /**
+     * What a unit current from {@code b} to {@code a} makes of {@code x[a] - x[b]}: for the matrix of
+     * a circuit, the resistance across the two (-1: ground). The same as a {@link #solve} for that
+     * current, but it goes only through the columns the two ends reach, a few dozen of a
+     * thousand, which counts when a network is asked at every pin of every board on it.
+     */
+    double across(int a, int b) {
+        if (rowsOf != structure) {
+            layOutRows();
+        }
+        // with A Q = P L U and c = e_a - e_b: c' A^-1 c = (U^-T Q' c) . (L^-1 P' c)
+        double[] y = work;
+        double[] v = across;
+        Arrays.fill(y, 0);
+        Arrays.fill(v, 0);
+        int first = n, start = n;
+        if (a >= 0) {
+            y[pinv[a]] += 1;
+            v[qinv[a]] += 1;
+            first = pinv[a];
+            start = qinv[a];
+        }
+        if (b >= 0) {
+            y[pinv[b]] -= 1;
+            v[qinv[b]] -= 1;
+            first = Math.min(first, pinv[b]);
+            start = Math.min(start, qinv[b]);
+        }
+        for (int j = first; j < n; j++) {
+            double yj = y[j];
+            if (yj == 0) {
+                continue;
+            }
+            for (int p = lp[j] + 1, end = lp[j + 1]; p < end; p++) {
+                y[li[p]] -= lx[p] * yj;
+            }
+        }
+        double sum = 0;
+        for (int k = start; k < n; k++) {
+            if (v[k] == 0) {
+                continue;
+            }
+            double vk = v[k] / ux[up[k + 1] - 1];
+            sum += vk * y[k];
+            for (int p = urp[k], end = urp[k + 1]; p < end; p++) {
+                v[urj[p]] -= ux[urx[p]] * vk;
+            }
+        }
+        return sum;
+    }
+
+    /** Counts the times {@link #factor} laid the factors out anew, and which of them {@link #urp} is of. */
+    private int structure;
+    private int rowsOf = -1;
+    /** U off its diagonal, by rows: row k has columns {@code urj[urp[k]..urp[k+1])}, values at {@code ux[urx[..]]}. */
+    private int[] urp;
+    private int[] urj;
+    private int[] urx;
+    private int[] qinv;
+    private double[] across;
+
+    private void layOutRows() {
+        if (qinv == null) {
+            qinv = new int[n];
+            for (int k = 0; k < n; k++) {
+                qinv[q[k]] = k;
+            }
+            across = new double[n];
+        }
+        urp = new int[n + 1];
+        for (int k = 0; k < n; k++) {
+            for (int p = up[k]; p < up[k + 1] - 1; p++) {
+                urp[ui[p] + 1]++;
+            }
+        }
+        for (int k = 0; k < n; k++) {
+            urp[k + 1] += urp[k];
+        }
+        urj = new int[urp[n]];
+        urx = new int[urp[n]];
+        int[] next = Arrays.copyOf(urp, n);
+        for (int k = 0; k < n; k++) {
+            for (int p = up[k]; p < up[k + 1] - 1; p++) {
+                int e = next[ui[p]]++;
+                urj[e] = k;
+                urx[e] = p;
+            }
+        }
+        rowsOf = structure;
     }
 
     /**

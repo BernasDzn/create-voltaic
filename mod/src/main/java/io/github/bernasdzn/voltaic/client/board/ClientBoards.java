@@ -19,6 +19,8 @@ package io.github.bernasdzn.voltaic.client.board;
 
 import io.github.bernasdzn.voltaic.VoltaicSounds;
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
+import io.github.bernasdzn.voltaic.network.BoardIndicatorsPayload;
+import io.github.bernasdzn.voltaic.network.BoardReadingsPayload;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import java.util.HashMap;
 import java.util.Map;
@@ -28,18 +30,25 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 
-/** Client end of {@link io.github.bernasdzn.voltaic.network.BoardIndicatorsPayload}, and the boards' buzzers. */
+/** Client end of {@link BoardIndicatorsPayload} and {@link BoardReadingsPayload}, and the boards' buzzers. */
 public final class ClientBoards {
     /** Buzzers sounding, by board position and part. */
     private static final Map<Long, BuzzerSound> SOUNDING = new HashMap<>();
 
     private ClientBoards() {}
 
-    public static void receive(BlockPos pos, short[] values, boolean[] failed) {
+    public static void receive(BoardIndicatorsPayload news) {
         var level = Minecraft.getInstance().level;
-        if (level != null && level.getBlockEntity(pos) instanceof CircuitBoardBlockEntity be) {
-            be.receiveIndicators(values, failed);
+        if (level != null && level.getBlockEntity(news.pos()) instanceof CircuitBoardBlockEntity be) {
+            be.receive(news);
             sound(be);
+        }
+    }
+
+    public static void receive(BoardReadingsPayload news) {
+        var level = Minecraft.getInstance().level;
+        if (level != null && level.getBlockEntity(news.pos()) instanceof CircuitBoardBlockEntity be) {
+            be.receive(news);
         }
     }
 

@@ -85,6 +85,8 @@ public final class LevelGrid extends SavedData {
     private final ElectricalGrid grid = new ElectricalGrid();
     private final BoardHost boards = new BoardHost(grid);
     private final List<CableLink> cables = new ArrayList<>();
+    /** The same by the blocks they end at: a big base has thousands of wires. */
+    private final Map<Long, List<CableLink>> cablesByBlock = new HashMap<>();
     /** Auxiliary device ids of two-device blocks, by block position. */
     private final Map<Long, Long> auxIds = new HashMap<>();
     @Nullable
@@ -208,12 +210,12 @@ public final class LevelGrid extends SavedData {
         Device old = grid.device(id);
         int n = old != null && old.frame() != null && device.frame() == null
             && device.terminalCount() == old.terminalCount() ? old.allTerminals() : device.allTerminals();
-        for (CableLink c : cables) {
+        for (CableLink c : cablesByBlock.getOrDefault(id, List.of())) {
             if ((c.a() == id && c.termA() >= n) || (c.b() == id && c.termB() >= n)) {
                 dropped.add(c);
             }
         }
-        cables.removeAll(dropped);
+        dropped.forEach(this::takeOff);
         grid.replaceDevice(device); // drops the grid side of those wires
         setDirty();
         if (!dropped.isEmpty()) {
@@ -232,14 +234,8 @@ public final class LevelGrid extends SavedData {
         if (grid.removeDevice(id) == null) {
             return List.of();
         }
-        List<CableLink> removed = new ArrayList<>();
-        cables.removeIf(c -> {
-            if (c.touches(id)) {
-                removed.add(c);
-                return true;
-            }
-            return false;
-        });
+        List<CableLink> removed = cablesAt(pos);
+        removed.forEach(this::takeOff);
         setDirty();
         if (!removed.isEmpty()) {
             syncCables();
@@ -254,19 +250,30 @@ public final class LevelGrid extends SavedData {
     }
 
     public List<CableLink> cablesAt(BlockPos pos) {
-        long id = pos.asLong();
-        List<CableLink> out = new ArrayList<>();
-        for (CableLink c : cables) {
-            if (c.touches(id)) {
-                out.add(c);
+        return new ArrayList<>(cablesByBlock.getOrDefault(pos.asLong(), List.of()));
+    }
+
+    private void putUp(CableLink link) {
+        cables.add(link);
+        cablesByBlock.computeIfAbsent(link.a(), k -> new ArrayList<>(2)).add(link);
+        if (link.b() != link.a()) {
+            cablesByBlock.computeIfAbsent(link.b(), k -> new ArrayList<>(2)).add(link);
+        }
+    }
+
+    private boolean takeOff(CableLink link) {
+        for (long end : new long[] {link.a(), link.b()}) {
+            List<CableLink> there = cablesByBlock.get(end);
+            if (there != null && there.remove(link) && there.isEmpty()) {
+                cablesByBlock.remove(end);
             }
         }
-        return out;
+        return cables.remove(link);
     }
 
     @Nullable
     public CableLink findCable(BlockPos a, int termA, BlockPos b, int termB) {
-        for (CableLink c : cables) {
+        for (CableLink c : cablesByBlock.getOrDefault(a.asLong(), List.of())) {
             if (c.joins(a.asLong(), termA, b.asLong(), termB)) {
                 return c;
             }
@@ -284,7 +291,7 @@ public final class LevelGrid extends SavedData {
         }
         Connection wire = grid.connect(deviceTerminal(a, termA), deviceTerminal(b, termB), gauge, length);
         CableLink link = new CableLink(a.asLong(), termA, b.asLong(), termB, gauge, length, wire, false);
-        cables.add(link);
+        putUp(link);
         setDirty();
         syncCables();
         return link;
@@ -304,7 +311,7 @@ public final class LevelGrid extends SavedData {
             }
             Connection wire = grid.connect(deviceTerminal(a, t), deviceTerminal(b, t), Wire.Gauge.HEAVY,
                 BUSBAR_LENGTH);
-            cables.add(new CableLink(a.asLong(), t, b.asLong(), t, Wire.Gauge.HEAVY, BUSBAR_LENGTH, wire, true));
+            putUp(new CableLink(a.asLong(), t, b.asLong(), t, Wire.Gauge.HEAVY, BUSBAR_LENGTH, wire, true));
         }
         setDirty();
     }
@@ -361,7 +368,7 @@ public final class LevelGrid extends SavedData {
                 return true; // nonsense: drop it
             }
             Connection wire = grid.connect(deviceTerminal(w.a, w.termA), deviceTerminal(w.b, w.termB), w.gauge, w.length);
-            cables.add(new CableLink(w.a.asLong(), w.termA, w.b.asLong(), w.termB, w.gauge, w.length, wire, w.busbar));
+            putUp(new CableLink(w.a.asLong(), w.termA, w.b.asLong(), w.termB, w.gauge, w.length, wire, w.busbar));
             setDirty();
             syncCables();
             return true;
@@ -371,7 +378,7 @@ public final class LevelGrid extends SavedData {
     }
 
     public void disconnect(CableLink link) {
-        if (cables.remove(link)) {
+        if (takeOff(link)) {
             grid.disconnect(link.wire());
             setDirty();
             syncCables();
@@ -423,6 +430,7 @@ public final class LevelGrid extends SavedData {
             for (int i = 0; i < arr.length; i++) {
                 arr[i] = temps.get(i);
             }
+            sendCables(); // the temperatures go by the order of the wires
             PacketDistributor.sendToPlayersInDimension(level, new CableHeatPayload(arr));
             sentHeat = anyHot;
         }
@@ -513,6 +521,7 @@ public final class LevelGrid extends SavedData {
     void endTick(long spareNanos) {
         long t0 = System.nanoTime();
         servicePending();
+        sendCables();
         if (!grid.devices().isEmpty()) {
             pauseUnloaded();
             grid.endTick(TICK_SECONDS, SOLVER, spareNanos - (System.nanoTime() - t0));
@@ -615,8 +624,17 @@ public final class LevelGrid extends SavedData {
         return new CableSyncPayload(entries);
     }
 
+    /** Whether wires went up or came down since the players last heard of them. */
+    private boolean cablesChanged;
+
+    /** Tells the players of the wires at the end of the tick, once however many changed: a schematic strings hundreds. */
     private void syncCables() {
-        if (level != null) {
+        cablesChanged = true;
+    }
+
+    private void sendCables() {
+        if (cablesChanged && level != null) {
+            cablesChanged = false;
             PacketDistributor.sendToPlayersInDimension(level, syncPayload());
         }
     }
@@ -705,7 +723,7 @@ public final class LevelGrid extends SavedData {
                 Connection wire = lg.grid.connect(new Terminal(ct.getLong("DevA"), ct.getInt("DevTermA")),
                     new Terminal(ct.getLong("DevB"), ct.getInt("DevTermB")), gauge, len);
                 restoreTemp(wire, ct.getDouble("Temp"));
-                lg.cables.add(new CableLink(ct.getLong("A"), ct.getInt("TermA"), ct.getLong("B"), ct.getInt("TermB"),
+                lg.putUp(new CableLink(ct.getLong("A"), ct.getInt("TermA"), ct.getLong("B"), ct.getInt("TermB"),
                     gauge, len, wire, ct.getBoolean("Busbar")));
             } catch (IllegalArgumentException e) {
                 Voltaic.LOGGER.warn("Dropping invalid wire {}: {}", ct, e.getMessage());
@@ -732,9 +750,9 @@ public final class LevelGrid extends SavedData {
                 restoreTemp(cable.positive(), ct.getDouble("TempPos"));
                 restoreTemp(cable.negative(), ct.getDouble("TempNeg"));
                 boolean busbar = ct.getBoolean("Busbar");
-                lg.cables.add(new CableLink(ct.getLong("A"), portA * 2, ct.getLong("B"), portB * 2, gauge, len,
+                lg.putUp(new CableLink(ct.getLong("A"), portA * 2, ct.getLong("B"), portB * 2, gauge, len,
                     cable.positive(), busbar));
-                lg.cables.add(new CableLink(ct.getLong("A"), portA * 2 + 1, ct.getLong("B"), portB * 2 + 1, gauge, len,
+                lg.putUp(new CableLink(ct.getLong("A"), portA * 2 + 1, ct.getLong("B"), portB * 2 + 1, gauge, len,
                     cable.negative(), busbar));
             } catch (IllegalArgumentException e) {
                 Voltaic.LOGGER.warn("Dropping invalid cable {}: {}", ct, e.getMessage());

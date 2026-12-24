@@ -22,6 +22,7 @@ import com.simibubi.create.content.kinetics.belt.behaviour.TransportedItemStackH
 import com.simibubi.create.content.kinetics.belt.transport.TransportedItemStack;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
 import io.github.bernasdzn.voltaic.VoltaicDataComponents;
 import io.github.bernasdzn.voltaic.VoltaicRecipeTypes;
@@ -73,6 +74,7 @@ import org.jetbrains.annotations.NotNull;
  */
 public abstract class AbstractMagnetBlockEntity<D extends Device & FaceMagnetDevice> extends SmartBlockEntity
     implements MagnetFace {
+    private final ReadingNews news = new ReadingNews(this, 10);
     /** Held stacks, laid out 3 by 3 on the pole face. */
     public static final int SLOTS = 9;
     /** Field at the face below which the magnet does nothing at all, tesla. */
@@ -263,7 +265,7 @@ public abstract class AbstractMagnetBlockEntity<D extends Device & FaceMagnetDev
                 drop(i);
             }
         }
-        if (heldDirty || level.getGameTime() % 10 == 0) {
+        if (heldDirty || news.due()) {
             heldDirty = false;
             sendData();
         }

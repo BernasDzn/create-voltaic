@@ -21,6 +21,7 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.solver.grid.device.FieldControllerDevice;
 import io.github.bernasdzn.voltaic.util.Units;
 import java.util.List;
@@ -36,6 +37,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class FieldControllerBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+    private final ReadingNews news = new ReadingNews(this, 10);
     /** Where the operator left the handle, -NOTCHES (full reverse) to NOTCHES (full forward). */
     private int notch;
     private int signal;
@@ -106,7 +108,7 @@ public class FieldControllerBlockEntity extends SmartBlockEntity implements IHav
         output = (float) controller.outputVoltage();
         outputAmps = (float) controller.outputCurrent();
         supply = (float) controller.supplyVoltage();
-        if (level.getGameTime() % 10 == 0) {
+        if (news.due()) {
             sendData();
         }
     }

@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.fuse;
 
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.util.Placement;
 
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
@@ -42,6 +43,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 public class FuseBoxBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+    private final ReadingNews news = new ReadingNews(this, 10);
     // readouts synced to the client
     private float rating = (float) FuseBoxBlock.DEFAULT_RATING;
     private float current;
@@ -79,7 +81,7 @@ public class FuseBoxBlockEntity extends SmartBlockEntity implements IHaveGoggleI
                 blowEffects(serverLevel, state);
             }
         }
-        if (level.getGameTime() % 10 == 0) {
+        if (news.due()) {
             sendData();
         }
     }

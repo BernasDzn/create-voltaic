@@ -21,6 +21,7 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
+import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.solver.grid.device.SynchroscopeDevice;
 import io.github.bernasdzn.voltaic.util.Units;
 import java.util.List;
@@ -35,6 +36,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class SynchroscopeBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+    private final ReadingNews news = new ReadingNews(this, 2);
     // synced readouts
     private boolean live;
     private float angle; // degrees, incoming ahead of bus
@@ -89,7 +91,7 @@ public class SynchroscopeBlockEntity extends SmartBlockEntity implements IHaveGo
             comparator = newComparator;
             level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
         }
-        if (level.getGameTime() % 2 == 0) {
+        if (news.due()) {
             sendData();
         }
     }

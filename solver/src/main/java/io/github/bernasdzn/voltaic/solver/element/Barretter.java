@@ -105,6 +105,11 @@ public class Barretter extends Element {
     }
 
     @Override
+    protected boolean fixedInStep() {
+        return true;
+    }
+
+    @Override
     protected void startIteration(double dt) {
         resistance = perKelvin * (rise + OFFSET);
     }

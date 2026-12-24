@@ -1998,11 +1998,7 @@ public final class Board {
             return out;
         }
         int edges = edgeSources.size();
-        int[] a = new int[edges], b = new int[edges];
-        for (int e = 0; e < edges; e++) {
-            a[e] = edgeNodes.get(e);
-        }
-        double[] parallel = circuit.drivingPointResistances(a, b, timeScale);
+        double[] parallel = edgeResistances(timeScale);
         double lo = 0, hi = 0;
         for (int n = 1; n < circuit.nodeCount(); n++) {
             // a carrier's envelope is no voltage a pin can be held at (its tank can ring at
@@ -2072,6 +2068,26 @@ public final class Board {
         return out;
     }
 
+    /** The driving-point resistance at each edge, its outside branch included. */
+    private double[] edgeResistances(double timeScale) {
+        int[] a = new int[edgeSources.size()];
+        for (int e = 0; e < a.length; e++) {
+            a[e] = edgeNodes.get(e);
+        }
+        return circuit.drivingPointResistances(a, new int[a.length], timeScale);
+    }
+
+    /**
+     * Works out ahead the dearest part of what the next {@link #takePinEquivalents} will ask, on the
+     * thread that has just run the board: the circuit keeps it as long as nothing on it changes,
+     * so the game's thread finds it done.
+     */
+    public void prepareEquivalents(double timeScale) {
+        if (circuit != null && !edgeSources.isEmpty()) {
+            edgeResistances(timeScale);
+        }
+    }
+
     private double lastPeriod;
     private Circuit inductiveOf;
     private boolean inductive;
@@ -2109,11 +2125,11 @@ public final class Board {
     /**
      * What pin {@code pin}'s edge recorded of the board over the last tick: the swing of
      * the board's own voltage there about its mean, at {@link PlaybackSource#RATE}, or
-     * null if it hardly swung (or the pin has no edge). Call once a tick, with the
-     * equivalents.
+     * null if it swung less than {@code least} volts (or the pin has no edge). Call once a
+     * tick, with the equivalents.
      */
-    public double[] takePinSwing(int pin, double tickLength) {
-        return circuit == null || pinEdge[pin] < 0 ? null : edgeSources.get(pinEdge[pin]).take(tickLength);
+    public double[] takePinSwing(int pin, double tickLength, double least) {
+        return circuit == null || pinEdge[pin] < 0 ? null : edgeSources.get(pinEdge[pin]).take(tickLength, least);
     }
 
     /** Pin {@code pin}'s swing goes nowhere this tick: its edge stops recording (see {@link PlaybackSource#ignore}). */

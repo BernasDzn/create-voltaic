@@ -110,6 +110,11 @@ public class Thermistor extends Element {
     }
 
     @Override
+    protected boolean fixedInStep() {
+        return true;
+    }
+
+    @Override
     protected void startIteration(double dt) {
         resistance = resistanceAt(body);
     }

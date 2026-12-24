@@ -28,6 +28,7 @@ import java.util.Arrays;
  */
 final class SparseSystem {
     private int n;
+    private int nodes;
     private long[] keys = new long[64];
     private int[] slotOf = new int[64];
     private int slotCount;
@@ -54,6 +55,7 @@ final class SparseSystem {
     private int[] rp;
     private int[] rowSlot;
     private int[] rowCol;     // the column of rowSlot[p]
+    private int[] rowNodes;   // where in the row the columns of nodes end: they come first
 
     // latency: unknowns frozen at known values and left out of the factorization
     private boolean[] frozen = new boolean[0];
@@ -81,9 +83,11 @@ final class SparseSystem {
 
     private int generation;
 
-    void reset(int size) {
+    /** Empties it, for a circuit of {@code size} unknowns, the first {@code nodes} of them voltages. */
+    void reset(int size, int nodes) {
         generation++;
         n = size;
+        this.nodes = nodes;
         Arrays.fill(keys, -1L);
         slotCount = 0;
         baseCount = 0;
@@ -371,11 +375,27 @@ final class SparseSystem {
         return patternChanged;
     }
 
-    /** {@code out = b - A x} with the matrix as it stands (pattern laid out by {@link #factor}). */
+    /**
+     * {@code out = b - A x} with the matrix as it stands (pattern laid out by {@link #factor}),
+     * the currents between nodes taken from the voltages between them (see
+     * {@link Circuit#setJacobianReuse}'s steps, which do the same for a dense matrix).
+     */
     void residual(double[] x, double[] b, double[] out) {
         for (int i = 0; i < n; i++) {
             double r = b[i];
-            for (int p = rp[i], end = rp[i + 1]; p < end; p++) {
+            int p = rp[i];
+            if (i < nodes) {
+                double xi = x[i];
+                double sum = 0;
+                for (int end = rowNodes[i]; p < end; p++) {
+                    int s = rowSlot[p];
+                    double g = val[s] + held[s];
+                    sum += g;
+                    r -= g * (x[rowCol[p]] - xi);
+                }
+                r -= sum * xi;
+            }
+            for (int end = rp[i + 1]; p < end; p++) {
                 int s = rowSlot[p];
                 r -= (val[s] + held[s]) * x[rowCol[p]];
             }
@@ -432,6 +452,11 @@ final class SparseSystem {
 
     void solve(double[] b) {
         lu.solve(b);
+    }
+
+    /** The change in {@code x[a] - x[b]} for a unit into row {@code a} and out of {@code b} (-1: neither); see {@link SparseLu#across}. */
+    double across(int a, int b) {
+        return lu.across(a, b);
     }
 
     /**
@@ -585,9 +610,19 @@ final class SparseSystem {
         rowSlot = new int[slotCount];
         rowCol = new int[slotCount];
         for (int s = 0; s < slotCount; s++) {
-            int p = nextRow[slotRow[s]]++;
-            rowSlot[p] = s;
-            rowCol[p] = slotCol[s];
+            if (slotCol[s] < nodes) {
+                int p = nextRow[slotRow[s]]++;
+                rowSlot[p] = s;
+                rowCol[p] = slotCol[s];
+            }
+        }
+        rowNodes = nextRow.clone();
+        for (int s = 0; s < slotCount; s++) {
+            if (slotCol[s] >= nodes) {
+                int p = nextRow[slotRow[s]]++;
+                rowSlot[p] = s;
+                rowCol[p] = slotCol[s];
+            }
         }
         patternChanged = false;
     }

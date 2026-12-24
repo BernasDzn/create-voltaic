@@ -91,6 +91,11 @@ public class Polyfuse extends Element {
     }
 
     @Override
+    protected boolean fixedInStep() {
+        return true;
+    }
+
+    @Override
     protected void startIteration(double dt) {
         resistance = at(celsius);
     }
