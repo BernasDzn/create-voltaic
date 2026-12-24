@@ -45,7 +45,7 @@ import java.util.concurrent.Executors;
  *                            server; answers how many it took
  *   v A.PIN                  volts there, above the board's ground (a load's: across it)
  *   show BOARD PART          the two numbers its part shows
- *   burnt                    boards that burnt, and why
+ *   burnt                    boards that burnt, and why, or whose copper melted
  *   cost                     since the last call: ms a tick and worst ms of the grid and of each board, the grid's
  *                            sub-steps and factorizations a tick, its nodes
  * </pre>
@@ -197,8 +197,13 @@ public final class MachineBench {
             case "burnt" -> {
                 StringBuilder sb = new StringBuilder();
                 devices.forEach((n, d) -> {
-                    if (d instanceof BoardDevice b && b.burnt()) {
-                        sb.append(n).append(": ").append(b.burnCause()).append("; ");
+                    if (d instanceof BoardDevice b) {
+                        if (b.burnt()) {
+                            sb.append(n).append(": ").append(b.burnCause()).append("; ");
+                        }
+                        if (b.board().copper() != null && b.board().copper().segments().stream().anyMatch(Copper.Segment::burnt)) {
+                            sb.append(n).append(": its copper melted; ");
+                        }
                     }
                 });
                 return sb.isEmpty() ? "none" : sb.toString();
