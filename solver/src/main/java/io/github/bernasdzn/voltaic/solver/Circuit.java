@@ -66,16 +66,20 @@ public final class Circuit {
 
     private double gmin = 1e-12;
     /**
-     * The capacitance to its surroundings that any real track with its leads has, farads. It is
-     * far too little to matter, so it is left out, until a step fails: then the
-     * next {@link #STRAY_STEPS} have it. Some circuits snap from one state into another (a latch,
-     * a Schmitt trigger, an amplifier whose output a speaker's coil pushes past its supply), and at
-     * that moment their equations have no solution near the state they are in, however short the
-     * step. What takes a real one across is that its nodes can't jump, and these few picofarads are
-     * all that holds them.
+     * The capacitance to its surroundings that any real node has, even inside a chip, farads. It is
+     * far too little to matter, so it is left out until even the shortest step fails: then the next
+     * {@link #STRAY_STEPS} have it. Some circuits snap from one state into another (an amplifier whose
+     * output a speaker's coil pushes past its supply), and at that moment their equations may have no
+     * solution near the state they are in, however short the step. What takes a real one across is that
+     * its nodes can't jump, and this is all that holds them. A circuit that needed it once gets it
+     * again as soon as a step below {@link #STRAY_BELOW} fails. (No other does: it is enough to
+     * tip a latch the other way as it is switched on, or to set a regulator singing.)
      */
-    private static final double STRAY_FARADS = 10e-12;
+    private static final double STRAY_FARADS = 1e-12;
+    private static final double STRAY_BELOW = 1e-7;
     private static final int STRAY_STEPS = 20;
+    /** Whether it ever took {@link #STRAY_FARADS} to find a way on. */
+    private boolean snaps;
     /** How many more steps have {@link #STRAY_FARADS}; and what the matrix has of it, siemens. */
     private int strayFor;
     private double strayStamped;
@@ -938,7 +942,15 @@ public final class Circuit {
             if (!r.ok()) {
                 failures++;
                 dampNext = true;
-                strayFor = STRAY_STEPS;
+                boolean strays = strayFor > 0;
+                if (shortest || snaps && dt <= STRAY_BELOW) {
+                    snaps = true;
+                    strayFor = STRAY_STEPS;
+                }
+                if (shortest && !strays) {
+                    h = STRAY_BELOW / 8;
+                    continue;
+                }
                 if (shortest) {
                     // even the shortest step fails: give up on this span, keep the last good state
                     ok = false;
