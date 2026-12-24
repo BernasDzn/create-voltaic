@@ -73,7 +73,8 @@ public enum CreativeSection {
         VoltaicBlocks.CREATIVE_ELECTRONIC_LOAD, VoltaicBlocks.CREATIVE_PCB_TABLE)),
     RADIO(s -> s.add(VoltaicBlocks.AERIAL_MAST, VoltaicBlocks.AERIAL_INSULATOR, VoltaicBlocks.LOOP_AERIAL,
         VoltaicBlocks.HORN_SPEAKER, VoltaicBlocks.TAPE_TRANSMITTER, VoltaicBlocks.MORSE_REGISTER,
-        VoltaicItems.TAPE_PUNCH, VoltaicItems.PAPER_TAPE, VoltaicItems.PUNCHED_TAPE, VoltaicItems.INKED_TAPE)),
+        VoltaicItems.TAPE_PUNCH, VoltaicItems.PAPER_TAPE, VoltaicItems.PUNCHED_TAPE, VoltaicItems.INKED_TAPE,
+        VoltaicBlocks.TAPE_RECORDER, VoltaicItems.MAGNETIC_TAPE)),
 
     FABRICATION(s -> {
         s.add(VoltaicBlocks.DRAFTING_TABLE, VoltaicBlocks.UV_EXPOSURE_UNIT, VoltaicBlocks.CNC_ROUTER,

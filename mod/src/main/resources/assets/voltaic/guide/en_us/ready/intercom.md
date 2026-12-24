@@ -13,7 +13,7 @@ file: intercom
 
 1. The lever is inside. Down, and the lamp under it lights.
 2. Outside, **CALL** sounds the buzzer inside and lights its lamp.
-3. Make a sound at one side, a note block for one, and it comes out of the other side's speaker. **VOL** sets how loud.
+3. Talk at one side, if you have [Simple Voice Chat](guide:parts/microphone#your-own-voice), or play a note block there, and it comes out of the other side's speaker. **VOL** sets how loud.
 4. Inside, **OPEN** lets the caller in: the door stands open for some five seconds.
 
 ## Inside

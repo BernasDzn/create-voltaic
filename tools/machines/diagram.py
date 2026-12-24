@@ -36,7 +36,7 @@ LETTER = {'RESISTOR': 'R', 'CAPACITOR': 'C', 'ELECTROLYTIC': 'C', 'VARCAP': 'C',
           'NPN': 'Q', 'PNP': 'Q', 'NMOS': 'Q', 'PMOS': 'Q', 'JFET': 'Q', 'DARLINGTON': 'Q', 'IGBT': 'Q', 'SCR': 'Q', 'PHOTOTRANSISTOR': 'Q',
           'BUTTON': 'S', 'SLIDE_SWITCH': 'S', 'REDSTONE_RELAY': 'S', 'POT': 'R', 'TRANSFORMER': 'T', 'QUARTZ': 'X', 'COIN_CELL': 'B',
           'POLYFUSE': 'F', 'VOLTMETER': 'M', 'RF_AMMETER': 'M', 'BUZZER': 'B', 'SPEAKER': 'B', 'MICROPHONE': 'B', 'SEVEN_SEGMENT': 'D',
-          'SOURCE': 'V', 'AC_SOURCE': 'V', 'MOTOR': 'M', 'CONTACTOR': 'K', 'AERIAL': 'A', 'EARTH': 'E', 'LAMP': 'H'}
+          'SOURCE': 'V', 'AC_SOURCE': 'V', 'MOTOR': 'M', 'TAPE': 'P', 'CONTACTOR': 'K', 'AERIAL': 'A', 'EARTH': 'E', 'LAMP': 'H'}
 WITH_VALUE = {'RESISTOR', 'CAPACITOR', 'ELECTROLYTIC', 'INDUCTOR', 'POT', 'VARCAP', 'COIL', 'RESISTOR_NETWORK'}
 
 
@@ -565,7 +565,7 @@ def board_drawing(m, drawing, seconds=6, least=0):
 # ---- the whole machine -------------------------------------------------------------------
 
 LAMPS = {'red': '1', 'yellow': '2', 'amber': '2', 'green': '3', 'blue': '4', 'white': '5'}
-DEVICES = {'creative_dc_source': 'SOURCE', 'creative_ac_source': 'AC_SOURCE', 'dc_motor': 'MOTOR', 'contactor': 'CONTACTOR',
+DEVICES = {'creative_dc_source': 'SOURCE', 'creative_ac_source': 'AC_SOURCE', 'dc_motor': 'MOTOR', 'tape_recorder': 'TAPE', 'contactor': 'CONTACTOR',
            'aerial_insulator': 'AERIAL', 'earth_stake': 'EARTH'}
 
 
@@ -734,7 +734,7 @@ def world(m, s, g, devices, where, seconds):
         if 'source' in block:
             v = nbt['Settings']
             said = f"{v['voltage_rms']:g} V {v['frequency']:g} Hz" if 'voltage_rms' in v else f"{v['voltage']:g} V"
-        elif block in ('earth_stake', 'aerial_insulator'):
+        elif block in ('earth_stake', 'aerial_insulator', 'tape_recorder'):
             said = ''
         circuit.append(stand(symbol, nets, rails, f'{letter}{count[letter]}', said, block=pos, kind='voltaic:' + block,
                              terms={t: i for t, (i, _) in s.named[name][1].items()}))

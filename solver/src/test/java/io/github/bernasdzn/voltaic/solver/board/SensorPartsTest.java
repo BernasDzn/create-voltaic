@@ -286,6 +286,68 @@ class SensorPartsTest {
         assertTrue(steps.size() <= 3 * Math.max(quiet, 1), "silent again: " + steps.size());
     }
 
+    /** A tick of a steady tone as a voice brings it, 8,000 samples a second from sample {@code first} on. */
+    private static float[] voice(int first, int count, double pascals, double hertz) {
+        float[] p = new float[count];
+        for (int i = 0; i < count; i++) {
+            p[i] = (float) (pascals * Math.sin(2 * Math.PI * hertz * (first + i) / 8000));
+        }
+        return p;
+    }
+
+    @Test
+    void aMicrophoneHearsAVoiceTickAfterTickWithoutASeam() {
+        Board b = board(micCircuit(), 6);
+        run(b, 0.2);
+        double rest = b.probe(1, 0);
+        b.circuit().advance(0.05, FOREVER);
+        List<double[]> heard = new ArrayList<>();
+        b.circuit().addStepListener((time, dt) -> heard.add(new double[] {time, b.probe(1, 0) - rest}));
+        for (int tick = 0; tick < 20; tick++) {
+            b.hearSound(voice(400 * tick, 400, 0.5, 440));
+            b.circuit().advance(0.05, FOREVER);
+        }
+        assertEquals(8000, heard.size(), 80, "a step to a sample");
+        // what is left once a sine at its frequency, and twice and three times that, is taken out
+        double peak = 0, off = 0;
+        double[] re = new double[4], im = new double[4];
+        List<double[]> steady = heard.subList(800, 7200);
+        for (double[] s : steady) {
+            for (int h = 0; h < 4; h++) {
+                re[h] += s[1] * Math.cos(2 * Math.PI * 440 * h * s[0]) * (h == 0 ? 1 : 2) / steady.size();
+                im[h] += s[1] * Math.sin(2 * Math.PI * 440 * h * s[0]) * 2 / steady.size();
+            }
+        }
+        for (double[] s : steady) {
+            double v = s[1];
+            for (int h = 0; h < 4; h++) {
+                v -= re[h] * Math.cos(2 * Math.PI * 440 * h * s[0]) + im[h] * Math.sin(2 * Math.PI * 440 * h * s[0]);
+            }
+            off = Math.max(off, Math.abs(v));
+            peak = Math.max(peak, Math.abs(s[1]));
+        }
+        assertTrue(peak > 0.02, "it hears it: " + peak + " V");
+        assertTrue(off < 0.02 * peak, "a clean tone, without a click at any tick: " + off + " V off of " + peak);
+        heard.clear();
+        run(b, 0.5);
+        heard.clear();
+        b.circuit().advance(0.1, FOREVER);
+        assertTrue(heard.size() < 20, "and rests when nobody speaks: " + heard.size());
+    }
+
+    @Test
+    void aBoardThatCannotKeepUpWithAVoiceSkipsAheadInIt() {
+        Board b = board(micCircuit(), 6);
+        for (int tick = 0; tick < 40; tick++) {
+            b.hearSound(voice(400 * tick, 400, 0.5, 440)); // half the speed
+            b.circuit().advance(0.025, FOREVER);
+        }
+        List<Double> steps = new ArrayList<>();
+        b.circuit().addStepListener((time, dt) -> steps.add(dt));
+        b.circuit().advance(0.5, FOREVER);
+        assertTrue(steps.stream().filter(dt -> dt < 1.3e-4).count() < 0.32 * 8000, "no more than 0.3 s behind");
+    }
+
     /** The frequency in {@code [lo, hi]} Hz where the samples (from the 20 ms mark) have the most energy. */
     private static double dominantHz(double[] v, double dt, double lo, double hi) {
         int from = (int) (0.02 / dt);

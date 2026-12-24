@@ -78,6 +78,13 @@ public final class VoltaicDataComponents {
         () -> DataComponentType.<String>builder().persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8)
             .build());
 
+    /** What is on a reel of magnetic tape. */
+    public static final Supplier<DataComponentType<io.github.bernasdzn.voltaic.content.recorder.TapeRecording>> TAPE_RECORDING =
+        REGISTER.register("tape_recording", () -> DataComponentType.<io.github.bernasdzn.voltaic.content.recorder.TapeRecording>builder()
+            .persistent(io.github.bernasdzn.voltaic.content.recorder.TapeRecording.CODEC)
+            .networkSynchronized(io.github.bernasdzn.voltaic.content.recorder.TapeRecording.STREAM_CODEC)
+            .build());
+
     /** How much of a lamp bulb's filament life is used up, 0 to 1 (absent on a new bulb). */
     public static final Supplier<DataComponentType<Float>> FILAMENT_WEAR = REGISTER.register("filament_wear",
         () -> DataComponentType.<Float>builder().persistent(Codec.FLOAT).networkSynchronized(ByteBufCodecs.FLOAT)

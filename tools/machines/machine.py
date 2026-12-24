@@ -27,6 +27,7 @@ class Machine:
         self.rails = {'vcc': [], 'gnd': []}
         self.spares = set()  # pins nobody needs
         self.others = {}    # supplies besides 'ps', always on: {name: volts}
+        self.decks = []     # tape recorders
         self.loads = {}     # lamps, motors and coils by name, with ends '+' and '-': what the bench puts there, in ohms
 
     def design(self, drawing):
@@ -85,6 +86,10 @@ class Machine:
         """Something that isn't a board; the schematic places the real thing under the same name."""
         self.loads[name] = ohms
 
+    def deck(self, name):
+        """A tape recorder, with ends REC, PLAY and COM."""
+        self.decks.append(name)
+
     def other(self, name, volts):
         """A second supply, with ends '+' and '-'; the schematic places it under the same name."""
         self.others[name] = volts
@@ -113,9 +118,13 @@ class Machine:
         for name, ohms in self.loads.items():
             m.resistor(name, ohms)
 
+        for name in self.decks:
+            m.deck(name)
+
         def end(e):
             b, t = e.split('.', 1)
-            return f"{b}.{'+-'.index(t) + 1}" if b in self.loads else e
+            return (f"{b}.{'+-'.index(t) + 1}" if b in self.loads else f"{b}.{('REC', 'COM', 'PLAY').index(t) + 1}" if b in self.decks
+                    else e)
         m.net('ps.+', *map(end, self.rails['vcc']))
         m.net('ps.-', *map(end, self.rails['gnd']))
         for n in self.nets:

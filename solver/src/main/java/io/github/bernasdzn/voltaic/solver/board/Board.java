@@ -170,6 +170,19 @@ public final class Board {
         }
     }
 
+    /**
+     * The next stretch of a sound that reaches every microphone as it is made (a voice): pressures in
+     * pascals at {@link CarbonMicrophone#RATE}, on from the last stretch. Only between advances.
+     */
+    public void hearSound(float[] pascals) {
+        if (circuit == null) {
+            return;
+        }
+        for (CarbonMicrophone m : microphones) {
+            m.hear(pascals, circuit.time());
+        }
+    }
+
     /** Whether the board has anything that senses its surroundings (works from the design alone). */
     public boolean hasSensors() {
         return design.hasSensors();

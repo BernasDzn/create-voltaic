@@ -641,6 +641,11 @@ public final class Circuit {
         // matrix stiffer than the present one makes every correction small): it counts
         // once a fresh factorization was used, or the corrections shrink fast
         boolean trusted = false;
+        // what was factored for a step of another length won't do: a coil's conductance goes with the step, and
+        // how badly a small current in it fits doesn't show among the volts by which convergence is judged
+        if (factoredBuild != builds) {
+            factorValid = false;
+        }
         // it has drifted since it was last measured, by no more than this
         chordRate = Math.min(1, 4 * chordRate + 1e-4);
         int iter;
@@ -669,6 +674,7 @@ public final class Circuit {
                     restoreLastGood();
                     return new StepResult(StepResult.Status.SINGULAR, iter + 1);
                 }
+                factoredBuild = builds;
                 fresh = true;
                 freshSolves++;
                 sinceFactor = 0;
@@ -765,6 +771,8 @@ public final class Circuit {
     private static final double FRESH_RATE = 1e-5;
     /** The same for the factorization in use, as last measured: how far the matrix has moved on from it. */
     private double chordRate = 1;
+    /** {@link #builds} when that was made. */
+    private long factoredBuild = -1;
 
     /** Stamps every element for the step being solved. */
     private void stampStep() {

@@ -1,0 +1,27 @@
+36cb5c8cdc85fc2887974618eec9d220
+sp gnd
+m gnd
+gnd vol top
+vcc quiet
+quiet gnd
+quiet m
+quiet half
+gnd half
+half gnd
+m in
+neg in
+neg pre
+rec pre
+off tape
+off half
+gnd low
+fb low
+fb play
+treble fb
+play treble
+pre neg half gnd off fb play vcc
+play loud
+top loud
+- gnd vol gnd amp vcc byp -
+byp gnd
+amp sp

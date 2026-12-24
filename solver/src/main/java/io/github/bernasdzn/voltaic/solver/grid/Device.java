@@ -197,6 +197,14 @@ public abstract class Device {
         return true;
     }
 
+    /**
+     * Whether what it puts on {@code terminal} may be millivolts that count (a tape head). The network then
+     * never leaves that terminal, or what wires join it to, out of a solve for hardly moving.
+     */
+    public boolean isFaint(int terminal) {
+        return false;
+    }
+
     // ---- frame ----------------------------------------------------------------
 
     /**

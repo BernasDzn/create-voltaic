@@ -1,0 +1,11 @@
+use 1 1 0
+put 2 2 1 voltaic:magnetic_tape 1
+wait 40
+press 2 2 1 RECORD
+voice 3 2 0 3
+press 2 2 1 REWIND
+wait 20
+press 2 2 1 PLAY
+hear 3 2 0 0.03 1 40
+wait 60
+hear 3 2 0 0 0.01 40

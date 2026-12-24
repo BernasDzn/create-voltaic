@@ -11,6 +11,8 @@ import io.github.bernasdzn.voltaic.solver.grid.device.SignalSourceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
 import io.github.bernasdzn.voltaic.solver.lockstep.LockstepSimulator;
+import io.github.bernasdzn.voltaic.solver.element.MagneticTape;
+import io.github.bernasdzn.voltaic.solver.grid.device.TapeHeadDevice;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -40,6 +42,11 @@ import java.util.concurrent.Executors;
  *   redstone BOARD 0|1       a redstone signal at a board
  *   air BOARD CELSIUS LUX    the warmth and light its sensors feel
  *   sound BOARD PASCAL HZ    a sound at its microphones
+ *   say BOARD FILE           a voice at its microphones from now on: a file of 32-bit little-endian floats, Pa at 8 kHz
+ *   listen BOARD PART        keeps what this speaker plays from now on
+ *   heard BOARD PART FILE    writes that, -1..1 at 8 kHz, and starts afresh
+ *   deck NAME                a tape recorder with a fresh tape: NAME.1 records, NAME.3 plays, NAME.2 is common
+ *   tape NAME STATE          works it: stop, record or play, from the start of the tape
  *   run TICKS                runs the whole machine
  *   until BOARD N            runs it until that board has met the grid N times more: N ticks, or more on a busy
  *                            server; answers how many it took
@@ -57,6 +64,10 @@ public final class MachineBench {
     private final BoardHost host = new BoardHost(grid);
     private final Map<String, Device> devices = new LinkedHashMap<>();
     private final Map<String, double[]> cost = new LinkedHashMap<>();
+    /** What is said at a board: the samples, and how many of them it has heard. */
+    private final Map<BoardDevice, Object[]> voices = new LinkedHashMap<>();
+    private final Map<String, java.io.ByteArrayOutputStream> heard = new LinkedHashMap<>();
+    private final Map<String, MagneticTape> tapes = new LinkedHashMap<>();
     private long ids = 1;
     private int ticks;
     private long factored;
@@ -151,6 +162,33 @@ public final class MachineBench {
                 String[] v = w[2].split(" ");
                 ((BoardDevice) device(w[1])).hearSound(Double.parseDouble(v[0]), Double.parseDouble(v[1]));
             }
+            case "say" -> {
+                try {
+                    var b = java.nio.ByteBuffer.wrap(java.nio.file.Files.readAllBytes(java.nio.file.Path.of(w[2])))
+                        .order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer();
+                    float[] all = new float[b.remaining()];
+                    b.get(all);
+                    voices.put(board(w[1]), new Object[] {all, 0});
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            }
+            case "listen" -> heard.put(w[1] + " " + w[2], new java.io.ByteArrayOutputStream());
+            case "heard" -> {
+                String[] v = w[2].split(" ");
+                try {
+                    java.nio.file.Files.write(java.nio.file.Path.of(v[1]), heard.get(w[1] + " " + v[0]).toByteArray());
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+                heard.get(w[1] + " " + v[0]).reset();
+            }
+            case "deck" -> {
+                add(w[1], new TapeHeadDevice(ids++));
+                tapes.put(w[1], new MagneticTape());
+            }
+            case "tape" -> ((TapeHeadDevice) device(w[1])).run(tapes.get(w[1]), 0,
+                w[2].equals("stop") ? 0 : MagneticTape.CELLS_PER_SECOND, w[2].equals("record"));
             case "run" -> run(Integer.parseInt(w[1]), pool);
             case "until" -> {
                 BoardDevice b = board(w[1]);
@@ -227,6 +265,14 @@ public final class MachineBench {
     private void run(int count, ExecutorService pool) {
         for (int i = 0; i < count; i++) {
             grid.beginTick();
+            voices.forEach((b, v) -> {
+                float[] all = (float[]) v[0];
+                int at = (int) v[1];
+                if (at < all.length) {
+                    b.hearSound(java.util.Arrays.copyOfRange(all, at, at + 400));
+                    v[1] = at + 400;
+                }
+            });
             host.beginTick();
             grid.endTick(DT, pool);
             host.endTick(DT, pool);
@@ -239,6 +285,13 @@ public final class MachineBench {
                 gridCost[2] += n.subSteps();
                 made += n.factorizations();
             }
+            heard.forEach((k, to) -> {
+                String[] v = k.split(" ");
+                float[] a = board(v[0]).takeAudio(Integer.parseInt(v[1]));
+                var b = java.nio.ByteBuffer.allocate(4 * a.length).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+                b.asFloatBuffer().put(a);
+                to.writeBytes(b.array());
+            });
             gridCost[0] += ms;
             gridCost[1] = Math.max(gridCost[1], ms);
             gridCost[3] += Math.max(0, made - factored);

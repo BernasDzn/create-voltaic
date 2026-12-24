@@ -281,6 +281,7 @@ public final class WireMemory extends BlockEntityBehaviour {
             || type == VoltaicBlockEntityTypes.CARD_FRAME.get() || type == VoltaicBlockEntityTypes.DRAFTING_TABLE.get()
             || type == VoltaicBlockEntityTypes.ARC_FURNACE.get()
             || type == VoltaicBlockEntityTypes.TAPE_TRANSMITTER.get() || type == VoltaicBlockEntityTypes.MORSE_REGISTER.get()
+            || type == VoltaicBlockEntityTypes.TAPE_RECORDER.get()
             || type == VoltaicBlockEntityTypes.CNC_ROUTER.get() || type == VoltaicBlockEntityTypes.UV_EXPOSURE_UNIT.get()
             || type == VoltaicBlockEntityTypes.ASSEMBLY_BENCH.get()
             || type == VoltaicBlockEntityTypes.TEST_FIXTURE.get();

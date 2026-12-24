@@ -24,6 +24,7 @@ import io.github.bernasdzn.voltaic.solver.element.Bjt;
 import io.github.bernasdzn.voltaic.solver.element.Capacitor;
 import io.github.bernasdzn.voltaic.solver.element.Diode;
 import io.github.bernasdzn.voltaic.solver.element.IdealTransformer;
+import io.github.bernasdzn.voltaic.solver.element.Inductor;
 import io.github.bernasdzn.voltaic.solver.element.Mosfet;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
 import io.github.bernasdzn.voltaic.solver.element.SaturableInductor;
@@ -95,6 +96,37 @@ class HeldLinesTest {
             assertTrue(leaks < 0.02, millivolts + " mV in: the collector's current is off by " + leaks);
             assertTrue(held.c.bypassedEvaluations() > plain.c.bypassedEvaluations());
         }
+    }
+
+    /**
+     * A factorization that was good for the last step says nothing about a step of another length: a coil's
+     * conductance goes with it. A tape head beside a pilot lamp got 0.4 mA out of nowhere like that, and the
+     * loudspeaker behind it thumped.
+     */
+    @Test
+    void aCoilStaysStillWhenTheStepChanges() {
+        Circuit c = ripple(true), plain = ripple(false);
+        Inductor coil = head(c), exact = head(plain);
+        double worst = 0;
+        for (int round = 0; round < 10; round++) {
+            for (double dt = STEP; dt < 0.02; dt *= 2) {
+                for (int i = 0; i < 20; i++) {
+                    c.advance(dt, Long.MAX_VALUE);
+                    plain.advance(dt, Long.MAX_VALUE);
+                    worst = Math.max(worst, Math.abs(coil.current() - exact.current()));
+                }
+            }
+        }
+        assertTrue(worst < 1e-6, worst + " A");
+    }
+
+    /** A tape head's coil across a hundredth of the supply. */
+    private static Inductor head(Circuit c) {
+        int hot = c.addNode(), a = c.addNode();
+        c.add(new Resistor(2, hot, 1e6));
+        c.add(new Resistor(hot, 0, 1e4));
+        c.add(new Resistor(hot, a, 320));
+        return c.add(new Inductor(a, 0, 0.75, 0, false));
     }
 
     /** A supply with a ripple, a long wire and a pilot lamp: once the diode stands on its line, a step is solved in one go. */

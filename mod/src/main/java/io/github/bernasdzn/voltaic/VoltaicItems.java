@@ -161,6 +161,10 @@ public final class VoltaicItems {
         REGISTRATE.item("inked_tape", io.github.bernasdzn.voltaic.content.telegraph.TapeItem::inked)
             .model((c, p) -> {})
             .register();
+    public static final ItemEntry<io.github.bernasdzn.voltaic.content.recorder.MagneticTapeItem> MAGNETIC_TAPE =
+        REGISTRATE.item("magnetic_tape", io.github.bernasdzn.voltaic.content.recorder.MagneticTapeItem::new)
+            .model((c, p) -> {})
+            .register();
 
     public static final ItemEntry<Item> SPARK_GAP = simple("spark_gap");
     public static final ItemEntry<Item> COHERER = simple("coherer");
