@@ -15,7 +15,7 @@ file: beats
 2. Each instrument has eight switches, one for each step. Up sounds.
 3. **TEMPO** goes from one step a second to five.
 
-It comes with a rock beat in it. Give a track another voice with another block under its note block, and another pitch by clicking the note block.
+It comes with a rock beat in it. The note blocks are in the back. Give a track another voice with another block under its note block, and another pitch by clicking the note block.
 
 ## Inside
 

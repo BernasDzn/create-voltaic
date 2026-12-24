@@ -11,7 +11,7 @@ see: parts/microphone, parts/audio_amp, parts/speaker
 file: intercom
 ```
 
-1. The lever is inside. Down, and the lamp over it lights.
+1. The lever is inside. Down, and the lamp under it lights.
 2. Outside, **CALL** sounds the buzzer inside and lights its lamp.
 3. Make a sound at one side, a note block for one, and it comes out of the other side's speaker. **VOL** sets how loud.
 4. Inside, **OPEN** lets the caller in: the door stands open for some five seconds.

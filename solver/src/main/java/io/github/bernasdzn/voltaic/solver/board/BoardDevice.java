@@ -288,12 +288,25 @@ public final class BoardDevice extends Device {
      * {@link #exchange}: read after a neighbour had swapped, a pin judged a voltage that came
      * through the neighbour's tick-long 3 kohm against the 9 ohm it switched to after, and a
      * data receiver burnt on a tone detector's 8 V that couldn't drive a milliamp into it.
+     * The network has been looked at already ({@link Network#prepareDrivingPoints}).
      */
-    public void readGrid() {
-        readGrid = running() ? gridDrivingPoints() : null;
+    void readGrid() {
+        if (!running()) {
+            readGrid = null;
+        } else if (network() == null || readGrid == null || readNetwork != network()
+            || readVersion != network().drivingPointsVersion()) {
+            readGrid = gridDrivingPoints();
+            readNetwork = network();
+            readVersion = readNetwork == null ? 0 : readNetwork.drivingPointsVersion();
+        }
+        gridRead = true;
     }
 
+    /** What the grid presented at each pin when it was last read, and which look at which network that was. */
     private double[] readGrid;
+    private Network readNetwork;
+    private long readVersion;
+    private boolean gridRead;
 
     /**
      * Swaps equivalents between the grid and the board. Call on the game thread once
@@ -353,8 +366,14 @@ public final class BoardDevice extends Device {
         }
         // both sides' equivalents first, from the tick just solved, before either changes
         double[][] boardSide = board.takePinEquivalents(EXCHANGE_SECONDS);
-        double[] gridParallel = readGrid != null ? readGrid : gridDrivingPoints();
-        readGrid = null;
+        if (!gridRead) {
+            if (network() != null) {
+                network().prepareDrivingPoints(EXCHANGE_SECONDS);
+            }
+            readGrid();
+        }
+        gridRead = false;
+        double[] gridParallel = readGrid;
         // and what swung within the tick (audio, a clock's edges), to play back a tick late: an
         // OUT pin's from the board into the grid, an IN pin's from the grid into the board.
         // One way only, so nothing echoes back and forth a tick apart; supply pins carry only
@@ -631,7 +650,7 @@ public final class BoardDevice extends Device {
             b[i] = gridResistors[i] == null ? i : ref;
         }
         try {
-            double[] r = n.drivingPointResistances(this, a, b, EXCHANGE_SECONDS);
+            double[] r = n.preparedDrivingPoints(this, a, b);
             for (int i = 0; i < pins; i++) {
                 if (gridResistors[i] != null) {
                     out[i] = r[i];

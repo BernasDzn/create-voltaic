@@ -99,11 +99,11 @@ def schematic(m):
         s.board(name, m.text(name), (5, y, z), facing=facing, cover='andesite', controls=m.controls[name])
     s.comparator((5, 1, 3), 'south')   # reads OPEN off the lodge's board
     s.dust((5, 1, 2), (4, 1, 2))
-    s.lever = (1, 2, 4)
+    s.lever = (1, 3, 4)
     s.set(*s.lever, 'lever', face='wall', facing='south', powered=False)
-    s.source('ps', (1, 2, 2), m.volts)
-    s.pilot('pilot', (1, 3, 4), 'amber', m.volts, facing='south')
-    s.cells = []
+    s.source('ps', (1, 3, 2), m.volts)  # over the door the wires can't be seen
+    s.pilot('pilot', (1, 2, 4), 'amber', m.volts, facing='south')
+    s.cells = [(x, y, 2) for y in (3, 2) for x in (5, 4)]
     s.stow(m)
     door = (3, 1, 2)
     s.use(s.lever)

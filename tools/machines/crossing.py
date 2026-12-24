@@ -102,9 +102,10 @@ def machine(m):
 def schematic(m):
     s = Schematic.cased('crossing', m, (('button', '*'), ('', '|')), 'railway', 'create:railway_casing', size=(5, 7, 4), at=(0, 0, 0))
     for x, y, color, pin in LIGHTS.values():
-        s.set(x, y, 1, 'black_concrete')
+        s.fill(x, y, 1, x, y, 2, 'black_concrete')
     for name, (x, y, color, pin) in LIGHTS.items():
         s.pilot(name, (x, y, 0), color, 12)
+    s.board('lamps', m.text('lamps'), s.cell((2, 2, 2)))   # where its wires go straight up into the posts
     s.stow(m)
 
     def shows(ticks, **k):

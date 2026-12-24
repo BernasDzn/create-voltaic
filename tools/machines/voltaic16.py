@@ -531,6 +531,7 @@ def schematic(m):
     assert len(inside) <= len(cells)
     for name, at in zip(inside, cells):
         s.board(name, m.text(name), at)
+    s.cells = cells[len(inside):]
     s.source('ps', (1, 1, 2), m.volts)
     s.set(1, 1, 0, 'lever', face='wall', facing='north', powered=False)
     s.device('lamp', 'voltaic:led_pilot_light', (1, 3, 0), face='wall', facing='north', color='amber', light=0, lit=False, rating=0,

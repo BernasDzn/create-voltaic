@@ -78,6 +78,11 @@ def schematic(m):
                  filament='cold')
     for x in (4, 8):
         s.fill(x, 4, 3, x, 6, 4, 'white_concrete')
+    # a lamp's wires hang straight down behind it, and go to the ear under the floor
+    for x, lamp, z in ((10, 'lowlamp', 4), (6, 'midlamp', 4), (2, 'highlamp', 4)):
+        s.hub((x, 2, z), f'{lamp}.-')
+        s.hub((x, 2, z - 1), f'{lamp}.+')
+    s.cells = [c for c in s.cells if c[1] < 3]
     s.stow(m)
     s.use(s.lever)
     s.wait(40)

@@ -93,9 +93,10 @@ def machine(m):
 
 
 def schematic(m):
-    """The desk's cabinet, and beside it the hoist: a platform on a rope between four posts, the motor in the house on top."""
+    """The desk at the foot of a tall case, and beside it the hoist: a platform on a rope between four posts, the motor in the house on top."""
     case, trim = 'create:andesite_casing', 'create:industrial_iron_block'
     s = Schematic.cased('hoist', m, (('desk', '*'), ('', '|')), 'andesite', case, trim=trim, at=(5, 0, 0), size=(9, 12, 5))
+    s.cabinet(5, 4, 1, 8, 11, 3, wall=case, trim=trim)  # a shaft for the wires, up to the house
     for x in (0, 4):
         for z in (0, 4):
             s.fill(x, 0, z, x, 7, z, 'create:metal_girder', axis='y', bottom=True, top=True, x=False, z=False, waterlogged=False)
@@ -113,7 +114,7 @@ def schematic(m):
              terminals={'+': 0, '-': 1, 'line': 2, 'load': 4})
     s.board('drive', m.text('drive'), (2, 10, 3))
     s.board('field', m.text('field'), (1, 10, 3))
-    s.board('logic', m.text('logic'), s.cell())
+    s.board('logic', m.text('logic'), (6, 10, 2))
     del m.loads['winding']
     s.named['winding'] = (s.named['motor'][0], {'+': s.named['motor'][1]['f+'], '-': s.named['motor'][1]['f-']})
     s.wire_machine(m)

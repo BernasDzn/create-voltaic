@@ -24,6 +24,10 @@ TERMINALS = {
 }
 
 
+# full blocks, by the last word of their name: what is behind them can't be seen
+FULL = ('casing', 'concrete', 'block', 'bricks', 'andesite', 'deepslate', 'stone', 'sand', 'log', 'barrel', 'chassis', 'clay', 'dropper', 'packager',
+        'observer', 'planks', 'door', 'clutch')
+
 # block entities that several blocks share, by block
 ENTITY = {'voltaic:contactor': 'voltaic:relay', 'voltaic:voltmeter': 'voltaic:meter', 'voltaic:ammeter': 'voltaic:meter',
           'voltaic:frequency_meter': 'voltaic:meter', 'voltaic:aerial_insulator': 'voltaic:radio_junction',
@@ -47,6 +51,8 @@ class Schematic:
         self.name, self.size = name, size
         self.blocks = {}   # (x, y, z): [id, props, nbt]
         self.named = {}    # name: (pos, {terminal name: (index, anchor)})
+        self.hubs = {}     # insulators, by name: the ends whose nets go over them
+        self.shown = 0.0   # blocks of wire that can be seen from outside, but for the stubs at the ends
         self.script = []   # how the machine is tried in game: lines for MachineGameTests
 
     # ---- blocks ----
@@ -115,6 +121,8 @@ class Schematic:
         rating = next(i for i, v in enumerate(PILOT_VOLTS) if v >= volts)
         self.device(name, 'voltaic:led_pilot_light', pos, face=face, facing=facing, color=color, light=0, lit=False, rating=rating,
                     burnt=False)
+        foot = turn((0.5, 0.1, 0.5), face, facing)
+        self.named[name] = (tuple(pos), {k: (i, foot) for k, i in POLES.items()})
 
     def comparator(self, pos, facing):
         """Reads the board (or a block behind it) on its `facing` side and gives redstone on the other."""
@@ -188,15 +196,74 @@ class Schematic:
         i, a = terms[t]
         return pos, i, tuple(p + q for p, q in zip(pos, a))
 
-    def net(self, *ends, gauge='LIGHT'):
-        """Joins the ends with as little wire as it takes: a shortest tree."""
-        ends = [self.end(e) for e in dict.fromkeys(ends)]
-        joined, left = [ends[0]], ends[1:]
+    def full(self):
+        return {p for p, b in self.blocks.items() if b[0].split('_')[-1].split(':')[-1] in FULL or b[0].endswith('sea_lantern')}
+
+    def open_air(self):
+        """The cells that somebody outside can look into: air and thin blocks, from the edge inwards."""
+        w, h, d = self.size
+        full = self.full()
+        seen, todo = {(-1, 0, -1)}, [(-1, 0, -1)]
+        while todo:
+            x, y, z = todo.pop()
+            for n in ((x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z), (x, y, z + 1), (x, y, z - 1)):
+                if n not in seen and n not in full and -1 <= n[0] <= w and 0 <= n[1] <= h and -1 <= n[2] <= d:
+                    seen.add(n)
+                    todo.append(n)
+        return seen
+
+    def in_sight(self, a, b):
+        """How much of a straight wire between two ends can be seen from outside, in blocks, but for a stub at each."""
+        n = max(1, math.ceil(math.dist(a[2], b[2]) * 8))
+        at = ([p + (q - p) * (i + 0.5) / n for p, q in zip(a[2], b[2])] for i in range(n))
+        return max(0, sum(tuple(map(math.floor, p)) in self.air for p in at) / 8 - 0.4)
+
+    def tree(self, ends):
+        """The wires that join the ends, the first in the middle: short ones, and 20 blocks sooner than one in sight."""
+        joined, left, out, cost = [ends[0]], ends[1:], [], 0
         while left:
-            d, a, b = min((math.dist(a[2], b[2]), i, j) for i, a in enumerate(joined) for j, b in enumerate(left))
+            c, a, b = min((math.dist(a[2], b[2]) + 20 * self.in_sight(a, b), i, j) for i, a in enumerate(joined) for j, b in enumerate(left))
             a, b = joined[a], left.pop(b)
             joined.append(b)
-            self.wire(a, b, d, gauge)
+            out.append((a, b))
+            cost += c
+        return cost, out
+
+    def hub(self, pos, *ends):
+        """An insulator inside the case that the net of these ends goes over."""
+        full = self.full()
+        for facing, back in (('up', (0, -1, 0)), ('north', (0, 0, 1)), ('south', (0, 0, -1)), ('west', (1, 0, 0)), ('east', (-1, 0, 0))):
+            if tuple(p + q for p, q in zip(pos, back)) in full:
+                break
+        else:
+            return None
+        name = f'hub{len(self.hubs)}'
+        self.set(*pos, 'voltaic:wire_connector', facing=facing)
+        self.named[name] = (tuple(pos), {'0': (0, tuple(0.5 - q * 0.03 for q in back))})
+        self.hubs[name] = ends
+        return f'{name}.0'
+
+    def net(self, *ends, gauge='LIGHT'):
+        """Joins the ends with as little wire as it takes, and none of it in sight: if need be, over an insulator inside."""
+        ends = list(dict.fromkeys(ends))
+        ends += [f'{h}.0' for h, over in self.hubs.items() if set(over) & set(ends)]
+        self.air = self.open_air()
+        cost, wires = self.tree([self.end(e) for e in ends])
+        if any(self.in_sight(a, b) for a, b in wires):
+            best = None
+            for cell in [c for c in getattr(self, 'cells', ()) if c not in self.blocks]:
+                h = self.hub(cell)
+                if h:
+                    c, w = self.tree([self.end(e) for e in [h, *ends]])
+                    if c + 5 < cost:
+                        cost, best = c + 5, cell
+                    del self.hubs[h[:-2]], self.named[h[:-2]], self.blocks[cell]
+            if best:
+                self.cells.remove(best)
+                wires = self.tree([self.end(e) for e in [self.hub(best), *ends]])[1]
+        for a, b in wires:
+            self.shown += self.in_sight(a, b)
+            self.wire(a, b, math.dist(a[2], b[2]), gauge)
 
     def wire(self, a, b, length, gauge):
         assert length < 23.5, (self.name, a, b)
@@ -286,5 +353,5 @@ class Schematic:
             count[b] = count.get(b, 0) + 1
         wires = sum(len((b[2] or {}).get('VoltaicWires', ())) for b in self.blocks.values()) // 2
         print(f'{self.name}: {" x ".join(map(str, self.size))}, {len(blocks)} blocks, {count.get("voltaic:circuit_board", 0)} boards, '
-              f'{wires} wires, {os.path.getsize(path) // 1024} KB')
+              f'{wires} wires ({self.shown:.1f} blocks of them in sight), {os.path.getsize(path) // 1024} KB')
         return path

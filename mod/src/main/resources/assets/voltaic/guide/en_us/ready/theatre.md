@@ -21,8 +21,8 @@ file: theatre
 |---|---|
 | Control | the knob, the switch and a [timer](guide:parts/timer) |
 | Sequence | a [shift register](guide:parts/serial_in_register). Running, it takes a new light in when the last has left. Sparkling, it takes in whether its last two bits differ ([XOR](guide:parts/quad_xor)) |
-| Lights | a [Darlington array](guide:parts/darlington_array): seven channels, four bulbs on each |
-| Letters | words on a cover, and nothing behind it |
+| Lights, behind the name | a [Darlington array](guide:parts/darlington_array): seven channels, four bulbs on each |
+| Letters | a letter on a cover each, and nothing else |
 
 The sparkle looks like chance. It repeats after 127 steps.
 

@@ -1,4 +1,4 @@
-"""A departure board for four platforms, and the desk that sets it from across the station, over eight data wires used both ways.
+"""A departure board for four platforms, and the desk that sets it, over eight data wires used both ways.
 
 At the desk the number of a train is made with two keys. SET, then a platform's key, sends it up the wires
 into that platform's register; at LOOK the same key has the register send its number back down them, and the
@@ -105,18 +105,16 @@ def machine(m):
 
 
 def schematic(m):
-    """The desk, and the board on its girders across the station."""
+    """The desk, and the board beside it."""
     brass = 'create:brass_casing'
-    s = Schematic.cased('departures', m, (('*', 'tens', 'units'), ('|', 'desk', 'mode')), 'brass', brass, at=(13, 0, 0), size=(18, 8, 4))
+    s = Schematic.cased('departures', m, (('*', 'tens', 'units'), ('|', 'desk', 'mode')), 'brass', brass, at=(5, 0, 0), size=(10, 8, 4))
     s.board('entry', m.text('entry'), s.cell())
     s.board('select', m.text('select'), s.cell())
-    s.cabinet(0, 2, 1, 4, 7, 3, wall=brass)
-    for x in (0, 4):
-        s.fill(x, 0, 2, x, 1, 2, 'create:metal_girder', axis='y', bottom=True, top=True, x=False, z=False, waterlogged=False)
+    s.cabinet(0, 0, 1, 4, 7, 3, wall=brass)
     for i in range(1, 5):
         for x, what in ((3, 'name'), (2, 'tens'), (1, 'units')):
             s.board(f'{what}{i}', m.text(f'{what}{i}'), (x, 7 - i, 0), cover='brass')
-        s.board(f'platform{i}', m.text(f'platform{i}'), (2, 7 - i, 2))
+        s.board(f'platform{i}', m.text(f'platform{i}'), (1, 7 - i, 2))
     s.wire_machine(m)
     s.net('ps.+', 'pilot.+')
     s.net('ps.-', 'pilot.-')

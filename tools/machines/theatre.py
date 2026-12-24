@@ -84,16 +84,18 @@ def machine(m):
 
 
 def schematic(m):
-    """A sign on a ticket box: 28 bulbs round the name, the works in the box."""
+    """A sign on a ticket box: 28 bulbs round the name, the works in the box and behind the name."""
     s = Schematic.cased('theatre', m, (('control', '*'), ('', '|')), 'copper', 'create:copper_casing', at=(4, 0, 0), size=(WIDE + 1, 4 + HIGH, 4))
     left, low = WIDE - 1, 4  # the viewer's left end of the sign, and its lowest row
-    s.cabinet(0, low, 1, left, low + HIGH - 1, 1, wall='minecraft:red_concrete', trim='create:copper_casing')
+    s.cabinet(0, low, 1, left, low + HIGH - 1, 3, wall='minecraft:red_concrete', trim='create:copper_casing')
+    s.board('lights', m.text('lights'), (left // 2, low + 2, 2))   # hollow, with the switches of its bulbs inside
     edge = ([(left - c, low + HIGH - 1) for c in range(WIDE)] + [(0, low + r) for r in range(HIGH - 2, -1, -1)]
             + [(c, low) for c in range(1, WIDE)] + [(left, low + r) for r in range(1, HIGH - 1)])
     for i, (x, y) in enumerate(edge):
         s.pilot(f'bulb{i}', (x, y, 0), 'amber', 12)
     for i in range(len(NAME)):
         s.board(f'letter{i}', m.text(f'letter{i}'), (left - 2 - i, low + 2, 0), cover='copper')
+    s.cells.append((left // 2 - 1, low + 2, 2))
     s.stow(m)
     s.net('ps.+', *(f'bulb{i}.+' for i in range(28)))
     for i in range(7):

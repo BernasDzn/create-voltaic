@@ -1,20 +1,20 @@
-use 2 1 0
+use 1 1 0
 wait 40
-set 6 1 0 1 1
-state 7 1 3 powered true 60
-state 5 1 3 powered false 1
-state 7 1 3 powered false 60
-state 5 1 3 powered true 60
-state 7 1 3 powered false 1
-state 5 1 3 powered false 60
-state 1 1 3 powered true 60
-state 5 1 3 powered false 1
-state 1 1 3 powered false 60
-state 7 1 3 powered true 60
-state 5 1 3 powered false 1
-state 7 1 3 powered false 60
-state 5 1 3 powered true 60
-state 5 1 3 powered false 60
-set 6 1 0 1 0
+set 7 2 0 1 1
+state 8 2 3 powered true 60
+state 6 2 3 powered false 1
+state 8 2 3 powered false 60
+state 6 2 3 powered true 60
+state 8 2 3 powered false 1
+state 6 2 3 powered false 60
+state 2 2 3 powered true 60
+state 6 2 3 powered false 1
+state 2 2 3 powered false 60
+state 8 2 3 powered true 60
+state 6 2 3 powered false 1
+state 8 2 3 powered false 60
+state 6 2 3 powered true 60
+state 6 2 3 powered false 60
+set 7 2 0 1 0
 wait 80
-state 7 1 3 powered false 1
+state 8 2 3 powered false 1

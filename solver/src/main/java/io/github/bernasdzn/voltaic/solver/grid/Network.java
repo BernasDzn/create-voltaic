@@ -507,6 +507,39 @@ public final class Network {
         return circuit.drivingPointResistances(na, nb, timeScale);
     }
 
+    /**
+     * Looks at the network once for all the devices that will ask {@link #preparedDrivingPoints}
+     * before anything on it changes. A network with forty boards was factored forty times a tick,
+     * most of a server's time.
+     */
+    public void prepareDrivingPoints(double timeScale) {
+        if (circuit != null) {
+            drivingPoints = circuit.prepareDrivingPoints(timeScale);
+        }
+    }
+
+    private long drivingPoints;
+
+    /** Stays the same from one {@link #prepareDrivingPoints} to the next while the answers would. */
+    public long drivingPointsVersion() {
+        return drivingPoints;
+    }
+
+    /** {@link #drivingPointResistances} of the network as it was last prepared. */
+    public double[] preparedDrivingPoints(Device device, int[] a, int[] b) {
+        double[] out = new double[a.length];
+        java.util.Arrays.fill(out, Double.NaN);
+        if (circuit == null) {
+            return out;
+        }
+        int[] na = new int[a.length], nb = new int[b.length];
+        for (int k = 0; k < a.length; k++) {
+            na[k] = Math.max(0, nodeOf(device, a[k]));
+            nb[k] = Math.max(0, nodeOf(device, b[k]));
+        }
+        return circuit.preparedDrivingPoints(na, nb);
+    }
+
     /** Mean voltage across a device's port over the last tick, or NaN if it wasn't measured. */
     public double meanPortVoltage(Device device, int port) {
         Signal s = portSignal(device, port);

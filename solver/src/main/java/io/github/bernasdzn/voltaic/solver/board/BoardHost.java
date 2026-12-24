@@ -19,12 +19,15 @@ package io.github.bernasdzn.voltaic.solver.board;
 
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
+import io.github.bernasdzn.voltaic.solver.grid.Network;
 import io.github.bernasdzn.voltaic.solver.lockstep.LockstepSimulator;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Executor;
 
 /**
@@ -91,7 +94,11 @@ public final class BoardHost {
                 dropStations(b);
             }
         }
+        Set<Network> looked = Collections.newSetFromMap(new IdentityHashMap<>());
         for (BoardDevice b : present) {
+            if (b.running() && b.network() != null && looked.add(b.network())) {
+                b.network().prepareDrivingPoints(BoardDevice.EXCHANGE_SECONDS);
+            }
             b.readGrid();
         }
         for (BoardDevice b : present) {

@@ -175,6 +175,7 @@ def schematic(m):
     s.device('coil', 'voltaic:contactor', (5, 1, 5), face='wall', facing='north', powered=False, normally_closed=False,
              terminals={'+': 0, '-': 1, 'line': 2, 'load': 4})
     s.board('drive', m.text('drive'), (4, 1, 5))
+    s.cells = [(x, y, z) for z in (2, 3, 4) for y in (1, 2) for x in range(7, 2, -1)]
     s.wire_machine(m)
     s.net('ps.+', 'pilot.+')
     s.net('ps.-', 'pilot.-')

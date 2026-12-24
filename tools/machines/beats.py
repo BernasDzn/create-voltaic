@@ -9,7 +9,7 @@ from schematic import Schematic
 FOUR = ('gnd', 'vcc')
 #          name, pattern, note block's instrument, its note, the block under it that makes the instrument
 TRACKS = (('drum', 'x...x.x.', 'basedrum', 6, 'stone'), ('snare', '..x...x.', 'snare', 10, 'sand'),
-          ('hat', 'x.xxx.xx', 'hat', 14, 'glass'), ('bell', 'x..x..x.', 'bell', 9, 'gold_block'))
+          ('hat', 'x.xxx.xx', 'hat', 14, 'sea_lantern'), ('bell', 'x..x..x.', 'bell', 9, 'gold_block'))
 
 
 def track():
@@ -83,12 +83,13 @@ def schematic(m):
     One long row, with something else between any two tracks: a comparator powers its note block through
     and through, and that would ring a second one beside it.
     """
-    s = Schematic.cased('beats', m, (('drum', 'tempo', 'snare', 'steps', 'hat', '|', 'bell'),), 'copper',
+    s = Schematic.cased('beats', m, (('drum', 'tempo', 'snare', 'steps', 'hat', '', 'bell', '*'), ('',) * 7 + ('|',)), 'copper',
                         'create:copper_casing')
     at = {}
     for name, pattern, voice, note, under in TRACKS:
         x, y, _ = s.named[name][0]
         s.comparator(s.cell((x, y, 2)), 'north')
+        s.set(*s.cell((x, y - 1, 2)), 'create:copper_casing')
         at[name] = (x, y, 3)
         s.set(x, y, 3, 'note_block', instrument=voice, note=note, powered=False)
         s.set(x, y - 1, 3, under)
