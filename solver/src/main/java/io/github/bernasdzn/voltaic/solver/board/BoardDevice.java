@@ -1036,18 +1036,19 @@ public final class BoardDevice extends Device {
 
     /**
      * Whether anything wired to input {@code pin} could move within a tick: anything but boards
-     * that trade levels and other boards' inputs. A lamp board worked by chips has nothing to
+     * that trade levels, other boards' inputs, and what only joins wires (an insulator a machine's
+     * wire hangs on moves nothing itself). A lamp board worked by chips has nothing to
      * record, and recording it anyway kept the whole network of a machine in audio-sized steps.
      */
-    private boolean swingSent(int pin) {
+    boolean swingSent(int pin) {
         Network n = network();
         if (n == null) {
             return true;
         }
         follow(n);
         if (Double.isNaN(heard[pin])) {
-            heard[pin] = reaches(n, pin, (d, terminal) -> !(d instanceof BoardDevice b)
-                || !b.board.hasChips() && terminal < b.pins && b.design().pins().get(terminal).kind() != BoardDesign.PinKind.IN)
+            heard[pin] = reaches(n, pin, (d, terminal) -> !(d instanceof BoardDevice b) ? !onlyJoins(d)
+                : !b.board.hasChips() && terminal < b.pins && b.design().pins().get(terminal).kind() != BoardDesign.PinKind.IN)
                 ? leastHeard() : Double.POSITIVE_INFINITY;
         }
         return heard[pin] < Double.POSITIVE_INFINITY;

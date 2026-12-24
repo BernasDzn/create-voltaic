@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.solver.board;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
@@ -28,6 +29,7 @@ import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Tap;
+import io.github.bernasdzn.voltaic.solver.grid.device.JunctionDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SignalSourceDevice;
 import java.util.ArrayList;
@@ -106,5 +108,28 @@ class BoardSwingTest {
         System.out.printf("tone across the board: %.4g V peak at 440 Hz on the load (expected %.4g), %d samples%n", a,
             expect, s.size());
         assertTrue(Math.abs(a - expect) < 0.05 * expect, "the 440 Hz tone reaches the load: " + a);
+    }
+
+    /** Chips trade levels, and the insulator their wire hangs on moves nothing of its own: nothing to record. */
+    @Test
+    void nothingIsRecordedFromChipsOverAnInsulator() {
+        ElectricalGrid g = new ElectricalGrid();
+        BoardDesign chips = divider();
+        chips.addPart(new Part(Kind.HEX_INVERTER, 4, 4, 0, 0));
+        BoardDesign d = divider();
+        BoardDevice logic = new BoardDevice(1, chips, false), chipless = new BoardDevice(2, divider(), false);
+        BoardDevice byChips = new BoardDevice(3, d, false), byBoard = new BoardDevice(4, d, false);
+        JunctionDevice one = new JunctionDevice(5), two = new JunctionDevice(6);
+        for (Device x : List.of(logic, chipless, byChips, byBoard, one, two)) {
+            g.addDevice(x);
+        }
+        int in = pin(d, PinKind.IN), out = pin(d, PinKind.OUT);
+        g.connect(logic.terminal(out), one.terminal(0), Wire.Gauge.LIGHT, 2);
+        g.connect(one.terminal(0), byChips.terminal(in), Wire.Gauge.LIGHT, 2);
+        g.connect(chipless.terminal(out), two.terminal(0), Wire.Gauge.LIGHT, 2);
+        g.connect(two.terminal(0), byBoard.terminal(in), Wire.Gauge.LIGHT, 2);
+        new BoardHost(g).tick(DT);
+        assertFalse(byChips.swingSent(in), "only chips drive it");
+        assertTrue(byBoard.swingSent(in), "a board without chips may send it sound");
     }
 }
