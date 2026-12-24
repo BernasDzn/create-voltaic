@@ -40,7 +40,7 @@ pin: IN 9,5 HEATER
 pin: OUT 8,3
 drive: HEATER = 6.3
 wave: IN1 sine 1k 200m
-warm: 12
+warm: 12 quiet
 plot: IN1 | Grid, V
 plot: OUT1 | Anode, V
 speed: 0.0005

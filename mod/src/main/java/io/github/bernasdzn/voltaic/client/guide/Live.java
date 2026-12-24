@@ -125,6 +125,11 @@ abstract class Live extends Element {
         asked = ran = 0;
     }
 
+    /** Something burnt was replaced, and the circuit with it: that one has to warm up as the first did. */
+    final void rewarm() {
+        warming = spec.warm;
+    }
+
     /** A fresh circuit is in place: the picture shows that one from now on. */
     abstract void built(Bench b);
 
@@ -137,12 +142,7 @@ abstract class Live extends Element {
         long deadline = System.nanoTime() + BUDGET_NANOS;
         try {
             if (warming > 0) {
-                double before = bench.time();
-                bench.advance(warming, deadline);
-                warming = bench.time() == before ? 0 : warming - (bench.time() - before);
-                if (warming < 1e-9) {
-                    warming = 0;
-                }
+                warming = spec.warmUp(bench, warming, deadline);
                 return;
             }
             if (paused || dt <= 0) {

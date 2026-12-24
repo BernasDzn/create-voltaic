@@ -59,6 +59,7 @@ import io.github.bernasdzn.voltaic.solver.grid.device.CapacitorBankDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.EarthElectrodeDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.EarthLeakageBreakerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.ElectromagnetDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.FaceMagnetDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.FieldControllerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.FuseDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.InductionMotorDevice;
@@ -594,6 +595,18 @@ public final class RigPart {
             }
             default -> { }
         }
+    }
+
+    /** Whether it has burnt out, blown or welded. */
+    boolean broken() {
+        return switch (device) {
+            case LampDevice d -> d.isBurnt();
+            case LedDevice d -> d.isBurnt();
+            case FuseDevice d -> d.isBlown();
+            case FaceMagnetDevice d -> d.isBurnt();
+            case RelayLink.Coil d -> d.link().contact().isWelded();
+            default -> false;
+        };
     }
 
     /** What a click does ("throw", "fuse", ...: lang key voltaic.guide.act.<i>this</i>), or null for nothing. */

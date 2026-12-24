@@ -359,6 +359,21 @@ public final class RigBench implements Bench {
     }
 
     @Override
+    public boolean runs() {
+        return true;
+    }
+
+    @Override
+    public List<String> broken() {
+        List<String> out = new ArrayList<>();
+        parts.values().stream().filter(RigPart::broken).forEach(p -> out.add(p.name));
+        for (Strand s : burnt) {
+            out.add("wire" + (strands.indexOf(s) + 1));
+        }
+        return out;
+    }
+
+    @Override
     public List<String> problems() {
         return List.of();
     }

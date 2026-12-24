@@ -255,6 +255,9 @@ public final class BoardBench implements Bench {
     private Board board;
     private final Waveform[] waves;
     private final double[] ohms;
+    /** What a click puts on each input: what the page drives it with, or the supply. */
+    private final double[] high;
+    private boolean hushed;
     private Surroundings surroundings;
     private final Airwaves air;
     private double time;
@@ -270,6 +273,7 @@ public final class BoardBench implements Bench {
         air = new Airwaves(plan.stations);
         waves = new Waveform[design.pins().size()];
         ohms = new double[waves.length];
+        high = new double[waves.length];
         for (int i = 0; i < waves.length; i++) {
             Pin p = design.pins().get(i);
             waves[i] = Waveform.dc(p.kind() == PinKind.VCC ? design.supplyOf(p) : 0);
@@ -282,6 +286,9 @@ public final class BoardBench implements Bench {
             if (o.wave.isAlternating()) {
                 shortestPeriod = Math.min(shortestPeriod, 1 / o.wave.frequency);
             }
+        }
+        for (int i = 0; i < waves.length; i++) {
+            high[i] = waves[i].offset != 0 ? waves[i].offset : design.supplyVoltage();
         }
         rebuild();
     }
@@ -322,6 +329,42 @@ public final class BoardBench implements Bench {
     @Override
     public double time() {
         return time;
+    }
+
+    @Override
+    public boolean runs() {
+        return board.runnable() && !melted;
+    }
+
+    @Override
+    public void hush(boolean on) {
+        hushed = on;
+    }
+
+    @Override
+    public List<String> broken() {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < design.parts().size(); i++) {
+            if (board.partFailed(i)) {
+                out.add(designator(design, i));
+            }
+        }
+        if (melted) {
+            out.add("a trace");
+        }
+        return out;
+    }
+
+    /** Valves whose heater isn't glowing yet, by name. */
+    List<String> coldValves() {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < design.parts().size(); i++) {
+            Kind k = design.parts().get(i).kind();
+            if ((k == Kind.TRIODE || k == Kind.PENTODE || k == Kind.THYRATRON) && board.lastIndicator(i, 0) < 0.5) {
+                out.add(designator(design, i));
+            }
+        }
+        return out;
     }
 
     @Override
@@ -617,12 +660,15 @@ public final class BoardBench implements Bench {
         return true;
     }
 
-    /** A click on input pin {@code pin}: between 0 V and the board's supply. */
+    /**
+     * A click on input pin {@code pin}: between 0 V and what the page drives it with, or the
+     * board's supply if that is nothing. (The supply on a 6.3 V heater would burn it out.)
+     */
     public boolean pokePin(int pin) {
         if (design.pins().get(pin).kind() != PinKind.IN || waves[pin].isAlternating()) {
             return false;
         }
-        waves[pin] = Waveform.dc(waves[pin].offset > design.supplyVoltage() / 2 ? 0 : design.supplyVoltage());
+        waves[pin] = Waveform.dc(waves[pin].offset / high[pin] > 0.5 ? 0 : high[pin]);
         drive();
         return true;
     }
@@ -643,17 +689,17 @@ public final class BoardBench implements Bench {
 
     private void drive() {
         for (int i = 0; i < waves.length; i++) {
-            board.setPinDrive(i, waves[i].value(time), ohms[i]);
+            board.setPinDrive(i, hushed ? waves[i].offset : waves[i].value(time), ohms[i]);
         }
     }
 
     @Override
     public void advance(double seconds, long deadline) {
-        if (!board.runnable() || melted) {
+        if (!runs()) {
             return;
         }
         double end = time + seconds;
-        double step = Math.min(0.05, shortestPeriod / 48);
+        double step = hushed ? 0.05 : Math.min(0.05, shortestPeriod / 48);
         while (time < end - 1e-12 && (System.nanoTime() < deadline || deadline == Long.MAX_VALUE)) {
             double h = Math.min(step, end - time);
             drive();

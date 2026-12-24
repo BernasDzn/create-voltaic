@@ -42,6 +42,18 @@ public interface Bench {
     /** Circuit time so far, seconds. */
     double time();
 
+    /** Whether time passes on it: a board wired wrong or burnt through stands still. */
+    boolean runs();
+
+    /**
+     * Holds its waves at their middle, for a warm-up: a valve's heater takes its seconds at one
+     * go then, not a thousandth of a second at a time.
+     */
+    default void hush(boolean on) {}
+
+    /** What on it has burnt, blown or melted, by name. */
+    List<String> broken();
+
     /** Mistakes that keep it from running, worded for a page's author; empty when it runs. */
     List<String> problems();
 
