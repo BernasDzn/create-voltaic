@@ -42,7 +42,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -82,6 +86,8 @@ public final class WorldBench {
     private static final int MEASURE = Integer.getInteger("voltaic.bench.ticks", 160);
     /** A scene the server can't keep up with ends sooner, seconds. */
     private static final double LONGEST = 25;
+    /** Keeps the first scene up and shows a player who joins round it: see {@link ViewBench}. */
+    private static final boolean SHOW = Boolean.getBoolean("voltaic.bench.show");
     /** Ticks between two scenes, for collections and stragglers. */
     private static final int REST = 20;
 
@@ -174,6 +180,10 @@ public final class WorldBench {
             }
             return;
         }
+        if (SHOW) {
+            show(level);
+            return;
+        }
         if (meter == null) {
             record.addProperty("settling_max_ms", Math.max(record.get("settling_max_ms").getAsDouble(), nanos / 1e6));
             if (clock == SETTLE) {
@@ -219,6 +229,39 @@ public final class WorldBench {
             Voltaic.LOGGER.info("bench: done");
             scenes = null;
             level.getServer().halt(false);
+        }
+    }
+
+    /** What a shown scene is seen from: turned away from it, from above, from in front of it, from its middle. */
+    static final List<String> VIEWS = List.of("away", "above", "street", "inside");
+    /** How long the player stands at each. */
+    static final int VIEW_SECONDS = Integer.getInteger("voltaic.bench.seconds", 14);
+    private static int shown = -1;
+    private static long since;
+
+    /** Leads the player who watches from one view of the scene to the next. */
+    private static void show(ServerLevel level) {
+        ServerPlayer guest = level.players().stream().filter(p -> !onlooker.is(p)).findFirst().orElse(null);
+        if (clock < SETTLE || guest == null) {
+            return;
+        }
+        if (shown < 0) {
+            guest.setGameMode(GameType.SPECTATOR);
+        } else if (System.nanoTime() - since < VIEW_SECONDS * 1_000_000_000L) {
+            return;
+        }
+        since = System.nanoTime();
+        if (++shown >= VIEWS.size()) {
+            level.getServer().halt(false);
+            return;
+        }
+        AABB b = site.bounds();
+        Vec3 m = b.getCenter();
+        switch (VIEWS.get(shown)) {
+            case "away" -> guest.teleportTo(level, m.x, Site.FLOOR + 24, b.minZ - 14, 180, 0);
+            case "above" -> guest.teleportTo(level, m.x, Site.FLOOR + 24, b.minZ - 14, 0, 40);
+            case "street" -> guest.teleportTo(level, m.x, Site.FLOOR + 2, b.minZ - 6, 0, 0);
+            default -> guest.teleportTo(level, m.x, Site.FLOOR + 3, m.z, 0, 10);
         }
     }
 

@@ -106,6 +106,10 @@ final class Onlooker extends ChannelOutboundHandlerAdapter {
         player.teleportTo(player.serverLevel(), place.x, Site.FLOOR + 12, place.z, 0, 40);
     }
 
+    boolean is(ServerPlayer p) {
+        return p == player;
+    }
+
     /** A client that knows every payload there is. */
     private static NetworkPayloadSetup everything() {
         return new NetworkPayloadSetup(Map.of(ConnectionProtocol.PLAY, new HashMap<>() {

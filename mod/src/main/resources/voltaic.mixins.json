@@ -9,6 +9,7 @@
     "FillingBySpoutMixin"
   ],
   "client": [
+    "client.ClientLevelMixin",
     "client.CreativeModeInventoryScreenMixin"
   ],
   "injectors": {

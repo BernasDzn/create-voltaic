@@ -17,9 +17,11 @@
  */
 package io.github.bernasdzn.voltaic.client.render;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import io.github.bernasdzn.voltaic.client.board.ClientBoards;
 import io.github.bernasdzn.voltaic.content.board.BoardCover;
 import io.github.bernasdzn.voltaic.content.board.BoardLayout;
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlock;
@@ -40,13 +42,16 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightTexture;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -79,6 +84,19 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
     public CircuitBoardRenderer(BlockEntityRendererProvider.Context context) {}
 
     @Override
+    public boolean shouldRender(CircuitBoardBlockEntity be, Vec3 eye) {
+        // a board inside a machine is not worth a thing until someone takes the wall away
+        if (!super.shouldRender(be, eye)) {
+            return false;
+        }
+        if (be.getLevel() instanceof ClientLevel level && WalledIn.hides(level, be.getBlockPos(), BlockPos.containing(eye))) {
+            sound(be, be.design()); // which goes through walls
+            return false;
+        }
+        return true;
+    }
+
+    @Override
     protected void renderSafe(CircuitBoardBlockEntity be, float partialTicks, PoseStack ms, MultiBufferSource buffer,
                               int light, int overlay) {
         BoardDesign d = be.design();
@@ -97,15 +115,16 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
 
         List<Glow> glows = new ArrayList<>();
         List<Text> texts = new ArrayList<>(), lettering = List.of();
-        if (d.partCount(Kind.BUZZER) > 0) {
-            io.github.bernasdzn.voltaic.client.board.ClientBoards.sound(be);
-        }
+        double away = be.isVirtual() ? 0
+            : Math.sqrt(be.getBlockPos().distToCenterSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()));
+        sound(be, d);
         if (CircuitBoardBlock.isCovered(state)) {
             covered(be, d, state.getValue(CircuitBoardBlock.COVER), g, glows, texts);
         } else {
             Fixed fixed = fixed(be, d);
-            fixed.replay(g);
-            glows.addAll(fixed.glows);
+            boolean copper = TRACE_WIDTH / 16 * pixelsPerBlock() / Math.max(1, away) > LEAST_PIXELS;
+            fixed.replay(g, copper);
+            glows.addAll(copper ? fixed.glows : fixed.glows.subList(fixed.copperGlows, fixed.glows.size()));
             lettering = fixed.texts;
             for (int i = 0; i < d.parts().size(); i++) {
                 Part p = d.parts().get(i);
@@ -117,8 +136,7 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
                     be.partFailed(i) || be.burnt(), glows, texts);
             }
         }
-        if (be.getBlockPos().getCenter().distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition())
-            < TEXT_DISTANCE * TEXT_DISTANCE || be.isVirtual()) {
+        if (away < TEXT_DISTANCE) {
             texts.addAll(lettering);
         } else {
             texts.clear();
@@ -142,6 +160,12 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
             }
         }
         ms.popPose();
+    }
+
+    private static void sound(CircuitBoardBlockEntity be, @Nullable BoardDesign d) {
+        if (d != null && d.partCount(Kind.BUZZER) > 0) {
+            ClientBoards.sound(be);
+        }
     }
 
     /**
@@ -210,6 +234,15 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         }
     }
 
+    /** How many pixels a block is high on the screen from one block away. */
+    private static double pixelsPerBlock() {
+        return RenderSystem.getProjectionMatrix().m11() * Minecraft.getInstance().getWindow().getHeight() / 2;
+    }
+
+    /** A board's traces, some hundreds of them, aren't drawn where each would be less than so many pixels wide. */
+    private static final double LEAST_PIXELS = 0.7;
+    private static final double TRACE_WIDTH = 0.44;
+
     /** How far off the lettering on a board is still drawn, in blocks: past this it can't be read. */
     private static final double TEXT_DISTANCE = 24;
 
@@ -261,6 +294,8 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         final List<Text> texts = new ArrayList<>();
         private float[] quads = new float[QUAD * 256];
         private int size;
+        /** Up to where {@link #quads} and {@link #glows} are traces and pads. */
+        private final int copperQuads, copperGlows;
 
         Fixed(BoardDesign d, boolean burnt, List<String> melted, BitSet failed) {
             this.design = d;
@@ -291,6 +326,8 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
                 double x = BoardLayout.x((int) (k >> 16)), z = BoardLayout.z((int) (k & 0xFFFF));
                 g.top(x - 0.38, z - 0.38, x + 0.38, z + 0.38, TOP + 0.07, PAD);
             }
+            copperQuads = size;
+            copperGlows = glows.size();
             for (int i = 0; i < partCount; i++) {
                 Part p = d.parts().get(i);
                 if (isFixed(p.kind())) {
@@ -318,9 +355,9 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
             size += QUAD;
         }
 
-        void replay(Draw g) {
+        void replay(Draw g, boolean copper) {
             float[] q = quads;
-            for (int i = 0; i < q.length; i += QUAD) {
+            for (int i = copper ? 0 : copperQuads; i < q.length; i += QUAD) {
                 g.quad((int) q[i], q[i + 1], q[i + 2], q[i + 3], q[i + 4], q[i + 5], q[i + 6], q[i + 7], q[i + 8], q[i + 9],
                     q[i + 10], q[i + 11], q[i + 12], q[i + 13], q[i + 14], q[i + 15]);
             }
@@ -340,7 +377,7 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         int[][] t = p.terminals();
         double ax = BoardLayout.x(t[0][0]), az = BoardLayout.z(t[0][1]);
         double bx = BoardLayout.x(t[1][0]), bz = BoardLayout.z(t[1][1]);
-        double w = 0.22;
+        double w = TRACE_WIDTH / 2;
         double x0 = Math.min(ax, bx) - w, z0 = Math.min(az, bz) - w, x1 = Math.max(ax, bx) + w, z1 = Math.max(az, bz) + w;
         if (melted) {
             if (p.layer() == 0 || p.layer() == layers - 1) {
@@ -1285,17 +1322,20 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
             }
             float u0 = ((cell % 8) * 8 + 1) / 64f, v0 = ((cell / 8) * 8 + 1) / 64f;
             float u1 = u0 + 6 / 64f, v1 = v0 + 6 / 64f;
-            Vector3f n = pose.transformNormal(nx, ny, nz, new Vector3f());
-            vertex(x0, y0, z0, u0, v0, n);
-            vertex(x1, y1, z1, u0, v1, n);
-            vertex(x2, y2, z2, u1, v1, n);
-            vertex(x3, y3, z3, u1, v0, n);
+            pose.transformNormal(nx, ny, nz, normal);
+            vertex(x0, y0, z0, u0, v0);
+            vertex(x1, y1, z1, u0, v1);
+            vertex(x2, y2, z2, u1, v1);
+            vertex(x3, y3, z3, u1, v0);
         }
 
-        private void vertex(float x, float y, float z, float u, float v, Vector3f n) {
-            vc.addVertex(pose, x, y, z).setColor(tint >> 16 & 0xFF, tint >> 8 & 0xFF, tint & 0xFF, alpha).setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(lightOverride >= 0 ? lightOverride : light)
-                .setNormal(n.x, n.y, n.z);
+        private final Vector3f normal = new Vector3f(), at = new Vector3f();
+
+        /** In one call: a buffer takes that several times faster than a part at a time. */
+        private void vertex(float x, float y, float z, float u, float v) {
+            pose.pose().transformPosition(x, y, z, at);
+            vc.addVertex(at.x, at.y, at.z, alpha << 24 | tint, u, v, OverlayTexture.NO_OVERLAY,
+                lightOverride >= 0 ? lightOverride : light, normal.x, normal.y, normal.z);
         }
     }
 }

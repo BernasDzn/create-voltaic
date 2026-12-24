@@ -68,7 +68,7 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 final class Site {
     /** Ground level of a flat world: what stands on it stands here. */
     static final int FLOOR = -60;
-    private static final int HALF_WIDTH = 140;
+    private static final int HALF_WIDTH = Integer.getInteger("voltaic.bench.width", 280) / 2;
     /** Free blocks between two plots. */
     private static final int GAP = 2;
 
@@ -385,8 +385,12 @@ final class Site {
 
     /** The middle of all that was built. */
     Vec3 middle() {
-        AABB all = built.stream().reduce(AABB::minmax).orElse(new AABB(BlockPos.ZERO));
-        return all.getCenter();
+        return bounds().getCenter();
+    }
+
+    /** All that was built. */
+    AABB bounds() {
+        return built.stream().reduce(AABB::minmax).orElse(new AABB(BlockPos.ZERO));
     }
 
     /** Clicks a block as a player's empty hand would. */

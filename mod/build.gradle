@@ -70,7 +70,18 @@ neoForge {
             if (findProperty('voltaic.bench.settle')) systemProperty 'voltaic.bench.settle', findProperty('voltaic.bench.settle')
             if (findProperty('voltaic.bench.ticks')) systemProperty 'voltaic.bench.ticks', findProperty('voltaic.bench.ticks')
             if (findProperty('voltaic.bench.jfr')) jvmArgument "-XX:StartFlightRecording=filename=${findProperty('voltaic.bench.jfr')},settings=profile,dumponexit=true"
+            if (findProperty('voltaic.bench.width')) systemProperty 'voltaic.bench.width', findProperty('voltaic.bench.width')
+            if (findProperty('voltaic.bench.show')) systemProperty 'voltaic.bench.show', 'true'
             jvmArgument "-Xmx${findProperty('voltaic.bench.heap') ?: '4g'}"
+        }
+        // joins a benchServer that shows a scene, and measures drawing it: see bench/ViewBench
+        benchClient {
+            client()
+            gameDirectory = file('run/benchclient')
+            programArguments.addAll '--quickPlayMultiplayer', 'localhost:25599', '--width', '1280', '--height', '720'
+            systemProperty 'voltaic.view', findProperty('voltaic.bench.out') ?: file('run/benchclient/view.jsonl').absolutePath
+            if (findProperty('voltaic.bench.jfr')) jvmArgument "-XX:StartFlightRecording=filename=${findProperty('voltaic.bench.jfr')},settings=profile,dumponexit=true"
+            jvmArguments.addAll '-XX:+UnlockDiagnosticVMOptions', '-XX:+DebugNonSafepoints', '-Xmx3g'
         }
         data {
             data()
@@ -171,6 +182,25 @@ tasks.register('writeCompileClasspath') {
 // slowed and disturbed later runs
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     doFirst { delete file('run/world') }
+}
+
+tasks.matching { it.name == 'runBenchClient' }.configureEach {
+    doFirst {
+        def dir = file('run/benchclient')
+        dir.mkdirs()
+        new File(dir, 'options.txt').text = """
+            onboardAccessibility:false
+            tutorialStep:none
+            skipMultiplayerWarning:true
+            joinedFirstServer:true
+            pauseOnLostFocus:false
+            enableVsync:false
+            maxFps:260
+            renderDistance:10
+            simulationDistance:10
+            soundCategory_master:0.0
+        """.stripIndent().trim() + '\n'
+    }
 }
 
 // the benchmark starts from an empty flat world, with nothing in it that moves by itself

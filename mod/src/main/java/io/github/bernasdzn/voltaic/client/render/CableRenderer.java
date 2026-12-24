@@ -29,8 +29,10 @@ import io.github.bernasdzn.voltaic.grid.WireGeometry;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.network.CableSyncPayload;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.nbt.CompoundTag;
@@ -41,10 +43,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -52,7 +52,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import org.joml.Vector3f;
 
 /**
  * Draws every wire in the dimension as a sagging line between the two terminals it joins, and
@@ -83,34 +82,43 @@ public final class CableRenderer {
         Vec3 cam = event.getCamera().getPosition();
         PoseStack ms = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        ms.pushPose();
-        ms.translate(-cam.x, -cam.y, -cam.z);
         PoseStack.Pose pose = ms.last();
         int marked = markedWire(mc, level, event.getPartialTick().getGameTimeDeltaPartialTick(false));
-        for (int index = 0; index < cables.size(); index++) {
-            CableSyncPayload.Entry c = cables.get(index);
-            Vec3 a = anchor(level, BlockPos.of(c.a()), c.termA());
-            Vec3 b = anchor(level, BlockPos.of(c.b()), c.termB());
-            Vec3 mid = a.add(b).scale(0.5);
-            if (mid.distanceToSqr(cam) > MAX_DISTANCE_SQR) {
-                continue;
-            }
-            double sag = sag(a.distanceTo(b));
-            if (!event.getFrustum().isVisible(new AABB(a, b).expandTowards(0, -sag, 0).inflate(0.25))) {
-                continue;
-            }
-            int g = Math.max(0, Math.min(TEXTURES.length - 1, c.gauge()));
-            VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(TEXTURES[g]));
-            if (index == marked) {
-                // drawn plain white, tinted cutter-yellow, whatever the cable's own covering
-                drawCable(buffers.getBuffer(RenderType.entitySolid(MARK_TEXTURE)), pose, level, a, b,
-                    THICKNESS[g] * 1.35f, 0, true);
-            } else {
-                drawCable(vc, pose, level, a, b, THICKNESS[g], glow(ClientCables.temperature(index)));
+        hang(cables);
+        long tick = level.getGameTime();
+        BlockPos eye = BlockPos.containing(cam);
+        double pixels = event.getProjectionMatrix().m11() * mc.getWindow().getHeight() / 2;
+        // one kind of wire after another: each kind is one batch
+        for (int g = 0; g < TEXTURES.length; g++) {
+            VertexConsumer vc = null;
+            for (int index = 0; index < cables.size(); index++) {
+                if (gaugeOf(cables.get(index)) != g || index == marked) {
+                    continue;
+                }
+                HungWire w = hung[index];
+                // near enough by where it hung last; one not seen before is looked at first
+                if (w.box.getXsize() > 0 && (w.box.distanceToSqr(cam) > MAX_DISTANCE_SQR || !event.getFrustum().isVisible(w.box))) {
+                    continue;
+                }
+                w.look(level, cables.get(index), tick, index, eye, THICKNESS[g]);
+                if (w.allHidden()) {
+                    continue;
+                }
+                if (vc == null) {
+                    vc = buffers.getBuffer(RenderType.entitySolid(TEXTURES[g]));
+                }
+                float glow = glow(ClientCables.temperature(index));
+                w.draw(vc, pose, cam, pixels, THICKNESS[g], colour(glow), glow > 0.4f); // charring insulation shines by itself
             }
         }
-        renderPreview(mc, level, pose, buffers);
-        ms.popPose();
+        if (marked >= 0) {
+            // drawn plain white, tinted cutter-yellow, whatever the cable's own covering
+            CableSyncPayload.Entry c = cables.get(marked);
+            new HungWire(level, anchor(level, BlockPos.of(c.a()), c.termA()), anchor(level, BlockPos.of(c.b()), c.termB()))
+                .draw(buffers.getBuffer(RenderType.entitySolid(MARK_TEXTURE)), pose, cam, pixels, THICKNESS[gaugeOf(c)] * 1.35f,
+                    0xFF000000 | MARK_RGB, true);
+        }
+        renderPreview(mc, level, pose, buffers, cam, pixels);
         for (ResourceLocation tex : TEXTURES) {
             buffers.endBatch(RenderType.entitySolid(tex));
         }
@@ -119,6 +127,31 @@ public final class CableRenderer {
         ms.translate(-cam.x, -cam.y, -cam.z);
         renderTerminals(mc, level, ms, buffers);
         ms.popPose();
+    }
+
+    /** The wires as they hang, in the order of {@link ClientCables#get()}, and the list they are of. */
+    private static HungWire[] hung = {};
+    private static List<CableSyncPayload.Entry> hungOf = List.of();
+
+    /** Takes over a new list of wires; what is known of those that were there before is kept. */
+    private static void hang(List<CableSyncPayload.Entry> cables) {
+        if (cables == hungOf) {
+            return;
+        }
+        Map<CableSyncPayload.Entry, HungWire> before = new HashMap<>();
+        for (int i = 0; i < hung.length; i++) {
+            before.put(hungOf.get(i), hung[i]);
+        }
+        hung = new HungWire[cables.size()];
+        for (int i = 0; i < hung.length; i++) {
+            HungWire w = before.remove(cables.get(i));
+            hung[i] = w == null ? new HungWire() : w;
+        }
+        hungOf = cables;
+    }
+
+    private static int gaugeOf(CableSyncPayload.Entry c) {
+        return Math.max(0, Math.min(TEXTURES.length - 1, c.gauge()));
     }
 
     /** The spool held in either hand, or empty. */
@@ -188,7 +221,7 @@ public final class CableRenderer {
      * player is short of wire. The action bar shows the target terminal, length and cost.
      */
     private static void renderPreview(Minecraft mc, ClientLevel level, PoseStack.Pose pose,
-                                      MultiBufferSource.BufferSource buffers) {
+                                      MultiBufferSource.BufferSource buffers, Vec3 cam, double pixels) {
         LocalPlayer player = mc.player;
         if (player == null) {
             return;
@@ -219,7 +252,7 @@ public final class CableRenderer {
         boolean ok = length <= WireSpoolItem.MAX_SPAN && (player.getAbilities().instabuild || stack.getCount() >= cost);
         int g = spool.gauge().ordinal();
         VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(TEXTURES[g]));
-        drawCable(vc, pose, level, a, b, THICKNESS[g] * 0.8f, ok ? 0 : 0.8f);
+        new HungWire(level, a, b).draw(vc, pose, cam, pixels, THICKNESS[g] * 0.8f, colour(ok ? 0 : 0.8f), !ok);
         if (level.getGameTime() % 4 == 0) {
             Component msg = Component.translatable("voltaic.wire.preview", String.format(Locale.ROOT, "%.1f", length),
                 cost);
@@ -244,17 +277,7 @@ public final class CableRenderer {
         };
     }
 
-    /** Sag at mid-span for a cable of this length, in blocks. */
-    static double sag(double length) {
-        return WireGeometry.sag(length);
-    }
-
-    static Vec3 pointAt(Vec3 a, Vec3 b, double t, double sag) {
-        return WireGeometry.pointAt(a, b, t, sag);
-    }
-
-    /** Marks the wire the cutters would cut (any negative tint): drawn in {@link #MARK_RGB}. */
-    private static final float MARK_TINT = -1f;
+    /** The colour of the wire the cutters would cut. */
     private static final int MARK_RGB = 0xFFD65C;
     private static final ResourceLocation MARK_TEXTURE =
         ResourceLocation.withDefaultNamespace("textures/block/white_concrete.png");
@@ -300,90 +323,17 @@ public final class CableRenderer {
             .append(WireSpoolItem.terminalName(level, pos, state, eb, term));
     }
 
-    private static void drawCable(VertexConsumer vc, PoseStack.Pose pose, ClientLevel level, Vec3 a, Vec3 b,
-                                  float thickness, float glow) {
-        drawCable(vc, pose, level, a, b, thickness, glow, false);
-    }
-
     /** A wire in a picture of its own (the guide's), in full light. */
     public static void drawCable(MultiBufferSource buffers, PoseStack.Pose pose, Vec3 a, Vec3 b, Wire.Gauge gauge,
                                  float temperatureC) {
         int g = gauge.ordinal();
-        drawCable(buffers.getBuffer(RenderType.entitySolid(TEXTURES[g])), pose, null, a, b, THICKNESS[g],
-            glow(temperatureC), false);
+        new HungWire(null, a, b).draw(buffers.getBuffer(RenderType.entitySolid(TEXTURES[g])), pose, Vec3.ZERO, 0, THICKNESS[g],
+            colour(glow(temperatureC)), true);
     }
 
-    private static void drawCable(VertexConsumer vc, PoseStack.Pose pose, @Nullable ClientLevel level, Vec3 a, Vec3 b,
-                                  float thickness, float glow, boolean marked) {
-        double length = a.distanceTo(b);
-        int segments = WireGeometry.segments(length);
-        double sag = sag(length);
-        Vec3 prev = pointAt(a, b, 0, sag);
-        for (int i = 1; i <= segments; i++) {
-            double t = (double) i / segments;
-            Vec3 next = pointAt(a, b, t, sag);
-            Vec3 dir = next.subtract(prev).normalize();
-            Vec3 side = dir.cross(new Vec3(0, 1, 0));
-            if (side.lengthSqr() < 1e-6) {
-                side = new Vec3(1, 0, 0);
-            }
-            side = side.normalize().scale(thickness / 2);
-            Vec3 up = dir.cross(side).normalize().scale(thickness / 2);
-            int light = level == null ? LightTexture.FULL_BRIGHT
-                : LevelRenderer.getLightColor(level, BlockPos.containing(prev.lerp(next, 0.5)));
-            if (glow > 0.4f || marked) {
-                light = LightTexture.FULL_BRIGHT; // charring insulation glows dull red, then orange
-            }
-            float v0 = (float) ((i - 1) * length / segments);
-            float v1 = (float) (i * length / segments);
-            float tint = marked ? MARK_TINT : 1f;
-            ribbon(vc, pose, prev, next, side, up, light, v0, v1, glow, tint);
-            ribbon(vc, pose, prev, next, up, side, light, v0, v1, glow, tint);
-            prev = next;
-        }
-    }
-
-    /** A double-sided quad spanning {@code offset} either side of the segment, facing {@code normal}. */
-    private static void ribbon(VertexConsumer vc, PoseStack.Pose pose, Vec3 p0, Vec3 p1, Vec3 offset, Vec3 normal,
-                               int light, float v0, float v1, float glow, float tint) {
-        Vector3f n = new Vector3f((float) normal.x, (float) normal.y, (float) normal.z).normalize();
-        Vec3 a = p0.add(offset);
-        Vec3 b = p0.subtract(offset);
-        Vec3 c = p1.subtract(offset);
-        Vec3 d = p1.add(offset);
-        float u0 = 0;
-        float u1 = 2f / 16; // a thin strip of the texture
-        vertex(vc, pose, a, u0, v0, light, n, glow, tint);
-        vertex(vc, pose, b, u1, v0, light, n, glow, tint);
-        vertex(vc, pose, c, u1, v1, light, n, glow, tint);
-        vertex(vc, pose, d, u0, v1, light, n, glow, tint);
-        n.negate();
-        vertex(vc, pose, d, u0, v1, light, n, glow, tint);
-        vertex(vc, pose, c, u1, v1, light, n, glow, tint);
-        vertex(vc, pose, b, u1, v0, light, n, glow, tint);
-        vertex(vc, pose, a, u0, v0, light, n, glow, tint);
-    }
-
-    private static void vertex(VertexConsumer vc, PoseStack.Pose pose, Vec3 p, float u, float v, int light,
-                               Vector3f n, float glow, float tint) {
-        // blend towards a hot orange-red as the cable overheats
-        int r, g, b;
-        if (tint < 0) {
-            r = MARK_RGB >> 16 & 255;
-            g = MARK_RGB >> 8 & 255;
-            b = MARK_RGB & 255;
-        } else {
-            float k = tint + (1 - tint) * glow;
-            r = (int) (255 * k);
-            g = (int) ((255 - glow * 165) * k);
-            b = (int) ((255 - glow * 225) * k);
-        }
-        vc.addVertex(pose, (float) p.x, (float) p.y, (float) p.z)
-            .setColor(r, g, b, 255)
-            .setUv(u, v % 1f)
-            .setOverlay(OverlayTexture.NO_OVERLAY)
-            .setLight(light)
-            .setNormal(pose, n.x, n.y, n.z);
+    /** The texture's own colour, towards a hot orange-red as the wire overheats. */
+    private static int colour(float glow) {
+        return 0xFFFF0000 | (int) (255 - glow * 165) << 8 | (int) (255 - glow * 225);
     }
 
     /** Maps the synced gauge index back to the enum (kept for future per-gauge effects). */
