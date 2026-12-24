@@ -66,7 +66,7 @@ public final class LockstepSimulator {
         private final Runnable settled;
         /** The boards it keeps in step with, or null: it runs by itself. */
         private Team team;
-        /** What it has yet to cover of its team's round, in seconds. */
+        /** What it has yet to cover of its team's round, or of its mains, in seconds. */
         private volatile double left;
 
         Board(Circuit circuit, boolean catchUp, Runnable settled) {
@@ -102,7 +102,7 @@ public final class LockstepSimulator {
          * it, none of them may hear from the world or from another, or start on the next.
          */
         public boolean inRound() {
-            return team != null && !team.over;
+            return team != null ? !team.over : left > 0;
         }
 
         /**
@@ -114,6 +114,37 @@ public final class LockstepSimulator {
         }
 
         private volatile RuntimeException fault;
+
+        /** The mains it was given to run on, seconds, and its frequency; infinite when it runs on none. */
+        private volatile double mains = Double.POSITIVE_INFINITY;
+        private volatile double hertz;
+
+        /**
+         * Gives the board {@code seconds} of alternating current to run on, at {@code hertz}, until this is called
+         * again: it runs through all of it before it hears from the world, and no further. On a busy
+         * server either side may fall behind the other. A board that ran on past the wave it had, or was
+         * given the next before it had come to its end, saw the current broken off in the middle of a cycle; to
+         * a transformer that is direct current, which draws hundreds of watts. None at all makes it
+         * wait; infinite, it doesn't live on mains.
+         */
+        public void setMains(double seconds, double hertz) {
+            mains = seconds;
+            this.hertz = hertz;
+        }
+
+        /**
+         * The part of its mains that it runs on when it is to go {@code most} seconds at most. It leaves out
+         * whole cycles only: the next piece goes on where this one ends.
+         */
+        private double piece(double most) {
+            if (mains <= most * (1 + 1e-9)) {
+                return mains;
+            }
+            if (!(hertz * most > 1)) {
+                return most;
+            }
+            return mains - Math.ceil((mains - most) * hertz - 1e-6) / hertz;
+        }
 
         private final Share share = new Share();
 
@@ -128,7 +159,9 @@ public final class LockstepSimulator {
             try {
                 if (team == null) {
                     advance(dt, deadline, slice);
-                    settled.run();
+                    if (left <= 0) {
+                        settled.run();
+                    }
                 } else if (left > 0) {
                     finishRound(deadline, slice);
                     if (left <= 0) {
@@ -143,6 +176,13 @@ public final class LockstepSimulator {
             }
         }
 
+        /** Before a tick of {@code dt}: a board by itself on mains takes on what it was given of it. */
+        private void begin(double dt) {
+            if (team == null && left <= 0 && mains < Double.POSITIVE_INFINITY) {
+                left = piece(dt);
+            }
+        }
+
         private void advance(double dt, long deadline, long slice) {
             long t0 = System.nanoTime();
             // what it fell behind before, it makes up on ticks with budget to spare, up to a
@@ -150,13 +190,20 @@ public final class LockstepSimulator {
             // budget and the ticks between them almost nothing, and without making up the time
             // its clock ran slow against the real-time bits it was reading (a data receiver
             // read every word wrong at 30 % speed)
-            double want = dt + (catchUp ? Math.min(behind, dt) : 0);
+            boolean onMains = mains < Double.POSITIVE_INFINITY;
+            double want = onMains ? left : dt + (catchUp ? Math.min(behind, dt) : 0);
+            if (!(want > 0)) {
+                sitOut(dt);
+                share.took(0, 1); // it had no use for the time
+                return;
+            }
             // one that got a thread just before the deadline still gets a slice of its own, not
             // a single step
             AdvanceResult r = circuit.advance(want, Math.max(deadline, t0 + slice));
             lastNanos = System.nanoTime() - t0;
             share.took(lastNanos, r.covered() / want);
             last = r;
+            left = !onMains || r.covered() >= want * (1 - 1e-9) ? 0 : want - r.covered();
             // past a few ticks behind it runs in slow motion instead: chasing a lost second
             // would play the world's inputs to it far out of time
             behind = catchUp ? Math.max(0, Math.min(MAX_BEHIND, behind + dt - r.covered())) : Math.max(0, dt - r.covered());
@@ -259,7 +306,17 @@ public final class LockstepSimulator {
             if (ticks > 0 && round > 0) {
                 speed += (Math.min(1, round / (ticks * dt)) - speed) * 0.3;
             }
-            round = dt + Math.min(behind, stretch * dt);
+            double most = dt + Math.min(behind, stretch * dt);
+            round = most;
+            for (Board b : members) {
+                round = Math.min(round, b.piece(most));
+            }
+            if (!(round > 0)) {
+                behind = Math.min(MAX_BEHIND, behind + dt);
+                speed -= speed * 0.3;
+                ticks = 0;
+                return;
+            }
             // (time that won't be made up is nothing to hurry for)
             behind = stretch > 0 ? Math.min(MAX_BEHIND, Math.max(0, behind + dt - round)) : 0;
             ticks = 1;
@@ -378,6 +435,7 @@ public final class LockstepSimulator {
         long deadline = System.nanoTime() + nanos;
         CompletableFuture<?>[] futures = new CompletableFuture<?>[boards.size()];
         teams.forEach(t -> t.tick(dt));
+        boards.forEach(b -> b.begin(dt));
         // with time for all, those that fell furthest behind go first, then the dearest, so a
         // short machine slows every board a little, not the same few (a radio receiver's tone
         // detector and data receiver, last placed, ran at half speed every tick)
@@ -395,6 +453,7 @@ public final class LockstepSimulator {
     public void tick(double dt) {
         beginTick();
         teams.forEach(t -> t.tick(dt));
+        boards.forEach(b -> b.begin(dt));
         long deadline = System.nanoTime() + budgetNanos;
         for (Board b : boards) {
             b.run(dt, deadline, budgetNanos / MIN_SLICE_PARTS);

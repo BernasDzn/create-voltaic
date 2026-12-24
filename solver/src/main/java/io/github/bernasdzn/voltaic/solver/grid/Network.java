@@ -312,6 +312,7 @@ public final class Network {
         lastResult = new StepResult(r.ok() ? StepResult.Status.OK : StepResult.Status.NOT_CONVERGED, r.iterations());
         measureHeld();
         double covered = r.covered();
+        lastCovered = covered > 0 ? covered : lastCovered;
         speed += (covered / dt - speed) * 0.2;
         for (Tap tap : taps) {
             tap.setLive(true);
@@ -544,6 +545,16 @@ public final class Network {
     }
 
     private long drivingPoints;
+
+    /**
+     * How long it ran in the last tick that it ran in, and so will about next time: {@code tick}, unless it
+     * is behind. That is the time scale to look at it with for whoever goes by what flowed then.
+     */
+    public double timeCovered(double tick) {
+        return lastCovered > 0 && Math.abs(lastCovered - tick) > 0.01 * tick ? lastCovered : tick;
+    }
+
+    private double lastCovered;
 
     /** Stays the same from one {@link #prepareDrivingPoints} to the next while the answers would. */
     public long drivingPointsVersion() {

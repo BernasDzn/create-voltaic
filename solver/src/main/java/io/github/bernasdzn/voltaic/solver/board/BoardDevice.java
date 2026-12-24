@@ -257,35 +257,61 @@ public final class BoardDevice extends Device {
     protected void afterStep(double dt) {
         Network n = network();
         int ref = board.referencePin();
+        // a board that is behind hears of several of the grid's ticks at once, and what swung is a wave
+        // over all of them: its mean is theirs, not the last one's, which may be a scrap of a cycle
+        double latest = dt / (heardFor + dt);
         for (int i = 0; i < pins; i++) {
             if (n == null || ref < 0) {
                 pinReading[i] = pinMean[i] = pinCurrent[i] = pinPeak[i] = pinEnd[i] = pinEndCurrent[i] = 0;
                 continue;
             }
             pinReading[i] = i == ref ? 0 : n.voltageBetween(this, i, ref);
-            pinMean[i] = n.voltage(this, i) - n.voltage(this, ref);
+            double mean = n.voltage(this, i) - n.voltage(this, ref);
+            pinMean[i] += (mean - pinMean[i]) * latest;
             // the true peak, not the meter's reading: a meter fits a sine at the network's
             // frequency over the tick, and an edge of a slow square wave (a 2 Hz clock) inside
             // one tick reads far past the wave's own peak. The pin's peak from the reference
             // is at least its own peak less the reference's
             double peak = i == ref ? 0
-                : Math.max(Math.abs(pinMean[i]), n.peakVoltage(this, i) - n.peakVoltage(this, ref));
+                : Math.max(Math.abs(mean), n.peakVoltage(this, i) - n.peakVoltage(this, ref));
             pinPeak[i] = exchanged ? peak : Math.max(pinPeak[i], peak); // (a board may sit out a few ticks)
             // the branch's resistance held still all tick, so the mean voltage less the mean of
             // what its source applied (swing and all, not just its held level) gives the mean
             // current exactly (into the board at the pin)
-            pinCurrent[i] = gridResistors[i] == null ? 0
-                : (pinMean[i] - gridSources[i].takeMeanApplied()) / gridResistors[i].resistance();
+            double current = gridResistors[i] == null ? 0
+                : (mean - gridSources[i].takeMeanApplied()) / gridResistors[i].resistance();
+            pinCurrent[i] += (current - pinCurrent[i]) * latest;
             pinEnd[i] = i == ref ? 0 : n.instantVoltage(this, i) - n.instantVoltage(this, ref);
             pinEndCurrent[i] = gridResistors[i] == null ? 0
                 : (pinEnd[i] - gridSources[i].lastApplied()) / gridResistors[i].resistance();
             tieCurrent[i] = tieResistors[i] == null ? 0 : tieResistors[i].current();
         }
         exchanged = false;
+        heardFor += dt;
     }
 
     /** Whether the board has swapped equivalents since the grid's last tick. */
     private boolean exchanged = true;
+
+    /** How long the grid ran since the last {@link #exchange}, seconds. */
+    private double heardFor;
+    /** Whether the grid's swing at a pin carried power into the board at the last exchange: it runs on mains. */
+    private boolean onMains;
+    /** How long the grid had run when they last swapped. */
+    private double gridTime;
+
+    /**
+     * How much mains the board was given at the last {@link #exchange}, seconds; infinite for a board
+     * that doesn't live on it.
+     */
+    double mains() {
+        return onMains ? gridTime : Double.POSITIVE_INFINITY;
+    }
+
+    /** Whether it has had all the mains there was: it waits, with its pins as they are, for the grid to go on. */
+    boolean waitsForGrid() {
+        return onMains && heardFor == 0 && network() != null && running();
+    }
 
     /**
      * Reads what the grid presents at each pin over the tick just solved, before this or any
@@ -308,7 +334,7 @@ public final class BoardDevice extends Device {
     /** Reads the grid as soon as it is solved, on the thread that did; {@link #readGrid} then finds it read, if nothing has changed since. */
     @Override
     protected void lookAtNetwork() {
-        network().prepareDrivingPoints(EXCHANGE_SECONDS);
+        network().prepareDrivingPoints(network().timeCovered(EXCHANGE_SECONDS));
         look();
     }
 
@@ -390,7 +416,7 @@ public final class BoardDevice extends Device {
         double[][] boardSide = board.takePinEquivalents(EXCHANGE_SECONDS);
         if (!gridRead) {
             if (network() != null) {
-                network().prepareDrivingPoints(EXCHANGE_SECONDS);
+                network().prepareDrivingPoints(network().timeCovered(EXCHANGE_SECONDS));
             }
             readGrid();
         }
@@ -420,7 +446,7 @@ public final class BoardDevice extends Device {
                     boardSwing[i] = board.takePinSwing(i, EXCHANGE_SECONDS, swingHeard(i));
                 } else if (kind == BoardDesign.PinKind.OUT && !board.hasChips() && stirred) {
                     double[] swing = board.takePinSwing(i, EXCHANGE_SECONDS, PlaybackSource.MIN_SWING);
-                    boardSwing[i] = swing != null && carriesPower(swing, pinMean[i]) ? swing : null;
+                    boardSwing[i] = swing != null && carriesPower(swing, pinMean[i]) && alternates(swing) ? swing : null;
                 } else if (kind == BoardDesign.PinKind.OUT) {
                     board.ignorePinSwing(i);
                 } else if (kind == BoardDesign.PinKind.IN && !board.hasChips() && swingSent(i)) {
@@ -430,10 +456,13 @@ public final class BoardDevice extends Device {
                 }
             }
         }
-        stirred = false;
-        for (double[] swing : gridSwing) {
-            stirred |= swing != null;
+        stirred = onMains = false;
+        for (int i = 0; i < pins; i++) {
+            stirred |= gridSwing[i] != null;
+            onMains |= gridSwing[i] != null && carriesPower(gridSwing[i], pinMean[i]);
         }
+        gridTime = heardFor;
+        heardFor = 0;
 
         double highest = design().highestSupply();
         double supply = 0, total = 0;
@@ -500,7 +529,7 @@ public final class BoardDevice extends Device {
         dissipation = total;
         heatCopper();
         // the board's own time this tick: the period its mean currents cover
-        double period = board.runnable() && board.lastPeriod() > 0 ? board.lastPeriod() : EXCHANGE_SECONDS;
+        double period = board.runnable() ? board.lastPeriod() : EXCHANGE_SECONDS;
         heat = heat * Math.exp(-period / THERMAL_SECONDS) + Math.max(0, total) * period;
         if (over || heat > MAX_POWER * THERMAL_SECONDS) {
             if (!over) {
@@ -937,6 +966,25 @@ public final class BoardDevice extends Device {
             peak = Math.max(peak, Math.abs(v));
         }
         return peak > Math.max(0.5, 0.1 * Math.abs(mean));
+    }
+
+    /**
+     * Whether it swings to and fro, not just from one level to another. A power supply's smoothing
+     * capacitors that fill up as its load eases off say no wave: played to the grid as one, their
+     * current times the board's resistance there made 47 V of 17.
+     */
+    private static boolean alternates(double[] swing) {
+        double peak = 0;
+        for (double v : swing) {
+            peak = Math.max(peak, Math.abs(v));
+        }
+        int side = 0, turns = 0;
+        for (double v : swing) {
+            int now = v > 0.2 * peak ? 1 : v < -0.2 * peak ? -1 : side;
+            turns += now * side < 0 ? 1 : 0;
+            side = now;
+        }
+        return turns >= 2;
     }
 
     /** Cuts {@code swing} about {@code base} off at {@code low} and {@code high}. */

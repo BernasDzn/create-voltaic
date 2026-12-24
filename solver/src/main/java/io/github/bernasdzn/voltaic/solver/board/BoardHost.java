@@ -119,14 +119,22 @@ public final class BoardHost {
         Set<Network> looked = Collections.newSetFromMap(new IdentityHashMap<>());
         for (BoardDevice b : present) {
             if (b.running() && b.network() != null && looked.add(b.network())) {
-                b.network().prepareDrivingPoints(BoardDevice.EXCHANGE_SECONDS);
+                b.network().prepareDrivingPoints(b.network().timeCovered(BoardDevice.EXCHANGE_SECONDS));
             }
             b.readGrid();
         }
         for (BoardDevice b : present) {
             LockstepSimulator.Board e = running.get(b);
-            if (e == null || !e.inRound()) {
-                b.exchange();
+            if (e != null && e.inRound()) {
+                continue;
+            }
+            if (e != null && b.waitsForGrid()) {
+                e.setMains(0, 0);
+                continue;
+            }
+            b.exchange();
+            if (e != null) {
+                e.setMains(b.mains(), b.network() == null ? 0 : b.network().frequency());
             }
         }
         syncStations(present);

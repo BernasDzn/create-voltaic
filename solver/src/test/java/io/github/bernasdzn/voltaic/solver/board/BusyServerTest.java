@@ -147,4 +147,43 @@ class BusyServerTest {
         }
         assertTrue(beats == 30, beats + " beats");
     }
+
+    /**
+     * A power supply on mains, its transformer, bridge and smoothing on one board and what it feeds on
+     * others, while the grid and the boards each get a scrap of their tick. The boards were told that
+     * the capacitors stood as much higher as a whole tick of the load would have drained them, up to
+     * 178 V on 17, and burnt; and the transformer was given the mains in broken pieces.
+     */
+    @Test
+    void aPowerSupplyThatFallsBehindKeepsItsVoltage() throws IOException {
+        BoardDevice plus = board("supply_plus.pcb"), minus = board("supply_minus.pcb");
+        BoardDevice regulators = board("supply_regulators.pcb"), adjust = board("supply_adjust.pcb");
+        SignalSourceDevice mains = new SignalSourceDevice(ids++, Waveform.sineRms(120, 50, 0), 0.01, Device.Domain.AC);
+        g.addDevice(mains);
+        for (BoardDevice b : boards) {
+            g.connect(mains.terminal(1), pin(b, "GND"), Wire.Gauge.LIGHT, 2);
+        }
+        g.connect(mains.terminal(0), pin(plus, "LIVE"), Wire.Gauge.LIGHT, 2);
+        g.connect(mains.terminal(0), pin(minus, "LIVE"), Wire.Gauge.LIGHT, 2);
+        g.connect(pin(plus, "RAW"), pin(regulators, "RAW"), Wire.Gauge.LIGHT, 2);
+        g.connect(pin(plus, "RAW"), pin(adjust, "RAW"), Wire.Gauge.LIGHT, 2);
+        g.connect(pin(minus, "RAW"), pin(regulators, "NEG"), Wire.Gauge.LIGHT, 2);
+        BoardHost host = new BoardHost(g);
+        Random part = new Random(120);
+        double highest = 0;
+        for (int t = 0; t < 900; t++) {
+            boolean busy = t >= 60 && t < 600;
+            g.setBudgetNanos(busy ? (long) (part.nextDouble() * 1_000_000) : 1_000_000_000_000L);
+            host.simulator().setBudgetNanos(busy ? (long) (part.nextDouble() * 1_000_000) : 1_000_000_000_000L);
+            host.tick(DT);
+            for (BoardDevice b : boards) {
+                assertFalse(b.burnt(), b.design().name() + " burnt at tick " + t + ": " + b.burnCause());
+            }
+            highest = Math.max(highest, Math.max(Math.abs(plus.pinVoltage(pin(plus, "RAW").index())),
+                Math.abs(minus.pinVoltage(pin(minus, "RAW").index()))));
+        }
+        assertTrue(highest < 25, "the smoothing capacitors stood at " + highest + " V");
+        double raw = plus.pinVoltage(pin(plus, "RAW").index()), neg = minus.pinVoltage(pin(minus, "RAW").index());
+        assertTrue(raw > 16 && neg < -16, "it stands at " + raw + " and " + neg + " V with time enough");
+    }
 }

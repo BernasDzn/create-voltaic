@@ -1998,7 +1998,13 @@ public final class Board {
             return out;
         }
         int edges = edgeSources.size();
-        double[] parallel = edgeResistances(timeScale);
+        if (told && timeCovered(0) == 0) {
+            // it hasn't run since: what it said then still stands, pins without an answer keep theirs
+            lastPeriod = 0;
+            return out;
+        }
+        told = true;
+        double[] parallel = edgeResistances(timeCovered(timeScale));
         double lo = 0, hi = 0;
         for (int n = 1; n < circuit.nodeCount(); n++) {
             // a carrier's envelope is no voltage a pin can be held at (its tank can ring at
@@ -2084,8 +2090,25 @@ public final class Board {
      */
     public void prepareEquivalents(double timeScale) {
         if (circuit != null && !edgeSources.isEmpty()) {
-            edgeResistances(timeScale);
+            edgeResistances(timeCovered(timeScale));
         }
+    }
+
+    /**
+     * How long the board ran since the last {@link #takePinEquivalents}, and so will about next time:
+     * {@code tick}, unless it is behind. A pin gives way under a current for as long as that flows. On a
+     * busy server a power supply that covered 5 ms of a tick, 2 A into its load, said of its smoothing
+     * capacitors what 50 ms of that would have taken from them: that they stood 20 V higher than
+     * they did. The network took it at its word, and the load's boards burnt.
+     */
+    private boolean told;
+
+    private double timeCovered(double tick) {
+        double t = 0;
+        for (EdgeSource s : edgeSources) {
+            t = Math.max(t, s.time);
+        }
+        return t > 0 && Math.abs(t - tick) > 0.01 * tick ? t : tick;
     }
 
     private double lastPeriod;
