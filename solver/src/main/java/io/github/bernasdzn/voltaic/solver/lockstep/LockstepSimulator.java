@@ -21,7 +21,6 @@ import io.github.bernasdzn.voltaic.solver.AdvanceResult;
 import io.github.bernasdzn.voltaic.solver.Circuit;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -194,7 +193,7 @@ public final class LockstepSimulator {
             boolean onMains = mains < Double.POSITIVE_INFINITY;
             double want = onMains ? left : dt + (catchUp ? Math.min(behind, dt) : 0);
             if (!(want > 0)) {
-                sitOut(dt);
+                standStill(dt);
                 share.took(0, 1); // it had no use for the time
                 return;
             }
@@ -213,8 +212,12 @@ public final class LockstepSimulator {
 
         /** The tick's time was spent before its turn came. */
         private void sitOut(double dt) {
-            lastNanos = 0;
+            standStill(dt);
             share.none();
+        }
+
+        private void standStill(double dt) {
+            lastNanos = 0;
             if (team == null) {
                 last = new AdvanceResult(0, 0, 0, 0, true);
                 behind = catchUp ? Math.min(MAX_BEHIND, behind + dt) : dt;
@@ -457,12 +460,8 @@ public final class LockstepSimulator {
         CompletableFuture<?>[] futures = new CompletableFuture<?>[boards.size()];
         teams.forEach(t -> t.tick(dt));
         boards.forEach(b -> b.begin(dt));
-        // with time for all, those that fell furthest behind go first, then the dearest, so a
-        // short machine slows every board a little, not the same few (a radio receiver's tone
-        // detector and data receiver, last placed, ran at half speed every tick)
         List<Board> order = new ArrayList<>(boards);
-        Share.inTurn(order, b -> b.share, nanos, executor,
-            Comparator.comparingDouble(Board::lag).thenComparingLong(b -> b.lastNanos).reversed());
+        Share.inTurn(order, b -> b.share, nanos, executor);
         for (int i = 0; i < futures.length; i++) {
             Board b = order.get(i);
             futures[i] = CompletableFuture.runAsync(() -> b.run(dt, deadline, budgetNanos / MIN_SLICE_PARTS), executor);

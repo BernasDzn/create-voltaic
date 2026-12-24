@@ -70,7 +70,7 @@ public final class GridEvents {
     public static void onLevelTickStart(LevelTickEvent.Pre event) {
         if (event.getLevel() instanceof ServerLevel level) {
             LevelGrid grid = LevelGrid.get(level);
-            grid.beginTick();
+            grid.beginTick(TickClock.spareNanos(level.getServer()));
             grid.service(level.getGameTime());
         }
     }

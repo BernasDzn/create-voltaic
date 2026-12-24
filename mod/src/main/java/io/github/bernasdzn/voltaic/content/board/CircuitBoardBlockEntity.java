@@ -32,7 +32,6 @@ import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.solver.board.Board;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
-import io.github.bernasdzn.voltaic.solver.lockstep.LockstepSimulator;
 import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.Placement;
 import io.github.bernasdzn.voltaic.util.Units;
@@ -720,8 +719,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         problem = device.board().problems().isEmpty() ? ""
             : device.board().problems().get(0).name().toLowerCase(Locale.ROOT);
         if (ReadingNews.turn(level.getGameTime(), worldPosition.asLong(), 10)) {
-            LockstepSimulator.Board entry = LevelGrid.get(serverLevel).boardEntry(device);
-            realtime = entry == null ? 1 : (float) entry.realtimeFactor();
+            realtime = (float) LevelGrid.get(serverLevel).boardSpeed(device);
             sendReadings(serverLevel);
         }
         if (level.getGameTime() % 20 == 7) {

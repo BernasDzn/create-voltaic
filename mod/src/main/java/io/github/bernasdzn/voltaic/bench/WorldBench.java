@@ -134,7 +134,14 @@ public final class WorldBench {
         own = 0;
     }
 
-    /** After the grid's own handler: its solves are done and it is idle. */
+    /** Called by the grid while its networks and boards both stand still. */
+    private static void look() {
+        long t0 = System.nanoTime();
+        meter.solved();
+        own += System.nanoTime() - t0;
+    }
+
+    /** After the grid's own handler: the networks are done and stand still. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLevelTickStart(LevelTickEvent.Pre event) {
         if (scenes == null || event.getLevel().dimension() != Level.OVERWORLD) {
@@ -142,9 +149,6 @@ public final class WorldBench {
         }
         long t0 = System.nanoTime();
         if (site != null) {
-            if (meter != null) {
-                meter.solved();
-            }
             long now = Math.max(0, clock);
             for (var e : site.scripts.values()) {
                 for (MachineScript s : e) {
@@ -192,7 +196,10 @@ public final class WorldBench {
             if (clock == SETTLE) {
                 System.gc();
             } else if (clock > SETTLE && (caughtUp(level.getServer()) || clock > SETTLE + LONGEST_CATCHING_UP)) {
-                level.getServer().execute(() -> meter = new Meter(LevelGrid.get(level), onlooker));
+                level.getServer().execute(() -> {
+                    meter = new Meter(LevelGrid.get(level), onlooker);
+                    LevelGrid.get(level).setWhenIdle(WorldBench::look);
+                });
             }
             return;
         }
@@ -200,6 +207,7 @@ public final class WorldBench {
         if (meter.ticks() < MEASURE && meter.seconds() < LONGEST) {
             return;
         }
+        LevelGrid.get(level).setWhenIdle(null);
         JsonObject out = meter.finish();
         record.entrySet().forEach(e -> out.add(e.getKey(), e.getValue()));
         meter = null;

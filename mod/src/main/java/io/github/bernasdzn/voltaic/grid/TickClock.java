@@ -21,10 +21,10 @@ import net.minecraft.Util;
 import net.minecraft.server.MinecraftServer;
 
 /**
- * How much of the running server tick is still free once a level's work is done.
+ * How long it is until the server needs the solves done.
  *
- * <p>The solves run between the end of one level tick and the start of the next. A server
- * whose tick takes 12 ms then sleeps for 38, and a radio board in the middle of its key-down
+ * <p>The boards run from the start of one level tick to the start of the next, the networks from its
+ * end. A server whose tick takes 12 ms then sleeps for 38, and a radio board in the middle of its key-down
  * or a logic board on a clock edge may need more than its fixed budget: stopped short, it
  * runs in slow motion for that tick, and a radio data link loses bits. So the solves may go
  * on until just before the next tick is due.

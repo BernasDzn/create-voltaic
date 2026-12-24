@@ -538,7 +538,9 @@ public final class BoardDevice extends Device {
         }
         supplyPower = supply;
         dissipation = total;
-        heatCopper();
+        for (int i = 0; i < pins; i++) {
+            board.setTieCurrent(i, tieCurrent[i]);
+        }
         // the board's own time this tick: the period its mean currents cover
         double period = board.runnable() ? board.lastPeriod() : EXCHANGE_SECONDS;
         heat = heat * Math.exp(-period / THERMAL_SECONDS) + Math.max(0, total) * period;
@@ -641,25 +643,37 @@ public final class BoardDevice extends Device {
     }
 
     /**
-     * Warms the board's copper by the tick just run (the current through the board between
+     * What there is to work out of the board once it has come to where the next {@link #exchange} will find
+     * it, on the thread that ran it: the dearest part of its equivalents, and the heat in its copper.
+     */
+    void settle() {
+        board.prepareEquivalents(EXCHANGE_SECONDS);
+        heatCopper();
+    }
+
+    /**
+     * Warms the board's copper by what has just run (the current through the board between
      * tied pins, carried on the grid side, included) and hands any piece that melted open to
      * the game thread.
      */
     private void heatCopper() {
         Copper copper = board.copper();
-        if (copper == null) {
+        double now = board.runnable() ? board.circuit().time() : 0;
+        double dt = now - copperTime;
+        copperTime = now;
+        if (copper == null || !(dt > 0)) {
             return;
         }
-        for (int i = 0; i < pins; i++) {
-            board.setTieCurrent(i, tieCurrent[i]);
-        }
-        for (int part : copper.update(EXCHANGE_SECONDS)) {
+        for (int part : copper.update(dt)) {
             meltedCopper.add(part);
         }
         Copper.Segment hot = copper.hottest();
         hottestCopper = hot == null ? Copper.AMBIENT : hot.temperature();
         hottestPart = hot == null ? -1 : hot.part;
     }
+
+    /** The board's own time when its copper was last warmed. */
+    private double copperTime;
 
     /**
      * Takes the design parts (of the board as made) whose copper has melted open since the

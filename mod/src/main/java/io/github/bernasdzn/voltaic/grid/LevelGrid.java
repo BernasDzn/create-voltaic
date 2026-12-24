@@ -474,18 +474,39 @@ public final class LevelGrid extends SavedData {
 
     // ---- ticking ---------------------------------------------------------------
 
-    void beginTick() {
+    /**
+     * Waits for the solves, swaps values between networks and boards, and sends the boards off again:
+     * the game only ever deals with a board through its {@link BoardDevice}, which keeps what it is told
+     * until the next swap, so they can use the cores that stand idle while the game does its tick.
+     * The networks wait for {@link #endTick}, as the game changes them. {@code spareNanos}: how long
+     * from now the server will not wait for the boards (see {@link TickClock}).
+     */
+    void beginTick(long spareNanos) {
         long t0 = System.nanoTime();
         grid.beginTick();
         long waited = System.nanoTime() - t0;
         boards.beginTick();
         load = new Load(waited, boards.waitNanos(), boards.swapNanos(), 0, 0);
+        Runnable look = whenIdle;
+        if (look != null) {
+            look.run();
+        }
+        if (!grid.devices().isEmpty()) {
+            boards.endTick(TICK_SECONDS, BOARDS, spareNanos - (System.nanoTime() - t0));
+        }
+    }
+
+    private Runnable whenIdle;
+
+    /** Has {@code look} (or null for nobody) called in every tick when networks and boards both stand still, before the boards go on. */
+    public void setWhenIdle(@Nullable Runnable look) {
+        whenIdle = look;
     }
 
     /**
      * What the grid cost the server thread in the last tick, in nanoseconds: waiting for networks
      * and for boards that were still being solved, swapping values with the boards, looking after
-     * wires and machine frames, and starting the next solves (rebuilding changed networks first).
+     * wires and machine frames, and starting the networks (rebuilding changed ones first).
      */
     public record Load(long networksWait, long boardsWait, long swap, long service, long start) {
         public long total() {
@@ -517,7 +538,7 @@ public final class LevelGrid extends SavedData {
         load = load.serviced(System.nanoTime() - t0);
     }
 
-    /** {@code spareNanos}: how long from now the server will not wait for the solves (see {@link TickClock}). */
+    /** Starts the networks. {@code spareNanos}: how long from now the server will not wait for them (see {@link TickClock}). */
     void endTick(long spareNanos) {
         long t0 = System.nanoTime();
         servicePending();
@@ -525,7 +546,6 @@ public final class LevelGrid extends SavedData {
         if (!grid.devices().isEmpty()) {
             pauseUnloaded();
             grid.endTick(TICK_SECONDS, SOLVER, spareNanos - (System.nanoTime() - t0));
-            boards.endTick(TICK_SECONDS, BOARDS, spareNanos - (System.nanoTime() - t0));
             setDirty(); // charge, temperatures etc. change every tick
         }
         lastLoad = load.started(System.nanoTime() - t0);
@@ -574,9 +594,15 @@ public final class LevelGrid extends SavedData {
 
     // ---- circuit boards ----------------------------------------------------------
 
+    /** How fast a card's board runs, 1 when it keeps up with the game or stands still. Doesn't wait for it. */
+    public double boardSpeed(BoardDevice device) {
+        LockstepSimulator.Board entry = boards.entry(device);
+        return entry == null ? 1 : entry.realtimeFactor();
+    }
+
     /**
-     * How a card's board is keeping up, or null if it isn't running. Waits for the
-     * boards in flight, so the board's circuit can be read too.
+     * How a card's board is keeping up, or null if it isn't running. Waits for the boards in flight,
+     * which take most of a tick, so the board's circuit can be read too: for tests and commands only.
      */
     @Nullable
     public LockstepSimulator.Board boardEntry(BoardDevice device) {
@@ -600,7 +626,7 @@ public final class LevelGrid extends SavedData {
      */
     public void setBudgets(long[] budgets) {
         grid.beginTick();
-        boards.beginTick();
+        boards.simulator().beginTick();
         boards.simulator().setBudgetNanos(budgets[0]);
         grid.setBudgetNanos(budgets[1]);
     }

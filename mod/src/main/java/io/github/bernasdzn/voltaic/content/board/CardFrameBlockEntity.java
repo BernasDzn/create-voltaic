@@ -25,7 +25,6 @@ import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
-import io.github.bernasdzn.voltaic.solver.lockstep.LockstepSimulator;
 import io.github.bernasdzn.voltaic.util.Units;
 import java.util.List;
 import java.util.Locale;
@@ -195,8 +194,7 @@ public class CardFrameBlockEntity extends SmartBlockEntity implements IHaveGoggl
         problem = device.board().problems().isEmpty() ? ""
             : device.board().problems().get(0).name().toLowerCase(Locale.ROOT);
         if (level.getGameTime() % 10 == 0) {
-            LockstepSimulator.Board entry = LevelGrid.get(serverLevel).boardEntry(device);
-            realtime = entry == null ? 1 : (float) entry.realtimeFactor();
+            realtime = (float) LevelGrid.get(serverLevel).boardSpeed(device);
             sendData();
         }
         // (a frame turns into a placed board as soon as it loads: its comparator stays at 0)

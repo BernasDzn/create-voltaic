@@ -380,7 +380,7 @@ public final class ElectricalGrid {
                 order.add(n);
             }
         }
-        Share.inTurn(order, Network::share, nanos, executor, Share.dearest(Network::share));
+        Share.inTurn(order, Network::share, nanos, executor);
         List<CompletableFuture<?>> futures = new ArrayList<>(order.size());
         for (Network n : order) {
             futures.add(CompletableFuture.runAsync(() -> stepGuarded(n, dt, deadline), executor));

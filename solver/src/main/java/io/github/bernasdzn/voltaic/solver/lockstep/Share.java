@@ -27,23 +27,31 @@ import java.util.concurrent.ThreadPoolExecutor;
  * which they get it. However many circuits there are, the tick ends on time: those that find
  * it spent sit it out, and go first in the next.
  *
- * <p>While there is time for all, the dearest go first, as then the last is done soonest. When
- * there isn't, those that had the least of the ticks before do. So a hundred small circuits
+ * <p>Those that had the least of the ticks before go first. So a hundred small circuits
  * keep up with the game whatever the big one beside them costs, and those that ask for more
- * than their share take turns at the rest.
+ * than their share take turns at the rest. But a board that takes 25 of a tick's 40 ms can't start
+ * after 20: while there is time for all, the dearest get a thread each from the start, as long as one is
+ * left for the others.
  */
 public final class Share {
     private static final double SMOOTH = 0.2;
-    /** Part of the threads' time that counts as enough for all. */
-    private static final double ROOM = 0.8;
+    /** A circuit that takes this part of the time there is had better start early. */
+    private static final double LONG = 0.2;
 
+    /** What a whole tick costs at its worst of late, in nanoseconds. */
     private volatile double wants;
+    /** What it got of a tick, on average. */
     private volatile double had;
+    /** Part of its ticks that it lately didn't get done. */
+    private volatile double missed;
 
     /** The circuit ran for {@code nanos}, and covered {@code part} (0 to 1) of the time it was to. */
     public void took(long nanos, double part) {
+        double done = Math.min(1, part);
         had += (nanos - had) * SMOOTH;
-        double whole = nanos / Math.max(0.01, Math.min(1, part));
+        missed += (1 - done - missed) * SMOOTH;
+        // (one that was stopped as it had just begun, in the small steps after a change, tells little of the rest)
+        double whole = nanos / Math.max(0.1, done);
         // a rise counts at once: a circuit that has just come to life needs its place now
         wants = whole > wants ? whole : wants + (whole - wants) * SMOOTH;
     }
@@ -51,26 +59,34 @@ public final class Share {
     /** The circuit sat a tick out. */
     public void none() {
         had -= had * SMOOTH;
+        missed += (1 - missed) * SMOOTH;
+    }
+
+    /** What a whole tick costs, on average: what it got for what it did. */
+    private double needs() {
+        return had / Math.max(0.05, 1 - missed);
+    }
+
+    /** How short of time it went, in tenths: less than half a tenth is nothing to hurry for. */
+    private long shortage() {
+        return Math.round(10 * missed);
     }
 
     /** Puts {@code all} in the order they should start, with {@code nanos} of wall time on {@code executor}'s threads. */
-    public static <T> void inTurn(List<T> all, java.util.function.Function<T, Share> share, long nanos, Executor executor,
-                                  Comparator<T> withTimeForAll) {
+    public static <T> void inTurn(List<T> all, java.util.function.Function<T, Share> share, long nanos, Executor executor) {
         int threads = executor instanceof ThreadPoolExecutor p ? p.getMaximumPoolSize() : 1;
         double sum = 0;
         for (T t : all) {
-            sum += share.apply(t).wants;
+            sum += Math.min(nanos, share.apply(t).needs()); // (one circuit never has more than one thread)
         }
-        if (sum <= ROOM * nanos * threads) {
-            all.sort(withTimeForAll);
-        } else {
-            // (the figures stand still here: nothing runs while the order is made)
-            all.sort(Comparator.comparingDouble(t -> share.apply(t).had));
+        // (the figures stand still here: nothing runs while the order is made)
+        all.sort(Comparator.comparingDouble(t -> share.apply(t).had));
+        if (sum <= (double) nanos * threads) {
+            List<T> dear = all.stream().filter(t -> share.apply(t).wants > LONG * nanos)
+                .sorted(Comparator.comparingLong((T t) -> -share.apply(t).shortage()).thenComparingDouble(t -> -share.apply(t).wants))
+                .limit(threads - 1).toList();
+            all.removeAll(dear);
+            all.addAll(0, dear);
         }
-    }
-
-    /** The dearest first. */
-    public static <T> Comparator<T> dearest(java.util.function.Function<T, Share> share) {
-        return Comparator.comparingDouble((T t) -> share.apply(t).wants).reversed();
     }
 }
