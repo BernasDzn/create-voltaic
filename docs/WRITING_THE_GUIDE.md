@@ -134,6 +134,12 @@ block: lead_acid_battery[facing=south], fuse_box      # blocks standing still, s
 file: voltaic16                                       # structure/machines/voltaic16.nbt: to turn, open and save
 ```
 
+Its *Circuit diagram* button wants `guide/diagrams/voltaic16.json` beside the pages. Nobody draws that by hand:
+`python3 tools/machines/diagram.py voltaic16` lays it out from the lists the boards are made of (it keeps what
+it has laid out in `tools/machines/drawn/`, so only what changed takes time; `--seconds 100` gives a big sheet
+more of it). What each board does, in a sentence or two, is in `tools/machines/captions.py`. The check reads the
+finished lines back and compares them with the machine, wire by wire.
+
 ```recipe
 item: prepreg, copper_clad_board                      # recipes that make these
 ```

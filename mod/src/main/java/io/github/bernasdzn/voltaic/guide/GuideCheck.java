@@ -262,6 +262,7 @@ public final class GuideCheck {
                     if (!machine.unknown.isEmpty()) {
                         bad(p, at + "the machine is made of " + machine.unknown + ", which aren't in the game");
                     }
+                    DiagramCheck.check(machine, what -> bad(p, at + what));
                 }
                 case "cards" -> {
                     for (String id : w.fields().list("pages")) {

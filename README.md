@@ -70,7 +70,7 @@ Nineteen finished machines come with the mod. The front has only the keys, knobs
 </tr>
 </table>
 
-Open *Machines to print* in the guide to turn each one around, look inside it and save its schematic. An operator can also place one directly:
+Open *Machines to print* in the guide to turn each one around, look inside it, read its whole circuit diagram and save its schematic. An operator can also place one directly:
 
 ```
 /place template voltaic:machines/voltaic16

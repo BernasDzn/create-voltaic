@@ -1,19 +1,20 @@
-75407959a0a937e9d84b7068cba9ddd7
+0bedcc3fa58ad2dd9cdcaf320a22a490
 sp gnd
 m gnd
 gnd vol hear
-vcc quiet
+quiet vcc
 quiet gnd
-m quiet
+quiet m
 half quiet
 half gnd
 half gnd
-in m
-neg in
-pre neg
+m in
+in neg
+neg pre
 pre neg half gnd half x x vcc
 pre say
 gnd say
-- gnd vol gnd amp vcc byp -
+g1 gnd vol gnd amp vcc byp g2
+g1 g2
 byp gnd
 amp sp

@@ -1,0 +1,242 @@
+"""
+What the circuit diagrams say in words. For each machine, under '', its heading: how to follow the
+signal through the sheet. Then for each of its boards the frame's title, and what that circuit does.
+"""
+
+DIGIT = 'The driver turns a number of four bits into the segments that draw it. A resistor for each segment sets its current.'
+KEY = 'Each key joins its line to +5V. Let go, the resistor pulls the line back to ground.'
+MAINS = ('The optocoupler carries the order across as light, so nothing joins the two sides. '
+         'The IGBT then closes the big circuit.')
+
+CAPTIONS = {
+    'voltaic16': {
+        '': ('Voltaic-16',
+             'Start at the four key boards. A digit goes through Digit in to Entry (X). An operator wakes the Sequencer, whose '
+            'program clocks numbers round the ring: Result (A), Digit in, Quotient and back. The Adder works on two digits '
+            'at once, Operand makes X ready for it, and Sign says whether to add or to take away.'),
+        'keys_789': ('Keys 7 8 4 5', 'Diodes write the number of the key on K0 to K3 in binary, and KD says that it is a digit.'),
+        'keys_96': ('Keys 9 6 / x', 'Diodes write a digit on K0 to K3 and an operator on O0 to O2. KD and KO say which of them it is.'),
+        'keys_3': ('Keys 3 = + -', 'Diodes write a digit on K0 to K3 and an operator on O0 to O2. KD and KO say which of them it is.'),
+        'keys_120': ('Keys 1 2 0 C', 'Diodes write the number of the key on K0 to K3 in binary. C pulls QUIET down, and that clears everything.'),
+        'keys': ('Keyboard', 'A capacitor and a Schmitt gate make one clean pulse of each press. Two flip-flops remember that a number was typed, and start the work when an operator follows it.'),
+        'digit_in': ('Digit in', 'Chooses what shifts into X: the key pressed, or the top digit of A. It also sees whether A is empty.'),
+        'entry_register': ('Entry register X', 'Four digits. At each clock every one of them takes over the digit to its right, and the new one comes in last.'),
+        'operation': ('Operator', 'Remembers two operators: the one just pressed, and the one now being worked out.'),
+        'sequencer': ('Sequencer', 'The program: a counter says which step it is, and two PROMs say what happens in it and where to go next. A selector looks at the condition the step asks about.'),
+        'beat': ('Beat and error', 'Four beats a second, from START until the program is through. A latch keeps ERROR when an answer needs a fifth digit.'),
+        'drive': ('Driver', 'Counts the four shifts that take a number once round, and clears A when the program or the C key says so.'),
+        'sign': ('Sign', 'Keeps the sign of the result. From it and the operator it works out whether the adder adds or takes away.'),
+        'status': ('Status lamps', 'Transistors light the lamp of the operator at work, ERROR and BUSY.'),
+        'plate': ('Name plate', 'A lamp that shows the supply is on.'),
+        'quotient': ('Quotient Q', 'The three lower digits. The last of them can count up: that is how a division notes how often X went in.'),
+        'multiplier': ('Multiplier Q', 'The top digit of Q, kept as its opposite, so that counting up counts it down. SPENT says it is through.'),
+        'sign_entry': ('ENTRY lamp', ''),
+        'sign_result': ('Minus sign', 'The middle bar of a digit of its own.'),
+        'sign_rest': ('REMAINDER lamp', ''),
+        'result_lo': ('Result A, ones and tens', 'Two digits. At a clock they take the sum, or while /SH is low the digit to their right.'),
+        'result_hi': ('Result A, upper digits', 'Two digits. At a clock they take the sum, or while /SH is low the digit to their right.'),
+        'operand_lo': ('Operand, ones and tens', 'Makes X ready for the adder. To add, each digit goes in six too large; to take away, as 15 less the digit.'),
+        'operand_hi': ('Operand, upper digits', 'Makes X ready for the adder. To add, each digit goes in six too large; to take away, as 15 less the digit.'),
+        'adder_lo': ('Adder, ones and tens', 'Two binary adders. A digit that gave no carry is six too large, and the PROM behind it takes the six off.'),
+        'adder_hi': ('Adder, upper digits', 'Two binary adders. A digit that gave no carry is six too large, and the PROM behind it takes the six off.'),
+        **{f'{a}{i}': (f'{b}, {c}', DIGIT) for a, b in (('entry', 'Entry'), ('result', 'Result'), ('rest', 'Remainder'))
+           for i, c in enumerate(('ones', 'tens', 'hundreds', 'thousands'))},
+    },
+    'crossing': {
+        '': ('Pedestrian crossing',
+             'Start at the Button. Clock remembers the press and gives the beats, Steps counts them and says which lamps belong to '
+            'each step, and Lamps switches the lamps to ground.'),
+        'button': ('Button', 'The key at the kerb, and the lamp that says WAIT.'),
+        'clock': ('Clock and request', 'A timer beats the seconds. A flip-flop remembers the key, and forgets it as the walking starts.'),
+        'steps': ('Steps', 'The counter has ten outputs, of which one is high. OR gates gather the steps that belong to one lamp.'),
+        'lamps': ('Lamp switches', 'Seven Darlingtons in one chip. Red is on whenever neither green nor the first amber is.'),
+    },
+    'quiz': {
+        '': ('Quiz podiums',
+             'Start at the four podiums. A key pulls its line low, the Latch takes it and shuts itself, and that line goes to the '
+            "winner's lamp, to the horn, and to Number, which turns it into a digit for the desk."),
+        **{f'podium{i}': (f'Podium {i}', 'The key pulls its line to ground. The lamp lights when the latch pulls its line low.') for i in range(1, 5)},
+        'desk': ('Desk', 'The NEXT key opens the latch for a new round.'),
+        'digit': ('Winner', DIGIT),
+        'horn': ('Horn', 'Two timers in one chip. One says for how long, and it lets the other make the beeps.'),
+        'first': ('Latch', 'It lets the four lines through until one of its own outputs goes low. That shuts it, and nobody else gets in.'),
+        'number': ('Number', 'The encoder gives the number of the highest line that is low, as three bits.'),
+    },
+    'vault': {
+        '': ('Strongroom with a code lock',
+             'Start at the keys: each has a wire of its own. Lock looks only at the key that is right next, and counts. Guard '
+            'opens the door, counts the mistakes, and shuts the keys off after the third.'),
+        'keys_low': ('Keys 1 to 6', 'Each key joins its line to +5V, and through its diode it pulls ANY up too.'),
+        'keys_high': ('Keys 7 to 0', 'Each key joins its line to +5V, and through its diode it pulls ANY up too.'),
+        'status': ('Status', 'The lamps OPEN, LOCKED and ALARM, and the buzzer.'),
+        'lock': ('Lock', 'The counter knows how many digits were right. The selector looks at the one key that is right for this step. S1 to S4 are the code.'),
+        'guard': ('Guard', 'Two timers in one chip hold the door open and the keys shut. A Johnson counter counts the wrong tries.'),
+    },
+    'stopwatch': {
+        '': ('Stopwatch',
+             'Start at the Keys. Brain turns each press into on or off and beats ten times a second while it runs. The beats go '
+            'through four counters in a chain, and a digit shows each of them.'),
+        'keys': ('Keys', KEY),
+        'brain': ('Brain', 'Two flip-flops that turn over at each press, one for START and one for LAP. The timer gives ten beats a second while the first is set.'),
+        'low': ('Tenths and seconds', 'Two decade counters. When the first goes from 9 back to 0, the second counts one.'),
+        'high': ('Tens of seconds and minutes', 'Two decade counters. Two diodes clear the first of them at six: 59 seconds, then 0.'),
+        'digit_t': ('Tenths', DIGIT + ' While HOLD is high it keeps the number it has.'),
+        'digit_s': ('Seconds', DIGIT + ' While HOLD is high it keeps the number it has.'),
+        'digit_h': ('Tens of seconds', DIGIT + ' While HOLD is high it keeps the number it has.'),
+        'digit_m': ('Minutes', DIGIT + ' While HOLD is high it keeps the number it has.'),
+    },
+    'slots': {
+        '': ('Slot machine',
+             'Start at the Handle. Times makes three pulses of the press, one for each reel. Judge compares the reels when they '
+            'stand still, Cashier pays, and Winner holds its lamps until the next spin.'),
+        'handle': ('Handle', 'The SPIN key.'),
+        'times': ('Times', 'The press charges three capacitors, and each keeps its reel running until it has drained to where the slow wave stands. When you press decides how long.'),
+        'reel1': ('Reel 1', 'A Schmitt gate that feeds itself through a resistor swings until STOP comes, and a counter counts the swings.'),
+        'reel2': ('Reel 2', 'A Schmitt gate that feeds itself through a resistor swings until STOP comes, and a counter counts the swings.'),
+        'reel3': ('Reel 3', 'A Schmitt gate that feeds itself through a resistor swings until STOP comes, and a counter counts the swings.'),
+        'digit1': ('Digit 1', DIGIT), 'digit2': ('Digit 2', DIGIT), 'digit3': ('Digit 3', DIGIT),
+        'judge': ('Judge', 'Two comparators of numbers: is the first reel like the second, and the second like the third?'),
+        'cashier': ('Cashier', 'Waits for the last reel, then says how long to pay, and gives the coins one by one.'),
+        'winner': ('Winner', 'A win fires the thyristor. It then holds its lamps by itself, until the next spin takes the current away.'),
+    },
+    'alarm': {
+        '': ('Burglar alarm',
+             'Start at the two sensors. Each closes a loop that Loops watches from both sides. A loop that trips fires its thyristor '
+            'in Zone lamps, and that starts the Siren and sets the Memory.'),
+        'zone1': ('Sensor at the mat', 'A resistor sits beside the sensor. Redstone closes the reed across it; a cut wire opens the loop. Either way the voltage moves.'),
+        'zone2': ('Sensor at the box', 'A resistor sits beside the sensor. Redstone closes the reed across it; a cut wire opens the loop. Either way the voltage moves.'),
+        'loops': ('Loops', 'Each loop rests at half the supply. Two comparators watch it: one trips when it is too high, the other when it is too low.'),
+        'arm': ('Switch', 'Turns on FEED, which the thyristors of the zone lamps live on. Off, they forget.'),
+        'zones': ('Zone lamps', 'One pulse fires a thyristor, and it holds its lamp by itself for as long as FEED lasts.'),
+        'siren': ('Siren', 'A timer turns the Darlington on once a second: two buzzers, and the lamp on the roof.'),
+        'memory': ('Memory', 'Two diodes feed the latch from the supply or from the coin cell, whichever is higher, so it remembers through a power cut. CLEAR empties it.'),
+    },
+    'weather': {
+        '': ('Weather station',
+             'Start at the Sensors: a voltage for the warmth, and one for the light. Each bar turns its voltage into a row of lamps, and '
+            'Comfort compares both with fixed voltages.'),
+        'sensors': ('Sensors', 'A thermometer, and a phototransistor whose current a diode turns into its logarithm. An op-amp makes each of them larger.'),
+        'comfort': ('Comfort', 'Comparators hold the warmth against 10 and 30 degrees, and the light against night. NIGHT goes to redstone.'),
+        'bar_warm': ('Warmth', 'Ten comparators in one chip, each a step higher than the last, and a lamp for each.'),
+        'bar_light': ('Daylight', 'Ten comparators in one chip, each a step higher than the last, and a lamp for each.'),
+    },
+    'beats': {
+        '': ('Beat box',
+             'Start at the Tempo. Steps counts its beats and tells all four tracks which of their eight switches to look at. '
+            'What a track finds there goes to its note block.'),
+        'tempo': ('Tempo', 'A timer whose speed the knob sets. RUN lets it go.'),
+        'steps': ('Steps', 'Counts the beats from 0 to 7, and a lamp shows which step is next.'),
+        **{n: (n.capitalize(), 'The multiplexer joins one of its eight switches to the output, and the counter says which.')
+           for n in ('drum', 'snare', 'hat', 'bell')},
+    },
+    'supply': {
+        '': ('Bench supply',
+             'Start at the 120 V source. Two transformers bring the mains down, a bridge and capacitors make a rough 17 V either side '
+            'of ground, and the regulators cut that down to steady voltages.'),
+        'plus': ('Upper half', 'Fuse, transformer, bridge and 4,400 µF: about 17 V above ground.'),
+        'minus': ('Lower half', 'The same again, with the + of its bridge on ground: about 17 V below it.'),
+        'regulators': ('Regulators', '+12 and +5 come from the upper half, +3.3 from the five, and -5 from the lower half.'),
+        'adjust': ('Adjustable', 'The regulator keeps 1.25 V between OUT and ADJ, so the knob sets the voltage at OUT. A meter shows it.'),
+        'posts': ('Posts', 'What you wire to, each with a lamp. OK compares the five volts with an exact reference.'),
+    },
+    'packing': {
+        '': ('Packing line',
+             'Start at the Counter: the Content Observer over the funnel gives it a pulse for each item. When it has as many as Box size '
+            'says, it stops the belt for two seconds, and Total counts one box.'),
+        'counter': ('Counter', 'A decade counter counts the items, and a comparator says when they are as many as you set. A timer then says FULL for two seconds.'),
+        'size': ('Box size', 'A key counts it up to 9, and then back to 0.'),
+        'packed': ('Total', 'Two decade counters: one box each time the item counter goes back to nothing.'),
+        'light': ('Lamp', 'Green while the belt runs, red while a box is changed. A comparator behind it works the clutch and the Packager.'),
+        'drive': ('Motor drive', MAINS),
+        'count': ('In the box', DIGIT), 'per': ('To a box', DIGIT), 'tens': ('Boxes, tens', DIGIT), 'units': ('Boxes, ones', DIGIT),
+    },
+    'link': {
+        '': ('Railway signal link',
+             'Start at the levers. The Sender takes all eight at once and passes them down one wire, a bit for each beat of the clock. '
+            'The Receiver collects them, and shows all eight when the clock pauses.'),
+        'low': ('Levers 1 to 4', 'A switch joins its line to +5V. Off, the resistor holds the line at ground.'),
+        'high': ('Levers 5 to 8', 'A switch joins its line to +5V. Off, the resistor holds the line at ground.'),
+        'send': ('Send key', KEY),
+        'sender': ('Sender', 'SEND sets a latch, and the eighth beat clears it. While it is set the clock runs, and the register passes its bits out one by one.'),
+        'receiver': ('Receiver', 'The register takes the bits in unseen. When the clock stops, a capacitor runs down and the register shows them all at once.'),
+        **{f'signal{i}': (f'Signal {i}', 'Red until its lever is thrown, then green.') for i in range(1, 9)},
+    },
+    'departures': {
+        '': ('Departure board',
+             'Start at the Desk. The eight lines D0 to D7 are a bus: everybody is on them, and one at a time may speak. At SET that is '
+            'Entry, at LOOK the platform whose key is held.'),
+        'desk': ('Desk keys', 'A key for each platform, and one each for the tens and the ones.'),
+        'mode': ('Mode', 'The switch from SET to LOOK.'),
+        'entry': ('Entry', 'Two counters hold the number made at the desk. The buffer puts it on the bus, and lets go of it at LOOK.'),
+        'select': ('Select', 'A decoder turns the platform key into a write line for SET, or a read line for LOOK.'),
+        'tens': ('Desk, tens', DIGIT), 'units': ('Desk, ones', DIGIT),
+        **{f'platform{i}': (f'Platform {i}', 'Eight flip-flops take the number off the bus as /W comes back up. The transceiver puts it back on the bus while /R is low.') for i in range(1, 5)},
+        **{f'name{i}': (f'Name plate {i}', 'A lamp that shows the machine is on.') for i in range(1, 5)},
+        **{f'tens{i}': (f'Platform {i}, tens', DIGIT) for i in range(1, 5)},
+        **{f'units{i}': (f'Platform {i}, ones', DIGIT) for i in range(1, 5)},
+    },
+    'theatre': {
+        '': ('Theatre sign',
+             'Start at the Control. Its timer clocks a shift register, whose seven outputs each switch four bulbs. The register feeds '
+            'itself: with one light at a time to chase, or with a mix of its own last bits to sparkle.'),
+        'control': ('Control', 'A timer whose pace the knob sets, and the switch from RUN to SPARKLE.'),
+        'sequence': ('Sequence', 'At RUN a new light goes in when the last has left. At SPARKLE, one goes in whenever the last two bits differ.'),
+        'lights': ('Bulb switches', 'Seven Darlingtons in one chip pull the bulbs to ground, four on each.'),
+        **{f'letter{i}': (f'Letter {i + 1}', 'Two lamps that light a letter of the name.') for i in range(7)},
+    },
+    'hoist': {
+        '': ('Goods hoist',
+             "Start at the Desk. Logic keeps the direction, and waits for the motor's field to settle before it lets the Drive close the "
+            "contactor in the armature's wire. Field sends the field's current one way or the other."),
+        'desk': ('Desk', 'Three keys and their lamps.'),
+        'logic': ('Logic', "Two latches, each cleared by the other's key. A comparator waits for the field, and another ends the trip."),
+        'field': ('Field', 'An H-bridge in a chip: it sends the current through the field one way or the other.'),
+        'drive': ('Contactor drive', MAINS),
+    },
+    'lighthouse': {
+        '': ('Lighthouse',
+             'Start at the Eye. While it says dark, Pattern beats and looks at one of the eight switches after another. What it finds '
+            'there goes to two drives, one for each lamp.'),
+        'eye': ('Eye', 'A diode turns the light into its logarithm, so that dusk and noon fit on one knob. The op-amp says dark when it falls below the knob.'),
+        'early': ('Beats 1 to 4', 'Four switches. Up is light.'),
+        'late': ('Beats 5 to 8', 'Four switches. Up is light.'),
+        'pattern': ('Pattern', 'A timer beats and a counter counts. The selector lets the switch of that beat through, for the first half of it.'),
+        'drive1': ('Lamp drive 1', MAINS), 'drive2': ('Lamp drive 2', MAINS),
+    },
+    'organ': {
+        '': ('Colour organ',
+             'Follow the sound from left to right: microphone, amplifier, then three filters side by side. Each filter answers one range of '
+            'notes, and gives its lamp as much as it hears.'),
+        'ear': ('Ear', 'A JFET and a transistor make the sound larger. In each filter a transistor feeds two capacitors back on themselves, so it rings at one pitch. '
+                'Two diodes keep the peaks on a capacitor, and a Darlington gives the lamp that voltage.'),
+    },
+    'intercom': {
+        '': ('Gatehouse with an intercom',
+             'Two stations, wired crosswise: what one says the other hears. Apart from them, CALL goes from the Gate to the Lodge, and OPEN '
+            'goes back.'),
+        'outside': ('Station outside', 'A carbon microphone, an op-amp that makes ten times more of it, and an amplifier for the speaker. 330 ohms and a big capacitor keep the speaker out of the microphone.'),
+        'inside': ('Station inside', 'A carbon microphone, an op-amp that makes ten times more of it, and an amplifier for the speaker. 330 ohms and a big capacitor keep the speaker out of the microphone.'),
+        'gate': ('Gate', 'The CALL key, and a green lamp while the door is open.'),
+        'lodge': ('Lodge', "The caller's buzzer and lamp, and the OPEN key. Its capacitor holds the Darlington on for some five seconds."),
+    },
+    'radiobell': {
+        '': ('Radio call bell',
+             'Two circuits with nothing but air between them. The button makes the sender swing 620,000 times a second. Its aerial throws '
+            "that wave out, and the receiver's aerial catches it."),
+        'sender': ('Sender', "The quartz makes the JFET swing while the button's charge lasts. A transistor makes the swing larger, and the coil fits it to the aerial."),
+        'receiver': ('Receiver', "Coil and capacitor pick one wave out. The crystal makes a small steady voltage of it, and four transistors make that large enough for the lamp and the bell."),
+    },
+}
+
+
+def caption(m, name):
+    """Title and text for a board of a machine."""
+    return CAPTIONS[m.module][name]
+
+
+def blocks(m, devices):
+    """Title and text for blocks of a machine that are no boards: {name: (position, block, ...)}."""
+    kinds = {d[1] for d in devices.values()}
+    lamps = sum('lamp' in d[1] or 'light' in d[1] for d in devices.values())
+    names = ['supply'] * any('source' in k for k in kinds) + ['motor'] * ('dc_motor' in kinds) + ['aerial'] * ('aerial_insulator' in kinds) + ['lamps'] * (lamps > 1)
+    return ' and '.join(names).capitalize(), CAPTIONS[m.module].get('blocks', 'Blocks that stand in the case beside the boards.')

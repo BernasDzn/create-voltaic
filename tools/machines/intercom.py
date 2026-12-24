@@ -26,7 +26,8 @@ def station():
     b.part('OPAMP_JFET', {'1IN+': 'half', '1IN-': 'neg', '1OUT': 'pre', '2IN+': 'half', '2IN-': 'x', '2OUT': 'x', 'V+': 'vcc', 'V-': 'gnd'})
     b.part('ELECTROLYTIC', ['pre', 'say'], '10u')
     b.r('10k', 'say', 'gnd')
-    b.part('AUDIO_AMP', {'GAIN1': None, 'GAIN2': None, 'IN-': 'gnd', 'IN+': 'vol', 'GND': 'gnd', 'OUT': 'amp', 'VS': 'vcc', 'BYP': 'byp'})
+    b.part('AUDIO_AMP', {'GAIN1': 'g1', 'GAIN2': 'g2', 'IN-': 'gnd', 'IN+': 'vol', 'GND': 'gnd', 'OUT': 'amp', 'VS': 'vcc', 'BYP': 'byp'})
+    b.part('ELECTROLYTIC', ['g1', 'g2'], '10u')     # what is on the wire is some hundredths of a volt: 200 times that
     b.part('ELECTROLYTIC', ['byp', 'gnd'], '10u')
     b.part('ELECTROLYTIC', ['amp', 'sp'], '220u')
     b.ins('hear')
