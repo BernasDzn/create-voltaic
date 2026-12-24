@@ -14,7 +14,7 @@ leads:
   QH: The bits, one after another.
   /QH: Their opposite.
 ---
-The [595](guide:parts/shift_register_8) the other way round. A low on **/LD** takes a picture of the eight inputs, and each clock then moves it one place to the way out. H is there at once and A comes last.
+The [595](guide:parts/shift_register_8) the other way round. A low on **/LD** takes a picture of the eight inputs, and each [clock](term:clock) then moves it one place to the way out. H is there at once and A comes last.
 
 ```demo
 supply: 5

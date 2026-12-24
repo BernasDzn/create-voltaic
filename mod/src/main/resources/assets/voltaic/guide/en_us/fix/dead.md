@@ -1,0 +1,21 @@
+---
+title: Nothing happens
+group: world
+order: 1
+icon: knife_switch
+summary: No light, no motion, no current. Seven things to look at, the likeliest first.
+tags: dead, not working, off, no power, no voltage, help
+see: learn/loop, learn/measure
+---
+1. **Is there a voltage at the source?** Goggles on the dynamo. None at all: the shaft turns too slowly. Below about 80 RPM a [dynamo](item:voltaic:dynamo) never builds up. It wants 128.
+2. **Is the loop closed?** Two wires, + to + and − to −. One wire alone does nothing.
+3. **Is something open on the way?** A switch, a tripped breaker, a blown fuse.
+4. **Has a wire burned through?** It leaves a gap. Look for the smoke.
+5. **Is the bulb in the socket, and whole?** A black bulb is a dead one.
+6. **Is it the right kind of current?** A DC motor on AC hums and stands still. A transformer on DC does nothing but get hot.
+7. **Is it all loaded?** A circuit stands still when none of its chunks are loaded.
+
+A [Multimeter](item:voltaic:multimeter) in your hand tells you every voltage on the block you click.
+
+> [!TIP]
+> Volts but no amps means the loop is open somewhere. Amps but no volts means a short.

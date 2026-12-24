@@ -10,7 +10,7 @@ leads:
   H: Heater, 6.3 V between the two.
 see: parts/scr, parts/neon, parts/triode
 ---
-While the grid is negative enough nothing happens. The moment it isn't, the gas lights up and the anode falls to about 15 V. The grid has now lost all say. Only when the anode current stops does it go out.
+While the grid is negative enough nothing happens. The moment it isn't, the gas lights up and the [anode](term:anode) falls to about 15 V. The grid has now lost all say. Only when the anode current stops does it go out.
 
 Its value is how many anode volts one grid volt holds back.
 

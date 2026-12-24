@@ -11,7 +11,7 @@ terminals:
   -: The other side of the AC. Blue cap.
   earth: The iron frame.
 ---
-Nothing touches its rotor: the field of the winding sweeps past and drags it along. It always turns a little slower than the field, and that **slip** is what makes its torque. More load, more slip.
+Nothing touches its rotor: the field of the winding sweeps past and drags it along. It always turns a little slower than the field, and that **slip** is what makes its torque. More load, more [slip](term:slip).
 
 - 6 kVA in, 4.8 kW at the shaft.
 - Its speed comes from the **frequency**, not the voltage. Slow the alternator and every induction motor on the line slows with it.

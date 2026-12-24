@@ -12,7 +12,7 @@ terminals:
   load+: To what you want to measure. The right pair is the load's.
   load-: The load's return.
 ---
-Two coils carry the load's current, a small armature takes a little of the line's voltage, and the push between them is the true power at every instant. So it reads right on DC, on AC, at any power factor. The disc turns once for every 4 Wh.
+Two coils carry the load's current, a small [armature](term:armature) takes a little of the line's voltage, and the push between them is the true power at every instant. So it reads right on DC, on AC, at any power factor. The disc turns once for every 4 Wh.
 
 ```rig
 block: ac creative_ac_source[face=floor,facing=south] 0 0 0 voltage_rms=240

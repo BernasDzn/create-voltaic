@@ -7,7 +7,7 @@ leads:
   C: Collector, to the load.
   E: Emitter, usually ground.
 ---
-The first transistor's current feeds the second one's base, so their gains multiply. With a gain of 2000 the few milliamps of a logic output or a sensor switch a lamp, a relay or a motor.
+The first transistor's current feeds the second one's base, so their gains multiply. With a [gain](term:gain) of 2000 the few milliamps of a logic output or a sensor switch a lamp, a relay or a motor.
 
 ```demo
 supply: 12

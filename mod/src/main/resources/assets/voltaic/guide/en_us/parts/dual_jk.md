@@ -13,7 +13,7 @@ leads:
   Q1: First flip-flop's output.
   /Q1: Its opposite.
 ---
-Two inputs, four things to do when the clock rises.
+Two inputs, four things to do when the [clock](term:clock) rises.
 
 | J | K | Q becomes |
 |---|---|---|

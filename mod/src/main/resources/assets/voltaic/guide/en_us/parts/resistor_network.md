@@ -39,7 +39,7 @@ caption: Click an input to light its LED. All four share one strip, with COM on 
 
 ## Wiring it
 
-- **For LEDs:** COM to ground, each LED's cathode to a lead of its own.
+- **For LEDs:** COM to ground, each LED's [cathode](term:cathode) to a lead of its own.
 - **As pull-ups:** COM to VCC, each lead to a line that something else pulls down: a [button](guide:parts/button), a [comparator](guide:parts/comparator_dual), a [decoder](guide:parts/decoder_3to8).
 - **As pull-downs:** the same with COM on ground, so open inputs read low.
 

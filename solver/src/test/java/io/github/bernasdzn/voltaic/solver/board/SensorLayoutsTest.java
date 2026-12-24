@@ -302,7 +302,7 @@ class SensorLayoutsTest {
         }
     }
 
-    /** The handbook gives TACHO 0 to 24 V, twice the board's supply: its divider takes it. */
+    /** The guide gives TACHO 0 to 24 V, twice the board's supply: its divider takes it. */
     @Test
     void theGovernorTakesItsTachosFullVoltage() throws IOException {
         ElectricalGrid g = new ElectricalGrid();

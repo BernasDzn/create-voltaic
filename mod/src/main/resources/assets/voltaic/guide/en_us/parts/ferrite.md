@@ -5,7 +5,7 @@ tags: bead, choke, noise, rf, interference, filter
 ---
 To direct current and to anything slow, a ferrite bead is a piece of wire. To radio frequency it is a resistor, and what it takes from the signal it warms away. That makes it the easy cure for a supply that carries hiss from one half of a board into the other.
 
-Its value is its impedance at 100 MHz. Lower down it is less, in step with the frequency.
+Its value is its [impedance](term:impedance) at 100 MHz. Lower down it is less, in step with the frequency.
 
 ```demo
 supply: 5

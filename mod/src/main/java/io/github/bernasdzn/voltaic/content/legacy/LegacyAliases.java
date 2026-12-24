@@ -44,6 +44,7 @@ public final class LegacyAliases {
         alias(items, "electrolytic_refinery", Voltaic.MOD_ID, "electrodes");
         alias(items, "green_mask_ink", Voltaic.MOD_ID, "green_mask_ink_bucket");
         alias(items, "white_legend_ink", Voltaic.MOD_ID, "white_legend_ink_bucket");
+        alias(items, "engineers_handbook", "minecraft", "book"); // the guide opens with a key now
     }
 
     private static void alias(net.minecraft.core.Registry<?> registry, String from, String ns, String to) {

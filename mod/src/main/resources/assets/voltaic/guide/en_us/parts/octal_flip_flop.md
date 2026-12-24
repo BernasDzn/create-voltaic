@@ -62,6 +62,6 @@ caption: Set the inputs, then press B1. Nothing you do to them matters until you
 
 ## Wiring it
 
-This is what makes a machine keep step: put one between each stage and the next, all on one clock, and every stage has until the next tick to work out its answer.
+This is what makes a machine keep step: put one between each stage and the next, all on one [clock](term:clock), and every stage has until the next tick to work out its answer.
 
 The [latch](guide:parts/octal_latch) has the same leads but follows its inputs for as long as LE is high. For a clock enable as well, see the [4-bit register](guide:parts/register).

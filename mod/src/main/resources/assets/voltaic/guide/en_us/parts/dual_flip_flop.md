@@ -14,7 +14,7 @@ leads:
   GND: Ground.
 see: parts/register, parts/dual_jk, parts/counter_4bit
 ---
-It looks at D for an instant and then doesn't care. Join **/Q to D** and each rise turns it over: a button that is on, off, on, off, or a clock divided by two.
+It looks at D for an instant and then doesn't care. Join **/Q to D** and each rise turns it over: a button that is on, off, on, off, or a [clock](term:clock) divided by two.
 
 ```demo
 supply: 5

@@ -36,7 +36,7 @@ caption: The left-hand button (B1) fires the gate. The other one (B2) shorts the
 
 ## Wiring it
 
-Load between the supply and the anode, cathode on ground. Fire the gate through a resistor that gives it two or three times its value.
+Load between the supply and the [anode](term:anode), [cathode](term:cathode) on ground. Fire the gate through a resistor that gives it two or three times its value.
 
 - **On DC** it is a latch: an alarm that stays on, or a crowbar that shorts a supply gone too high so that its fuse blows.
 - **On AC** the current stops by itself every half cycle, so it has to be fired again each time. Fire it late and less gets through.

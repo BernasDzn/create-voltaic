@@ -24,7 +24,8 @@ That is why a contraption can carry it: a plain electromagnet drops its load the
 block: bat lead_acid_battery[facing=south] 0 0 1 charge=90
 block: g knife_switch[facing=east] 2 0 1
 block: r knife_switch[facing=east] 2 0 2
-block: mag lifting_magnet[facing=down] 4 2 0
+block: _ minecraft:iron_block 4 1 0
+block: mag lifting_magnet[facing=down] 4 2 0 gap=0
 wire: bat.+ g.line
 wire: bat.+ r.line
 wire: g.load mag.grab+
@@ -34,7 +35,13 @@ wire: mag.release- bat.-
 toggle: g.closed | Grab
 toggle: r.closed | Release
 labels:
-caption: Each winding has its own switch, and both share the return.
+read: mag.grab | Grab winding
+read: mag.release | Release winding
+read: mag.magnetised | Magnetised, %
+goal: Magnetise it, then switch off | mag.magnetised > 80 and g.closed < 1
+solve: g.closed=1 wait=8
+solve: g.closed=0 wait=1
+caption: Each winding has its own switch, and both share the return. Watch the flag on top.
 ```
 
 - One tick of current does nothing. Hold the pulse.

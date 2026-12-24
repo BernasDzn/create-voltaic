@@ -24,4 +24,4 @@ read: SP1.volts | Speaker, V
 caption: 440 Hz, the A an orchestra tunes to.
 ```
 
-A logic output or a single small transistor can't drive 8 Ω. Use an [Audio Amplifier](guide:parts/audio_amp), and a capacitor in series if the amplifier rests at half the supply: steady current only heats the coil.
+A logic output or a single small transistor can't drive 8 Ω. Use an [Audio Amplifier](guide:parts/audio_amp), and a capacitor [in series](term:series) if the amplifier rests at half the supply: steady current only heats the coil.

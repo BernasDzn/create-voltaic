@@ -11,7 +11,7 @@ leads:
   /CLR: Low empties it at once.
   QA: The newest bit. QB to QH hold older ones.
 ---
-On each rise of the clock QA takes the next bit and every other output takes its neighbour's. A pattern put in at one end walks along to the other.
+On each rise of the [clock](term:clock) QA takes the next bit and every other output takes its neighbour's. A pattern put in at one end walks along to the other.
 
 ```demo
 supply: 5

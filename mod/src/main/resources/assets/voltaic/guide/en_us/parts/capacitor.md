@@ -38,7 +38,7 @@ caption: Close the switch and it fills through 10 kΩ. Open it and it empties th
 Either way round.
 
 - **Smoothing:** from a supply to ground, it holds the voltage up through short gaps.
-- **Coupling:** in series, it passes a signal and stops the DC under it.
-- **Timing:** with a resistor, it makes a delay, a clock or a filter.
+- **Coupling:** [in series](term:series), it passes a signal and stops the DC under it.
+- **Timing:** with a resistor, it makes a delay, a [clock](term:clock) or a filter.
 
 For more than a few microfarads, an [Electrolytic Capacitor](guide:parts/electrolytic) is smaller, and cares which way round it goes.

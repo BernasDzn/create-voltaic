@@ -3,7 +3,7 @@ part: QUARTZ
 summary: A sliver of quartz that rings at one frequency and holds an oscillator to it.
 tags: crystal, oscillator, resonator, radio, frequency, clock, megahertz
 ---
-A crystal passes one frequency and very little else: its own, the part's value. Put it where an oscillator's feedback has to pass and the oscillator can run nowhere else, however the parts around it drift. A [coil](guide:parts/coil) and a capacitor wander by whole kilohertz; a crystal stays within a few hundred hertz of its number.
+A crystal passes one frequency and very little else: its own, the part's value. Put it where an oscillator's feedback has to pass and the oscillator can run nowhere else, however the parts around it drift. A [coil](guide:parts/coil) and a capacitor wander by whole kilohertz; a crystal stays within a few hundred [hertz](term:hertz) of its number.
 
 ```demo
 supply: 9
@@ -44,4 +44,4 @@ caption: A Pierce oscillator at 1 MHz. It is far too fast to draw, but it shows:
 Between the output and the input of an amplifying stage, with a small capacitor from each side to ground. The board above is the whole recipe: one [JFET](guide:parts/jfet), 22 pF twice and 1 MΩ.
 
 > [!IMPORTANT]
-> A crystal works at radio frequency, so a board with one runs as a radio board. It is not a clock for logic chips. For those, use a [timer](guide:parts/timer) or the [4060](guide:parts/oscillator_counter), at a few hertz.
+> A crystal works at radio frequency, so a board with one runs as a radio board. It is not a [clock](term:clock) for logic chips. For those, use a [timer](guide:parts/timer) or the [4060](guide:parts/oscillator_counter), at a few hertz.

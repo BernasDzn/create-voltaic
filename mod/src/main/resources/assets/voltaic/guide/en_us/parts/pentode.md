@@ -11,7 +11,7 @@ leads:
   H: Heater, 6.3 V between the two.
 see: parts/triode, parts/transformer, parts/speaker
 ---
-A triode's anode swings, and by swinging it works against its own grid. The **screen** stands between them at a fixed voltage, so the cathode never notices. The anode current then depends on the grid alone.
+A triode's [anode](term:anode) swings, and by swinging it works against its own grid. The **screen** stands between them at a fixed voltage, so the [cathode](term:cathode) never notices. The anode current then depends on the grid alone.
 
 ```curve
 supply: 5

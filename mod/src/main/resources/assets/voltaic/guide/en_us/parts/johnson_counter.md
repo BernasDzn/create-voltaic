@@ -11,7 +11,7 @@ leads:
   Q0: High first. Q1 to Q9 follow; they are not in order round the chip.
   CO: One cycle for every ten clocks. To the next one's CLK.
 ---
-Each clock moves the high from one output to the next, and after Q9 it starts over. No decoding, no binary: one output, one thing to do.
+Each [clock](term:clock) moves the high from one output to the next, and after Q9 it starts over. No decoding, no binary: one output, one thing to do.
 
 ```demo
 supply: 5

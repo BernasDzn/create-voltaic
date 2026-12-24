@@ -14,7 +14,7 @@ terminals:
 ---
 High voltage carries power a long way on thin cable. Step it down at the far end with a [Power Transformer](item:voltaic:power_transformer).
 
-Place it like the [Station Dynamo](guide:power/station_dynamo#placing_it): it stands on the block you click and takes its shaft in the middle of the front.
+Place it like the [Station Dynamo](guide:power/station_dynamo#placing-it): it stands on the block you click and takes its shaft in the middle of the front.
 
 ```rig
 block: alt alternator[facing=south] 0 0 0 rpm=128
@@ -38,10 +38,10 @@ caption: An induction motor on the end of an AC line follows the alternator's sp
 ## Speed and field
 
 - **Speed sets the frequency**: 50 Hz at 128 RPM. The voltage follows it too.
-- **The field sets the voltage.** Sneak-right-click with an empty hand to step the rheostat: 80, 90, 100, 110 or 120 %. More field also makes it supply more [reactive power](term:reactive power), which motors ask for.
+- **The field sets the voltage.** Sneak-right-click with an empty hand to step the [rheostat](term:rheostat): 80, 90, 100, 110 or 120 %. More field also makes it supply more [reactive power](term:reactive-power), which motors ask for.
 - A new alternator takes a few seconds to build up, while the small exciter dynamo on its own shaft brings up the rotor's field.
 
-Wire F+ or F− and the exciter comes off. A [Voltage Regulator](item:voltaic:voltage_regulator) with its pile in series with a 125 V battery then holds the line voltage at any load.
+Wire F+ or F− and the exciter comes off. A [Voltage Regulator](item:voltaic:voltage_regulator) with its pile [in series](term:series) with a 125 V battery then holds the line voltage at any load.
 
 ## Two on one line
 

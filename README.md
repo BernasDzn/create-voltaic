@@ -26,6 +26,10 @@ The mod is required on both the client and the server.
 2. Put the Create 6.0.x jar for NeoForge 1.21.1 in the instance's `mods` folder.
 3. Download `voltaic-1.21.1-<version>.jar` from [Releases](https://github.com/BernasDzn/create-voltaic/releases) and put it in `mods` too. The **playtest** prerelease is rebuilt on every push to `main`; tagged versions (`v*`) are normal releases. Don't use the `-sources.jar`.
 
+## Learning it
+
+The mod explains itself in game: press **H** on an item, while looking at one of its blocks, or in one of its screens. The guide has lessons for a first lamp and a first circuit board, a page for every block, part and item, and circuits you can work on the page, run by the mod's own simulator. Its pages are Markdown; [docs/WRITING_THE_GUIDE.md](docs/WRITING_THE_GUIDE.md) says how to write one.
+
 ## Builds and CI
 
 GitHub Actions (`.github/workflows/build.yml`) runs on every push to every branch: solver tests, then the full mod build. The jars are attached to each run as the `voltaic-jar` artifact. Pushes to `main` also replace the `playtest` prerelease, and pushing a tag like `v0.1.0-alpha` publishes a release with the jar (a tag with a hyphen is marked prerelease).

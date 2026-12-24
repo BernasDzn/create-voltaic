@@ -25,4 +25,4 @@ y: F1.amps | Drain current, A
 series: IN1 = 0, -2, -4, -6 | Gate %s
 ```
 
-It is on with nothing on the gate, so bias it first and give it the drain voltage after.
+It is on with nothing on the gate, so [bias](term:bias) it first and give it the drain voltage after.

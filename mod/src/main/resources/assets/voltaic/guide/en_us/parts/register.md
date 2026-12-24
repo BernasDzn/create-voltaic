@@ -13,7 +13,7 @@ leads:
   GND: Ground.
 see: parts/shift_register, parts/dual_flip_flop, parts/octal_flip_flop, builds/voltaic4
 ---
-With **EN** high, each rise of the clock copies D to Q. With EN low the clock may run on, and nothing changes. So one clock can serve a whole computer, and each register listens only when it is spoken to.
+With **EN** high, each rise of the [clock](term:clock) copies D to Q. With EN low the clock may run on, and nothing changes. So one clock can serve a whole computer, and each register listens only when it is spoken to.
 
 ```demo
 supply: 5

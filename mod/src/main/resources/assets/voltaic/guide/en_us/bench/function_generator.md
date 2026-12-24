@@ -10,7 +10,7 @@ terminals:
   +: The output, behind the impedance you set.
   -: The return.
 ---
-Set the amplitude (peak), offset, duty, phase and output impedance. The impedance starts at 50 Ω, as on a real one, so a 50 Ω load halves the amplitude.
+Set the amplitude (peak), offset, duty, phase and output [impedance](term:impedance). The impedance starts at 50 Ω, as on a real one, so a 50 Ω load halves the amplitude.
 
 ```rig
 block: gen creative_function_generator[face=floor,facing=south] 0 0 0 wave=0 frequency=50 amplitude=10 impedance=50

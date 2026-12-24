@@ -12,7 +12,7 @@ leads:
   GAIN2: The other end of that capacitor.
   BYP: 10 µF to ground keeps supply hum out.
 ---
-Two capacitors and a loudspeaker, and there is sound: half a watt or so from 9 V. Its gain is 20 as it stands, and 200 with a capacitor between its two gain leads.
+Two capacitors and a loudspeaker, and there is sound: half a watt or so from 9 V. Its [gain](term:gain) is 20 as it stands, and 200 with a capacitor between its two gain leads.
 
 ```demo
 supply: 9

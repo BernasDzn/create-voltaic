@@ -7,7 +7,7 @@ summary: Send four-bit words from one board to another, by radio.
 tags: serial, digital, tone, word, computer, wireless
 see: builds/voltaic4, radio/transmitting, radio/receiving
 ---
-All of these are in the **Load** list, group *radio*. Join the grounds of boards that stand together.
+All of these are in the **Load** list, group *radio*. Join the [grounds](term:ground) of boards that stand together.
 
 **Sending side:** Data Sender → Keyed Valve Transmitter.
 
@@ -20,7 +20,7 @@ All of these are in the **Load** list, group *radio*. Join the grounds of boards
 
 The word stands on the Data Receiver's OUT 1 to OUT 4, and OUT 5 (READY) goes high until the next word begins.
 
-- Tune first: hold the transmitter's key for a carrier. The Tone Detector's LED should light on the whistle and go dark when you let go.
+- Tune first: hold the transmitter's key for a [carrier](term:carrier). The Tone Detector's LED should light on the whistle and go dark when you let go.
 - The first word after switching on may come out garbled.
 - To keep words, clock them into a **4-Bit Register** with READY.
 - For more bits at once, run more pairs on different frequencies.

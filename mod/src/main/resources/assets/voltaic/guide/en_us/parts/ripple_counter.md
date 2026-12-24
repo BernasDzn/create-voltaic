@@ -10,7 +10,7 @@ leads:
   Q1: Half the clock's frequency. Each next one is half the one before, down to Q12.
   Q12: The clock divided by 4096.
 ---
-Twelve halvings in a row. A clock of 16 Hz comes out of Q1 at 8 Hz, of Q5 at one flash every two seconds, and of Q12 once in four minutes.
+Twelve halvings in a row. A [clock](term:clock) of 16 Hz comes out of Q1 at 8 Hz, of Q5 at one flash every two seconds, and of Q12 once in four minutes.
 
 ```demo
 supply: 5

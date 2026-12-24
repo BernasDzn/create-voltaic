@@ -10,7 +10,7 @@ terminals:
   +: The output, behind 50 Ω.
   -: The return.
 ---
-Set the carrier, then the modulation: **AM** with its frequency and depth, or **FM** with its frequency and deviation. Set Output to **Redstone key** and a signal switches the carrier on and off with soft edges, so a button sends Morse without clicks.
+Set the [carrier](term:carrier), then the modulation: **AM** with its frequency and depth, or **FM** with its frequency and deviation. Set Output to **Redstone key** and a signal switches the carrier on and off with soft edges, so a button sends Morse without clicks.
 
 ```rig
 block: gen creative_rf_generator[face=floor,facing=south] 0 0 0 carrier=1000 amplitude=10 modulation=1 mod_frequency=50 depth=0.8

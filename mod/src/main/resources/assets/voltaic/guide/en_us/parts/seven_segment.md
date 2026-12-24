@@ -8,7 +8,7 @@ leads:
   DP: Decimal point.
   CC: Common cathode. The two are one piece of metal; ground either.
 ---
-Seven bars make every digit, and an eighth LED is the point. Each has its own anode; they share their cathodes at **CC**.
+Seven bars make every digit, and an eighth LED is the point. Each has its own [anode](term:anode); they share their cathodes at **CC**.
 
 ```demo
 supply: 5

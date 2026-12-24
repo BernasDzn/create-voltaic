@@ -35,7 +35,7 @@ caption: Close the switch only when the dynamo's voltage is above the battery's,
 
 ## A bank
 
-Place batteries one behind the other with the same facing and busbars strap them together in parallel. Wire to any one of them. Goggles on any battery show the whole bank.
+Place batteries one behind the other with the same facing and [busbars](term:busbar) strap them together [in parallel](term:parallel). Wire to any one of them. Goggles on any battery show the whole bank.
 
 ## What to know
 

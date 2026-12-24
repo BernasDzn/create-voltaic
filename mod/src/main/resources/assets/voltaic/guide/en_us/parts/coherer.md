@@ -10,7 +10,7 @@ leads:
   T-: The tapper's other end.
 see: parts/spark_gap, parts/relay, radio/receiving
 ---
-The filings hardly touch, a megohm or so. A third of a volt of radio across them welds the points together, down to some 40 Ω, and there they stay. So it needs its **tapper**, a little hammer that knocks the tube and loosens them. Wire the hammer's coil in series with the filings and a battery, and it resets itself.
+The filings hardly touch, a megohm or so. A third of a volt of radio across them welds the points together, down to some 40 Ω, and there they stay. So it needs its **tapper**, a little hammer that knocks the tube and loosens them. Wire the hammer's coil [in series](term:series) with the filings and a battery, and it resets itself.
 
 Its value is the tapper's voltage.
 

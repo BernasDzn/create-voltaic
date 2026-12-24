@@ -54,9 +54,9 @@ caption: The Schottky's knee comes 0.3 to 0.4 V sooner.
 
 ## Wiring it
 
-- **Against a battery put in backwards:** in series with VCC. You lose 0.3 V instead of 0.7 V.
+- **Against a battery put in backwards:** [in series](term:series) with VCC. You lose 0.3 V instead of 0.7 V.
 - **Two supplies into one:** a diode from each to the shared line. The higher one carries the load.
 
 ## What kills it
 
-More reverse voltage than its value (40 V as it comes). Past that it conducts backwards and heats. Its leakage, a few microamps, matters only in circuits that count microamps.
+More reverse voltage than its value (40 V as it comes). Past that it conducts backwards and heats. Its [leakage](term:leakage), a few microamps, matters only in circuits that count microamps.

@@ -52,6 +52,6 @@ series: D1.value = 3.3, 5.1, 9.1 | %s zener
 
 - **Rectifier:** four of them, or a [bridge](guide:parts/bridge), turn AC into DC.
 - **Flyback:** across a coil, band towards the +, to catch its kick.
-- **Guard:** in series with the supply, so a board wired backwards just stays dark.
+- **Guard:** [in series](term:series) with the supply, so a board wired backwards just stays dark.
 
 Where 0.6 V is too much to lose, use a [Schottky Diode](guide:parts/schottky).

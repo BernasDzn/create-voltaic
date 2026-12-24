@@ -36,6 +36,7 @@ import io.github.bernasdzn.voltaic.content.lamp.LampBulb;
 import io.github.bernasdzn.voltaic.content.lamp.LedPilotLightBlock;
 import io.github.bernasdzn.voltaic.content.lamp.LedPilotLightBlockEntity;
 import io.github.bernasdzn.voltaic.content.magnet.ElectromagnetBlock;
+import io.github.bernasdzn.voltaic.content.magnet.LiftingMagnetBlock;
 import io.github.bernasdzn.voltaic.content.motor.DcMotorBlock;
 import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlock;
 import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlockEntity;
@@ -63,6 +64,7 @@ import io.github.bernasdzn.voltaic.solver.grid.device.FuseDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.InductionMotorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.LampDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.LedDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.LiftingMagnetDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.MotorSpeedFollower;
 import io.github.bernasdzn.voltaic.solver.grid.device.RectifierLink;
@@ -245,7 +247,7 @@ public final class RigPart {
             case "volts", "v", "sensed", "setpoint", "hv", "lv", "frame", "output", "voltage", "voltage_rms",
                 "line_voltage", "amplitude", "out.volts", "coil.volts", "rise" -> "V";
             case "amps", "i", "field", "current", "earth_amps", "out.amps", "coil.amps", "rating", "leak",
-                "hv_amps", "lv_amps" -> "A";
+                "hv_amps", "lv_amps", "grab", "release" -> "A";
             case "watts" -> "W";
             case "var" -> "VAr";
             case "ohms", "resistance" -> "\u03a9";
@@ -481,6 +483,15 @@ public final class RigPart {
                 case "temperature" -> d.temperature();
                 default -> null;
             };
+            case LiftingMagnetDevice d -> switch (key) {
+                case "magnetised" -> Math.max(0, 100 * d.magnetisation()); // percent, as the goggles say it
+                case "grab" -> d.grabCurrent();
+                case "release" -> d.releaseCurrent();
+                case "tesla" -> d.faceField();
+                case "force" -> d.loadForce();
+                case "temperature" -> d.temperature();
+                default -> null;
+            };
             default -> null;
         };
     }
@@ -536,6 +547,7 @@ public final class RigPart {
             case EarthElectrodeDevice d when key.equals("resistivity") ->
                 d.setSoil(d.x(), d.y(), d.z(), d.length(), v);
             case ElectromagnetDevice d when key.equals("gap") -> d.setLoad(v, 1);
+            case LiftingMagnetDevice d when key.equals("gap") -> d.setLoad(v, 1);
             case ArcFurnaceDevice d when key.equals("melting") -> {
                 d.setArcing(on);
                 state = state.setValue(ArcFurnaceBlock.LIT, on);
@@ -731,6 +743,8 @@ public final class RigPart {
                 d.advanceThermal(d.power(), dt);
                 state = state.setValue(ElectromagnetBlock.BURNT, d.isBurnt());
             }
+            case LiftingMagnetDevice d -> state = state.setValue(LiftingMagnetBlock.BURNT, d.isBurnt())
+                .setValue(LiftingMagnetBlock.MAGNETIZED, d.magnetisation() > 0.5);
             default -> { }
         }
     }
@@ -873,6 +887,15 @@ public final class RigPart {
                 t.putFloat("Field", (float) d.faceField());
                 t.putFloat("Voltage", (float) d.voltage());
                 t.putFloat("Current", (float) d.current());
+                t.putBoolean("Burnt", d.isBurnt());
+            }
+            case LiftingMagnetDevice d -> {
+                t.putFloat("Temperature", (float) d.temperature());
+                t.putFloat("Field", (float) d.faceField());
+                t.putFloat("Voltage", (float) d.peakVoltage());
+                t.putFloat("GrabCurrent", (float) d.grabCurrent());
+                t.putFloat("ReleaseCurrent", (float) d.releaseCurrent());
+                t.putDouble("Magnetisation", d.magnetisation());
                 t.putBoolean("Burnt", d.isBurnt());
             }
             default -> { }

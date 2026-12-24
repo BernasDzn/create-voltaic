@@ -22,6 +22,8 @@ import io.github.bernasdzn.voltaic.guide.GuideBook;
 import io.github.bernasdzn.voltaic.guide.GuideCheck;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.minecraft.gametest.framework.GameTest;
@@ -60,12 +62,13 @@ public final class GuideGameTests {
             if (!only.isEmpty()) {
                 r.readings().forEach(p -> Voltaic.LOGGER.info("guide reads: {}", p));
             }
-            r.unwritten().forEach(p -> Voltaic.LOGGER.warn("guide: {}", p));
-            r.mistakes().forEach(p -> Voltaic.LOGGER.error("guide: {}", p));
+            List<String> wrong = new ArrayList<>(r.mistakes());
+            wrong.addAll(r.unwritten());
+            wrong.forEach(p -> Voltaic.LOGGER.error("guide: {}", p));
             Voltaic.LOGGER.info("guide: {} pages, {} terms, {} mistakes, {} unwritten", book.pages().size(),
                 book.terms().size(), r.mistakes().size(), r.unwritten().size());
-            h.assertTrue(r.mistakes().isEmpty(), r.mistakes().size() + " mistakes in the guide; first: "
-                + (r.mistakes().isEmpty() ? "" : r.mistakes().get(0)));
+            h.assertTrue(wrong.isEmpty(), wrong.size() + " mistakes in the guide; first: "
+                + (wrong.isEmpty() ? "" : wrong.get(0)));
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }

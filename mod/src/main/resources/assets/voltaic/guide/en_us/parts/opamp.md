@@ -52,7 +52,7 @@ caption: The output is the input times 1 + R1 / R2, until it runs out of supply.
 ## Good to know
 
 - Its inputs work down to ground, but its output only gets within about a volt and a half of the supply.
-- It is quick up to about 1 MHz divided by the gain.
+- It is quick up to about 1 MHz divided by the [gain](term:gain).
 - An output can give some 20 mA: an LED or a transistor, not a motor.
 
 ## What kills it

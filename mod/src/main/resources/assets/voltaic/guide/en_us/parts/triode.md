@@ -10,7 +10,7 @@ leads:
   H: Heater, 6.3 V between the two. Either way round.
 see: parts/pentode, parts/vfet, parts/coupler
 ---
-The heater warms the cathode until it gives off electrons, which takes some seconds. A high voltage on the anode pulls them over. The grid, negative, pushes them back, and takes no current to do so.
+The heater warms the [cathode](term:cathode) until it gives off electrons, which takes some seconds. A high voltage on the [anode](term:anode) pulls them over. The grid, negative, pushes them back, and takes no current to do so.
 
 Its value is **μ**: a volt on the grid does as much as μ volts on the anode.
 

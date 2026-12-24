@@ -14,7 +14,7 @@ leads:
   QA: Counts 1. QB, QC and QD count 2, 4 and 8.
   RCO: High at 15. To the ENT of the next chip.
 ---
-All four bits change together on the clock, so what they say is always a whole number.
+All four bits change together on the [clock](term:clock), so what they say is always a whole number.
 
 ```demo
 supply: 5
@@ -73,4 +73,4 @@ Tie /CLR, /LOAD, ENP and ENT to VCC and it counts for ever.
 - **Count further:** RCO into the next one's ENT, and the same clock to both.
 
 > [!NOTE]
-> Counting chips are the heaviest to simulate. Clock them at a few hertz, a few tens at the most: a board with many of them clocked faster runs in slow motion.
+> Counting chips are the heaviest to simulate. Clock them at a few [hertz](term:hertz), a few tens at the most: a board with many of them clocked faster runs in slow motion.

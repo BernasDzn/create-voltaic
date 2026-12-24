@@ -11,7 +11,7 @@ leads:
   NC: Normally closed. Joined to COM while it doesn't.
 see: parts/relay_dpdt, parts/optocoupler, wiring/relay
 ---
-Its value is the coil's voltage. The coil has real resistance and inductance, and the armature takes a few milliseconds to come over, with a click.
+Its value is the coil's voltage. The coil has real resistance and inductance, and the [armature](term:armature) takes a few milliseconds to come over, with a click.
 
 ```demo
 supply: 12

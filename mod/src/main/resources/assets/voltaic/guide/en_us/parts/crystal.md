@@ -20,10 +20,11 @@ read: VC1.carrier | Carrier on the tuned circuit, V
 plot: HP1.volts | Headphones, V
 speed: 0.01
 span: 0.01
-goal: Tune in the station | VC1.carrier > 0.12
-solve: VC1.set=0.4 wait=0.05
-solve: VC1.set=0.3 wait=0.05
-solve: VC1.set=0.25 wait=0.05
-solve: VC1.set=0.2 wait=0.05
+goal: Tune in the station | VC1.carrier > 0.15
+solve: VC1.set=0.22 wait=0.05
+solve: VC1.set=0.22 wait=0.0105
+solve: VC1.set=0.22 wait=0.0105
+solve: VC1.set=0.22 wait=0.0105
+solve: VC1.set=0.22 wait=0.0105
 caption: The Crystal Set from the drafting table's ready-made layouts, with a station sending a tone at 610 kHz. Everything you hear comes out of the aerial.
 ```

@@ -12,7 +12,7 @@ leads:
   NUL2: The other end of the trim.
   NC: Not connected.
 ---
-It amplifies the difference between its inputs some hundred thousand times. Feed part of the output back to **IN-** and it settles where the two inputs are equal, so the resistors alone decide the gain.
+It amplifies the difference between its inputs some hundred thousand times. Feed part of the output back to **IN-** and it settles where the two inputs are equal, so the resistors alone decide the [gain](term:gain).
 
 ```demo
 supply: 12

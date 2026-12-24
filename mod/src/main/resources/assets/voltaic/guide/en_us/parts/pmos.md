@@ -30,7 +30,7 @@ solve: GATE=0 wait=0.2
 caption: At 5 V it is off, at 0 V it is on.
 ```
 
-A P and an N with their gates joined and their drains joined make an inverter that draws nothing at rest: one of them is always off. All of [CMOS](term:CMOS) logic is built that way.
+A P and an N with their gates joined and their drains joined make an inverter that draws nothing at rest: one of them is always off. All of [CMOS](term:cmos) logic is built that way.
 
 > [!NOTE]
 > The gate must reach the **supply's** voltage to switch it off. A 5 V logic output can't turn off a P-MOSFET that hangs from 12 V. Put an N-MOSFET in between.

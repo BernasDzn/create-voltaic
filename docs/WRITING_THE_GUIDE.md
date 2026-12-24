@@ -77,8 +77,16 @@ pin: IN 1,6 CLK
 ```
 
 What stands outside its pins: `drive: IN1 = 5`, `clock: IN1 2` (hertz), `wave: IN1 sine 1k 50m offset 2.5 behind 600`,
-`load: OUT1 1k`. Its surroundings: `light: 300`, `temperature: 20`, `iron: 0`. Pins are read as
-`OUT1` (volts) or `OUT1.amps`; parts as `R1.amps`, `R1.volts`, `R1.watts`, `R1.value`, `E1.glow`, `T1.set`.
+`load: OUT1 1k`. Its surroundings: `light: 300`, `temperature: 20`, `iron: 0`, and `redstone` to read
+or toggle. Pins are read as `OUT1` (volts) or `OUT1.amps`; parts as `R1.amps`, `R1.volts`, `R1.watts`,
+`R1.value`, `E1.glow`, `T1.set`.
+
+A board with an `AERIAL` pin gets a wire on a mast. `station: 610k 60m tone 440` puts a station on the
+air: its carrier in hertz, the peak volts it induces in that aerial, and a tone on it (or none; `off`
+after it for one that isn't sending yet). `station.on`, `station.volts` and `station.frequency` can be
+read and set (`station2` is the second), and `VC1.carrier` is the carrier on a part's first lead in
+peak volts, `aerial.amps` and `aerial.watts` what the aerial takes and radiates, `carrier` and `tuned`
+the frequency the board runs at and the one its tuned circuit is set to.
 
 A `rig` places blocks and joins their terminals:
 
@@ -91,6 +99,7 @@ wire: lamp.- dyn.-
 
 The camera looks north, so x grows to the right and a block with `facing=south` shows its front.
 `yaw`, `pitch` and `zoom` move it (-26, 28 and 1), `tall: 160` limits the picture's height,
+`wall:` puts a wall behind the blocks at z 0, for those with `face=wall,facing=south`,
 `floor: none` or `floor: minecraft:grass_block` changes the ground, and `labels:` keeps the
 terminals' names on show. The reader can turn the view, click a block to work it, and point at it
 for its goggle readouts.

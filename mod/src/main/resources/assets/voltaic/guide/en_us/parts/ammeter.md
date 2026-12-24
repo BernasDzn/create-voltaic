@@ -20,4 +20,4 @@ slider: R1.value 100..10k log = 220 | Load, Ω
 read: AM1.amps | Reading, A
 ```
 
-Across a supply instead of in series it is a short circuit.
+Across a supply instead of [in series](term:series) it is a short circuit.

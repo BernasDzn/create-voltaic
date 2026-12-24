@@ -8,7 +8,7 @@ leads:
   C: Transistor collector.
   E: Transistor emitter.
 ---
-Light the LED on one side and the transistor on the other conducts. Nothing else joins them, so the two sides can sit hundreds of volts apart, or on grounds that must not meet.
+Light the LED on one side and the transistor on the other conducts. Nothing else joins them, so the two sides can sit hundreds of volts apart, or on [grounds](term:ground) that must not meet.
 
 Its value is how much current comes out for each milliamp in: at 100 % they are the same.
 

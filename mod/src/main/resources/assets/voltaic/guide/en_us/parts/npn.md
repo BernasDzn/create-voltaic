@@ -9,7 +9,7 @@ leads:
   E: Emitter, usually ground.
 see: parts/pnp, parts/darlington, principles/transistors
 ---
-Its value is that gain, hFE. Give it more base current than it needs and it pulls the collector right down, to a tenth of a volt or so: **saturated**, a closed switch. Give it less and it is an amplifier.
+Its value is that [gain](term:gain), hFE. Give it more base current than it needs and it pulls the collector right down, to a tenth of a volt or so: **saturated**, a closed switch. Give it less and it is an amplifier.
 
 ```demo
 supply: 5

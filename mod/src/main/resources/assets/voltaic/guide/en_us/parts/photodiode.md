@@ -5,7 +5,7 @@ summary: Turns light into current, fast and in exact proportion.
 tags: light, sensor, solar, lux meter, pin
 see: parts/photocell, parts/phototransistor, parts/opamp
 ---
-Light pushes a current out of its anode, in step with the light and with its **area**, which is its value. Left open it is a tiny solar cell of half a volt. Shorted, or into an op-amp, it is a light meter.
+Light pushes a current out of its [anode](term:anode), in step with the light and with its **area**, which is its value. Left open it is a tiny solar cell of half a volt. Shorted, or into an op-amp, it is a light meter.
 
 ```demo
 supply: 5

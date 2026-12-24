@@ -21,4 +21,4 @@ settle: 3
 caption: In the flat part it holds its current over a wide range of voltage.
 ```
 
-Put it in series with a row of valve heaters and they get the same current on a flat battery as on a full one. It takes a moment to warm up, so it does nothing against a quick jump.
+Put it [in series](term:series) with a row of valve heaters and they get the same current on a flat battery as on a full one. It takes a moment to warm up, so it does nothing against a quick jump.

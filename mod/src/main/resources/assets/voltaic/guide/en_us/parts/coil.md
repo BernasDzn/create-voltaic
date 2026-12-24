@@ -37,4 +37,4 @@ solve: TC1.set=0.28 wait=0.1
 caption: A real station is on this page's aerial. Move the slider until the coil and the capacitor ring with it.
 ```
 
-In a transmitter the same coil goes in series with the aerial as a **loading coil**: it makes a short wire act long enough to take power. Turn it until the [RF ammeter](guide:parts/rf_ammeter) reads highest.
+In a transmitter the same coil goes [in series](term:series) with the aerial as a **loading coil**: it makes a short wire act long enough to take power. Turn it until the [RF ammeter](guide:parts/rf_ammeter) reads highest.

@@ -42,6 +42,6 @@ caption: Click A and B.
 
 ## Wiring it
 
-One input as the signal and one as an enable stops a clock, holds back a relay, or makes a machine wait until its guard is closed.
+One input as the signal and one as an enable stops a [clock](term:clock), holds back a relay, or makes a machine wait until its guard is closed.
 
 Tie the inputs of gates you don't use to GND or VCC. An input left open keeps whatever charge it had, and its gate may answer to anything. (The demo leaves them out, to keep the drawing clear.)
