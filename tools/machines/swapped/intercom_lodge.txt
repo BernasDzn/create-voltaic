@@ -1,0 +1,12 @@
+c1c1e301aea2e27b70eb164dbd1b8a3c
+vcc key
+bell gnd
+l gnd
+l bell
+call bell
+key k
+k hold
+hold gnd
+gnd hold
+hold vcc open
+open gnd

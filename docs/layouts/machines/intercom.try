@@ -1,0 +1,13 @@
+use 1 2 4
+wait 20
+state 3 1 2 open false 1
+key 5 1 0 CALL
+level 5 1 4 1 10 12.5 10
+level 5 1 4 1 -1 1 20
+key 5 1 4 OPEN
+state 3 1 2 open true 20
+wait 20
+state 3 1 2 open true 1
+state 3 1 2 open false 200
+wait 60
+state 3 1 2 open false 1
