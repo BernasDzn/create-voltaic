@@ -1,67 +1,169 @@
-![Create: Voltaic](docs/branding/banner.png)
+<div align="center">
 
-# Create: Voltaic
+<img src="docs/branding/banner.png" alt="Create: Voltaic. Real circuits." width="900">
 
-A realistic electrical addon for [Create](https://github.com/Creators-of-Create/Create) on Minecraft 1.21.1 (NeoForge), built on a circuit solver ported from Falstad's CircuitJS1.
+**Real electricity for [Create](https://github.com/Creators-of-Create/Create).**<br>
+Turn a shaft, string a wire, design a circuit board, build a computer.<br>
+Every volt is worked out by a circuit simulator, not read from a table.
 
-Work in progress: alpha. Expect bugs and world-breaking changes between builds.
+[![Build](https://github.com/BernasDzn/create-voltaic/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/BernasDzn/create-voltaic/actions/workflows/build.yml)
+[![Newest build](https://github.com/BernasDzn/create-voltaic/raw/badges/newest.svg)](https://github.com/BernasDzn/create-voltaic/releases)
+[![Minecraft version](https://github.com/BernasDzn/create-voltaic/raw/badges/minecraft.svg)](#requirements)
+[![NeoForge version](https://github.com/BernasDzn/create-voltaic/raw/badges/neoforge.svg)](#requirements)
+[![Create version](https://github.com/BernasDzn/create-voltaic/raw/badges/create.svg)](#requirements)
+[![License](https://github.com/BernasDzn/create-voltaic/raw/badges/license.svg)](LICENSE)
 
-## Installing
+[Download](https://github.com/BernasDzn/create-voltaic/releases) ·
+[Install](#install) ·
+[Your first lamp](#your-first-lamp) ·
+[Build from source](#build-from-source)
+
+</div>
+
+> [!WARNING]
+> **This is an alpha.** Expect bugs, and changes between builds that can break a world. Keep backups.
+
+## What makes it different
+
+- **Circuits behave like circuits.** Batteries sag under load, motors surge when they start, long thin wires waste power, and shorts draw a fault current that blows the fuse. AC is a real waveform, not a number with "AC" written on it.
+- **Shaft power and electric power are the same thing.** What a load draws comes back as stress on the generator's shaft.
+- **You design the electronics.** Lay out a board part by part, watch it run while you draw, then make it and wire it into the world. Chips are simulated down to their transistors.
+- **It belongs in a Create factory.** Boards are etched in basins, laminated under presses and inked by spouts. Goggles, Display Links, schematics and Ponder all work.
+
+## What's inside
+
+<table>
+<tr>
+<td width="96"><img src="docs/readme/power.png" width="80" alt="Dynamo"></td>
+<td><b>Power</b><br>Dynamo, station dynamo and alternator. Lead-acid batteries, capacitor banks, a transformer up to 2400 V, a glowing mercury-arc rectifier.</td>
+<td width="96"><img src="docs/readme/wiring.png" width="80" alt="Voltage regulator"></td>
+<td><b>Wiring and control</b><br>Copper wire in three weights, switches, relays, fuses, breakers, voltage regulators and earthing that matters.</td>
+</tr>
+<tr>
+<td><img src="docs/readme/machines.png" width="80" alt="Induction motor"></td>
+<td><b>Machines</b><br>DC and induction motors, heaters, electrolysis, an arc furnace, lamps, and magnets that lift and sort iron.</td>
+<td><img src="docs/readme/instruments.png" width="80" alt="Oscilloscope"></td>
+<td><b>Instruments</b><br>Multimeter, panel meters, a watt-hour meter, a synchroscope and a four-channel oscilloscope.</td>
+</tr>
+<tr>
+<td><img src="docs/readme/boards.png" width="80" alt="Circuit card"></td>
+<td><b>Circuit boards</b><br>More than a hundred parts, from resistors and vacuum tubes to timers, op-amps, logic chips and PROMs, on boards of up to four copper layers.</td>
+<td><img src="docs/readme/radio.png" width="80" alt="Horn speaker"></td>
+<td><b>Radio</b><br>Transmitters and receivers you draw yourself, with aerials, tuning, static, Morse tape and data links between machines.</td>
+</tr>
+</table>
+
+## Machines to print
+
+Nineteen finished machines come with the mod. The front has only the keys, knobs and lamps. The boards and wires are inside, and every number they show is worked out by those boards: no command blocks.
+
+<table>
+<tr>
+<td width="33%"><img src="docs/readme/voltaic16.jpg" alt="A wooden desk calculator with three rows of red digits and a keypad"><br><b>Voltaic-16</b>: a four-digit calculator that adds, subtracts, multiplies and divides, built from 37 boards</td>
+<td width="33%"><img src="docs/readme/vault.jpg" alt="A steel wall with a keypad beside a vault door"><br><b>Vault</b>: four digits open the door, and three wrong ones sound the alarm</td>
+<td width="33%"><img src="docs/readme/slots.jpg" alt="A red slot machine showing three digits"><br><b>Slot machine</b>: three reels that stop one after another, and pay in coins</td>
+</tr>
+<tr>
+<td><img src="docs/readme/departures.jpg" alt="A station board showing platform numbers and trains"><br><b>Departure board</b>: four platforms, and a desk that writes their train numbers</td>
+<td><img src="docs/readme/theatre.jpg" alt="A theatre sign reading VOLTAIC, framed in lamps"><br><b>Theatre sign</b>: twenty-eight bulbs that chase each other round a name</td>
+<td><img src="docs/readme/organ.jpg" alt="A cabinet with red, green and blue windows above a row of note blocks"><br><b>Colour organ</b>: play its note blocks, and the windows light up with the pitch and loudness</td>
+</tr>
+</table>
+
+Open *Machines to print* in the guide to turn each one around, look inside it and save its schematic. An operator can also place one directly:
+
+```
+/place template voltaic:machines/voltaic16
+```
+
+## The guide is in the game
+
+Press <kbd>H</kbd> on an item, while looking at a block, or inside one of the mod's screens. There are lessons for beginners and a page for every block and part. Its circuits run on the page, in the same simulator as the world, so you can throw the switches and burn things out for free.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/guide-circuit.png" alt="A guide page with a live circuit: battery, knife switch and lamp"></td>
+<td width="50%"><img src="docs/readme/guide-chart.png" alt="A guide page on resonance with a chart of two voltages"></td>
+</tr>
+</table>
+
+## Install
 
 ### Requirements
 
-| Requirement | Version | Notes |
+| | Version | |
 |---|---|---|
 | Minecraft | 1.21.1 | exactly this version |
-| NeoForge | 21.1.x (built and tested on 21.1.256) | the mod accepts any 21.1 build; use 21.1.256 or newer |
-| Java | 21 | the Minecraft launcher ships it; you only install it yourself to build |
-| Create | 6.0.10 or newer, below 6.1 (built against 6.0.10-280) | the only mod you need to add yourself |
-| Flywheel | 1.0.6 | bundled inside Create, don't install separately |
-| Ponder | 1.0.82 | bundled inside Create, don't install separately |
-| Registrate | MC1.21-1.3.0+67 | bundled inside Create, don't install separately |
-
-The mod is required on both the client and the server.
+| NeoForge | 21.1.256 or newer 21.1.x | other 21.1 builds load, but this is the one we test |
+| Create | 6.0.10 or newer, below 6.1 | Flywheel, Ponder and Registrate come inside it |
 
 ### Steps
 
-1. Install NeoForge 21.1.x for Minecraft 1.21.1 (installer from [neoforged.net](https://neoforged.net), or a launcher such as Prism or the CurseForge app).
-2. Put the Create 6.0.x jar for NeoForge 1.21.1 in the instance's `mods` folder.
-3. Download `voltaic-1.21.1-<version>.jar` from [Releases](https://github.com/BernasDzn/create-voltaic/releases) and put it in `mods` too. The **playtest** prerelease is rebuilt on every push to `main`; tagged versions (`v*`) are normal releases. Don't use the `-sources.jar`.
+1. Install [NeoForge](https://neoforged.net) for Minecraft 1.21.1, or let a launcher such as Prism or the CurseForge app do it.
+2. Put Create for NeoForge 1.21.1 in your `mods` folder.
+3. Download `voltaic-1.21.1-<version>.jar` from [Releases](https://github.com/BernasDzn/create-voltaic/releases) and put it beside Create.
 
-## Learning it
+The mod has to be on **both the client and the server**.
 
-The mod explains itself in game: press **H** on an item, while looking at one of its blocks, or in one of its screens. The guide has lessons for a first lamp and a first circuit board, a page for every block, part and item, and circuits you can work on the page, run by the mod's own simulator. Its pages are Markdown; [docs/WRITING_THE_GUIDE.md](docs/WRITING_THE_GUIDE.md) says how to write one.
-
-## Builds and CI
-
-GitHub Actions (`.github/workflows/build.yml`) runs on every push to every branch: solver tests, then the full mod build. The jars are attached to each run as the `voltaic-jar` artifact. Pushes to `main` also replace the `playtest` prerelease, and pushing a tag like `v0.1.0-alpha` publishes a release with the jar (a tag with a hyphen is marked prerelease).
-
-## Layout
-
-| Module | What it is |
+| Download | What it is |
 |---|---|
-| `solver/` | Pure-Java circuit solver (Modified Nodal Analysis), ported from CircuitJS1. No Minecraft dependency. |
-| `mod/` | The NeoForge mod: blocks, the world grid, Create integration, rendering. |
+| **playtest** | The newest build of `main`, replaced after each change that passes its tests |
+| **v…** | Numbered versions, once there are any |
 
-## Building
+## Your first lamp
 
-Requires JDK 21 (Temurin is fine). Gradle comes from the wrapper; the first build downloads Minecraft, NeoForge and Create, so it needs network access and takes a few minutes.
+You need a dynamo, an incandescent lamp, a 120 V bulb and a spool of light copper wire.
+
+1. Turn a shaft at **128 RPM**. A water wheel is slower than that, so gear it up: each large cog driving a small one doubles the speed.
+2. Set the dynamo's shaft end on yours.
+3. Set the lamp down and put the bulb in with a right-click.
+4. Hold the spool. Right-click the dynamo's **+**, then the lamp's **+**. Do the same from **−** to **−**.
+
+It glows after a few seconds. Now press <kbd>H</kbd> and carry on from *Start here*.
+
+## Build from source
+
+You need JDK 21. The first build downloads Minecraft, NeoForge and Create, and takes a few minutes.
 
 ```sh
 git clone https://github.com/BernasDzn/create-voltaic
 cd create-voltaic
-./gradlew build                                   # everything; the jar lands in mod/build/libs/
-./gradlew -Pvoltaic.solverOnly=true :solver:test  # just the solver, no Minecraft downloads
-./gradlew :mod:runClient                          # launch Minecraft with the mod
-./gradlew :mod:runServer                          # dedicated server (game dir mod/run)
+./gradlew build            # everything; the jar lands in mod/build/libs/
+./gradlew :mod:runClient   # play with the mod
+./gradlew :mod:runServer   # dedicated server, in mod/run
 ```
 
-On Windows use `gradlew.bat` instead of `./gradlew`.
+On Windows, use `gradlew.bat`.
 
-## Credits
+| Folder | What it holds |
+|---|---|
+| `solver/` | The circuit simulator, in plain Java. It doesn't need Minecraft. |
+| `mod/` | The NeoForge mod: blocks, the electric grid, Create integration, rendering, the guide |
+| `docs/layouts/` | Board designs, as the drafting table saves them |
+| `tools/` | Generators for board layouts, printable machines and Ponder scenes |
+| `art/` | Blockbench models and the scripts that make textures, the logo and the banner |
 
-The solver is derived from [CircuitJS1](https://github.com/sharpie7/circuitjs1) by Paul Falstad and Iain Sharp. See [NOTICE.md](NOTICE.md).
+### Tests
 
-## License
+```sh
+./gradlew -Pvoltaic.solverOnly=true :solver:check   # the simulator alone, no Minecraft download
+./gradlew :mod:runGameTestServer                    # in-game tests on a real server
+```
 
-GPL-3.0-or-later. See [LICENSE](LICENSE).
+GitHub Actions runs the solver tests and builds the jar on every push. When a push to `main` passes, it replaces the **playtest** release and redraws the version badges above. A tag such as `v0.1.0-alpha` publishes a numbered release.
+
+### Writing guide pages
+
+The guide is Markdown with live circuits in it. [Writing the guide](docs/WRITING_THE_GUIDE.md) explains how to add a page. Every new item needs one.
+
+## Bugs and ideas
+
+[Open an issue](https://github.com/BernasDzn/create-voltaic/issues). For a bug, include the build from the badge or the jar's name, the log, and a schematic of the circuit if you can save one.
+
+## Credits and license
+
+The simulator is derived from [CircuitJS1](https://github.com/sharpie7/circuitjs1) by Paul Falstad and Iain Sharp. The mod is an addon for [Create](https://github.com/Creators-of-Create/Create) and needs it to run. [NOTICE.md](NOTICE.md) has the details.
+
+Create: Voltaic is free software under the [GPL-3.0-or-later](LICENSE). It isn't an official Minecraft product, and isn't approved by or associated with Mojang or Microsoft.
+
+<div align="center"><img src="docs/branding/icon.png" alt="" width="72"></div>
