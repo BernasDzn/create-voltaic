@@ -36,6 +36,7 @@ import java.util.function.Supplier;
  * solve: sw.closed=1 wait=3   (how the check reaches the goals: a line a step, seconds after each)
  * span: 10          (seconds of circuit time across the plot)
  * speed: 0.01       (circuit seconds per second; 1 unless given)
+ * warm: 12 quiet    (circuit seconds run before it is shown; quiet: its waves wait until then)
  * </pre>
  */
 public final class LiveSpec {
@@ -50,6 +51,7 @@ public final class LiveSpec {
     public final double span;
     /** Seconds run before it is first shown, so slow things have settled. */
     public final double warm;
+    private final boolean quiet;
     private final Supplier<Bench> maker;
 
     private LiveSpec(String type, Fields fields, Supplier<Bench> maker) {
@@ -59,7 +61,26 @@ public final class LiveSpec {
         caption = fields.get("caption", "");
         speed = fields.number("speed", 1);
         span = fields.number("span", 0);
-        warm = fields.number("warm", 0);
+        Fields.Field w = fields.field("warm");
+        quiet = w != null && w.value().endsWith(" quiet");
+        warm = w == null ? 0 : at(w, () -> Bench.number(w.value().replaceFirst(" quiet$", "")));
+    }
+
+    /**
+     * Runs what is {@code left} of the warm-up, until {@code deadline} at most, and returns what
+     * is then still left. A turn too short to get anywhere leaves it all: it isn't over before
+     * its time has passed, or a valve would be shown with its cathode cold.
+     */
+    public double warmUp(Bench bench, double left, long deadline) {
+        double before = bench.time();
+        bench.hush(quiet);
+        bench.advance(left, deadline);
+        left -= bench.time() - before;
+        if (left > 1e-9 && bench.runs()) {
+            return left;
+        }
+        bench.hush(false);
+        return 0;
     }
 
     /** Reads a {@code demo} or {@code rig} widget; throws {@link GuideException} on a mistake. */

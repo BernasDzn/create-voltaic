@@ -290,12 +290,24 @@ public final class GuideCheck {
         List<Bench.Goal> goals = spec.goals();
         spec.toggles().forEach(t -> bench.set(t.name(), bench.get(t.name())));
         spec.sliders(bench).forEach(t -> bench.get(t.name()));
-        double seconds = Math.max(spec.warm, RUN_SECONDS * Math.min(1, spec.speed));
+        double seconds = RUN_SECONDS * Math.min(1, spec.speed);
+        double left = spec.warm;
+        if (left > 0 && spec.warmUp(bench, left, System.nanoTime()) == 0) {
+            bad(p, at + "a slow frame ends its warm-up");
+        }
+        while (left > 0) {
+            double next = spec.warmUp(bench, left, System.nanoTime() + RUN_NANOS);
+            if (next == left) {
+                bad(p, at + "its warm-up gets nowhere");
+                break;
+            }
+            left = next;
+        }
         bench.advance(0.05 * Math.min(1, spec.speed), System.nanoTime() + RUN_NANOS);
         advance(bench, seconds);
         read(p, at + show(all, bench));
-        if (bench.time() < 0.9 * seconds) {
-            bad(p, at + "it fell behind: " + bench.time() + " s of " + seconds + " s");
+        if (bench.time() < 0.9 * (spec.warm + seconds)) {
+            bad(p, at + "it fell behind: " + bench.time() + " s of " + (spec.warm + seconds) + " s");
         }
         for (Bench.Reading r : all) {
             if (!Double.isFinite(r.expr().eval(bench::get))) {
@@ -307,14 +319,12 @@ public final class GuideCheck {
                 bad(p, at + "the goal '" + g.text() + "' is met before the reader does anything");
             }
         }
-        if (bench instanceof BoardBench b) {
-            for (int i = 0; i < b.design().parts().size(); i++) {
-                if (b.board().partFailed(i)) {
-                    bad(p, at + BoardBench.designator(b.design(), i) + " burns out as the page opens");
-                }
-            }
-            if (b.melted()) {
-                bad(p, at + "a trace melts as the page opens");
+        for (String s : bench.broken()) {
+            bad(p, at + s + " burns out as the page opens");
+        }
+        if (spec.warm > 0 && bench instanceof BoardBench b) {
+            for (String s : b.coldValves()) {
+                bad(p, at + s + " is still cold as the page opens");
             }
         }
         solve(p, at, spec, bench, all, new ArrayList<>(goals));

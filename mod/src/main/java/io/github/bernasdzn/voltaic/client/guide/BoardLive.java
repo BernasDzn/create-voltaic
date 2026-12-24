@@ -449,7 +449,11 @@ final class BoardLive extends Live {
             }
             return p != null;
         }
+        boolean replaces = board.melted() || board.board().partFailed(i);
         if (board.poke(i)) {
+            if (replaces) {
+                rewarm();
+            }
             press();
             release = board.holding() ? -1 : 0;
             return true;
