@@ -7,7 +7,7 @@ Everything is original: the letters are pixel maps in `letters.txt`, and the mac
 | `docs/branding/banner.png` (2400 x 800, transparent) | README, project pages |
 | `docs/branding/logo.png` (2000 wide, transparent) | anywhere the name stands alone |
 | `docs/branding/icon.png` (512 x 512) | project icon on Modrinth and CurseForge |
-| `mod/src/main/resources/voltaic_logo.png` (the logo at 1000 wide) | the in-game mod list |
+| `mod/src/main/resources/voltaic_icon.png` (the icon) | mod lists, in game and in launchers, which show it in a small square |
 
 To make them again (needs `three`, Playwright, and the unpacked `assets/` of the Create and Minecraft client jars):
 

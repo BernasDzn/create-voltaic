@@ -8,7 +8,7 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="${mod_authors}"
-logoFile="voltaic_logo.png"
+logoFile="voltaic_icon.png"
 credits="Circuit solver derived from CircuitJS1 by Paul Falstad and Iain Sharp"
 description='''${mod_description}'''
 
