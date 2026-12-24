@@ -435,7 +435,7 @@ public final class Board {
                 // (latency), as on the grid. A looser step tolerance would let latency hold a
                 // node that a gate is slowly pulling across (an adder's sum stuck at 4.3 V)
                 circuit.setStepTolerance(LogicIc.STEP_TOLERANCE, 0.02);
-                latencyAllowed = true; // see updateLatency, once the pins' edges are in
+                latencyAllowed = chipsWired(gnd); // see updateLatency, once the pins' edges are in
             }
         }
         for (Object[] g : pendingGaps) {
@@ -497,6 +497,17 @@ public final class Board {
         }
         meanEdgeCurrent = new double[edgeSources.size()];
         if (latencyAllowed) {
+            // what the chips' own gates do between edges may be held; the rest of the board
+            // may be anything, an amplifier's input among it
+            for (BoardDesign.Part p : parts) {
+                if (!p.kind().isChip()) {
+                    for (int[] t : p.terminals()) {
+                        if (netAt(t[0], t[1]) >= 0) {
+                            circuit.keepAwake(nodeOfNet[netAt(t[0], t[1])]);
+                        }
+                    }
+                }
+            }
             updateLatency();
         } else {
             circuit.setLatencyEnabled(false);
@@ -1179,7 +1190,15 @@ public final class Board {
                 PartModel.Coil tapper = new PartModel.Coil(circuit, n[2], n[3], v, TAPPER_WATTS, 0.004);
                 yield model(index, new PartModel.Coherer(filings, env, tapper, TAPPER_WATTS));
             }
-            default -> Components.build(this, p.kind(), index, n, v, ctl);
+            default -> {
+                if (LogicDies.builds(p.kind())) {
+                    LogicIc ic = LogicDies.build(circuit, p.kind(), n, design.supplyVoltage());
+                    yield chip(index, ic, ic.vcc, ic.gnd);
+                }
+                yield AnalogDies.builds(p.kind()) ? AnalogDies.build(this, p.kind(), index, n)
+                    : PowerDies.builds(p.kind()) ? PowerDies.build(this, p.kind(), index, n)
+                    : Components.build(this, p.kind(), index, n, v, ctl);
+            }
         };
     }
 
@@ -1792,6 +1811,45 @@ public final class Board {
     static final double SUPPLIED_OHMS = 1e3;
     /** Whether the board's solve may hold quiet nodes still (a logic board without a radio). */
     private boolean latencyAllowed;
+
+    /**
+     * Whether every logic chip's two supply leads go anywhere: to a supply pin or ground, or to
+     * some other part (a regulator, a fuse). A chip left unwired on the board floats too.
+     */
+    private boolean chipsWired(int gnd) {
+        java.util.BitSet fed = new java.util.BitSet();
+        if (gnd >= 0) {
+            fed.set(gnd);
+        }
+        for (int p = 0; p < pinNet.length; p++) {
+            if (pinNet[p] >= 0) {
+                fed.set(pinNet[p]);
+            }
+        }
+        for (BoardDesign.Part part : design.parts()) {
+            if (!part.kind().isChip()) {
+                for (int[] t : part.terminals()) {
+                    int net = netAt(t[0], t[1]);
+                    if (net >= 0) {
+                        fed.set(net);
+                    }
+                }
+            }
+        }
+        for (BoardDesign.Part part : design.parts()) {
+            if (part.kind().isChip()) {
+                List<String> names = List.of(part.kind().leadNames());
+                for (String lead : List.of("VCC", "GND")) {
+                    int[] t = part.terminals()[names.indexOf(lead)];
+                    int net = netAt(t[0], t[1]);
+                    if (net < 0 || !fed.get(net)) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
 
     /**
      * Quiet nodes are held still only while every supply pin is held by a supply. A rail

@@ -53,6 +53,20 @@ final class Bench {
         board = new Board(d);
         assertTrue(board.runnable(), board.problems().toString());
         circuit = board.circuit();
+        if (besideLogic) {
+            besideLogic();
+        }
+    }
+
+    /** Whether benches solve their part {@linkplain #besideLogic() as beside logic chips}. */
+    static boolean besideLogic;
+
+    /** Solves the part as on a board with logic chips: what rests may be held, except the board's own nets. */
+    private void besideLogic() {
+        circuit.setLatencyEnabled(true);
+        for (int[] at : part.terminals()) {
+            circuit.keepAwake(board.nodeAt(at[0], at[1]));
+        }
     }
 
     /** The node of lead {@code name}: its name, or its number from 1, "gnd", or any other name for a loose node. */
@@ -69,7 +83,13 @@ final class Bench {
                 }
             }
         }
-        return loose.computeIfAbsent(name, k -> circuit.addNode());
+        return loose.computeIfAbsent(name, k -> {
+            int n = circuit.addNode();
+            if (besideLogic) {
+                circuit.keepAwake(n);
+            }
+            return n;
+        });
     }
 
     private final Map<String, Integer> loose = new HashMap<>();

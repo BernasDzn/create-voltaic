@@ -18,8 +18,11 @@
 package io.github.bernasdzn.voltaic.solver.board;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.Element;
 import io.github.bernasdzn.voltaic.solver.element.Capacitor;
+import io.github.bernasdzn.voltaic.solver.element.Diode;
 import io.github.bernasdzn.voltaic.solver.element.Mosfet;
+import io.github.bernasdzn.voltaic.solver.element.Resistor;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,7 +39,7 @@ import java.util.List;
  * over the clock: it forces the master's and the slave's gates (a NAND and a NOR in place
  * of two inverters) so Q falls at once and stays low while CLR is high.
  */
-final class LogicIc {
+final class LogicIc implements Dissipates {
     /** Transconductance of the logic transistors on the die. */
     static final double BETA = 2e-3;
     /** Of the output buffers, which drive the leads: a few times wider. */
@@ -60,11 +63,11 @@ final class LogicIc {
     private final Circuit circuit;
     /** The supply the board is drawn for: what charged nodes start at. */
     private final double supply;
-    private final int vcc;
-    private final int gnd;
+    final int vcc;
+    final int gnd;
     final List<Mosfet> transistors = new ArrayList<>();
 
-    private LogicIc(Circuit circuit, int vcc, int gnd, double supply) {
+    LogicIc(Circuit circuit, int vcc, int gnd, double supply) {
         this.circuit = circuit;
         this.supply = supply;
         this.vcc = vcc;
@@ -308,38 +311,38 @@ final class LogicIc {
      * behind the clock, so a flip-flop still sees the old value at the edge when its D
      * changes on that same edge (another flip-flop's Q, clocked together): the hold time.
      */
-    private int delayed(int in) {
+    int delayed(int in) {
         return inverter(inverter(in, true));
     }
 
     /** An inverter from {@code in} to a new node; returns it. */
-    private int inverter(int in) {
+    int inverter(int in) {
         return inverter(in, false);
     }
 
     /** An inverter whose output starts at power-up {@code high} (or low). */
-    private int inverter(int in, boolean high) {
+    int inverter(int in, boolean high) {
         int out = node(high);
         inverter(in, out, BETA);
         return out;
     }
 
-    private void inverter(int in, int out, double beta) {
+    void inverter(int in, int out, double beta) {
         fet(true, in, out, vcc, beta);
         fet(false, in, out, gnd, beta);
     }
 
     /** Two inverters in a row, the second a wide one, from a node on the die out to a lead. */
-    private void buffer(int in, int lead) {
+    void buffer(int in, int lead) {
         inverter(inverter(in, true), lead, OUT_BETA);
     }
 
-    private void invertingBuffer(int in, int lead) {
+    void invertingBuffer(int in, int lead) {
         inverter(in, lead, OUT_BETA);
     }
 
     /** A two-input NAND; returns its output. */
-    private int nand(int a, int b, boolean high) {
+    int nand(int a, int b, boolean high) {
         int out = node(high);
         int mid = node(false);
         fet(true, a, out, vcc, BETA);
@@ -364,13 +367,161 @@ final class LogicIc {
         return out;
     }
 
+    /**
+     * A NAND of any number of inputs: a PMOS for each side by side to VCC, an NMOS for each in
+     * series to GND. Returns its output, which starts high.
+     */
+    int nand(int... in) {
+        int out = node(true);
+        int down = out;
+        for (int i = 0; i < in.length; i++) {
+            fet(true, in[i], out, vcc, BETA);
+            int next = i == in.length - 1 ? gnd : node(false);
+            fet(false, in[i], down, next, BETA);
+            down = next;
+        }
+        return out;
+    }
+
+    /** A NOR of any number of inputs; {@code high}: how its output starts. */
+    int nor(boolean high, int... in) {
+        int out = node(high);
+        int up = vcc;
+        for (int i = 0; i < in.length; i++) {
+            int next = i == in.length - 1 ? out : node(high);
+            fet(true, in[i], next, up, BETA);
+            fet(false, in[i], out, gnd, BETA);
+            up = next;
+        }
+        return out;
+    }
+
+    /** An AND: a NAND and an inverter. */
+    int and(int... in) {
+        return inverter(nand(in), false);
+    }
+
+    /** An OR: a NOR and an inverter. */
+    int or(int... in) {
+        return inverter(nor(true, in), false);
+    }
+
+    /** An exclusive OR: two transmission gates that pass b, or its inverse while a is high. */
+    int xor(int a, int b) {
+        int an = inverter(a, true), bn = inverter(b, true);
+        int out = node(false);
+        transmission(b, out, an, a);
+        transmission(bn, out, a, an);
+        return out;
+    }
+
+    /**
+     * An inverter with a Schmitt trigger's two thresholds: each side is a pair in series, and
+     * a third transistor, on while the output has not yet flipped, holds the pair's middle
+     * against the input. At 5 V the output falls when the input rises past 3 V or so and
+     * rises again when it comes back under 2.
+     */
+    int schmitt(int... in) {
+        int out = node(true);
+        int up = vcc, down = gnd;
+        if (in.length == 1) {
+            int p = node(true), n = node(true);
+            fet(true, in[0], p, vcc, BETA);
+            fet(true, in[0], out, p, BETA);
+            fet(true, out, gnd, p, SCHMITT_BETA);
+            fet(false, in[0], n, gnd, BETA);
+            fet(false, in[0], out, n, BETA);
+            fet(false, out, vcc, n, SCHMITT_BETA);
+            return out;
+        }
+        // a NAND of Schmitt triggers: the inputs' pull-ups side by side, their pull-downs in series
+        for (int i = 0; i < in.length; i++) {
+            int p = node(true);
+            fet(true, in[i], p, up, BETA);
+            fet(true, in[i], out, p, BETA);
+            fet(true, out, gnd, p, SCHMITT_BETA);
+        }
+        int below = down;
+        for (int i = 0; i < in.length; i++) {
+            int n = node(true), top = i == in.length - 1 ? out : node(true);
+            fet(false, in[i], n, below, BETA * in.length);
+            fet(false, in[i], top, n, BETA * in.length);
+            fet(false, out, vcc, n, SCHMITT_BETA * in.length);
+            below = top;
+        }
+        return out;
+    }
+
+    /** Of a Schmitt trigger's holding transistors: they set how far apart its thresholds are. */
+    private static final double SCHMITT_BETA = BETA * 0.6;
+
+    /**
+     * A three-state output: {@code lead} follows {@code in} while {@code on} is high, and is
+     * let go (both its transistors off) while it is low.
+     */
+    void threeState(int in, int on, int onN, int lead) {
+        int p = nand(in, on), n = nor(false, in, onN);
+        fet(true, p, lead, vcc, OUT_BETA);
+        fet(false, n, lead, gnd, OUT_BETA);
+    }
+
+    /** A transparent latch: follows {@code d} while {@code open} is high, else holds. Returns {q, not q}. */
+    int[] latch(int d, int open, int openN) {
+        int m = node(false);
+        transmission(d, m, open, openN);
+        int qN = inverter(m, true);
+        int q = inverter(qN, false);
+        transmission(q, m, openN, open);
+        return new int[] {q, qN};
+    }
+
+    /** No set or clear on a {@link #flop}. */
+    static final int NONE = -1;
+
+    /**
+     * A master-slave D flip-flop with an asynchronous set and clear, either {@link #NONE}
+     * ({@code setN}, {@code clrN}: their inverses; the clear wins). Takes D as {@code clk}
+     * rises. Returns {q, not q}; it powers up cleared.
+     */
+    int[] flop(int d, int clk, int clkN, int set, int setN, int clr, int clrN) {
+        int m1 = node(false);
+        transmission(d, m1, clkN, clk);
+        int m2 = clr < 0 ? inverter(m1, true) : nand(m1, clrN);
+        int m3 = set < 0 ? inverter(m2, false) : nand(m2, setN);
+        transmission(m3, m1, clk, clkN);
+        int s1 = node(true);
+        transmission(m2, s1, clk, clkN);
+        int q = clr < 0 ? inverter(s1, false) : nor(false, s1, clr);
+        int s3 = set < 0 ? inverter(q, true) : nor(true, q, set);
+        transmission(s3, s1, clkN, clk);
+        return new int[] {q, s3};
+    }
+
+    /** A resistor on the die. */
+    void resistor(int a, int b, double ohms) {
+        others.add(circuit.add(new Resistor(a, b, ohms)));
+    }
+
+    /** One of the die's own junctions, which clamps a lead that leaves the supply's range: 0.8 V at 20 mA. */
+    void clamp(int anode, int cathode) {
+        others.add(circuit.add(new Diode(anode, cathode, 1e-15, 1, 0)));
+    }
+
+    /** Counts another part of the same die with this one. */
+    void shares(LogicIc part) {
+        parts.add(part);
+    }
+
+    private final List<Element> others = new ArrayList<>();
+    private final List<LogicIc> parts = new ArrayList<>();
+
     /** Joins {@code to} (a node made for it) to {@code from} through the input buffer's two inverters. */
     private void joinDelayed(int from, int to) {
         inverter(inverter(from, true), to, BETA);
     }
 
     /** A two-input NOR; returns its output. */
-    private int nor(int a, int b, boolean high) {
+    int nor(int a, int b, boolean high) {
         int out = node(high);
         int mid = node(false);
         fet(true, a, mid, vcc, BETA);
@@ -384,19 +535,19 @@ final class LogicIc {
      * A transmission gate between {@code a} and {@code b}: an NMOS gated by {@code on} and a
      * PMOS by {@code onN} (its inverse) side by side, so it passes both levels fully.
      */
-    private void transmission(int a, int b, int on, int onN) {
+    void transmission(int a, int b, int on, int onN) {
         fet(false, on, a, b, BETA);
         fet(true, onN, a, b, BETA);
     }
 
-    private void fet(boolean p, int gate, int drain, int source, double beta) {
+    void fet(boolean p, int gate, int drain, int source, double beta) {
         Mosfet m = p ? Mosfet.pChannel(gate, drain, source, Board.THRESHOLD, beta)
             : Mosfet.nChannel(gate, drain, source, Board.THRESHOLD, beta);
         transistors.add(circuit.add(m));
     }
 
     /** A new node on the die, with its capacitance to the chip's ground, discharged. */
-    private int node() {
+    int node() {
         return node(false);
     }
 
@@ -405,17 +556,24 @@ final class LogicIc {
      * with its latches tipped one way or the other by noise; started from nothing, a solver
      * can balance a latch on its knife edge forever, so each latch starts cleared.
      */
-    private int node(boolean high) {
+    int node(boolean high) {
         int n = circuit.addNode();
         circuit.add(new Capacitor(n, gnd, NODE_CAPACITANCE, high ? supply : 0));
         return n;
     }
 
     /** Power the chip dissipates now: every transistor's. */
-    double dissipation() {
+    @Override
+    public double dissipation() {
         double w = 0;
         for (Mosfet m : transistors) {
             w += Math.abs(m.power());
+        }
+        for (Element e : others) {
+            w += Math.abs(e.power());
+        }
+        for (LogicIc part : parts) {
+            w += part.dissipation();
         }
         return w;
     }

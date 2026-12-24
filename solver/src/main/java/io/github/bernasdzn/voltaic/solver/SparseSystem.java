@@ -326,26 +326,44 @@ final class SparseSystem {
     }
 
     /**
-     * Whether row {@code i} is tied to another unknown by most of its own diagonal (a pin's
-     * node behind its one-ohm output resistor and the net it serves): such a pair moves as
-     * one, and holding either half pins the other, while each half's own residual stays
-     * small, so neither would wake when the circuit around them moves on.
+     * Whether row {@code i} and another unknown are tied to each other by most of both their
+     * diagonals (a pin's node behind its one-ohm output resistor and the net it serves): such
+     * a pair moves as one, and holding either half pins the other, while each half's own
+     * residual stays small, so neither would wake when the circuit around them moves on. A
+     * node tied to something much stiffer than itself (a chip's output held up to the supply
+     * by a transistor, a latch's gate behind the inverter that drives it) is not in that
+     * trouble: the stiff side moves regardless, and the residual tells.
      */
     boolean tiedHard(int i) {
         double diag = 0;
         double most = 0;
+        int other = -1;
         for (int p = rp[i]; p < rp[i + 1]; p++) {
             int s = rowSlot[p];
             int c = slotCol[s];
             double a = Math.abs(val[s] + held[s]);
             if (c == i) {
                 diag = a;
-            } else if (c < n) {
-                most = Math.max(most, a);
+            } else if (c < n && a > most) {
+                most = a;
+                other = c;
             }
         }
-        return most > 0.5 * diag;
+        if (other < 0 || most <= 0.5 * diag) {
+            return false;
+        }
+        if (most > WIRE) {
+            return true;
+        }
+        int s = slot(other, other);
+        return most > MUTUAL * Math.abs(val[s] + held[s]);
     }
+
+    /** A tie this good, siemens, is a piece of wire, whatever else hangs on its far end. */
+    private static final double WIRE = 0.9;
+
+    /** The part of the other side's diagonal a tie must be for the two to move as one. */
+    private static final double MUTUAL = 0.6;
 
     /** Whether positions were added since the last factorization laid the pattern out. */
     boolean patternChanged() {

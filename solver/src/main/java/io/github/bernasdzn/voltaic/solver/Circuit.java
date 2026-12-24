@@ -87,6 +87,8 @@ public final class Circuit {
     private static final double WAKE = 0.2;
     private boolean latencyEnabled = true;
     private static final double BYPASS_VOLTS = 1e-6;
+    /** A stamp, siemens, that can't be taken back out of a sum without trace. */
+    private static final double LOUD = 1e4;
     private boolean bypass;
     private long bypassed;
     private Element[] elementArray = new Element[0];
@@ -109,6 +111,7 @@ public final class Circuit {
     private double[] held = new double[0];
     private double[] rhsCopy = new double[0];
     private int[] quiet = new int[0];
+    private final java.util.BitSet keptAwake = new java.util.BitSet();
     // what each frozen node's equation asked it to move by in the last solve, and the sum of
     // that over the steps it has been held: a node on a capacitor drifting slowly moves a
     // little each step, and holding it must not lose the sum
@@ -368,6 +371,7 @@ public final class Circuit {
                     factored = factor();
                 }
                 if (!factored) {
+                    heldStale = true; // what is held may be what is wrong
                     restoreLastGood();
                     return new StepResult(StepResult.Status.SINGULAR, iter + 1);
                 }
@@ -383,6 +387,7 @@ public final class Circuit {
             }
             boolean finite = applySolution(rightSide);
             if (!finite) {
+                heldStale = true;
                 break;
             }
             if (!nonLinear) {
@@ -497,6 +502,7 @@ public final class Circuit {
             // leaves the old factorization no guide: then take true Newton steps
             if (!factorValid || sinceFactor >= 8 || iteration.jacobianMoved) {
                 if (!factorReusable()) {
+                    heldStale = true; // what is held may be what is wrong
                     restoreLastGood();
                     return new StepResult(StepResult.Status.SINGULAR, iter + 1);
                 }
@@ -531,6 +537,7 @@ public final class Circuit {
                 worst = Math.max(worst, Math.abs(d) / (1e-4 + 1e-5 * scale));
             }
             if (!finite) {
+                heldStale = true;
                 if (fresh) {
                     break;
                 }
@@ -1185,13 +1192,14 @@ public final class Circuit {
                 // held through this step: it owes what its equation asked of it
                 latentOwed[i] += latentAsk[i];
                 latentAsk[i] = 0;
-                if (!(Math.abs(latentOwed[i]) <= WAKE * absTolerance)) {
+                if (!(Math.abs(latentOwed[i]) <= WAKE * absTolerance) || sparseSystem.tiedHard(row)) {
+                    // (a tie can come up later: a capacitor outweighs it until the steps grow)
                     sparseSystem.thaw(row);
                     quiet[i] = 0;
                 }
                 continue;
             }
-            if (sourceRows[row]) {
+            if (sourceRows[row] || keptAwake.get(i)) {
                 continue;
             }
             if (Math.abs(nodeVoltages[i] - before[i]) < still) {
@@ -1212,6 +1220,19 @@ public final class Circuit {
         if (!enabled && sparse) {
             sparseSystem.thawAll();
         }
+    }
+
+    /**
+     * Never leaves {@code node} out of the solve, however still it is: for a node whose
+     * millivolts matter (the base of a transistor with gain), or whose small currents add up.
+     */
+    public void keepAwake(int node) {
+        keptAwake.set(node);
+    }
+
+    /** Whether {@link #advance} currently leaves that node out of the solve, at rest. */
+    public boolean resting(int node) {
+        return sparse && node > 0 && sparseSystem.isFrozen(node - 1);
     }
 
     /** Nodes {@link #advance} currently leaves out of the solve because they are at rest. */
@@ -1279,12 +1300,16 @@ public final class Circuit {
         Arrays.sort(staleList, 0, staleCount);
         bypassed += all.length - fixedElements.length - staleCount;
         int kept = 0;
+        boolean loud = false;
         for (int j = 0; j < staleCount; j++) {
             int i = staleList[j];
             Element e = all[i];
             // take its old stamps out, evaluate it again, recording the new ones
             for (int k = 0; k < e.bypassStamps; k++) {
                 sparseSystem.addHeld(e.bypassSlots[k], -e.bypassValues[k]);
+                // a junction guessed far past its knee stamps so much that taking it out again
+                // leaves a rounding error to be reckoned with, or no number at all
+                loud |= !(Math.abs(e.bypassValues[k]) < LOUD);
             }
             for (int k = 0; k < e.bypassRhsCount; k++) {
                 heldRhs[e.bypassRows[k]] -= e.bypassRhs[k];
@@ -1310,6 +1335,7 @@ public final class Circuit {
             }
         }
         staleCount = kept;
+        heldStale |= loud; // sum it all afresh next time
         for (int i = 0; i < matrixSize; i++) {
             rightSide[i] += heldRhs[i];
         }

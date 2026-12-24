@@ -218,6 +218,59 @@ abstract class PartModel {
         }
     }
 
+    /** Any other chip: wears from its die's heat, fails short across its supply leads from that or from too much supply. */
+    static class Packaged extends PartModel {
+        /** Resistance between the supply leads of a failed one. */
+        static final double FAILED_OHMS = 20;
+        private final Dissipates die;
+        private final double maxVolts;
+        private Object[][] flows;
+
+        Packaged(Resistor across, Dissipates die, double maxVolts, double watts) {
+            super(across);
+            this.die = die;
+            this.maxVolts = maxVolts;
+            ratedPower = watts;
+            burnRatio = 2;
+            wearSeconds = 2;
+        }
+
+        /** Tells the board's copper which elements carry the current between which leads: {element, from, to}. */
+        Packaged carrying(Object[][] flows) {
+            this.flows = flows;
+            return this;
+        }
+
+        @Override
+        Object[][] flows() {
+            return flows;
+        }
+
+        @Override
+        double dissipation() {
+            return die.dissipation();
+        }
+
+        @Override
+        void update(double dt) {
+            showA = dissipation();
+        }
+
+        @Override
+        boolean brokeItself() {
+            if (Math.abs(main.voltageDiff()) > maxVolts) {
+                breakIt();
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        void breakIt() {
+            ((Resistor) main).setResistance(FAILED_OHMS);
+        }
+    }
+
     /** An NTC thermistor: shows its body temperature; the glass cracks open above 300 degrees C. */
     static final class Ntc extends PartModel {
         final Thermistor bead;
