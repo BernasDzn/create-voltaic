@@ -29,6 +29,7 @@ slider: IN1 -3..0 = -1 | Gate, V
 read: JF1.amps | Drain current, A
 read: OUT1 | Drain, V
 goal: Pinch it off | OUT1 > 8.95
+solve: IN1=-4 wait=.1
 caption: 330 Ω to 9 V on the drain, the source on ground. Pull the gate down.
 ```
 

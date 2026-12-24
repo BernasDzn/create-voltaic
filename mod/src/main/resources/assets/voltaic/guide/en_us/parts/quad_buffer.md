@@ -42,6 +42,7 @@ pin: IN 0,5 /OE
 pin: OUT 9,2 Y
 read: Y | Output, V
 goal: Make it let go | Y > 1.5 and Y < 3.5
+solve: /OE=5 wait=.05
 caption: Green means it pushes up, red that it pulls down. When it lets go, current runs through both and they glow faintly together.
 ```
 

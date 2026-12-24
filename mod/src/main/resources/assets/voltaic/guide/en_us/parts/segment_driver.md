@@ -59,6 +59,7 @@ pin: IN 0,9 C
 pin: IN 0,11 B
 pin: IN 0,13 A
 goal: Show a 7 | A > 4 and B > 4 and C > 4 and D < 1
+solve: A=5 B=5 C=5 wait=.05
 caption: Click the inputs. D counts 8, C 4, B 2 and A 1. Above 9 it goes dark.
 ```
 

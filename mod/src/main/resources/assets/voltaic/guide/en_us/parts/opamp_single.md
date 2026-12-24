@@ -38,6 +38,7 @@ slider: IN1 -2..2 = 0.5 | Input, V
 slider: R2.value 10k..100k log = 40k | R2, Ω
 read: OUT1 | Output, V
 goal: Make a gain of 3 | R2.value > 19k and R2.value < 21k
+solve: R2.value=20k wait=.1
 caption: Gain is 1 + R2 / R1, with 10 kΩ for R1. The output stops about a volt short of the supplies, at +12 V and -12 V.
 ```
 

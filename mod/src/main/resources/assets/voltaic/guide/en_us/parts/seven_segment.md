@@ -47,6 +47,7 @@ pin: GND 8,8
 drive: b = 5
 drive: c = 5
 goal: Show a 7 | a > 4 and b > 4 and c > 4 and d < 1 and g < 1
+solve: a=5 b=5 c=5 d=0 e=0 f=0 g=0 wait=.2
 caption: Click the inputs to light the bars. Can you write a 7? A 2?
 ```
 

@@ -37,6 +37,7 @@ plot: SIGNAL | Signal, V
 plot: OUT1 | Out, V
 span: 2
 goal: Let the signal through | ON > 8
+solve: ON=9 wait=.2
 caption: Click ON. The wave gets through only while the control is high.
 ```
 

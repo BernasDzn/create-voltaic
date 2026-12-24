@@ -59,6 +59,7 @@ pin: IN 0,8 RESET
 clock: CLK 2
 slider: CLK.frequency 0.5..8 log = 2 | Clock, Hz
 goal: Hold it at zero | RESET > 4
+solve: RESET=5 wait=.1
 caption: The LEDs count 8, 4, 2, 1 and never pass 9. RESET holds it at 0.
 ```
 

@@ -36,6 +36,7 @@ pin: IN 0,4 A
 pin: IN 0,6 B
 pin: OUT 8,2 Y
 goal: Light the LED | E1.glow > 0.3
+solve: A=5 wait=.05
 caption: Click A and B.
 ```
 

@@ -37,6 +37,7 @@ plot: OUT1 | DC out, V
 speed: 0.04
 span: 0.08
 goal: Make it smooth | OUT1 > 8 and S1.set > 0.5
+solve: S1.set=1 wait=.5
 caption: The bare bridge gives humps. An electrolytic fills the gaps between them.
 ```
 

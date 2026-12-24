@@ -36,6 +36,7 @@ pin: VCC 0,0
 pin: GND 7,7
 pin: IN 0,3 A
 goal: Light the yellow one | E2.glow > 0.3
+solve: A=5 wait=.05
 caption: Click A. The second inverter turns the first one's answer round again.
 ```
 

@@ -33,6 +33,7 @@ slider: RED 0..5 = 5 | Red, V
 slider: GREEN 0..5 = 0 | Green, V
 slider: BLUE 0..5 = 3 | Blue, V
 goal: Mix a cyan | RED < 1.5 and GREEN > 4 and BLUE > 4
+solve: RED=0 GREEN=5 BLUE=5 wait=.2
 caption: Each colour has its own resistor. Slide and mix.
 ```
 

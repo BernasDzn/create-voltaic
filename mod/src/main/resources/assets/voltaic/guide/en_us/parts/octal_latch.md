@@ -49,6 +49,9 @@ pin: IN 0,4 D3
 pin: IN 0,0 D4
 pin: IN 0,2 LE
 goal: Hold a one while its input is off | E1.glow > 0.3 and D1 < 1
+solve: D1=5 LE=5 wait=.05
+solve: LE=0 wait=.05
+solve: D1=0 wait=.05
 caption: Click LE to open it, set some inputs, click LE again to close it. Then change the inputs.
 ```
 

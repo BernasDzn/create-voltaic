@@ -56,6 +56,7 @@ plot: OUT1 | Output, V
 plot: CAP | Capacitor, V
 span: 4
 goal: Make it blink ten times a second | R2.value * EL1.value < 0.11
+solve: R2.value=10k wait=1
 caption: The capacitor climbs through both resistors and falls through R2 alone.
 ```
 

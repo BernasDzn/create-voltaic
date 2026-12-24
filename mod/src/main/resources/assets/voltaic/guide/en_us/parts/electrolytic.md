@@ -30,6 +30,7 @@ plot: OUT1 | Capacitor, V
 read: EL1.amps | Current, A
 span: 10
 goal: Fill it past 4.5 V | OUT1 > 4.5
+solve: SL1.set=1 wait=3
 caption: Throw the switch and watch it fill through 10 kΩ. A bigger one takes longer.
 ```
 

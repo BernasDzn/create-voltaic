@@ -419,6 +419,16 @@ public class DraftingTableScreen extends Screen {
         }
     }
 
+    /** The whole name of a part whose name the list has to cut short. */
+    private void listTooltip(GuiGraphics g, int mx, int my) {
+        int row = listScroll + (my - top - LIST_TOP) / ROW;
+        int textW = LIST_W - (maxScroll() > 0 ? 5 : 2);
+        if (inList(mx, my) && mx < left + LIST_X + textW && row < listRows.size()
+            && listRows.get(row) instanceof Tool t && font.width(t.listed()) > textW - 6) {
+            g.renderTooltip(font, t.name(), mx, my);
+        }
+    }
+
     /** The design changed: rebuild the live circuit. */
     private void rebuild() {
         previewMelted = false;
@@ -1543,6 +1553,7 @@ public class DraftingTableScreen extends Screen {
         renderChips(g, mouseX, mouseY);
         renderPanel(g, mouseX, mouseY);
         chipTooltip(g, mouseX, mouseY);
+        listTooltip(g, mouseX, mouseY);
     }
 
     /** The net under the mouse on the active layer (its plane, if it is one), else as shown. */
@@ -1608,9 +1619,12 @@ public class DraftingTableScreen extends Screen {
             }
         }
 
-        // pins
+        // pins; on an empty board the hint has their place
         int py = top + GRID_Y + 52;
-        g.drawString(font, Component.translatable("voltaic.drafting.pins"), x, py - 11, DIM, false);
+        boolean empty = design.parts().isEmpty() && design.pins().isEmpty();
+        if (!empty) {
+            g.drawString(font, Component.translatable("voltaic.drafting.pins"), x, py - 11, DIM, false);
+        }
         // the signal pins, as many as fit; click an input pin on the board to switch it
         int rows = 0, signals = 0;
         for (int i = 0; i < design.pins().size(); i++) {
@@ -1632,7 +1646,7 @@ public class DraftingTableScreen extends Screen {
         }
         if (signals > rows) {
             g.drawString(font, Component.translatable("voltaic.drafting.more", signals - rows), x, py + rows * 12 + 2, DIM, false);
-        } else if (signals == 0) {
+        } else if (signals == 0 && !empty) {
             g.drawString(font, "-", x, py + 2, DIM, false);
         }
 

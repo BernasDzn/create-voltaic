@@ -51,6 +51,7 @@ pin: IN 0,6 B
 pin: OUT 9,7
 read: OUT1 | Output, V
 goal: Get 6 V out | OUT1 > 5 and OUT1 < 6.5
+solve: B=9 wait=.1
 caption: Four voltages from a chain of resistors wait on Y0 to Y3. Click A and B to choose. That makes it a 2-bit converter from digital to analog.
 ```
 

@@ -34,6 +34,7 @@ pin: VCC 8,0
 pin: GND 8,8
 read: LB1.amps | First lamp, A
 goal: Light all three | LB1.glow > 0.5 and LB2.glow > 0.5 and LB3.glow > 0.5
+solve: IN1=5 IN2=5 IN3=5 wait=1
 caption: Click the inputs. The lamps hang between 12 V and the outputs.
 ```
 

@@ -44,6 +44,7 @@ pin: IN 0,6 A2
 pin: IN 0,9 A3
 pin: IN 0,10 A4
 goal: Light all four | E1.glow > 0.3 and E2.glow > 0.3 and E3.glow > 0.3 and E4.glow > 0.3
+solve: A1=5 A2=5 A3=5 A4=5 wait=.05
 caption: Click the inputs to set a pattern, then click /OE to take it away.
 ```
 

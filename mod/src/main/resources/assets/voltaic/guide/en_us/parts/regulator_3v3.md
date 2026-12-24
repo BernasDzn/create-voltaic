@@ -30,6 +30,7 @@ slider: R1.value 3..1k log = 33 | Load, Ω
 read: OUT1 | Output, V
 read: U11171.glow * 100 | Chip, °C
 goal: Find the lowest input that still gives 3.3 V | IN1 < 4.6 and OUT1 > 3.25
+solve: IN1=4.5 wait=.5
 caption: Lower the input until the output begins to follow it.
 ```
 

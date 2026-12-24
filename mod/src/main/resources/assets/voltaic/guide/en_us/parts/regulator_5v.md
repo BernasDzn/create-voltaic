@@ -31,6 +31,7 @@ read: OUT1 | Output, V
 read: OUT1 / R1.value | Load current, A
 read: U78051.glow * 100 | Chip, °C
 goal: Overheat it until it cuts back | U78051.glow > 1.5
+solve: IN1=20 R1.value=3 wait=20
 caption: Raise the input and the load together, and watch the temperature.
 ```
 

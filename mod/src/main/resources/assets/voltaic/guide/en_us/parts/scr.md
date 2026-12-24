@@ -29,6 +29,8 @@ pin: GND 7,5
 read: LB1.amps | Lamp current, A
 read: CR1.volts | Gate below anode, V
 goal: Light the lamp and let go of the button | LB1.glow > 0.7 and B1.set < 0.5
+solve: B1.set=1 wait=.2
+solve: B1.set=0 wait=1
 caption: The left-hand button (B1) fires the gate. The other one (B2) shorts the thyristor, so its own current stops: when you let go, the lamp is out.
 ```
 

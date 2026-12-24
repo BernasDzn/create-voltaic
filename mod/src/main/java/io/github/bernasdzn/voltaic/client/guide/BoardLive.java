@@ -22,6 +22,7 @@ import io.github.bernasdzn.voltaic.client.board.DraftingTableScreen;
 import io.github.bernasdzn.voltaic.client.board.PartSymbols;
 import io.github.bernasdzn.voltaic.guide.Bench;
 import io.github.bernasdzn.voltaic.guide.BoardBench;
+import io.github.bernasdzn.voltaic.guide.Fields;
 import io.github.bernasdzn.voltaic.guide.GuideBook;
 import io.github.bernasdzn.voltaic.guide.GuidePage;
 import io.github.bernasdzn.voltaic.guide.LiveSpec;
@@ -34,10 +35,14 @@ import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Pin;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.PinKind;
 import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.Nullable;
 
 /** A circuit board running on the page, drawn as the drafting table draws it, with its parts named. */
 final class BoardLive extends Live {
@@ -97,7 +102,7 @@ final class BoardLive extends Live {
         int scale = maker().scale();
         double most = Math.min(2.0, Math.min((width - 8.0) / cw, 230.0 / ch));
         zoom = Math.max(1, (float) (Math.floor(most * scale) / scale));
-        place();
+        place(Math.max(0, ((width - 4) / zoom - cw) / 2));
         return Math.round(ch * zoom) + 8;
     }
 
@@ -158,11 +163,15 @@ final class BoardLive extends Live {
     /** A part's name and value where there is room for them: in board pixels, {@code k} times letter size. */
     private record Label(String name, String value, double x, double y, float k, boolean stacked) {}
 
-    /** Finds each label a place clear of the copper, the other parts and the labels before it. */
-    private void place() {
+    /**
+     * Finds each label a place clear of the copper, the other parts and the labels before it. Named pins come first
+     * and may use the {@code margin} beside the grid, then the parts the widget speaks of. Where there is no room
+     * the value goes, and then the name: pointing at a part tells both.
+     */
+    private void place(double margin) {
         labels.clear();
         BoardDesign d = board.design();
-        Rectangle2D all = new Rectangle2D.Double(0, 0, (x1 - x0 + 1) * CELL,
+        Rectangle2D all = new Rectangle2D.Double(-margin, 0, (x1 - x0 + 1) * CELL + 2 * margin,
             (y1 - y0 + 1) * CELL);
         List<Rectangle2D> taken = new ArrayList<>();
         for (Part p : d.parts()) {
@@ -172,34 +181,67 @@ final class BoardLive extends Live {
         for (Pin p : d.pins()) {
             taken.add(grown(new Rectangle2D.Double(px(p.x()), py(p.y()), 0, 0), 6));
         }
-        for (int i = 0; i < d.parts().size(); i++) {
-            Part p = d.parts().get(i);
-            if (UNNAMED.contains(p.kind())) {
-                continue;
+        for (Pin p : d.pins()) {
+            if (!p.name().isEmpty()) {
+                Rectangle2D at = grown(new Rectangle2D.Double(px(p.x()), py(p.y()), 0, 0), 3);
+                place(p.name(), "", at, taken, all, 2 * p.x() < x0 + x1);
             }
+        }
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < d.parts().size(); i++) {
+            Kind k = d.parts().get(i).kind();
+            // a chip has its type written on it
+            if (!UNNAMED.contains(k) && !k.code.matches("U\\d+")) {
+                order.add(i);
+            }
+        }
+        Set<String> spoken = spoken();
+        order.sort(Comparator.comparing(i -> !spoken.contains(BoardBench.designator(d, i))));
+        for (int i : order) {
+            Part p = d.parts().get(i);
             String name = BoardBench.designator(d, i);
             String value = p.kind().hasValue() && p.kind() != Kind.LED && p.kind() != Kind.PROM
                 ? Numbers.of(p.value(), p.kind().unit) : "";
-            Label best = null;
-            for (float k : new float[] {1 / zoom, 0.5f}) {
-                best = best == null ? place(name, value, k, box(p), taken, all) : best;
+            if (!place(name, value, box(p), taken, all, false) && !value.isEmpty()) {
+                place(name, "", box(p), taken, all, false);
             }
-            if (best == null) {
-                Rectangle2D r = box(p);
-                best = new Label(name, value, r.getMaxX() + 5, r.getCenterY() - 2, 0.5f, false);
-            }
-            labels.add(best);
-            taken.add(box(best));
         }
     }
 
+    /** Every word in the widget's controls, readings, goals and caption: the names of parts among them. */
+    private Set<String> spoken() {
+        Set<String> words = new HashSet<>();
+        for (Fields.Field f : spec.fields.all()) {
+            if (List.of("slider", "toggle", "read", "plot", "goal", "caption").contains(f.key())) {
+                words.addAll(Arrays.asList(f.value().split("[^A-Za-z0-9]+")));
+            }
+        }
+        return words;
+    }
+
+    /** Places a label by a part or a pin, as large as fits; false if there is no room at any size. */
+    private boolean place(String name, String value, Rectangle2D by, List<Rectangle2D> taken, Rectangle2D all,
+                          boolean leftFirst) {
+        for (float k : new float[] {1 / zoom, 0.5f}) {
+            Label label = place(name, value, k, by, taken, all, leftFirst);
+            if (label != null) {
+                labels.add(label);
+                taken.add(box(label));
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Nullable
     private static Label place(String name, String value, float k, Rectangle2D part,
-                               List<Rectangle2D> taken, Rectangle2D all) {
+                               List<Rectangle2D> taken, Rectangle2D all, boolean leftFirst) {
         for (boolean stacked : value.isEmpty() ? new boolean[] {false} : new boolean[] {true, false}) {
             Rectangle2D size = box(new Label(name, value, 0, 0, k, stacked));
             double w = size.getWidth(), h = size.getHeight();
             double midX = part.getCenterX() - w / 2, midY = part.getCenterY() - h / 2;
-            double[][] spots = {{part.getMaxX() + 5, midY}, {part.getMinX() - 5 - w, midY},
+            double[] right = {part.getMaxX() + 5, midY}, left = {part.getMinX() - 5 - w, midY};
+            double[][] spots = {leftFirst ? left : right, leftFirst ? right : left,
                 {midX, part.getMinY() - 5 - h}, {midX, part.getMaxY() + 5},
                 {part.getMaxX() + 3, part.getMinY() - 2 - h}, {part.getMaxX() + 3, part.getMaxY() + 2},
                 {part.getMinX() - 3 - w, part.getMinY() - 2 - h}, {part.getMinX() - 3 - w, part.getMaxY() + 2}};

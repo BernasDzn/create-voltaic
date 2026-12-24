@@ -30,6 +30,7 @@ slider: R1.value 10..1k log = 50 | Load, Ω
 read: OUT1 | Output, V
 read: U79051.glow * 100 | Chip, °C
 goal: Find where it lets go | IN1 < -3 and OUT1 > -4.5
+solve: IN1=-5 wait=.5
 caption: Everything is upside down. The input has to be the more negative side.
 ```
 

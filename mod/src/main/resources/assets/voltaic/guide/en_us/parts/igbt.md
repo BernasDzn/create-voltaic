@@ -26,6 +26,7 @@ pin: IN 0,3
 slider: IN1 0..12 = 0 | Gate, V
 read: LB1.amps | Lamp current, A
 goal: Light the 48 V lamp | LB1.glow > 0.8
+solve: IN1=12 wait=1
 caption: Nothing until 5 V, and all of it soon after. The gate itself draws nothing.
 ```
 
