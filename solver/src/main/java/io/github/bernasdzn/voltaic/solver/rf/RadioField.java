@@ -374,7 +374,7 @@ public final class RadioField {
     }
 
     /** How a tuned circuit at {@code natural} Hz favours {@code f} Hz (1 on tune). */
-    private static double pick(double f, double natural) {
+    public static double pick(double f, double natural) {
         if (!(natural > 0)) {
             return 1;
         }

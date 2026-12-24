@@ -39,6 +39,8 @@ import java.util.Set;
  * or by their own name ({@code CLK}); an only pin of its kind needs no number. Parts are named by
  * their design code and their place in the parts list among their kind: {@code R1}, {@code R2},
  * {@code Q1}. {@code light}, {@code temperature} and {@code iron} are the board's surroundings.
+ * A radio board's aerial is {@code aerial}, and what {@code station} lines put on the air are
+ * {@code station}, {@code station2} and so on.
  *
  * <p>The board is a {@code layout} that ships with the mod, a {@code design} in its text form, or
  * drawn on the page itself, on the drafting table's 16 by 16 grid:
@@ -52,8 +54,8 @@ import java.util.Set;
  */
 public final class BoardBench implements Bench {
     /** What a demo's page can say besides the keys every live block shares. */
-    static final List<String> KEYS = List.of("design", "layout", "supply", "part", "trace", "pin", "drive", "clock", "wave", "load", "light",
-        "temperature", "iron");
+    static final List<String> KEYS = List.of("design", "layout", "supply", "part", "trace", "pin", "drive", "clock", "wave", "load",
+        "station", "light", "temperature", "iron");
 
     /** What stands outside a pin: a waveform behind a resistance. */
     private record Outside(String pin, Waveform wave, double ohms) {}
@@ -61,6 +63,7 @@ public final class BoardBench implements Bench {
     public static final class Plan {
         final BoardDesign design;
         private final List<Outside> outside = new ArrayList<>();
+        private final List<Airwaves.Station> stations = new ArrayList<>();
         private Surroundings surroundings = Surroundings.DEFAULT;
 
         private Plan(BoardDesign design) {
@@ -135,11 +138,17 @@ public final class BoardBench implements Bench {
                 return new Outside(w[0], Waveform.dc(0), Bench.number(w[1]));
             }));
         }
+        for (Fields.Field x : f.each("station")) { // station: 610k 30m tone 440   (hertz, peak volts in the aerial)
+            plan.stations.add(LiveSpec.at(x, () -> Airwaves.parse(x.value())));
+        }
         plan.surroundings = new Surroundings(f.number("temperature", 20), f.number("light", 300), f.number("iron", 0));
         // name mistakes show up here, with the page's author, rather than on a reader's screen
         BoardBench probe = new BoardBench(plan);
         for (Outside o : plan.outside) {
             probe.pin(o.pin);
+        }
+        if (!plan.stations.isEmpty() && !probe.air.connected()) {
+            throw new GuideException("a station needs a board with an AERIAL pin on a tuned circuit");
         }
         return plan;
     }
@@ -247,6 +256,7 @@ public final class BoardBench implements Bench {
     private final Waveform[] waves;
     private final double[] ohms;
     private Surroundings surroundings;
+    private final Airwaves air;
     private double time;
     private boolean melted;
     /** Push buttons a click holds down, until {@link #letGo}. */
@@ -257,6 +267,7 @@ public final class BoardBench implements Bench {
         this.plan = plan;
         design = plan.design;
         surroundings = plan.surroundings;
+        air = new Airwaves(plan.stations);
         waves = new Waveform[design.pins().size()];
         ohms = new double[waves.length];
         for (int i = 0; i < waves.length; i++) {
@@ -284,6 +295,13 @@ public final class BoardBench implements Bench {
                 board.setControl(i, old.control(i));
             }
             board.setRedstone(old.redstone());
+        }
+        if (board.hasCarrierBand()) {
+            for (int i = 0; i < waves.length; i++) {
+                if (design.pins().get(i).kind() == PinKind.AERIAL) {
+                    air.connect(board, i);
+                }
+            }
         }
         melted = false;
         drive();
@@ -392,10 +410,32 @@ public final class BoardBench implements Bench {
             case "redstone" -> {
                 return board.redstone() ? 1 : 0;
             }
+            case "aerial.amps" -> {
+                return air.amps();
+            }
+            case "aerial.watts" -> {
+                return air.watts();
+            }
+            case "carrier" -> { // where the board's band is, hertz
+                return board.hasCarrierBand() ? board.carrierBand().frequency() : 0;
+            }
+            case "tuned" -> { // where its tuned circuit rings, hertz
+                double f = board.naturalFrequency();
+                return Double.isNaN(f) ? 0 : f;
+            }
             case "supply.amps" -> {
                 return board.runnable() ? board.supplyCurrent() : 0;
             }
             default -> { }
+        }
+        Airwaves.Station station = station(n[0]);
+        if (station != null) {
+            return switch (n[1]) {
+                case "", "on" -> station.on ? 1 : 0;
+                case "volts" -> station.volts;
+                case "frequency" -> station.frequency;
+                default -> throw new GuideException("a station has on, volts and frequency, not '" + n[1] + "'");
+            };
         }
         int part = part(n[0]);
         int pin = pinOrMinus(n[0]);
@@ -418,13 +458,17 @@ public final class BoardBench implements Bench {
                 int[][] t = p.terminals();
                 yield board.runnable() ? board.probe(t[0][0], t[0][1]) - board.probe(t[1][0], t[1][1]) : 0;
             }
+            case "carrier" -> { // peak volts of carrier on its first lead
+                int[] t = p.terminals()[0];
+                yield board.carrierAt(t[0], t[1]);
+            }
             case "watts" -> Math.abs(get(n[0] + ".amps") * get(n[0] + ".volts"));
             case "glow" -> board.lastIndicator(part, 0);
             case "value" -> p.value();
             case "failed" -> board.partFailed(part) ? 1 : 0;
             case "", "set" -> board.control(part);
             case "digit" -> board.partMemory(part);
-            default -> throw new GuideException("a part has amps, volts, watts, glow, value, set, digit and failed, not '"
+            default -> throw new GuideException("a part has amps, volts, watts, carrier, glow, value, set, digit and failed, not '"
                 + n[1] + "'");
         };
     }
@@ -447,8 +491,30 @@ public final class BoardBench implements Bench {
         board.setSurroundings(surroundings);
     }
 
+    /** The station called {@code name}: {@code station} is the first, {@code station2} the second; else null. */
+    private Airwaves.Station station(String name) {
+        if (!name.matches("station\\d*")) {
+            return null;
+        }
+        int i = name.length() == 7 ? 0 : Integer.parseInt(name.substring(7)) - 1;
+        if (i < 0 || i >= air.stations.size()) {
+            throw new GuideException("there is no " + name + " on the air");
+        }
+        return air.stations.get(i);
+    }
+
     private void setPart(String name, double value) {
         String[] n = split(name);
+        Airwaves.Station station = station(n[0]);
+        if (station != null) {
+            switch (n[1]) {
+                case "", "on" -> station.on = value >= 0.5;
+                case "volts" -> station.volts = value;
+                case "frequency" -> station.frequency = value;
+                default -> throw new GuideException("a station's on, volts and frequency can be set, not '" + n[1] + "'");
+            }
+            return;
+        }
         int part = part(n[0]);
         int pin = pinOrMinus(n[0]);
         if (pin >= 0 && (part < 0 || n[1].isEmpty())) {
@@ -502,12 +568,15 @@ public final class BoardBench implements Bench {
         if (name.equals("time")) {
             return "s";
         }
+        if (name.equals("carrier") || name.equals("tuned")) {
+            return "Hz";
+        }
         if (n[1].equals("value") && part(n[0]) >= 0) {
             return design.parts().get(part(n[0])).kind().unit;
         }
         return switch (n[1]) {
             case "amps" -> "A";
-            case "volts", "drive", "amplitude" -> "V";
+            case "volts", "drive", "amplitude", "carrier" -> "V";
             case "watts" -> "W";
             case "ohms" -> "\u03a9";
             case "frequency" -> "Hz";
@@ -586,6 +655,7 @@ public final class BoardBench implements Bench {
         while (time < end - 1e-12 && (System.nanoTime() < deadline || deadline == Long.MAX_VALUE)) {
             double h = Math.min(step, end - time);
             drive();
+            air.tune();
             double covered = board.circuit().advance(h, deadline).covered();
             if (covered <= 0) {
                 break;
