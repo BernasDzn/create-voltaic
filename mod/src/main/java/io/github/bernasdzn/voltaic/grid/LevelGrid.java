@@ -21,6 +21,7 @@ import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.VoltaicConfig;
 import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.network.CableHeatPayload;
+import io.github.bernasdzn.voltaic.network.CableNewsPayload;
 import io.github.bernasdzn.voltaic.network.CableSyncPayload;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
 import io.github.bernasdzn.voltaic.solver.board.BoardHost;
@@ -36,8 +37,10 @@ import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -54,6 +57,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -221,9 +225,6 @@ public final class LevelGrid extends SavedData {
         dropped.forEach(this::takeOff);
         grid.replaceDevice(device); // drops the grid side of those wires
         setDirty();
-        if (!dropped.isEmpty()) {
-            syncCables();
-        }
         return dropped;
     }
 
@@ -240,9 +241,6 @@ public final class LevelGrid extends SavedData {
         List<CableLink> removed = cablesAt(pos);
         removed.forEach(this::takeOff);
         setDirty();
-        if (!removed.isEmpty()) {
-            syncCables();
-        }
         return removed;
     }
 
@@ -258,6 +256,9 @@ public final class LevelGrid extends SavedData {
 
     private void putUp(CableLink link) {
         cables.add(link);
+        if (!link.busbar() && !cameDown.remove(entry(link))) {
+            wentUp.add(entry(link));
+        }
         cablesByBlock.computeIfAbsent(link.a(), k -> new ArrayList<>(2)).add(link);
         if (link.b() != link.a()) {
             cablesByBlock.computeIfAbsent(link.b(), k -> new ArrayList<>(2)).add(link);
@@ -271,7 +272,13 @@ public final class LevelGrid extends SavedData {
                 cablesByBlock.remove(end);
             }
         }
-        return cables.remove(link);
+        if (!cables.remove(link)) {
+            return false;
+        }
+        if (!link.busbar() && !wentUp.remove(entry(link))) {
+            cameDown.add(entry(link));
+        }
+        return true;
     }
 
     @Nullable
@@ -296,7 +303,6 @@ public final class LevelGrid extends SavedData {
         CableLink link = new CableLink(a.asLong(), termA, b.asLong(), termB, gauge, length, wire, false);
         putUp(link);
         setDirty();
-        syncCables();
         return link;
     }
 
@@ -373,7 +379,6 @@ public final class LevelGrid extends SavedData {
             Connection wire = grid.connect(deviceTerminal(w.a, w.termA), deviceTerminal(w.b, w.termB), w.gauge, w.length);
             putUp(new CableLink(w.a.asLong(), w.termA, w.b.asLong(), w.termB, w.gauge, w.length, wire, w.busbar));
             setDirty();
-            syncCables();
             return true;
         } catch (IllegalArgumentException e) {
             return false; // a terminal that isn't there yet (a board before its card is read)
@@ -384,7 +389,6 @@ public final class LevelGrid extends SavedData {
         if (takeOff(link)) {
             grid.disconnect(link.wire());
             setDirty();
-            syncCables();
         }
     }
 
@@ -408,16 +412,14 @@ public final class LevelGrid extends SavedData {
         boolean burnout = VoltaicConfig.CABLE_BURNOUT.get();
         double burnoutC = VoltaicConfig.BURNOUT_TEMPERATURE.get();
         List<CableLink> burnt = new ArrayList<>();
-        List<Short> temps = new ArrayList<>();
-        boolean anyHot = false;
+        Map<CableSyncPayload.Entry, Short> hot = new HashMap<>();
         for (CableLink c : cables) {
             if (c.busbar()) {
                 continue;
             }
             double t = c.wire().temperatureC();
-            temps.add((short) Math.round(Math.max(-100, Math.min(3000, t))));
             if (t > c.gauge().maxTemperatureC) {
-                anyHot = true;
+                hot.put(entry(c), (short) Math.round(Math.min(3000, t)));
             }
             if (t > SMOKE_C) {
                 Vec3 mid = midpoint(c);
@@ -428,14 +430,9 @@ public final class LevelGrid extends SavedData {
                 burnt.add(c);
             }
         }
-        if (anyHot || sentHeat) {
-            short[] arr = new short[temps.size()];
-            for (int i = 0; i < arr.length; i++) {
-                arr[i] = temps.get(i);
-            }
-            sendCables(); // the temperatures go by the order of the wires
-            PacketDistributor.sendToPlayersInDimension(level, new CableHeatPayload(arr));
-            sentHeat = anyHot;
+        if (!hot.isEmpty() || sentHeat) {
+            PacketDistributor.sendToPlayersInDimension(level, new CableHeatPayload(hot));
+            sentHeat = !hot.isEmpty();
         }
         for (CableLink c : burnt) {
             burnThrough(c);
@@ -616,30 +613,40 @@ public final class LevelGrid extends SavedData {
 
     // ---- client sync -------------------------------------------------------------
 
-    public CableSyncPayload syncPayload() {
+    /** Shows all the wires to a player who has just come. */
+    void sendCables(ServerPlayer player) {
+        sendCables(); // so that the next news go on from this list
+        PacketDistributor.sendToPlayer(player, syncPayload());
+    }
+
+    private CableSyncPayload syncPayload() {
         List<CableSyncPayload.Entry> entries = new ArrayList<>(cables.size());
         for (CableLink c : cables) {
             if (c.busbar()) {
                 continue; // drawn by the multiblock's own renderer
             }
-            entries.add(new CableSyncPayload.Entry(c.a(), c.termA(), c.b(), c.termB(), c.gauge().ordinal()));
+            entries.add(entry(c));
         }
         return new CableSyncPayload(entries);
     }
 
-    /** Whether wires went up or came down since the players last heard of them. */
-    private boolean cablesChanged;
-
-    /** Tells the players of the wires at the end of the tick, once however many changed: a schematic strings hundreds. */
-    private void syncCables() {
-        cablesChanged = true;
+    private static CableSyncPayload.Entry entry(CableLink c) {
+        return new CableSyncPayload.Entry(c.a(), c.termA(), c.b(), c.termB(), c.gauge().ordinal());
     }
 
+    /** Wires that the players haven't heard of yet, and those they don't know are gone. */
+    private final Set<CableSyncPayload.Entry> wentUp = new LinkedHashSet<>(), cameDown = new LinkedHashSet<>();
+
+    /** Tells the players of the wires at the end of the tick, once however many changed: a schematic strings hundreds. */
     private void sendCables() {
-        if (cablesChanged && level != null) {
-            cablesChanged = false;
-            PacketDistributor.sendToPlayersInDimension(level, syncPayload());
+        if (wentUp.isEmpty() && cameDown.isEmpty()) {
+            return;
         }
+        if (level != null) {
+            PacketDistributor.sendToPlayersInDimension(level, new CableNewsPayload(List.copyOf(wentUp), List.copyOf(cameDown)));
+        }
+        wentUp.clear();
+        cameDown.clear();
     }
 
     // ---- persistence ---------------------------------------------------------------
@@ -761,6 +768,7 @@ public final class LevelGrid extends SavedData {
                 Voltaic.LOGGER.warn("Dropping invalid cable {}: {}", ct, e.getMessage());
             }
         }
+        lg.wentUp.clear(); // whoever joins is shown them all
         return lg;
     }
 

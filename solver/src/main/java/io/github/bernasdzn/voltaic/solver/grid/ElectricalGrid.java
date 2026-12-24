@@ -24,6 +24,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -412,15 +413,38 @@ public final class ElectricalGrid {
                 return;
             }
         }
-        // union-find over device ids
+        // the networks that something was done to are taken apart, with those their devices are
+        // now joined to; all the others stay as they are, and aren't even looked at: a base has
+        // thousands of circuits, and a schematic going up strings a wire every tick
+        Set<Network> apart = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (long id : touched) {
+            Network n = networkByDevice.get(id);
+            if (n != null) {
+                apart.add(n);
+            }
+            if (!devices.containsKey(id)) {
+                networkByDevice.remove(id);
+            }
+        }
+        findLinked(apart);
+        // union-find over the ids of their devices and of the new ones
         Map<Long, Long> parent = new HashMap<>();
-        for (long id : devices.keySet()) {
-            parent.put(id, id);
-        }
-        for (Connection c : connections) {
-            union(parent, c.a().device(), c.b().device());
-        }
+        List<Device> loose = new ArrayList<>();
         for (Device d : devices.values()) {
+            if (d.network == null || apart.contains(d.network)) {
+                parent.put(d.id(), d.id());
+                loose.add(d);
+            }
+        }
+        List<Connection> looseWires = new ArrayList<>();
+        for (Connection c : connections) {
+            Device d = devices.get(c.a().device());
+            if (d.network == null || apart.contains(d.network)) {
+                union(parent, c.a().device(), c.b().device());
+                looseWires.add(c);
+            }
+        }
+        for (Device d : loose) {
             for (Device other : d.linkedDevices()) {
                 if (devices.get(other.id()) == other) {
                     union(parent, d.id(), other.id());
@@ -428,36 +452,41 @@ public final class ElectricalGrid {
             }
         }
         Map<Long, List<Device>> groups = new LinkedHashMap<>();
-        for (Device d : devices.values()) {
+        for (Device d : loose) {
             groups.computeIfAbsent(find(parent, d.id()), k -> new ArrayList<>()).add(d);
         }
         Map<Long, List<Connection>> groupConnections = new HashMap<>();
-        for (Connection c : connections) {
+        for (Connection c : looseWires) {
             groupConnections.computeIfAbsent(find(parent, c.a().device()), k -> new ArrayList<>()).add(c);
         }
-
-        List<Network> next = new ArrayList<>();
-        Map<Long, Network> nextByDevice = new HashMap<>();
+        networks.removeIf(apart::contains);
         for (Map.Entry<Long, List<Device>> e : groups.entrySet()) {
-            List<Device> members = e.getValue();
-            List<Connection> wires = groupConnections.getOrDefault(e.getKey(), new ArrayList<>());
-            Network reuse = reusable(members);
-            Network n = reuse != null ? reuse : new Network(members, wires, time);
-            if (reuse == null) {
-                n.build();
-            }
-            next.add(n);
-            for (Device d : members) {
-                nextByDevice.put(d.id(), n);
+            Network n = new Network(e.getValue(), groupConnections.getOrDefault(e.getKey(), new ArrayList<>()), time);
+            n.build();
+            networks.add(n);
+            for (Device d : e.getValue()) {
+                networkByDevice.put(d.id(), n);
             }
         }
-        networks.clear();
-        networks.addAll(next);
-        networkByDevice.clear();
-        networkByDevice.putAll(nextByDevice);
         touched.clear();
         topologyDirty = false;
         bindTaps();
+    }
+
+    /** Adds to the networks taken apart those that a device in them, or a new one, is linked to without a wire. */
+    private void findLinked(Set<Network> apart) {
+        for (boolean more = true; more; ) {
+            more = false;
+            for (Device d : devices.values()) {
+                for (Device other : d.linkedDevices()) {
+                    if (devices.get(other.id()) != other || d.network == other.network && d.network != null) {
+                        continue;
+                    }
+                    more |= d.network != null && apart.add(d.network);
+                    more |= other.network != null && apart.add(other.network);
+                }
+            }
+        }
     }
 
     private void bindTaps() {
@@ -473,20 +502,6 @@ public final class ElectricalGrid {
                 n.attach(t);
             }
         }
-    }
-
-    /** An existing network can be kept if none of its devices changed and the membership is identical. */
-    private Network reusable(List<Device> members) {
-        Network old = networkByDevice.get(members.get(0).id());
-        if (old == null || old.devices().size() != members.size()) {
-            return null;
-        }
-        for (Device d : members) {
-            if (touched.contains(d.id()) || networkByDevice.get(d.id()) != old) {
-                return null;
-            }
-        }
-        return old;
     }
 
     private static long find(Map<Long, Long> parent, long x) {

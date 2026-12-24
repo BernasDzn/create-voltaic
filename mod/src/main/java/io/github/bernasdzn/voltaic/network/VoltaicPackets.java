@@ -30,6 +30,7 @@ public final class VoltaicPackets {
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar("2")
             .playToClient(CableSyncPayload.TYPE, CableSyncPayload.CODEC, CableSyncPayload::handleClient)
+            .playToClient(CableNewsPayload.TYPE, CableNewsPayload.CODEC, CableNewsPayload::handleClient)
             .playToClient(CableHeatPayload.TYPE, CableHeatPayload.CODEC, CableHeatPayload::handleClient)
             .playToServer(DraftingTablePayload.TYPE, DraftingTablePayload.CODEC, DraftingTablePayload::handleServer)
             .playToClient(ScopeDataPayload.TYPE, ScopeDataPayload.CODEC, ScopeDataPayload::handleClient)

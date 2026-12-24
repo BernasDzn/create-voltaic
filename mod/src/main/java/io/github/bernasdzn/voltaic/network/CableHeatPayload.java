@@ -19,34 +19,35 @@ package io.github.bernasdzn.voltaic.network;
 
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.client.ClientCables;
+import io.github.bernasdzn.voltaic.network.CableSyncPayload.Entry;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/**
- * Conductor temperatures of the dimension's cables, in the same order as the last
- * {@link CableSyncPayload}, rounded to whole degrees.
- */
-public record CableHeatPayload(short[] temperatures) implements CustomPacketPayload {
+/** The dimension's hot wires and their conductors' temperatures, rounded to whole degrees; all others are cool. */
+public record CableHeatPayload(Map<Entry, Short> hot) implements CustomPacketPayload {
     public static final Type<CableHeatPayload> TYPE = new Type<>(Voltaic.asResource("cable_heat"));
     public static final StreamCodec<FriendlyByteBuf, CableHeatPayload> CODEC =
         StreamCodec.ofMember(CableHeatPayload::write, CableHeatPayload::read);
 
     private static CableHeatPayload read(FriendlyByteBuf buf) {
         int n = buf.readVarInt();
-        short[] t = new short[n];
+        Map<Entry, Short> hot = new HashMap<>();
         for (int i = 0; i < n; i++) {
-            t[i] = buf.readShort();
+            hot.put(Entry.read(buf), buf.readShort());
         }
-        return new CableHeatPayload(t);
+        return new CableHeatPayload(hot);
     }
 
     private void write(FriendlyByteBuf buf) {
-        buf.writeVarInt(temperatures.length);
-        for (short t : temperatures) {
-            buf.writeShort(t);
-        }
+        buf.writeVarInt(hot.size());
+        hot.forEach((wire, temperature) -> {
+            wire.write(buf);
+            buf.writeShort(temperature);
+        });
     }
 
     @Override
@@ -55,6 +56,6 @@ public record CableHeatPayload(short[] temperatures) implements CustomPacketPayl
     }
 
     public static void handleClient(CableHeatPayload payload, IPayloadContext context) {
-        ClientCables.setTemperatures(payload.temperatures());
+        ClientCables.setHot(payload.hot());
     }
 }

@@ -26,33 +26,49 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** The full list of wires in the player's dimension, sent whenever it changes. */
+/** The full list of wires in the player's dimension, sent as they come into it (then {@link CableNewsPayload}). */
 public record CableSyncPayload(List<Entry> cables) implements CustomPacketPayload {
     public static final Type<CableSyncPayload> TYPE = new Type<>(Voltaic.asResource("cables"));
     public static final StreamCodec<FriendlyByteBuf, CableSyncPayload> CODEC =
         StreamCodec.ofMember(CableSyncPayload::write, CableSyncPayload::read);
 
     /** A wire from terminal {@code termA} of block {@code a} to terminal {@code termB} of block {@code b}. */
-    public record Entry(long a, int termA, long b, int termB, int gauge) {}
+    public record Entry(long a, int termA, long b, int termB, int gauge) {
+        static Entry read(FriendlyByteBuf buf) {
+            return new Entry(buf.readLong(), buf.readVarInt(), buf.readLong(), buf.readVarInt(), buf.readVarInt());
+        }
 
-    private static CableSyncPayload read(FriendlyByteBuf buf) {
+        void write(FriendlyByteBuf buf) {
+            buf.writeLong(a);
+            buf.writeVarInt(termA);
+            buf.writeLong(b);
+            buf.writeVarInt(termB);
+            buf.writeVarInt(gauge);
+        }
+    }
+
+    static List<Entry> readAll(FriendlyByteBuf buf) {
         int n = buf.readVarInt();
         List<Entry> list = new ArrayList<>(n);
         for (int i = 0; i < n; i++) {
-            list.add(new Entry(buf.readLong(), buf.readVarInt(), buf.readLong(), buf.readVarInt(), buf.readVarInt()));
+            list.add(Entry.read(buf));
         }
-        return new CableSyncPayload(list);
+        return list;
+    }
+
+    static void writeAll(FriendlyByteBuf buf, List<Entry> list) {
+        buf.writeVarInt(list.size());
+        for (Entry e : list) {
+            e.write(buf);
+        }
+    }
+
+    private static CableSyncPayload read(FriendlyByteBuf buf) {
+        return new CableSyncPayload(readAll(buf));
     }
 
     private void write(FriendlyByteBuf buf) {
-        buf.writeVarInt(cables.size());
-        for (Entry e : cables) {
-            buf.writeLong(e.a());
-            buf.writeVarInt(e.termA());
-            buf.writeLong(e.b());
-            buf.writeVarInt(e.termB());
-            buf.writeVarInt(e.gauge());
-        }
+        writeAll(buf, cables);
     }
 
     @Override

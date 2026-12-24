@@ -19,7 +19,12 @@ package io.github.bernasdzn.voltaic.client;
 
 import io.github.bernasdzn.voltaic.grid.WireGeometry;
 import io.github.bernasdzn.voltaic.network.CableSyncPayload;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /** Client-side copy of the cables in the current dimension. Holds plain data only. */
 public final class ClientCables {
@@ -28,22 +33,47 @@ public final class ClientCables {
 
     private ClientCables() {}
 
-    private static volatile short[] temperatures = new short[0];
+    /** Conductor temperatures of the wires that are hot, °C. */
+    private static volatile Map<CableSyncPayload.Entry, Short> hot = Map.of();
 
     public static void set(List<CableSyncPayload.Entry> list) {
         cables = List.copyOf(list);
-        spans = list.stream().map(e -> new WireGeometry.Span(e.a(), e.termA(), e.b(), e.termB())).toList();
-        temperatures = new short[0];
+        spans = cables.stream().map(ClientCables::span).toList();
+        hot = Map.of();
     }
 
-    public static void setTemperatures(short[] temps) {
-        temperatures = temps;
+    /** Some wires went up, others came down. */
+    public static void change(List<CableSyncPayload.Entry> up, List<CableSyncPayload.Entry> down) {
+        Set<CableSyncPayload.Entry> out = new HashSet<>(down);
+        out.addAll(up); // one that is there already hangs only once
+        List<CableSyncPayload.Entry> wires = new ArrayList<>(cables.size() + up.size());
+        List<WireGeometry.Span> ends = new ArrayList<>(cables.size() + up.size());
+        for (int i = 0; i < cables.size(); i++) {
+            if (!out.contains(cables.get(i))) {
+                wires.add(cables.get(i));
+                ends.add(spans.get(i));
+            }
+        }
+        for (CableSyncPayload.Entry e : up) {
+            wires.add(e);
+            ends.add(span(e));
+        }
+        cables = Collections.unmodifiableList(wires);
+        spans = Collections.unmodifiableList(ends);
     }
 
-    /** Conductor temperature of cable {@code index} in °C, or ambient when unknown. */
-    public static float temperature(int index) {
-        short[] t = temperatures;
-        return t.length == cables.size() && index < t.length ? t[index] : 20;
+    private static WireGeometry.Span span(CableSyncPayload.Entry e) {
+        return new WireGeometry.Span(e.a(), e.termA(), e.b(), e.termB());
+    }
+
+    public static void setHot(Map<CableSyncPayload.Entry, Short> wires) {
+        hot = wires;
+    }
+
+    /** A wire's conductor temperature in °C: ambient when it isn't hot. */
+    public static float temperature(CableSyncPayload.Entry wire) {
+        Map<CableSyncPayload.Entry, Short> h = hot;
+        return h.isEmpty() ? 20 : h.getOrDefault(wire, (short) 20);
     }
 
     public static List<CableSyncPayload.Entry> get() {

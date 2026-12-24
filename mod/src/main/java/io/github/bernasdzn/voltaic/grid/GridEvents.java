@@ -26,7 +26,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Drives the grids: each level's solves run in the background between the end
@@ -114,7 +113,7 @@ public final class GridEvents {
 
     private static void sendCables(net.minecraft.world.entity.player.Player player) {
         if (player instanceof ServerPlayer sp) {
-            PacketDistributor.sendToPlayer(sp, LevelGrid.get(sp.serverLevel()).syncPayload());
+            LevelGrid.get(sp.serverLevel()).sendCables(sp);
         }
     }
 }

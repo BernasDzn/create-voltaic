@@ -107,7 +107,7 @@ public final class CableRenderer {
                 if (vc == null) {
                     vc = buffers.getBuffer(RenderType.entitySolid(TEXTURES[g]));
                 }
-                float glow = glow(ClientCables.temperature(index));
+                float glow = glow(ClientCables.temperature(cables.get(index)));
                 w.draw(vc, pose, cam, pixels, THICKNESS[g], colour(glow), glow > 0.4f); // charring insulation shines by itself
             }
         }
