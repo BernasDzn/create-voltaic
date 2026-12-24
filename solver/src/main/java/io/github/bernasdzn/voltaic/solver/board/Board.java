@@ -57,7 +57,9 @@ import io.github.bernasdzn.voltaic.solver.rf.SparkGap;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A {@link BoardDesign} turned into a circuit, ready to run. Every part is a real
@@ -205,6 +207,9 @@ public final class Board {
         }
         return true;
     }
+
+    /** Amps of error a step may make in the coil of a loudspeaker or a buzzer. */
+    static final double COIL_TOLERANCE = 1e-3;
 
     private static boolean hasChip(BoardDesign d) {
         for (BoardDesign.Part p : d.parts()) {
@@ -456,6 +461,11 @@ public final class Board {
         if (plane == null && !chips && hasTank(d)) {
             circuit.setIntegration(Circuit.Integration.TRAPEZOIDAL);
             circuit.setStepTolerance(TANK_TOLERANCE, 0.0002);
+        } else if (plane == null && d.parts().stream().anyMatch(
+            p -> p.kind() == BoardDesign.Kind.SPEAKER || p.kind() == BoardDesign.Kind.BUZZER)) {
+            // (not the trapezoidal rule for these: a VT386 on a supply still coming up then sings to itself at
+            // tens of kilohertz, which backward Euler damps, and a tick took twelve thousand steps)
+            circuit.setCoilTolerance(COIL_TOLERANCE);
         }
         fets = plane == null && d.parts().stream().anyMatch(p -> p.kind() == BoardDesign.Kind.NMOS || p.kind() == BoardDesign.Kind.PMOS);
         if (chips) {
@@ -1856,6 +1866,8 @@ public final class Board {
 
     /** Most a supply may have behind it for a logic board's rail to count as held. */
     static final double SUPPLIED_OHMS = 1e3;
+    /** Most a supply may have behind it for the gates of the chips on it to be solved apart (see {@link Circuit#setGatesApart}). */
+    static final double STIFF_OHMS = 10;
     /** Whether the board's solve may hold quiet nodes still (a logic board without a radio). */
     private boolean latencyAllowed;
 
@@ -1906,14 +1918,23 @@ public final class Board {
      */
     private void updateLatency() {
         boolean held = true;
+        Map<Integer, Double> stiff = new HashMap<>();
         for (int p = 0; p < pinNet.length; p++) {
-            if (design.pins().get(p).kind() == BoardDesign.PinKind.VCC && pinEdge[p] >= 0
-                && edgeResistors.get(pinEdge[p]).resistance() > SUPPLIED_OHMS) {
-                held = false;
-                break;
+            if (design.pins().get(p).kind() == BoardDesign.PinKind.VCC && pinEdge[p] >= 0) {
+                double ohms = edgeResistors.get(pinEdge[p]).resistance();
+                held &= ohms <= SUPPLIED_OHMS;
+                if (ohms <= STIFF_OHMS) {
+                    stiff.put(nodeOfNet[pinNet[p]], edgeSources.get(pinEdge[p]).voltage());
+                }
             }
         }
+        if (held && !stiff.isEmpty()) {
+            stiff.put(Circuit.GROUND, 0.0);
+        } else {
+            stiff.clear();
+        }
         circuit.setLatencyEnabled(held);
+        circuit.setGatesApart(stiff);
     }
 
     public double pinDriveVoltage(int pin) {

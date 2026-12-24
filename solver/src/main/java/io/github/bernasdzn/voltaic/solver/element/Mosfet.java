@@ -91,6 +91,29 @@ public class Mosfet extends Element {
         return pChannel;
     }
 
+    /** Vth in volts, positive for an enhancement device of either kind. */
+    public double threshold() {
+        return threshold;
+    }
+
+    /** Transconductance parameter, A/V&sup2;. */
+    public double beta() {
+        return beta;
+    }
+
+    /** Channel-length modulation, 1/V. */
+    public double lambda() {
+        return lambda;
+    }
+
+    /** Takes the voltages now at its terminals for its operating point, rather than the last it solved for itself. */
+    public void takeAsIs() {
+        double polarity = pChannel ? -1 : 1;
+        lastVgs = goodVgs = polarity * (volts(0) - volts(2));
+        lastVds = goodVds = polarity * (volts(1) - volts(2));
+        rolledBack = true;
+    }
+
     @Override
     public boolean isNonLinear() {
         return true;

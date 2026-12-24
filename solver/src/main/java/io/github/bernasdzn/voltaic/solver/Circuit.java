@@ -20,6 +20,8 @@
  */
 package io.github.bernasdzn.voltaic.solver;
 
+import io.github.bernasdzn.voltaic.solver.element.Inductor;
+import io.github.bernasdzn.voltaic.solver.element.Mosfet;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -54,6 +56,8 @@ public final class Circuit {
     public static final int GROUND = 0;
 
     private final List<Element> elements = new ArrayList<>();
+    /** Those of them that the circuit's own matrix solves: all but what {@link #gates} has. */
+    private List<Element> solvedHere = elements;
     private int nodeCount = 1; // ground
     private int voltageSourceCount;
 
@@ -94,9 +98,13 @@ public final class Circuit {
     private double restartStep = 1e-6;
     private double absTolerance = 0.05;
     private double relTolerance = 0.01;
+    /** Amps, or 0 to judge a coil by the voltages at its ends. */
+    private double coilTolerance;
     private int advanceIterations = 30;
     private double nextStep = Double.NaN;
     private double stepEndTime;
+    /** When the advance under way began. */
+    private double advanceStart;
 
     // latency (see advance): a node is frozen after QUIET_STEPS steps moving less than
     // STILL tolerances, and wakes when holding it would be off by more than WAKE
@@ -210,6 +218,7 @@ public final class Circuit {
             vs[i] = voltageSourceCount++;
         }
         element.attach(this, internal, vs);
+        takeBackGates(); // it may sit on their nodes
         elements.add(element);
         dirty = true;
         structureDirty = true;
@@ -228,6 +237,11 @@ public final class Circuit {
     public void setGmin(double gmin) {
         this.gmin = gmin;
         dirty = true;
+    }
+
+    /** The conductance from every node to ground, siemens. */
+    double gmin() {
+        return gmin;
     }
 
     public void setMaxIterations(int maxIterations) {
@@ -283,8 +297,118 @@ public final class Circuit {
         System.arraycopy(nodeVoltages, 0, into, 0, Math.min(into.length, nodeVoltages.length));
     }
 
+    // ---- gates on their own clocks (see GateGroups) ----------------------------
+
+    /** A logic transistor of a chip, and the nodes that supply it. */
+    private record ChipGate(Mosfet transistor, Object chip, int vcc, int gnd) {}
+
+    private final List<ChipGate> chipGates = new ArrayList<>();
+    /** The supply nodes whose chips are to be solved apart, and the volts each is held at. */
+    private java.util.Map<Integer, Double> railsApart = java.util.Map.of();
+    /** How near a rail has to be to its supply's volts for its chips' gates to be taken out of the matrix, and to stay out. */
+    private static final double RAIL_THERE = 0.25;
+    private static final double RAIL_OFF = 0.5;
+    /** What of them is solved apart now, or null. */
+    private GateGroups gates;
+
+    /**
+     * Says that {@code transistor}, already in the circuit, is a logic transistor of {@code chip}, whose
+     * supply is between the nodes {@code vcc} and {@code gnd}: one that {@link #setGatesApart} may solve by itself.
+     */
+    public void chipGate(Mosfet transistor, Object chip, int vcc, int gnd) {
+        takeBackGates();
+        chipGates.add(new ChipGate(transistor, chip, vcc, gnd));
+    }
+
+    /**
+     * Has {@link #advance} solve the insides of the chips supplied from {@code rails} (nodes, each with the
+     * volts its supply has) gate by gate, each on its own clock, rather than in one matrix with everything
+     * else (see {@link GateGroups}). Default none. Only for rails that something stiff holds, with ground
+     * among them: the current of all of a chip's gates moves a weak one within the nanoseconds they switch
+     * in, and those are to be solved with it. So are all of them while a rail is on its way up or down.
+     */
+    public void setGatesApart(java.util.Map<Integer, Double> rails) {
+        if (!rails.keySet().equals(railsApart.keySet())) {
+            takeBackGates();
+        }
+        railsApart = java.util.Map.copyOf(rails);
+    }
+
+    /** Whether every rail in {@link #railsApart} is within {@code off} volts of its supply. */
+    private boolean railsWithin(double off) {
+        for (var rail : railsApart.entrySet()) {
+            if (!(Math.abs(nodeVoltage(rail.getKey()) - rail.getValue()) <= off)) {
+                return false;
+            }
+        }
+        return !railsApart.isEmpty();
+    }
+
+    /** Groups of transistors now solved apart from the circuit's matrix that are on the move (for tests and benchmarks). */
+    public int gatesAwake() {
+        return gates == null ? 0 : gates.awake();
+    }
+
+    /** Whether node {@code node} is now solved apart from the circuit's matrix. */
+    public boolean isApart(int node) {
+        return gates != null && gates.has(node);
+    }
+
+    /** Whether {@code transistor} is now solved apart from the circuit's matrix: then it has no current of its own to tell. */
+    public boolean isApart(Mosfet transistor) {
+        Element e = transistor;
+        return gates != null && (gates.has(e.node(1)) || gates.has(e.node(2)));
+    }
+
+    /** The mean heat over the last step, watts, of the part of {@code chip} that is solved apart. */
+    public double wattsApart(Object chip) {
+        return gates == null ? 0 : gates.watts(chip);
+    }
+
+    private void takeBackGates() {
+        if (gates != null) {
+            gates.handBack(nodeVoltages);
+            gates = null;
+            solvedHere = elements;
+            errorControl.forget();
+            dampNext = true;
+            dirty = true;
+            structureDirty = true;
+        }
+    }
+
+    private void separateGates() {
+        if (nodeVoltages.length != nodeCount) {
+            nodeVoltages = Arrays.copyOf(nodeVoltages, nodeCount);
+            lastGoodNodeVoltages = new double[nodeCount];
+        }
+        java.util.Map<Mosfet, Object> of = new java.util.IdentityHashMap<>();
+        for (ChipGate g : chipGates) {
+            if (railsApart.containsKey(g.vcc) && railsApart.containsKey(g.gnd)) {
+                of.put(g.transistor, g.chip);
+            }
+        }
+        if (of.isEmpty()) {
+            railsApart = java.util.Map.of();
+            return;
+        }
+        gates = new GateGroups(this, of, railsApart.keySet());
+        java.util.Set<Element> apart = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        apart.addAll(gates.elements());
+        solvedHere = new ArrayList<>();
+        for (Element e : elements) {
+            if (!apart.contains(e)) {
+                solvedHere.add(e);
+            }
+        }
+        errorControl.forget();
+        dirty = true;
+        structureDirty = true;
+    }
+
     /** Advances the circuit by {@code dt} seconds. */
     public StepResult step(double dt) {
+        takeBackGates();
         if (sparse && sparseSystem.frozenCount() > 0) {
             sparseSystem.thawAll(); // only advance() leaves parts of the circuit at rest
         }
@@ -338,8 +462,11 @@ public final class Circuit {
         if (acceptor != null && nonLinear) {
             acceptor.predict(nodeVoltages);
         }
+        if (gates != null) {
+            gates.show(nodeVoltages, time + dt - advanceStart);
+        }
         stepEndTime = time + dt;
-        for (Element e : elements) {
+        for (Element e : solvedHere) {
             e.startIteration(dt);
         }
 
@@ -369,6 +496,10 @@ public final class Circuit {
                 }
             }
 
+            if (gates != null) {
+                gates.stampLoad(rightSide, sparseSystem);
+            }
+
             stamper.matrixLocked = !nonLinear;
             if (bypass && sparse && nonLinear) {
                 stepElementsWithBypass();
@@ -377,7 +508,7 @@ public final class Circuit {
                     sparseSystem.clearHeld();
                     heldStale = true;
                 }
-                for (Element e : elements) {
+                for (Element e : solvedHere) {
                     evaluate(e);
                 }
             }
@@ -393,7 +524,7 @@ public final class Circuit {
                 if (!factored && latent) {
                     // leaving parts out made the rest singular: solve everything
                     sparseSystem.thawAll();
-                    latent = false;
+                    latent = sparseSystem.frozenCount() > 0;
                     factored = factor();
                 }
                 if (!factored) {
@@ -444,6 +575,9 @@ public final class Circuit {
             e.stepFinished(dt);
         }
         time += dt;
+        if (gates != null) {
+            gates.accepted(nodeVoltages, time - advanceStart);
+        }
         dampNext = false;
         for (StepListener l : listeners) {
             l.stepped(time, dt);
@@ -479,7 +613,7 @@ public final class Circuit {
             acceptor.predictAll(x);
             System.arraycopy(x, 0, nodeVoltages, 1, nodes);
         }
-        for (Element e : elements) {
+        for (Element e : solvedHere) {
             e.startIteration(dt);
         }
         boolean converged = false;
@@ -829,6 +963,21 @@ public final class Circuit {
         this.relTolerance = rel;
     }
 
+    /**
+     * Has {@link #advance} judge its steps by the current in each {@link Inductor}, to {@code amps}, rather
+     * than by the voltages at its ends. The current is what a coil holds and what runs on from step to
+     * step; its voltage jumps as soon as something beside it switches, and following each jump of a
+     * loudspeaker's to millivolts buys nothing. For circuits whose coils carry far more than {@code amps}.
+     * 0 (the default) goes by the voltages.
+     */
+    public void setCoilTolerance(double amps) {
+        if (!(amps >= 0)) {
+            throw new IllegalArgumentException("the tolerance must not be negative: " + amps);
+        }
+        coilTolerance = amps;
+        errorControl.watchedFor = -1;
+    }
+
     /** The sub-step {@link #advance} will try next, or NaN before the first. */
     public double nextStep() {
         return nextStep;
@@ -852,8 +1001,17 @@ public final class Circuit {
         if (!(duration >= 0)) {
             throw new IllegalArgumentException("duration must not be negative: " + duration);
         }
+        if (gates == null && railsWithin(RAIL_THERE)) {
+            separateGates();
+        } else if (gates != null && !railsWithin(RAIL_OFF)) {
+            takeBackGates();
+        }
         double start = time;
         double end = time + duration;
+        advanceStart = start;
+        if (gates != null) {
+            gates.startAdvance();
+        }
         double h = Double.isNaN(nextStep) ? restartStep : nextStep;
         int steps = 0;
         int iterations = 0;
@@ -863,7 +1021,7 @@ public final class Circuit {
         control.resize(nodeCount);
         double longest = maxStep;
         double horizon = Double.POSITIVE_INFINITY;
-        for (Element e : elements) {
+        for (Element e : solvedHere) {
             longest = Math.min(longest, e.maxStep());
             horizon = Math.min(horizon, e.maxStepUntil(time));
         }
@@ -879,7 +1037,7 @@ public final class Circuit {
                 // an element's step limit has run out: read them all again
                 longest = maxStep;
                 horizon = Double.POSITIVE_INFINITY;
-                for (Element e : elements) {
+                for (Element e : solvedHere) {
                     longest = Math.min(longest, e.maxStep());
                     horizon = Math.min(horizon, e.maxStepUntil(time));
                 }
@@ -899,6 +1057,9 @@ public final class Circuit {
                 control.forget();
                 dampNext = true;
                 h = Math.min(h, restartStep);
+                if (gates != null) {
+                    gates.forget();
+                }
             }
             double breakpoint = nextBreakpoint(time);
             double target = Math.min(Math.min(end, breakpoint), horizon);
@@ -915,6 +1076,16 @@ public final class Circuit {
                 nodeVoltages = Arrays.copyOf(nodeVoltages, nodeCount);
                 lastGoodNodeVoltages = new double[nodeCount];
                 control.resize(nodeCount);
+            }
+            boolean met = false;
+            if (gates != null) {
+                // the gates go first, as far as nothing the circuit listens to moves much
+                double reached = start + gates.run(time + dt - start);
+                if (reached < time + dt - minStep) {
+                    dt = Math.max(minStep, reached - time);
+                    landing = false;
+                    met = true;
+                }
             }
             boolean shortest = dt <= minStep * 1.0001;
             control.begin(nodeVoltages, dt, shortest);
@@ -972,9 +1143,9 @@ public final class Circuit {
             if (r.iterations() > advanceIterations / 2) {
                 next = Math.min(next, dt / 2);
             }
-            if (landing && dt < h) {
+            if ((landing || met) && dt < h) {
                 // a step cut short to land on a target says nothing about the step size
-                next = Math.max(next, h);
+                next = Math.max(next, landing || control.ratio < 0.1 ? h : dt);
             }
             freezeQuietNodes(control.before);
             control.accept(dt);
@@ -987,6 +1158,9 @@ public final class Circuit {
             h = next;
         }
         nextStep = Math.max(minStep, Math.min(h, longest));
+        if (gates != null) {
+            gates.showAll(nodeVoltages);
+        }
         return new AdvanceResult(time - start, steps, iterations, failures, ok);
     }
 
@@ -1048,6 +1222,8 @@ public final class Circuit {
         private int[] watched = new int[0];  // nodes
         private int[] branches = new int[0]; // solution rows of branch currents
         private int watchedFor = -1;
+        /** Coils judged by their current, after the branches (see {@link #setCoilTolerance}). */
+        private final List<Element> coils = new ArrayList<>();
         private int watchedSize = -1;
 
         void resize(int n) {
@@ -1057,13 +1233,16 @@ public final class Circuit {
                 history = false;
                 history2 = false;
             }
-            if (watchedFor != elements.size() || watchedSize != matrixSize) {
+            if (watchedFor != solvedHere.size() || watchedSize != matrixSize) {
                 boolean[] mark = new boolean[n];
                 int count = 0;
                 int rows = 0;
-                for (Element e : elements) {
+                coils.clear();
+                for (Element e : solvedHere) {
                     if (e.storesInBranchCurrent()) {
                         rows += e.voltageSourceCount();
+                    } else if (coilTolerance > 0 && e instanceof Inductor) {
+                        coils.add(e);
                     } else if (e.storesEnergy()) {
                         for (int t = 0; t < e.terminalCount(); t++) {
                             int node = e.node(t);
@@ -1071,6 +1250,15 @@ public final class Circuit {
                                 mark[node] = true;
                                 count++;
                             }
+                        }
+                    }
+                }
+                if (gates != null) {
+                    // what gates see: they learn of an edge at the end of the step it is in, so it is to be a short one
+                    for (int node : gates.inputs()) {
+                        if (!mark[node]) {
+                            mark[node] = true;
+                            count++;
                         }
                     }
                 }
@@ -1083,21 +1271,21 @@ public final class Circuit {
                 }
                 branches = new int[rows];
                 k = 0;
-                for (Element e : elements) {
+                for (Element e : solvedHere) {
                     if (e.storesInBranchCurrent()) {
                         for (int v = 0; v < e.voltageSourceCount(); v++) {
                             branches[k++] = nodeCount - 1 + e.vs(v);
                         }
                     }
                 }
-                int size = count + rows;
+                int size = count + rows + coils.size();
                 sBefore = new double[size];
                 sEarlier = new double[size];
                 sEarliest = new double[size];
                 sNow = new double[size];
                 history = false;
                 history2 = false;
-                watchedFor = elements.size();
+                watchedFor = solvedHere.size();
                 watchedSize = matrixSize;
             }
         }
@@ -1111,9 +1299,15 @@ public final class Circuit {
                 int row = branches[k];
                 out[nw + k] = row < solved.length ? solved[row] : 0;
             }
+            for (int k = 0; k < coils.size(); k++) {
+                out[nw + branches.length + k] = coils.get(k).current();
+            }
         }
 
         private double tolerance(int k, double a, double b) {
+            if (k >= watched.length + branches.length) {
+                return coilTolerance + relTolerance * Math.max(Math.abs(a), Math.abs(b));
+            }
             double abs = k < watched.length ? absTolerance : AMPS_PER_VOLT * absTolerance;
             if (k < watched.length) {
                 int node = watched[k];
@@ -1171,7 +1365,9 @@ public final class Circuit {
                 // start Newton from the straight line through the last two solutions
                 double k = dt / prevDt;
                 for (int i = 1; i < before.length; i++) {
-                    v[i] = before[i] + (before[i] - earlier[i]) * k;
+                    if (gates == null || !gates.has(i)) {
+                        v[i] = before[i] + (before[i] - earlier[i]) * k;
+                    }
                 }
             }
         }
@@ -1294,7 +1490,7 @@ public final class Circuit {
     private double nextBreakpoint(double t) {
         double after = t + minStep * 1e-3;
         double next = Double.POSITIVE_INFINITY;
-        for (Element e : elements) {
+        for (Element e : solvedHere) {
             next = Math.min(next, e.nextBreakpoint(after));
         }
         return next;
@@ -1319,7 +1515,7 @@ public final class Circuit {
         boolean woke = false;
         double wake = WAKE * absTolerance;
         for (int i = 0; i < nodes; i++) {
-            if (!sparseSystem.isFrozen(i)) {
+            if (!sparseSystem.isFrozen(i) || sparseSystem.isPinned(i)) {
                 continue;
             }
             double ask = sparseSystem.correction(i, rightSide, rhsCopy);
@@ -1351,6 +1547,9 @@ public final class Circuit {
         boolean woken = false;
         for (int i = 1; i < nodeCount; i++) {
             int row = i - 1;
+            if (sparseSystem.isPinned(row)) {
+                continue;
+            }
             if (sparseSystem.isFrozen(row)) {
                 // held through this step: it owes what its equation asked of it
                 latentOwed[i] += latentAsk[i];
@@ -1419,7 +1618,7 @@ public final class Circuit {
 
     /** Nodes {@link #advance} currently leaves out of the solve because they are at rest. */
     public int restingNodes() {
-        return sparse ? sparseSystem.frozenCount() : 0;
+        return sparse ? sparseSystem.frozenCount() - sparseSystem.pinnedCount() : 0;
     }
 
     /**
@@ -1654,13 +1853,13 @@ public final class Circuit {
             p.add(n - 1, n - 1, gmin);
         }
         try {
-            for (Element e : elements) {
+            for (Element e : solvedHere) {
                 e.stamp(into, timeScale);
             }
         } finally {
             // stamping leaves step-size state in some elements (a capacitor's companion
             // resistance): put it back as the next step expects
-            for (Element e : elements) {
+            for (Element e : solvedHere) {
                 e.stamp(discard, stampedDt);
             }
         }
@@ -1690,8 +1889,8 @@ public final class Circuit {
 
     /** Arrays over the elements that stepping uses; rebuilt when elements or nodes are added. */
     private void indexElements() {
-        elementArray = elements.toArray(new Element[0]);
-        sourceElements = elements.stream().filter((e) -> e.voltageSourceNumbers().length > 0).toArray(Element[]::new);
+        elementArray = solvedHere.toArray(new Element[0]);
+        sourceElements = solvedHere.stream().filter((e) -> e.voltageSourceNumbers().length > 0).toArray(Element[]::new);
         bypassFlags = new boolean[elementArray.length];
         int fixed = 0;
         for (int i = 0; i < elementArray.length; i++) {
@@ -1745,7 +1944,7 @@ public final class Circuit {
             changes++;
         }
         matrixSize = nodeCount - 1 + voltageSourceCount;
-        sparse = matrixSize > sparseThreshold;
+        sparse = matrixSize > sparseThreshold || gates != null;
         if (sparse && !structureDirty && sparseSystem.size() == matrixSize) {
             // same elements, new values (a switch flipped, or a new dt): keep the
             // sparsity pattern and its fill-reducing order
@@ -1754,6 +1953,11 @@ public final class Circuit {
             origMatrix = null;
         } else if (sparse) {
             sparseSystem.reset(matrixSize, nodeCount - 1);
+            if (gates != null) {
+                for (int n : gates.nodes()) {
+                    sparseSystem.pin(n - 1);
+                }
+            }
             matrix = null;
             origMatrix = null;
         } else {
@@ -1768,13 +1972,13 @@ public final class Circuit {
             lastGoodNodeVoltages = new double[nodeCount];
         }
 
-        nonLinear = false;
+        nonLinear = gates != null; // (their transistors, though not in the matrix)
         followsSolution = false;
-        for (Element e : elements) {
+        for (Element e : solvedHere) {
             nonLinear |= e.isNonLinear();
             followsSolution |= e.isNonLinear() && !e.fixedInStep();
         }
-        if (structureDirty || elementArray.length != elements.size()) {
+        if (structureDirty || elementArray.length != solvedHere.size()) {
             structures++;
             indexElements();
         }
@@ -1786,7 +1990,7 @@ public final class Circuit {
             stamper.stampMatrix(n, n, gmin + strayStamped);
         }
         diagonalSlots = stamper.guess;
-        for (Element e : elements) {
+        for (Element e : solvedHere) {
             stamper.guess = e.linearSlots;
             stamper.guessAt = 0;
             e.stamp(stamper, dt);
@@ -1902,10 +2106,10 @@ public final class Circuit {
         } else {
             solved = new double[0]; // the very first step failed: there is nothing to go back to
         }
-        for (Element e : elements) {
+        for (Element e : solvedHere) {
             e.calculateCurrent();
         }
-        for (Element e : elements) {
+        for (Element e : solvedHere) {
             e.rollback();
         }
     }

@@ -35,7 +35,7 @@ class LogicChipsTest {
     private static final double VCC = 5;
 
     /** A board with one chip at (2, 2), a pin on every lead (VCC and GND pins on the supply leads). */
-    private static final class Rig {
+    static final class Rig {
         final Board board;
         final Map<String, Integer> pin = new HashMap<>();
 

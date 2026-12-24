@@ -100,6 +100,8 @@ final class SparseSystem {
         } else {
             Arrays.fill(frozen, false);
         }
+        pinned = new boolean[size];
+        pinnedCount = 0;
         frozenCount = 0;
         frozenChanged = true;
         frozenHash = 0;
@@ -265,13 +267,32 @@ final class SparseSystem {
     }
 
     void thawAll() {
-        if (frozenCount > 0) {
-            Arrays.fill(frozen, false);
-            frozenCount = 0;
-            frozenChanged = true;
-            frozenHash = 0;
+        for (int i = 0; frozenCount > pinnedCount && i < n; i++) {
+            if (!pinned[i]) {
+                thaw(i);
+            }
         }
     }
+
+    /** Keeps unknown {@code i} out of the solve for good (until {@link #reset}): something else works it out. */
+    void pin(int i) {
+        if (!pinned[i]) {
+            pinned[i] = true;
+            pinnedCount++;
+            freeze(i);
+        }
+    }
+
+    boolean isPinned(int i) {
+        return pinned[i];
+    }
+
+    int pinnedCount() {
+        return pinnedCount;
+    }
+
+    private boolean[] pinned = new boolean[0];
+    private int pinnedCount;
 
     /** Copies the frozen set into {@code into} (sized to the system). */
     void saveFrozen(boolean[] into) {

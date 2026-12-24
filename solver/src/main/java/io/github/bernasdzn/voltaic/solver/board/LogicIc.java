@@ -550,6 +550,7 @@ final class LogicIc implements Dissipates {
         Mosfet m = p ? Mosfet.pChannel(gate, drain, source, Board.THRESHOLD, beta)
             : Mosfet.nChannel(gate, drain, source, Board.THRESHOLD, beta);
         transistors.add(circuit.add(m));
+        circuit.chipGate(m, this, vcc, gnd);
     }
 
     /** A new node on the die, with its capacitance to the chip's ground, discharged. */
@@ -573,8 +574,11 @@ final class LogicIc implements Dissipates {
     public double dissipation() {
         double w = 0;
         for (Mosfet m : transistors) {
-            w += Math.abs(m.power());
+            if (!circuit.isApart(m)) {
+                w += Math.abs(m.power());
+            }
         }
+        w += circuit.wattsApart(this);
         for (Element e : others) {
             w += Math.abs(e.power());
         }

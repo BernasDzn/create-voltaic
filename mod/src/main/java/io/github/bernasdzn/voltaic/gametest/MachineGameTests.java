@@ -101,7 +101,16 @@ public final class MachineGameTests {
                 }
                 // melted copper and failed parts smoke too, and leave the board running without them
                 if (h.getLevel().getBlockEntity(p) instanceof CircuitBoardBlockEntity be && be.broken()) {
-                    h.fail(name + ": board at " + p.subtract(at).toShortString() + " has melted copper or a failed part");
+                    StringBuilder what = new StringBuilder();
+                    if (LevelGrid.get(h.getLevel()).device(p) instanceof BoardDevice d) {
+                        what.append(' ').append(d.design().name()).append(':');
+                        for (int i = 0; i < d.design().parts().size(); i++) {
+                            if (be.partFailed(i)) {
+                                what.append(' ').append(d.design().parts().get(i).kind());
+                            }
+                        }
+                    }
+                    h.fail(name + ": board at " + p.subtract(at).toShortString() + " has melted copper or a failed part" + what);
                 }
             }
             if (h.getTick() < 10) {
