@@ -1,0 +1,35 @@
+---
+title: Morse tape
+item: tape_transmitter
+items: tape_punch, paper_tape, punched_tape
+block: tape_transmitter[facing=south]
+group: morse
+order: 1
+summary: Punch a message once, and let a shaft send it as often as you like.
+tags: morse, punch, tape, beacon, key, automatic
+see: radio/morse_register, radio/transmitting
+---
+1. **Punch it.** Use the [Hand Tape Perforator](item:voltaic:tape_punch): dot, dash and space keys, one space between letters, two between words. Tear it off onto a roll of [Paper Tape](item:voltaic:paper_tape) from your inventory.
+2. **Load it.** Use the [Punched Morse Tape](item:voltaic:punched_tape) on the Tape Transmitter.
+3. **Turn the shaft** at its back. The holes run past and it gives redstone for each dot and dash.
+
+Beside a transmitter board, the board's telegraph key follows that redstone.
+
+- The shaft's speed is the sending speed: 64 RPM is about ten words a minute.
+- Use the tape on the machine again to **glue its ends**: it goes round for ever, as a beacon sends its call sign.
+- Use a punched tape in your hand to look along it.
+
+## Morse
+
+| | | | |
+|---|---|---|---|
+| A `.-` | H `....` | O `---` | V `...-` |
+| B `-...` | I `..` | P `.--.` | W `.--` |
+| C `-.-.` | J `.---` | Q `--.-` | X `-..-` |
+| D `-..` | K `-.-` | R `.-.` | Y `-.--` |
+| E `.` | L `.-..` | S `...` | Z `--..` |
+| F `..-.` | M `--` | T `-` | |
+| G `--.` | N `-.` | U `..-` | |
+| 1 `.----` | 2 `..---` | 3 `...--` | 4 `....-` |
+| 5 `.....` | 6 `-....` | 7 `--...` | 8 `---..` |
+| 9 `----.` | 0 `-----` | SOS `...---...` | |

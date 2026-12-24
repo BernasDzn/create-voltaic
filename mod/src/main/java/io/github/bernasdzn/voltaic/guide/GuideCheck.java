@@ -26,6 +26,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
@@ -46,25 +47,32 @@ public final class GuideCheck {
     private final GuideBook book;
     private final List<String> problems = new ArrayList<>();
     private final List<String> unwritten = new ArrayList<>();
+    private final List<String> readings = new ArrayList<>();
+    private final String only;
 
-    private GuideCheck(GuideBook book) {
+    private GuideCheck(GuideBook book, String only) {
         this.book = book;
+        this.only = only;
     }
 
     /**
-     * Mistakes on the pages, a line each ("parts/resistor.md: ..."), and what has no page yet.
+     * Mistakes on the pages, a line each ("parts/resistor.md: ..."), what has no page yet, and what
+     * every live circuit read, for whoever writes the page.
      */
-    public record Report(List<String> mistakes, List<String> unwritten) {}
+    public record Report(List<String> mistakes, List<String> unwritten, List<String> readings) {}
 
-    /** Checks {@code book}. {@code hidden}: items that need no page. */
-    public static Report check(GuideBook book, Set<ResourceLocation> hidden) {
-        GuideCheck c = new GuideCheck(book);
+    /**
+     * Checks {@code book}. {@code hidden}: items that need no page. {@code only}: how the names
+     * of the pages start whose live circuits to run (a regular expression), or "" for all.
+     */
+    public static Report check(GuideBook book, Set<ResourceLocation> hidden, String only) {
+        GuideCheck c = new GuideCheck(book, only);
         book.problems().forEach((path, what) -> c.problems.add(path + ": " + what));
         for (GuidePage p : book.pages()) {
             c.page(p);
         }
         c.coverage(hidden);
-        return new Report(c.problems, c.unwritten);
+        return new Report(c.problems, c.unwritten, c.readings);
     }
 
     private void bad(GuidePage p, String what) {
@@ -207,6 +215,9 @@ public final class GuideCheck {
 
     private void widget(GuidePage p, Markdown.Widget w) {
         String at = "line " + w.line() + " (" + w.type() + "): ";
+        if (!p.id.matches("(" + only + ").*") && List.of("demo", "rig", "curve").contains(w.type())) {
+            return;
+        }
         try {
             switch (w.type()) {
                 case "demo", "rig" -> run(p, at, LiveSpec.of(w, book.layouts()));
@@ -217,6 +228,9 @@ public final class GuideCheck {
                             lo = Math.min(lo, y);
                             hi = Math.max(hi, y);
                         }
+                        read(p, at + line.label() + " from " + Numbers.of(line.y()[0], "") + " to "
+                            + Numbers.of(line.y()[line.y().length - 1], "") + ", low " + Numbers.of(lo, "") + ", high "
+                            + Numbers.of(hi, ""));
                         if (!(hi > lo)) {
                             bad(p, at + "the line '" + line.label() + "' is flat or empty");
                         }
@@ -259,9 +273,8 @@ public final class GuideCheck {
         spec.toggles().forEach(t -> bench.set(t.name(), bench.get(t.name())));
         double seconds = Math.max(spec.warm, RUN_SECONDS * Math.min(1, spec.speed));
         bench.advance(0.05 * Math.min(1, spec.speed), System.nanoTime() + RUN_NANOS);
-        for (double left = seconds; left > 0; left -= 0.05) {
-            bench.advance(Math.min(left, 0.05), System.nanoTime() + RUN_NANOS);
-        }
+        advance(bench, seconds);
+        read(p, at + show(all, bench));
         if (bench.time() < 0.9 * seconds) {
             bad(p, at + "it fell behind: " + bench.time() + " s of " + seconds + " s");
         }
@@ -285,6 +298,39 @@ public final class GuideCheck {
                 bad(p, at + "a trace melts as the page opens");
             }
         }
+        solve(p, at, spec, bench, all, new ArrayList<>(goals));
+    }
+
+    /** Does what the page's solve lines say and sees each goal met on the way. */
+    private void solve(GuidePage p, String at, LiveSpec spec, Bench bench, List<Bench.Reading> all, List<Bench.Goal> goals) {
+        for (LiveSpec.Step step : spec.solution()) {
+            step.set().forEach(bench::set);
+            advance(bench, step.seconds());
+            read(p, at + step.set() + ": " + show(all, bench));
+            goals.removeIf(g -> g.done().holds(bench::get));
+        }
+        for (Bench.Goal g : goals) {
+            if (spec.solution().isEmpty()) {
+                unwritten.add(p.id + ".md: " + at + "no solve line says how to reach '" + g.text() + "'");
+            } else {
+                bad(p, at + "the solve lines don't reach the goal '" + g.text() + "'");
+            }
+        }
+    }
+
+    private static void advance(Bench bench, double seconds) {
+        for (double left = seconds; left > 0; left -= 0.05) {
+            bench.advance(Math.min(left, 0.05), System.nanoTime() + RUN_NANOS);
+        }
+    }
+
+    private void read(GuidePage p, String what) {
+        readings.add(p.id + ".md: " + what);
+    }
+
+    private static String show(List<Bench.Reading> all, Bench bench) {
+        return all.stream().map(r -> r.label() + " " + Numbers.of(r.expr().eval(bench::get), r.unit())).distinct()
+            .collect(Collectors.joining(", "));
     }
 
     /** Everything a player can hold or lay on a board has a page. */

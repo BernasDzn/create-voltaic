@@ -76,6 +76,10 @@ final class RigLive extends Live {
             scene.put(p.pos(), p.state());
         }
         scene.frame();
+        if (spec.fields.has("wall")) {
+            String wall = spec.fields.get("wall", "");
+            scene.wall(RigBench.state(wall.isEmpty() ? "create:andesite_casing" : wall));
+        }
         String floor = spec.fields.get("floor", "");
         if (floor.isEmpty()) {
             scene.floor(Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(

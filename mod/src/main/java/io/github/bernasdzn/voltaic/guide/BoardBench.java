@@ -389,6 +389,9 @@ public final class BoardBench implements Bench {
             case "iron" -> {
                 return surroundings.ferrous();
             }
+            case "redstone" -> {
+                return board.redstone() ? 1 : 0;
+            }
             case "supply.amps" -> {
                 return board.runnable() ? board.supplyCurrent() : 0;
             }
@@ -432,6 +435,10 @@ public final class BoardBench implements Bench {
             case "light" -> surroundings = new Surroundings(surroundings.ambientCelsius(), value, surroundings.ferrous());
             case "temperature" -> surroundings = new Surroundings(value, surroundings.lux(), surroundings.ferrous());
             case "iron" -> surroundings = new Surroundings(surroundings.ambientCelsius(), surroundings.lux(), value);
+            case "redstone" -> {
+                board.setRedstone(value >= 0.5);
+                return;
+            }
             default -> {
                 setPart(name, value);
                 return;

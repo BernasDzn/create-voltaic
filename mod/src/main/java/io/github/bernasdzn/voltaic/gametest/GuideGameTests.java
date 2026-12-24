@@ -44,7 +44,8 @@ public final class GuideGameTests {
     /**
      * Every page of the in-game guide holds: it parses, its links lead somewhere, its terminals
      * and leads exist, its live circuits build and run, and every item and board part has one.
-     * Prints a line for each mistake.
+     * Prints a line for each mistake. {@code -Pvoltaic.guide=power/} runs only the live circuits of
+     * the pages so named and prints what they read.
      */
     @GameTest(template = "bench", timeoutTicks = 2000)
     public static void guidePagesHold(GameTestHelper h) {
@@ -54,7 +55,11 @@ public final class GuideGameTests {
         Path assets = ModList.get().getModFileById(Voltaic.MOD_ID).getFile().findResource("assets", Voltaic.MOD_ID);
         try {
             GuideBook book = GuideBook.load(assets);
-            GuideCheck.Report r = GuideCheck.check(book, HIDDEN);
+            String only = System.getProperty("voltaic.guide", "");
+            GuideCheck.Report r = GuideCheck.check(book, HIDDEN, only);
+            if (!only.isEmpty()) {
+                r.readings().forEach(p -> Voltaic.LOGGER.info("guide reads: {}", p));
+            }
             r.unwritten().forEach(p -> Voltaic.LOGGER.warn("guide: {}", p));
             r.mistakes().forEach(p -> Voltaic.LOGGER.error("guide: {}", p));
             Voltaic.LOGGER.info("guide: {} pages, {} terms, {} mistakes, {} unwritten", book.pages().size(),

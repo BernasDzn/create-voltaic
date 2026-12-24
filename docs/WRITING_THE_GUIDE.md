@@ -11,7 +11,8 @@ Check every page (links, items, terminals, leads, and every live circuit built a
 ./gradlew :mod:runGameTestServer -Pvoltaic.gametests=guidePagesHold
 ```
 
-Mistakes are printed as `guide: parts/resistor.md: line 12: ...`.
+Mistakes are printed as `guide: parts/resistor.md: line 12: ...`. While you write, add
+`-Pvoltaic.guide=power/` to run only the circuits on pages that start so (`power/|wiring/wire` for several), and print what each reads.
 
 ## A page
 
@@ -57,6 +58,7 @@ toggle: sw.closed | Knife switch
 read: OUT1 | Output, V
 plot: OUT1 | Output, V
 goal: Bring the output to 6 V | OUT1 > 5.9 and OUT1 < 6.1
+solve: R2.value=20k wait=1   # how the check reaches the goals: a line a step, seconds after each
 speed: 0.01      # circuit seconds per second, to slow down what is too fast to see
 span: 0.1        # circuit seconds across the plot
 warm: 2          # circuit seconds run before it is shown

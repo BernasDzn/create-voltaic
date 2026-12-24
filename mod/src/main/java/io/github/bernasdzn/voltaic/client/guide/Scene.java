@@ -74,6 +74,7 @@ final class Scene {
     private Vec3 centre = Vec3.ZERO;
     /** Everything in it. */
     private AABB all = new AABB(0, 0, 0, 1, 1, 1);
+    private boolean walled;
     private boolean broken;
 
     /** The view last drawn: scene to guide pixels, and back. */
@@ -116,21 +117,34 @@ final class Scene {
         }
     }
 
-    /** Lays a floor one block past what is placed, half a block thick. */
+    /** Puts a wall of this behind everything placed, for what hangs on one. */
+    void wall(BlockState block) {
+        BlockPos[] corners = corners();
+        for (BlockPos p : BlockPos.betweenClosed(corners[0].north(), corners[1]
+            .north(corners[1].getZ() - corners[0].getZ() + 1))) {
+            put(p, block);
+        }
+        walled = true;
+        frame();
+    }
+
+    /** Lays a floor half a block thick, one block past what is placed but not behind a wall. */
     void floor(BlockState slab, BlockState other) {
+        BlockPos[] corners = corners();
+        BlockPos lo = corners[0].offset(-1, -1, walled ? 0 : -1), hi = corners[1].offset(1, 0, 1).atY(lo.getY());
+        for (BlockPos p : BlockPos.betweenClosed(lo, hi)) {
+            put(p, (p.getX() + p.getZ() & 1) == 0 ? slab : other);
+        }
+        frame();
+    }
+
+    private BlockPos[] corners() {
         BlockPos lo = null, hi = null;
         for (BlockPos p : blocks.keySet()) {
             lo = lo == null ? p : BlockPos.min(lo, p);
             hi = hi == null ? p : BlockPos.max(hi, p);
         }
-        if (lo == null) {
-            return;
-        }
-        for (BlockPos p : BlockPos.betweenClosed(lo.getX() - 1, lo.getY() - 1, lo.getZ() - 1, hi.getX() + 1,
-            lo.getY() - 1, hi.getZ() + 1)) {
-            put(p, (p.getX() + p.getZ() & 1) == 0 ? slab : other);
-        }
-        frame();
+        return new BlockPos[] {lo, hi};
     }
 
     void turn(double dx, double dy) {

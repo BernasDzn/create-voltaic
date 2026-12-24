@@ -18,7 +18,9 @@
 package io.github.bernasdzn.voltaic.guide;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
 /**
@@ -31,13 +33,14 @@ import java.util.function.Supplier;
  * read: lamp.volts | Lamp voltage
  * plot: lamp.amps | Lamp current
  * goal: Light the lamp | lamp.brightness > 0.5
+ * solve: sw.closed=1 wait=3   (how the check reaches the goals: a line a step, seconds after each)
  * span: 10          (seconds of circuit time across the plot)
  * speed: 0.01       (circuit seconds per second; 1 unless given)
  * </pre>
  */
 public final class LiveSpec {
-    private static final List<String> SHARED = List.of("caption", "slider", "toggle", "read", "plot", "goal", "span",
-        "speed", "warm");
+    private static final List<String> SHARED = List.of("caption", "slider", "toggle", "read", "plot", "goal", "solve",
+        "span", "speed", "warm");
 
     public final String type;
     public final Fields fields;
@@ -120,6 +123,32 @@ public final class LiveSpec {
         List<Bench.Goal> out = new ArrayList<>();
         for (Fields.Field f : fields.each("goal")) {
             out.add(at(f, () -> Bench.Goal.parse(f.value())));
+        }
+        return out;
+    }
+
+    /** What the check does to reach the goals: values to set, then seconds to let the circuit run. */
+    record Step(Map<String, Double> set, double seconds) {}
+
+    List<Step> solution() {
+        List<Step> out = new ArrayList<>();
+        for (Fields.Field f : fields.each("solve")) {
+            out.add(at(f, () -> {
+                Map<String, Double> set = new LinkedHashMap<>();
+                double wait = 3 * speed;
+                for (String word : f.value().split("\\s+")) {
+                    String[] eq = word.split("=", 2);
+                    if (eq.length < 2) {
+                        throw new GuideException("a solve line reads 'sw.closed=1 dyn.rpm=64 wait=3'");
+                    }
+                    if (eq[0].equals("wait")) {
+                        wait = Bench.number(eq[1]);
+                    } else {
+                        set.put(eq[0], Bench.number(eq[1]));
+                    }
+                }
+                return new Step(set, wait);
+            }));
         }
         return out;
     }

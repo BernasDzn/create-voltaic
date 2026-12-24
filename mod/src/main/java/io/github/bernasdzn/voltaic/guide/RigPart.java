@@ -21,6 +21,7 @@ import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import io.github.bernasdzn.voltaic.content.acmachines.RectifierBlock;
 import io.github.bernasdzn.voltaic.content.acmachines.RectifierBlockEntity;
 import io.github.bernasdzn.voltaic.content.alternator.AlternatorBlock;
+import io.github.bernasdzn.voltaic.content.arcfurnace.ArcFurnaceBlock;
 import io.github.bernasdzn.voltaic.content.capacitor.CapacitorBankBlock;
 import io.github.bernasdzn.voltaic.content.creative.CreativeSourceBlock;
 import io.github.bernasdzn.voltaic.content.earthing.EarthLeakageBreakerBlock;
@@ -50,6 +51,7 @@ import io.github.bernasdzn.voltaic.solver.grid.Frame;
 import io.github.bernasdzn.voltaic.solver.grid.Network;
 import io.github.bernasdzn.voltaic.solver.grid.Terminal;
 import io.github.bernasdzn.voltaic.solver.grid.device.AlternatorDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.ArcFurnaceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.BatteryDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.BreakerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.CapacitorBankDevice;
@@ -108,6 +110,8 @@ public final class RigPart {
     private double heat;
     private double notch;
     private boolean powered;
+    private boolean testing;
+    private boolean touched;
     @Nullable
     private CompoundTag settings;
 
@@ -240,7 +244,8 @@ public final class RigPart {
         return switch (key) {
             case "volts", "v", "sensed", "setpoint", "hv", "lv", "frame", "output", "voltage", "voltage_rms",
                 "line_voltage", "amplitude", "out.volts", "coil.volts", "rise" -> "V";
-            case "amps", "i", "field", "current", "earth_amps", "out.amps", "coil.amps", "rating", "leak" -> "A";
+            case "amps", "i", "field", "current", "earth_amps", "out.amps", "coil.amps", "rating", "leak",
+                "hv_amps", "lv_amps" -> "A";
             case "watts" -> "W";
             case "var" -> "VAr";
             case "ohms", "resistance" -> "\u03a9";
@@ -274,6 +279,9 @@ public final class RigPart {
                 case "fault" -> {
                     return device.frame().isFaulted() ? 1 : 0;
                 }
+                case "touch" -> {
+                    return touched ? 1 : 0;
+                }
                 default -> { }
             }
         }
@@ -302,6 +310,9 @@ public final class RigPart {
                 }
                 default -> { }
             }
+        }
+        if (key.equals("powered") && (settings != null || block instanceof SolenoidSwitchBlock)) {
+            return powered ? 1 : 0;
         }
         if (key.equals("hz")) {
             Network n = device.network();
@@ -371,6 +382,7 @@ public final class RigPart {
             case EarthLeakageBreakerDevice d -> switch (key) {
                 case "closed" -> d.isClosed() ? 1.0 : 0.0;
                 case "tripped" -> d.isTripped() ? 1.0 : 0.0;
+                case "test" -> testing ? 1.0 : 0.0;
                 case "residual" -> d.residualCurrent() * 1000;
                 case "amps" -> d.loadCurrent();
                 default -> null;
@@ -459,6 +471,7 @@ public final class RigPart {
                 case "rise" -> d.potentialRise();
                 default -> null;
             };
+            case ArcFurnaceDevice d when key.equals("melting") -> d.isArcing() ? 1.0 : 0.0;
             case ElectromagnetDevice d -> switch (key) {
                 case "volts" -> d.voltage();
                 case "amps" -> d.current();
@@ -482,7 +495,8 @@ public final class RigPart {
             return;
         }
         if (key.equals("touch") && device.frame() != null) {
-            device.frame().setTouch(v >= 0.5 ? 1 / 2000.0 : 0); // a hand and boots on damp ground
+            touched = v >= 0.5;
+            device.frame().setTouch(touched ? 1 / 2000.0 : 0); // a hand and boots on damp ground
             return;
         }
         if (key.equals("powered")) {
@@ -506,7 +520,10 @@ public final class RigPart {
             case BreakerDevice d when key.equals("rating") -> swap(new BreakerDevice(d.id(), v, d.isClosed()));
             case SwitchDevice d when key.equals("closed") -> close(on);
             case EarthLeakageBreakerDevice d when key.equals("closed") -> close(on);
-            case EarthLeakageBreakerDevice d when key.equals("test") -> d.setTest(on);
+            case EarthLeakageBreakerDevice d when key.equals("test") -> {
+                testing = on;
+                d.setTest(on);
+            }
             case FuseDevice d when key.equals("rating") -> {
                 swap(new FuseDevice(d.id(), v, true));
                 state = state.setValue(FuseBoxBlock.BLOWN, false);
@@ -519,6 +536,10 @@ public final class RigPart {
             case EarthElectrodeDevice d when key.equals("resistivity") ->
                 d.setSoil(d.x(), d.y(), d.z(), d.length(), v);
             case ElectromagnetDevice d when key.equals("gap") -> d.setLoad(v, 1);
+            case ArcFurnaceDevice d when key.equals("melting") -> {
+                d.setArcing(on);
+                state = state.setValue(ArcFurnaceBlock.LIT, on);
+            }
             default -> {
                 if (settings != null && block instanceof CreativeSourceBlock c) {
                     for (var p : c.kind().params()) {
@@ -642,7 +663,7 @@ public final class RigPart {
                 MotorSpeedFollower follower = new MotorSpeedFollower(d, DcMotorBlock.RATED_CURRENT,
                     DcMotorBlock.NO_LOAD_FRACTION);
                 follower.setTarget(motorTarget);
-                motorTarget = Math.max(-256, Math.min(256, follower.update(load)));
+                motorTarget = Math.max(-256, Math.min(256, follower.update(Math.abs(rpm) < 1 ? 0 : load)));
                 if (Math.abs(d.current()) < 0.01 * DcMotorBlock.RATED_CURRENT && d.network() != null
                     && d.network().time() > 1) {
                     motorTarget = 0;
@@ -653,7 +674,8 @@ public final class RigPart {
             case WoundDcMachineDevice d -> d.setRpm(rpm);
             case AlternatorDevice d -> d.setRpm(rpm);
             case InductionMotorDevice d -> {
-                d.setLoadFraction(load);
+                // a shaft that stands still turns nothing, so the machine starts without its load
+                d.setLoadFraction(Math.abs(rpm) < 1 ? 0 : load);
                 double sync = d.synchronousRpm();
                 double target = d.isStalled() ? 0 : sync * (1 - d.slip());
                 rpm += (target - rpm) * (1 - Math.exp(-dt / 0.4));
