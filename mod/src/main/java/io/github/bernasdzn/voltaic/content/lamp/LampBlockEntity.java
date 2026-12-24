@@ -83,7 +83,7 @@ public class LampBlockEntity extends SmartBlockEntity implements IHaveGoggleInfo
         current = (float) lamp.current();
         alternating = lamp.isAlternating();
         filamentK = (float) lamp.temperature();
-        wear = (float) lamp.wear();
+        wear = Math.round(lamp.wear() * 10000) / 10000f; // (as goggles say it: it creeps up all the time)
         lumens = (float) (bulb.lumens() * lamp.brightness());
         Filament filament = bulb == LampBulb.NONE ? Filament.COLD
             : lamp.isBurnt() ? Filament.BURNT : Filament.of(lamp.brightness());

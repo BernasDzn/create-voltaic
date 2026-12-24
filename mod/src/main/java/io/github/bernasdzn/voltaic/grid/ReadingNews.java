@@ -36,8 +36,9 @@ import org.jetbrains.annotations.Nullable;
 public final class ReadingNews {
     /** A reading that moved by less than this part of itself is left for later. */
     private static final double VISIBLE = 0.002;
-    /** Every so many looks, the least change will do: what players read ends up exact. */
+    /** Every so many looks, a change of this much will do: what players read ends up exact, but for rounding. */
     private static final int EXACT_LOOKS = 5;
+    private static final double EXACT = 1e-5;
 
     private final SmartBlockEntity block;
     private final int interval;
@@ -58,7 +59,7 @@ public final class ReadingNews {
             return false;
         }
         CompoundTag now = block.getUpdateTag(level.registryAccess());
-        if (sent != null && same(sent, now, ++looks % EXACT_LOOKS == 0 ? 0 : VISIBLE)) {
+        if (sent != null && same(sent, now, ++looks % EXACT_LOOKS == 0 ? EXACT : VISIBLE)) {
             return false;
         }
         looks = 0;

@@ -991,7 +991,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             (float) around.ambientCelsius(), (float) around.lux(), (float) around.ferrous(), realtime, problem,
             pinVoltage.clone());
         BoardReadingsPayload was = readingsSent;
-        double step = ++readingsLooks % READINGS_EXACT_LOOKS == 0 ? 0 : READING_STEP;
+        double step = ++readingsLooks % READINGS_EXACT_LOOKS == 0 ? 1e-5 : READING_STEP;
         if (was != null && close(was, now, step)) {
             return;
         }
