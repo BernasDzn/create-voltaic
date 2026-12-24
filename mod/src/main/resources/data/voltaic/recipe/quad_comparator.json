@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "voltaic:bipolar_wafer"
+  },
+  "result": {
+    "id": "voltaic:quad_comparator",
+    "count": 2
+  }
+}

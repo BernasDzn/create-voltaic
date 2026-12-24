@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "voltaic:diode"
+    },
+    {
+      "item": "voltaic:diode"
+    },
+    {
+      "item": "voltaic:diode"
+    },
+    {
+      "item": "voltaic:diode"
+    },
+    {
+      "item": "minecraft:black_dye"
+    }
+  ],
+  "result": {
+    "id": "voltaic:bridge_rectifier",
+    "count": 1
+  }
+}

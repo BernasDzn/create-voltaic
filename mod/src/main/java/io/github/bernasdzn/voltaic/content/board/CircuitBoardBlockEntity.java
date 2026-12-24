@@ -170,6 +170,11 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         return k >= 0 && k < indicators.length ? indicators[k] / 1000f : 0;
     }
 
+    /** What an RGB LED or a display shows: its LEDs' brightness, packed (see {@link BoardDesign.Kind#showsPacked}). */
+    public int packedIndicator(int index) {
+        return 2 * index + 1 < indicators.length ? indicators[2 * index] & 0x7FFF | indicators[2 * index + 1] << 15 : 0;
+    }
+
     /** Client: what the parts show now, from the server. */
     public void receiveIndicators(short[] values, boolean[] failedParts) {
         indicators = values;
@@ -251,8 +256,8 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         if (!sensors) {
             return;
         }
-        around = BoardSurroundings.of(serverLevel, worldPosition, d.partCount(BoardDesign.Kind.THERMISTOR) > 0,
-            d.partCount(BoardDesign.Kind.PHOTOCELL) + d.partCount(BoardDesign.Kind.PHOTODIODE) > 0,
+        around = BoardSurroundings.of(serverLevel, worldPosition, d.has(BoardDesign.Kind::sensesTemperature),
+            d.has(BoardDesign.Kind::sensesLight),
             d.partCount(BoardDesign.Kind.SEARCH_COIL) > 0);
         device.setSurroundings(around);
     }
@@ -344,8 +349,9 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         if (p.kind() == BoardDesign.Kind.COUPLER) {
             return new double[] {BoardLayout.x((t[0][0] + t[3][0]) / 2.0), BoardLayout.z((t[0][1] + t[3][1]) / 2.0)};
         }
-        double gx = p.kind() == BoardDesign.Kind.POT ? t[1][0] : (t[0][0] + t[1][0]) / 2.0;
-        double gy = p.kind() == BoardDesign.Kind.POT ? t[1][1] : (t[0][1] + t[1][1]) / 2.0;
+        // three leads in a line: the middle one; two: between them
+        double gx = t.length == 3 ? t[1][0] : (t[0][0] + t[1][0]) / 2.0;
+        double gy = t.length == 3 ? t[1][1] : (t[0][1] + t[1][1]) / 2.0;
         return new double[] {BoardLayout.x(gx), BoardLayout.z(gy)};
     }
 
@@ -472,7 +478,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         }
         BoardDesign.Kind kind = design().parts().get(index).kind();
         switch (kind) {
-            case SWITCH -> {
+            case SWITCH, SLIDE_SWITCH -> {
                 controls[index] = controls[index] >= 0.5 ? 0 : 1;
                 level.playSound(null, worldPosition, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.4f,
                     controls[index] > 0 ? 1.9f : 1.6f);
@@ -816,6 +822,11 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
                 b = (short) Math.round(Math.max(-30, Math.min(30, shown[2 * made + 1])) * 1000);
             }
             BoardDesign.Kind kind = d.parts().get(i).kind();
+            if (kind.showsPacked() && made >= 0 && 2 * made < shown.length) {
+                int packed = (int) shown[2 * made]; // 24 bits, over the two numbers a part has
+                a = (short) (packed & 0x7FFF);
+                b = (short) (packed >> 15);
+            }
             if (kind == BoardDesign.Kind.VOLTMETER || kind == BoardDesign.Kind.AMMETER) {
                 gauge = Math.max(gauge, Math.min(1, a / 1000.0));
             }
@@ -1022,9 +1033,26 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             }
         }
         if (d != null) {
-            // an RF ammeter's reading, for when the needle hardly leaves the stop
+            // an RF ammeter's reading, for when the needle hardly leaves the stop; and what can't be
+            // seen on a part: how hot a regulator runs, what a cell has left, a tripped fuse
             for (int i = 0; i < d.parts().size(); i++) {
                 BoardDesign.Part p = d.parts().get(i);
+                if (2 * i < indicators.length && (i >= failed.length || !failed[i])) {
+                    Component name = Component.translatable(p.kind().displayName());
+                    double a = indicator(i, 0);
+                    if (p.kind().isRegulator() && a > 0.5) {
+                        tooltip.add(line(Component.translatable("voltaic.goggles.board_part_hot", name,
+                            String.format(Locale.ROOT, "%.0f", a * 100))
+                            .withStyle(a > 1.2 ? ChatFormatting.RED : a > 0.8 ? ChatFormatting.GOLD : ChatFormatting.GRAY)));
+                    } else if (p.kind() == BoardDesign.Kind.COIN_CELL) {
+                        tooltip.add(line(Component.translatable("voltaic.goggles.board_cell", name,
+                            String.format(Locale.ROOT, "%.0f", a * 100))
+                            .withStyle(a < 0.1 ? ChatFormatting.RED : ChatFormatting.GRAY)));
+                    } else if (p.kind() == BoardDesign.Kind.POLYFUSE && a > 0.5) {
+                        tooltip.add(line(Component.translatable("voltaic.goggles.board_tripped", name)
+                            .withStyle(ChatFormatting.GOLD)));
+                    }
+                }
                 if (p.kind() == BoardDesign.Kind.RF_AMMETER && 2 * i < indicators.length && (i >= failed.length || !failed[i])) {
                     double full = p.kind().clampValue(p.value());
                     tooltip.add(line(Component.translatable("voltaic.goggles.board_meter",
@@ -1047,11 +1075,11 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         }
         if (d != null && d.hasSensors()) {
             StringBuilder sb = new StringBuilder();
-            if (d.partCount(BoardDesign.Kind.THERMISTOR) > 0) {
+            if (d.has(BoardDesign.Kind::sensesTemperature)) {
                 sb.append(Component.translatable("voltaic.goggles.board_sensors",
                     String.format(Locale.ROOT, "%.0f", around.ambientCelsius())).getString());
             }
-            if (d.partCount(BoardDesign.Kind.PHOTOCELL) + d.partCount(BoardDesign.Kind.PHOTODIODE) > 0) {
+            if (d.has(BoardDesign.Kind::sensesLight)) {
                 sb.append(sb.length() > 0 ? " \u00b7 " : "").append(Component.translatable("voltaic.goggles.board_light",
                     String.format(Locale.ROOT, "%.0f", around.lux())).getString());
             }

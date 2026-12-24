@@ -56,6 +56,14 @@ CELLS = [
     ("ember", (255, 70, 30)),       # 41 red heat: barretter wire, overloaded anode
     ("redstone", (170, 18, 12)),    # 42 redstone band on the reed relay
     ("wheel", (246, 244, 236)),     # 43 digit wheel window
+    ("ochre", (204, 146, 42)),      # 44 dipped epoxy: resistor network, resettable fuse
+    ("white_epoxy", (222, 218, 204)),# 45 optocoupler package
+    ("tape", (228, 178, 62)),       # 46 yellow winding tape on a transformer
+    ("sleeve", (44, 54, 68)),       # 47 electrolytic's plastic sleeve, slate
+    ("schottky", (52, 72, 104)),    # 48 Schottky and TVS bodies, blue-slate
+    ("smoke", (58, 44, 86)),        # 49 a phototransistor's dark violet lens
+    ("milky", (226, 230, 232)),     # 50 a diffused lens, unlit
+    ("dark_segment", (66, 46, 46)), # 51 an unlit segment of a display
 ]
 
 

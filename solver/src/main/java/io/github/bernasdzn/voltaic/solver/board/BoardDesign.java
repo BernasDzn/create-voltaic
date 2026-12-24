@@ -524,6 +524,20 @@ public final class BoardDesign {
             return this == THERMISTOR || this == TEMP_SENSOR;
         }
 
+        /** Whether the part is a voltage regulator chip: it shows how hot it runs. */
+        public boolean isRegulator() {
+            return this == REGULATOR_5V || this == REGULATOR_12V || this == REGULATOR_NEG5V || this == REGULATOR_ADJ
+                || this == REGULATOR_3V3;
+        }
+
+        /**
+         * Whether what the part shows is several LEDs' brightness packed into one number (see
+         * {@link Components.Lit}): eight bits each of red, green and blue, or three bits a segment.
+         */
+        public boolean showsPacked() {
+            return this == RGB_LED || this == SEVEN_SEGMENT;
+        }
+
         /** Whether the part is a logic chip (a die of CMOS gates that switches rail to rail). */
         public boolean isChip() {
             return switch (category) {
@@ -1045,6 +1059,16 @@ public final class BoardDesign {
     /** Whether the board has a microphone, which hears {@link Board#hearSound}. */
     public boolean hasMicrophone() {
         return partCount(Kind.MICROPHONE) > 0;
+    }
+
+    /** Whether any part is of a kind that {@code test} picks. */
+    public boolean has(java.util.function.Predicate<Kind> test) {
+        for (Part p : parts) {
+            if (test.test(p.kind())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public int partCount(Kind kind) {

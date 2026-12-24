@@ -447,7 +447,7 @@ class AnalogDiesTest {
         hot.run(20);
         double[] out = hot.watch("OUT", 20, 0.05);
         assertTrue(out[0] < 1 && out[2] > 4.8, "asked for 19 W, it cuts out and comes back: " + out[0] + " to " + out[2]);
-        double celsius = hot.shows();
+        double celsius = hot.shows() * 100;
         assertTrue(celsius > 135 && celsius < 175, "at " + celsius + " C");
         assertFalse(hot.failed());
 

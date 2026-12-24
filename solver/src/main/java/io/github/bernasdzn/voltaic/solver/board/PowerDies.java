@@ -225,7 +225,7 @@ final class PowerDies {
                     q.setTemperature(celsius + 273.15);
                 }
             }
-            showA = celsius;
+            showA = celsius / 100;
         }
 
         @Override

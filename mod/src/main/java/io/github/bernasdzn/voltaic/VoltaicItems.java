@@ -26,6 +26,8 @@ import io.github.bernasdzn.voltaic.content.fuse.FuseItem;
 import io.github.bernasdzn.voltaic.content.tools.MultimeterItem;
 import io.github.bernasdzn.voltaic.content.wire.WireSpoolItem;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
+import java.util.EnumMap;
+import java.util.Map;
 import net.minecraft.world.item.Item;
 
 public final class VoltaicItems {
@@ -167,20 +169,120 @@ public final class VoltaicItems {
 
     public static final ItemEntry<Item> SPARK_GAP = simple("spark_gap");
     public static final ItemEntry<Item> COHERER = simple("coherer");
-    // logic chips
-    public static final ItemEntry<Item> SHIFT_REGISTER_CHIP = simple("shift_register_chip");
-    public static final ItemEntry<Item> FLIP_FLOP_CHIP = simple("flip_flop_chip");
-    public static final ItemEntry<Item> REGISTER_CHIP = simple("register_chip");
-    public static final ItemEntry<Item> ADDER_CHIP = simple("adder_chip");
-    public static final ItemEntry<Item> MUX_CHIP = simple("mux_chip");
-    public static final ItemEntry<Item> PROM_CHIP = simple("prom_chip");
-    // sensors and analog ICs
+    // sensors
     public static final ItemEntry<Item> THERMISTOR = simple("thermistor");
     public static final ItemEntry<Item> PHOTOCELL = simple("photocell");
     public static final ItemEntry<Item> PHOTODIODE = simple("photodiode");
     public static final ItemEntry<Item> CARBON_MICROPHONE = simple("carbon_microphone");
     public static final ItemEntry<Item> SEARCH_COIL = simple("search_coil");
-    public static final ItemEntry<Item> DUAL_OP_AMP = simple("dual_op_amp");
+
+    // dies come as wafers, one of MOSFETs and one of bipolar transistors, and a saw cuts out the chips
+    public static final ItemEntry<Item> CMOS_WAFER = simple("cmos_wafer");
+    public static final ItemEntry<Item> BIPOLAR_WAFER = simple("bipolar_wafer");
+
+    /** The items of the board parts that have no field of their own: everyday components and every chip. */
+    private static final Map<BoardDesign.Kind, ItemEntry<Item>> PARTS = parts();
+
+    private static Map<BoardDesign.Kind, ItemEntry<Item>> parts() {
+        Map<BoardDesign.Kind, ItemEntry<Item>> map = new EnumMap<>(BoardDesign.Kind.class);
+        for (BoardDesign.Kind kind : BoardDesign.Kind.values()) {
+            String name = itemName(kind);
+            if (name != null) {
+                map.put(kind, simple(name));
+            }
+        }
+        return map;
+    }
+
+    /** The items of the everyday components and the chips, in the order of their kinds. */
+    public static java.util.Collection<ItemEntry<Item>> commonParts() {
+        return java.util.Collections.unmodifiableCollection(PARTS.values());
+    }
+
+    /** What the item of a kind in {@link #PARTS} is called, or null for the others. */
+    @org.jetbrains.annotations.Nullable
+    private static String itemName(BoardDesign.Kind kind) {
+        return switch (kind) {
+            case SHIFT_REGISTER -> "shift_register_chip";
+            case DUAL_FLIP_FLOP -> "flip_flop_chip";
+            case REGISTER -> "register_chip";
+            case ADDER -> "adder_chip";
+            case MUX -> "mux_chip";
+            case PROM -> "prom_chip";
+            case OPAMP -> "dual_op_amp";
+            case ELECTROLYTIC -> "electrolytic_capacitor";
+            case RESISTOR_NETWORK -> "resistor_network";
+            case FERRITE -> "ferrite_bead";
+            case TRANSFORMER -> "board_transformer";
+            case QUARTZ -> "quartz_crystal";
+            case SCHOTTKY -> "schottky_diode";
+            case BRIDGE -> "bridge_rectifier";
+            case JFET -> "jfet";
+            case DARLINGTON -> "darlington_transistor";
+            case IGBT -> "igbt";
+            case SCR -> "thyristor";
+            case TRIAC -> "triac";
+            case TVS -> "tvs_diode";
+            case POLYFUSE -> "resettable_fuse";
+            case OPTOCOUPLER -> "optocoupler";
+            case PHOTOTRANSISTOR -> "phototransistor";
+            case RGB_LED -> "rgb_led";
+            case SEVEN_SEGMENT -> "seven_segment_display";
+            case SLIDE_SWITCH -> "slide_switch";
+            case COIN_CELL -> "coin_cell";
+            case TIMER -> "timer_chip";
+            case DUAL_TIMER -> "dual_timer_chip";
+            case OPAMP_SINGLE -> "op_amp";
+            case OPAMP_QUAD -> "quad_op_amp";
+            case OPAMP_JFET -> "jfet_op_amp";
+            case COMPARATOR_DUAL -> "dual_comparator";
+            case COMPARATOR_QUAD -> "quad_comparator";
+            case AUDIO_AMP -> "audio_amplifier";
+            case TEMP_SENSOR -> "temperature_sensor";
+            case BAR_DRIVER -> "bar_driver";
+            case ANALOG_SWITCH -> "analog_switch";
+            case ANALOG_MUX -> "analog_selector";
+            case REGULATOR_5V -> "regulator_5v";
+            case REGULATOR_12V -> "regulator_12v";
+            case REGULATOR_NEG5V -> "regulator_neg5v";
+            case REGULATOR_ADJ -> "regulator_adjustable";
+            case REGULATOR_3V3 -> "regulator_3v3";
+            case SHUNT_REFERENCE -> "shunt_reference";
+            case DARLINGTON_ARRAY -> "darlington_array";
+            case MOTOR_DRIVER -> "motor_driver";
+            case QUAD_NAND -> "quad_nand_chip";
+            case QUAD_NOR -> "quad_nor_chip";
+            case HEX_INVERTER -> "hex_inverter_chip";
+            case QUAD_AND -> "quad_and_chip";
+            case TRIPLE_NAND3 -> "triple_nand3_chip";
+            case HEX_SCHMITT -> "hex_schmitt_chip";
+            case DUAL_NAND4 -> "dual_nand4_chip";
+            case QUAD_OR -> "quad_or_chip";
+            case QUAD_XOR -> "quad_xor_chip";
+            case QUAD_SCHMITT_NAND -> "quad_schmitt_nand_chip";
+            case QUAD_BUFFER -> "quad_buffer_chip";
+            case OCTAL_BUFFER -> "octal_buffer_chip";
+            case BUS_TRANSCEIVER -> "bus_transceiver_chip";
+            case DECODER_3TO8 -> "decoder_3to8_chip";
+            case DUAL_DECODER_2TO4 -> "dual_decoder_2to4_chip";
+            case SELECTOR_8TO1 -> "selector_8to1_chip";
+            case PRIORITY_ENCODER -> "priority_encoder_chip";
+            case MAGNITUDE_COMPARATOR -> "magnitude_comparator_chip";
+            case SEGMENT_DRIVER -> "segment_driver_chip";
+            case SHIFT_REGISTER_8 -> "shift_register_8_chip";
+            case PARALLEL_LOAD_REGISTER -> "parallel_load_register_chip";
+            case SERIAL_IN_REGISTER -> "serial_in_register_chip";
+            case OCTAL_LATCH -> "octal_latch_chip";
+            case OCTAL_FLIP_FLOP -> "octal_flip_flop_chip";
+            case DUAL_JK -> "dual_jk_chip";
+            case COUNTER_4BIT -> "counter_4bit_chip";
+            case DECADE_COUNTER -> "decade_counter_chip";
+            case JOHNSON_COUNTER -> "johnson_counter_chip";
+            case RIPPLE_COUNTER -> "ripple_counter_chip";
+            case OSCILLATOR_COUNTER -> "oscillator_counter_chip";
+            default -> null;
+        };
+    }
 
     /** The item a board part is made from, or null for copper (traces, vias). */
     @org.jetbrains.annotations.Nullable
@@ -226,19 +328,13 @@ public final class VoltaicItems {
             case KEY -> TELEGRAPH_KEY.get();
             case SPARK_GAP -> SPARK_GAP.get();
             case COHERER -> COHERER.get();
-            case SHIFT_REGISTER -> SHIFT_REGISTER_CHIP.get();
-            case DUAL_FLIP_FLOP -> FLIP_FLOP_CHIP.get();
-            case REGISTER -> REGISTER_CHIP.get();
-            case ADDER -> ADDER_CHIP.get();
-            case MUX -> MUX_CHIP.get();
-            case PROM -> PROM_CHIP.get();
             case THERMISTOR -> THERMISTOR.get();
             case PHOTOCELL -> PHOTOCELL.get();
             case PHOTODIODE -> PHOTODIODE.get();
             case MICROPHONE -> CARBON_MICROPHONE.get();
             case SEARCH_COIL -> SEARCH_COIL.get();
-            case OPAMP -> DUAL_OP_AMP.get();
             case WIRE, VIA, TIE, LABEL -> null;
+            default -> PARTS.get(kind).get();
         };
     }
 

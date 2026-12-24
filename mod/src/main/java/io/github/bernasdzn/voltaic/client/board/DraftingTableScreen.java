@@ -133,11 +133,26 @@ public class DraftingTableScreen extends Screen {
         Component name() {
             return Component.translatable(key);
         }
+
+        /** Its name in the list, which is narrow: a chip's type number first, where it can be read. */
+        String listed() {
+            String name = name().getString();
+            if (kind == null || !kind.isIntegrated()) {
+                return name;
+            }
+            return kind.marking().replace("VT", "") + " " + name.replace(" (" + kind.marking() + ")", "");
+        }
     }
 
     /** Category headings in list order; a category not named here goes last. */
     private static final List<String> CATEGORIES = List.of("tools", "traces", "passive", "semiconductor", "tubes",
-        "control", "output", "protection", "radio", "sensors", "analog", "pins", "other");
+        "control", "output", "protection", "radio", "sensors", "analog", "power", "logic", "decoders", "registers",
+        "counters", "pins", "other");
+    /** Categories folded away by a click on their heading, kept while the game runs. */
+    private static final java.util.Set<String> FOLDED = new java.util.HashSet<>();
+
+    /** A category heading as listed. */
+    private record Heading(String category, String name, boolean folded) {}
 
     /** The category a part kind is listed under. */
     static String categoryOf(Kind k) {
@@ -186,7 +201,7 @@ public class DraftingTableScreen extends Screen {
     /** The selected pin's name ("CLK", "SEND"). */
     private EditBox pinNameBox;
     private EditBox searchBox;
-    /** The list as shown: a category heading (a String) or a {@link Tool}, filtered by the search. */
+    /** The list as shown: a {@link Heading} or a {@link Tool}, filtered by the search. */
     private final List<Object> listRows = new ArrayList<>();
     private int listScroll;
     private boolean draggingScrollbar;
@@ -327,11 +342,14 @@ public class DraftingTableScreen extends Screen {
                 if (!q.isEmpty() && !name.contains(q) && !heading.toLowerCase(Locale.ROOT).contains(q)) {
                     continue;
                 }
+                boolean folded = q.isEmpty() && FOLDED.contains(cat);
                 if (!headed) {
-                    listRows.add(heading);
+                    listRows.add(new Heading(cat, heading, folded));
                     headed = true;
                 }
-                listRows.add(t);
+                if (!folded) {
+                    listRows.add(t);
+                }
             }
         }
         listScroll = Math.max(0, Math.min(listScroll, listRows.size() - LIST_ROWS));
@@ -376,18 +394,19 @@ public class DraftingTableScreen extends Screen {
         for (int r = 0; r < LIST_ROWS && listScroll + r < listRows.size(); r++) {
             Object row = listRows.get(listScroll + r);
             int y = y0 + r * ROW;
-            if (row instanceof String heading) {
-                g.drawString(font, font.plainSubstrByWidth(heading.toUpperCase(Locale.ROOT), textW), x + 1, y + 2, DIM, false);
+            boolean hover = mouseX >= x && mouseX < x + textW && mouseY >= y && mouseY < y + ROW;
+            if (row instanceof Heading heading) {
+                g.drawString(font, font.plainSubstrByWidth((heading.folded() ? "+ " : "- ") + heading.name().toUpperCase(Locale.ROOT),
+                    textW), x + 1, y + 2, hover ? TEXT : DIM, false);
                 continue;
             }
             Tool t = (Tool) row;
-            boolean hover = mouseX >= x && mouseX < x + textW && mouseY >= y && mouseY < y + ROW;
             if (t == tool) {
                 g.fill(x, y, x + textW, y + ROW, 0xFF6B4E33);
             } else if (hover) {
                 g.fill(x, y, x + textW, y + ROW, 0xFF45331F);
             }
-            g.drawString(font, font.plainSubstrByWidth(t.name().getString(), textW - 6), x + 5, y + 2,
+            g.drawString(font, font.plainSubstrByWidth(t.listed(), textW - 6), x + 5, y + 2,
                 t == tool ? 0xFFFFE8B0 : TEXT, false);
         }
         if (listRows.isEmpty()) {
@@ -1057,6 +1076,11 @@ public class DraftingTableScreen extends Screen {
             if (r < listRows.size() && listRows.get(r) instanceof Tool t) {
                 setFocused(null);
                 pickTool(t);
+            } else if (r < listRows.size() && listRows.get(r) instanceof Heading heading) {
+                if (!FOLDED.remove(heading.category())) {
+                    FOLDED.add(heading.category());
+                }
+                filterList();
             }
             return true;
         }
@@ -1333,7 +1357,7 @@ public class DraftingTableScreen extends Screen {
         int index = design.parts().indexOf(p);
         double now = preview.control(index);
         switch (p.kind()) {
-            case SWITCH -> preview.setControl(index, now >= 0.5 ? 0 : 1);
+            case SWITCH, SLIDE_SWITCH -> preview.setControl(index, now >= 0.5 ? 0 : 1);
             case BUTTON, KEY -> {
                 preview.setControl(index, 1);
                 buttonsDown.put(index, animTime + (p.kind() == Kind.KEY ? 0.25 : 0.5));

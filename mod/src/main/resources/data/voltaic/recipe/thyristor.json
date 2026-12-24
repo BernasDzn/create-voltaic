@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "voltaic:npn_transistor"
+    },
+    {
+      "item": "voltaic:pnp_transistor"
+    },
+    {
+      "item": "create:iron_sheet"
+    }
+  ],
+  "result": {
+    "id": "voltaic:thyristor",
+    "count": 1
+  }
+}
