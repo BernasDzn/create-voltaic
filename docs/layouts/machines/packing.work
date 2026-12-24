@@ -1,0 +1,14 @@
+# packing kept at work, for the benchmark: read by MachineScript, `loop` on
+use 8 1 0
+digits 2 7 2 0 6 2 0 00 60
+put 8 4 1 minecraft:apple 64
+wait 40
+key 5 2 0 +
+wait 12
+key 5 2 0 +
+wait 12
+key 5 2 0 +
+wait 12
+loop
+put 8 4 1 minecraft:apple 64
+wait 100

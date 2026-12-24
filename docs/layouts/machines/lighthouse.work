@@ -1,0 +1,10 @@
+# lighthouse kept at work, for the benchmark: read by MachineScript, `loop` on
+set 3 1 0 0 1
+set 3 1 0 2 1
+set 2 1 0 0 1
+set 3 2 0 1 0
+use 1 2 0
+wait 40
+loop
+state 2 10 2 filament lit 200
+state 2 10 2 filament cold 200

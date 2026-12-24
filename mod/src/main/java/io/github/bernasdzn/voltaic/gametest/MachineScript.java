@@ -1,0 +1,294 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.gametest;
+
+import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
+import io.github.bernasdzn.voltaic.content.board.PanelLayout;
+import io.github.bernasdzn.voltaic.grid.LevelGrid;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
+import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
+import io.github.bernasdzn.voltaic.util.Placement;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * A player at a machine: works through a script a line at a time, clicking keys, throwing levers
+ * and looking for what must follow. Tests run one to its end; a benchmark's says {@code loop}, and
+ * from there on is played over and over, with what went wrong counted.
+ *
+ * <p>Lines of a script, positions from the schematic's corner:
+ * <pre>
+ *   wait TICKS
+ *   use X Y Z                                   right-click a block
+ *   key X Y Z LABEL                             click the key with that label on a covered board
+ *   set X Y Z PART POSITION                     a knob or switch of a board, by part index, 0 to 1
+ *   drop X Y Z ITEM                             an item falls into this place
+ *   digits N  X Y Z ...  TEXT  WITHIN           the seven-segment digits of N boards, left to right (_ dark, ? any)
+ *   level X Y Z TERMINAL LOW HIGH WITHIN        volts from a board's ground
+ *   carrier X Y Z                               prints the radio a board's tuned circuit holds, for finding a knob's place
+ *   state X Y Z PROPERTY VALUE WITHIN           a block state property
+ *   block X Y Z BLOCK WITHIN                    what block stands there
+ *   put X Y Z ITEM COUNT                        a stack in the first slot of a container
+ *   note X Y Z PITCH                            a note block's harp sounds at a place, pitch 0.5 to 2
+ *   loop                                        the lines from here on are played again and again
+ * </pre>
+ */
+public final class MachineScript {
+    /** Seven-segment patterns by the character they show, segments a to g as bits 0 to 6. */
+    private static final String[] GLYPHS = {"0abcdef", "1bc", "2abdeg", "3abcdg", "4bcfg", "5acdfg", "6acdefg", "6cdefg", "7abc",
+        "8abcdefg", "9abcdfg", "9abcfg", "_", "-g"};
+
+    private final ServerLevel level;
+    private final Player player;
+    private final String name;
+    private final BlockPos at;
+    private final List<String> script;
+    private int line;
+    private long since;
+    private long now;
+    private String failure;
+    private boolean told = true;
+    private double patience = 1;
+    private int loop = -1;
+    private int rounds;
+    private int failures;
+
+    public MachineScript(ServerLevel level, Player player, String name, BlockPos at, List<String> script) {
+        this.level = level;
+        this.player = player;
+        this.name = name;
+        this.at = at;
+        this.script = script;
+    }
+
+    /** Says nothing of the lines that hold, and waits {@code patience} times as long for each. */
+    public MachineScript quietly(double patience) {
+        told = false;
+        this.patience = patience;
+        return this;
+    }
+
+    /** Goes on with the script, {@code now} ticks from whenever its clock began. */
+    public void tick(long now) {
+        this.now = now;
+        while (!done() && failure == null && step(script.get(line))) {
+            line++;
+            since = now;
+            if (line == script.size() && loop >= 0) {
+                line = loop;
+                rounds++;
+                return;
+            }
+        }
+        if (failure != null && loop >= 0) {
+            // the player shrugs and goes on with the next line
+            failures++;
+            failure = null;
+            line = line + 1 < script.size() ? line + 1 : loop;
+            since = now;
+        }
+    }
+
+    public boolean done() {
+        return line >= script.size();
+    }
+
+    /** What went wrong, or null. */
+    public String failure() {
+        return failure;
+    }
+
+    /** How often a looping script has been played through. */
+    public int rounds() {
+        return rounds;
+    }
+
+    /** How many lines of a looping script didn't hold. */
+    public int failures() {
+        return failures;
+    }
+
+    /** Does or checks a line; false to try it again next tick. */
+    private boolean step(String l) {
+        String[] w = l.split(" ");
+        long waited = now - since;
+        switch (w[0]) {
+            case "loop" -> {
+                loop = line + 1;
+                return true;
+            }
+            case "wait" -> {
+                return waited >= Integer.parseInt(w[1]);
+            }
+            case "use" -> {
+                BlockPos p = pos(w, 1);
+                click(p, Vec3.atCenterOf(p));
+                return true;
+            }
+            case "key" -> {
+                BlockPos p = pos(w, 1);
+                BlockState state = level.getBlockState(p);
+                for (PanelLayout.Item i : PanelLayout.of(board(p).design()).items()) {
+                    if (i.kind() == BoardDesign.Kind.BUTTON && i.label().equals(w[4])) {
+                        click(p, Vec3.atLowerCornerOf(p).add(Placement.SURFACE_FLAT.pixel(state, i.x(), PanelLayout.TOP, i.z())));
+                        return true;
+                    }
+                }
+                throw new IllegalStateException(l + ": no such key");
+            }
+            case "set" -> {
+                if (!(LevelGrid.get(level).device(pos(w, 1)) instanceof BoardDevice d)) {
+                    throw new IllegalStateException(l + ": no board");
+                }
+                d.setControl(Integer.parseInt(w[4]), Double.parseDouble(w[5]));
+                return true;
+            }
+            case "put" -> {
+                Container c = (Container) level.getBlockEntity(pos(w, 1));
+                c.setItem(0, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(w[4])), Integer.parseInt(w[5])));
+                return true;
+            }
+            case "note" -> {
+                level.playSound(null, pos(w, 1), SoundEvents.NOTE_BLOCK_HARP.value(), SoundSource.RECORDS, 3, Float.parseFloat(w[4]));
+                return true;
+            }
+            case "drop" -> {
+                Vec3 v = Vec3.atBottomCenterOf(pos(w, 1)).add(0, 0.6, 0);
+                ItemEntity e = new ItemEntity(level, v.x, v.y, v.z,
+                    new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(w[4]))), 0, 0, 0);
+                level.addFreshEntity(e);
+                return true;
+            }
+            case "digits" -> {
+                int n = Integer.parseInt(w[1]);
+                StringBuilder shown = new StringBuilder();
+                for (int i = 0; i < n; i++) {
+                    shown.append(digits(pos(w, 2 + 3 * i)));
+                }
+                return check(l, waited, shown.toString().matches(w[2 + 3 * n].replace('?', '.')), "shows " + shown);
+            }
+            case "level" -> {
+                BlockPos p = pos(w, 1);
+                double v = volts(p, Integer.parseInt(w[4]));
+                return check(l, waited, v >= Double.parseDouble(w[5]) && v <= Double.parseDouble(w[6]),
+                    String.format(Locale.ROOT, "stands at %.2f V", v));
+            }
+            case "carrier" -> {
+                CircuitBoardBlockEntity be = (CircuitBoardBlockEntity) level.getBlockEntity(pos(w, 1));
+                System.out.printf(Locale.ROOT, "[machine-test %s t=%d] %s: %.3g V at %.0f Hz%n", name, now, l,
+                    be.device().board().largestCarrier(), be.device().board().carrierBand().frequency());
+                return true;
+            }
+            case "state" -> {
+                BlockState s = level.getBlockState(pos(w, 1));
+                String v = s.getProperties().stream().filter(p -> p.getName().equals(w[4])).findFirst()
+                    .map(p -> s.getValue(p).toString().toLowerCase(Locale.ROOT)).orElse("no such property");
+                return check(l, waited, v.equals(w[5]), "is " + v + " (" + s + ")");
+            }
+            case "block" -> {
+                BlockState s = level.getBlockState(pos(w, 1));
+                return check(l, waited, BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString().equals(w[4]), "holds " + s);
+            }
+            default -> throw new IllegalStateException("unknown line " + l);
+        }
+    }
+
+    private boolean check(String l, long waited, boolean holds, String shows) {
+        if (holds) {
+            if (told) {
+                System.out.println("[machine-test " + name + " t=" + now + "] after " + waited + ": " + l);
+            }
+        } else if (waited >= Integer.parseInt(l.substring(l.lastIndexOf(' ') + 1)) * patience) {
+            failure = name + ", line " + (line + 1) + " (" + l + "): " + shows;
+        }
+        return holds;
+    }
+
+    private void click(BlockPos p, Vec3 hit) {
+        BlockState state = level.getBlockState(p);
+        state.useWithoutItem(level, player, new BlockHitResult(hit, Direction.NORTH, p, false));
+    }
+
+    private BlockPos pos(String[] w, int i) {
+        return at.offset(Integer.parseInt(w[i]), Integer.parseInt(w[i + 1]), Integer.parseInt(w[i + 2]));
+    }
+
+    private CircuitBoardBlockEntity board(BlockPos p) {
+        if (level.getBlockEntity(p) instanceof CircuitBoardBlockEntity be && be.design() != null) {
+            return be;
+        }
+        throw new IllegalStateException("no board at " + p.subtract(at).toShortString());
+    }
+
+    private double volts(BlockPos p, int terminal) {
+        if (!(LevelGrid.get(level).device(p) instanceof BoardDevice d)) {
+            return Double.NaN;
+        }
+        List<BoardDesign.Pin> pins = board(p).design().pins();
+        for (int g = 0; g < pins.size(); g++) {
+            if (pins.get(g).kind() == BoardDesign.PinKind.GND) {
+                return d.pinVoltage(terminal) - d.pinVoltage(g);
+            }
+        }
+        return d.pinVoltage(terminal);
+    }
+
+    /** What the seven-segment digits of the board at {@code p} show, in the order they were drawn. */
+    private String digits(BlockPos p) {
+        BoardDesign d = board(p).design();
+        if (!(LevelGrid.get(level).device(p) instanceof BoardDevice device)) {
+            return "?";
+        }
+        float[] shown = device.indicators();
+        List<BoardDesign.Part> parts = d.parts();
+        StringBuilder out = new StringBuilder();
+        parts.stream().filter(q -> q.kind() == BoardDesign.Kind.SEVEN_SEGMENT)
+            .sorted(java.util.Comparator.comparingInt(BoardDesign.Part::x)).forEach(q -> {
+                int i = parts.indexOf(q) * 2;
+                int packed = i < shown.length ? (int) shown[i] : 0;
+                StringBuilder lit = new StringBuilder();
+                for (int s = 0; s < 7; s++) {
+                    if ((packed >> 3 * s & 7) > 1) {
+                        lit.append((char) ('a' + s));
+                    }
+                }
+                String c = "?";
+                for (String g : GLYPHS) {
+                    if (g.substring(1).contentEquals(lit)) {
+                        c = g.substring(0, 1);
+                    }
+                }
+                out.append(c);
+            });
+        return out.toString();
+    }
+}

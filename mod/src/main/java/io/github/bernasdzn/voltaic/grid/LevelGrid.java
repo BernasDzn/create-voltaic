@@ -333,7 +333,7 @@ public final class LevelGrid extends SavedData {
     }
 
     /** Each tick, after the blocks have ticked: strings the copied wires whose ends are both ready. */
-    void servicePending() {
+    private void servicePending() {
         if (pending.isEmpty() || level == null) {
             return;
         }
@@ -390,7 +390,7 @@ public final class LevelGrid extends SavedData {
      * Every few ticks: smokes overheated cables, burns through the ones past the burnout
      * temperature, and sends temperatures to clients so hot cables glow.
      */
-    void serviceCables(long gameTime) {
+    private void serviceCables(long gameTime) {
         if (level == null || gameTime % HEAT_INTERVAL != 0 || cables.isEmpty()) {
             return;
         }
@@ -467,19 +467,59 @@ public final class LevelGrid extends SavedData {
     // ---- ticking ---------------------------------------------------------------
 
     void beginTick() {
+        long t0 = System.nanoTime();
         grid.beginTick();
+        long waited = System.nanoTime() - t0;
         boards.beginTick();
+        load = new Load(waited, boards.waitNanos(), boards.swapNanos(), 0, 0);
+    }
+
+    /**
+     * What the grid cost the server thread in the last tick, in nanoseconds: waiting for networks
+     * and for boards that were still being solved, swapping values with the boards, looking after
+     * wires and machine frames, and starting the next solves (rebuilding changed networks first).
+     */
+    public record Load(long networksWait, long boardsWait, long swap, long service, long start) {
+        public long total() {
+            return networksWait + boardsWait + swap + service + start;
+        }
+
+        Load serviced(long nanos) {
+            return new Load(networksWait, boardsWait, swap, nanos, start);
+        }
+
+        Load started(long nanos) {
+            return new Load(networksWait, boardsWait, swap, service, nanos);
+        }
+    }
+
+    private Load load = new Load(0, 0, 0, 0, 0);
+    private Load lastLoad = load;
+
+    /** The last whole tick's (see {@link Load}). */
+    public Load lastLoad() {
+        return lastLoad;
+    }
+
+    /** While the grid is idle, at the start of a tick: hot wires, and machine frames and who touches them. */
+    void service(long gameTime) {
+        long t0 = System.nanoTime();
+        serviceCables(gameTime);
+        io.github.bernasdzn.voltaic.content.earthing.FrameService.service(level, this);
+        load = load.serviced(System.nanoTime() - t0);
     }
 
     /** {@code spareNanos}: how long from now the server will not wait for the solves (see {@link TickClock}). */
     void endTick(long spareNanos) {
-        if (grid.devices().isEmpty()) {
-            return;
+        long t0 = System.nanoTime();
+        servicePending();
+        if (!grid.devices().isEmpty()) {
+            pauseUnloaded();
+            grid.endTick(TICK_SECONDS, SOLVER, spareNanos - (System.nanoTime() - t0));
+            boards.endTick(TICK_SECONDS, BOARDS, spareNanos - (System.nanoTime() - t0));
+            setDirty(); // charge, temperatures etc. change every tick
         }
-        pauseUnloaded();
-        grid.endTick(TICK_SECONDS, SOLVER, spareNanos);
-        boards.endTick(TICK_SECONDS, BOARDS, spareNanos);
-        setDirty(); // charge, temperatures etc. change every tick
+        lastLoad = load.started(System.nanoTime() - t0);
     }
 
     /** How often running networks are looked over for having gone out of the loaded world, ticks. */

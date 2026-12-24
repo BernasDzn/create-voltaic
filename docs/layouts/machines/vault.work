@@ -1,0 +1,15 @@
+# vault kept at work, for the benchmark: read by MachineScript, `loop` on
+use 5 2 0
+wait 30
+loop
+key 6 3 0 2
+wait 12
+key 6 3 0 5
+wait 12
+key 6 2 0 8
+wait 12
+key 6 2 0 0
+wait 12
+state 3 1 2 open true 40
+state 3 1 2 open false 160
+wait 10

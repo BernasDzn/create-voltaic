@@ -1,0 +1,9 @@
+# link kept at work, for the benchmark: read by MachineScript, `loop` on
+use 17 1 0
+wait 30
+set 16 2 0 0 1
+set 15 2 0 2 1
+wait 20
+loop
+key 16 1 0 SEND
+wait 90

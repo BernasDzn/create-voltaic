@@ -1,0 +1,6 @@
+# weather kept at work, for the benchmark: read by MachineScript, `loop` on
+use 1 1 0
+level 2 2 0 0 0.5 5 100
+loop
+level 3 1 0 0 0.5 5 20
+wait 20

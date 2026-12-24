@@ -1,0 +1,5 @@
+# theatre kept at work, for the benchmark: read by MachineScript, `loop` on
+use 5 1 0
+loop
+state 10 8 0 lit true 200
+state 10 8 0 lit false 200

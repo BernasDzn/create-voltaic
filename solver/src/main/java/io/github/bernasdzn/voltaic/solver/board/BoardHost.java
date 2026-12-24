@@ -69,7 +69,27 @@ public final class BoardHost {
      * the grid. Call after {@link ElectricalGrid#beginTick()}.
      */
     public void beginTick() {
+        long t0 = System.nanoTime();
         simulator.beginTick();
+        long t1 = System.nanoTime();
+        swap();
+        waitNanos = t1 - t0;
+        swapNanos = System.nanoTime() - t1;
+    }
+
+    private long waitNanos, swapNanos;
+
+    /** Wall time the last {@link #beginTick} waited for boards that were still at work, in nanoseconds. */
+    public long waitNanos() {
+        return waitNanos;
+    }
+
+    /** Wall time the last {@link #beginTick} took to swap values between the boards and the grid, in nanoseconds. */
+    public long swapNanos() {
+        return swapNanos;
+    }
+
+    private void swap() {
         List<BoardDevice> present = new ArrayList<>();
         for (Device d : grid.devices()) {
             if (d instanceof BoardDevice b && !paused(b)) {

@@ -204,6 +204,11 @@ public final class RigPart {
     }
 
     int terminal(String key) {
+        return terminal(block, state, name, key);
+    }
+
+    /** The terminal a page calls {@code key} on a block it calls {@code name}. */
+    public static int terminal(ElectricalBlock block, BlockState state, String name, String key) {
         List<String> have = new ArrayList<>();
         for (int t : terminals(block, state)) {
             String k = terminalKey(block, state, t);

@@ -1,0 +1,10 @@
+# organ kept at work, for the benchmark: read by MachineScript, `loop` on
+use 4 3 1
+wait 40
+loop
+use 12 1 0
+wait 12
+use 6 1 0
+wait 12
+use 1 1 0
+wait 12

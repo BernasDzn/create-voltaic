@@ -1,0 +1,16 @@
+# quiz kept at work, for the benchmark: read by MachineScript, `loop` on
+use 1 1 0
+digits 1 3 2 0 _ 40
+loop
+key 5 2 0 BUZZ
+digits 1 3 2 0 3 40
+wait 20
+key 2 2 0 NEXT
+digits 1 3 2 0 _ 40
+wait 10
+key 7 2 0 BUZZ
+digits 1 3 2 0 1 40
+wait 20
+key 2 2 0 NEXT
+digits 1 3 2 0 _ 40
+wait 10

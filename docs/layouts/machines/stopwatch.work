@@ -1,0 +1,8 @@
+# stopwatch kept at work, for the benchmark: read by MachineScript, `loop` on
+use 1 1 0
+digits 4 5 2 0 4 2 0 3 2 0 2 2 0 0000 40
+wait 10
+key 4 1 0 START
+loop
+digits 4 5 2 0 4 2 0 3 2 0 2 2 0 ???5 40
+digits 4 5 2 0 4 2 0 3 2 0 2 2 0 ???0 40

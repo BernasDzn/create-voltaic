@@ -1,0 +1,9 @@
+# beats kept at work, for the benchmark: read by MachineScript, `loop` on
+use 1 1 0
+wait 40
+set 7 2 0 1 1
+loop
+state 8 2 3 powered true 100
+state 8 2 3 powered false 60
+state 6 2 3 powered true 60
+state 6 2 3 powered false 60

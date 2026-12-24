@@ -1,0 +1,10 @@
+# departures kept at work, for the benchmark: read by MachineScript, `loop` on
+use 8 1 0
+wait 30
+loop
+key 7 1 0 10+
+wait 10
+key 7 1 0 1+
+wait 10
+key 7 1 0 1
+wait 20

@@ -1,0 +1,7 @@
+# radiobell kept at work, for the benchmark: read by MachineScript, `loop` on
+wait 60
+loop
+key 2 1 0 RING
+state 18 3 2 powered true 60
+state 18 3 2 powered false 100
+wait 10

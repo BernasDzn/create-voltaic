@@ -59,6 +59,19 @@ neoForge {
                 systemProperty 'voltaic.grid.budgetNanos', '1000000000000'
             }
         }
+        // measures scenes at the game's own pace: see bench/WorldBench
+        benchServer {
+            server()
+            gameDirectory = file('run/bench')
+            programArgument '--nogui'
+            systemProperty 'voltaic.layouts', rootProject.file('docs/layouts/radio').absolutePath
+            systemProperty 'voltaic.bench', findProperty('voltaic.bench') ?: 'empty, all, all!'
+            systemProperty 'voltaic.bench.out', findProperty('voltaic.bench.out') ?: file('run/bench/bench.jsonl').absolutePath
+            if (findProperty('voltaic.bench.settle')) systemProperty 'voltaic.bench.settle', findProperty('voltaic.bench.settle')
+            if (findProperty('voltaic.bench.ticks')) systemProperty 'voltaic.bench.ticks', findProperty('voltaic.bench.ticks')
+            if (findProperty('voltaic.bench.jfr')) jvmArgument "-XX:StartFlightRecording=filename=${findProperty('voltaic.bench.jfr')},settings=profile,dumponexit=true"
+            jvmArgument "-Xmx${findProperty('voltaic.bench.heap') ?: '4g'}"
+        }
         data {
             data()
             programArguments.addAll '--mod', project.mod_id, '--all',
@@ -95,6 +108,7 @@ dependencies {
 // Ship the solver classes inside the mod jar.
 tasks.named('jar') {
     from(project(':solver').sourceSets.main.output)
+    exclude 'io/github/bernasdzn/voltaic/bench/**' // for this repository's benchServer run only
 }
 
 // Fill in neoforge.mods.toml from gradle.properties.
@@ -157,4 +171,24 @@ tasks.register('writeCompileClasspath') {
 // slowed and disturbed later runs
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     doFirst { delete file('run/world') }
+}
+
+// the benchmark starts from an empty flat world, with nothing in it that moves by itself
+tasks.matching { it.name == 'runBenchServer' }.configureEach {
+    doFirst {
+        def dir = file('run/bench')
+        delete new File(dir, 'world')
+        dir.mkdirs()
+        new File(dir, 'eula.txt').text = 'eula=true\n'
+        new File(dir, 'server.properties').text = """
+            level-type=minecraft\\:flat
+            generate-structures=false
+            online-mode=false
+            server-port=25599
+            view-distance=10
+            simulation-distance=10
+            max-tick-time=-1
+            difficulty=peaceful
+        """.stripIndent()
+    }
 }

@@ -1,0 +1,6 @@
+# crossing kept at work, for the benchmark: read by MachineScript, `loop` on
+use 1 1 0
+wait 60
+loop
+key 2 2 0 PRESS
+wait 200

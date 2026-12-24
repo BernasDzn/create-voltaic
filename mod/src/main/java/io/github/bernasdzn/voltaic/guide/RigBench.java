@@ -72,18 +72,18 @@ public final class RigBench implements Bench {
         }
     }
 
-    private record Joint(String a, String b, Wire.Gauge gauge, double length, int line) {}
+    public record Joint(String a, String b, Wire.Gauge gauge, double length, int line) {}
 
     public record Spin(BlockPos pos, Expr rpm) {}
 
     public static final class Plan {
         public final List<Placed> blocks = new ArrayList<>();
-        private final List<Joint> wires = new ArrayList<>();
+        public final List<Joint> wires = new ArrayList<>();
         public final List<Spin> spins = new ArrayList<>();
         private double tick;
     }
 
-    static Plan plan(Fields f) {
+    public static Plan plan(Fields f) {
         Plan plan = new Plan();
         for (Fields.Field x : f.each("block")) {
             plan.blocks.add(LiveSpec.at(x, () -> block(x)));

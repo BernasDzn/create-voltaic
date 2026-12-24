@@ -74,8 +74,7 @@ public final class GridEvents {
         if (event.getLevel() instanceof ServerLevel level) {
             LevelGrid grid = LevelGrid.get(level);
             grid.beginTick();
-            grid.serviceCables(level.getGameTime());
-            io.github.bernasdzn.voltaic.content.earthing.FrameService.service(level, grid);
+            grid.service(level.getGameTime());
         }
     }
 
@@ -83,7 +82,6 @@ public final class GridEvents {
     public static void onLevelTickEnd(LevelTickEvent.Post event) {
         if (event.getLevel() instanceof ServerLevel level) {
             LevelGrid grid = LevelGrid.get(level);
-            grid.servicePending();
             grid.endTick(TickClock.spareNanos(level.getServer()));
         }
     }

@@ -1,0 +1,10 @@
+# alarm kept at work, for the benchmark: read by MachineScript, `loop` on
+use 1 2 3
+wait 30
+set 3 2 3 0 1
+wait 40
+drop 3 2 1 minecraft:stone
+level 2 2 3 0 3 6 40
+loop
+state 2 4 6 lit true 30
+state 2 4 6 lit false 30
