@@ -1,0 +1,22 @@
+# Logo, banner and icon
+
+Everything is original: the letters are pixel maps in `letters.txt`, and the machines and parts are the mod's own models and item sprites.
+
+| File | For |
+|---|---|
+| `docs/branding/banner.png` (2400 x 800, transparent) | README, project pages |
+| `docs/branding/logo.png` (2000 wide, transparent) | anywhere the name stands alone |
+| `docs/branding/icon.png` (512 x 512) | project icon on Modrinth and CurseForge |
+| `mod/src/main/resources/voltaic_logo.png` (the logo at 1000 wide) | the in-game mod list |
+
+To make them again (needs `three`, Playwright, and the unpacked `assets/` of the Create and Minecraft client jars):
+
+    export THREE=.../three/build/three.module.js CREATE_ASSETS=.../create/assets MC_ASSETS=.../minecraft/assets
+    cd art/tools/branding
+    node render_words.mjs words.json /tmp/words 3000 1600
+    node render_props.mjs props.json /tmp/props 1000
+    python3 compose.py /tmp/words /tmp/props /tmp/out
+
+- Text, colours and tilt of each line: `words.json`. The tagline is the line called `tagline`.
+- Which machines are shown and how they are turned: `props.json`. Where they stand: `LEFT` and `RIGHT` in `compose.py`.
+- There is no Minecraft wordmark on purpose: Mojang's usage guidelines don't allow its brand as part of another project's logo.
