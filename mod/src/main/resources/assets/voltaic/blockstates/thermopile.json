@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "burnt=false,facing=north,series=false": {
+      "model": "voltaic:block/thermopile"
+    },
+    "burnt=false,facing=east,series=false": {
+      "model": "voltaic:block/thermopile",
+      "y": 90
+    },
+    "burnt=false,facing=south,series=false": {
+      "model": "voltaic:block/thermopile",
+      "y": 180
+    },
+    "burnt=false,facing=west,series=false": {
+      "model": "voltaic:block/thermopile",
+      "y": 270
+    },
+    "burnt=true,facing=north,series=false": {
+      "model": "voltaic:block/thermopile_burnt"
+    },
+    "burnt=true,facing=east,series=false": {
+      "model": "voltaic:block/thermopile_burnt",
+      "y": 90
+    },
+    "burnt=true,facing=south,series=false": {
+      "model": "voltaic:block/thermopile_burnt",
+      "y": 180
+    },
+    "burnt=true,facing=west,series=false": {
+      "model": "voltaic:block/thermopile_burnt",
+      "y": 270
+    },
+    "burnt=false,facing=north,series=true": {
+      "model": "voltaic:block/thermopile_series"
+    },
+    "burnt=false,facing=east,series=true": {
+      "model": "voltaic:block/thermopile_series",
+      "y": 90
+    },
+    "burnt=false,facing=south,series=true": {
+      "model": "voltaic:block/thermopile_series",
+      "y": 180
+    },
+    "burnt=false,facing=west,series=true": {
+      "model": "voltaic:block/thermopile_series",
+      "y": 270
+    },
+    "burnt=true,facing=north,series=true": {
+      "model": "voltaic:block/thermopile_series_burnt"
+    },
+    "burnt=true,facing=east,series=true": {
+      "model": "voltaic:block/thermopile_series_burnt",
+      "y": 90
+    },
+    "burnt=true,facing=south,series=true": {
+      "model": "voltaic:block/thermopile_series_burnt",
+      "y": 180
+    },
+    "burnt=true,facing=west,series=true": {
+      "model": "voltaic:block/thermopile_series_burnt",
+      "y": 270
+    }
+  }
+}

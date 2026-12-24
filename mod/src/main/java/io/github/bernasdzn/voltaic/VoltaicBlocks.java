@@ -51,6 +51,8 @@ import io.github.bernasdzn.voltaic.content.multiblock.RaisedMachineItem;
 import io.github.bernasdzn.voltaic.content.fuse.FuseBoxBlock;
 import io.github.bernasdzn.voltaic.content.motor.DcMotorBlock;
 import io.github.bernasdzn.voltaic.content.heater.ElectricHeaterBlock;
+import io.github.bernasdzn.voltaic.content.thermopile.ThermopileBlock;
+import io.github.bernasdzn.voltaic.content.thermopile.ThermopileItem;
 import io.github.bernasdzn.voltaic.content.lamp.LampBlock;
 import io.github.bernasdzn.voltaic.content.lamp.LedPilotLightBlock;
 import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
@@ -117,6 +119,16 @@ public final class VoltaicBlocks {
             .transform(pickaxeOnly())
             .blockstate((c, p) -> {})
             .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<ThermopileBlock> THERMOPILE =
+        REGISTRATE.block("thermopile", ThermopileBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.STONE).noOcclusion().strength(2.0f).sound(SoundType.METAL))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item(ThermopileItem::new).model((c, p) -> {}).build()
             .register();
 
     public static final BlockEntry<ElectricHeaterBlock> ELECTRIC_HEATER =

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "ZAZ",
+    "III"
+  ],
+  "key": {
+    "C": {
+      "item": "create:copper_sheet"
+    },
+    "Z": {
+      "item": "create:zinc_ingot"
+    },
+    "A": {
+      "item": "create:andesite_casing"
+    },
+    "I": {
+      "item": "create:iron_sheet"
+    }
+  },
+  "result": {
+    "id": "voltaic:thermopile",
+    "count": 1
+  }
+}

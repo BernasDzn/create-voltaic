@@ -256,6 +256,74 @@ public final class VoltaicPonderScenes {
         scene.markAsFinished();
     }
 
+    public static void thermopile(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("thermopile", "Electricity from a fire");
+        scene.configureBasePlate(1, 0, 5);
+        base(scene, util);
+        BlockPos fire = util.grid().at(3, 1, 2);
+        BlockPos pile = util.grid().at(3, 2, 2);
+        BlockPos lamp = util.grid().at(1, 1, 2);
+        BlockPos fan = util.grid().at(5, 2, 2);
+        BlockPos motor = util.grid().at(6, 2, 2);
+
+        show(scene, util, fire);
+        scene.idle(10);
+        show(scene, util, pile);
+        scene.idle(10);
+        scene.overlay().showText(90)
+            .text("A thermopile makes DC from heat, with nothing that turns. Put it on a campfire or any other fire")
+            .pointAt(util.vector().centerOf(pile))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        show(scene, util, lamp);
+        scene.idle(5);
+        wire(scene, pile, 0, lamp, 0, WireInstruction.PLUS);
+        wire(scene, pile, 1, lamp, 1, WireInstruction.MINUS);
+        scene.idle(10);
+        lamp(scene, lamp, 5);
+        scene.overlay().showText(90)
+            .text("In a minute or two it is warm and gives 12 V: enough for a 12 V bulb, a radio receiver or a logic board")
+            .pointAt(util.vector().centerOf(lamp))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.overlay().showText(90)
+            .text("Only the difference in temperature counts. Leave its fins open to the air, or cool them with water, ice or a fan")
+            .pointAt(util.vector().topOf(pile))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(20);
+        show(scene, util, util.grid().at(5, 1, 2));
+        show(scene, util, fan);
+        show(scene, util, motor);
+        scene.idle(10);
+        spin(scene, util.select().fromTo(fan, motor), 128);
+        lamp(scene, lamp, 7);
+        scene.idle(80);
+        scene.overlay().showControls(util.vector().centerOf(pile), Pointing.RIGHT, 30).rightClick();
+        scene.idle(10);
+        prop(scene, pile, "series", "true");
+        scene.overlay().showText(90)
+            .text("Hold right-click on it and drag to join its two sections in series: 24 V instead of 12, for the same power")
+            .pointAt(util.vector().topOf(pile))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.world().setBlock(fire, net.minecraft.world.level.block.Blocks.LAVA.defaultBlockState(), true);
+        scene.idle(10);
+        smoke(scene, util.vector().centerOf(pile), 40);
+        scene.idle(20);
+        prop(scene, pile, "burnt", "true");
+        lamp(scene, lamp, 0);
+        scene.overlay().showText(90)
+            .text("Lava and superheated burners are too hot: the cells melt. 2 zinc ingots make it new")
+            .pointAt(util.vector().centerOf(pile))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.markAsFinished();
+    }
+
     public static void battery(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("battery_bank", "Storing energy in batteries");

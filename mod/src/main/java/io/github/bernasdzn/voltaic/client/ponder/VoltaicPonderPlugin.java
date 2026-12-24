@@ -42,6 +42,7 @@ public class VoltaicPonderPlugin implements PonderPlugin {
         scene(h, "wiring/terminals", VoltaicPonderScenes::wiring, "copper_wire_light", "copper_wire_medium",
             "copper_wire_heavy", "wire_connector", "wire_cutter", "lead_acid_battery");
         scene(h, "loads/electric_heater", VoltaicPonderScenes::heater, "electric_heater");
+        scene(h, "generation/thermopile", VoltaicPonderScenes::thermopile, "thermopile");
         scene(h, "generation/station_dynamo", VoltaicPonderScenes::stationDynamo, "station_dynamo",
             "electric_heater");
         scene(h, "loads/dc_motor", VoltaicPonderScenes::dcMotor, "dc_motor");

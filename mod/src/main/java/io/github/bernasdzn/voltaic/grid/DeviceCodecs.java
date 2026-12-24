@@ -25,6 +25,7 @@ import io.github.bernasdzn.voltaic.solver.element.Waveform;
 import io.github.bernasdzn.voltaic.solver.grid.device.CurrentSourceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.ElectronicLoadDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SignalSourceDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.ThermopileDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.ThreePhaseSourceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.Frame;
@@ -105,6 +106,22 @@ public final class DeviceCodecs {
             d.machineState().fieldCurrent = t.getDouble("If");
             d.machineState().armatureCurrent = t.getDouble("Ia");
             d.machineState().residual = t.getInt("Residual") < 0 ? -1 : 1;
+            return d;
+        }),
+
+        new Codec<>("thermopile", ThermopileDevice.class, (d, t) -> {
+            t.putBoolean("Series", d.isSeries());
+            t.putDouble("Hot", d.hotTemperature());
+            t.putDouble("Cold", d.coldTemperature());
+            t.putDouble("Wear", d.wear());
+            t.putDouble("HotG", d.hotConductance());
+            t.putDouble("HotT", d.hotReservoir());
+            t.putDouble("ColdG", d.coldConductance());
+            t.putDouble("ColdT", d.coldReservoir());
+        }, (id, t) -> {
+            ThermopileDevice d = new ThermopileDevice(id, t.getBoolean("Series"));
+            d.setSurroundings(t.getDouble("HotG"), t.getDouble("HotT"), t.getDouble("ColdG"), t.getDouble("ColdT"));
+            d.restore(t.getDouble("Hot"), t.getDouble("Cold"), t.getDouble("Wear"));
             return d;
         }),
 
