@@ -71,8 +71,11 @@ public final class LevelGrid extends SavedData {
     /** Seconds per game tick. */
     public static final double TICK_SECONDS = 0.05;
 
+    // every core but one: the server thread mostly sleeps while they run, and a base with hundreds
+    // of small circuits on alternating current needs them all (on half the cores of a four-core
+    // machine 800 lamps, each on its own transformer, ran at 60 % speed, on three at 90 %)
     private static final ExecutorService SOLVER = Executors.newFixedThreadPool(
-        Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() / 2)), new SolverThreadFactory("Voltaic Solver "));
+        Math.max(1, Math.min(8, Runtime.getRuntime().availableProcessors() - 1)), new SolverThreadFactory("Voltaic Solver "));
 
     /** Circuit boards run on their own threads, so a slow board never holds up a network. */
     // every core but one: a radio set or a logic board each takes a thread for its tick, and
