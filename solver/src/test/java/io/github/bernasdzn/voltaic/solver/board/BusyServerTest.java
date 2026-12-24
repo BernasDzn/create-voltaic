@@ -69,8 +69,8 @@ class BusyServerTest {
     void boardsThatFallBehindNeverTalkEachOtherUp() throws IOException {
         BoardDevice status = board("voltaic16_status.pcb"), sign = board("voltaic16_sign.pcb"), digits = board("voltaic16_digit_in.pcb");
         for (int i = 0; i < 6; i++) {
-            BoardDevice display = board("voltaic16_display.pcb");
-            g.connect(pin(status, "NEG"), pin(display, "NEG"), Wire.Gauge.LIGHT, 2);
+            BoardDevice display = board("common_digit.pcb");
+            g.connect(pin(status, "NEG"), pin(display, "LIT"), Wire.Gauge.LIGHT, 2);
         }
         g.connect(pin(sign, "S"), pin(status, "S"), Wire.Gauge.LIGHT, 2);
         g.connect(pin(digits, "ANY"), pin(status, "ANY"), Wire.Gauge.LIGHT, 2);

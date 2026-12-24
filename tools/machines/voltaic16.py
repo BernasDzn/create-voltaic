@@ -12,6 +12,7 @@ Decimal by excess six: the operand boards hand the adder X + 6 to add, 15 - X to
 Then a digit's carry out is the decimal carry either way, and a digit that gave none is
 six too high, which the PROM behind each adder puts right.
 """
+from common import digit, lamp  # noqa: F401  (drawings of the front)
 from pcb import Board
 from schematic import Schematic
 
@@ -242,13 +243,14 @@ def beat():
                             '3A': 'qb', '3B': 'qd', '3C': 'vcc', '3Y': '/ten'})
     b.part('DUAL_NAND4', {'1A': '/err', '1B': '/over', '1C': '/lost', '1D': '/ten', '1Y': 'wrong',
                           '2A': 'sub', '2B': 'vcc', '2C': 'vcc', '2D': 'vcc', '2Y': '/sub'})
-    b.part('DUAL_FLIP_FLOP', {'D1': 'wrong', 'CLK1': 'clk', 'CLR1': 'ck', 'Q1': 'err', '/Q1': '/err', 'Q2': None, '/Q2': None})
+    b.part('DUAL_FLIP_FLOP', {'D1': 'wrong', 'CLK1': 'clk', 'CLR1': 'ck', 'Q1': 'err', '/Q1': '/err',
+                              'D2': 'div', 'CLK2': '/sh', 'CLR2': 'begin', 'Q2': 'rest', '/Q2': None})  # REST: Q holds a remainder
     b.part('NPN', ['base', '/reset', 'gnd'], 100)
     b.r('4.7k', 'vcc', '/reset')
     b.r('22k', 'err', 'base')
     b.r('22k', 'ck', 'base')
-    b.ins('start', 'busy', 'clk', 'c', 'sub', '/sh', 'lsh', 'top', 'qb', 'qd', 'ck')
-    b.outs('step', 'err', '/reset')
+    b.ins('start', 'busy', 'clk', 'c', 'sub', '/sh', 'lsh', 'top', 'qb', 'qd', 'ck', 'div', 'begin')
+    b.outs('step', 'err', '/reset', 'rest')
     b.power()
     return b
 
@@ -367,21 +369,13 @@ for _k in KEYS:
     globals()[_k] = (lambda which: lambda: key_board(which))(_k)
 
 
-def display():
-    """Two digits and a minus. Dark while LIT is low."""
-    b = Board('V16 Display', 5, 4, FOUR)
-    for i, x in ((1, 2), (0, 9)):
-        seg = [f'{s}{i}' for s in 'abcdefg']
-        b.part('SEVEN_SEGMENT', {**{s: f's{s}{i}' for s in 'abcdefg'}, 'CC': 'gnd'}, 'red', at=(x, 5, 0))
-        b.part('SEGMENT_DRIVER', {**by('A B C D', bus(f'd{i}')), '/LT': 'vcc', '/BL': 'lit', 'LE': 'gnd',
-                                  **by('a b c d e f g', seg)})
-        for s in 'abcdefg':
-            b.r('330', f'{s}{i}', f's{s}{i}')
-        b.ins(*bus(f'd{i}'))
-    b.led('red', 'bar', 'gnd', at=(1, 13, 0))  # the minus
+def minus():
+    """The result's sign: the middle bar of a digit of its own."""
+    b = Board('V16 Sign lamp', 5, 1)
+    b.part('SEVEN_SEGMENT', {'g': 'bar', 'CC': 'gnd'}, 'red', at=(5, 2, 0))
     b.r('330', 'neg', 'bar')
-    b.ins('lit', 'neg')
-    b.power()
+    b.ins('neg')
+    b.pin('GND', 'gnd', 'GND')
     return b
 
 
@@ -425,27 +419,31 @@ def machine(m):
         m.board(n, n)
     m.board('quotient', 'quotient_low')
     m.board('multiplier', 'quotient_high')
+    m.board('sign_entry', 'lamp', [(7, 9, 0, 2, 'ENTRY')])
+    m.board('sign_result', 'minus', [(7, 13, 0, 1.8, 'RESULT')])
+    m.board('sign_rest', 'lamp', [(7, 9, 0, 1.6, 'REMAINDER')])
+    for row in ('entry', 'result', 'rest'):
+        for i in range(4):
+            m.board(f'{row}{i}', 'digit')
     for p in ('lo', 'hi'):
         m.board(f'result_{p}', 'result_register')
         m.board(f'operand_{p}', 'operand')
         m.board(f'adder_{p}', 'adder')
-        for row, word in (('entry', 'ENTRY'), ('result', 'RESULT'), ('rest', 'REMAINDER')):
-            m.board(f'show_{row}_{p}', 'display', [(9, 13, 0, 1.4, word)] if p == 'hi' else [])
     seq, drv, kb, op, sg, bt, dg = 'sequencer', 'drive', 'keys', 'operation', 'sign', 'beat', 'digit_in'
     # numbers
     for i in range(4):
         half, p = i % 2, ('lo', 'hi')[i // 2]
         for k in range(4):
-            a = [f'result_{p}.A{half}{k}', f'adder_{p}.A{half}{k}', f'show_result_{p}.D{half}{k}', f'{dg}.A{i}{k}']
+            a = [f'result_{p}.A{half}{k}', f'adder_{p}.A{half}{k}', f'result{i}.D{k}', f'{dg}.A{i}{k}']
             if i == 1:
                 a.append(f'result_hi.L{k}')
             if i == 3:
                 a.append(f'quotient.L{k}')
             m.net(*a)
-            m.net(f'entry_register.X{i}{k}', f'operand_{p}.X{half}{k}', f'show_entry_{p}.D{half}{k}')
+            m.net(f'entry_register.X{i}{k}', f'operand_{p}.X{half}{k}', f'entry{i}.D{k}')
             m.net(f'operand_{p}.B{half}{k}', f'adder_{p}.B{half}{k}')
             m.net(f'adder_{p}.R{half}{k}', f'result_{p}.R{half}{k}')
-            q = [f'quotient.Q{i}{k}' if i < 3 else f'multiplier.Q{k}', f'show_rest_{p}.D{half}{k}']
+            q = [f'quotient.Q{i}{k}' if i < 3 else f'multiplier.Q{k}', f'rest{i}.D{k}']
             if i == 2:
                 q.append(f'multiplier.L{k}')
             if i == 3:
@@ -464,7 +462,7 @@ def machine(m):
     m.net(f'{seq}.LATE', f'{drv}.LATE', f'{sg}.LATE')
     m.net(f'{seq}./SH', 'result_lo./SH', 'result_hi./SH', 'quotient./SH', 'multiplier./SH', f'{drv}./SH', f'{bt}./SH')
     m.net(f'{seq}.XEN', 'entry_register.XEN')
-    m.net(f'{seq}.BEGIN', f'{drv}.BEGIN', f'{sg}.BEGIN')
+    m.net(f'{seq}.BEGIN', f'{drv}.BEGIN', f'{sg}.BEGIN', f'{bt}.BEGIN')
     m.net(f'{seq}./ZA', f'{drv}./ZA')
     m.net(f'{seq}.FLIP', f'{sg}.FLIP')
     m.net(f'{seq}./CNT0', f'{drv}./CNT0')
@@ -488,14 +486,15 @@ def machine(m):
     m.net(f'{op}.MD', f'{sg}.MD', f'{seq}.MD')
     m.net(f'{op}.LOAD', f'{drv}.LOAD')
     m.net(f'{op}.MUL', f'{seq}.MUL', 'multiplier.DEC')
-    m.net(f'{op}.DIV', f'{seq}.DIV', 'quotient.INC', 'show_rest_lo.LIT', 'show_rest_hi.LIT')
+    m.net(f'{op}.DIV', f'{seq}.DIV', 'quotient.INC', f'{bt}.DIV')
+    m.net(f'{bt}.REST', 'sign_rest.IN', *(f'rest{i}.LIT' for i in range(4)))
     m.net(f'{op}./DIV', f'{drv}./DIV', 'status./DIV')
     for n in ('/ADD', '/SUBT', '/MUL'):
         m.net(f'{op}.{n}', f'status.{n}')
     # the sign
     m.net(f'{sg}.SUB', 'operand_lo.SUB', 'operand_hi.SUB', 'adder_lo.CIN', f'{bt}.SUB')
     m.net(f'{sg}.S', 'status.S')
-    m.net('status.NEG', 'show_result_hi.NEG')
+    m.net('status.NEG', 'sign_result.NEG')
     m.net(f'{sg}.SKIP', f'{seq}.SKIP')
     m.net(f'{sg}.PLAIN', f'{seq}.PLAIN')
     m.net('multiplier.SPENT', f'{sg}.SPENT')
@@ -506,30 +505,30 @@ def machine(m):
     m.net(f'{kb}.QUIET', 'keys_120.QUIET')
     m.net(f'{kb}.KCLK', 'entry_register.KCLK')
     m.net(f'{kb}.CLRX', 'entry_register.CLR')
-    m.net(f'{kb}.TYPED', 'show_entry_lo.LIT', 'show_entry_hi.LIT')
+    m.net(f'{kb}.TYPED', 'sign_entry.IN', *(f'entry{i}.LIT' for i in range(4)))
     m.net(f'{kb}.START', f'{bt}.START')
     m.net(f'{kb}.CK', f'{op}.CK', f'{drv}.CK', f'{bt}.CK')
-    m.high('show_result_lo.LIT', 'show_result_hi.LIT')
+    m.high(*(f'result{i}.LIT' for i in range(4)))
 
 
 # ---- the cabinet ---------------------------------------------------------------------
 
-# the front, from the viewer's left; under it the lever that switches it on
-FRONT = (('show_entry_hi', 'show_entry_lo', 'status', 'plate'),
-         ('show_result_hi', 'show_result_lo', 'keys_789', 'keys_96'),
-         ('show_rest_hi', 'show_rest_lo', 'keys_120', 'keys_3'))
+# the front, from the viewer's left
+FRONT = (('sign_entry', 'entry3', 'entry2', 'entry1', 'entry0', 'status', 'plate'),
+         ('sign_result', 'result3', 'result2', 'result1', 'result0', 'keys_789', 'keys_96'),
+         ('sign_rest', 'rest3', 'rest2', 'rest1', 'rest0', 'keys_120', 'keys_3'))
 
 
 def schematic(m):
-    """Seven wide, five high, five deep: the front hangs on the case, two racks of boards stand inside."""
-    s = Schematic('voltaic16', (7, 5, 5))
-    s.cabinet(0, 0, 1, 6, 4, 4, wall='create:brass_casing')
+    """Ten wide, five high: the front hangs on the case, a rack of boards stands inside."""
+    s = Schematic('voltaic16', (10, 5, 4))
+    s.cabinet(0, 0, 1, 9, 4, 3, wall='create:brass_casing')
     for r, row in enumerate(FRONT):
         for c, name in enumerate(row):
-            if name in m.boards:
-                s.board(name, m.text(name), (5 - c, 3 - r, 0), cover='railway')
+            s.board(name, m.text(name), (8 - c, 3 - r, 0), cover='railway')
     inside = [b for b in m.boards if b not in s.named]
-    cells = [(x, y, z) for z in (2, 3) for y in (3, 2, 1) for x in (5, 4, 3, 2, 1) if (x, y, z) != (1, 1, 2)]
+    cells = [(x, y, 2) for y in (3, 2, 1) for x in range(8, 0, -1) if (x, y) != (1, 1)]
+    assert len(inside) <= len(cells)
     for name, at in zip(inside, cells):
         s.board(name, m.text(name), at)
     s.source('ps', (1, 1, 2), m.volts)
@@ -541,7 +540,7 @@ def schematic(m):
     s.net('ps.-', 'lamp.-')
 
     def row(name, text, ticks=100):
-        s.digits([f'show_{name}_hi', f'show_{name}_lo'], text, ticks)
+        s.digits([f'{name}{i}' for i in (3, 2, 1, 0)], text, ticks)
 
     def sum_(keys, result, seconds, rest=None):
         for k in keys:

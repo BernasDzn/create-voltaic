@@ -26,8 +26,10 @@ class Machine:
 
     def design(self, drawing):
         if drawing not in self.designs:
-            path = os.path.join(LAYOUTS, f'{self.module}_{drawing}.pcb')
-            self.designs[drawing] = getattr(self.source, drawing)().write(path, self.seconds)
+            draw = getattr(self.source, drawing)
+            # a drawing from common.py is laid out once for every machine that has it
+            path = os.path.join(LAYOUTS, f'{self.module if draw.__module__ == self.module else draw.__module__}_{drawing}.pcb')
+            self.designs[drawing] = draw().write(path, self.seconds)
         return self.designs[drawing]
 
     def text(self, name):
