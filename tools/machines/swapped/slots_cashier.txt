@@ -1,0 +1,23 @@
+7b7642010fbbb57f26f86ea2464e9dd1
+armed still still armed pair /win gnd win /win vcc vcc /jack three vcc
+stop3 still
+still gnd
+still stop3
+rb arm vcc
+stop3 rb
+arm armed
+armed gnd
+gnd armed
+c1 c1 v1 vcc pay go gnd c2 coin pay v2 c2 d2 vcc
+go /win
+go vcc
+go vcc
+c1 vcc
+c1 gnd
+hurry /jack
+hurry c1
+vcc d2
+c2 d2
+c2 gnd
+v1 gnd
+gnd v2

@@ -1,0 +1,12 @@
+4954fee7ac6dcbe8236bd73905b413aa
+l0 an
+l0 feed
+l1 an
+feed l1
+l2 an
+l2 feed
+b feed vcc
+spin b
+g an gnd
+win g
+gnd g

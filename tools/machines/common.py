@@ -5,14 +5,14 @@ FOUR = ('gnd', 'vcc')
 LAMP_OHMS = {5: '330', 9: '680', 12: '1k', 24: '2.2k'}
 
 
-def _digit(volts, colour):
-    b = Board(f'Digit {volts}V {colour}', volts, 4, FOUR)
+def _digit(volts, colour, hold=False):
+    b = Board(f'Digit {volts}V {colour}{" hold" if hold else ""}', volts, 4, FOUR)
     b.part('SEVEN_SEGMENT', {**{s: 's' + s for s in 'abcdefg'}, 'CC': 'gnd'}, colour, at=(5, 5, 0))
-    b.part('SEGMENT_DRIVER', {**{l: f'd{i}' for i, l in enumerate('ABCD')}, '/LT': 'vcc', '/BL': 'lit', 'LE': 'gnd',
+    b.part('SEGMENT_DRIVER', {**{l: f'd{i}' for i, l in enumerate('ABCD')}, '/LT': 'vcc', '/BL': 'lit', 'LE': 'hold' if hold else 'gnd',
                               **{s: s for s in 'abcdefg'}})
     for s in 'abcdefg':
         b.r(LAMP_OHMS[volts], s, 's' + s)
-    b.ins('d0', 'd1', 'd2', 'd3', 'lit')
+    b.ins('d0', 'd1', 'd2', 'd3', 'lit', *(['hold'] if hold else []))
     b.power()
     return b
 
@@ -24,6 +24,11 @@ def digit():
 
 def digit_green():
     return _digit(5, 'green')
+
+
+def digit_hold():
+    """Keeps the number it shows while HOLD is high."""
+    return _digit(5, 'yellow', True)
 
 
 def digit_yellow():

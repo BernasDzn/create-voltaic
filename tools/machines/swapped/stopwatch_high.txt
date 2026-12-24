@@ -1,0 +1,9 @@
+bc7a17a04f931f4e5e5a4b7954ed86c4
+h0 r1 r2 - vcc gnd gnd h2 h1 gnd - h0 - carry
+h1 r1
+clear r1
+gnd r1
+h2 r2
+clear r2
+gnd r2
+m0 clear clear - vcc gnd gnd m2 m1 gnd m3 m0 - h2

@@ -1,0 +1,11 @@
+c0fef23938bd180f23a4c677996b8b61
+c2 stop2 c1 stop1 c3 stop3 gnd - gnd - gnd - gnd vcc
+spin c1
+c1 gnd
+c1 gnd
+spin c2
+c2 gnd
+c2 gnd
+spin c3
+c3 gnd
+gnd c3

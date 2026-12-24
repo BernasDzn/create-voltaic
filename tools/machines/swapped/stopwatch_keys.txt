@@ -1,0 +1,7 @@
+316d827e9c3897da82b71fd74e212327
+vcc start
+gnd start
+vcc lap
+lap gnd
+vcc zero
+gnd zero

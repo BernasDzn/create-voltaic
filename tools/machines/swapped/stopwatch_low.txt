@@ -1,0 +1,3 @@
+5873daa1fdacf9314fb6e74ce1488002
+t0 clear clear - vcc gnd gnd t2 t1 gnd t3 t0 - beat
+s0 clear clear - vcc gnd gnd s2 s1 gnd s3 s0 - t3

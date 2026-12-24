@@ -60,7 +60,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
  *   use X Y Z                                   right-click a block
  *   key X Y Z LABEL                             click the key with that label on a covered board
  *   set X Y Z PART POSITION                     a knob or switch of a board, by part index, 0 to 1
- *   digits N  X Y Z ...  TEXT  WITHIN           the seven-segment digits of N boards, left to right (_ dark)
+ *   digits N  X Y Z ...  TEXT  WITHIN           the seven-segment digits of N boards, left to right (_ dark, ? any)
  *   level X Y Z TERMINAL LOW HIGH WITHIN        volts from a board's ground
  *   state X Y Z PROPERTY VALUE WITHIN           a block state property
  *   block X Y Z BLOCK WITHIN                    what block stands there
@@ -197,7 +197,7 @@ public final class MachineGameTests {
                     for (int i = 0; i < n; i++) {
                         shown.append(digits(pos(w, 2 + 3 * i)));
                     }
-                    return check(l, waited, shown.toString().equals(w[2 + 3 * n]), "shows " + shown);
+                    return check(l, waited, shown.toString().matches(w[2 + 3 * n].replace('?', '.')), "shows " + shown);
                 }
                 case "level" -> {
                     BlockPos p = pos(w, 1);

@@ -417,8 +417,13 @@ public final class Board {
             plane = new CarrierPlane(circuit, initialFrequency(gnd), d.encode().hashCode());
         }
         List<BoardDesign.Part> parts = d.parts();
+        java.util.BitSet inside = new java.util.BitSet(); // the inner nodes of parts that aren't chips
         for (int i = 0; i < parts.size(); i++) {
+            int first = circuit.nodeCount();
             partElements[i] = addPart(parts.get(i), i);
+            if (!parts.get(i).kind().isChip()) {
+                inside.set(first, circuit.nodeCount());
+            }
         }
         pushSurroundings();
         chips = hasChip(d);
@@ -501,7 +506,10 @@ public final class Board {
         meanEdgeCurrent = new double[edgeSources.size()];
         if (latencyAllowed) {
             // what the chips' own gates do between edges may be held; the rest of the board
-            // may be anything, an amplifier's input among it
+            // may be anything, an amplifier's input among it, or the film of an electrolytic
+            // behind its series resistance: held, that kept a slow timer's capacitor from
+            // ever running down
+            inside.stream().forEach(circuit::keepAwake);
             for (BoardDesign.Part p : parts) {
                 if (!p.kind().isChip()) {
                     for (int[] t : p.terminals()) {
