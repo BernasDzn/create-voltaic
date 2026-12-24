@@ -1,0 +1,2 @@
+648935566a4cc62840f4d261646ea32d
+q6 q4 q3 q2 q0 q5 q1 gnd vcc l1 l5 l0 l2 l3 l4 l6

@@ -1,0 +1,13 @@
+b0e39ba5df554688143fe48953d70bf4
+next vcc q0 q1 q2 q3 gnd step on q4 q5 q6 - vcc
+some vcc empty vcc mode run gnd sparkle vcc odd odd q6 q5 vcc
+next sparkle next empty run gnd gnd gnd - - gnd gnd mode vcc
+q0 some
+q1 some
+q2 some
+q3 some
+q4 some
+q5 some
+some gnd
+vcc on
+on gnd
