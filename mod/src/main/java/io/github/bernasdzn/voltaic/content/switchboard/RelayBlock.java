@@ -235,6 +235,17 @@ public class RelayBlock extends Block implements IBE<RelayBlockEntity>, Electric
         return 3;
     }
 
+    /** The coil has its poles; the contact sits in a wire, so it has a line and a load side. */
+    @Override
+    public String terminalLabel(BlockState state, int terminal) {
+        return switch (terminal) {
+            case 0 -> "voltaic.terminal.coil_pos";
+            case 1 -> "voltaic.terminal.coil_neg";
+            case 2 -> "voltaic.wire.terminal.line";
+            default -> "voltaic.wire.terminal.load";
+        };
+    }
+
     /** The coil has + and -; the contact (ports 1 and 2) is inline: line and load only. */
     @Override
     public boolean hasTerminal(BlockState state, int terminal) {

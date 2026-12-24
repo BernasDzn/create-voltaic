@@ -122,9 +122,10 @@ final class Hero extends Prose.Linked {
         if (state == null || state.isAir()) {
             return;
         }
-        scene = new Scene((float) page.front.number("yaw", 32), (float) page.front.number("pitch", 24),
+        scene = new Scene(180 + (float) page.front.number("yaw", 32), (float) page.front.number("pitch", 24),
             (float) page.front.number("zoom", 1));
         scene.put(BlockPos.ZERO, state);
+        scene.height = page.front.number("height", 1);
         scene.frame();
         posts = Posts.of(scene, BlockPos.ZERO, state);
         Map<String, Posts.Post> first = new LinkedHashMap<>();

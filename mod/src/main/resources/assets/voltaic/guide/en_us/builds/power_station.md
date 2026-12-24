@@ -32,12 +32,12 @@ block: m induction_motor[facing=south] 9 0 0 load=0.4
 block: a incandescent_lamp[facing=up,bulb=240v_100w] 11 0 0
 block: b incandescent_lamp[facing=up,bulb=240v_100w] 13 0 0
 wire: alt.line_a cb.line medium
-wire: cb.load tr.1+ medium 300m
-wire: alt.line_b tr.1- medium 300m
-wire: tr.2+ m.+ medium
-wire: tr.2- m.- medium
-wire: tr.2+ a.+ medium
-wire: tr.2- a.- medium
+wire: cb.load tr.high+ medium 300m
+wire: alt.line_b tr.high- medium 300m
+wire: tr.low+ m.+ medium
+wire: tr.low- m.- medium
+wire: tr.low+ a.+ medium
+wire: tr.low- a.- medium
 wire: a.+ b.+ medium
 wire: a.- b.- medium
 tall: 200

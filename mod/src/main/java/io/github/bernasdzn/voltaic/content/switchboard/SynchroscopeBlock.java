@@ -120,6 +120,17 @@ public class SynchroscopeBlock extends Block implements IBE<SynchroscopeBlockEnt
         return 2;
     }
 
+    /** The line that runs, and the machine that is to join it. */
+    @Override
+    public String terminalLabel(BlockState state, int terminal) {
+        return switch (terminal) {
+            case 0 -> "voltaic.terminal.running_pos";
+            case 1 -> "voltaic.terminal.running_neg";
+            case 2 -> "voltaic.terminal.incoming_pos";
+            default -> "voltaic.terminal.incoming_neg";
+        };
+    }
+
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         return placement().pixel(state, port == 0 ? 0 : 16, 8, 15);

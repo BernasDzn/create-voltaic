@@ -41,7 +41,7 @@ final class Gallery extends Element {
         this.maker = maker;
         this.states = states;
         for (BlockState s : states) {
-            Scene scene = new Scene(32, 24, 1);
+            Scene scene = new Scene(180 + 32, 24, 1);
             scene.put(BlockPos.ZERO, s);
             scene.frame();
             scenes.add(scene);

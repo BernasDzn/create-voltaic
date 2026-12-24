@@ -359,7 +359,7 @@ final class BoardLive extends Live {
             Pin p = d.pins().get(pin);
             tip.add(head(p.name().isEmpty() ? p.label() : p.name()));
             if (b.runnable()) {
-                tip.add(dim(Numbers.of(b.pinVoltage(pin), "V") + "   " + Numbers.of(b.pinCurrent(pin), "A")));
+                tip.add(dim(volts(b.pinVoltage(pin)) + "   " + Numbers.of(b.pinCurrent(pin), "A")));
             }
             if (p.kind() == PinKind.IN) {
                 tip.add(act("voltaic.guide.act.flip"));
@@ -388,7 +388,7 @@ final class BoardLive extends Live {
         if (b.runnable() && x >= 0 && y >= 0 && x < BoardDesign.WIDTH && y < BoardDesign.HEIGHT) {
             int net = b.netAt(0, x, y);
             if (net >= 0) {
-                c.tip(dim(Numbers.of(b.netVoltage(net), "V")));
+                c.tip(dim(volts(b.netVoltage(net))));
             }
         }
     }
@@ -405,7 +405,7 @@ final class BoardLive extends Live {
             }
             String name = k < names.length && names[k] != null ? names[k] : String.valueOf(k + 1);
             line.append(line.isEmpty() ? "" : "   ").append(name).append(' ')
-                .append(Numbers.of(b.netVoltage(net), "V"));
+                .append(volts(b.netVoltage(net)));
             if (line.length() > 40) {
                 tip.add(dim(line.toString()));
                 line.setLength(0);
@@ -463,5 +463,10 @@ final class BoardLive extends Live {
         if (board.holding()) {
             release = 12;
         }
+    }
+
+    /** A voltage as a probe would read it: under a microvolt is what the solver leaves of nothing. */
+    private static String volts(double v) {
+        return Numbers.of(Math.abs(v) < 1e-6 ? 0 : v, "V");
     }
 }

@@ -28,10 +28,10 @@ To halve that loss you could double the copper. Or halve the current, and lose a
 block: src creative_ac_source[face=floor,facing=south] 0 0 0 voltage_rms=2400 resistance=0.1
 block: tr power_transformer[facing=south] 3 0 0
 block: h electric_heater[facing=south] 5 0 0
-wire: src.+ tr.1+ medium 400m
-wire: src.- tr.1- medium 400m
-wire: tr.2+ h.+ medium
-wire: tr.2- h.- medium
+wire: src.+ tr.high+ medium 400m
+wire: src.- tr.high- medium 400m
+wire: tr.low+ h.+ medium
+wire: tr.low- h.- medium
 read: src.volts | Sent
 read: tr.hv | Arrives
 read: -src.watts | Sent, W

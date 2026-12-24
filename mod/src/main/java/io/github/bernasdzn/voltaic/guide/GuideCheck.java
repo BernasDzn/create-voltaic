@@ -27,11 +27,13 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -210,7 +212,15 @@ public final class GuideCheck {
             return RigBench.state(p.block);
         }
         Item item = p.item == null ? null : BuiltInRegistries.ITEM.get(p.item);
-        return item instanceof BlockItem b ? b.getBlock().defaultBlockState() : null;
+        if (!(item instanceof BlockItem b)) {
+            return null;
+        }
+        // its front to the camera
+        BlockState state = b.getBlock().defaultBlockState();
+        return state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
+            ? state.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH)
+            : state.hasProperty(BlockStateProperties.FACING) && state.getValue(BlockStateProperties.FACING) == Direction.NORTH
+            ? state.setValue(BlockStateProperties.FACING, Direction.SOUTH) : state;
     }
 
     private void widget(GuidePage p, Markdown.Widget w) {

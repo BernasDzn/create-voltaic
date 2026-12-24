@@ -20,10 +20,10 @@ Place it like the [Station Dynamo](guide:power/station_dynamo#placing-it): it st
 block: alt alternator[facing=south] 0 0 0 rpm=128
 block: tr power_transformer[facing=south] 5 0 0
 block: m induction_motor[facing=south] 7 0 0 load=0.4
-wire: alt.line_a tr.1+ medium
-wire: alt.line_b tr.1- medium
-wire: tr.2+ m.+ medium
-wire: tr.2- m.- medium
+wire: alt.line_a tr.high+ medium
+wire: alt.line_b tr.high- medium
+wire: tr.low+ m.+ medium
+wire: tr.low- m.- medium
 tall: 200
 slider: alt.rpm 64..160 = 128 | Shaft speed, RPM
 slider: alt.excitation 0.8..1.2 = 1 | Field rheostat

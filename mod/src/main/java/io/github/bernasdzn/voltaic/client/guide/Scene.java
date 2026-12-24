@@ -35,10 +35,12 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.RenderShape;
@@ -68,6 +70,8 @@ final class Scene {
 
     final GuideLevel level = new GuideLevel(Minecraft.getInstance().level);
     private final Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
+    /** Blocks the view reaches up at least, for what a block entity draws above its block. */
+    double height;
     float yaw = 32;
     float pitch = 26;
     float zoom = 1;
@@ -109,13 +113,14 @@ final class Scene {
     void frame() {
         AABB box = null;
         for (BlockPos p : blocks.keySet()) {
-            AABB b = bounds(p, blocks.get(p));
+            AABB b = drawn(p, blocks.get(p));
             box = box == null ? b : box.minmax(b);
             for (BlockPos f : rest(p)) {
                 box = box.minmax(new AABB(f));
             }
         }
         if (box != null) {
+            box = box.setMaxY(Math.max(box.maxY, height > 1 ? box.minY + height : box.maxY));
             // even a small part gets a view the size of most of a block
             all = box.inflate(Math.max(0, 0.7 - box.getXsize()) / 2, Math.max(0, 0.5 - box.getYsize()) / 2,
                 Math.max(0, 0.7 - box.getZsize()) / 2);
@@ -322,6 +327,30 @@ final class Scene {
     private AABB bounds(BlockPos at, BlockState state) {
         VoxelShape shape = state.getShape(level, GuideLevel.ORIGIN.offset(at));
         return (shape.isEmpty() ? new AABB(0, 0, 0, 1, 1, 1) : shape.bounds()).move(at);
+    }
+
+    /** The box around a block as it is drawn: some models reach far outside the block's shape. */
+    private AABB drawn(BlockPos at, BlockState state) {
+        AABB box = bounds(at, state);
+        if (state.getRenderShape() != RenderShape.MODEL) {
+            return box;
+        }
+        BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
+        List<BakedQuad> quads = new ArrayList<>();
+        for (int i = -1; i < 6; i++) {
+            quads.addAll(model.getQuads(state, i < 0 ? null : Direction.from3DDataValue(i), RandomSource.create(42),
+                ModelData.EMPTY, null));
+        }
+        for (BakedQuad q : quads) {
+            int[] v = q.getVertices();
+            for (int i = 0; i < 4; i++) {
+                int o = i * (v.length / 4);
+                Vec3 c = new Vec3(Float.intBitsToFloat(v[o]), Float.intBitsToFloat(v[o + 1]), Float.intBitsToFloat(v[o + 2]))
+                    .add(at.getX(), at.getY(), at.getZ());
+                box = box.minmax(new AABB(c, c));
+            }
+        }
+        return box;
     }
 
     /** Where a point of the scene last appeared on the page. */

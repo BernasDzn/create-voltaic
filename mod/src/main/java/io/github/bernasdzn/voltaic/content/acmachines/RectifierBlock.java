@@ -117,6 +117,17 @@ public class RectifierBlock extends Block implements IBE<RectifierBlockEntity>, 
         return 2;
     }
 
+    /** AC goes in and DC comes out. */
+    @Override
+    public String terminalLabel(BlockState state, int terminal) {
+        return switch (terminal) {
+            case 0 -> "voltaic.terminal.ac_a";
+            case 1 -> "voltaic.terminal.ac_b";
+            case 2 -> "voltaic.terminal.dc_pos";
+            default -> "voltaic.terminal.dc_neg";
+        };
+    }
+
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         return placement().pixel(state, 8, 15.25, port == 0 ? 1.75 : 14.25);

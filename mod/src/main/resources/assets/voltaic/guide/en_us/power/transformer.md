@@ -7,10 +7,10 @@ summary: Trades 2400 V for 240 V and back. AC only. 2 × 2 × 2 blocks, 25 kVA.
 tags: ac, step down, step up, tap, bushings, saturation, oil
 see: power/alternator, power/rectifier, principles/magnetism, principles/lines
 terminals:
-  1+: High side, 2400 V: the tall bushings at the back.
-  1-: The other high-side bushing.
-  2+: Low side, 240 V: the short bushings at the front.
-  2-: The other low-side bushing. Earth it to make a neutral.
+  high+: High side, 2400 V: the tall bushings at the back.
+  high-: The other high-side bushing.
+  low+: Low side, 240 V: the short bushings at the front.
+  low-: The other low-side bushing. Earth it to make a neutral.
   earth: The tank.
 ---
 Two windings share one iron core. The ten-to-one ratio of their turns is the ratio of their voltages, whichever side you feed.
@@ -21,10 +21,10 @@ It faces you when placed: the block you click becomes its front right corner, an
 block: ac creative_ac_source[face=floor,facing=south] 0 0 0 voltage_rms=2400 resistance=1
 block: tr power_transformer[facing=south] 3 0 0
 block: h electric_heater[facing=north] 5 0 0
-wire: ac.+ tr.1+
-wire: ac.- tr.1-
-wire: tr.2+ h.+
-wire: tr.2- h.-
+wire: ac.+ tr.high+
+wire: ac.- tr.high-
+wire: tr.low+ h.+
+wire: tr.low- h.-
 slider: tr.tap -2..2 = 0 | Tap
 slider: ac.voltage_rms 0..2600 = 1200 | High side, V
 read: tr.hv | High side

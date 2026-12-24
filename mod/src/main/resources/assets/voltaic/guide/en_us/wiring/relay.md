@@ -9,10 +9,10 @@ summary: A small current in the coil switches a big one through the contact. The
 tags: contactor, coil, contact, armature, logic, normally open, normally closed, welded
 see: wiring/solenoid_switch, parts/relay
 terminals:
-  coil+: The coil, 120 V DC. Bottom left.
-  coil-: The coil's return. Bottom right.
-  line: The contact, top left. It goes into one wire of the switched circuit.
-  load: The contact's other side, top right.
+  coil+: The coil, 120 V DC. Bottom right.
+  coil-: The coil's return. Bottom left.
+  line: The contact, top right. It goes into one wire of the switched circuit.
+  load: The contact's other side, top left.
 ---
 | | Coil | Contact |
 |---|---|---|

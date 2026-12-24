@@ -204,6 +204,17 @@ public class PowerTransformerBlock extends Block
         return 2;
     }
 
+    /** The two windings by their voltage. */
+    @Override
+    public String terminalLabel(BlockState state, int terminal) {
+        return switch (terminal) {
+            case 0 -> "voltaic.terminal.high_pos";
+            case 1 -> "voltaic.terminal.high_neg";
+            case 2 -> "voltaic.terminal.low_pos";
+            default -> "voltaic.terminal.low_neg";
+        };
+    }
+
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         Direction facing = state.getValue(FACING);

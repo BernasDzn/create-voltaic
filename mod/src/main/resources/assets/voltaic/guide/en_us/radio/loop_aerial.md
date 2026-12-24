@@ -1,6 +1,7 @@
 ---
 item: loop_aerial
 block: loop_aerial[facing=south]
+height: 2
 group: aerial
 order: 1
 summary: Hears a station edge-on and goes deaf face-on. Turn it to find where a transmitter is.

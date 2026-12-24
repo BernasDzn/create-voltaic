@@ -1,6 +1,6 @@
 ---
 item: electric_heater
-block: electric_heater[facing=north]
+block: electric_heater[facing=south]
 group: heat
 order: 1
 summary: Heats a basin like a blaze burner. 2 kW for heated, 8 kW for superheated.

@@ -32,7 +32,9 @@ leads:                  # for a board part, by lead name (Kind.leadNames)
 Text.
 ```
 
-`items:` lists other items that lead to the page. `block:` sets the state its 3D view shows.
+`items:` lists other items that lead to the page. `block:` sets the state its 3D view shows,
+from the south, so `facing=south` shows its front; `yaw`, `pitch` and `zoom` turn it, and `height: 2`
+makes room for moving parts above the block.
 
 ## Text
 

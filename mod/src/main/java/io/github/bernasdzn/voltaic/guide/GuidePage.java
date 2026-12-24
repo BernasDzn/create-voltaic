@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class GuidePage {
     private static final List<String> KEYS = List.of("title", "summary", "tags", "item", "items", "block", "part",
-        "icon", "group", "order", "see", "terminals", "leads", "groups", "yaw", "pitch", "zoom", "minutes");
+        "icon", "group", "order", "see", "terminals", "leads", "groups", "yaw", "pitch", "zoom", "height", "minutes");
 
     /** Its path without the extension: {@code parts/resistor}. */
     public final String id;

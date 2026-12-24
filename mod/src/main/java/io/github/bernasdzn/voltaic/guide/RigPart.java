@@ -184,9 +184,6 @@ public final class RigPart {
             String s = label.substring(label.lastIndexOf('.') + 1);
             return s.replaceAll("_(pos|positive)$", "+").replaceAll("_(neg|negative)$", "-");
         }
-        if (block instanceof RelayBlock) {
-            return t < 2 ? t == 0 ? "coil+" : "coil-" : t / 2 == 1 ? "line" : "load";
-        }
         if (!block.hasTerminal(state, t ^ 1)) {
             return block.portCount(state) == 1 ? "post" : t / 2 == 0 ? "line" : "load";
         }
