@@ -336,15 +336,238 @@ public final class PartSymbols {
                     s.ring(cx2, cy2, 3, failed ? BAD : COIL);
                 }
             }
-            case OPAMP -> s.chip("OA", failed);
-            case SHIFT_REGISTER, DUAL_FLIP_FLOP, REGISTER, ADDER, MUX, PROM -> s.chip(switch (k) {
-                case SHIFT_REGISTER -> "SR4";
-                case DUAL_FLIP_FLOP -> "2xD";
-                case REGISTER -> "REG";
-                case ADDER -> "ADD";
-                case MUX -> "MUX";
-                default -> "ROM";
-            }, failed);
+            case ELECTROLYTIC -> {
+                // a straight plate marked + and a curved one
+                s.leads(2);
+                int[] m = s.mid();
+                int ax = Math.abs(s.vy), ay = Math.abs(s.vx);
+                s.line(m[0] - 2 * s.vx - 4 * ax, m[1] - 2 * s.vy - 4 * ay, m[0] - 2 * s.vx + 4 * ax, m[1] - 2 * s.vy + 4 * ay,
+                    failed ? BAD : EDGE);
+                s.line(m[0] + s.vx - 2 * ax, m[1] + s.vy - 2 * ay, m[0] + s.vx + 2 * ax, m[1] + s.vy + 2 * ay,
+                    failed ? BAD : EDGE);
+                for (int e = -1; e <= 1; e += 2) {
+                    s.line(m[0] + 2 * s.vx + 3 * e * ax, m[1] + 2 * s.vy + 3 * e * ay, m[0] + 2 * s.vx + 4 * e * ax,
+                        m[1] + 2 * s.vy + 4 * e * ay, failed ? BAD : EDGE);
+                }
+                int px = m[0] - 4 * s.vx - 4 * ax, py = m[1] - 4 * s.vy - 4 * ay;
+                s.line(px - 1, py, px + 1, py, 0xFFE06050);
+                s.line(px, py - 1, px, py + 1, 0xFFE06050);
+            }
+            case RESISTOR_NETWORK -> {
+                // one body along the row, its common lead marked, a little resistor over each of the others
+                int[][] t = p.terminals();
+                int[] m = s.middle();
+                s.outline(m[0], m[1], cell * 4 + 4, 4, failed ? BAD : EDGE);
+                for (int i = 0; i < t.length; i++) {
+                    int[] q = s.at(t[i][0], t[i][1]);
+                    s.dot(q[0], q[1], pointColor.applyAsInt(t[i][0], t[i][1]));
+                }
+                for (int i = 0; i + 1 < t.length; i++) {
+                    int[] q = s.at(t[i][0], t[i][1]), r = s.at(t[i + 1][0], t[i + 1][1]);
+                    s.outline((q[0] + r[0]) / 2, (q[1] + r[1]) / 2, 3, 1, OCHRE);
+                }
+            }
+            case FERRITE -> {
+                s.leads(3);
+                int[] m = s.mid();
+                s.box(m[0], m[1], 3, 2, failed ? BAD : 0xFF70747C);
+                s.outline(m[0], m[1], 3, 2, EDGE);
+            }
+            case TRANSFORMER -> {
+                // two windings either side of an iron core, a dot at the start of each
+                int[][] t = p.terminals();
+                int[] m = s.middle();
+                for (int w = 0; w < 2; w++) {
+                    int[] e0 = s.at(t[2 * w][0], t[2 * w][1]), e1 = s.at(t[2 * w + 1][0], t[2 * w + 1][1]);
+                    int side = w == 0 ? -1 : 1;
+                    int wx = m[0] + side * s.vx * 6, wy = m[1] + side * s.vy * 6;
+                    int tx = Integer.signum(e1[0] - e0[0]), ty = Integer.signum(e1[1] - e0[1]);
+                    s.line(e0[0], e0[1], wx - tx * 9, wy - ty * 9, pointColor.applyAsInt(t[2 * w][0], t[2 * w][1]));
+                    s.line(e1[0], e1[1], wx + tx * 9, wy + ty * 9, pointColor.applyAsInt(t[2 * w + 1][0], t[2 * w + 1][1]));
+                    for (int q = -1; q <= 1; q++) {
+                        s.ring(wx + tx * q * 6, wy + ty * q * 6, 3, failed ? BAD : COIL);
+                    }
+                    s.dot(wx - tx * 9 + side * s.vx * 4, wy - ty * 9 + side * s.vy * 4, EDGE);
+                    s.line(m[0] + side * s.vx - tx * 9, m[1] + side * s.vy - ty * 9, m[0] + side * s.vx + tx * 9,
+                        m[1] + side * s.vy + ty * 9, EDGE);
+                }
+            }
+            case QUARTZ -> {
+                // the crystal between its two plates
+                s.leads(4);
+                int[] m = s.mid();
+                for (int e = -1; e <= 1; e += 2) {
+                    int px = m[0] + e * s.vx * 4, py = m[1] + e * s.vy * 4;
+                    s.line(px - s.vy * 4, py - s.vx * 4, px + s.vy * 4, py + s.vx * 4, EDGE);
+                }
+                s.outline(m[0], m[1], 2, 5, failed ? BAD : GLASS);
+            }
+            case SCHOTTKY -> {
+                // a diode whose bar is bent into an S
+                s.leads(3);
+                s.diode(failed ? BAD : 0xFF7CA0D0);
+                int[] m = s.mid();
+                int ax = Math.abs(s.vy), ay = Math.abs(s.vx);
+                int bx = m[0] + 2 * s.vx, by = m[1] + 2 * s.vy;
+                s.line(bx - 3 * ax, by - 3 * ay, bx - 3 * ax - 2 * s.vx, by - 3 * ay - 2 * s.vy, EDGE);
+                s.line(bx + 3 * ax, by + 3 * ay, bx + 3 * ax + 2 * s.vx, by + 3 * ay + 2 * s.vy, EDGE);
+            }
+            case TVS -> {
+                // two Zeners nose to nose
+                s.leads(4);
+                int[] m = s.mid();
+                for (int q = 0; q < 4; q++) {
+                    int half = q;
+                    for (int e = -1; e <= 1; e += 2) {
+                        int px = m[0] + e * (q + 1) * s.vx, py = m[1] + e * (q + 1) * s.vy;
+                        g.fill(px - half * Math.abs(s.vy), py - half * Math.abs(s.vx), px + half * Math.abs(s.vy) + 1,
+                            py + half * Math.abs(s.vx) + 1, failed ? BAD : 0xFF7CA0D0);
+                    }
+                }
+                int ax = Math.abs(s.vy), ay = Math.abs(s.vx);
+                s.line(m[0] - 4 * ax - s.vx, m[1] - 4 * ay - s.vy, m[0] + 4 * ax + s.vx, m[1] + 4 * ay + s.vy, EDGE);
+            }
+            case BRIDGE -> {
+                int[] m = s.middle();
+                s.body(m, 10, 10, "", failed);
+                // the diamond of four diodes, and what each corner is
+                s.line(m[0] - 5, m[1], m[0], m[1] - 5, GLASS);
+                s.line(m[0], m[1] - 5, m[0] + 5, m[1], GLASS);
+                s.line(m[0] + 5, m[1], m[0], m[1] + 5, GLASS);
+                s.line(m[0], m[1] + 5, m[0] - 5, m[1], GLASS);
+                String[] names = {"+", "~", "~", "-"};
+                int[][] t = p.terminals();
+                for (int i = 0; i < 4; i++) {
+                    int[] q = s.at(t[i][0], t[i][1]);
+                    s.text(names[i], (q[0] * 3 + m[0] * 2) / 5, (q[1] * 3 + m[1] * 2) / 5, EDGE);
+                }
+            }
+            case JFET -> s.vfet();
+            case DARLINGTON -> {
+                s.bipolar(true);
+                int[] c = s.at(p.x(), p.y());
+                s.dot(c[0] + s.vx * 3, c[1] + s.vy * 3, COIL); // the second transistor inside
+            }
+            case IGBT -> {
+                s.bipolar(true);
+                int[] c = s.at(p.x(), p.y());
+                int px = c[0] - s.vx * 4, py = c[1] - s.vy * 4; // the gate, its plate off the body
+                s.line(px - 4 * Math.abs(s.vy), py - 4 * Math.abs(s.vx), px + 4 * Math.abs(s.vy), py + 4 * Math.abs(s.vx), EDGE);
+            }
+            case SCR, TRIAC -> {
+                // a diode from the anode down to the cathode with a gate at its foot; both ways for a triac
+                int[][] t = p.terminals();
+                int[] c = s.at(p.x(), p.y());
+                for (int i = 0; i < 3; i++) {
+                    int[] q = s.at(t[i][0], t[i][1]);
+                    s.line(q[0], q[1], c[0] + (q[0] - c[0]) / 4, c[1] + (q[1] - c[1]) / 4, pointColor.applyAsInt(t[i][0], t[i][1]));
+                }
+                int[] an = s.at(t[1][0], t[1][1]);
+                int tx = Integer.signum(c[0] - an[0]), ty = Integer.signum(c[1] - an[1]);
+                int col = failed ? BAD : EDGE;
+                for (int q = 0; q < 4; q++) {
+                    int half = 3 - q;
+                    int px = c[0] + (q - 2) * tx, py = c[1] + (q - 2) * ty;
+                    int shift = k == Kind.TRIAC ? 2 : 0;
+                    g.fill(px - (half + 0) * Math.abs(ty) + shift * ty, py - half * Math.abs(tx) + shift * tx,
+                        px + half * Math.abs(ty) + 1 + shift * ty, py + half * Math.abs(tx) + 1 + shift * tx, col);
+                    if (k == Kind.TRIAC) {
+                        half = q;
+                        g.fill(px - half * Math.abs(ty) - 2 * ty, py - half * Math.abs(tx) - 2 * tx,
+                            px + half * Math.abs(ty) + 1 - 2 * ty, py + half * Math.abs(tx) + 1 - 2 * tx, col);
+                    }
+                }
+                int w = k == Kind.TRIAC ? 5 : 3;
+                s.line(c[0] + 2 * tx - w * ty, c[1] + 2 * ty - w * tx, c[0] + 2 * tx + w * ty, c[1] + 2 * ty + w * tx, col);
+                if (k == Kind.TRIAC) {
+                    s.line(c[0] - 3 * tx - w * ty, c[1] - 3 * ty - w * tx, c[0] - 3 * tx + w * ty, c[1] - 3 * ty + w * tx, col);
+                }
+                s.ring(c[0], c[1], cell / 2 + 1, 0x80E8DCC0);
+            }
+            case POLYFUSE -> {
+                // a fuse's box with the bent stroke of a part whose resistance climbs with heat
+                s.leads(5);
+                int[] m = s.mid();
+                s.outline(m[0], m[1], 5, 2, failed ? BAD : a > 0.5 ? HEAT : OCHRE);
+                s.line(m[0] - 4 * s.vx - 4 * s.vy, m[1] - 4 * s.vy + 4 * s.vx, m[0] + 4 * s.vx + 4 * s.vy,
+                    m[1] + 4 * s.vy - 4 * s.vx, EDGE);
+                if (!failed && a > 0.5) {
+                    s.glow(m[0], m[1], 3, HEAT, 0.6);
+                }
+            }
+            case PHOTOTRANSISTOR -> {
+                s.leads(5);
+                int[] m = s.mid();
+                s.ring(m[0], m[1], 5, failed ? BAD : EDGE);
+                int ax = Math.abs(s.vy), ay = Math.abs(s.vx);
+                s.line(m[0] - 3 * ax, m[1] - 3 * ay, m[0] + 3 * ax, m[1] + 3 * ay, EDGE);
+                s.dot(m[0] + 3 * s.vx, m[1] + 3 * s.vy, 0xFF60A0F0); // the emitter
+                s.light(m[0], m[1], 0);
+            }
+            case RGB_LED -> {
+                int[] m = s.middle();
+                int packed = Math.round(a);
+                s.body(m, cell * 3 / 2 + 5, 5, "", failed);
+                for (int i = 0; i < 3; i++) {
+                    int[] pt = p.terminals()[i == 0 ? 0 : i + 1];
+                    int[] q = s.at(pt[0], pt[1]);
+                    int lit = packed >> 8 * i & 255;
+                    int col = RGB[i];
+                    s.dot(q[0], q[1], 0xFF000000 | (col >> 2 & 0x3F3F3F));
+                    if (lit > 0 && !failed) {
+                        s.glow(q[0], q[1], 3, col, 0.3 + 0.7 * lit / 255.0);
+                    }
+                }
+                if (packed > 0 && !failed) {
+                    int top = Math.max(1, Math.max(packed & 255, Math.max(packed >> 8 & 255, packed >> 16 & 255)));
+                    int col = (packed & 255) * 255 / top << 16 | (packed >> 8 & 255) * 255 / top << 8
+                        | (packed >> 16 & 255) * 255 / top;
+                    int[] n = s.at(p.point(1, 0)[0], p.point(1, 0)[1]); // over the common lead: what they add up to
+                    s.glow(n[0], n[1], 3, col, 0.4 + 0.6 * top / 255.0);
+                }
+            }
+            case SEVEN_SEGMENT -> s.digit(Math.round(a), LED_COLOURS[(int) Math.max(0, Math.min(4, Math.round(p.value()) - 1))],
+                failed);
+            case SLIDE_SWITCH -> {
+                boolean second = live != null && live.control(index) >= 0.5;
+                int[][] t = p.terminals();
+                int[] com = s.at(t[1][0], t[1][1]);
+                for (int i = 0; i < 3; i++) {
+                    int[] q = s.at(t[i][0], t[i][1]);
+                    s.dot(q[0], q[1], pointColor.applyAsInt(t[i][0], t[i][1]));
+                }
+                // the blade arches from COM over to the lead it meets
+                int[] to = s.at(t[second ? 2 : 0][0], t[second ? 2 : 0][1]);
+                int ox = -s.vy * 4, oy = s.vx * 4;
+                s.line(com[0], com[1], (com[0] + to[0]) / 2 + ox, (com[1] + to[1]) / 2 + oy, EDGE);
+                s.line((com[0] + to[0]) / 2 + ox, (com[1] + to[1]) / 2 + oy, to[0], to[1], EDGE);
+                s.outline(com[0], com[1], cell + 4, 5, 0x80E8DCC0);
+            }
+            case COIN_CELL -> {
+                // the long plate is +
+                s.leads(2);
+                int[] m = s.mid();
+                int ax = Math.abs(s.vy), ay = Math.abs(s.vx);
+                s.line(m[0] - 2 * s.vx - 6 * ax, m[1] - 2 * s.vy - 6 * ay, m[0] - 2 * s.vx + 6 * ax, m[1] - 2 * s.vy + 6 * ay, EDGE);
+                s.line(m[0] + 2 * s.vx - 3 * ax, m[1] + 2 * s.vy - 3 * ay, m[0] + 2 * s.vx + 3 * ax, m[1] + 2 * s.vy + 3 * ay, EDGE);
+                s.text("3V", m[0] + 6 * s.vx + 6 * ax, m[1] + 6 * s.vy + 6 * ay, a < 0.1 && live != null ? BAD : EDGE);
+            }
+            case TEMP_SENSOR, SHUNT_REFERENCE, REGULATOR_5V, REGULATOR_12V, REGULATOR_NEG5V, REGULATOR_ADJ, REGULATOR_3V3 -> {
+                // a three-lead package: its body beside the row, a stub to each lead
+                int[][] t = p.terminals();
+                int[] m = s.middle();
+                int ox = -s.vy * 5, oy = s.vx * 5;
+                for (int[] pt : t) {
+                    int[] q = s.at(pt[0], pt[1]);
+                    s.line(q[0], q[1], q[0] - ox, q[1] - oy, pointColor.applyAsInt(pt[0], pt[1]));
+                }
+                s.body(new int[] {m[0] - ox, m[1] - oy}, cell + 4, 4, k.marking().substring(2), failed);
+                if (!failed && k.isRegulator() && a > 0.7) {
+                    s.glow(m[0] - ox, m[1] - oy, 3, HEAT, Math.min(0.7, a - 0.6)); // running hot
+                }
+            }
+            case OPTOCOUPLER -> s.chip("OPTO", "", failed);
+            case OPAMP -> s.chip("358", role(k), failed);
             case LABEL -> {
                 int[] c = s.at(p.x(), p.y());
                 String text = p.text().isEmpty() ? "Aa" : p.text();
@@ -357,15 +580,71 @@ public final class PartSymbols {
                 g.pose().popPose();
             }
             default -> {
-                return false;
+                if (!k.isIntegrated()) {
+                    return false;
+                }
+                s.chip(k.marking().substring(2), role(k), failed);
             }
         }
         return true;
     }
 
+    /** What a chip is, in a few capitals, under its type number. */
+    private static String role(Kind k) {
+        return switch (k) {
+            case TIMER -> "TIMER";
+            case DUAL_TIMER -> "2 TIMERS";
+            case OPAMP_SINGLE -> "OP-AMP";
+            case OPAMP, OPAMP_JFET -> "2 OP-AMPS";
+            case OPAMP_QUAD -> "4 OP-AMPS";
+            case COMPARATOR_DUAL -> "2 COMPS";
+            case COMPARATOR_QUAD -> "4 COMPS";
+            case AUDIO_AMP -> "AUDIO";
+            case BAR_DRIVER -> "LEVEL METER";
+            case ANALOG_SWITCH -> "4 SWITCHES";
+            case ANALOG_MUX -> "1 OF 8 SWITCH";
+            case DARLINGTON_ARRAY -> "7 DRIVERS";
+            case MOTOR_DRIVER -> "2 H-BRIDGES";
+            case QUAD_NAND -> "4 NAND";
+            case QUAD_NOR -> "4 NOR";
+            case HEX_INVERTER -> "6 NOT";
+            case QUAD_AND -> "4 AND";
+            case TRIPLE_NAND3 -> "3 NAND3";
+            case HEX_SCHMITT -> "6 SCHMITT";
+            case DUAL_NAND4 -> "2 NAND4";
+            case QUAD_OR -> "4 OR";
+            case QUAD_XOR -> "4 XOR";
+            case QUAD_SCHMITT_NAND -> "4 S-NAND";
+            case QUAD_BUFFER -> "4 BUFFERS";
+            case OCTAL_BUFFER -> "8 BUFFERS";
+            case BUS_TRANSCEIVER -> "8 TWO-WAY";
+            case DECODER_3TO8 -> "3 TO 8";
+            case DUAL_DECODER_2TO4 -> "2 x 2 TO 4";
+            case SELECTOR_8TO1 -> "8 TO 1";
+            case PRIORITY_ENCODER -> "8 TO 3";
+            case MAGNITUDE_COMPARATOR -> "A ? B";
+            case SEGMENT_DRIVER -> "BCD TO 7 SEG";
+            case ADDER -> "ADDER";
+            case MUX -> "4 x 2 TO 1";
+            case PROM -> "PROM";
+            case SHIFT_REGISTER, SHIFT_REGISTER_8, SERIAL_IN_REGISTER, PARALLEL_LOAD_REGISTER -> "SHIFT";
+            case DUAL_FLIP_FLOP -> "2 D FF";
+            case DUAL_JK -> "2 JK FF";
+            case REGISTER -> "REGISTER";
+            case OCTAL_LATCH -> "8 LATCHES";
+            case OCTAL_FLIP_FLOP -> "8 D FF";
+            case COUNTER_4BIT -> "0 TO 15";
+            case DECADE_COUNTER -> "0 TO 9";
+            case JOHNSON_COUNTER -> "1 OF 10";
+            case RIPPLE_COUNTER -> "12 BITS";
+            case OSCILLATOR_COUNTER -> "OSC + 14 BITS";
+            default -> "";
+        };
+    }
+
     /** What to show beside a selected part's value box: its unit, or an LED's colour. */
     public static Component valueNote(Part p) {
-        if (p.kind() == Kind.LED) {
+        if (p.kind() == Kind.LED || p.kind() == Kind.SEVEN_SEGMENT) {
             return Component.translatable("voltaic.drafting.led_colour." + (int) Math.round(p.value()));
         }
         if (p.kind() == Kind.PROM) {
@@ -380,7 +659,7 @@ public final class PartSymbols {
         Kind k = p.kind();
         if (k.hasText()) {
             sb.append(" \"").append(p.text()).append('"');
-        } else if (k == Kind.LED) {
+        } else if (k == Kind.LED || k == Kind.SEVEN_SEGMENT) {
             sb.append(' ').append(valueNote(p).getString());
         } else if (k.hasValue()) {
             sb.append(' ').append(BoardDesign.formatValue(p.value())).append(k.unit);
@@ -407,6 +686,8 @@ public final class PartSymbols {
     private static final int NEEDLE = 0xFF1E1A18;
     private static final int REDSTONE = 0xFFC0201A;
     private static final int COIL = 0xFFE09040;
+    private static final int OCHRE = 0xFFD8A440;
+    private static final int[] RGB = {0xFFFF4038, 0xFF40F058, 0xFF4880FF};
 
     /** Drawing helpers for one part, in screen pixels. */
     private static final class Sym {
@@ -440,6 +721,56 @@ public final class PartSymbols {
             int[][] t = p.terminals();
             int[] a = at(t[0][0], t[0][1]), b = at(t[1][0], t[1][1]);
             return new int[] {(a[0] + b[0]) / 2, (a[1] + b[1]) / 2};
+        }
+
+        /** Middle of all the part's leads. */
+        int[] middle() {
+            int[][] t = p.terminals();
+            int x = 0, y = 0;
+            for (int[] pt : t) {
+                int[] q = at(pt[0], pt[1]);
+                x += q[0];
+                y += q[1];
+            }
+            return new int[] {x / t.length, y / t.length};
+        }
+
+        /** A moulded body round {@code m}, {@code along} and {@code across} pixels each way, its lettering in the middle. */
+        void body(int[] m, int along, int across, String marking, boolean failed) {
+            box(m[0], m[1], along, across, failed ? 0xFF3A1C18 : 0xFF202428);
+            outline(m[0], m[1], along, across, EDGE);
+            text(marking, m[0], m[1], failed ? BAD : 0xFFECECE4);
+        }
+
+        /** A seven-segment display: its body between the rows, the digit upright along the part's direction. */
+        void digit(int packed, int colour, boolean failed) {
+            int[] m = middle();
+            for (int[] pt : p.terminals()) {
+                int[] q = at(pt[0], pt[1]);
+                dot(q[0], q[1], pointColor.applyAsInt(pt[0], pt[1]));
+            }
+            int wx = BoardDesign.DX[(p.dir() + 1) & 3], wy = BoardDesign.DY[(p.dir() + 1) & 3]; // down the digit
+            body(m, cell * 2 + 4, cell * 2 + 1, "", failed);
+            // each bar: its middle (along, down) and half its length, lying along or down
+            int[][] bars = {{0, -14, 6, 1}, {8, -7, 5, 0}, {8, 7, 5, 0}, {0, 14, 6, 1}, {-8, 7, 5, 0}, {-8, -7, 5, 0},
+                {0, 0, 6, 1}, {14, 14, 0, 1}};
+            for (int i = 0; i < bars.length; i++) {
+                int level = failed ? 0 : packed >> 3 * i & 7;
+                int c = level == 0 ? 0xFF3C2C2C : 0xFF000000 | shade(colour, 0.35 + 0.65 * level / 7);
+                int x = m[0] + bars[i][0] * vx + bars[i][1] * wx, y = m[1] + bars[i][0] * vy + bars[i][1] * wy;
+                if (bars[i][3] == 1) {
+                    box(x, y, bars[i][2] + (i == 7 ? 1 : 0), 1, c);
+                } else {
+                    box(x, y, 1, bars[i][2], c);
+                }
+            }
+            if (failed) {
+                cross(m[0], m[1], BAD);
+            }
+        }
+
+        private static int shade(int colour, double k) {
+            return (int) ((colour >> 16 & 255) * k) << 16 | (int) ((colour >> 8 & 255) * k) << 8 | (int) ((colour & 255) * k);
         }
 
         /** Leads of a two-terminal part from its points to {@code gap} pixels short of its middle. */
@@ -636,9 +967,9 @@ public final class PartSymbols {
 
         /**
          * A dual in-line chip: its body across the rows of leads, the notch at the first
-         * column, a stub from every lead to the body, and its marking.
+         * column, a stub from every lead to the body, its type number and under it what it is.
          */
-        void chip(String marking, boolean failed) {
+        void chip(String marking, String role, boolean failed) {
             int[][] t = p.terminals();
             int half = t.length / 2;
             int ax = BoardDesign.DX[(p.dir() + 1) & 3], ay = BoardDesign.DY[(p.dir() + 1) & 3];
@@ -660,7 +991,13 @@ public final class PartSymbols {
             int nx = (n0[0] + n1[0]) / 2 - vx * pad, ny = (n0[1] + n1[1]) / 2 - vy * pad;
             g.fill(nx - 1, ny - 1, nx + 2, ny + 2, EDGE);
             int[] c = {(x0 + x1) / 2, (y0 + y1) / 2};
-            text(marking, c[0], c[1], failed ? BAD : 0xFFECECE4);
+            // both lines need a chip lying down, or one long enough; else the number alone
+            boolean room = !role.isEmpty() && (vy == 0 ? x1 - x0 + 2 * pad : x1 - x0 - 2 * inset)
+                > Minecraft.getInstance().font.width(role) / 2;
+            text(marking, c[0], c[1] - (room ? 3 : 0), failed ? BAD : 0xFFECECE4);
+            if (room) {
+                text(role, c[0], c[1] + 3, failed ? BAD : 0xFFA8B0B8);
+            }
             if (failed) {
                 cross(c[0], c[1] + 4, BAD);
             }

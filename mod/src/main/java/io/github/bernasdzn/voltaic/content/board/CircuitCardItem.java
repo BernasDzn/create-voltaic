@@ -165,7 +165,7 @@ public class CircuitCardItem extends Item {
         int semis = 0;
         int passives = 0;
         for (BoardDesign.Part p : d.parts()) {
-            if (p.kind().category.equals("semiconductor") || p.kind().category.equals("tubes")) {
+            if (p.kind().category.equals("semiconductor") || p.kind().category.equals("tubes") || p.kind().isIntegrated()) {
                 semis++;
             } else if (VoltaicItems.component(p.kind()) != null) {
                 passives++;

@@ -21,6 +21,7 @@ import io.github.bernasdzn.voltaic.solver.Circuit;
 import io.github.bernasdzn.voltaic.solver.Element;
 import io.github.bernasdzn.voltaic.solver.element.Bjt;
 import io.github.bernasdzn.voltaic.solver.element.Capacitor;
+import io.github.bernasdzn.voltaic.solver.element.Diode;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
 import java.util.ArrayList;
 import java.util.List;
@@ -65,7 +66,7 @@ import java.util.List;
  * Nodes inside the die have a 10 G&Omega; leak to ground so none is left floating, and the
  * die has a 1 nF capacitance between its supply leads, like {@link LogicIc}'s.
  */
-final class LinearIc {
+class LinearIc implements Dissipates {
     /** Lead order of a {@link BoardDesign.Kind#OPAMP}. */
     static final int OUT1 = 0, IN1N = 1, IN1P = 2, GND = 3, IN2P = 4, IN2N = 5, OUT2 = 6, VCC = 7;
     /** Supply above which the die's junctions break down and it fails short. */
@@ -102,16 +103,23 @@ final class LinearIc {
     private static final double SENSE_OHMS = 15;
     private static final double LEAK_OHMS = 1e10;
 
-    private final Circuit circuit;
-    private final int vcc;
-    private final int gnd;
+    final Circuit circuit;
+    final int vcc;
+    final int gnd;
+    /** Built upside down: every NPN a PNP and the other way round, with vcc the negative rail (a negative regulator). */
+    private final boolean flipped;
     /** Everything on the die that dissipates power. */
     private final List<Element> dissipators = new ArrayList<>();
 
-    private LinearIc(Circuit circuit, int vcc, int gnd) {
+    LinearIc(Circuit circuit, int vcc, int gnd) {
+        this(circuit, vcc, gnd, false);
+    }
+
+    LinearIc(Circuit circuit, int vcc, int gnd, boolean flipped) {
         this.circuit = circuit;
         this.vcc = vcc;
         this.gnd = gnd;
+        this.flipped = flipped;
         circuit.add(new Capacitor(vcc, gnd, DIE_CAPACITANCE, 0));
     }
 
@@ -123,7 +131,12 @@ final class LinearIc {
         return ic;
     }
 
-    private void amplifier(int inP, int inN, int out) {
+    void amplifier(int inP, int inN, int out) {
+        amplifier(inP, inN, out, COMPENSATION);
+    }
+
+    /** One amplifier, with a Miller capacitor of {@code compensation} farads. */
+    void amplifier(int inP, int inN, int out, double compensation) {
         int ref = node(), tail = node(), c1 = node(), s1 = node(), x = node();
         int u1 = node(), u2 = node(), ed = node();
         // bias
@@ -149,7 +162,7 @@ final class LinearIc {
         resistor(s1, bb, BASE_OHMS);
         npnOrPnp(false, bb, x, gnd, WIDE);
         npnOrPnp(true, ref, x, vcc, LOAD_RATIO);
-        circuit.add(new Capacitor(s1, x, COMPENSATION, 0));
+        circuit.add(new Capacitor(s1, x, compensation, 0));
         // pull-up: Darlington follower, current limit by a sense resistor and an NPN
         npnOrPnp(false, x, vcc, u1, 1);
         npnOrPnp(false, u1, vcc, u2, 4);
@@ -173,25 +186,58 @@ final class LinearIc {
         npnOrPnp(false, ed, s1, gnd, 1);
     }
 
-    private void npnOrPnp(boolean pnp, int base, int collector, int emitter, double area) {
-        Bjt q = pnp ? new Bjt(base, collector, emitter, true, IS * area, PNP_BETA, 1, PNP_EARLY)
-            : new Bjt(base, collector, emitter, false, IS * area, NPN_BETA, 2, NPN_EARLY);
+    private Bjt npnOrPnp(boolean pnp, int base, int collector, int emitter, double area) {
+        Bjt q = pnp ? new Bjt(base, collector, emitter, !flipped, IS * area, PNP_BETA, 1, PNP_EARLY)
+            : new Bjt(base, collector, emitter, flipped, IS * area, NPN_BETA, 2, NPN_EARLY);
         dissipators.add(circuit.add(q));
+        return q;
     }
 
-    private void resistor(int a, int b, double ohms) {
-        dissipators.add(circuit.add(new Resistor(a, b, ohms)));
+    /** An NPN of {@code area} times the smallest one (a PNP on a flipped die). */
+    Bjt npn(int base, int collector, int emitter, double area) {
+        return npnOrPnp(false, base, collector, emitter, area);
+    }
+
+    /** A PNP of {@code area} times the smallest one (an NPN on a flipped die). */
+    Bjt pnp(int base, int collector, int emitter, double area) {
+        return npnOrPnp(true, base, collector, emitter, area);
+    }
+
+    /** A junction that clamps: 0.7 V at {@code amps}, from {@code anode} to {@code cathode} (turned round on a flipped die). */
+    Diode clamp(int anode, int cathode, double amps) {
+        double is = amps / (Math.exp(0.7 / Diode.VT) - 1);
+        Diode d = circuit.add(flipped ? new Diode(cathode, anode, is, 1, 0) : new Diode(anode, cathode, is, 1, 0));
+        dissipators.add(d);
+        return d;
+    }
+
+    Resistor resistor(int a, int b, double ohms) {
+        Resistor r = circuit.add(new Resistor(a, b, ohms));
+        dissipators.add(r);
+        return r;
+    }
+
+    void capacitor(int a, int b, double farads) {
+        circuit.add(new Capacitor(a, b, farads, 0));
+    }
+
+    /** Counts {@code e}'s heat with the die's. */
+    <T extends Element> T heats(T e) {
+        dissipators.add(e);
+        return e;
     }
 
     /** A new node on the die, leaking to the chip's ground so it is never left floating. */
-    private int node() {
+    int node() {
         int n = circuit.addNode();
         circuit.add(new Resistor(n, gnd, LEAK_OHMS));
+        circuit.keepAwake(n); // beside logic chips on a board: its millivolts matter
         return n;
     }
 
     /** Power the chip dissipates now: every transistor's and resistor's. */
-    double dissipation() {
+    @Override
+    public double dissipation() {
         double w = 0;
         for (Element e : dissipators) {
             w += Math.abs(e.power());

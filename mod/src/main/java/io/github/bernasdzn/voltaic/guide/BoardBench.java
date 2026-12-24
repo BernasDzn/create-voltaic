@@ -590,6 +590,7 @@ public final class BoardBench implements Bench {
                 break;
             }
         }
+        board.tickRadio();
         board.takeIndicators();
     }
 }

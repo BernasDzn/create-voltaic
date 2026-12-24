@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "voltaic:led"
+    },
+    {
+      "item": "voltaic:led"
+    },
+    {
+      "item": "voltaic:led"
+    },
+    {
+      "item": "minecraft:white_dye"
+    }
+  ],
+  "result": {
+    "id": "voltaic:rgb_led",
+    "count": 1
+  }
+}

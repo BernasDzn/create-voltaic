@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.client.ponder;
 
 import io.github.bernasdzn.voltaic.Voltaic;
+import io.github.bernasdzn.voltaic.VoltaicItems;
 import net.createmod.ponder.api.registration.PonderPlugin;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.createmod.ponder.api.scene.PonderStoryBoard;
@@ -69,8 +70,8 @@ public class VoltaicPonderPlugin implements PonderPlugin {
             "npn_transistor", "pnp_transistor", "vfet", "triode", "pentode", "thyratron", "neon_bulb", "regulator_tube",
             "barretter", "miniature_bulb", "varistor", "glass_fuse", "signal_relay", "dpdt_relay", "reed_relay",
             "panel_voltmeter", "panel_ammeter", "digit_stepper", "buzzer", "thermistor", "photocell", "photodiode",
-            "carbon_microphone", "search_coil", "dual_op_amp", "shift_register_chip", "flip_flop_chip", "register_chip",
-            "adder_chip", "mux_chip", "prom_chip");
+            "carbon_microphone", "search_coil");
+        scene(h, "pcb/circuit_board", VoltaicPonderScenes::circuitBoard, commonParts());
         scene(h, "radio/aerial", VoltaicPonderScenes::aerial, "aerial_mast", "aerial_insulator", "earth_stake",
             "variable_capacitor", "tuning_coil", "rf_coupler", "crystal_detector", "headphones", "board_speaker",
             "rf_ammeter", "telegraph_key", "spark_gap", "coherer");
@@ -88,6 +89,11 @@ public class VoltaicPonderPlugin implements PonderPlugin {
             "photoresist_roll", "green_mask_ink_bucket", "white_legend_ink_bucket", "kelp_ash", "soda_ash", "resistor",
             "capacitor", "inductor", "diode", "n_mosfet", "p_mosfet", "jumper", "developer_bucket", "etchant_bucket",
             "stripper_bucket", "spent_etchant_bucket");
+    }
+
+    /** The everyday components and the chips. */
+    private static String[] commonParts() {
+        return VoltaicItems.commonParts().stream().map(e -> e.getId().getPath()).toArray(String[]::new);
     }
 
     private static void scene(PonderSceneRegistrationHelper<String> h, String schematic, PonderStoryBoard board,

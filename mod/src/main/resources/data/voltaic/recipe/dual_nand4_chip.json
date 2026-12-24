@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "voltaic:cmos_wafer"
+  },
+  "result": {
+    "id": "voltaic:dual_nand4_chip",
+    "count": 4
+  }
+}

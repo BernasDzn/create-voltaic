@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "voltaic:bipolar_wafer"
+  },
+  "result": {
+    "id": "voltaic:audio_amplifier",
+    "count": 4
+  }
+}

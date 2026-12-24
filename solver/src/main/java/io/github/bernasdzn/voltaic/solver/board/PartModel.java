@@ -118,6 +118,14 @@ abstract class PartModel {
 
     abstract void breakIt();
 
+    /**
+     * Which elements carry the current between which leads, {element, from lead, to lead}, for
+     * the board's copper to warm by; null to have it work that out from the main element.
+     */
+    Object[][] flows() {
+        return null;
+    }
+
     /** Restores saved state: before the circuit first runs. */
     void restore(boolean failed, double memory) {
         this.memory = memory;
@@ -207,6 +215,59 @@ abstract class PartModel {
         @Override
         void breakIt() {
             ((Resistor) main).setResistance(2);
+        }
+    }
+
+    /** Any other chip: wears from its die's heat, fails short across its supply leads from that or from too much supply. */
+    static class Packaged extends PartModel {
+        /** Resistance between the supply leads of a failed one. */
+        static final double FAILED_OHMS = 20;
+        private final Dissipates die;
+        private final double maxVolts;
+        private Object[][] flows;
+
+        Packaged(Resistor across, Dissipates die, double maxVolts, double watts) {
+            super(across);
+            this.die = die;
+            this.maxVolts = maxVolts;
+            ratedPower = watts;
+            burnRatio = 2;
+            wearSeconds = 2;
+        }
+
+        /** Tells the board's copper which elements carry the current between which leads: {element, from, to}. */
+        Packaged carrying(Object[][] flows) {
+            this.flows = flows;
+            return this;
+        }
+
+        @Override
+        Object[][] flows() {
+            return flows;
+        }
+
+        @Override
+        double dissipation() {
+            return die.dissipation();
+        }
+
+        @Override
+        void update(double dt) {
+            showA = dissipation();
+        }
+
+        @Override
+        boolean brokeItself() {
+            if (Math.abs(main.voltageDiff()) > maxVolts) {
+                breakIt();
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        void breakIt() {
+            ((Resistor) main).setResistance(FAILED_OHMS);
         }
     }
 

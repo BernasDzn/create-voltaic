@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "voltaic:cmos_wafer"
+  },
+  "result": {
+    "id": "voltaic:hex_schmitt_chip",
+    "count": 4
+  }
+}

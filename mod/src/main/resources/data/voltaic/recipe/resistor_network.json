@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "voltaic:resistor"
+    },
+    {
+      "item": "voltaic:resistor"
+    },
+    {
+      "item": "voltaic:resistor"
+    },
+    {
+      "item": "voltaic:resistor"
+    },
+    {
+      "item": "voltaic:resistor"
+    },
+    {
+      "item": "voltaic:resistor"
+    },
+    {
+      "item": "voltaic:resistor"
+    },
+    {
+      "item": "voltaic:resistor"
+    },
+    {
+      "item": "minecraft:clay_ball"
+    }
+  ],
+  "result": {
+    "id": "voltaic:resistor_network",
+    "count": 1
+  }
+}

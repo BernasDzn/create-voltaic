@@ -1,37 +1,10 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "category": "misc",
-  "ingredients": [
-    {
-      "item": "create:polished_rose_quartz"
-    },
-    {
-      "item": "minecraft:redstone"
-    },
-    {
-      "item": "minecraft:redstone"
-    },
-    {
-      "item": "minecraft:iron_nugget"
-    },
-    {
-      "item": "minecraft:iron_nugget"
-    },
-    {
-      "item": "minecraft:black_dye"
-    },
-    {
-      "item": "voltaic:n_mosfet"
-    },
-    {
-      "item": "voltaic:p_mosfet"
-    },
-    {
-      "item": "minecraft:glowstone_dust"
-    }
-  ],
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "voltaic:cmos_wafer"
+  },
   "result": {
     "id": "voltaic:flip_flop_chip",
-    "count": 2
+    "count": 4
   }
 }

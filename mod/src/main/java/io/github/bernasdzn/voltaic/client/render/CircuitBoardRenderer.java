@@ -68,7 +68,8 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         TRACE = 16, SILK = 17, CHAR = 18, LEAD_RED = 19, LEAD_BLACK = 20, LEAD_BLUE = 21, LEAD_YELLOW = 22,
         FR2 = 23, TRIMMER = 24, PMOS = 25, GLASS = 26, LED_RED = 27, NEON = 32, VIOLET = 33, DIAL = 34,
         NEEDLE = 35, RELAY_CASE = 36, ANODE = 37, HEATER = 38, MOV = 39, WARM = 40, EMBER = 41, REDSTONE = 42,
-        WHEEL = 43;
+        WHEEL = 43, OCHRE = 44, WHITE_EPOXY = 45, TAPE = 46, SLEEVE = 47, SCHOTTKY_BODY = 48, SMOKE = 49, MILKY = 50,
+        DARK_SEGMENT = 51;
 
     private static final float TOP = (float) BoardLayout.PLATE_TOP;
 
@@ -104,7 +105,8 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
                 continue;
             }
             part(g, p, be.control(i));
-            more(g, p, be.control(i), be.indicator(i, 0), be.indicator(i, 1), be.partFailed(i) || be.burnt(), glows, texts);
+            more(g, p, be.control(i), be.indicator(i, 0), be.indicator(i, 1), be.packedIndicator(i),
+                be.partFailed(i) || be.burnt(), glows, texts);
         }
         if (be.getBlockPos().getCenter().distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition())
             < TEXT_DISTANCE * TEXT_DISTANCE || be.isVirtual()) {
@@ -126,6 +128,7 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
             for (Glow gl : glows) {
                 t.alpha = (int) Math.round(255 * Math.max(0, Math.min(1, gl.alpha)));
                 t.lightOverride = gl.emissive ? LightTexture.FULL_BRIGHT : -1;
+                t.tint = gl.tint;
                 t.box(gl.x0, gl.y0, gl.z0, gl.x1, gl.y1, gl.z1, gl.cell);
             }
         }
@@ -139,8 +142,9 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
     private static boolean isFixed(Kind k) {
         return switch (k) {
             case WIRE, RESISTOR, CAPACITOR, INDUCTOR, DIODE, NMOS, PMOS, JUMPER, VIA, TIE, NPN, PNP, VFET, LABEL,
-                SHIFT_REGISTER, DUAL_FLIP_FLOP, REGISTER, ADDER, MUX, PROM, OPAMP -> true;
-            default -> false;
+                ELECTROLYTIC, RESISTOR_NETWORK, FERRITE, TRANSFORMER, QUARTZ, SCHOTTKY, BRIDGE, JFET, DARLINGTON, IGBT,
+                SCR, TRIAC, TVS, OPTOCOUPLER, PHOTOTRANSISTOR, COIN_CELL -> true;
+            default -> k.isIntegrated();
         };
     }
 
@@ -216,7 +220,7 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
                 Part p = d.parts().get(i);
                 if (isFixed(p.kind())) {
                     part(g, p, 0);
-                    more(g, p, 0, 0, 0, failed.get(i) || burnt, glows, texts);
+                    more(g, p, 0, 0, 0, 0, failed.get(i) || burnt, glows, texts);
                 }
             }
             for (Pin pin : d.pins()) {
@@ -289,7 +293,7 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         if (t.length == 0) {
             return; // a label: nothing on leads, drawn with the text
         }
-        if (p.kind().isTransistor()) {
+        if (p.kind() == Kind.NMOS || p.kind() == Kind.PMOS) {
             double x = BoardLayout.x(p.x()), z = BoardLayout.z(p.y());
             int cell = p.kind() == Kind.NMOS ? EPOXY : PMOS;
             g.box(x - 0.42, TOP, z - 0.42, x + 0.42, TOP + 1.1, z + 0.42, cell);
@@ -355,7 +359,11 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
 
     /** A box drawn see-through ({@code emissive} false: glass) or glowing at full brightness. */
     private record Glow(double x0, double y0, double z0, double x1, double y1, double z1, int cell, double alpha,
-                        boolean emissive) {}
+                        boolean emissive, int tint) {
+        Glow(double x0, double y0, double z0, double x1, double y1, double z1, int cell, double alpha, boolean emissive) {
+            this(x0, y0, z0, x1, y1, z1, cell, alpha, emissive, 0xFFFFFF);
+        }
+    }
 
     /** Text lying on the board (silkscreen, a digit in a window), placed by {@code matrix} in model pixels. */
     private record Text(String text, Matrix4f matrix, int color, boolean centred) {}
@@ -363,10 +371,11 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
     /**
      * The newer parts, drawn from their footprint: (cx, cz) the body's middle, (ux, uz) the
      * model step along the part's direction and (vx, vz) across it. {@code a}, {@code b}
-     * are what the part shows (see Board#takeIndicators), {@code control} where its hand
-     * control stands.
+     * are what the part shows (see Board#takeIndicators), {@code packed} the same for one that
+     * shows several LEDs, {@code control} where its hand control stands.
      */
-    private static void more(Draw g, Part p, double control, float a, float b, boolean failed, List<Glow> glows, List<Text> texts) {
+    private static void more(Draw g, Part p, double control, float a, float b, int packed, boolean failed, List<Glow> glows,
+                             List<Text> texts) {
         Kind k = p.kind();
         if (k.ordinal() < Kind.LED.ordinal()) {
             return;
@@ -793,36 +802,165 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
                         cz + uz * 1.0 * e + 0.1, SILVER);
                 }
             }
-            case SHIFT_REGISTER, DUAL_FLIP_FLOP, REGISTER, ADDER, MUX, PROM, OPAMP -> {
-                // a dual in-line package: a black epoxy block between the rows, gull-wing legs down
-                // to each hole, a notch and pin-1 dot at the first column, and its type
-                int[][] t = p.terminals();
-                int half = t.length / 2;
-                int[] c0 = p.point(0, 0), c1 = p.point(half - 1, 3);
-                double ax = BoardLayout.x(c0[0]), az = BoardLayout.z(c0[1]);
-                double bx = BoardLayout.x(c1[0]), bz = BoardLayout.z(c1[1]);
-                double x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = Math.min(az, bz), z1 = Math.max(az, bz);
-                // inset across the rows (vx, vz), padded past the end leads along them (ux, uz)
-                double inset = 0.45, pad = 0.4;
-                double ix = Math.abs(vx) > 0.01 ? inset : 0;
-                double iz = Math.abs(vz) > 0.01 ? inset : 0;
-                double px = Math.abs(ux) > 0.01 ? pad : 0, pz = Math.abs(uz) > 0.01 ? pad : 0;
-                double bx0 = x0 + ix - px, bx1 = x1 - ix + px, bz0 = z0 + iz - pz, bz1 = z1 - iz + pz;
-                g.box(bx0, TOP + 0.25, bz0, bx1, TOP + 1.05, bz1, failed ? CHAR : EPOXY);
-                for (int[] pt : t) {
-                    double lx = BoardLayout.x(pt[0]), lz = BoardLayout.z(pt[1]);
-                    // from the hole up and in to the body's side
-                    double sx = Math.max(bx0, Math.min(bx1, lx)), sz = Math.max(bz0, Math.min(bz1, lz));
-                    g.box(Math.min(lx, sx) - 0.12, TOP, Math.min(lz, sz) - 0.12, Math.max(lx, sx) + 0.12, TOP + 0.5,
-                        Math.max(lz, sz) + 0.12, SILVER);
+            case ELECTROLYTIC -> {
+                // a radial can in its sleeve, aluminium at the top, the stripe down the negative side
+                g.box(cx - 0.52, TOP, cz - 0.36, cx + 0.52, TOP + 1.9, cz + 0.36, failed ? CHAR : SLEEVE);
+                g.box(cx - 0.36, TOP, cz - 0.52, cx + 0.36, TOP + 1.9, cz + 0.52, failed ? CHAR : SLEEVE);
+                g.box(cx - 0.34, TOP + 1.9, cz - 0.34, cx + 0.34, TOP + 1.94, cz + 0.34, failed ? CHAR : CAP_TOP);
+                double sx = cx + ux * 0.5, sz = cz + uz * 0.5;
+                g.along(sx, sz, alongX, 0.07, 0.4, TOP + 0.1, TOP + 1.8, SILK);
+                if (failed) { // the vent has opened
+                    g.box(cx - 0.25, TOP + 1.94, cz - 0.05, cx + 0.25, TOP + 2.15, cz + 0.05, CAP_TOP);
                 }
-                double nx = (ax + BoardLayout.x(p.point(0, 3)[0])) / 2, nz = (az + BoardLayout.z(p.point(0, 3)[1])) / 2;
-                nx += ux * 0.15;
-                nz += uz * 0.15;
-                g.box(nx - 0.2, TOP + 1.05, nz - 0.2, nx + 0.2, TOP + 1.08, nz + 0.2, SILK); // the notch's dot
-                double cxm = (bx0 + bx1) / 2, czm = (bz0 + bz1) / 2;
-                texts.add(new Text(k.marking(),
-                    flat(cxm, TOP + 1.07, czm, p.dir(), 0.06), 0xFFC8C8C0, true));
+            }
+            case RESISTOR_NETWORK -> {
+                g.along(cx, cz, alongX, 8.7, 0.55, TOP + 0.25, TOP + 1.5, failed ? CHAR : OCHRE);
+                double sx = cx - ux * 4, sz = cz - uz * 4; // the dot over COM
+                g.box(sx - 0.15, TOP + 1.5, sz - 0.15, sx + 0.15, TOP + 1.53, sz + 0.15, SILK);
+                pins(g, p, TOP + 0.3);
+            }
+            case FERRITE -> {
+                g.along(cx, cz, alongX, 1.0, 0.1, TOP + 0.3, TOP + 0.4, SILVER);
+                g.along(cx, cz, alongX, 0.75, 0.6, TOP + 0.05, TOP + 0.65, failed ? CHAR : FERRITE);
+            }
+            case TRANSFORMER -> {
+                // laminated iron round a taped bobbin, a bobbin cheek each side
+                double hx = Math.abs(ux) * 1.35 + Math.abs(vx) * 1.4, hz = Math.abs(uz) * 1.35 + Math.abs(vz) * 1.4;
+                g.box(cx - hx, TOP, cz - hz, cx + hx, TOP + 0.3, cz + hz, BAKELITE);
+                g.box(cx - hx + 0.1, TOP + 0.3, cz - hz + 0.1, cx + hx - 0.1, TOP + 0.75, cz + hz - 0.1, FERRITE);
+                g.box(cx - hx + 0.1, TOP + 1.75, cz - hz + 0.1, cx + hx - 0.1, TOP + 2.2, cz + hz - 0.1, FERRITE);
+                for (int e = -1; e <= 1; e += 2) {
+                    g.along(cx + ux * 1.05 * e, cz + uz * 1.05 * e, alongX, 0.4, 2.6, TOP + 0.75, TOP + 1.75, FERRITE);
+                }
+                g.along(cx, cz, alongX, 1.7, 2.75, TOP + 0.75, TOP + 1.75, failed ? CHAR : TAPE);
+                pins(g, p, TOP + 0.25);
+            }
+            case QUARTZ -> {
+                // a low steel can on its two leads
+                g.along(cx, cz, alongX, 2.1, 0.85, TOP, TOP + 0.12, SILVER);
+                g.along(cx, cz, alongX, 1.9, 0.65, TOP + 0.12, TOP + 0.95, failed ? CHAR : STEEL);
+                pins(g, p, TOP + 0.1);
+            }
+            case SCHOTTKY, TVS -> {
+                g.along(cx, cz, alongX, 1.0, 0.1, TOP + 0.33, TOP + 0.43, SILVER);
+                g.along(cx, cz, alongX, 0.8, 0.5, TOP + 0.13, TOP + 0.63, failed ? CHAR : SCHOTTKY_BODY);
+                // a Schottky's band marks its cathode; a two-way suppressor's is in the middle
+                double off = k == Kind.SCHOTTKY ? 0.25 : 0;
+                g.along(cx + ux * off, cz + uz * off, alongX, 0.13, 0.54, TOP + 0.11, TOP + 0.65,
+                    k == Kind.SCHOTTKY ? SILVER : BLUE);
+            }
+            case BRIDGE -> {
+                g.box(cx - 1.25, TOP + 0.25, cz - 1.25, cx + 1.25, TOP + 1.3, cz + 1.25, failed ? CHAR : EPOXY);
+                double sx = cx - ux * 0.8 - vx * 0.8, sz = cz - uz * 0.8 - vz * 0.8; // + at the first lead
+                g.box(sx - 0.25, TOP + 1.3, sz - 0.07, sx + 0.25, TOP + 1.33, sz + 0.07, SILK);
+                g.box(sx - 0.07, TOP + 1.3, sz - 0.25, sx + 0.07, TOP + 1.33, sz + 0.25, SILK);
+                sx = cx + ux * 0.8 + vx * 0.8;
+                sz = cz + uz * 0.8 + vz * 0.8;
+                g.box(sx - 0.25, TOP + 1.3, sz - 0.07, sx + 0.25, TOP + 1.33, sz + 0.07, SILK);
+                pins(g, p, TOP + 0.3);
+            }
+            case JFET -> {
+                g.box(cx - 0.4, TOP, cz - 0.4, cx + 0.4, TOP + 1.0, cz + 0.4, failed ? CHAR : EPOXY);
+                g.box(cx - 0.12, TOP + 1.0, cz - 0.12, cx + 0.12, TOP + 1.03, cz + 0.12, LEAD_BLUE);
+            }
+            case DARLINGTON, SCR, TRIAC, IGBT -> {
+                // a power package standing on its leads, its metal tab at the back (away from the gate)
+                power(g, cx, cz, ux, uz, k == Kind.IGBT ? 1.3 : 1.0, k != Kind.IGBT, failed);
+                for (int[] pt : p.terminals()) {
+                    double lx = BoardLayout.x(pt[0]), lz = BoardLayout.z(pt[1]);
+                    g.box(Math.min(lx, cx) - 0.07, TOP + 0.05, Math.min(lz, cz) - 0.07, Math.max(lx, cx) + 0.07,
+                        TOP + 0.17, Math.max(lz, cz) + 0.07, SILVER);
+                }
+            }
+            case POLYFUSE -> {
+                // a dipped disc on edge; tripped, it is hot enough to glow a little
+                double hx = alongX ? 0.55 : 0.17, hz = alongX ? 0.17 : 0.55;
+                g.box(cx - hx, TOP + 0.2, cz - hz, cx + hx, TOP + 1.3, cz + hz, failed ? CHAR : OCHRE);
+                if (!failed && a > 0.5) {
+                    glows.add(new Glow(cx - hx - 0.04, TOP + 0.2, cz - hz - 0.04, cx + hx + 0.04, TOP + 1.34, cz + hz + 0.04,
+                        EMBER, 0.25, true));
+                }
+            }
+            case PHOTOTRANSISTOR -> {
+                g.box(cx - 0.42, TOP, cz - 0.42, cx + 0.42, TOP + 0.15, cz + 0.42, failed ? CHAR : SMOKE);
+                g.box(cx - 0.32, TOP + 0.15, cz - 0.32, cx + 0.32, TOP + 0.85, cz + 0.32, failed ? CHAR : SMOKE);
+                g.box(cx - 0.2, TOP + 0.85, cz - 0.2, cx + 0.2, TOP + 1.0, cz + 0.2, failed ? CHAR : SMOKE);
+            }
+            case RGB_LED -> {
+                // one milky lens for three LEDs: it takes the colour their light adds up to
+                int r = bits(packed, 0, 8), gr = bits(packed, 8, 8), bl = bits(packed, 16, 8);
+                int top = failed ? 0 : Math.max(r, Math.max(gr, bl));
+                double lit = top / 255.0;
+                if (top > 0) {
+                    g.tint = mix(r * 255 / top, lit) << 16 | mix(gr * 255 / top, lit) << 8 | mix(bl * 255 / top, lit);
+                    g.lightOverride = LightTexture.FULL_BRIGHT;
+                }
+                int lens = failed ? CHAR : MILKY;
+                g.box(cx - 0.75, TOP + 0.1, cz - 0.55, cx + 0.75, TOP + 0.3, cz + 0.55, lens);
+                g.box(cx - 0.55, TOP + 0.1, cz - 0.75, cx + 0.55, TOP + 0.3, cz + 0.75, lens);
+                g.box(cx - 0.5, TOP + 0.3, cz - 0.5, cx + 0.5, TOP + 1.3, cz + 0.5, lens);
+                g.box(cx - 0.32, TOP + 1.3, cz - 0.32, cx + 0.32, TOP + 1.5, cz + 0.32, lens);
+                int tint = g.tint;
+                g.tint = 0xFFFFFF;
+                g.lightOverride = -1;
+                if (lit > 0.02) {
+                    glows.add(new Glow(cx - 0.62, TOP + 0.05, cz - 0.62, cx + 0.62, TOP + 1.6, cz + 0.62, MILKY,
+                        0.45 * lit, true, tint));
+                }
+                pins(g, p, TOP + 0.15);
+            }
+            case SEVEN_SEGMENT -> {
+                // a black block, a digit of seven bars and a point on its face; u runs along the
+                // digit's width, v from its head to its foot
+                double hu = 2.4, hv = 2.95;
+                double hx = Math.abs(ux) * hu + Math.abs(vx) * hv, hz = Math.abs(uz) * hu + Math.abs(vz) * hv;
+                g.box(cx - hx, TOP + 0.2, cz - hz, cx + hx, TOP + 1.6, cz + hz, failed ? CHAR : EPOXY);
+                int lens = LED_RED + (int) Math.max(0, Math.min(4, Math.round(p.value()) - 1));
+                for (int s = 0; s < 8; s++) {
+                    double[] seg = SEGMENTS[s];
+                    double sx = cx + ux * seg[0] + vx * seg[1], sz = cz + uz * seg[0] + vz * seg[1];
+                    double qx = Math.abs(ux) * seg[2] + Math.abs(vx) * seg[3], qz = Math.abs(uz) * seg[2] + Math.abs(vz) * seg[3];
+                    double lit = failed ? 0 : bits(packed, 3 * s, 3) / 7.0;
+                    int shade = (int) Math.round(120 + 135 * lit);
+                    g.tint = lit > 0 ? shade << 16 | shade << 8 | shade : 0xFFFFFF;
+                    g.lightOverride = lit > 0 ? LightTexture.FULL_BRIGHT : -1;
+                    g.top(sx - qx, sz - qz, sx + qx, sz + qz, TOP + 1.63, lit > 0 ? lens : DARK_SEGMENT);
+                }
+                g.tint = 0xFFFFFF;
+                g.lightOverride = -1;
+                pins(g, p, TOP + 0.25);
+            }
+            case SLIDE_SWITCH -> {
+                g.along(cx, cz, alongX, 2.7, 1.0, TOP + 0.05, TOP + 0.75, STEEL);
+                g.along(cx, cz, alongX, 1.6, 0.5, TOP + 0.75, TOP + 0.78, CHAR); // the slot
+                double s = control >= 0.5 ? 0.4 : -0.4;
+                g.along(cx + ux * s, cz + uz * s, alongX, 0.7, 0.44, TOP + 0.7, TOP + 1.35, EPOXY);
+                pins(g, p, TOP + 0.1);
+            }
+            case COIN_CELL -> {
+                // the cell in its holder, + up, a sprung strap over it
+                g.box(cx - 1.75, TOP, cz - 1.45, cx + 1.75, TOP + 0.35, cz + 1.45, EPOXY);
+                g.box(cx - 1.45, TOP, cz - 1.75, cx + 1.45, TOP + 0.35, cz + 1.75, EPOXY);
+                g.box(cx - 1.5, TOP + 0.35, cz - 1.05, cx + 1.5, TOP + 0.75, cz + 1.05, SILVER);
+                g.box(cx - 1.05, TOP + 0.35, cz - 1.5, cx + 1.05, TOP + 0.75, cz + 1.5, SILVER);
+                g.along(cx - ux * 0.9, cz - uz * 0.9, alongX, 1.7, 0.45, TOP + 0.75, TOP + 0.85, BRASS);
+                double sx = cx + ux * 0.55, sz = cz + uz * 0.55;
+                g.box(sx - 0.35, TOP + 0.75, sz - 0.08, sx + 0.35, TOP + 0.77, sz + 0.08, NEEDLE);
+                g.box(sx - 0.08, TOP + 0.75, sz - 0.35, sx + 0.08, TOP + 0.77, sz + 0.35, NEEDLE);
+            }
+            case REGULATOR_5V, REGULATOR_12V, REGULATOR_NEG5V, REGULATOR_ADJ, REGULATOR_3V3 -> {
+                // a three-lead power package standing behind its row of leads
+                power(g, cx, cz, -vx, -vz, 1.25, true, failed);
+                pins(g, p, TOP + 0.35);
+                texts.add(new Text(k.marking().substring(2), flat(cx + vx * 0.12, TOP + 1.94, cz + vz * 0.12, p.dir(), 0.05),
+                    0xFFC8C8C0, true));
+            }
+            case TEMP_SENSOR, SHUNT_REFERENCE -> {
+                // a small-signal package over the middle lead, the outer two leads bent out to theirs
+                g.along(cx, cz, alongX, 2.1, 0.1, TOP + 0.2, TOP + 0.3, SILVER);
+                g.along(cx, cz, alongX, 1.0, 0.7, TOP + 0.25, TOP + 1.25, failed ? CHAR : EPOXY);
+                pins(g, p, TOP + 0.3);
+                texts.add(new Text(k.marking().substring(2), flat(cx, TOP + 1.27, cz, p.dir(), 0.05), 0xFFC8C8C0, true));
             }
             case LABEL -> {
                 if (!p.text().isEmpty()) {
@@ -830,7 +968,90 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
                         0.1), 0xFFECECE4, false));
                 }
             }
-            default -> {}
+            default -> {
+                if (k.isIntegrated() || k == Kind.OPTOCOUPLER) {
+                    dualInLine(g, p, ux, uz, vx, vz, failed, texts);
+                }
+            }
+        }
+    }
+
+    /**
+     * A dual in-line package: an epoxy block between the rows, gull-wing legs down to each
+     * hole, a dot at the first column, and its type. (ux, uz) runs along the rows, (vx, vz)
+     * across them.
+     */
+    private static void dualInLine(Draw g, Part p, double ux, double uz, double vx, double vz, boolean failed, List<Text> texts) {
+        int[][] t = p.terminals();
+        int half = t.length / 2;
+        int[] c0 = p.point(0, 0), c1 = p.point(half - 1, 3);
+        double ax = BoardLayout.x(c0[0]), az = BoardLayout.z(c0[1]);
+        double bx = BoardLayout.x(c1[0]), bz = BoardLayout.z(c1[1]);
+        double x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = Math.min(az, bz), z1 = Math.max(az, bz);
+        // inset across the rows (vx, vz), padded past the end leads along them (ux, uz)
+        double inset = 0.45, pad = 0.4;
+        double ix = Math.abs(vx) > 0.01 ? inset : 0;
+        double iz = Math.abs(vz) > 0.01 ? inset : 0;
+        double px = Math.abs(ux) > 0.01 ? pad : 0, pz = Math.abs(uz) > 0.01 ? pad : 0;
+        double bx0 = x0 + ix - px, bx1 = x1 - ix + px, bz0 = z0 + iz - pz, bz1 = z1 - iz + pz;
+        g.box(bx0, TOP + 0.25, bz0, bx1, TOP + 1.05, bz1, failed ? CHAR : p.kind() == Kind.OPTOCOUPLER ? WHITE_EPOXY : EPOXY);
+        for (int[] pt : t) {
+            double lx = BoardLayout.x(pt[0]), lz = BoardLayout.z(pt[1]);
+            // from the hole up and in to the body's side
+            double sx = Math.max(bx0, Math.min(bx1, lx)), sz = Math.max(bz0, Math.min(bz1, lz));
+            g.box(Math.min(lx, sx) - 0.12, TOP, Math.min(lz, sz) - 0.12, Math.max(lx, sx) + 0.12, TOP + 0.5,
+                Math.max(lz, sz) + 0.12, SILVER);
+        }
+        double nx = (ax + BoardLayout.x(p.point(0, 3)[0])) / 2, nz = (az + BoardLayout.z(p.point(0, 3)[1])) / 2;
+        nx += ux * 0.15;
+        nz += uz * 0.15;
+        g.box(nx - 0.2, TOP + 1.05, nz - 0.2, nx + 0.2, TOP + 1.08, nz + 0.2,
+            p.kind() == Kind.OPTOCOUPLER ? EPOXY : SILK); // the notch's dot
+        double cxm = (bx0 + bx1) / 2, czm = (bz0 + bz1) / 2;
+        if (p.kind().isIntegrated()) { // an 8-lead one has just room for its number
+            texts.add(new Text(p.kind().marking(), flat(cxm, TOP + 1.07, czm, p.dir(), 0.06), 0xFFC8C8C0, true));
+        }
+    }
+
+    /** The bars of a seven-segment digit, a to g then the point: middle and half size along (u) and across (v) it. */
+    private static final double[][] SEGMENTS = {
+        {0, -1.95, 0.85, 0.2}, {1.1, -1.0, 0.2, 0.75}, {1.1, 1.0, 0.2, 0.75}, {0, 1.95, 0.85, 0.2},
+        {-1.1, 1.0, 0.2, 0.75}, {-1.1, -1.0, 0.2, 0.75}, {0, 0, 0.85, 0.2}, {1.85, 2.05, 0.22, 0.22}};
+
+    /** {@code bits} bits of a packed indicator (see Kind#showsPacked). */
+    private static int bits(int packed, int from, int bits) {
+        return packed >> from & (1 << bits) - 1;
+    }
+
+    /** A colour channel of a lens lit {@code lit} (0..1) of the way from its own milky white to {@code to}. */
+    private static int mix(int to, double lit) {
+        double w = Math.min(1, 0.35 + lit);
+        return (int) Math.round(255 + (Math.max(30, to) - 255) * w);
+    }
+
+    /** A leg up from every lead's hole to {@code top}. */
+    private static void pins(Draw g, Part p, double top) {
+        for (int[] pt : p.terminals()) {
+            double lx = BoardLayout.x(pt[0]), lz = BoardLayout.z(pt[1]);
+            g.box(lx - 0.12, TOP, lz - 0.12, lx + 0.12, top, lz + 0.12, SILVER);
+        }
+    }
+
+    /**
+     * A power package standing up: a block of epoxy {@code half} pixels each way, facing
+     * against (bx, bz), with its cooling tab behind it, higher than the block when it
+     * {@code tab}s out over the top.
+     */
+    private static void power(Draw g, double cx, double cz, double bx, double bz, double half, boolean tab, boolean failed) {
+        double wx = Math.abs(bz) * half + Math.abs(bx) * 0.32, wz = Math.abs(bx) * half + Math.abs(bz) * 0.32;
+        g.box(cx - wx, TOP + 0.35, cz - wz, cx + wx, TOP + 1.9, cz + wz, failed ? CHAR : EPOXY);
+        if (tab) {
+            double tx = cx + bx * 0.38, tz = cz + bz * 0.38;
+            double hx = Math.abs(bz) * half + Math.abs(bx) * 0.09, hz = Math.abs(bx) * half + Math.abs(bz) * 0.09;
+            g.box(tx - hx, TOP + 0.35, tz - hz, tx + hx, TOP + 2.8, tz + hz, STEEL);
+            double ox = tx - bx * 0.1, oz = tz - bz * 0.1; // the screw hole, seen from the front
+            g.box(ox - 0.2 * Math.abs(bz) - 0.01, TOP + 2.2, oz - 0.2 * Math.abs(bx) - 0.01,
+                ox + 0.2 * Math.abs(bz) + 0.01, TOP + 2.55, oz + 0.2 * Math.abs(bx) + 0.01, CHAR);
         }
     }
 

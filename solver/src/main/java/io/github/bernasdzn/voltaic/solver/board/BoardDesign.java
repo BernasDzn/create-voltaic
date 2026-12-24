@@ -173,25 +173,25 @@ public final class BoardDesign {
          * with LOAD high takes P1..P4; CLR high clears it. Q4 is the serial out, for the
          * next chip's SER. Runs on 3 to 15 V between VCC and GND.
          */
-        SHIFT_REGISTER("SR", 0, "", 0, 0, "logic", DIP14),
+        SHIFT_REGISTER("SR", 0, "", 0, 0, "registers", DIP14),
         /** A CMOS dual D flip-flop in a 14-lead DIP: two rising-edge flip-flops with Q, Q-bar and clear. */
-        DUAL_FLIP_FLOP("FF", 0, "", 0, 0, "logic", DIP14),
+        DUAL_FLIP_FLOP("FF", 0, "", 0, 0, "registers", DIP14),
         /**
          * A CMOS 4-bit register with load enable in a 14-lead DIP: on each rising CLK edge,
          * while EN is high, Q1..Q4 take D1..D4; with EN low they hold. CLR high clears it.
          */
-        REGISTER("RG", 0, "", 0, 0, "logic", DIP14),
+        REGISTER("RG", 0, "", 0, 0, "registers", DIP14),
         /** A CMOS 4-bit binary adder in a 16-lead DIP: S = A + B + CIN, carry out of the top bit at COUT. */
-        ADDER("AD", 0, "", 0, 0, "logic", DIP16),
+        ADDER("AD", 0, "", 0, 0, "decoders", DIP16),
         /** A CMOS quad 2-to-1 multiplexer in a 16-lead DIP: each Y follows its B while SEL is high, else its A. */
-        MUX("MX", 0, "", 0, 0, "logic", DIP16),
+        MUX("MX", 0, "", 0, 0, "decoders", DIP16),
         /**
          * A 16-word by 8-bit programmable read-only memory in a 16-lead DIP: an address
          * decoder and a matrix of transistors, one where each programmed 1 bit is. D0..D7
          * show the word at address A0..A3. Its text is the program: 16 bytes in hex, address
          * 0 first ("3A01FF..."), missing bytes 00.
          */
-        PROM("PR", 0, "", 0, 0, "logic", DIP16),
+        PROM("PR", 0, "", 0, 0, "decoders", DIP16),
         /** A glass-bead NTC thermistor. Value: its resistance at 25 \u00b0C. */
         THERMISTOR("TH", 10_000, "\u03a9", 100, 1e6, "sensors", TWO),
         /** A cadmium-sulphide photocell (LDR). Value: its resistance at 10 lux. */
@@ -206,7 +206,170 @@ public final class BoardDesign {
          * A dual operational amplifier in an 8-lead DIP, built of bipolar transistors (see
          * LinearIc). Not a logic chip: it runs on 3 to 32 V and has its own part model.
          */
-        OPAMP("OA", 0, "", 0, 0, "analog", DIP8);
+        OPAMP("OA", 0, "", 0, 0, "analog", DIP8),
+
+        // ---- everyday board components (see Components) ---------------------------------------
+
+        /**
+         * An aluminium electrolytic capacitor, + first, rated {@link Components#ELECTROLYTIC_VOLTS}: an
+         * oxide film grown on foil, so it blocks one way only. Backwards or over its rating it leaks,
+         * heats and vents. Value: its capacitance.
+         */
+        ELECTROLYTIC("EL", 100e-6, "F", 1e-7, 10, "passive", TWO, "+ -"),
+        /** Eight equal resistors in one package with one end of each joined at COM. Value: each resistor. */
+        RESISTOR_NETWORK("RN", 1_000, "\u03a9", 10, 1e6, "passive", inLine(9), "COM 1 2 3 4 5 6 7 8"),
+        /** A ferrite bead: a lossy choke that turns radio frequency on a trace into heat. Value: its impedance at 100 MHz. */
+        FERRITE("FB", 600, "\u03a9", 10, 5_000, "passive", TWO),
+        /**
+         * A small iron-cored transformer (5 VA): primary P1-P2, secondary S1-S2, dots on P1 and
+         * S1. Value: its turns ratio, primary over secondary (10 makes 12 V of 120 V).
+         */
+        TRANSFORMER("XF", 10, ":1", 0.01, 100, "passive", new int[][] {{0, 0}, {0, 2}, {3, 0}, {3, 2}}, "P1 P2 S1 S2"),
+        /** A quartz crystal in a can, for radio-frequency oscillators and filters. Value: its series resonance. */
+        QUARTZ("QZ", 1e6, "Hz", 20e3, 30e6, "radio", SPAN_TWO),
+        /** A Schottky diode, anode first: a 0.3 V knee and no stored charge, but it leaks. Value: the reverse voltage it stands. */
+        SCHOTTKY("SK", 40, "V", 15, 200, "semiconductor", TWO, "A K"),
+        /** Four silicon diodes in one block: AC on the two ~ leads, DC out at + and -. */
+        BRIDGE("BR", 0, "", 0, 0, "semiconductor", new int[][] {{0, 0}, {2, 0}, {0, 2}, {2, 2}}, "+ ~ ~ -"),
+        /**
+         * An N-channel junction FET: on with its gate at its source, pinched off by a gate a few
+         * volts below it. Value: its pinch-off voltage.
+         */
+        JFET("JF", 2, "V", 0.5, 10, "semiconductor", TRANSISTOR, "G D S"),
+        /** An NPN power Darlington: two transistors in one, so a milliamp switches amps. Value: its current gain. */
+        DARLINGTON("DQ", 2_000, "hFE", 200, 20_000, "semiconductor", TRANSISTOR, "B C E"),
+        /** An insulated-gate bipolar transistor: a MOSFET's gate driving a bipolar's collector. Value: its gate threshold. */
+        IGBT("IG", 5, "V", 2, 8, "semiconductor", TRANSISTOR, "G C E"),
+        /** A silicon controlled rectifier: latches on from a gate pulse until its current stops. Value: the gate current that fires it. */
+        SCR("CR", 5e-3, "A", 1e-4, 0.1, "semiconductor", TRANSISTOR, "G A K"),
+        /** A triac: a silicon controlled rectifier for both directions. Value: the gate current that fires it. */
+        TRIAC("TA", 10e-3, "A", 1e-3, 0.1, "semiconductor", TRANSISTOR, "G MT2 MT1"),
+        /** A transient-voltage suppressor, both ways: an avalanche junction pair that clamps spikes. Value: its breakdown voltage. */
+        TVS("TV", 15, "V", 5, 400, "protection", TWO),
+        /** A resettable fuse: a polymer that swells and all but opens when it gets hot, and heals as it cools. Value: the current it holds. */
+        POLYFUSE("PF", 0.5, "A", 0.02, 10, "protection", TWO),
+        /** An optocoupler: an LED facing a phototransistor across an insulating gap, in a 4-lead DIP. Value: its current transfer ratio. */
+        OPTOCOUPLER("OC", 100, "%", 20, 600, "semiconductor", DIP4, "A K E C"),
+        /** An NPN phototransistor with no base lead, collector first. */
+        PHOTOTRANSISTOR("PT", 0, "", 0, 0, "sensors", TWO, "C E"),
+        /** Red, green and blue LEDs in one lens on a common cathode K. */
+        RGB_LED("LC", 0, "", 0, 0, "output", inLine(4), "R K G B"),
+        /** A one-digit LED display, common cathode: segments a to g and the decimal point. Value: its colour, as an LED's. */
+        SEVEN_SEGMENT("SS", 1, "", 1, 5, "output", rows(10, 5), "e d CC c DP b a CC f g"),
+        /** A slide switch: COM meets lead 1 or lead 2, worked by hand on the placed board. */
+        SLIDE_SWITCH("SL", 0, "", 0, 0, "control", THREE_IN_LINE, "1 COM 2"),
+        /** A 3 V lithium coin cell in a holder, + first: 225 mAh, and then it is empty. */
+        COIN_CELL("BC", 0, "", 0, 0, "other", new int[][] {{0, 0}, {3, 0}}, "+ -"),
+
+        // ---- analog chips (see AnalogDies) -----------------------------------------------------
+
+        /** The timer everybody knows: two comparators on a divider, a latch, an output and a discharge switch. */
+        TIMER("U555", "VT555", "analog", DIP8, "GND TRIG OUT /RST CTRL THR DIS VCC"),
+        /** Two timers in one package. */
+        DUAL_TIMER("U556", "VT556", "analog", DIP14,
+            "1DIS 1THR 1CTRL 1/RST 1OUT 1TRIG GND 2TRIG 2OUT 2/RST 2CTRL 2THR 2DIS VCC"),
+        /** The classic general-purpose op-amp, for split supplies, with offset-null leads. */
+        OPAMP_SINGLE("U741", "VT741", "analog", DIP8, "NUL1 IN- IN+ V- NUL2 OUT V+ NC"),
+        /** Four single-supply op-amps. */
+        OPAMP_QUAD("U324", "VT324", "analog", DIP14,
+            "1OUT 1IN- 1IN+ VCC 2IN+ 2IN- 2OUT 3OUT 3IN- 3IN+ GND 4IN+ 4IN- 4OUT"),
+        /** Two fast op-amps with junction-FET inputs that draw next to no current. */
+        OPAMP_JFET("U072", "VT072", "analog", DIP8, "1OUT 1IN- 1IN+ V- 2IN+ 2IN- 2OUT V+"),
+        /** Two comparators whose outputs only pull down. */
+        COMPARATOR_DUAL("U393", "VT393", "analog", DIP8, "1OUT 1IN- 1IN+ GND 2IN+ 2IN- 2OUT VCC"),
+        /** Four comparators whose outputs only pull down. */
+        COMPARATOR_QUAD("U339", "VT339", "analog", DIP14,
+            "2OUT 1OUT VCC 1IN- 1IN+ 2IN- 2IN+ 3IN- 3IN+ 4IN- 4IN+ GND 4OUT 3OUT"),
+        /** A half-watt audio amplifier: gain 20, or 200 with a capacitor across its two GAIN leads. */
+        AUDIO_AMP("U386", "VT386", "analog", DIP8, "GAIN1 IN- IN+ GND OUT VS BYP GAIN2"),
+        /** A thermometer: 10 mV per degree Celsius. */
+        TEMP_SENSOR("U35", "VT35", "sensors", THREE_IN_LINE, "VS OUT GND"),
+        /** A ten-step level meter: ten comparators on a divider, each sinking a steady LED current. */
+        BAR_DRIVER("U3914", "VT3914", "analog", DIP18,
+            "L1 V- V+ RLO SIG RHI REF ADJ MODE L10 L9 L8 L7 L6 L5 L4 L3 L2"),
+        /** Four analog switches, each closed while its control is high. */
+        ANALOG_SWITCH("U14066", "VT14066", "analog", DIP14, "1A 1B 2B 2A 2C 3C GND 3A 3B 4B 4A 4C 1C VCC"),
+        /** An eight-way analog selector switch: COM meets the Y lead that C, B, A number. */
+        ANALOG_MUX("U14051", "VT14051", "analog", DIP16, "Y4 Y6 COM Y7 Y5 INH VEE GND C B A Y3 Y0 Y1 Y2 VCC"),
+
+        // ---- supplies and drivers (see PowerDies) ----------------------------------------------
+
+        /** Fixed regulators in a three-lead power package. */
+        REGULATOR_5V("U7805", "VT7805", "power", THREE_IN_LINE, "IN GND OUT"),
+        REGULATOR_12V("U7812", "VT7812", "power", THREE_IN_LINE, "IN GND OUT"),
+        /** A -5 V regulator for the negative side of a split supply. */
+        REGULATOR_NEG5V("U7905", "VT7905", "power", THREE_IN_LINE, "GND IN OUT"),
+        /** An adjustable regulator: it holds OUT 1.25 V above ADJ. */
+        REGULATOR_ADJ("U317", "VT317", "power", THREE_IN_LINE, "ADJ OUT IN"),
+        /** A 3.3 V regulator that needs little more than a volt above its output. */
+        REGULATOR_3V3("U1117", "VT1117", "power", THREE_IN_LINE, "GND OUT IN"),
+        /** An adjustable shunt reference: it conducts from K to A once REF passes 2.5 V. */
+        SHUNT_REFERENCE("U431", "VT431", "power", THREE_IN_LINE, "REF A K"),
+        /** Seven Darlington switches with clamp diodes to COM, for relays, lamps and steppers. */
+        DARLINGTON_ARRAY("U2003", "VT2003", "power", DIP16, "1B 2B 3B 4B 5B 6B 7B GND COM 7C 6C 5C 4C 3C 2C 1C"),
+        /** Four half-bridges with clamp diodes: two motors both ways, on a supply of their own (VCC2). */
+        MOTOR_DRIVER("U293", "VT293", "power", DIP16,
+            "EN12 1A 1Y GND GND 2Y 2A VCC2 EN34 3A 3Y GND GND 4Y 4A VCC1"),
+
+        // ---- logic chips (see LogicDies) -------------------------------------------------------
+
+        QUAD_NAND("U4000", "VT4000", "logic", DIP14, "1A 1B 1Y 2A 2B 2Y GND 3Y 3A 3B 4Y 4A 4B VCC"),
+        QUAD_NOR("U4002", "VT4002", "logic", DIP14, "1Y 1A 1B 2Y 2A 2B GND 3A 3B 3Y 4A 4B 4Y VCC"),
+        HEX_INVERTER("U4004", "VT4004", "logic", DIP14, "1A 1Y 2A 2Y 3A 3Y GND 4Y 4A 5Y 5A 6Y 6A VCC"),
+        QUAD_AND("U4008", "VT4008", "logic", DIP14, "1A 1B 1Y 2A 2B 2Y GND 3Y 3A 3B 4Y 4A 4B VCC"),
+        TRIPLE_NAND3("U4010", "VT4010", "logic", DIP14, "1A 1B 2A 2B 2C 2Y GND 3Y 3A 3B 3C 1Y 1C VCC"),
+        /** Six inverters with Schmitt-trigger inputs: slow or noisy edges come out clean. */
+        HEX_SCHMITT("U4014", "VT4014", "logic", DIP14, "1A 1Y 2A 2Y 3A 3Y GND 4Y 4A 5Y 5A 6Y 6A VCC"),
+        DUAL_NAND4("U4020", "VT4020", "logic", DIP14, "1A 1B NC 1C 1D 1Y GND 2Y 2A 2B NC 2C 2D VCC"),
+        QUAD_OR("U4032", "VT4032", "logic", DIP14, "1A 1B 1Y 2A 2B 2Y GND 3Y 3A 3B 4Y 4A 4B VCC"),
+        QUAD_XOR("U4086", "VT4086", "logic", DIP14, "1A 1B 1Y 2A 2B 2Y GND 3Y 3A 3B 4Y 4A 4B VCC"),
+        QUAD_SCHMITT_NAND("U4132", "VT4132", "logic", DIP14, "1A 1B 1Y 2A 2B 2Y GND 3Y 3A 3B 4Y 4A 4B VCC"),
+        /** Four buffers, each letting go of its output while its /OE is high. */
+        QUAD_BUFFER("U4125", "VT4125", "logic", DIP14, "1/OE 1A 1Y 2/OE 2A 2Y GND 3Y 3A 3/OE 4Y 4A 4/OE VCC"),
+        /** Eight bus buffers in two halves of four. */
+        OCTAL_BUFFER("U4244", "VT4244", "logic", DIP20,
+            "1/OE 1A1 2Y4 1A2 2Y3 1A3 2Y2 1A4 2Y1 GND 2A1 1Y4 2A2 1Y3 2A3 1Y2 2A4 1Y1 2/OE VCC"),
+        /** Eight two-way bus buffers: A drives B while DIR is high, B drives A while it is low. */
+        BUS_TRANSCEIVER("U4245", "VT4245", "logic", DIP20,
+            "DIR A1 A2 A3 A4 A5 A6 A7 A8 GND B8 B7 B6 B5 B4 B3 B2 B1 /OE VCC"),
+        /** A 3-to-8 line decoder: the /Y lead that C, B, A number goes low while G1 is high and both /G2 are low. */
+        DECODER_3TO8("U4138", "VT4138", "decoders", DIP16, "A B C /G2A /G2B G1 /Y7 GND /Y6 /Y5 /Y4 /Y3 /Y2 /Y1 /Y0 VCC"),
+        DUAL_DECODER_2TO4("U4139", "VT4139", "decoders", DIP16,
+            "1/G 1A 1B 1/Y0 1/Y1 1/Y2 1/Y3 GND 2/Y3 2/Y2 2/Y1 2/Y0 2B 2A 2/G VCC"),
+        /** An 8-to-1 selector: Y follows the D lead that C, B, A number, /W its inverse. */
+        SELECTOR_8TO1("U4151", "VT4151", "decoders", DIP16, "D3 D2 D1 D0 Y /W /G GND C B A D7 D6 D5 D4 VCC"),
+        /** An 8-to-3 priority encoder: the number (inverted) of the highest input pulled low. */
+        PRIORITY_ENCODER("U4148", "VT4148", "decoders", DIP16, "/4 /5 /6 /7 /EI /A2 /A1 GND /A0 /0 /1 /2 /3 /GS /EO VCC"),
+        /** A 4-bit magnitude comparator, chained through its IN leads. */
+        MAGNITUDE_COMPARATOR("U4085", "VT4085", "decoders", DIP16,
+            "B3 IN< IN= IN> OUT> OUT= OUT< GND B0 A0 B1 A1 A2 B2 A3 VCC"),
+        /** A BCD to seven-segment latch and driver for common-cathode displays: DCBA in, a to g out. */
+        SEGMENT_DRIVER("U14511", "VT14511", "decoders", DIP16, "B C /LT /BL LE D A GND e d c b a g f VCC"),
+        /** An 8-bit shift register with an output latch: clock bits in at SER, show them all at once with RCLK. */
+        SHIFT_REGISTER_8("U4595", "VT4595", "registers", DIP16, "QB QC QD QE QF QG QH GND QH' /CLR SRCLK RCLK /OE SER QA VCC"),
+        /** An 8-bit shift register that loads A to H side by side and clocks them out at QH. */
+        PARALLEL_LOAD_REGISTER("U4165", "VT4165", "registers", DIP16, "/LD CLK E F G H /QH GND QH SER A B C D INH VCC"),
+        /** An 8-bit shift register with every bit on a lead; A AND B is the serial input. */
+        SERIAL_IN_REGISTER("U4164", "VT4164", "registers", DIP14, "A B QA QB QC QD GND CLK /CLR QE QF QG QH VCC"),
+        /** Eight transparent latches with outputs that can let go. */
+        OCTAL_LATCH("U4373", "VT4373", "registers", DIP20,
+            "/OE Q1 D1 D2 Q2 Q3 D3 D4 Q4 GND LE Q5 D5 D6 Q6 Q7 D7 D8 Q8 VCC"),
+        /** Eight D flip-flops on one clock with outputs that can let go. */
+        OCTAL_FLIP_FLOP("U4374", "VT4374", "registers", DIP20,
+            "/OE Q1 D1 D2 Q2 Q3 D3 D4 Q4 GND CLK Q5 D5 D6 Q6 Q7 D7 D8 Q8 VCC"),
+        /** Two J-K flip-flops: set, clear, hold or toggle on each rising clock. */
+        DUAL_JK("U14027", "VT14027", "registers", DIP16, "Q1 /Q1 CLK1 RST1 K1 J1 SET1 GND SET2 J2 K2 RST2 CLK2 /Q2 Q2 VCC"),
+        /** A 4-bit binary counter that loads, clears and chains. */
+        COUNTER_4BIT("U4161", "VT4161", "counters", DIP16, "/CLR CLK A B C D ENP GND /LOAD ENT QD QC QB QA RCO VCC"),
+        /** A decade counter: divide by two (CKA to QA) and by five (CKB to QB..QD); QA to CKB counts BCD. */
+        DECADE_COUNTER("U4090", "VT4090", "counters", DIP14, "CKB R01 R02 NC VCC R91 R92 QC QB GND QD QA NC CKA"),
+        /** A decade counter with ten outputs, high one after another. */
+        JOHNSON_COUNTER("U14017", "VT14017", "counters", DIP16, "Q5 Q1 Q0 Q2 Q6 Q7 Q3 GND Q8 Q4 Q9 CO /CE CLK RST VCC"),
+        /** A 12-stage binary ripple counter. */
+        RIPPLE_COUNTER("U14040", "VT14040", "counters", DIP16, "Q12 Q6 Q5 Q7 Q4 Q3 Q2 GND Q1 CLK RST Q9 Q8 Q10 Q11 VCC"),
+        /** A 14-stage binary ripple counter with its own oscillator: a resistor and a capacitor make it a slow clock. */
+        OSCILLATOR_COUNTER("U14060", "VT14060", "counters", DIP16,
+            "Q12 Q13 Q14 Q6 Q5 Q7 Q4 GND CTC RTC RS RST Q9 Q8 Q10 VCC");
 
         public final String code;
         public final double defaultValue;
@@ -222,8 +385,33 @@ public final class BoardDesign {
          */
         private final int[][] footprint;
 
+        /** What is printed on a chip's package, or null. */
+        private final String marking;
+        /** Lead names in terminal order, or null for the older kinds {@link #leadNames} lists itself. */
+        private final String[] leads;
+
+        /** A chip: what is printed on it, its package and its leads' names in terminal order. */
+        Kind(String code, String marking, String category, int[][] footprint, String leads) {
+            this(code, 0, "", 0, 0, category, footprint, marking, leads);
+        }
+
         Kind(String code, double defaultValue, String unit, double minValue, double maxValue, String category,
              int[][] footprint) {
+            this(code, defaultValue, unit, minValue, maxValue, category, footprint, null, null);
+        }
+
+        Kind(String code, double defaultValue, String unit, double minValue, double maxValue, String category,
+             int[][] footprint, String leads) {
+            this(code, defaultValue, unit, minValue, maxValue, category, footprint, null, leads);
+        }
+
+        Kind(String code, double defaultValue, String unit, double minValue, double maxValue, String category,
+             int[][] footprint, String marking, String leads) {
+            this.marking = marking;
+            this.leads = leads == null ? null : leads.split(" ");
+            if (this.leads != null && this.leads.length != footprint.length) {
+                throw new IllegalArgumentException(code + " has " + footprint.length + " leads, not " + this.leads.length);
+            }
             this.code = code;
             this.defaultValue = defaultValue;
             this.unit = unit;
@@ -250,6 +438,9 @@ public final class BoardDesign {
 
         /** What is printed on a chip's package. */
         public String marking() {
+            if (marking != null) {
+                return marking;
+            }
             return switch (this) {
                 case SHIFT_REGISTER -> "VT4194";
                 case DUAL_FLIP_FLOP -> "VT4074";
@@ -264,7 +455,8 @@ public final class BoardDesign {
 
         /** Whether a hand works it on the placed board (a switch, button or potentiometer). */
         public boolean isControl() {
-            return this == SWITCH || this == BUTTON || this == POT || this == KEY || isContinuousControl();
+            return this == SWITCH || this == BUTTON || this == POT || this == KEY || this == SLIDE_SWITCH
+                || isContinuousControl();
         }
 
         /** Whether the hand sets it anywhere from 0 to 1 (a potentiometer, a tuning knob) rather than on or off. */
@@ -280,7 +472,7 @@ public final class BoardDesign {
         /** Whether this part only works at radio frequency: a board with one runs a carrier band. */
         public boolean isRadio() {
             return this == VARCAP || this == COIL || this == COUPLER || this == CRYSTAL || this == RF_AMMETER
-                || this == SPARK_GAP || this == COHERER;
+                || this == SPARK_GAP || this == COHERER || this == QUARTZ;
         }
 
         /**
@@ -308,7 +500,7 @@ public final class BoardDesign {
                 return 0;
             }
             double c = Math.max(minValue, Math.min(maxValue, v));
-            return this == LED ? Math.round(c) : c;
+            return this == LED || this == SEVEN_SEGMENT ? Math.round(c) : c;
         }
 
         /** Three leads round a body point: gate (base), drain (collector), source (emitter). */
@@ -319,12 +511,44 @@ public final class BoardDesign {
         /** Whether the part senses the world around the board (see {@link Surroundings}). */
         public boolean isSensor() {
             return this == THERMISTOR || this == PHOTOCELL || this == PHOTODIODE || this == MICROPHONE
-                || this == SEARCH_COIL;
+                || this == SEARCH_COIL || this == PHOTOTRANSISTOR || this == TEMP_SENSOR;
         }
 
-        /** Whether the part is a chip (a dual in-line package of logic). */
+        /** Whether the light on the board matters to the part. */
+        public boolean sensesLight() {
+            return this == PHOTOCELL || this == PHOTODIODE || this == PHOTOTRANSISTOR;
+        }
+
+        /** Whether the air's temperature round the board matters to the part. */
+        public boolean sensesTemperature() {
+            return this == THERMISTOR || this == TEMP_SENSOR;
+        }
+
+        /** Whether the part is a voltage regulator chip: it shows how hot it runs. */
+        public boolean isRegulator() {
+            return this == REGULATOR_5V || this == REGULATOR_12V || this == REGULATOR_NEG5V || this == REGULATOR_ADJ
+                || this == REGULATOR_3V3;
+        }
+
+        /**
+         * Whether what the part shows is several LEDs' brightness packed into one number (see
+         * {@link Components.Lit}): eight bits each of red, green and blue, or three bits a segment.
+         */
+        public boolean showsPacked() {
+            return this == RGB_LED || this == SEVEN_SEGMENT;
+        }
+
+        /** Whether the part is a logic chip (a die of CMOS gates that switches rail to rail). */
         public boolean isChip() {
-            return category.equals("logic");
+            return switch (category) {
+                case "logic", "decoders", "registers", "counters" -> true;
+                default -> false;
+            };
+        }
+
+        /** Whether the part is an integrated circuit of any sort: something with a type number on its package. */
+        public boolean isIntegrated() {
+            return marking != null || isChip() || this == OPAMP;
         }
 
         /** Whether the part's point is its body rather than one of its leads. */
@@ -344,6 +568,9 @@ public final class BoardDesign {
 
         /** Names of the leads, in terminal order, for display. */
         public String[] leadNames() {
+            if (leads != null) {
+                return leads.clone();
+            }
             return switch (this) {
                 case NMOS, PMOS, VFET -> new String[] {"G", "D", "S"};
                 case NPN, PNP -> new String[] {"B", "C", "E"};
@@ -408,16 +635,29 @@ public final class BoardDesign {
      * row from the part's point, 8-14 back along the near row, so lead 14 is at the point
      * and the notch end is the first column.
      */
-    private static final int[][] DIP14 = dip(14);
-    private static final int[][] DIP16 = dip(16);
-    private static final int[][] DIP8 = dip(8);
+    private static final int[][] DIP14 = rows(14, 3);
+    private static final int[][] DIP16 = rows(16, 3);
+    private static final int[][] DIP8 = rows(8, 3);
+    private static final int[][] DIP4 = rows(4, 3);
+    private static final int[][] DIP18 = rows(18, 3);
+    private static final int[][] DIP20 = rows(20, 3);
 
-    private static int[][] dip(int leads) {
+    /** Two rows of leads {@code apart} points apart, numbered as a dual in-line package is. */
+    private static int[][] rows(int leads, int apart) {
         int half = leads / 2;
         int[][] f = new int[leads][];
         for (int i = 0; i < half; i++) {
-            f[i] = new int[] {i, 3};
+            f[i] = new int[] {i, apart};
             f[half + i] = new int[] {half - 1 - i, 0};
+        }
+        return f;
+    }
+
+    /** One row of leads, a point apart. */
+    private static int[][] inLine(int leads) {
+        int[][] f = new int[leads][];
+        for (int i = 0; i < leads; i++) {
+            f[i] = new int[] {i, 0};
         }
         return f;
     }
@@ -819,6 +1059,16 @@ public final class BoardDesign {
     /** Whether the board has a microphone, which hears {@link Board#hearSound}. */
     public boolean hasMicrophone() {
         return partCount(Kind.MICROPHONE) > 0;
+    }
+
+    /** Whether any part is of a kind that {@code test} picks. */
+    public boolean has(java.util.function.Predicate<Kind> test) {
+        for (Part p : parts) {
+            if (test.test(p.kind())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public int partCount(Kind kind) {
