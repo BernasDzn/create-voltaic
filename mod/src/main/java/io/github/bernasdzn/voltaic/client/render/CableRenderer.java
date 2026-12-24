@@ -305,7 +305,15 @@ public final class CableRenderer {
         drawCable(vc, pose, level, a, b, thickness, glow, false);
     }
 
-    private static void drawCable(VertexConsumer vc, PoseStack.Pose pose, ClientLevel level, Vec3 a, Vec3 b,
+    /** A wire in a picture of its own (the guide's), in full light. */
+    public static void drawCable(MultiBufferSource buffers, PoseStack.Pose pose, Vec3 a, Vec3 b, Wire.Gauge gauge,
+                                 float temperatureC) {
+        int g = gauge.ordinal();
+        drawCable(buffers.getBuffer(RenderType.entitySolid(TEXTURES[g])), pose, null, a, b, THICKNESS[g],
+            glow(temperatureC), false);
+    }
+
+    private static void drawCable(VertexConsumer vc, PoseStack.Pose pose, @Nullable ClientLevel level, Vec3 a, Vec3 b,
                                   float thickness, float glow, boolean marked) {
         double length = a.distanceTo(b);
         int segments = WireGeometry.segments(length);
@@ -321,7 +329,8 @@ public final class CableRenderer {
             }
             side = side.normalize().scale(thickness / 2);
             Vec3 up = dir.cross(side).normalize().scale(thickness / 2);
-            int light = LevelRenderer.getLightColor(level, BlockPos.containing(prev.lerp(next, 0.5)));
+            int light = level == null ? LightTexture.FULL_BRIGHT
+                : LevelRenderer.getLightColor(level, BlockPos.containing(prev.lerp(next, 0.5)));
             if (glow > 0.4f || marked) {
                 light = LightTexture.FULL_BRIGHT; // charring insulation glows dull red, then orange
             }

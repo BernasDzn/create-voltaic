@@ -55,8 +55,7 @@ public final class Markdown {
     public record Rule() implements Node {}
 
     /** Fenced block types that are widgets. */
-    public static final List<String> WIDGETS = List.of("demo", "rig", "curve", "recipe", "view", "cards", "pinout",
-        "layers", "lesson");
+    public static final List<String> WIDGETS = List.of("demo", "rig", "curve", "recipe", "view", "cards");
 
     private static final Pattern HEADING = Pattern.compile("(#{1,4})\\s+(.*)");
     private static final Pattern ITEM = Pattern.compile("(\\s*)([-*]|\\d+\\.)\\s+(.*)");

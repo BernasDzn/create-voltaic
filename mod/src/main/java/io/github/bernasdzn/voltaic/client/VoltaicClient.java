@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.client;
 
+import io.github.bernasdzn.voltaic.client.guide.GuideClient;
 import io.github.bernasdzn.voltaic.client.render.CableRenderer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
@@ -31,6 +32,7 @@ public final class VoltaicClient {
         NeoForge.EVENT_BUS.addListener(CableRenderer::onRenderLevel);
         io.github.bernasdzn.voltaic.content.wire.WireCutterItem.clientSpans = ClientCables::spans;
         NeoForge.EVENT_BUS.addListener(VoltaicClient::onLogout);
+        GuideClient.init(modEventBus);
     }
 
     private static void onLogout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {

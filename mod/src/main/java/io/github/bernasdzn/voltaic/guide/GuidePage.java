@@ -29,7 +29,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * One page of the guide, from its Markdown file: front matter between {@code ---} lines, then
- * the text. See {@code assets/voltaic/guide/README.md} for how to write one.
+ * the text. See {@code docs/WRITING_THE_GUIDE.md} for how to write one.
  */
 public final class GuidePage {
     private static final List<String> KEYS = List.of("title", "summary", "tags", "item", "items", "block", "part",
