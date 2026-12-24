@@ -445,8 +445,9 @@ public final class BoardDevice extends Device {
                 if (kind == BoardDesign.PinKind.OUT && !board.hasChips() && swingHeard(i) < Double.POSITIVE_INFINITY) {
                     boardSwing[i] = board.takePinSwing(i, EXCHANGE_SECONDS, swingHeard(i));
                 } else if (kind == BoardDesign.PinKind.OUT && !board.hasChips() && stirred) {
-                    double[] swing = board.takePinSwing(i, EXCHANGE_SECONDS, PlaybackSource.MIN_SWING);
-                    boardSwing[i] = swing != null && carriesPower(swing, pinMean[i]) && alternates(swing) ? swing : null;
+                    // (less than that isn't worth fine steps: a power supply's ripple held it to sound-sized ones)
+                    double[] swing = board.takePinSwing(i, EXCHANGE_SECONDS, power(pinMean[i]));
+                    boardSwing[i] = swing != null && alternates(swing) ? swing : null;
                 } else if (kind == BoardDesign.PinKind.OUT) {
                     board.ignorePinSwing(i);
                 } else if (kind == BoardDesign.PinKind.IN && !board.hasChips() && swingSent(i)) {
@@ -959,13 +960,18 @@ public final class BoardDevice extends Device {
         return false;
     }
 
-    /** Whether a swing is more than the ripple on a supply: a tenth of the volts it rides on. */
+    /** Whether a swing is more than the ripple on a supply. */
     private static boolean carriesPower(double[] swing, double mean) {
         double peak = 0;
         for (double v : swing) {
             peak = Math.max(peak, Math.abs(v));
         }
-        return peak > Math.max(0.5, 0.1 * Math.abs(mean));
+        return peak > power(mean);
+    }
+
+    /** The peak of what is more than the ripple on a supply: a tenth of the volts it rides on. */
+    private static double power(double mean) {
+        return Math.max(0.5, 0.1 * Math.abs(mean));
     }
 
     /**

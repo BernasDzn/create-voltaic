@@ -446,42 +446,56 @@ public final class SparseLu {
             layOutRows();
         }
         // with A Q = P L U and c = e_a - e_b: c' A^-1 c = (U^-T Q' c) . (L^-1 P' c)
-        double[] y = work;
-        double[] v = across;
-        Arrays.fill(y, 0);
-        Arrays.fill(v, 0);
-        int first = n, start = n;
+        double[] y = acrossL, v = acrossU;
+        long[] left = acrossLeft;
+        int touched = 0;
         if (a >= 0) {
             y[pinv[a]] += 1;
-            v[qinv[a]] += 1;
-            first = pinv[a];
-            start = qinv[a];
+            left[pinv[a] >> 6] |= 1L << pinv[a];
         }
         if (b >= 0) {
             y[pinv[b]] -= 1;
-            v[qinv[b]] -= 1;
-            first = Math.min(first, pinv[b]);
-            start = Math.min(start, qinv[b]);
+            left[pinv[b] >> 6] |= 1L << pinv[b];
         }
-        for (int j = first; j < n; j++) {
-            double yj = y[j];
-            if (yj == 0) {
-                continue;
+        // what a column reaches lies after it, so the marks can be taken in order while more are made
+        for (int w = 0; w < left.length; w++) {
+            while (left[w] != 0) {
+                int j = (w << 6) + Long.numberOfTrailingZeros(left[w]);
+                left[w] &= left[w] - 1;
+                acrossTouched[touched++] = j;
+                double yj = y[j];
+                for (int p = lp[j] + 1, end = lp[j + 1]; p < end; p++) {
+                    int i = li[p];
+                    y[i] -= lx[p] * yj;
+                    left[i >> 6] |= 1L << i;
+                }
             }
-            for (int p = lp[j] + 1, end = lp[j + 1]; p < end; p++) {
-                y[li[p]] -= lx[p] * yj;
-            }
+        }
+        if (a >= 0) {
+            v[qinv[a]] += 1;
+            left[qinv[a] >> 6] |= 1L << qinv[a];
+        }
+        if (b >= 0) {
+            v[qinv[b]] -= 1;
+            left[qinv[b] >> 6] |= 1L << qinv[b];
         }
         double sum = 0;
-        for (int k = start; k < n; k++) {
-            if (v[k] == 0) {
-                continue;
+        for (int w = 0; w < left.length; w++) {
+            while (left[w] != 0) {
+                int k = (w << 6) + Long.numberOfTrailingZeros(left[w]);
+                left[w] &= left[w] - 1;
+                double vk = v[k] / ux[up[k + 1] - 1];
+                v[k] = 0;
+                sum += vk * y[k];
+                for (int p = urp[k], end = urp[k + 1]; p < end; p++) {
+                    int i = urj[p];
+                    v[i] -= ux[urx[p]] * vk;
+                    left[i >> 6] |= 1L << i;
+                }
             }
-            double vk = v[k] / ux[up[k + 1] - 1];
-            sum += vk * y[k];
-            for (int p = urp[k], end = urp[k + 1]; p < end; p++) {
-                v[urj[p]] -= ux[urx[p]] * vk;
-            }
+        }
+        for (int t = 0; t < touched; t++) {
+            y[acrossTouched[t]] = 0;
         }
         return sum;
     }
@@ -494,7 +508,10 @@ public final class SparseLu {
     private int[] urj;
     private int[] urx;
     private int[] qinv;
-    private double[] across;
+    /** {@link #across}'s two solutions, all zero between calls, the unknowns it has yet to get to, and those of the first it got to. */
+    private double[] acrossL, acrossU;
+    private long[] acrossLeft;
+    private int[] acrossTouched;
 
     private void layOutRows() {
         if (qinv == null) {
@@ -502,7 +519,10 @@ public final class SparseLu {
             for (int k = 0; k < n; k++) {
                 qinv[q[k]] = k;
             }
-            across = new double[n];
+            acrossL = new double[n];
+            acrossU = new double[n];
+            acrossLeft = new long[n + 63 >> 6];
+            acrossTouched = new int[n];
         }
         urp = new int[n + 1];
         for (int k = 0; k < n; k++) {

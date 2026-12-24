@@ -165,6 +165,51 @@ class SparseLuTest {
         assertTrue(kept > 400, kept + " of 500 kept their pivots");
     }
 
+    /** What a network looks like between two of its nodes, asked the short way: the same as solving for it, again and again, after new values too. */
+    @Test
+    void acrossTwoNodesIsWhatASolveSays() {
+        Random r = new Random(11);
+        for (int trial = 0; trial < 60; trial++) {
+            int n = 2 + r.nextInt(200);
+            double[][] a = new double[n][n];
+            for (int i = 0; i < n; i++) {
+                for (int k = 0; k < 2; k++) {
+                    int j = r.nextInt(n);
+                    if (j != i) {
+                        a[i][j] = -0.1;
+                        a[j][i] = -0.1; // where a circuit has something, it has it both ways, though not always the same
+                    }
+                }
+            }
+            SparseLu lu = null;
+            for (int round = 0; round < 3; round++) {
+                for (int i = 0; i < n; i++) {
+                    a[i][i] = 1 + 20 * r.nextDouble();
+                    for (int j = 0; j < n; j++) {
+                        a[i][j] = i == j || a[i][j] == 0 ? a[i][j] : -0.01 - 0.1 * r.nextDouble();
+                    }
+                }
+                List<Double> vals = new ArrayList<>();
+                int[][] s = csc(a, vals);
+                double[] ax = vals.stream().mapToDouble(Double::doubleValue).toArray();
+                if (lu == null) {
+                    lu = new SparseLu(n, SparseLu.minimumDegree(n, s[0], s[1]));
+                }
+                assertTrue(round > 0 && lu.refactor(s[0], s[1], ax) || lu.factor(s[0], s[1], ax));
+                for (int k = 0; k < 20; k++) {
+                    int from = r.nextInt(n), to = r.nextInt(n + 1) - 1;
+                    double[] x = new double[n];
+                    x[from] += 1;
+                    if (to >= 0) {
+                        x[to] -= 1;
+                    }
+                    lu.solve(x);
+                    assertEquals(x[from] - (to < 0 ? 0 : x[to]), lu.across(from, to), 1e-12, "trial " + trial + " round " + round);
+                }
+            }
+        }
+    }
+
     /** A random circuit of resistors, capacitors, inductors, diodes and sources. */
     static Circuit randomCircuit(long seed, int threshold) {
         Random r = new Random(seed);

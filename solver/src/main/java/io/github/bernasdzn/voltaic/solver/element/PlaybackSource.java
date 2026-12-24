@@ -111,6 +111,7 @@ public class PlaybackSource extends VoltageSource {
      */
     public void play(double[] swing) {
         playing = swing == null || swing.length == 0 ? null : swing;
+        playStep = playing == null ? STEP : follows(playing, swing(playing));
         pendingStart = true;
         playStart = Double.NaN;
     }
@@ -184,7 +185,41 @@ public class PlaybackSource extends VoltageSource {
 
     @Override
     protected double maxStep() {
-        return quietFor < HOLD || pendingStart && moves() ? STEP : Double.POSITIVE_INFINITY;
+        return Math.min(quietFor < HOLD ? recordStep : Double.POSITIVE_INFINITY,
+            pendingStart && moves() ? playStep : Double.POSITIVE_INFINITY);
+    }
+
+    /** The longest steps that follow what its own side does, and what it plays: a sample, or a few for mains. */
+    private double recordStep = STEP;
+    private double playStep = STEP;
+    /** A swing of so many volts is power, not sound; and it may be off by this part of its peak. */
+    private static final double POWER_VOLTS = 10, POWER_TOLERANCE = 5e-3;
+
+    /**
+     * The longest steps, up to four samples, that take {@code v} (peaking at {@code peak} volts) for what it is:
+     * a mains wave needs no steps made for sound. Judged by what steps twice as long would miss, as
+     * something recorded in long steps doesn't show what they missed; a straight line's error goes at least
+     * with its length, for a smooth wave with the square of it.
+     */
+    private static double follows(double[] v, double peak) {
+        int step = 1;
+        if (peak >= POWER_VOLTS) {
+            while (step < 4 && missed(v, 4 * step) <= 4 * POWER_TOLERANCE * peak) {
+                step *= 2;
+            }
+        }
+        return step * STEP;
+    }
+
+    /** How far {@code v} gets from straight lines between every {@code step}th of its samples. */
+    private static double missed(double[] v, int step) {
+        double most = 0;
+        for (int k = SWAP; k + step < v.length; k += step) {
+            for (int i = 1; i < step; i++) {
+                most = Math.max(most, Math.abs(v[k + i] - v[k] - (v[k + step] - v[k]) * i / step));
+            }
+        }
+        return most;
     }
 
     @Override
@@ -261,6 +296,42 @@ public class PlaybackSource extends VoltageSource {
         return take(tickLength, MIN_SWING);
     }
 
+    /** Samples at the start of a tick in which its own side takes to what the swap of equivalents has just told it. */
+    private static final int SWAP = 4;
+
+    /**
+     * How far {@code v} swings, at its peak, about what the tick's means and those of the next carry anyway.
+     *
+     * <p>That is a straight line through the tick: a side settling or drifting (a bias
+     * capacitor charging, a supply sagging) ramps across a tick, and a ramp is no audio:
+     * the tick means carry it, a tick late as everything else, and the solver's own steps
+     * follow it. Counting a ramp's microvolts as a swing held a receiver whose bias was
+     * still settling to sound-sized steps (400 a tick) for as long as it settled.
+     *
+     * <p>And it is a step at the tick's start: both sides get new levels there, and what follows on them is over
+     * in a few samples. Taken for a swing it was played to the other side, whose answer was one again: the wires of
+     * a burglar alarm that stood still went on in sound-sized steps for good.
+     */
+    private static double swing(double[] v) {
+        // (of a side that fell behind there may be little more: then there is nothing to tell)
+        int from = SWAP, n = v.length - from;
+        if (n < 3) {
+            return 0;
+        }
+        double mid = from + (n - 1) / 2.0, mean = 0, sxy = 0, sxx = 0;
+        for (int k = from; k < v.length; k++) {
+            mean += v[k] / n;
+            sxy += (k - mid) * v[k];
+            sxx += (k - mid) * (k - mid);
+        }
+        double slope = sxx > 0 ? sxy / sxx : 0;
+        double peak = 0;
+        for (int k = from; k < v.length; k++) {
+            peak = Math.max(peak, Math.abs(v[k] - mean - slope * (k - mid)));
+        }
+        return peak;
+    }
+
     /**
      * What its own side did since the last call: the swing about the mean, sampled at
      * {@link #RATE}, or null when it swung less than {@code least} volts. Starts a new recording.
@@ -297,29 +368,19 @@ public class PlaybackSource extends VoltageSource {
             mean += out[k];
         }
         mean /= count;
-        // what a straight line through the tick leaves: a side settling or drifting (a bias
-        // capacitor charging, a supply sagging) ramps across a tick, and a ramp is no audio:
-        // the tick means carry it, a tick late as everything else, and the solver's own steps
-        // follow it. Counting a ramp's microvolts as a swing held a receiver whose bias was
-        // still settling to sound-sized steps (400 a tick) for as long as it settled
-        double mid = (count - 1) / 2.0, sxy = 0, sxx = 0;
         for (int k = 0; k < count; k++) {
             out[k] -= mean;
-            sxy += (k - mid) * out[k];
-            sxx += (k - mid) * (k - mid);
         }
-        double slope = sxx > 0 ? sxy / sxx : 0;
-        double peak = 0;
-        for (int k = 0; k < count; k++) {
-            peak = Math.max(peak, Math.abs(out[k] - slope * (k - mid)));
-        }
+        double peak = swing(out);
         // the next recording starts where this one ended
         push(t1, recV[n - 1]);
         if (!(peak >= least) || !Double.isFinite(peak)) {
+            recordStep = STEP;
             quietFor += tickLength;
             return null;
         }
         quietFor = 0;
+        recordStep = follows(out, peak);
         return out;
     }
 }
