@@ -448,17 +448,19 @@ final class SparseSystem {
     }
 
     /**
-     * Whether any value has moved, by more than rounding, since {@link #factor} last took them
-     * (or it failed then): if not, its factors still serve.
+     * Whether any value has moved since {@link #factor} last took them, by more than {@code rounding}
+     * parts of itself (or it failed then): if not, its factors still serve. With a right-hand side
+     * made of the same stamps it must not have moved at all: beside the siemens of a transformer's winding
+     * the picosiemens that place it behind a shut rectifier are less than any rounding.
      */
-    boolean moved() {
+    boolean moved(double rounding) {
         if (patternChanged || !factored) {
             return true;
         }
         for (int e = 0; e < ax.length; e++) {
             int sl = cscSlot[e];
             double was = ax[e];
-            if (Math.abs(val[sl] + held[sl] - was) > 1e-9 * Math.abs(was)) {
+            if (Math.abs(val[sl] + held[sl] - was) > rounding * Math.abs(was)) {
                 return true;
             }
         }

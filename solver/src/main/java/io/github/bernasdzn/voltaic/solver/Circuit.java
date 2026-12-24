@@ -531,7 +531,7 @@ public final class Circuit {
                     converged = true;
                     break;
                 }
-                boolean factored = holdsLinear && sparse && !latent && !sparseSystem.moved() || factor();
+                boolean factored = holdsLinear && sparse && !latent && !sparseSystem.moved(0) || factor();
                 if (!factored && latent) {
                     // leaving parts out made the rest singular: solve everything
                     sparseSystem.thawAll();
@@ -1944,7 +1944,7 @@ public final class Circuit {
                 }
             }
         }
-        if (p.moved()) {
+        if (p.moved(1e-9)) {
             probeVersion = PROBES.incrementAndGet();
             probeReady = p.factor();
         } else {

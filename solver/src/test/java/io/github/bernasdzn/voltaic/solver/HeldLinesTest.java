@@ -23,8 +23,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bernasdzn.voltaic.solver.element.Bjt;
 import io.github.bernasdzn.voltaic.solver.element.Capacitor;
 import io.github.bernasdzn.voltaic.solver.element.Diode;
+import io.github.bernasdzn.voltaic.solver.element.IdealTransformer;
 import io.github.bernasdzn.voltaic.solver.element.Mosfet;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
+import io.github.bernasdzn.voltaic.solver.element.SaturableInductor;
 import io.github.bernasdzn.voltaic.solver.element.SineSource;
 import io.github.bernasdzn.voltaic.solver.element.VoltageSource;
 import org.junit.jupiter.api.Test;
@@ -132,5 +134,44 @@ class HeldLinesTest {
         c.add(new Resistor(far, led, 330));
         c.add(Diode.withForwardDrop(led, 0, 2, 0.02, 0));
         return c;
+    }
+
+    /**
+     * A mains supply: behind its rectifier, shut but for a moment each half cycle, the transformer's winding hangs on
+     * picosiemens. What moves by so little there still counts, or every step goes round until it is given up.
+     */
+    @Test
+    void aWindingBehindAShutRectifierSettles() {
+        double[] smooth = new double[2];
+        for (int held = 0; held < 2; held++) {
+            Circuit c = new Circuit();
+            c.setSparseThreshold(0);
+            c.setHoldsLinear(held == 1);
+            c.setLatencyEnabled(false);
+            int live = c.addNode(), primary = c.addNode(), top = c.addNode(), s1 = c.addNode(), s2 = c.addNode(), dc = c.addNode();
+            c.add(new SineSource(0, live, 120, 50, 0));
+            c.add(new Resistor(live, primary, 20));
+            c.add(new SaturableInductor(primary, 0, 20, 0.8, 10, 0));
+            c.add(new IdealTransformer(primary, 0, top, s2, 8));
+            c.add(new Resistor(top, s1, 0.3));
+            c.add(Diode.rectifier(s1, dc));
+            c.add(Diode.rectifier(s2, dc));
+            c.add(Diode.rectifier(0, s1));
+            c.add(Diode.rectifier(0, s2));
+            c.add(new Capacitor(dc, 0, 4.4e-3));
+            c.add(new Resistor(dc, 0, 220));
+            int steps = 0, iterations = 0, failures = 0;
+            for (int i = 0; i < 20; i++) {
+                AdvanceResult r = c.advance(0.05, Long.MAX_VALUE);
+                steps += r.steps();
+                iterations += r.iterations();
+                failures += r.failures();
+            }
+            smooth[held] = c.nodeVoltage(dc);
+            assertTrue(iterations < 6 * steps, iterations + " iterations for " + steps + " steps");
+            assertTrue(failures < 20, failures + " steps failed");
+        }
+        assertTrue(smooth[0] > 15, "it stands at " + smooth[0] + " V");
+        assertEquals(smooth[0], smooth[1], 0.01 * smooth[0]);
     }
 }
