@@ -405,7 +405,9 @@ public final class BoardBench implements Bench {
                 case "amps" -> board.runnable() ? board.pinCurrent(pin) : 0;
                 case "drive" -> waves[pin].offset;
                 case "ohms" -> ohms[pin];
-                default -> throw new GuideException("a pin has volts, amps, drive and ohms, not '" + n[1] + "'");
+                case "frequency" -> waves[pin].frequency;
+                case "amplitude" -> waves[pin].amplitude;
+                default -> throw new GuideException("a pin has volts, amps, drive, ohms, frequency and amplitude, not '" + n[1] + "'");
             };
         }
         if (part < 0) {

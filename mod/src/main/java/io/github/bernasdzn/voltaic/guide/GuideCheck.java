@@ -271,6 +271,7 @@ public final class GuideCheck {
         all.addAll(spec.plots(bench));
         List<Bench.Goal> goals = spec.goals();
         spec.toggles().forEach(t -> bench.set(t.name(), bench.get(t.name())));
+        spec.sliders(bench).forEach(t -> bench.get(t.name()));
         double seconds = Math.max(spec.warm, RUN_SECONDS * Math.min(1, spec.speed));
         bench.advance(0.05 * Math.min(1, spec.speed), System.nanoTime() + RUN_NANOS);
         advance(bench, seconds);
