@@ -320,8 +320,9 @@ final class AnalogDies {
         ic.pnp(ref, ref, vs, 1);
         ic.resistor(ref, gnd, 12e3);
         ic.pnp(ref, top, vs, 4);
-        ic.npn(top, top, mid, 8);
-        ic.npn(mid, mid, x, 8);
+        // (the two diodes half the size of the output: some 7 mA idles through it)
+        ic.npn(top, top, mid, 100);
+        ic.npn(mid, mid, x, 100);
         ic.npn(top, vs, out, 200);
         ic.pnp(x, low, out, 8);
         ic.npn(low, out, gnd, 200);

@@ -303,7 +303,7 @@ class AnalogDiesTest {
     @ValueSource(booleans = {false, true})
     void theAudioAmplifierHasItsTwoGains(boolean bypassed) {
         Bench b = new Bench(Kind.AUDIO_AMP);
-        b.ground("GND", "IN-").hold("VS", 9);
+        VoltageSource supply = b.ground("GND", "IN-").hold("VS", 9);
         b.capacitor("BYP", "gnd", 10e-6);
         b.capacitor("OUT", "speaker", 470e-6);
         b.resistor("speaker", "gnd", 8);
@@ -313,6 +313,7 @@ class AnalogDiesTest {
         VoltageSource in = b.hold("IN+", 0);
         b.run(1.5);
         assertEquals(4.5, b.volts("OUT"), 0.9, "rests at half its supply");
+        assertTrue(Math.abs(supply.current()) < 0.02, "and idles cool: " + supply.current());
         double amplitude = bypassed ? 0.004 : 0.04;
         double[] peak = {0, 0};
         double begin = b.time;
