@@ -101,7 +101,7 @@ public class ElectricHeaterBlockEntity extends SmartBlockEntity implements IHave
         }
     }
 
-    static HeatLevel heatLevel(double warmth, boolean superheat) {
+    public static HeatLevel heatLevel(double warmth, boolean superheat) {
         if (warmth >= HOLD_FRACTION) {
             return superheat ? HeatLevel.SEETHING : HeatLevel.KINDLED;
         }

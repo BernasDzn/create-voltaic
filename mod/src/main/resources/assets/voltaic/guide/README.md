@@ -1,0 +1,97 @@
+# Writing the guide
+
+The in-game guide is the Markdown under `en_us/`. One file is one page; its folder is its
+chapter, and a chapter's `index.md` names it, orders its groups and introduces it. Another
+language goes in its own folder (`pt_br/`) with the same paths; a page it lacks shows in English.
+
+Check every page (links, items, terminals, leads, and every live circuit built and run):
+
+```
+./gradlew :mod:runGameTestServer -Pvoltaic.gametests=guidePagesHold
+```
+
+Mistakes are printed as `guide: parts/resistor.md: line 12: ...`.
+
+## A page
+
+```
+---
+item: dynamo            # gives the title, picture, 3D view and recipe (or part: RESISTOR, or title:)
+summary: One sentence, shown in lists and under the title.
+group: generate         # one of the groups in the chapter's index.md
+order: 1
+tags: words, players, might, search
+see: power/battery, wiring/fuse_box
+terminals:              # every terminal of the block, by the name the check prints
+  +: What it is for.
+leads:                  # for a board part, by lead name (Kind.leadNames)
+  G: Gate. Its voltage opens the channel.
+---
+Text.
+```
+
+`items:` lists other items that lead to the page. `block:` sets the state its 3D view shows.
+
+## Text
+
+Headings (`##`), lists, tables, `**bold**`, `*italic*`, `` `code` ``, and callouts:
+
+```
+> [!TIP]
+> Text.
+```
+
+(`NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `DANGER`.) Links: `[text](guide:parts/resistor)`,
+`[text](guide:parts/resistor#wiring-it)`, `[shunt](term:shunt)` (a glossary entry, shown on hover),
+`[Dynamo](item:voltaic:dynamo)` (with its icon), `[](key:key.voltaic.guide)` (the key bound to an action).
+
+## Live circuits
+
+A `demo` is a circuit board and a `rig` is blocks and wires in the world. Both run on the mod's
+own simulator. Shared lines:
+
+```
+slider: R2.value 1k..100k log = 10k | Lower resistor, Ω
+toggle: sw.closed | Knife switch
+read: OUT1 | Output, V
+plot: OUT1 | Output, V
+goal: Bring the output to 6 V | OUT1 > 5.9 and OUT1 < 6.1
+speed: 0.01      # circuit seconds per second, to slow down what is too fast to see
+span: 0.1        # circuit seconds across the plot
+warm: 2          # circuit seconds run before it is shown
+caption: One or two sentences.
+```
+
+A `demo` takes `design: VB2|...` (a layout file's text), `layout: logic/not_gate` (one that
+ships with the mod), or draws its board on the drafting table's grid:
+
+```
+supply: 9
+part: R 7,3 down 10k          # design code or name, first lead's point, direction, value
+trace: 1,1 7,1 7,3            # copper through these points
+pin: VCC 1,1
+pin: IN 1,6 CLK
+```
+
+What stands outside its pins: `drive: IN1 = 5`, `clock: IN1 2` (hertz), `wave: IN1 sine 1k 50m offset 2.5 behind 600`,
+`load: OUT1 1k`. Its surroundings: `light: 300`, `temperature: 20`, `iron: 0`. Pins are read as
+`OUT1` (volts) or `OUT1.amps`; parts as `R1.amps`, `R1.volts`, `R1.watts`, `R1.value`, `E1.glow`, `T1.set`.
+
+A `rig` places blocks and joins their terminals:
+
+```
+block: dyn dynamo[facing=north] 0 0 0 rpm=128
+block: lamp incandescent_lamp[facing=up,bulb=120v_60w] 3 0 0
+wire: dyn.+ lamp.+ medium
+wire: lamp.- dyn.-
+```
+
+A `curve` measures instead of drawing: the lines of a demo or a rig, then
+
+```
+x: IN1 0..5 | Input, V        # or: time 0..0.02 | Time, s; "log" after the range
+y: OUT1 | Output, V           # one line each
+series: R1.value = 1k, 10k | R = %s
+steps: 60
+settle: 0.05                  # circuit seconds at each point
+```

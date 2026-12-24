@@ -113,7 +113,7 @@ public class ResistorBankBlock extends Block implements IBE<ResistorBankBlockEnt
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    static double nextSetting(double current) {
+    public static double nextSetting(double current) {
         for (double r : SETTINGS) {
             if (r > current + 1e-9) {
                 return r;

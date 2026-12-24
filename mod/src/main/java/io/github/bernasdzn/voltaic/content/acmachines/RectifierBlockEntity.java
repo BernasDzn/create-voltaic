@@ -40,7 +40,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class RectifierBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
     /** The arc strikes once the anodes see this much AC. */
-    private static final double STRIKE_VOLTS = 20;
+    public static final double STRIKE_VOLTS = 20;
 
     private float acVoltage;
     private float acCurrent;

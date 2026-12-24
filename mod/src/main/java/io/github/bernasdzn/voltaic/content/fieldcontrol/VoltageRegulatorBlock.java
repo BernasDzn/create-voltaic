@@ -124,7 +124,7 @@ public class VoltageRegulatorBlock extends Block implements IBE<VoltageRegulator
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    static double nextSetpoint(double current, boolean up) {
+    public static double nextSetpoint(double current, boolean up) {
         if (up) {
             for (double v : SETPOINTS) {
                 if (v > current + 1e-6) {
