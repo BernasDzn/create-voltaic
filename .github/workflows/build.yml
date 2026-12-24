@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: ['**']
+    branches: ['**', '!badges']
     tags: ['v*']
   pull_request:
 
@@ -114,6 +114,19 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "Playtest build (${GITHUB_REF_NAME} @ ${GITHUB_SHA::7})" \
             --notes-file notes.md
+      # The README's version badges, kept on their own branch as a single commit.
+      # (Pushes made with this token don't start workflows.)
+      - name: Update badges
+        run: |
+          python3 .github/badges.py badges "$(grep '^mod_version=' gradle.properties | cut -d= -f2-) (${GITHUB_SHA::7}) · $(git show -s --format=%cd --date=format:'%-d %b %Y')"
+          cd badges
+          git init -q -b badges
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "Badges for ${GITHUB_SHA::7}"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" badges
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   # Pushing a tag like v0.1.0-alpha publishes a normal release with the jar.
   # Tags with a hyphen (alpha, beta, rc) are marked as prereleases.
@@ -159,3 +172,16 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/*.jar $flags \
             --verify-tag --notes-file notes.md --generate-notes \
             --title "Create: Voltaic ${GITHUB_REF_NAME}"
+      # The README's version badges, kept on their own branch as a single commit.
+      # (Pushes made with this token don't start workflows.)
+      - name: Update badges
+        run: |
+          python3 .github/badges.py badges "${GITHUB_REF_NAME#v} · $(git show -s --format=%cd --date=format:'%-d %b %Y')"
+          cd badges
+          git init -q -b badges
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "Badges for ${GITHUB_SHA::7}"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" badges
+        env:
+          GH_TOKEN: ${{ github.token }}
