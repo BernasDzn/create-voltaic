@@ -134,7 +134,7 @@ public final class MachineBench {
             case "show" -> {
                 float[] s = board(w[1]).indicators();
                 int i = Integer.parseInt(w[2]) * 2;
-                return i + 1 < s.length ? String.format(Locale.ROOT, "%.6g %.6g", s[i], s[i + 1]) : "0 0";
+                return i + 1 < s.length ? String.format(Locale.ROOT, "%.9g %.6g", s[i], s[i + 1]) : "0 0";
             }
             case "burnt" -> {
                 StringBuilder sb = new StringBuilder();

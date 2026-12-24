@@ -121,6 +121,8 @@ public final class BoardDevice extends Device {
     private final double[] pinGuard;
     /** The most a pin stood from the reference pin during the last grid tick, as far as can be told (for burning). */
     private final double[] pinPeak;
+    /** Each pin's current in the last tick that had no kick, amps, and the coil's kick it is being tried with, volts (0: none). */
+    private final double[] pinCurrentBefore, kick;
     private final double[] pinMean;
     private final double[] pinCurrent;
     /** Each pin's voltage and the current into the board there at the tick's end (see {@link #exchange}). */
@@ -169,6 +171,8 @@ public final class BoardDevice extends Device {
         boardOhms = new double[pins];
         pinReading = new double[pins];
         pinPeak = new double[pins];
+        pinCurrentBefore = new double[pins];
+        kick = new double[pins];
         pinGuard = new double[pins];
         for (int i = 0; i < pins; i++) {
             pinGuard[i] = board.guardResistance(i);
@@ -406,11 +410,30 @@ public final class BoardDevice extends Device {
                 // speed governor's TACHO, rated 24 V on a 12 V board, meets a 30k divider
                 double path = (rg > 0 ? rg : 0) + (pin.kind() == BoardDesign.PinKind.VCC ? 0 : pinGuard[i]);
                 boolean burns = !(path > 0) || excess / path > BURN_AMPS;
+                Network n = network();
+                if (burns && kick[i] == 0 && n != null && n.hasCoils()) {
+                    // a transistor that lets go of a relay's coil: for a tick the grid knows the pin
+                    // only as open, and the coil's current shoots up to kilovolts there, whatever
+                    // the board has to catch it with (and the third of a milliamp a coil had as its
+                    // supply came on did too). So the board is given that current for a tick (below)
+                    // and burns if the pin is still too high then; or if the grid says so again,
+                    // which a coil that has lost its current can't
+                    kick[i] = (pinCurrentBefore[i] < 0 ? -1 : 1) * pinPeak[i];
+                    burns = false;
+                }
                 if (burns && !over) {
                     burnCause = String.format(java.util.Locale.ROOT, "%s at %.3g V (rated %.3g V, grid %.3g ohm)",
                         pin.label(), pinPeak[i], rated, rg);
                 }
                 over |= burns;
+            } else if (kick[i] != 0 && board.lastPeriod() > 0) { // (else it hasn't had its tick yet)
+                double stands = Math.abs(board.pinVoltage(i) - board.pinVoltage(board.referencePin()));
+                if (stands > rated * BURN_FACTOR && !over) {
+                    over = true;
+                    burnCause = String.format(java.util.Locale.ROOT, "%s at %.3g V (rated %.3g V, a coil let go with nothing to catch it)",
+                        pin.label(), stands, rated);
+                }
+                kick[i] = 0;
             }
         }
         supplyPower = supply;
@@ -472,7 +495,12 @@ public final class BoardDevice extends Device {
                 double most = net.hasCoils() ? 2 * span : span;
                 vg = Math.max(-most - refVolts, Math.min(most - refVolts, vg));
             }
-            board.setPinDrive(i, vg, rg);
+            if (kick[i] != 0 && Math.abs(pinCurrentBefore[i]) > BURN_AMPS) {
+                board.setPinDrive(i, kick[i], Math.abs(kick[i] / pinCurrentBefore[i]));
+            } else {
+                board.setPinDrive(i, vg, rg);
+                pinCurrentBefore[i] = pinCurrent[i];
+            }
             if (gridSwing[i] != null && Double.isFinite(span) && !net.hasCoils()) {
                 within(gridSwing[i], vg, -span - refVolts, span - refVolts); // as for the level
             }
