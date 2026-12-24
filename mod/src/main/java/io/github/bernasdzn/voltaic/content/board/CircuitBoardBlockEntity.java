@@ -471,8 +471,8 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         return true;
     }
 
-    /** Whether anything on it is broken: the board burnt out, or a part failed. */
-    private boolean broken() {
+    /** Whether anything on it is broken: the board burnt out, copper melted, or a part failed. */
+    public boolean broken() {
         if (burnt() || !CircuitCardItem.meltedCopper(card).isEmpty()) {
             return true;
         }

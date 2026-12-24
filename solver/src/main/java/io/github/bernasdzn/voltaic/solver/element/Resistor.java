@@ -26,11 +26,13 @@ import io.github.bernasdzn.voltaic.solver.Stamper;
 /** Linear resistor. Ported from CircuitJS1's {@code ResistorElm}. */
 public class Resistor extends Element {
     private double resistance;
+    /** What it was when the circuit was last solved: the voltages across it belong to this one. */
+    private double solved;
 
     public Resistor(int a, int b, double resistance) {
         super(a, b);
         checkResistance(resistance);
-        this.resistance = resistance;
+        this.resistance = solved = resistance;
     }
 
     static void checkResistance(double r) {
@@ -54,11 +56,16 @@ public class Resistor extends Element {
 
     @Override
     protected void stamp(Stamper s, double dt) {
+        solved = resistance;
         s.stampResistor(node(0), node(1), resistance);
     }
 
+    /**
+     * The current of the last step solved. A contact that has just closed still has the open one's
+     * voltage across it, and no current until the next step: 120 V over its 50 milliohms is none it has.
+     */
     @Override
     public double current() {
-        return voltageDiff() / resistance;
+        return voltageDiff() / solved;
     }
 }
