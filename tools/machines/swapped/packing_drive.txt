@@ -1,0 +1,8 @@
+1a15b7bfd49f5c56d155bce42363a407
+a gnd gate v15
+on a
+v15 vcc
+v15 gnd
+gate gnd
+gate coil gnd
+coil vcc

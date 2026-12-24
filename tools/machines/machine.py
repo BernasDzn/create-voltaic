@@ -26,6 +26,7 @@ class Machine:
         self.nets = []      # lists of 'name.PIN'
         self.rails = {'vcc': [], 'gnd': []}
         self.spares = set()  # pins nobody needs
+        self.others = {}    # supplies besides 'ps', always on: {name: volts}
         self.loads = {}     # lamps, motors and coils by name, with ends '+' and '-': what the bench puts there, in ohms
 
     def design(self, drawing):
@@ -84,6 +85,10 @@ class Machine:
         """Something that isn't a board; the schematic places the real thing under the same name."""
         self.loads[name] = ohms
 
+    def other(self, name, volts):
+        """A second supply, with ends '+' and '-'; the schematic places it under the same name."""
+        self.others[name] = volts
+
     def spare(self, *ends):
         """Pins that are meant to stay open."""
         self.spares |= set(ends)
@@ -103,6 +108,8 @@ class Machine:
             m.ac('ps', self.volts, self.hertz)
         else:
             m.source('ps', self.volts)
+        for name, volts in self.others.items():
+            m.source(name, volts)
         for name, ohms in self.loads.items():
             m.resistor(name, ohms)
 

@@ -1,0 +1,7 @@
+fe2b069e0856feae6994c899119fcaf4
+vcc key
+gnd key
+on key gnd gnd gnd gnd vcc gnd /nine vcc s3 s2 s1 s0 - vcc
+gnd gnd s0 s3 vcc /nine gnd - gnd gnd gnd - gnd vcc
+on vcc
+on gnd

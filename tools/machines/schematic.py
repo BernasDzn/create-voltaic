@@ -240,6 +240,10 @@ class Schematic:
         """Turns a covered board's knob, or throws its switch, to a position from 0 to 1."""
         self.script.append(f'set {self.where(board)} {part} {position}')
 
+    def put(self, at, item, count):
+        """Fills a container: Create prints them empty, whatever the schematic holds."""
+        self.script.append(f'put {self.where(at)} {item if ":" in item else "minecraft:" + item} {count}')
+
     def drop(self, at, item):
         """Lets an item fall into this place."""
         self.script.append(f'drop {self.where(at)} {item if ":" in item else "minecraft:" + item}')

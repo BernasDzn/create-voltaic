@@ -39,6 +39,7 @@ import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -192,6 +193,11 @@ public final class MachineGameTests {
                         throw new IllegalStateException(l + ": no board");
                     }
                     d.setControl(Integer.parseInt(w[4]), Double.parseDouble(w[5]));
+                    return true;
+                }
+                case "put" -> {
+                    Container c = (Container) h.getLevel().getBlockEntity(pos(w, 1));
+                    c.setItem(0, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(w[4])), Integer.parseInt(w[5])));
                     return true;
                 }
                 case "drop" -> {

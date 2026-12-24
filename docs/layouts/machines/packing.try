@@ -1,0 +1,19 @@
+use 8 1 0
+digits 2 7 2 0 6 2 0 00 60
+digits 2 7 1 0 6 1 0 00 60
+put 8 4 1 minecraft:apple 64
+wait 40
+key 5 2 0 +
+digits 1 6 2 0 1 40
+wait 8
+key 5 2 0 +
+digits 1 6 2 0 2 40
+wait 8
+key 5 2 0 +
+digits 1 6 2 0 3 40
+wait 8
+digits 1 7 2 0 3 400
+state 3 3 2 powered true 10
+digits 1 6 1 0 1 100
+digits 1 7 2 0 3 400
+digits 1 6 1 0 2 100

@@ -1,0 +1,10 @@
+d53007ea5074e5cc8e0c9a0b595fe26e
+se sd gnd sc - sb sa gnd sf sg
+d1 d2 vcc lit gnd d3 d0 gnd e d c b a g f vcc
+a sa
+sb b
+sc c
+d sd
+se e
+f sf
+g sg
