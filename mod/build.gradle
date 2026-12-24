@@ -126,6 +126,7 @@ neoForge.ideSyncTask generateModMetadata
 def copyLayouts = tasks.register('copyLayouts', Copy) {
     from(rootProject.file('docs/layouts')) {
         include '*/*.pcb'
+        exclude 'machines/*' // the insides of the shipped machines, which come as schematics
     }
     into layout.buildDirectory.dir('generated/layouts/assets/voltaic/layouts')
 }

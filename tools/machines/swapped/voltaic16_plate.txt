@@ -1,0 +1,3 @@
+6870c3888f35408a1f1cfd0b58502836
+on gnd
+vcc on

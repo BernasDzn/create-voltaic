@@ -1,55 +1,267 @@
 {
   "variants": {
-    "face=floor,facing=north": {
+    "cover=none,face=floor,facing=north": {
       "model": "voltaic:block/circuit_board"
     },
-    "face=floor,facing=east": {
+    "cover=none,face=floor,facing=east": {
       "model": "voltaic:block/circuit_board",
       "y": 90
     },
-    "face=floor,facing=south": {
+    "cover=none,face=floor,facing=south": {
       "model": "voltaic:block/circuit_board",
       "y": 180
     },
-    "face=floor,facing=west": {
+    "cover=none,face=floor,facing=west": {
       "model": "voltaic:block/circuit_board",
       "y": 270
     },
-    "face=wall,facing=north": {
+    "cover=none,face=wall,facing=north": {
       "model": "voltaic:block/circuit_board",
       "x": 90
     },
-    "face=wall,facing=east": {
+    "cover=none,face=wall,facing=east": {
       "model": "voltaic:block/circuit_board",
       "y": 90,
       "x": 90
     },
-    "face=wall,facing=south": {
+    "cover=none,face=wall,facing=south": {
       "model": "voltaic:block/circuit_board",
       "y": 180,
       "x": 90
     },
-    "face=wall,facing=west": {
+    "cover=none,face=wall,facing=west": {
       "model": "voltaic:block/circuit_board",
       "y": 270,
       "x": 90
     },
-    "face=ceiling,facing=north": {
+    "cover=none,face=ceiling,facing=north": {
       "model": "voltaic:block/circuit_board",
       "x": 180
     },
-    "face=ceiling,facing=east": {
+    "cover=none,face=ceiling,facing=east": {
       "model": "voltaic:block/circuit_board",
       "y": 90,
       "x": 180
     },
-    "face=ceiling,facing=south": {
+    "cover=none,face=ceiling,facing=south": {
       "model": "voltaic:block/circuit_board",
       "y": 180,
       "x": 180
     },
-    "face=ceiling,facing=west": {
+    "cover=none,face=ceiling,facing=west": {
       "model": "voltaic:block/circuit_board",
+      "y": 270,
+      "x": 180
+    },
+    "cover=andesite,face=floor,facing=north": {
+      "model": "voltaic:block/circuit_board_andesite"
+    },
+    "cover=andesite,face=floor,facing=east": {
+      "model": "voltaic:block/circuit_board_andesite",
+      "y": 90
+    },
+    "cover=andesite,face=floor,facing=south": {
+      "model": "voltaic:block/circuit_board_andesite",
+      "y": 180
+    },
+    "cover=andesite,face=floor,facing=west": {
+      "model": "voltaic:block/circuit_board_andesite",
+      "y": 270
+    },
+    "cover=andesite,face=wall,facing=north": {
+      "model": "voltaic:block/circuit_board_andesite",
+      "x": 90
+    },
+    "cover=andesite,face=wall,facing=east": {
+      "model": "voltaic:block/circuit_board_andesite",
+      "y": 90,
+      "x": 90
+    },
+    "cover=andesite,face=wall,facing=south": {
+      "model": "voltaic:block/circuit_board_andesite",
+      "y": 180,
+      "x": 90
+    },
+    "cover=andesite,face=wall,facing=west": {
+      "model": "voltaic:block/circuit_board_andesite",
+      "y": 270,
+      "x": 90
+    },
+    "cover=andesite,face=ceiling,facing=north": {
+      "model": "voltaic:block/circuit_board_andesite",
+      "x": 180
+    },
+    "cover=andesite,face=ceiling,facing=east": {
+      "model": "voltaic:block/circuit_board_andesite",
+      "y": 90,
+      "x": 180
+    },
+    "cover=andesite,face=ceiling,facing=south": {
+      "model": "voltaic:block/circuit_board_andesite",
+      "y": 180,
+      "x": 180
+    },
+    "cover=andesite,face=ceiling,facing=west": {
+      "model": "voltaic:block/circuit_board_andesite",
+      "y": 270,
+      "x": 180
+    },
+    "cover=brass,face=floor,facing=north": {
+      "model": "voltaic:block/circuit_board_brass"
+    },
+    "cover=brass,face=floor,facing=east": {
+      "model": "voltaic:block/circuit_board_brass",
+      "y": 90
+    },
+    "cover=brass,face=floor,facing=south": {
+      "model": "voltaic:block/circuit_board_brass",
+      "y": 180
+    },
+    "cover=brass,face=floor,facing=west": {
+      "model": "voltaic:block/circuit_board_brass",
+      "y": 270
+    },
+    "cover=brass,face=wall,facing=north": {
+      "model": "voltaic:block/circuit_board_brass",
+      "x": 90
+    },
+    "cover=brass,face=wall,facing=east": {
+      "model": "voltaic:block/circuit_board_brass",
+      "y": 90,
+      "x": 90
+    },
+    "cover=brass,face=wall,facing=south": {
+      "model": "voltaic:block/circuit_board_brass",
+      "y": 180,
+      "x": 90
+    },
+    "cover=brass,face=wall,facing=west": {
+      "model": "voltaic:block/circuit_board_brass",
+      "y": 270,
+      "x": 90
+    },
+    "cover=brass,face=ceiling,facing=north": {
+      "model": "voltaic:block/circuit_board_brass",
+      "x": 180
+    },
+    "cover=brass,face=ceiling,facing=east": {
+      "model": "voltaic:block/circuit_board_brass",
+      "y": 90,
+      "x": 180
+    },
+    "cover=brass,face=ceiling,facing=south": {
+      "model": "voltaic:block/circuit_board_brass",
+      "y": 180,
+      "x": 180
+    },
+    "cover=brass,face=ceiling,facing=west": {
+      "model": "voltaic:block/circuit_board_brass",
+      "y": 270,
+      "x": 180
+    },
+    "cover=copper,face=floor,facing=north": {
+      "model": "voltaic:block/circuit_board_copper"
+    },
+    "cover=copper,face=floor,facing=east": {
+      "model": "voltaic:block/circuit_board_copper",
+      "y": 90
+    },
+    "cover=copper,face=floor,facing=south": {
+      "model": "voltaic:block/circuit_board_copper",
+      "y": 180
+    },
+    "cover=copper,face=floor,facing=west": {
+      "model": "voltaic:block/circuit_board_copper",
+      "y": 270
+    },
+    "cover=copper,face=wall,facing=north": {
+      "model": "voltaic:block/circuit_board_copper",
+      "x": 90
+    },
+    "cover=copper,face=wall,facing=east": {
+      "model": "voltaic:block/circuit_board_copper",
+      "y": 90,
+      "x": 90
+    },
+    "cover=copper,face=wall,facing=south": {
+      "model": "voltaic:block/circuit_board_copper",
+      "y": 180,
+      "x": 90
+    },
+    "cover=copper,face=wall,facing=west": {
+      "model": "voltaic:block/circuit_board_copper",
+      "y": 270,
+      "x": 90
+    },
+    "cover=copper,face=ceiling,facing=north": {
+      "model": "voltaic:block/circuit_board_copper",
+      "x": 180
+    },
+    "cover=copper,face=ceiling,facing=east": {
+      "model": "voltaic:block/circuit_board_copper",
+      "y": 90,
+      "x": 180
+    },
+    "cover=copper,face=ceiling,facing=south": {
+      "model": "voltaic:block/circuit_board_copper",
+      "y": 180,
+      "x": 180
+    },
+    "cover=copper,face=ceiling,facing=west": {
+      "model": "voltaic:block/circuit_board_copper",
+      "y": 270,
+      "x": 180
+    },
+    "cover=railway,face=floor,facing=north": {
+      "model": "voltaic:block/circuit_board_railway"
+    },
+    "cover=railway,face=floor,facing=east": {
+      "model": "voltaic:block/circuit_board_railway",
+      "y": 90
+    },
+    "cover=railway,face=floor,facing=south": {
+      "model": "voltaic:block/circuit_board_railway",
+      "y": 180
+    },
+    "cover=railway,face=floor,facing=west": {
+      "model": "voltaic:block/circuit_board_railway",
+      "y": 270
+    },
+    "cover=railway,face=wall,facing=north": {
+      "model": "voltaic:block/circuit_board_railway",
+      "x": 90
+    },
+    "cover=railway,face=wall,facing=east": {
+      "model": "voltaic:block/circuit_board_railway",
+      "y": 90,
+      "x": 90
+    },
+    "cover=railway,face=wall,facing=south": {
+      "model": "voltaic:block/circuit_board_railway",
+      "y": 180,
+      "x": 90
+    },
+    "cover=railway,face=wall,facing=west": {
+      "model": "voltaic:block/circuit_board_railway",
+      "y": 270,
+      "x": 90
+    },
+    "cover=railway,face=ceiling,facing=north": {
+      "model": "voltaic:block/circuit_board_railway",
+      "x": 180
+    },
+    "cover=railway,face=ceiling,facing=east": {
+      "model": "voltaic:block/circuit_board_railway",
+      "y": 90,
+      "x": 180
+    },
+    "cover=railway,face=ceiling,facing=south": {
+      "model": "voltaic:block/circuit_board_railway",
+      "y": 180,
+      "x": 180
+    },
+    "cover=railway,face=ceiling,facing=west": {
+      "model": "voltaic:block/circuit_board_railway",
       "y": 270,
       "x": 180
     }

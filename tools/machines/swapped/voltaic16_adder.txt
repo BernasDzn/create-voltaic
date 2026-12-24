@@ -1,0 +1,5 @@
+cc05f829d3dcb30256af88bc31f68cf6
+b00 a00 a01 b01 a02 b02 b03 gnd a03 cin r00 s01 s02 s03 half vcc
+s03 s01 s02 half - r01 r03 gnd - - r02 - - - - vcc
+a10 b10 b11 a11 a12 b12 b13 gnd a13 half r10 s11 s12 s13 cout vcc
+s13 s11 s12 cout r13 - r11 gnd r12 - - - - - - vcc

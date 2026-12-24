@@ -1,0 +1,25 @@
+339ac422bbd9f6d19607392959b4e3a2
+busy k1 a31 m1 k2 a32 m2 gnd m3 a33 k3 m0 a30 k0 - vcc
+a00 any
+a01 any
+a02 any
+a03 any
+k0 gnd
+a10 any
+a11 any
+a12 any
+a13 any
+k1 gnd
+a20 any
+a21 any
+a22 any
+a23 any
+gnd k2
+a30 top
+a31 top
+a32 top
+a33 top
+gnd k3
+top any
+top gnd
+any gnd

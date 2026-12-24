@@ -1,0 +1,103 @@
+"""Runs a machine's boards together in the mod's own solver (MachineBench), without the game.
+
+    m = Bench()
+    m.board('adder', text)            # text: a .pcb design
+    m.net('adder.A0', 'reg.Q0', ...)  # a wire from the first to each of the others
+    m.press('keys', 3); m.run(1.0)    # seconds
+    m.digit('display', 4)
+"""
+import glob
+import os
+import subprocess
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+GLYPHS = {'abcdef': '0', 'bc': '1', 'abdeg': '2', 'abcdg': '3', 'bcfg': '4', 'acdfg': '5', 'acdefg': '6', 'abc': '7',
+          'abcdefg': '8', 'abcdfg': '9', '': ' ', 'cdefg': '6', 'abcfg': '9', 'g': '-'}
+
+
+class Bench:
+    def __init__(self):
+        out = os.path.join(ROOT, 'solver/build/classes/java')
+        path = [os.path.join(out, 'test'), os.path.join(out, 'main')]
+        path += glob.glob(os.path.expanduser('~/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/*/*/*.jar'))
+        self.proc = subprocess.Popen(
+            ['java', '-Dvoltaic.grid.budgetNanos=1000000000000', '-Dvoltaic.board.budgetNanos=1000000000000', '-Xmx2g',
+             '-cp', os.pathsep.join(path), 'io.github.bernasdzn.voltaic.solver.board.MachineBench'],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.boards = {}
+
+    def ask(self, line):
+        self.proc.stdin.write(line + '\n')
+        self.proc.stdin.flush()
+        a = self.proc.stdout.readline().strip()
+        if a.startswith('error') or not a and self.proc.poll() is not None:
+            raise RuntimeError(f'{line[:80]}: {a}')
+        return a
+
+    def board(self, name, text):
+        self.ask(f'board {name} {text}')
+        self.boards[name] = text.split('|')[4].split(';')
+
+    def source(self, name, volts, ohms=0.01):
+        self.ask(f'source {name} {volts} {ohms}')
+
+    def resistor(self, name, ohms):
+        self.ask(f'resistor {name} {ohms}')
+
+    def switch(self, name):
+        self.ask(f'switch {name}')
+
+    def net(self, first, *others):
+        for o in others:
+            self.ask(f'wire {first} {o}')
+
+    def set(self, name, volts):
+        self.ask(f'set {name} {volts}')
+
+    def close(self, name, on=True):
+        self.ask(f'close {name} {int(on)}')
+
+    def control(self, board, part, x):
+        self.ask(f'control {board} {part} {x}')
+
+    def redstone(self, board, on):
+        self.ask(f'redstone {board} {int(on)}')
+
+    def run(self, seconds):
+        self.ask(f'run {max(1, round(seconds * 20))}')
+
+    def press(self, board, part, after=0.0):
+        """Presses a key of a covered board as a click does: it stays down a quarter of a second."""
+        self.control(board, part, 1)
+        self.run(0.25)
+        self.control(board, part, 0)
+        if after:
+            self.run(after)
+
+    def v(self, pin):
+        return float(self.ask(f'v {pin}'))
+
+    def bits(self, *pins, high=2.5):
+        """A number from its bits, lowest first."""
+        return sum((self.v(p) > high) << i for i, p in enumerate(pins))
+
+    def show(self, board, part):
+        return tuple(map(float, self.ask(f'show {board} {part}').split()))
+
+    def digit(self, board, part):
+        packed = int(self.show(board, part)[0])
+        lit = ''.join(s for i, s in enumerate('abcdefg') if packed >> 3 * i & 7 > 1)
+        return GLYPHS.get(lit, f'[{lit}]')
+
+    def burnt(self):
+        return self.ask('burnt')
+
+    def cost(self):
+        """{board: (mean ms a tick, worst ms)} since the last call."""
+        a = self.ask('cost')
+        return {q.split()[0]: tuple(map(float, q.split()[1:])) for q in a.split(';') if q}
+
+    def end(self):
+        self.proc.stdin.close()
+        self.proc.wait()

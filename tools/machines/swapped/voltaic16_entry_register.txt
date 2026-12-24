@@ -1,0 +1,8 @@
+dcdd7d2f0c5e842b8c2a0fd31e153602
+- m2 m3 m0 m1 xen gnd tick clr x01 x00 x03 x02 vcc
+- x02 x00 x01 x03 xen gnd tick clr x13 x11 x10 x12 vcc
+- x12 x10 x11 x13 xen gnd tick clr x23 x21 x20 x22 vcc
+- x22 x20 x21 x23 xen gnd tick clr x33 x31 x30 x32 vcc
+clk tick
+kclk tick
+gnd tick

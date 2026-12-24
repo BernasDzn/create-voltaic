@@ -1,0 +1,15 @@
+739a356f34876c587651e0f0258b40b3
+gnd rc step run - rc mid vcc
+vcc mid
+rc mid
+gnd rc
+busy run
+start run
+gnd run
+qb qd top vcc lsh /lost gnd /over c /sh /sub /ten vcc vcc
+sub vcc - vcc vcc /sub gnd wrong /err /ten - /lost /over vcc
+ck wrong clk - err /err gnd - - - gnd gnd gnd vcc
+base /reset gnd
+/reset vcc
+base err
+ck base

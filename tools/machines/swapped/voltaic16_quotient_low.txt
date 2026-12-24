@@ -1,0 +1,4 @@
+edbcb5ed152d2b9bb905cd43fad0224c
+/clr clk l0 l1 l2 l3 inc gnd /sh vcc q03 q02 q01 q00 - vcc
+/clr clk q00 q01 q02 q03 gnd gnd /sh vcc q13 q12 q11 q10 - vcc
+/clr clk q10 q11 q12 q13 gnd gnd /sh vcc q23 q22 q21 q20 - vcc

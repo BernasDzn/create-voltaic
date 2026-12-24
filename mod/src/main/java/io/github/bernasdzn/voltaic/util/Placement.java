@@ -181,6 +181,13 @@ public enum Placement {
         return toBlock(state, new Vec3(x / 16, y / 16, z / 16));
     }
 
+    /** Where a point of the placed block is on the model: {@link #toBlock} backwards. */
+    public Vec3 toModel(BlockState state, Vec3 p) {
+        Vec3 o = toBlock(state, Vec3.ZERO), d = p.subtract(o);
+        return new Vec3(d.dot(toBlock(state, new Vec3(1, 0, 0)).subtract(o)), d.dot(toBlock(state, new Vec3(0, 1, 0)).subtract(o)),
+            d.dot(toBlock(state, new Vec3(0, 0, 1)).subtract(o)));
+    }
+
     /** A box of the model, in pixels, as it lies in the placed block. */
     public VoxelShape box(BlockState state, double x1, double y1, double z1, double x2, double y2, double z2) {
         Vec3 a = pixel(state, x1, y1, z1);

@@ -1,0 +1,19 @@
+6c113106e25d2e0cdde145f154ff335d
+ready n9
+n9 k0
+n9 k3
+n9 kd
+ready n/
+n/ o0
+n/ o1
+n/ o2
+n/ ko
+ready n6
+n6 k1
+n6 k2
+n6 kd
+ready nx
+nx o0
+nx o2
+nx ko
+kd gnd

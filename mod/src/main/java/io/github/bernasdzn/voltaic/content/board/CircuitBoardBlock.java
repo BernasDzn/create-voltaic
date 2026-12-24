@@ -19,6 +19,9 @@ package io.github.bernasdzn.voltaic.content.board;
 
 import com.simibubi.create.api.schematic.requirement.SpecialBlockItemRequirement;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.context.UseOnContext;
 import org.jetbrains.annotations.Nullable;
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
@@ -69,23 +72,30 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * push buttons and potentiometers on the board are worked by hand: use the part itself (sneak
  * to turn a potentiometer back). The comparator reads the first OUT pin as a fraction of the
  * supply.
+ *
+ * <p>A click with one of Create's casings covers the board (see {@link BoardCover}): only what
+ * a hand or an eye needs still shows, and its wires leave through the back.
  */
 public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEntity>, ElectricalBlock, PlacedBlock,
     SpecialBlockItemRequirement {
     public static final DirectionProperty FACING = Placement.HORIZONTAL_FACING;
     public static final EnumProperty<AttachFace> FACE = Placement.FACE;
+    public static final EnumProperty<BoardCover> COVER = EnumProperty.create("cover", BoardCover.class);
 
     private static final Placement.ShapeCache SHAPES = new Placement.ShapeCache(Placement.SURFACE_FLAT,
         new double[] {0, 0, 0, 16, 1.5, 16});
+    private static final Placement.ShapeCache COVERED_SHAPES = new Placement.ShapeCache(Placement.SURFACE_FLAT,
+        new double[] {0, 0, 0, 16, PanelLayout.TOP, 16});
 
     public CircuitBoardBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(FACE, AttachFace.FLOOR));
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(FACE, AttachFace.FLOOR)
+            .setValue(COVER, BoardCover.NONE));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, FACE);
+        builder.add(FACING, FACE, COVER);
     }
 
     @Override
@@ -110,7 +120,29 @@ public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEnt
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPES.get(state);
+        return (isCovered(state) ? COVERED_SHAPES : SHAPES).get(state);
+    }
+
+    public static boolean isCovered(BlockState state) {
+        return state.hasProperty(COVER) && state.getValue(COVER) != BoardCover.NONE;
+    }
+
+    /** The wrench takes a cover off before it turns the board. */
+    @Override
+    public InteractionResult onWrenched(BlockState state, UseOnContext context) {
+        if (!isCovered(state)) {
+            return PlacedBlock.super.onWrenched(state, context);
+        }
+        cover(state, context.getLevel(), context.getClickedPos(), BoardCover.NONE);
+        return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+    }
+
+    private static void cover(BlockState state, Level level, BlockPos pos, BoardCover cover) {
+        if (!level.isClientSide) {
+            level.setBlock(pos, state.setValue(COVER, cover), Block.UPDATE_CLIENTS);
+            level.playSound(null, pos, cover == BoardCover.NONE ? SoundEvents.WOOD_BREAK : SoundEvents.WOOD_PLACE,
+                SoundSource.BLOCKS, 0.6f, 1.2f);
+        }
     }
 
     // ---- hands ------------------------------------------------------------------------
@@ -120,6 +152,11 @@ public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEnt
                                               Player player, InteractionHand hand, BlockHitResult hit) {
         if (stack.getItem() instanceof ElectricalTool) {
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        }
+        BoardCover cover = BoardCover.of(stack);
+        if (cover != BoardCover.NONE && cover != state.getValue(COVER)) {
+            cover(state, level, pos, cover);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         if (level.getBlockEntity(pos) instanceof CircuitBoardBlockEntity be && be.replacePart(player, stack, hit.getLocation())) {
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
@@ -233,13 +270,17 @@ public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEnt
         return false;
     }
 
+    /** Height the wires of a covered board meet it at: its back, so none crosses the front. */
+    private static final double COVERED_PIN = 0.2;
+
     @Override
     public Vec3 terminalAnchor(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
         BoardDesign.Pin pin = pinAt(level, pos, terminal);
         if (pin == null) {
             return placement().pixel(state, 8, BoardLayout.PLATE_TOP, 8);
         }
-        return placement().pixel(state, BoardLayout.x(pin.x()), BoardLayout.PIN_TOP, BoardLayout.z(pin.y()));
+        return placement().pixel(state, BoardLayout.x(pin.x()), isCovered(state) ? COVERED_PIN : BoardLayout.PIN_TOP,
+            BoardLayout.z(pin.y()));
     }
 
     @Override
