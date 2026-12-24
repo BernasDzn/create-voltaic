@@ -1,0 +1,20 @@
+60183fc1577b17cbde48335e71e8c3a7
+vcc t
+gnd t
+t any
+vcc u
+u gnd
+u any
+vcc p1
+gnd p1
+p1 any
+vcc p2
+p2 gnd
+p2 any
+vcc p3
+gnd p3
+p3 any
+vcc p4
+gnd p4
+p4 any
+gnd any

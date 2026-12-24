@@ -1,0 +1,3 @@
+f56c377389bc2a56672d6562f91ec837
+- look vcc
+gnd look
