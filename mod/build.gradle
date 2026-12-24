@@ -40,6 +40,7 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             systemProperty 'voltaic.layouts', rootProject.file('docs/layouts/radio').absolutePath
             if (findProperty('voltaic.gametests')) systemProperty 'voltaic.gametests', findProperty('voltaic.gametests')
+            if (findProperty('voltaic.guide')) systemProperty 'voltaic.guide', findProperty('voltaic.guide')
             if (findProperty('voltaic.slow')) systemProperty 'voltaic.slow', findProperty('voltaic.slow')
             if (findProperty('voltaic.far')) systemProperty 'voltaic.far', findProperty('voltaic.far')
             if (findProperty('voltaic.extra')) systemProperty 'voltaic.extra', findProperty('voltaic.extra')

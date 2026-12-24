@@ -2,41 +2,61 @@
 item: dynamo
 group: generate
 order: 1
-summary: Turns shaft power into direct current.
-tags: generator, dc
+summary: A small DC generator. Gives 120 V at 128 RPM and up to 20 A.
+tags: generator, dc, armature, field, shunt, self-excited, rheostat
+see: power/station_dynamo, power/voltage_regulator, power/battery
 terminals:
-  armature+: Positive side of the armature.
-  armature-: Negative side.
-  field+: Field winding.
-  field-: Field winding.
-  earth: The frame.
+  armature+: The output. Wire it to + of whatever you feed.
+  armature-: The other side of the output, back from the load's −.
+  field+: The field winding. Leave F+ and F− empty and the dynamo feeds its own field.
+  field-: The other end of the field winding.
+  earth: The iron frame. Wire it to earth so that a failed winding trips something.
 ---
-Text.
+Turn its shaft and it makes DC. What you draw from it comes back as stress on the shaft: at a full 2.4 kW it needs a strong source behind it.
 
 ```rig
+block: _ create:creative_motor[facing=south] 0 0 -1
 block: dyn dynamo[facing=south] 0 0 0 rpm=128
-block: sw knife_switch 2 0 0
-block: lamp incandescent_lamp[facing=up,bulb=120v_60w] 4 0 0
+block: sw knife_switch[facing=east] 2 0 0
+block: lamp incandescent_lamp[facing=up,bulb=120v_100w] 4 0 0
 wire: dyn.+ sw.line
 wire: sw.load lamp.+
 wire: lamp.- dyn.-
-slider: dyn.rpm 0..256 = 128 | Shaft speed, RPM
 toggle: sw.closed | Knife switch
+slider: dyn.rpm 0..256 = 128 | Shaft speed, RPM
 read: dyn.volts | Dynamo
 read: lamp.amps | Lamp current
-plot: lamp.volts | Lamp
+plot: dyn.volts | Dynamo, V
+warm: 4
 goal: Light the lamp | lamp.brightness > 0.5
-caption: Throw the switch.
+goal: Stop the shaft until the dynamo dies, then bring it back | dyn.rpm > 100 and dyn.volts > 100 and lamp.brightness > 0.5
+solve: sw.closed=1 wait=2
+solve: dyn.rpm=40 wait=8
+solve: dyn.rpm=128 wait=8
+caption: Throw the switch, then slow the shaft. Below about 80 RPM the field lets go and the voltage collapses.
 ```
+
+## It excites itself
+
+A dynamo needs a magnetic field to make a voltage, and a voltage to make its field. It starts from the trace of magnetism left in its iron: a volt or two drives a little field current, that makes more voltage, and in a second or two it has built up.
+
+- Below about **80 RPM** the field never catches, and the dynamo gives a volt or two.
+- **Sneak-right-click with an empty hand** to step its field rheostat, from 96 to 144 V at 128 RPM.
+- Under load the voltage sags: the armature drops some volts, and the lower voltage weakens the field too.
 
 ```curve
 block: dyn dynamo[facing=south] 0 0 0 rpm=128
-block: load creative_electronic_load[facing=north] 2 0 0 mode=0
-wire: dyn.+ load.+
-wire: dyn.- load.-
-x: load.resistance 100..2 log | Load, Ω
+block: load creative_electronic_load[facing=south] 2 0 0 mode=0
+wire: dyn.+ load.+ heavy
+wire: dyn.- load.- heavy
+x: load.resistance 100..0.5 log | Load, Ω
 y: dyn.volts | Terminal voltage, V
-series: dyn.rpm = 64, 128, 256 | %s
-settle: 0.5
-steps: 30
+series: dyn.rpm = 96, 128, 160 | %s
+settle: 6
+steps: 24
+caption: Heavier loads are to the right. The voltage falls, then the field lets go altogether.
 ```
+
+## Feeding the field yourself
+
+Wire anything to F+ or F− and the links come off: the field now takes only what you give it. That is how a [Voltage Regulator](item:voltaic:voltage_regulator) holds the output steady, and how a [Field Controller](item:voltaic:field_controller) turns a dynamo and a motor into a [Ward Leonard drive](guide:builds/ward_leonard).

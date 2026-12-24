@@ -19,15 +19,18 @@ package io.github.bernasdzn.voltaic.guide;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.bernasdzn.voltaic.Voltaic;
+import io.github.bernasdzn.voltaic.VoltaicConfig;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.Connection;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -51,7 +54,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class RigBench implements Bench {
     static final List<String> KEYS = List.of("block", "wire", "spin", "tick", "floor", "yaw", "pitch", "zoom",
-        "labels", "tall");
+        "labels", "tall", "wall");
 
     /** One block as the page places it. */
     public record Placed(String name, BlockState state, BlockPos pos, Map<String, String> options, int line) {}
@@ -170,6 +173,7 @@ public final class RigBench implements Bench {
     private final ElectricalGrid grid = new ElectricalGrid();
     private final Map<String, RigPart> parts = new LinkedHashMap<>();
     private final List<Strand> strands = new ArrayList<>();
+    private final Set<Strand> burnt = new HashSet<>();
     private double time;
     private double owed;
     private double sinceWorldTick = TICK;
@@ -219,8 +223,9 @@ public final class RigBench implements Bench {
         return parts.values();
     }
 
+    /** The wires still in one piece. */
     public List<Strand> strands() {
-        return strands;
+        return burnt.isEmpty() ? strands : strands.stream().filter(s -> !burnt.contains(s)).toList();
     }
 
     @org.jetbrains.annotations.Nullable
@@ -274,7 +279,8 @@ public final class RigBench implements Bench {
             return switch (after(name)) {
                 case "amps" -> s.connection.current();
                 case "temperature" -> s.connection.temperatureC();
-                default -> throw new GuideException("a wire has amps and temperature, not '" + after(name) + "'");
+                case "burnt" -> burnt.contains(s) ? 1 : 0;
+                default -> throw new GuideException("a wire has amps, temperature and burnt, not '" + after(name) + "'");
             };
         }
         return part(name).get(after(name));
@@ -297,11 +303,22 @@ public final class RigBench implements Bench {
             if (sinceWorldTick >= TICK - 1e-9) {
                 sinceWorldTick = 0;
                 parts.values().forEach(p -> p.worldTick(TICK));
+                burn();
             }
             grid.tick(plan.tick);
             sinceWorldTick += plan.tick;
             time += plan.tick;
             owed -= plan.tick;
+        }
+    }
+
+    /** Wires past the temperature at which they burn through in the world are gone here too. */
+    private void burn() {
+        for (Strand s : strands) {
+            if (!burnt.contains(s) && s.connection.temperatureC() > VoltaicConfig.BURNOUT_TEMPERATURE.getDefault()) {
+                grid.disconnect(s.connection);
+                burnt.add(s);
+            }
         }
     }
 

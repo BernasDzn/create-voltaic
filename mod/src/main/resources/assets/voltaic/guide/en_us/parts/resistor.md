@@ -28,6 +28,7 @@ pin: OUT 14,7
 slider: R2.value 1k..100k log = 10k | Lower resistor, Ω
 read: OUT1 | Output, V
 read: R1.amps | Current, A
+solve: R2.value=20k wait=0.5
 goal: Bring the output to 6 V | OUT1 > 5.9 and OUT1 < 6.1
 caption: Two resistors share 9 V in proportion to their values.
 ```
