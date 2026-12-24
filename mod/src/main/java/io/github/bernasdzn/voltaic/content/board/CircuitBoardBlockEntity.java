@@ -492,8 +492,12 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
                     controls[index] > 0 ? 1.9f : 1.6f);
             }
             case BUTTON -> {
+                boolean held = buttonTimers[index] > 0; // (use repeats every few ticks while the hand keeps pressing)
                 controls[index] = 1;
                 buttonTimers[index] = CircuitBoardBlock.isCovered(getBlockState()) ? KEY_CAP_TICKS : BUTTON_TICKS;
+                if (held) {
+                    return InteractionResult.SUCCESS;
+                }
                 level.playSound(null, worldPosition, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.4f, 1.8f);
             }
             case KEY -> {
