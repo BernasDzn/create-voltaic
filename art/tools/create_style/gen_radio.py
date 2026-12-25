@@ -327,8 +327,11 @@ TALL_DISPLAY = {   # the loop aerial item is 32 px tall: shrink it so it fits a 
 def write_items():
     os.makedirs(ITEM_MODELS, exist_ok=True)
     for name in ('aerial_mast', 'aerial_insulator', 'earth_stake', 'horn_speaker'):
+        item = {'parent': f'voltaic:block/{name}'}
+        if name == 'earth_stake':  # most of it is in the ground: show the head large enough to see
+            item['display'] = {'gui': {'rotation': [30, 225, 0], 'translation': [0, 0, 0], 'scale': [1.25, 1.25, 1.25]}}
         with open(os.path.join(ITEM_MODELS, name + '.json'), 'w') as fh:
-            json.dump({'parent': f'voltaic:block/{name}'}, fh, indent=2)
+            json.dump(item, fh, indent=2)
     base, frame = load('loop_aerial'), load('loop_aerial_frame')
     tex = dict(base['textures'])
     tex.update({k: v for k, v in frame['textures'].items() if k != 'particle'})

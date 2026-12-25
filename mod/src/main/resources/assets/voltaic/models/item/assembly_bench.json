@@ -1,3 +1,22 @@
 {
-  "parent": "voltaic:block/assembly_bench"
+  "parent": "voltaic:block/assembly_bench",
+  "display": {
+    "gui": {
+      "rotation": [
+        20,
+        160,
+        0
+      ],
+      "translation": [
+        0.0,
+        0.98,
+        0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    }
+  }
 }

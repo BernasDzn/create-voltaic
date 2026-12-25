@@ -1,3 +1,22 @@
 {
-  "parent": "voltaic:block/earth_leakage_breaker"
+  "parent": "voltaic:block/earth_leakage_breaker",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        1.82,
+        -1.55,
+        0
+      ],
+      "scale": [
+        0.625,
+        0.625,
+        0.625
+      ]
+    }
+  }
 }

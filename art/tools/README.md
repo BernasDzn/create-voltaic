@@ -35,6 +35,10 @@
   and posed partials. Usage at the top of the file.
 - `defight.py`: run it last, after any generator. It moves overlapping faces in one plane 0.03 px apart, so
   they don't shimmer in game; `--check` only lists the models that need it.
+- `center_icons.py`: run it last too, after `defight.py`. It draws every item in its inventory slot the way the
+  game does and moves it to the middle (`display.gui` of a 3D item, whole pixels of a sprite), and shrinks an icon
+  that would spill over the slot. `--check` only lists the ones that are off, `--sheet icons.png` draws them all.
+  Needs numpy and Pillow.
 - `check_model.py`: set `NO_SHAFT=1` for blocks without a shaft.
 - `gen_arc_furnace.py`: the arc furnace multiblock (static model, `electrodes` and `glow`
   partials, item model, atlas, `.bbmodel` sources) plus overlap, z-fighting and electrode-travel

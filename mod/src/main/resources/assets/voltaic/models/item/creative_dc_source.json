@@ -1,3 +1,22 @@
 {
-  "parent": "voltaic:block/creative_dc_source"
+  "parent": "voltaic:block/creative_dc_source",
+  "display": {
+    "gui": {
+      "rotation": [
+        20,
+        160,
+        0
+      ],
+      "translation": [
+        -0.82,
+        -0.77,
+        0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    }
+  }
 }
