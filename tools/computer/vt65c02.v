@@ -26,6 +26,11 @@ module vt65c02 (
     reg       hw;             // this BRK is an interrupt
     reg [1:0] vec;            // 1 NMI, 2 reset, 3 BRK or IRQ
     reg       nmi_was, nmi_due;
+    // these three change whenever they like: one flip-flop makes up its mind about each, before a dozen look at it
+    // (while those looked for themselves, an interrupt just as the clock rose now and then left a sleeping processor
+    // in a state between two, for good)
+    reg       res_l, irq_l, nmi_l;
+    always @(posedge clk) {res_l, irq_l, nmi_l} <= {res_n, irq_n, nmi_n};
 
     wire [15:0] pc = {pch, pcl};
     wire fetch = st == FETCH, oper = st == OPER, high = st == HIGH, mem = st == MEM, write = st == WRITE;
@@ -160,7 +165,7 @@ module vt65c02 (
     wire zero = ~|r;
 
     // ---- where things go ----------------------------------------------------------------------
-    wire irq_due = ~irq_n & ~fi;
+    wire irq_due = ~irq_l & ~fi;
     wire int_due = nmi_due | irq_due;
     wire toA = (work & (ora | anda | eor | adc | sbc | lda)) | wreg & (inca | deca | shifta | txa | tya) | wpull & pla;
     wire toX = work & ldx | wreg & (inx | dex | tax | tsx) | wpull & plx;
@@ -205,8 +210,8 @@ module vt65c02 (
         if (oper & (cld | sed) | st == PUSHP) fd <= sed & st != PUSHP;
         if (st == PULLP | wpull & plp) {fn, fv, fd, fi, fz, fc} <= {di[7:6], di[3:0]};
         if (st == RESET) {fi, fd} <= 2'b10;
-        nmi_was <= ~nmi_n;
-        if (~nmi_n & ~nmi_was | st == VECL & vec == 2'd1 | st == RESET) nmi_due <= ~nmi_n & ~nmi_was;
+        nmi_was <= ~nmi_l;
+        if (~nmi_l & ~nmi_was | st == VECL & vec == 2'd1 | st == RESET) nmi_due <= ~nmi_l & ~nmi_was;
     end
 
     reg [4:0] nx;
@@ -241,12 +246,12 @@ module vt65c02 (
             PULLP: nx = PULLL;
             PULLL: nx = PULLH;
             PULLH: nx = rti ? FETCH : STEPPC;
-            WAITI: nx = ~irq_n | nmi_due ? FETCH : WAITI;
+            WAITI: nx = ~irq_l | nmi_due ? FETCH : WAITI;
             STOP: nx = STOP;
             RESET: nx = VECL;
             default: nx = FETCH;
         endcase
-        if (~res_n) nx = RESET;
+        if (~res_l) nx = RESET;
     end
     always @(posedge clk) st <= nx;
 
