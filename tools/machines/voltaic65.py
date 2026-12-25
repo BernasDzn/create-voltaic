@@ -298,6 +298,8 @@ def shell(s):
             s.set(x, z, z, 'create:polished_cut_deepslate_stairs', facing='south', half='bottom', shape='straight', waterlogged=False)
         for x in (3, 9):
             s.fill(x, 0, z, x, z, z, IRON)
+            if z == 2:
+                s.set(x, 3, z, 'lantern', hanging=False, waterlogged=False)
     for i, letter in enumerate('VOLTAIC65'):
         s.board(f'letter{i}', plaque((7, 11, letter)), (10 - i, 7, 2), cover='brass')
 
@@ -398,9 +400,16 @@ def schematic(m):
     for n in m.nets:
         s.taut(*n)
 
-    # the desk
+    # the desk, lights on both sides of the screen, and shelves for tapes
     z = LONG - 2
     s.fill(3, FLOOR + 1, z - 1, 9, FLOOR + 1, z - 1, PANEL)
+    for x in (4, 8):
+        for y in (5, 6):
+            s.set(x, y, z, WINDOW)
+            s.set(x, y, z + 1, LIGHT)
+    for side in (left, right):
+        for y in (FLOOR + 1, FLOOR + 2):
+            s.set(side.x(3), y, z - 2, 'barrel', facing=side.facing, open=False)
     for x in range(3, 10):
         for y in range(FLOOR + 1, 8):
             if (x, y, z) not in s.blocks:
