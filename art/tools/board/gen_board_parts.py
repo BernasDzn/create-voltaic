@@ -110,7 +110,7 @@ def small_axial(name, r, bands=(), length=1.25):
 
 small_axial('resistor', TAN)
 p = Part('band', SMALL)    # a colour ring round a resistor, tinted by the renderer
-p.box(-0.125, 0.09, -0.41, 0.125, 0.91, 0.41, {
+p.box(-0.125, 0.08, -0.42, 0.125, 0.92, 0.42, {
     'u': lambda w, h, f: Px(w, h, '#e4e4e4').put(0, 1, '#ffffff'),
     '*': lambda w, h, f: Px(w, h, '#d0d0d0').put(0, 0, '#f4f4f4').put(0, h - 1, '#9a9a9a')}, 'uns')
 small_axial('diode', EPOXY, [(3, STEEL)])
@@ -232,11 +232,17 @@ for name, dull in LENSES.items():
     p.can(0, 0, 1.75, 0.25, 0.75, upright(dull, False), solid(dull, False))
     p.can(0, 0, 1.25, 0.75, 1.0, upright(dull, False), lambda w, h, f, d=dull: solid(d, False)(w, h, f).put(1, 1, '#ffffff'))
 
-p = Part('led_lit', LIGHT)     # over a lens as it lights: white to be tinted, paler at the heart
-hot = ['#ffffff', '#f4f4f4', '#dcdcdc', '#c4c4c4', '#b0b0b0']
-p.box(-0.01, -0.01, -0.51, 1.01, 0.26, 0.51, lambda w, h, f: Px(w, h, hot[2]))
-p.box(0.115, 0.25, -0.385, 0.885, 1.01, 0.385, lambda w, h, f: Px(w, h, hot[1]).put(0, 0, hot[0]).put(w - 1, h - 1, hot[2]))
-p.box(0.24, 1.0, -0.26, 0.76, 1.26, 0.26, lambda w, h, f: Px(w, h, hot[0]))
+# the same lenses alight, drawn over the dark ones: white to be tinted, shaded as a lamp is and paler at the heart
+hot = ['#ffffff', '#f6f6f6', '#dedede', '#bcbcbc', '#a0a0a0']
+p = Part('led_lit', LIGHT)
+p.box(0.0, 0.0, -0.5, 1.0, 0.25, 0.5, lambda w, h, f: solid(hot, False)(w, h, f) if f == 'up' else Px(w, h, hot[3]))
+p.box(0.125, 0.25, -0.375, 0.875, 1.0, 0.375, lambda w, h, f: solid(hot, False)(w, h, f).put(1, 1, hot[0]))
+p.box(0.25, 1.0, -0.25, 0.75, 1.25, 0.25, lambda w, h, f: Px(w, h, hot[0] if f == 'up' else hot[1]))
+p.over(0.5, 0)
+p = Part('lamp_lit', LIGHT)
+p.can(0, 0, 1.75, 0.375, 0.75, upright(hot, False), solid(hot, False))
+p.can(0, 0, 1.25, 0.75, 1.0, upright(hot, False), lambda w, h, f: solid(hot, False)(w, h, f).rect(1, 1, 2, 2, hot[0]))
+p.over(0, 0, 1.06)
 
 p = Part('phototransistor', SMALL)
 p.can(0.5, 0, 1.0, 0, 0.25, lambda w, h, f: Px(w, h, SMOKE[3]), lambda w, h, f: Px(w, h, SMOKE[2]).row(0, SMOKE[1]))
@@ -466,8 +472,9 @@ p.can(1.5, 0, 1.75, 0.125, 0.375, upright(WHITE, False), ring_top(WHITE, WHITE))
 p.can(1.5, 0, 1.25, 0.375, 1.5, upright(WHITE), ring_top(WHITE, WHITE))
 p.box(1.25, 1.5, -0.25, 1.75, 1.75, 0.25, lambda w, h, f: Px(w, h, WHITE[0]).put(0, 0, RED[1]).put(w - 1, 0, GREEN[1]).put(0, h - 1, BLUE[1]))
 p = Part('rgb_lit', LIGHT)
-p.can(1.5, 0, 1.25, 0.37, 1.51, lambda w, h, f: Px(w, h, hot[1]), lambda w, h, f: Px(w, h, hot[1]))
-p.box(1.24, 1.5, -0.26, 1.76, 1.76, 0.26, lambda w, h, f: Px(w, h, hot[0]))
+p.can(1.5, 0, 1.25, 0.375, 1.5, upright(hot), ring_top(hot, hot))
+p.box(1.25, 1.5, -0.25, 1.75, 1.75, 0.25, lambda w, h, f: Px(w, h, hot[0] if f == 'up' else hot[1]))
+p.over(1.5, 0)
 
 
 # ---- hand controls ------------------------------------------------------------------------------------------------------------
@@ -648,7 +655,7 @@ p = Part('meter_needle', LARGE)     # from its pivot, along -x
 p.box(-1.125, 0, -0.0625, 0.0, 0.0625, 0.0625, lambda w, h, f: Px(w, h, '#241c1a'), 'uewns')
 p.can(0, 0, 0.75, 0, 0.125, upright(BAKELITE, False), solid(BAKELITE, False))
 p = Part('meter_glass', GLASS_T)
-p.box(0.125, 0.875, -0.875, 1.875, 1.25, 0.875, {'u': lambda w, h, f: Px(w, h).rect(0, 0, w - 1, h - 1, '#e0f0f4', 26)
+p.box(0.125, 0.875, -0.875, 1.875, 1.3125, 0.875, {'u': lambda w, h, f: Px(w, h).rect(0, 0, w - 1, h - 1, '#e0f0f4', 26)
       .put(1, 3, '#ffffff', 150).put(2, 2, '#ffffff', 150).put(3, 1, '#ffffff', 150).put(1, 4, '#ffffff', 80).put(4, 1, '#ffffff', 80)}, 'u')
 
 p = Part('display', LARGE)          # a stepping digit wheel; its window is where digit_* goes
@@ -879,9 +886,6 @@ def pool(n, power=1.6):
     return q
 
 
-p = Part('lamp_lit', LIGHT)          # over a pilot lamp's jewel as it lights
-p.can(0, 0, 1.75, 0.26, 0.76, lambda w, h, f: Px(w, h, hot[2]), lambda w, h, f: Px(w, h, hot[2]))
-p.can(0, 0, 1.25, 0.76, 1.01, lambda w, h, f: Px(w, h, hot[1]), lambda w, h, f: Px(w, h, hot[1]).rect(1, 1, 3, 3, hot[0]))
 p = Part('glow', LIGHT)              # light falling on the board round something lit: 4 x 4 pixels, tinted
 p.box(-2, 0, -2, 2, 0.02, 2, {'u': pool(16)}, 'u')
 p = Part('ember', LIGHT)             # a hot thing half a pixel across, to be tinted

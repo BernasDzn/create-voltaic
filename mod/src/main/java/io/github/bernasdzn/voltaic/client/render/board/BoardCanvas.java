@@ -39,7 +39,8 @@ import org.joml.Vector3f;
  * Gathers what is to be drawn of a board this frame and puts it in the frame's buffers, a kind
  * at a time. Its measure is model pixels of a board lying on the floor.
  *
- * <p>Each side of a thing is as bright as the same side of a block next to it would be.
+ * <p>Each side of a thing is as bright as the same side of a block next to it would be. What shines has the
+ * same light on it whatever way the board hangs, and still a brighter top than sides, so that it keeps its form.
  */
 public final class BoardCanvas implements BoardScene.Stage {
     private record Thing(BoardModels.Mesh mesh, Matrix4f at, int tint, float alpha) {}
@@ -110,7 +111,7 @@ public final class BoardCanvas implements BoardScene.Stage {
             if (all != null) {
                 VertexConsumer vc = buffers.getBuffer(BoardRenderTypes.of(finish));
                 for (Thing thing : all) {
-                    draw(vc, thing, finish == Finish.SHINING || finish == Finish.LIGHT);
+                    draw(vc, thing, finish);
                 }
                 all.clear();
             }
@@ -121,7 +122,8 @@ public final class BoardCanvas implements BoardScene.Stage {
     private final Matrix3f normals = new Matrix3f();
     private final Vector3f normal = new Vector3f(), out = new Vector3f(), corner = new Vector3f();
 
-    private void draw(VertexConsumer vc, Thing thing, boolean shining) {
+    private void draw(VertexConsumer vc, Thing thing, Finish finish) {
+        boolean shining = finish == Finish.SHINING || finish == Finish.LIGHT;
         pose.mul(thing.at, at);
         thing.at.normal(normals);
         int alpha = Math.round(255 * Math.max(0, Math.min(1, thing.alpha))), lit = shining ? LightTexture.FULL_BRIGHT : light;
@@ -129,7 +131,8 @@ public final class BoardCanvas implements BoardScene.Stage {
         for (int o = 0; o < q.length; o += BoardModels.QUAD) {
             normals.transform(q[o + 20], q[o + 21], q[o + 22], normal).normalize();
             pose.transformDirection(normal, out).normalize();
-            int colour = shining ? alpha << 24 | thing.tint : shaded(thing.tint, alpha, shade(normal));
+            int colour = finish == Finish.LIGHT ? alpha << 24 | thing.tint
+                : shaded(thing.tint, alpha, finish == Finish.SHINING ? BoardScene.glowing(normal) : shade(normal));
             for (int k = o; k < o + 20; k += 5) {
                 corner(vc, at.transformPosition(q[k], q[k + 1], q[k + 2], corner), colour, q[k + 3], q[k + 4], lit, out);
             }

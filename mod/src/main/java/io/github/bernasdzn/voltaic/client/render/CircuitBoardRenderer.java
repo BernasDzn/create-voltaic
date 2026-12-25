@@ -176,21 +176,11 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         PanelLayout panel = PanelLayout.of(d);
         for (PanelLayout.Item item : panel.items()) {
             Part p = d.parts().get(item.index());
-            float x = (float) item.x(), z = (float) item.z();
-            if (p.kind() == Kind.BUTTON) {
-                keyCap(item, p.dir(), be.control(item.index()) >= 0.5, canvas, texts);
-                continue;
+            BoardScene.State now = state(be, look, item.index());
+            BoardScene.onPanel(item, p, now, canvas);
+            if (p.kind() == Kind.BUTTON && !item.label().isEmpty()) {
+                texts.add(onKey(item, p.dir(), now.control() >= 0.5));
             }
-            if (p.kind() == Kind.LED || p.kind() == Kind.RGB_LED) {
-                BoardScene.pilotLamp(p, state(be, look, item.index()), 2 * Math.min(item.halfX(), item.halfZ()),
-                    new Matrix4f().translation(x, (float) PanelLayout.TOP, z), canvas);
-                continue;
-            }
-            float s = (float) item.scale(), h = 1 + (s - 1) * 0.5f;
-            Matrix4f at = new Matrix4f().translation(x, (float) PanelLayout.TOP, z).scale(s, h, s)
-                .translate(-x, (float) -BoardLayout.PLATE_TOP, -z).mul(BoardScene.place(p));
-            BoardScene.body(p, look.failed(item.index()), at, canvas);
-            BoardScene.live(p, state(be, look, item.index()), at, canvas);
         }
         int ink = cover == BoardCover.BRASS || cover == BoardCover.COPPER ? 0xFF3A2412 : 0xFFF0E6CC;
         for (PanelLayout.Label label : panel.labels()) {
@@ -200,18 +190,13 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         }
     }
 
-    /** A push button on a covered board: a key cap with its label on top. */
-    private static void keyCap(PanelLayout.Item item, int dir, boolean pressed, BoardCanvas canvas, List<Text> texts) {
-        BoardScene.Cap cap = BoardScene.Cap.of(item.label());
-        BoardScene.keyCap(cap, item.halfX(), item.halfZ(), pressed,
-            new Matrix4f().translation((float) item.x(), (float) PanelLayout.TOP, (float) item.z()), canvas);
-        if (!item.label().isEmpty()) {
-            boolean along = dir % 2 == 0;
-            double wide = 2 * (along ? item.halfX() : item.halfZ()) - 1.4, high = 2 * (along ? item.halfZ() : item.halfX()) - 1.6;
-            double scale = Math.min(Math.min(high / 7, 0.5), wide / Math.max(1, Minecraft.getInstance().font.width(item.label())));
-            texts.add(new Text(item.label(), flat(item.x(), PanelLayout.TOP + BoardScene.capTop(pressed) + 0.03, item.z(), dir, scale),
-                cap == BoardScene.Cap.IVORY ? 0xFF2A241C : 0xFFF4EBD2, true));
-        }
+    /** The label on a key cap. */
+    private static Text onKey(PanelLayout.Item item, int dir, boolean pressed) {
+        boolean along = dir % 2 == 0;
+        double wide = 2 * (along ? item.halfX() : item.halfZ()) - 1.4, high = 2 * (along ? item.halfZ() : item.halfX()) - 1.6;
+        double scale = Math.min(Math.min(high / 7, 0.5), wide / Math.max(1, Minecraft.getInstance().font.width(item.label())));
+        return new Text(item.label(), flat(item.x(), PanelLayout.TOP + BoardScene.capTop(pressed) + 0.03, item.z(), dir, scale),
+            BoardScene.Cap.of(item.label()) == BoardScene.Cap.IVORY ? 0xFF2A241C : 0xFFF4EBD2, true);
     }
 
     /** Text lying on the board (silkscreen, the label of a key), placed by {@code matrix} in model pixels. */

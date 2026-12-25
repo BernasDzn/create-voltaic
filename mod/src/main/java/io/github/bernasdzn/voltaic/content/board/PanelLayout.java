@@ -42,7 +42,7 @@ public final class PanelLayout {
     public static final double FRAME = 3.75;
     /** Letters without a size of their own, in pixels from foot to head. */
     public static final double LETTERS = 1.6;
-    private static final double GAP = 0.3, EDGE = 0.7;
+    private static final double GAP = 0.3, EDGE = 1.1;
     /** Clear of the frame, from the edge of the board. */
     private static final double INSIDE = 1.2;
     /** How small letters may get where there is little room for them. */
