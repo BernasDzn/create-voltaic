@@ -23,14 +23,35 @@ def dial(c, marks=5):
                 c.set(x, y, BAKELITE, 2.6)
     for k in range(marks):
         a = math.radians(22.5 + 30 * k)
-        x, y = c.w / 2 - 4.1 * math.cos(a), c.h / 2 - 4.1 * math.sin(a)  # seen from the north, x runs to the left
+        x, y = c.w / 2 - 3.3 * math.cos(a), c.h / 2 - 3.3 * math.sin(a)  # seen from the north, x runs to the left
         c.set(int(x), int(y), RED if k in (0, marks - 1) else CREAM, 6)
 
 
 def power_transformer():
     m = Machine('power_transformer')
     m.particle = 'create:block/industrial_iron_block'
-    b = m.model('power_transformer')
+    for hot in (False, True):
+        transformer_body(m.model('power_transformer' + ('_hot' if hot else ''), like='power_transformer'), LEAD, hot)
+    h = m.model('power_transformer/tap_handle')
+    rot = ('z', 22.5, (12.5, 11.5, 1.75))
+    h.box((11, 10, 0), (14, 13, 2), {'*': block(BRASS), 'north': block(BRASS, base=5) + studs((1, 1))})
+    h.box((14, 11, 0.5), (17, 12, 1.5), block(IRON, base=5), rot=rot)
+    h.box((16, 10, -0.5), (18, 13, 1.75), block(BAKELITE), rot=rot)
+    m.save()
+
+
+@skin
+def heat(c):
+    """Oil too hot: the fins glow dully towards the top."""
+    for y in range(c.h):
+        for x in range(c.w):
+            u = 1 - y / max(1, c.h - 1)
+            if u > 0.25:
+                c.set(x, y, FIREBRICK if u < 0.6 else COPPER, c.t[y, x] - (0.6 if u < 0.6 else 0))
+
+
+def transformer_body(b, metal, hot):
+    fin = heat() if hot else Skin()
     for z in (5, 23):  # skids
         b.box((0, 0, z), (32, 2, z + 4), {'*': block(STEEL), 'up': block(STEEL)})
     b.box((6, 2, 3), (26, 4, 29), {'*': block(IRON), 'up': plate(IRON)})
@@ -42,9 +63,9 @@ def power_transformer():
     # radiators
     for x0, x1, h0 in ((1, 7, 2), (25, 31, 27)):
         for z in range(6, 26, 4):
-            b.box((x0, 6, z), (x1, 18, z + 2), {'*': block(LEAD), 'ns': block(LEAD) + seam_v()})
+            b.box((x0, 6, z), (x1, 18, z + 2), {'*': block(metal) + fin, 'ns': block(metal) + seam_v() + fin})
         for y in (4, 18):
-            b.box((h0, y, 4), (h0 + 3, y + 3, 26), {'*': block(LEAD, base=4.8), 'ew': turned(LEAD, 'h', base=4.6), 'ends': turned(LEAD, 'v', base=4.8)})
+            b.box((h0, y, 4), (h0 + 3, y + 3, 26), {'*': block(metal, base=4.8), 'ew': turned(metal, 'h', base=4.6), 'ends': turned(metal, 'v', base=4.8)})
     # conservator: the oil's expansion tank, on two saddles
     for x in (9, 20):
         b.box((x, 24, 20), (x + 3, 26, 28), block(IRON))
@@ -58,12 +79,6 @@ def power_transformer():
     for x, pol in ((12, '+'), (20, '-')):
         bushing(b, x, 14, 24, 32, pol, 3)
         bushing(b, x, 7, 24, 28, pol, 1)
-    h = m.model('power_transformer/tap_handle')
-    rot = ('z', 22.5, (12.5, 11.5, 1.75))
-    h.box((11, 10, 0), (14, 13, 2), {'*': block(BRASS), 'north': block(BRASS, base=5) + studs((1, 1))})
-    h.box((14, 11, 0.5), (17, 12, 1.5), block(IRON, base=5), rot=rot)
-    h.box((16, 10, -0.5), (18, 13, 1.75), block(BAKELITE), rot=rot)
-    m.save()
 
 
 @skin

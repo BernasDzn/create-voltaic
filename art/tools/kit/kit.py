@@ -372,7 +372,7 @@ class Machine:
 
 
 def _terminal(b, x, y, z, polarity, direction, base, size, stem, collar):
-    col = {'+': RED, '-': BLUE, '0': BRASS}[polarity]
+    col = {'+': RED, '-': BLUE, '0': BRASS, 'e': GREEN, 'L2': AMBER, 'L3': CREAM}[polarity]
     axis, sign = {'up': (1, 1), 'down': (1, -1), 'east': (0, 1), 'west': (0, -1), 'north': (2, -1), 'south': (2, 1)}[direction]
     c = np.array([x, y, z], float)
 

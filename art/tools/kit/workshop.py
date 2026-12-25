@@ -196,20 +196,19 @@ def uv_exposure_unit():
         on = tail == '_on'
         case = casing(BRASS, DARKWOOD, frame=1)
         b.box((0, 0, 0), (16, 1, 16), {'*': block(IRON), 'down': plate(IRON)})
-        b.ring((0, 1, 0), (16, 6, 15), (2, 2, 14, 13), {'*': case, 'up': plate(BRASS)}, axis='y', inner=dark(ZINC, 3))
-        b.box((2, 1, 2), (14, 3, 13), {'up': tubes(on)}, light=15 if on else 0)
-        b.box((2, 4, 2), (14, 5, 13), {'up': glass('#c79bff' if on else '#cfe8ea', body=0.45 if on else 0.2)}, solid=False, light=12 if on else 0)
+        b.ring((0, 1, 0), (16, 6, 14), (2, 2, 14, 12), {'*': case, 'up': plate(BRASS)}, axis='y', inner=dark(ZINC, 3))
+        b.box((2, 1, 2), (14, 3, 12), {'up': tubes(on)}, light=15 if on else 0)
+        b.box((2, 4, 2), (14, 5, 12), {'up': glass('#c79bff' if on else '#cfe8ea', body=0.45 if on else 0.2)}, solid=False, light=12 if on else 0)
         # timer, switch and pilot lamp on the front
-        b.box((9, 1, -0.0), (14, 6, 0.01), {'north': None}) if False else None
         b.box((10, 2, -1), (13, 5, 0), {'*': block(BRASS), 'north': block(CREAM, base=5) + studs((1, 0), mat=BAKELITE) + draw(1, 1, ['r'], {'r': (RED, 4)})})
         b.box((6, 3, -1), (8, 5, 0), {'*': block(BAKELITE), 'north': glow('#efe0ff', '#b478ff') if on else block(VIOLET, base=2.4)}, light=12 if on else 0)
         b.box((3, 2, -1), (4, 4, 0), block(RED))
-        rot = ('x', 45, (8, 6, 15)) if tail == '_open' else None
-        b.ring((0, 6, 0), (16, 8, 16), (2, 2, 14, 13), {'*': block(BRASS), 'up': plate(BRASS) + rivets(1, mat=ZINC)}, axis='y', inner=block(BRASS, base=3), rot=rot)
-        b.box((2, 6.5, 2), (14, 7.5, 13), {'ends': glass('#c79bff' if on else '#cfe8ea', body=0.35)}, solid=False, rot=rot)
+        rot = ('x', 45, (8, 6, 14)) if tail == '_open' else None
+        b.ring((0, 6, 0), (16, 8, 14), (2, 2, 14, 12), {'*': block(BRASS), 'up': plate(BRASS) + rivets(1, mat=ZINC)}, axis='y', inner=block(BRASS, base=3), rot=rot)
+        b.box((2, 7, 2), (14, 7.5, 12), {'ends': glass('#c79bff' if on else '#cfe8ea', body=0.35)}, solid=False, rot=rot)
         b.box((6, 7, -1), (10, 8, 0), block(BAKELITE), rot=rot)
-        b.box((3, 1, 15), (13, 6, 15.01), {'south': plate(BAKELITE)}, solid=False)
-        b.terminal(5.5, 3, 17, '+', 'south', base=0), b.terminal(10.5, 3, 17, '-', 'south', base=0)
+        b.box((3, 1, 14), (13, 6, 14.01), {'south': plate(BAKELITE)}, solid=False)
+        b.terminal(5.5, 3, 16, '+', 'south', base=0), b.terminal(10.5, 3, 16, '-', 'south', base=0)
     m.save()
 
 
@@ -244,12 +243,12 @@ def test_fixture():
         press.box((x, 11, 11), (x + 2, 14, 14), block(BRASS))
     press.box((7, 13, 6), (9, 16, 8), block(ZINC))
     lever.box((7, 15, 12), (9, 17, 14), block(BRASS)), lever.box((7.5, 15.5, 2), (8.5, 16.5, 12), block(IRON, base=5))
-    lever.box((6.5, 14.5, -1), (9.5, 17.5, 2), block(RED))
+    lever.box((6.5, 14.5, 0), (9.5, 17.5, 3), block(RED))
     main = {}
     for tail in ('', '_pass', '_fail'):
         b = main[tail] = m.model('test_fixture' + tail, like='test_fixture')
-        b.box((0, 0, 0), (16, 2, 15), {'*': block(IRON), 'ends': plate(IRON)})
-        b.box((0, 2, 1), (16, 8, 15), {'*': casing(BRASS, DARKWOOD, frame=1), 'up': plate(BRASS)})
+        b.box((0, 0, 0), (16, 2, 14), {'*': block(IRON), 'ends': plate(IRON)})
+        b.box((0, 2, 1), (16, 8, 14), {'*': casing(BRASS, DARKWOOD, frame=1), 'up': plate(BRASS)})
         b.box((2, 8, 1), (14, 8.6, 12), {'*': block(BAKELITE), 'up': nails()}, solid=False)
         b.box((8, 1, 0.6), (15, 8, 1), {'*': block(BRASS), 'north': casing(BRASS, CREAM, frame=1) + verdict()})
         b.box((1, 5, 0), (7, 7, 1), {'*': block(BRASS), 'north': label(0, 0, 6, 2)})
@@ -257,10 +256,10 @@ def test_fixture():
             b.box((x - 1, 2, 0), (x + 1, 4, 1), {'*': glow(cols[1]), 'north': glow(*cols)} if on else {'*': block(mat, base=2.4)}, light=14 if on else 0)
         for x in (1, 13):
             b.box((x, 8, 12), (x + 2, 16, 14), {'*': block(ZINC, base=4.4)})
-        b.box((0, 14, 11), (7, 16, 15), {'*': block(BRASS)}), b.box((9, 14, 11), (16, 16, 15), {'*': block(BRASS)})
-        b.box((7, 14, 14), (9, 16, 15), block(BRASS))
-        b.box((3, 2, 14.99), (13, 7, 15), {'south': plate(BAKELITE)})
-        b.terminal(5.5, 4, 17, '+', 'south', base=0), b.terminal(10.5, 4, 17, '-', 'south', base=0)
+        b.box((0, 14, 11), (7, 16, 14), {'*': block(BRASS)}), b.box((9, 14, 11), (16, 16, 14), {'*': block(BRASS)})
+        b.box((5, 14, 14), (11, 16, 15), block(BRASS))
+        b.box((3, 2, 13.99), (13, 7, 14.01), {'south': plate(BAKELITE)}, solid=False)
+        b.terminal(5.5, 4, 16, '+', 'south', base=0), b.terminal(10.5, 4, 16, '-', 'south', base=0)
     item = m.model('item/test_fixture', like='test_fixture')
     item.boxes = main[''].boxes + press.boxes + lever.boxes + needle.boxes
     m.save()

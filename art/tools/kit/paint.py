@@ -363,7 +363,7 @@ def glass(c, tint='#cfe8ea', body=0.22, rim=0.62, shine=True):
             e = min(x, y, c.w - 1 - x, c.h - 1 - y)
             a = rim if e == 0 else body
             k = 1.0
-            if shine and e and (x + y) % max(6, (c.w + c.h) // 2) in (2, 3):
+            if shine and e and (x + y) % max(6, (c.w + c.h) * 2 // 3) in (2, 3):
                 a, k = min(1, body + 0.35), 1.12
             c.color(x, y, [min(255, int(v * k * (1 if e else 0.86))) for v in (r, g, b)] + [int(a * 255)])
 

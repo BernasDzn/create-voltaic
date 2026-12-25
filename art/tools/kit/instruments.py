@@ -128,7 +128,7 @@ def watt_hour_meter():
             b.box((xi, 6, 11), (xi + 1, 7, 13), block(RED))
         # the terminal box below
         b.box((1, 2, 7), (15, 5, 15), {'*': plate(BAKELITE), 'sides': block(BAKELITE)})
-        for x, pol in ((3, '+'), (6, '-'), (10, '+'), (13, '-')):
+        for x, pol in ((2, '+'), (6, '-'), (10, '+'), (14, '-')):
             b.terminal(x, 3.5, 5, pol, 'north', size=2, stem=1, base=0)
     floor, wall, ceiling = m.model('watt_hour_meter'), m.model('watt_hour_meter_wall', like='watt_hour_meter'), m.model('watt_hour_meter_ceiling', like='watt_hour_meter')
     item = m.model('watt_hour_meter_item', like='watt_hour_meter')
