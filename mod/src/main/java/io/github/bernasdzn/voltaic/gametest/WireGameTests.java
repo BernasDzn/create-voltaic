@@ -20,9 +20,11 @@ package io.github.bernasdzn.voltaic.gametest;
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.VoltaicBlocks;
 import io.github.bernasdzn.voltaic.VoltaicItems;
+import io.github.bernasdzn.voltaic.content.wire.WireCutterItem;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.grid.WireGeometry;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -91,7 +93,14 @@ public final class WireGameTests {
 
         h.assertTrue(p.getViewVector(1).distanceTo(view) < 1e-3, "player looks where aimed: " + p.getViewVector(1)
             + " vs " + view);
-        cutter.getItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+        List<WireGeometry.Span> spans = List.of(new WireGeometry.Span(a.asLong(), 1, b.asLong(), 1),
+            new WireGeometry.Span(a.asLong(), 0, b.asLong(), 0));
+        WireGeometry.Hit hit = WireCutterItem.aim(h.getLevel(), p, spans, 1);
+        h.assertTrue(hit != null && hit.index() == 1 && Math.abs(hit.along() - 0.5) < 0.05, "the + wire is aimed at, in its middle: " + hit);
+        p.setPos(eye.x, eye.y + 20, eye.z);
+        h.assertTrue(!WireCutterItem.cutWire(h.getLevel(), p, InteractionHand.MAIN_HAND, spans.get(1), hit.along()), "no cutting out of reach");
+        p.setPos(eye.x, eye.y - p.getEyeHeight(), eye.z);
+        WireCutterItem.cutWire(h.getLevel(), p, InteractionHand.MAIN_HAND, spans.get(1), hit.along());
 
         h.assertTrue(grid.findCable(a, 0, b, 0) == null, "the + wire aimed at is cut");
         h.assertTrue(grid.findCable(a, 1, b, 1) != null, "the - wire beside it stays");
@@ -100,8 +109,16 @@ public final class WireGameTests {
         h.assertTrue(p.getMainHandItem().getDamageValue() == 1, "the cutter wears by one");
 
         // aimed at nothing now (the cut wire is gone, the other is 5 px off): nothing happens
-        cutter.getItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+        h.assertTrue(WireCutterItem.aim(h.getLevel(), p, spans.subList(0, 1), 1) == null, "the other wire isn't aimed at");
+        h.assertTrue(!WireCutterItem.cutWire(h.getLevel(), p, InteractionHand.MAIN_HAND, spans.get(1), 0.5), "a wire is cut once");
         h.assertTrue(grid.findCable(a, 1, b, 1) != null, "a miss cuts nothing");
+
+        // on a terminal, all of its wires go
+        grid.connect(a, 0, b, 0, Wire.Gauge.LIGHT, 5.2);
+        grid.connect(a, 1, b, 0, Wire.Gauge.LIGHT, 5.2);
+        VoltaicItems.WIRE_CUTTER.get().useOnTerminal(h.getLevel(), p, p.getMainHandItem(), a, 1);
+        h.assertTrue(grid.findCable(a, 1, b, 1) == null && grid.findCable(a, 1, b, 0) == null, "both wires on the - terminal are cut");
+        h.assertTrue(grid.findCable(a, 0, b, 0) != null, "the wire on the + terminal stays");
         h.succeed();
     }
 }

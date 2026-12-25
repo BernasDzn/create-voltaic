@@ -145,6 +145,12 @@ final class HungWire {
      *               in how many pieces it is drawn; 0 for all of them, both sides of each
      */
     void draw(VertexConsumer vc, PoseStack.Pose pose, Vec3 eye, double pixels, float thickness, int color, boolean bright) {
+        draw(vc, pose, eye, pixels, thickness, color, bright, 0, 1);
+    }
+
+    /** As above, but only what lies between these two fractions of its length. */
+    void draw(VertexConsumer vc, PoseStack.Pose pose, Vec3 eye, double pixels, float thickness, int color, boolean bright,
+              double from, double to) {
         int step = 1;
         if (pixels > 0) {
             double away = Math.max(1, Math.sqrt(box.distanceToSqr(eye)));
@@ -163,7 +169,11 @@ final class HungWire {
             while (j < pieces && j - i < step && light[j] != HIDDEN) {
                 j++;
             }
-            double t0 = (double) i / pieces, t1 = (double) j / pieces;
+            double t0 = Math.max(from, (double) i / pieces), t1 = Math.min(to, (double) j / pieces);
+            if (t1 <= t0) {
+                i = j;
+                continue;
+            }
             double x0 = ax + dx * t0, y0 = ay + dy * t0 - sag * 4 * t0 * (1 - t0), z0 = az + dz * t0;
             double x1 = ax + dx * t1, y1 = ay + dy * t1 - sag * 4 * t1 * (1 - t1), z1 = az + dz * t1;
             // along the piece, level across it, and square to both

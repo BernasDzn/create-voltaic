@@ -34,8 +34,14 @@ public final class WireGeometry {
     /** One wire's two ends: terminal {@code termA} of the block at {@code a}, and so on. */
     public record Span(long a, int termA, long b, int termB) {}
 
-    /** The wire a ray passes through: its index in the list given, and how far along the ray. */
-    public record Hit(int index, double distance, Vec3 point) {}
+    /**
+     * The wire a ray passes: its index in the list given, how far along the ray, the point on the
+     * wire and what fraction of the wire's length lies before it.
+     */
+    public record Hit(int index, double distance, Vec3 point, double along) {}
+
+    /** A ray that passes this near counts as going through the wire, in blocks. */
+    private static final double THROUGH = 0.06;
 
     /** Sag at mid-span for a wire this long (straight-line, in blocks). */
     public static double sag(double span) {
@@ -62,12 +68,14 @@ public final class WireGeometry {
     }
 
     /**
-     * The nearest wire that the ray from {@code from} along unit vector {@code dir} passes within
-     * {@code radius} of, no further than {@code reach}; null when it misses them all.
+     * The wire that the ray from {@code from} along unit vector {@code dir} passes nearest to, within
+     * {@code radius} and no further than {@code reach}; of those it goes through, the first. Null
+     * when it misses them all.
      */
     @Nullable
     public static Hit pick(BlockGetter level, List<Span> spans, Vec3 from, Vec3 dir, double reach, double radius) {
         Hit best = null;
+        double bestMiss = Double.MAX_VALUE;
         Vec3 to = from.add(dir.scale(reach));
         for (int i = 0; i < spans.size(); i++) {
             Span s = spans.get(i);
@@ -88,10 +96,13 @@ public final class WireGeometry {
                 double[] st = closest(from, to, prev, next);
                 Vec3 onRay = from.lerp(to, st[0]);
                 Vec3 onWire = prev.lerp(next, st[1]);
-                if (onRay.distanceToSqr(onWire) <= radius * radius) {
+                double beside = onRay.distanceTo(onWire);
+                if (beside <= radius) {
                     double d = st[0] * reach;
-                    if (best == null || d < best.distance()) {
-                        best = new Hit(i, d, onWire);
+                    double miss = Math.max(0, beside - THROUGH) * 100 + d;
+                    if (miss < bestMiss) {
+                        bestMiss = miss;
+                        best = new Hit(i, d, onWire, (k - 1 + st[1]) / n);
                     }
                 }
                 prev = next;
