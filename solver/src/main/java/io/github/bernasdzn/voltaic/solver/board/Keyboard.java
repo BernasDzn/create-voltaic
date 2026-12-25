@@ -1,0 +1,138 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * Portions derived from CircuitJS1, Copyright (C) Paul Falstad and Iain Sharp,
+ * https://github.com/sharpie7/circuitjs1, licensed GPL-2.0-or-later.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver.board;
+
+import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.element.Capacitor;
+import io.github.bernasdzn.voltaic.solver.element.Resistor;
+import io.github.bernasdzn.voltaic.solver.element.Switch;
+import java.util.ArrayDeque;
+import java.util.function.ToIntFunction;
+
+/**
+ * A keyboard on the wires of a rack: contacts, and one chip that remembers which key was struck last (see
+ * {@link BigDies#keyboard}). It listens at $8100 to $81FF.
+ *
+ * <p>A key struck puts its code on seven wires, by the diodes under it, and closes a strobe a moment later. The keys
+ * games are played with also have a wire each, for as long as they are down.
+ */
+public final class Keyboard implements Board.Fitting {
+    /** Codes of the keys that aren't characters. */
+    public static final int UP = 28, DOWN = 29, LEFT = 30, RIGHT = 31, RETURN = 13, BACKSPACE = 8, ESCAPE = 27, TAB = 9;
+    /** Bits of the keys held down. */
+    public static final int HELD_UP = 1, HELD_DOWN = 2, HELD_LEFT = 4, HELD_RIGHT = 8, HELD_SPACE = 16, HELD_RETURN = 32,
+        HELD_SHIFT = 64, HELD_OTHER = 128;
+    private static final double PULL = 10_000, CONTACT = 1, OPEN = 1e10;
+    /** Keys waiting to be struck; more are lost, as fingers would be. */
+    private static final int MOST_WAITING = 4096;
+
+    private final Switch[] code = new Switch[7], held = new Switch[8];
+    private Switch strobe;
+    private Circuit circuit;
+    private int full, vcc;
+    /** Struck in the game and not yet here; a code above 255 waits until the last one has been taken. */
+    private final ArrayDeque<Integer> waiting = new ArrayDeque<>();
+    private int down;
+
+    /** Strikes the key with code {@code c}. From any thread. */
+    public void strike(int c) {
+        synchronized (waiting) {
+            if (waiting.size() < MOST_WAITING) {
+                waiting.add(c & 127);
+            }
+        }
+    }
+
+    /** Strikes one key after another, each when the one before has been taken: a text that is fed in. */
+    public void feed(String text) {
+        synchronized (waiting) {
+            for (int i = 0; i < text.length() && waiting.size() < MOST_WAITING; i++) {
+                waiting.add(text.charAt(i) & 127 | 256);
+            }
+        }
+    }
+
+    /** The keys that are down now, as bits. From any thread. */
+    public void hold(int keys) {
+        synchronized (waiting) {
+            down = keys;
+        }
+    }
+
+    @Override
+    public void build(Circuit c, ToIntFunction<String> wire, double supply) {
+        circuit = c;
+        vcc = wire.applyAsInt("VCC");
+        LogicIc ic = new LogicIc(c, vcc, Circuit.GROUND, supply);
+        BigChips.Pads pads = BusPads.on(ic, wire);
+        pads.port("sel", BusPads.page(ic, pads, 1));
+        pads.in("res_n", true, "/RES");
+        pads.in("d", false, "D0", "D1");
+        pads.port("kd", contacts(ic, code));
+        pads.port("held", contacts(ic, held));
+        // the strobe comes behind the code, through a resistor and a capacitor
+        int early = c.addNode(), late = c.addNode();
+        strobe = c.add(new Switch(vcc, early, false, CONTACT, OPEN));
+        c.add(new Resistor(early, Circuit.GROUND, PULL));
+        c.add(new Resistor(early, late, PULL));
+        c.add(new Capacitor(late, Circuit.GROUND, 10e-9, 0));
+        pads.port("kstb", ic.inverter(ic.schmitt(late), false));
+        full = pads.given("full")[0];
+        ic.fet(false, pads.given("irq")[0], pads.lead("/IRQ"), ic.gnd, LogicIc.OUT_BETA);
+        BusPads.answer(ic, pads);
+        BigDies.Drawn die = BigDies.keyboard();
+        ic.inside = c.addDie(die.die(), ic, vcc, pads.nodes(die));
+    }
+
+    /** Fills {@code of} with open contacts to the supply; returns what follows each, on the chip. */
+    private int[] contacts(LogicIc ic, Switch[] of) {
+        int[] in = new int[of.length];
+        for (int i = 0; i < of.length; i++) {
+            int wire = circuit.addNode();
+            of[i] = circuit.add(new Switch(vcc, wire, false, CONTACT, OPEN));
+            circuit.add(new Resistor(wire, Circuit.GROUND, PULL));
+            in[i] = ic.inverter(ic.inverter(wire, true), false);
+        }
+        return in;
+    }
+
+    @Override
+    public void tick(boolean on) {
+        synchronized (waiting) {
+            for (int i = 0; i < 8; i++) {
+                held[i].setClosed((down >> i & 1) != 0);
+            }
+            if (strobe.isClosed()) {
+                strobe.setClosed(false);
+                return;
+            }
+            Integer next = waiting.peek();
+            if (!on || next == null || next > 255 && circuit.nodeVoltage(full) > circuit.nodeVoltage(vcc) / 2) {
+                return;
+            }
+            waiting.poll();
+            for (int i = 0; i < 7; i++) {
+                code[i].setClosed((next >> i & 1) != 0);
+            }
+            strobe.setClosed(true);
+        }
+    }
+}

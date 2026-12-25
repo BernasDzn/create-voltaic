@@ -143,7 +143,7 @@ final class SwitchedGates {
         byte[] data;
         /** The word each slot's row is of. */
         final int[] word = new int[2];
-        /** Told of every word that changed, or null. */
+        /** Told of every word that changed, or of -1 if all of them may have, or null. */
         java.util.function.IntConsumer changed;
         private boolean waiting;
 
@@ -738,6 +738,9 @@ final class SwitchedGates {
         for (Store s : stores) {
             if (s.mirror != null) {
                 new java.util.Random(s.words).nextBytes(s.data);
+                if (s.changed != null) {
+                    s.changed.accept(-1);
+                }
             }
         }
     }

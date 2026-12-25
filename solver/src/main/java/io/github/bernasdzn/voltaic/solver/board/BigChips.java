@@ -99,7 +99,7 @@ final class BigChips {
     }
 
     /** Between leads and ports. */
-    private static final class Pads {
+    static final class Pads {
         final LogicIc ic;
         final List<String> names;
         final int[] lead;
@@ -110,6 +110,10 @@ final class BigChips {
             this.ic = ic;
             this.names = names;
             this.lead = lead;
+        }
+
+        int lead(String name) {
+            return lead[names.indexOf(name)];
         }
 
         void port(String port, int... nodes) {

@@ -364,6 +364,9 @@ public final class Circuit {
             memories = new byte[die.net.stores.size()][];
             for (int k = 0; k < memories.length; k++) {
                 memories[k] = new byte[die.memoryBytes(k)];
+                if (die.net.stores.get(k).mirror != null) {
+                    new java.util.Random(k).nextBytes(memories[k]); // as its cells happen to fall when it is first switched on
+                }
             }
         }
 
@@ -372,7 +375,7 @@ public final class Circuit {
             return memories[k];
         }
 
-        /** Has {@code told} hear of every word of memory {@code k} that is written, as it is written. */
+        /** Has {@code told} hear of every word of memory {@code k} that is written, as it is written, and of -1 when all of them may have changed. */
         public void whenWritten(int k, java.util.function.IntConsumer told) {
             listeners[k] = told;
             if (switched != null) {
@@ -490,13 +493,14 @@ public final class Circuit {
                 d.base = net.nodes;
                 SwitchedGates.Net on = d.die.net;
                 int[] to = new int[on.nodes];
+                Arrays.fill(to, -1);
                 to[Die.GROUND] = GROUND;
                 to[Die.SUPPLY] = dieRail;
                 for (int k = 0; k < d.ports.length; k++) {
                     to[d.die.ports[k]] = d.ports[k];
                 }
                 for (int i = 2; i < on.nodes; i++) {
-                    if (to[i] == 0) {
+                    if (to[i] < 0) {
                         to[i] = net.node(on.farads[i], on.high.get(i));
                     }
                     if (on.apart.get(i)) {

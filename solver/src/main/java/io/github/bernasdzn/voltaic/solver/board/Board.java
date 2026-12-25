@@ -126,8 +126,10 @@ public final class Board {
      * or photodiode, the iron near a search coil. Only between advances.
      */
     public void setSurroundings(Surroundings s) {
-        surroundings = s == null ? Surroundings.DEFAULT : s;
-        pushSurroundings();
+        each(b -> {
+            b.surroundings = s == null ? Surroundings.DEFAULT : s;
+            b.pushSurroundings();
+        });
     }
 
     private void pushSurroundings() {
@@ -165,9 +167,7 @@ public final class Board {
             return;
         }
         double now = circuit.time();
-        for (CarbonMicrophone m : microphones) {
-            m.hear(pressurePa, frequencyHz, now);
-        }
+        each(b -> b.microphones.forEach(m -> m.hear(pressurePa, frequencyHz, now)));
     }
 
     /**
@@ -178,19 +178,17 @@ public final class Board {
         if (circuit == null) {
             return;
         }
-        for (CarbonMicrophone m : microphones) {
-            m.hear(pascals, circuit.time());
-        }
+        each(b -> b.microphones.forEach(m -> m.hear(pascals, circuit.time())));
     }
 
     /** Whether the board has anything that senses its surroundings (works from the design alone). */
     public boolean hasSensors() {
-        return design.hasSensors();
+        return any(b -> b.design.hasSensors());
     }
 
     /** Whether the board has a microphone. */
     public boolean hasMicrophone() {
-        return design.hasMicrophone();
+        return any(b -> b.design.hasMicrophone());
     }
 
     /** Whether the board carries logic chips. */
@@ -282,7 +280,9 @@ public final class Board {
         /** A VCC pin is on the GND net. */
         SUPPLY_SHORTED,
         /** No longer raised: every pin meets the outside through its own equivalent, so tied inputs are just copper. */
-        INPUT_SHORTED
+        INPUT_SHORTED,
+        /** A radio set as a card in a rack: its carrier band is its own circuit, so it needs a board by itself. */
+        RADIO_CARD
     }
 
     private final BoardDesign design;
@@ -331,7 +331,91 @@ public final class Board {
     /** The aerial on each AERIAL pin, by pin index; null elsewhere. */
     private Aerial[] aerials = new Aerial[0];
 
+    // ---- cards in a rack -----------------------------------------------------------------------
+
+    /**
+     * What a part of the card in slot {@code k} (from 0) is known by where the parts of a rack's own board are asked
+     * for by number: {@code (k + 1) * CARD} more than its number on the card.
+     */
+    public static final int CARD = 10_000;
+    /** The boards plugged into this one, by slot, null for an empty slot: all of them and this one are one circuit. */
+    private final Board[] cards;
+    /** The board this one is plugged into, or null. */
+    private final Board rack;
+    /** The nodes of a rack's wires by name (see {@link #wireOf}). */
+    private Map<String, Integer> wires;
+
+    /** The name of the rack's wire that pin {@code pin} of a card plugs into: what the player called it, or its label. */
+    public static String wireOf(BoardDesign.Pin pin) {
+        return switch (pin.kind()) {
+            case GND -> "GND";
+            case VCC -> "VCC";
+            default -> (pin.name().isEmpty() ? pin.label() : pin.name()).toUpperCase(java.util.Locale.ROOT);
+        };
+    }
+
+    /** The node of the wire {@code name} of this rack, made when first asked for. */
+    int wire(String name) {
+        return wires.computeIfAbsent(name, (k) -> circuit.addNode());
+    }
+
+    /** What is plugged into slot {@code slot}, or null. */
+    public Board card(int slot) {
+        return slot >= 0 && slot < cards.length ? cards[slot] : null;
+    }
+
+    /** The slots of a rack; 0 for any other board. */
+    public int slots() {
+        return cards.length;
+    }
+
+    private boolean onCard(int index) {
+        return index >= CARD && card(index / CARD - 1) != null;
+    }
+
+    /** Built into a rack beside its cards, on its wires (a screen, a keyboard). */
+    public interface Fitting {
+        void build(Circuit circuit, java.util.function.ToIntFunction<String> wires, double supply);
+
+        /** Between advances, once a tick. */
+        default void tick(boolean on) {}
+    }
+
+    /** Does {@code what} with this board, and with every card in it. */
+    private void each(java.util.function.Consumer<Board> what) {
+        what.accept(this);
+        for (Board c : cards) {
+            if (c != null && c.runnable()) {
+                what.accept(c);
+            }
+        }
+    }
+
+    private boolean any(java.util.function.Predicate<Board> what) {
+        for (Board c : cards) {
+            if (c != null && c.runnable() && what.test(c)) {
+                return true;
+            }
+        }
+        return what.test(this);
+    }
+
     public Board(BoardDesign design) {
+        this(design, null, new BoardDesign[0], List.of());
+    }
+
+    /**
+     * A rack: {@code frame}'s pins are its posts to the world, and every pin of the cards goes to the rack's wire of
+     * its name (see {@link #wireOf}), which is a post's too if the post has that name. A card meets the world
+     * only through those.
+     */
+    public Board(BoardDesign frame, BoardDesign[] cards, List<Fitting> fittings) {
+        this(frame, null, cards, fittings);
+    }
+
+    private Board(BoardDesign design, Board rack, BoardDesign[] plugged, List<Fitting> fittings) {
+        this.rack = rack;
+        cards = new Board[plugged.length];
         this.design = design.copy();
         BoardDesign d = this.design;
         int w = BoardDesign.WIDTH;
@@ -448,8 +532,16 @@ public final class Board {
             controls[i] = d.parts().get(i).kind().isContinuousControl() ? 0.5 : 0;
         }
         nodeOfNet = new int[netCount];
+        if (rack != null && wantsCarrierBand(d)) {
+            problems.add(Problem.RADIO_CARD);
+        }
         if (!problems.isEmpty()) {
             circuit = null;
+            return;
+        }
+        if (rack != null) {
+            circuit = rack.circuit;
+            plugIn(gnd);
             return;
         }
         circuit = new Circuit();
@@ -479,16 +571,34 @@ public final class Board {
                 inside.set(first, circuit.nodeCount());
             }
         }
+        List<BoardDesign> all = new ArrayList<>(List.of(d));
+        if (plugged.length > 0) {
+            wires = new HashMap<>(Map.of("GND", Circuit.GROUND));
+            for (int i = 0; i < pins.size(); i++) {
+                wires.putIfAbsent(wireOf(pins.get(i)), nodeOfNet[pinNet[i]]);
+            }
+            for (int k = 0; k < plugged.length; k++) {
+                if (plugged[k] != null) {
+                    cards[k] = new Board(plugged[k], this, new BoardDesign[0], List.of());
+                    if (cards[k].runnable()) {
+                        all.add(cards[k].design);
+                    }
+                }
+            }
+            for (Fitting f : fittings) {
+                f.build(circuit, this::wire, d.supplyVoltage());
+            }
+        }
         pushSurroundings();
-        chips = hasChip(d);
-        plain = isPlain(d);
+        chips = !fittings.isEmpty() || all.stream().anyMatch(Board::hasChip);
+        plain = all.stream().allMatch(Board::isPlain);
         circuit.setHoldsLinear(plane == null);
         if (plane == null && !chips && hasTank(d)) {
             circuit.setIntegration(Circuit.Integration.TRAPEZOIDAL);
             circuit.setStepTolerance(TANK_TOLERANCE, 0.0002);
         } else if (plane == null && filtersSound(d)) {
             circuit.setIntegration(Circuit.Integration.TRAPEZOIDAL);
-        } else if (plane == null && d.parts().stream().anyMatch(
+        } else if (plane == null && all.stream().flatMap(b -> b.parts().stream()).anyMatch(
             p -> p.kind() == BoardDesign.Kind.SPEAKER || p.kind() == BoardDesign.Kind.BUZZER || p.kind() == BoardDesign.Kind.MICROPHONE)) {
             // (not the trapezoidal rule for these: a VT386 on a supply still coming up then sings to itself at
             // tens of kilohertz, which backward Euler damps, and a tick took twelve thousand steps)
@@ -497,7 +607,7 @@ public final class Board {
             // is no error, and going by it took twice the steps)
             circuit.setErrorThroughMatrix(true);
         }
-        fets = plane == null && d.parts().stream().anyMatch(p -> p.kind() == BoardDesign.Kind.NMOS || p.kind() == BoardDesign.Kind.PMOS);
+        fets = plane == null && all.stream().flatMap(b -> b.parts().stream()).anyMatch(p -> p.kind() == BoardDesign.Kind.NMOS || p.kind() == BoardDesign.Kind.PMOS);
         if (chips) {
             // a chip's nodes switch in nanoseconds: steps after an edge start that short
             circuit.setStepBounds(1e-10, Double.POSITIVE_INFINITY, LogicIc.RESTART_STEP);
@@ -509,14 +619,17 @@ public final class Board {
                 // (latency), as on the grid. A looser step tolerance would let latency hold a
                 // node that a gate is slowly pulling across (an adder's sum stuck at 4.3 V)
                 circuit.setStepTolerance(LogicIc.STEP_TOLERANCE, 0.02);
-                latencyAllowed = chipsWired(gnd); // see updateLatency, once the pins' edges are in
+                latencyAllowed = chipsWired(gnd) && Arrays.stream(cards).allMatch(c -> c == null || !c.runnable() || c.chipsWired(c.gndNet));
+                // see updateLatency, once the pins' edges are in
             }
         }
         for (Object[] g : pendingGaps) {
             linkTank((SparkGap) g[0], (int) g[1], (int) g[2]);
         }
         pendingGaps.clear();
-        PartModel[] modelled = Arrays.stream(models).filter(m -> m != null).toArray(PartModel[]::new);
+        PartModel[] modelled = java.util.stream.Stream.concat(Arrays.stream(models),
+            Arrays.stream(cards).filter(c -> c != null && c.runnable()).flatMap(c -> Arrays.stream(c.models)))
+            .filter(m -> m != null).toArray(PartModel[]::new);
         circuit.addStepListener((time, dt) -> {
             for (PartModel m : modelled) {
                 m.stepped(dt);
@@ -577,15 +690,7 @@ public final class Board {
             // behind its series resistance: held, that kept a slow timer's capacitor from
             // ever running down
             inside.stream().forEach(circuit::keepAwake);
-            for (BoardDesign.Part p : parts) {
-                if (!p.kind().isChip()) {
-                    for (int[] t : p.terminals()) {
-                        if (netAt(t[0], t[1]) >= 0) {
-                            circuit.keepAwake(nodeOfNet[netAt(t[0], t[1])]);
-                        }
-                    }
-                }
-            }
+            each(Board::keepPartsAwake);
             updateLatency();
         } else {
             circuit.setLatencyEnabled(false);
@@ -605,6 +710,49 @@ public final class Board {
                     int node = nodeOfNet[pinNet[i]];
                     plane.tank(plane.of(node));
                     aerials[i] = new Aerial(circuit, plane.band, plane.of(node), plane.of(earthNode));
+                }
+            }
+        }
+    }
+
+    /** Makes this card's circuit part of its rack's. */
+    private void plugIn(int gnd) {
+        Arrays.fill(nodeOfNet, -1);
+        nodeOfNet[gnd] = Circuit.GROUND;
+        List<BoardDesign.Pin> pins = design.pins();
+        for (int i = 0; i < pins.size(); i++) {
+            int net = pinNet[i], node = rack.wire(wireOf(pins.get(i)));
+            if (nodeOfNet[net] < 0) {
+                nodeOfNet[net] = node;
+            } else if (nodeOfNet[net] != node) {
+                circuit.add(new Resistor(nodeOfNet[net], node, SHORT)); // two of the rack's wires, joined by the card
+            }
+        }
+        for (int n = 0; n < netCount; n++) {
+            if (nodeOfNet[n] < 0) {
+                nodeOfNet[n] = circuit.addNode();
+            }
+        }
+        List<BoardDesign.Part> parts = design.parts();
+        tuning = new Object[parts.size()][];
+        for (int i = 0; i < parts.size(); i++) {
+            partElements[i] = addPart(parts.get(i), i);
+        }
+        pendingGaps.clear();
+        pushSurroundings();
+        chips = hasChip(design);
+        plain = isPlain(design);
+        aerials = new Aerial[pins.size()];
+    }
+
+    /** Leaves nothing at rest that a part other than a chip is on. */
+    private void keepPartsAwake() {
+        for (BoardDesign.Part p : design.parts()) {
+            if (!p.kind().isChip()) {
+                for (int[] t : p.terminals()) {
+                    if (netAt(t[0], t[1]) >= 0) {
+                        circuit.keepAwake(nodeOfNet[netAt(t[0], t[1])]);
+                    }
                 }
             }
         }
@@ -782,6 +930,19 @@ public final class Board {
      * from end to end only, for its wiper can be turned to either end.
      */
     double guardResistance(int pin) {
+        if (cards.length > 0) {
+            // a rack's post leads to whatever the cards have on its wire
+            String wire = wireOf(design.pins().get(pin));
+            double least = Double.POSITIVE_INFINITY;
+            for (Board c : cards) {
+                for (int i = 0; c != null && c.runnable() && i < c.pinCount(); i++) {
+                    if (wireOf(c.design.pins().get(i)).equals(wire)) {
+                        least = Math.min(least, c.guardResistance(i));
+                    }
+                }
+            }
+            return least;
+        }
         double[] ohms = new double[netCount];
         Arrays.fill(ohms, Double.POSITIVE_INFINITY);
         boolean[] target = new boolean[netCount];
@@ -1282,6 +1443,10 @@ public final class Board {
                 }
                 if (BigChips.builds(p.kind())) {
                     LogicIc ic = BigChips.build(p.kind(), circuit, n, design.supplyVoltage());
+                    if (p.kind() == BoardDesign.Kind.EPROM) {
+                        byte[] cells = ic.inside.memory(0), burnt = Programs.of(p.text());
+                        System.arraycopy(burnt, 0, cells, 0, Math.min(cells.length, burnt.length));
+                    }
                     yield chip(index, ic, ic.vcc, ic.gnd);
                 }
                 yield AnalogDies.builds(p.kind()) ? AnalogDies.build(this, p.kind(), index, n)
@@ -1486,11 +1651,13 @@ public final class Board {
      * stop holding the circuit to sound-sized steps (see {@link PartModel.AudioClock}).
      */
     public void setListening(boolean listening) {
-        for (PartModel m : models) {
-            if (m instanceof PartModel.Transducer t && t.clock != null) {
-                t.clock.listening = listening;
+        each(b -> {
+            for (PartModel m : b.models) {
+                if (m instanceof PartModel.Transducer t && t.clock != null) {
+                    t.clock.listening = listening;
+                }
             }
-        }
+        });
     }
 
     /**
@@ -1502,16 +1669,14 @@ public final class Board {
         if (plane != null) {
             return true;
         }
-        for (PartModel m : models) {
-            if (m instanceof PartModel.Transducer) {
-                return true;
-            }
-        }
-        return false;
+        return any(b -> Arrays.stream(b.models).anyMatch(m -> m instanceof PartModel.Transducer));
     }
 
     /** What part {@code index} (headphones, a speaker) played since the last call, at {@link Audio#RATE}; else null. */
     public float[] takeAudio(int index) {
+        if (onCard(index)) {
+            return card(index / CARD - 1).takeAudio(index % CARD);
+        }
         return index >= 0 && index < models.length && models[index] instanceof PartModel.Transducer t
             ? t.audio.take() : null;
     }
@@ -1554,6 +1719,10 @@ public final class Board {
      * first end. Ignored for other parts. Only between advances.
      */
     public void setControl(int index, double value) {
+        if (onCard(index)) {
+            card(index / CARD - 1).setControl(index % CARD, value);
+            return;
+        }
         if (index < 0 || index >= controls.length) {
             return;
         }
@@ -1610,6 +1779,9 @@ public final class Board {
 
     /** Where hand control {@code index} stands (see {@link #setControl}). */
     public double control(int index) {
+        if (onCard(index)) {
+            return card(index / CARD - 1).control(index % CARD);
+        }
         return index < 0 || index >= controls.length ? 0 : controls[index];
     }
 
@@ -1645,21 +1817,34 @@ public final class Board {
 
     /** Whether part {@code index} has failed (burnt, blown, melted). */
     public boolean partFailed(int index) {
+        if (onCard(index)) {
+            return card(index / CARD - 1).partFailed(index % CARD);
+        }
         return index >= 0 && index < models.length && models[index] != null && models[index].failed();
     }
 
     /** What part {@code index} remembers besides failing (a display's digit), else 0. */
     public double partMemory(int index) {
+        if (onCard(index)) {
+            return card(index / CARD - 1).partMemory(index % CARD);
+        }
         return index >= 0 && index < models.length && models[index] != null ? models[index].memory : 0;
     }
 
     /** Whether part {@code index} can fail or remember anything, so its state is worth saving. */
     public boolean partHasState(int index) {
+        if (onCard(index)) {
+            return card(index / CARD - 1).partHasState(index % CARD);
+        }
         return index >= 0 && index < models.length && models[index] != null;
     }
 
     /** Puts back a part's saved state (see {@link #partFailed}, {@link #partMemory}). Before the board first runs. */
     public void restorePart(int index, boolean failed, double memory) {
+        if (onCard(index)) {
+            card(index / CARD - 1).restorePart(index % CARD, failed, memory);
+            return;
+        }
         if (index >= 0 && index < models.length && models[index] != null) {
             models[index].restore(failed, memory);
         }
@@ -1667,6 +1852,10 @@ public final class Board {
 
     /** Fails part {@code index} now, as it fails in life. Between advances only. */
     public void failPart(int index) {
+        if (onCard(index)) {
+            card(index / CARD - 1).failPart(index % CARD);
+            return;
+        }
         if (index >= 0 && index < models.length && models[index] != null) {
             models[index].fail();
         }
@@ -1676,6 +1865,11 @@ public final class Board {
     public void setRedstone(boolean powered) {
         if (powered == redstone) {
             return;
+        }
+        for (Board c : cards) {
+            if (c != null && c.runnable()) {
+                c.setRedstone(powered);
+            }
         }
         redstone = powered;
         for (PartModel m : models) {
@@ -1822,6 +2016,9 @@ public final class Board {
     }
 
     public double partCurrent(int index) {
+        if (onCard(index)) {
+            return card(index / CARD - 1).partCurrent(index % CARD);
+        }
         Element e = partElements[index];
         return e == null ? 0 : e.current();
     }

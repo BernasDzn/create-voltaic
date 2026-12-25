@@ -1,0 +1,6 @@
+8e2bdcbed052aa61469260968fd41e5c
+vcc gnd
+rw a9 phi2 a14 a8 a15 show gnd - - - - - - - vcc
+show in3 d5 in2 d6 in1 d7 in0 d4 gnd in4 d0 in7 d1 in6 d2 in5 d3 show vcc
+on vcc
+on gnd

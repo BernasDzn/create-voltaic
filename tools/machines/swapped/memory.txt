@@ -1,0 +1,6 @@
+2e175589a4f58e2656b65a8c5dca26d6
+gnd vcc
+a14 a12 a7 a6 a5 a4 a3 a2 a1 a0 d0 d1 d2 gnd d3 d4 d5 d6 d7 ce a10 gnd a11 a9 a8 a13 rw vcc
+gnd gnd - gnd gnd - gnd ce phi2 low low a15 a15 vcc
+on vcc
+on gnd

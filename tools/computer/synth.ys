@@ -1,9 +1,9 @@
-read_verilog vt65c02.v
-synth -flatten -top vt65c02
+read_verilog TOP.v
+synth -flatten -top TOP
 clockgate -pos CG EN:CLK:GCLK -min_net_size 1
 opt_clean
 dfflibmap -liberty cells.lib
 abc -genlib cells.genlib -script +strash;ifraig;dc2;dc2;dc2;strash;dch;amap,-m;strash;dc2;dch;amap,-m;print_gates
 opt_clean -purge
 stat
-write_json cpu.json
+write_json TOP.json

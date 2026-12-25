@@ -27,6 +27,7 @@ import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -72,6 +73,14 @@ public final class BigDies {
      * its enable in a latch while the clock is high.
      */
     static Drawn netlist(String resource) {
+        Die.Builder die = new Die.Builder();
+        Map<String, int[]> ports = new HashMap<>();
+        netlist(resource, die, new LogicIc(die), ports, Map.of());
+        return new Drawn(die.build(), ports);
+    }
+
+    /** Draws a list's gates on {@code die}: the ports named in {@code inner} are nodes there already, the rest go to {@code ports}. */
+    private static void netlist(String resource, Die.Builder die, LogicIc ic, Map<String, int[]> ports, Map<String, int[]> inner) {
         List<String[]> lines = new ArrayList<>();
         try (BufferedReader r = new BufferedReader(new InputStreamReader(BigDies.class.getResourceAsStream(resource), StandardCharsets.US_ASCII))) {
             for (String l = r.readLine(); l != null; l = r.readLine()) {
@@ -80,14 +89,20 @@ public final class BigDies {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        Die.Builder die = new Die.Builder();
-        LogicIc ic = new LogicIc(die);
         Map<String, Integer> nodes = new HashMap<>(Map.of("gnd", ic.gnd, "vcc", ic.vcc));
-        Map<String, int[]> ports = new HashMap<>();
         java.util.function.ToIntFunction<String> node = (name) -> nodes.computeIfAbsent(name, (n) -> ic.node(false));
         String clock = null;
+        List<int[]> tied = new ArrayList<>();
         for (String[] g : lines) {
-            if (g[0].equals("IN") || g[0].equals("OUT")) {
+            clock = clock == null ? g[2] : clock;
+            if (inner.containsKey(g[1]) && (g[0].equals("IN") || g[0].equals("OUT"))) {
+                int[] in = inner.get(g[1]);
+                for (int i = 0; i < in.length; i++) {
+                    if (nodes.putIfAbsent(g[2 + i], in[i]) != null) {
+                        tied.add(new int[] {nodes.get(g[2 + i]), in[i]}); // two ports of one node, or a port at a rail
+                    }
+                }
+            } else if (g[0].equals("IN") || g[0].equals("OUT")) {
                 int[] p = new int[g.length - 2];
                 for (int i = 0; i < p.length; i++) {
                     if (g[0].equals("IN")) {
@@ -99,7 +114,6 @@ public final class BigDies {
                     }
                 }
                 ports.put(g[1], p);
-                clock = clock == null ? g[2] : clock;
             }
         }
         // a flip-flop straight on the clock gets it as late as one behind a clock gate does
@@ -148,7 +162,9 @@ public final class BigDies {
                 default -> throw new IllegalStateException("no gate " + g[0]);
             }
         }
-        return new Drawn(die.build(), ports);
+        for (int[] t : tied) {
+            ic.inverter(ic.inverter(t[0], true), t[1], LogicIc.BETA);
+        }
     }
 
     /** A NAND, or a NOR if {@code nor}: its inputs in series on one side and side by side on the other. */
@@ -222,8 +238,28 @@ public final class BigDies {
         } else {
             read = ic.nor(false, ceN, oeN);
         }
+        int[] columns = store(die, ic, 1 << lines, 8, address, enable, write, di, writes);
+        int[] dout = new int[8];
+        for (int b = 0; b < 8; b++) {
+            dout[b] = die.out(ic.inverter(columns[b], false));
+        }
+        ports.put("dout", dout);
+        int drive = ic.inverter(ic.inverter(read, true));
+        ports.put("oe", new int[] {die.out(drive)});
+        ports.put("oe_n_pad", new int[] {die.out(ic.inverter(drive, true))});
+        return new Drawn(die.build(), ports);
+    }
+
+    /**
+     * The cells of a memory of {@code words} words and what opens a row of them while {@code enable} is high.
+     *
+     * @param write high to put {@code di} into the open row
+     * @return the columns, each low when its bit of the open row is a one
+     */
+    private static int[] store(Die.Builder die, LogicIc ic, int words, int bits, int[] address, int enable, int write, int[] di,
+        boolean writes) {
         int[] match = new int[2], line = new int[2];
-        int[][] cell = new int[2][8], mirror = writes ? new int[2][8] : null;
+        int[][] cell = new int[2][bits], mirror = writes ? new int[2][bits] : null;
         for (int s = 0; s < 2; s++) {
             // from an address lead to a row: one of the gates that each take a third of the address, and the row's own
             match[s] = ic.node(s == 0);
@@ -232,44 +268,139 @@ public final class BigDies {
             line[s] = ic.node(false);
             ic.inverter(row, line[s], LogicIc.OUT_BETA);
         }
-        int[] dout = new int[8];
-        for (int b = 0; b < 8; b++) {
+        int[] columns = new int[bits];
+        for (int b = 0; b < bits; b++) {
             int column = ic.node(true);
-            if (writes) {
-                int other = ic.node(true);
+            columns[b] = column;
+            if (!writes) {
                 ic.fet(true, ic.gnd, column, ic.vcc, LogicIc.PULL_UP_BETA);
-                ic.fet(true, ic.gnd, other, ic.vcc, LogicIc.PULL_UP_BETA);
-                int diN = ic.inverter(di[b], true);
-                ic.fet(false, ic.and(write, diN), column, ic.gnd, WRITE_BETA);
-                ic.fet(false, ic.and(write, di[b]), other, ic.gnd, WRITE_BETA);
-                for (int s = 0; s < 2; s++) {
-                    int q = ic.node(false), qN = ic.node(true);
-                    cell[s][b] = q;
-                    mirror[s][b] = qN;
-                    ic.fet(true, qN, q, ic.vcc, CELL_UP);
-                    ic.fet(false, qN, q, ic.gnd, CELL_DOWN);
-                    ic.fet(true, q, qN, ic.vcc, CELL_UP);
-                    ic.fet(false, q, qN, ic.gnd, CELL_DOWN);
-                    ic.fet(false, line[s], column, q, CELL_PASS);
-                    ic.fet(false, line[s], other, qN, CELL_PASS);
-                }
-                dout[b] = die.out(ic.inverter(other, false));
-            } else {
-                ic.fet(true, ceN, column, ic.vcc, LogicIc.PULL_UP_BETA);
                 for (int s = 0; s < 2; s++) {
                     cell[s][b] = ic.node(false);
                     ic.fet(false, cell[s][b], column, ic.gnd, LogicIc.BETA);
                 }
-                dout[b] = die.out(ic.inverter(column, false));
+                continue;
+            }
+            int other = ic.node(true);
+            columns[b] = other;
+            ic.fet(true, ic.gnd, column, ic.vcc, LogicIc.PULL_UP_BETA);
+            ic.fet(true, ic.gnd, other, ic.vcc, LogicIc.PULL_UP_BETA);
+            int diN = ic.inverter(di[b], true);
+            ic.fet(false, ic.and(write, diN), column, ic.gnd, WRITE_BETA);
+            ic.fet(false, ic.and(write, di[b]), other, ic.gnd, WRITE_BETA);
+            for (int s = 0; s < 2; s++) {
+                int q = ic.node(false), qN = ic.node(true);
+                cell[s][b] = q;
+                mirror[s][b] = qN;
+                ic.fet(true, qN, q, ic.vcc, CELL_UP);
+                ic.fet(false, qN, q, ic.gnd, CELL_DOWN);
+                ic.fet(true, q, qN, ic.vcc, CELL_UP);
+                ic.fet(false, q, qN, ic.gnd, CELL_DOWN);
+                ic.fet(false, line[s], column, q, CELL_PASS);
+                ic.fet(false, line[s], other, qN, CELL_PASS);
             }
         }
-        ports.put("dout", dout);
-        int drive = ic.inverter(ic.inverter(read, true));
-        ports.put("oe", new int[] {die.out(drive)});
-        ports.put("oe_n_pad", new int[] {die.out(ic.inverter(drive, true))});
-        die.memory(1 << lines, address, enable, match, line, cell, mirror);
-        return new Drawn(die.build(), ports);
+        die.memory(words, address, enable, match, line, cell, mirror);
+        return columns;
     }
+
+    // ---- a screen and a keyboard ---------------------------------------------------------------
+
+    /** The memories of a {@link #screen}, in the order they are in on its die. */
+    static final int CHARACTERS = 0, FONT = 1, PIXELS = 2;
+
+    /**
+     * What drives a screen of LEDs (tools/computer/screen.v): {@code rows} rows of up to 128 characters. Its memories are
+     * the characters, two bytes each (which, and its colours), the font, eight bytes a character, a byte a line from
+     * the top, its lowest bit on the left, and the cells behind the pixels: a character's font bytes and its colours, nine
+     * bytes a place. Ports as in the Verilog.
+     */
+    static synchronized Drawn screen(int rows) {
+        return MEMORIES.computeIfAbsent("screen" + rows, (k) -> {
+            Die.Builder die = new Die.Builder();
+            LogicIc ic = new LogicIc(die);
+            Map<String, int[]> ports = new HashMap<>();
+            Map<String, int[]> inner = new HashMap<>();
+            for (Object[] n : new Object[][] {{"osc", 1}, {"osc_on", 1}, {"ta", 13}, {"t_ce", 1}, {"t_we", 1}, {"ti", 16}, {"to", 16},
+                {"f_ce", 1}, {"p_we", 1}}) {
+                inner.put((String) n[0], wires(ic, (int) n[1]));
+            }
+            netlist("screen.net", die, ic, ports, inner);
+            ring(die, ic, inner.get("osc_on")[0], inner.get("osc")[0], 3, 40e-12);
+            int[] address = inner.get("ta"), what = inner.get("ti");
+            int[] character = Arrays.copyOf(what, 8);
+            int[] column = store(die, ic, rows << 7, 16, address, inner.get("t_ce")[0], inner.get("t_we")[0], what, true);
+            for (int b = 0; b < 16; b++) {
+                ic.inverter(column[b], inner.get("to")[b], LogicIc.BETA);
+            }
+            int[] font = store(die, ic, 256, 64, character, inner.get("f_ce")[0], -1, null, false);
+            int[] pixels = new int[72];
+            for (int b = 0; b < 72; b++) {
+                pixels[b] = b < 64 ? ic.inverter(font[b], false) : what[8 + b - 64];
+            }
+            // (the cells behind the pixels are a wide thing to drive: they have their own address lines)
+            int[] far = Arrays.stream(address).map(n -> ic.inverter(ic.inverter(n, true), false)).toArray();
+            store(die, ic, rows << 7, 72, far, inner.get("p_we")[0], inner.get("p_we")[0], pixels, true);
+            return new Drawn(die.build(), ports);
+        });
+    }
+
+    /** What stands between the keys and a processor (tools/computer/keyboard.v). Ports as in the Verilog. */
+    static synchronized Drawn keyboard() {
+        return MEMORIES.computeIfAbsent("keyboard", (k) -> {
+            Die.Builder die = new Die.Builder();
+            LogicIc ic = new LogicIc(die);
+            Map<String, int[]> ports = new HashMap<>();
+            Map<String, int[]> inner = Map.of("beat", wires(ic, 1));
+            netlist("keyboard.net", die, ic, ports, inner);
+            // sixteen beats a second, from a ring at 512 hertz: five flip-flops, each counting the one before
+            int q = ic.node(false);
+            ring(die, ic, ic.vcc, q, 3, BEAT_FARADS);
+            for (int i = 0; i < 5; i++) {
+                int d = ic.node(true), qN = ic.inverter(q, true);
+                int[] half = ic.flop(d, ic.inverter(qN), qN, LogicIc.NONE, LogicIc.NONE, LogicIc.NONE, LogicIc.NONE);
+                ic.inverter(ic.inverter(half[1], false), d, LogicIc.BETA);
+                q = ic.inverter(half[1], false);
+            }
+            ic.inverter(ic.inverter(q, true), inner.get("beat")[0], LogicIc.BETA);
+            return new Drawn(die.build(), ports);
+        });
+    }
+
+    private static int[] wires(LogicIc ic, int count) {
+        int[] w = new int[count];
+        for (int i = 0; i < count; i++) {
+            w[i] = ic.node(false);
+        }
+        return w;
+    }
+
+    /**
+     * A ring of {@code stages} inverters (an odd number), each weak and with {@code farads} to charge, that goes round while
+     * {@code on} is high and rests with {@code out} low.
+     */
+    private static void ring(Die.Builder die, LogicIc ic, int on, int out, int stages, double farads) {
+        int[] stage = new int[stages];
+        for (int i = 0; i < stages; i++) {
+            stage[i] = die.node(farads, i % 2 == 0);
+            die.apart(stage[i]);
+        }
+        int last = stage[stages - 1];
+        // held high by its pull-up while it is off, so the others stand low, high ...
+        ic.fet(true, on, stage[0], ic.vcc, RING_BETA);
+        ic.fet(true, last, stage[0], ic.vcc, RING_BETA);
+        int m = ic.node(false);
+        ic.fet(false, on, m, ic.gnd, LogicIc.BETA);
+        ic.fet(false, last, stage[0], m, RING_BETA);
+        for (int i = 1; i < stages; i++) {
+            ic.fet(true, stage[i - 1], stage[i], ic.vcc, RING_BETA);
+            ic.fet(false, stage[i - 1], stage[i], ic.gnd, RING_BETA);
+        }
+        ic.inverter(ic.inverter(ic.inverter(stage[0], false), true), out, LogicIc.BETA);
+    }
+
+    /** The narrow transistors of a {@link #ring}. */
+    private static final double RING_BETA = 2e-5;
+    private static final double BEAT_FARADS = 40e-9;
 
     private static Drawn clock;
 
