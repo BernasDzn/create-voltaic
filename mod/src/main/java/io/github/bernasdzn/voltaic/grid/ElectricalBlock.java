@@ -230,7 +230,7 @@ public interface ElectricalBlock {
     }
 
     /** Terminal marker colours: positive, negative, inline (line or load), and neutral. */
-    int TINT_POSITIVE = 0xFF3326, TINT_NEGATIVE = 0x4073FF, TINT_INLINE = 0xF2BF4D;
+    int TINT_POSITIVE = 0xD0604F, TINT_NEGATIVE = 0x5B8FCB, TINT_INLINE = 0xF2BF4D;
 
     /** Colour of {@code terminal}'s marker while a wire spool or probe is held, as 0xRRGGBB. */
     default int terminalTint(BlockGetter level, BlockPos pos, BlockState state, int terminal) {

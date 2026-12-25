@@ -152,12 +152,8 @@ public final class CableRenderer {
         }
         int g = ghost.gauge().ordinal();
         RenderType type = RenderType.entityTranslucent(MARK_TEXTURE);
-        int tint = switch (ghost.fit()) {
-            case LOOSE -> 0x90FFFFFF;
-            case FITS -> 0xB070F070;
-            case NOT -> 0xB0FF5A4A;
-        };
-        new HungWire(level, ghost.from(), ghost.to()).draw(buffers.getBuffer(type), pose, cam, pixels, THICKNESS[g], tint, true);
+        // a little thicker than a wire: it lies over the one that was just strung as it melts away
+        new HungWire(level, ghost.from(), ghost.to()).draw(buffers.getBuffer(type), pose, cam, pixels, THICKNESS[g] * 1.06f, ghost.colour(), true);
         buffers.endBatch(type);
     }
 

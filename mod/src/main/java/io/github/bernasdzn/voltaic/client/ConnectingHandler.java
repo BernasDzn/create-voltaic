@@ -17,7 +17,6 @@
  */
 package io.github.bernasdzn.voltaic.client;
 
-import com.simibubi.create.AllSpecialTextures;
 import com.simibubi.create.content.equipment.blueprint.BlueprintOverlayRenderer;
 import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
@@ -31,7 +30,6 @@ import io.github.bernasdzn.voltaic.solver.element.Wire;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.createmod.catnip.outliner.Outliner;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -42,6 +40,8 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -62,37 +62,66 @@ import org.jetbrains.annotations.Nullable;
  * above the hotbar; the other terminals of the block are outlined thinly. With a wire's
  * first end on, a ghost of the wire reaches for the crosshair and lands on the terminal pointed
  * at, and the length, the spools it takes and what is in the way are shown. A click goes to
- * exactly the terminal that is lit.
+ * exactly the terminal that is lit. All of it eases in, out and from one state to the next.
  */
 public final class ConnectingHandler {
     private ConnectingHandler() {}
 
     public enum Fit { LOOSE, FITS, NOT }
 
-    /** The wire that would be strung. */
-    public record Ghost(Vec3 from, Vec3 to, Wire.Gauge gauge, Fit fit) {}
+    /** The wire that would be strung, and its colour as 0xAARRGGBB. */
+    public record Ghost(Vec3 from, Vec3 to, Wire.Gauge gauge, int colour) {}
 
-    private static final Object AIMED = new Object(), FIRST = new Object();
-    /** One of the outlines of the terminals beside the one pointed at. */
-    private record Other(BlockPos pos, int term) {}
-
-    private static final int PANEL = 0xB0101010, LABEL = 0xDDDDDD, RED = 0xFF6A5E, AMBER = 0xFFC24A, GREEN = 0x9BE08A;
+    private static final int PANEL = 0xB0101010, LABEL = 0xDDDDDD, RED = 0xE8897B, AMBER = 0xF0C265, GREEN = 0x9FD694;
     /** How quickly the ghost's end closes in on where it is going, per second. */
-    private static final double PULL = 22;
+    private static final float PULL = 22;
+    /** Seconds the ghost takes to come and to go, and how quickly its colour changes, per second. */
+    private static final float GHOST_COMES = 0.12f, GHOST_GOES = 0.22f, RECOLOUR = 14;
+    /** How long after a click a wire that is gone from the hand counts as strung, in nanoseconds. */
+    private static final long STRUNG_WITHIN = 1_000_000_000L;
     /** How far ahead the loose end is held when there is nothing in front, in blocks. */
     private static final double HELD_AT = 2.5;
 
     /** Height of the label's foot over the bottom of the screen: just above Create's row of needed items, clear of the crosshair. */
     private static final int LABEL_FOOT = 100;
 
-    private record Line(Component text, int colour) {}
+    /** Seconds the label takes to come and to go, and how quickly it changes size, per second. */
+    private static final float LABEL_COMES = 0.14f, LABEL_GOES = 0.18f, RESIZE = 18;
+
+    /** A line of the label. {@code about} is what it tells of: the line fades in anew when that changes. */
+    private record Line(Component text, int colour, Object about) {
+        Line(Component text, int colour) {
+            this(text, colour, text.getContents() instanceof TranslatableContents t ? t.getKey() : text);
+        }
+    }
+
+    /** A line as it is drawn. */
+    private static final class Row {
+        Line line;
+        final Ease.Colour colour = new Ease.Colour();
+        float on;
+    }
 
     @Nullable private static TerminalAim.Target aimed;
     private static List<Line> lines = List.of();
     private static Fit fit = Fit.LOOSE;
-    /** The ghost's loose end as last drawn, or null when there was none. */
-    @Nullable private static Vec3 end;
-    private static long endAt;
+    /** The world all of this was seen in. */
+    @Nullable private static ClientLevel seen;
+    private static final TerminalOutlines OUTLINES = new TerminalOutlines();
+
+    /** The ghost as last drawn, its loose end easing; null when there is none. */
+    @Nullable private static Vec3 start, end;
+    private static Wire.Gauge gauge = Wire.Gauge.LIGHT;
+    private static final Ease.Colour GHOST = new Ease.Colour();
+    private static final Ease.Clock GHOST_CLOCK = new Ease.Clock(), LABEL_CLOCK = new Ease.Clock();
+    /** How far the ghost has come, from 0 to 1, and how solid it is. */
+    private static float ghostOn, solid;
+    /** When the last click that strings a wire was made, and where that wire ends. */
+    private static long strungAt;
+    @Nullable private static Vec3 strungTo;
+
+    private static final List<Row> ROWS = new ArrayList<>();
+    private static float labelOn, labelWidth, labelHeight;
     /** The use key is still down from a click that was dealt with. */
     private static boolean pressed;
 
@@ -133,6 +162,10 @@ public final class ConnectingHandler {
         }
         pressed = true;
         event.setCanceled(true);
+        if (fit == Fit.FITS) {
+            strungAt = Util.getNanos();
+            strungTo = WireGeometry.anchor(mc.level, at.pos(), at.term());
+        }
         PacketDistributor.sendToServer(new TerminalUsePayload(at.pos(), at.term(), event.getHand() == InteractionHand.OFF_HAND));
     }
 
@@ -148,16 +181,28 @@ public final class ConnectingHandler {
         fit = Fit.LOOSE;
         LocalPlayer player = mc.player;
         ClientLevel level = mc.level;
-        InteractionHand hand = player == null || level == null || player.isSpectator() ? null : hand(player);
-        if (hand == null) {
-            return;
+        if (level != seen) {
+            seen = level;
+            OUTLINES.clear();
+            ROWS.clear();
+            start = end = null;
+            ghostOn = labelOn = 0;
         }
+        InteractionHand hand = player == null || level == null || player.isSpectator() ? null : hand(player);
+        OUTLINES.begin();
+        if (hand != null) {
+            show(mc, level, player, hand);
+        }
+        OUTLINES.end();
+    }
+
+    private static void show(Minecraft mc, ClientLevel level, LocalPlayer player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         aimed = TerminalAim.of(level, player, 1);
         outline(mc, level);
         List<Line> say = new ArrayList<>();
         if (aimed != null) {
-            say.add(new Line(name(level, aimed.pos(), aimed.term()), tint(level, aimed.pos(), aimed.term())));
+            say.add(new Line(name(level, aimed.pos(), aimed.term()), tint(level, aimed.pos(), aimed.term()), aimed));
         }
         if (stack.getItem() instanceof WireSpoolItem) {
             wire(level, player, stack, say);
@@ -181,16 +226,9 @@ public final class ConnectingHandler {
                 continue;
             }
             if (aimed != null && aimed.term() == t) {
-                Outliner.getInstance().chaseAABB(AIMED, box(level, pos, t))
-                    .colored(block.terminalTint(level, pos, state, t))
-                    .withFaceTexture(AllSpecialTextures.CUTOUT_CHECKERED)
-                    .disableLineNormals()
-                    .lineWidth(lineWidth(block, state, 1 / 48f));
+                OUTLINES.aim(box(level, pos, t), block.terminalTint(level, pos, state, t), lineWidth(block, state, 1 / 48f));
             } else {
-                Outliner.getInstance().showAABB(new Other(pos, t), box(level, pos, t))
-                    .colored(block.terminalTint(level, pos, state, t))
-                    .disableLineNormals()
-                    .lineWidth(lineWidth(block, state, 1 / 128f));
+                OUTLINES.terminal(pos, t, box(level, pos, t), block.terminalTint(level, pos, state, t), lineWidth(block, state, 1 / 128f));
             }
         }
     }
@@ -222,8 +260,10 @@ public final class ConnectingHandler {
             return;
         }
         int fromTerm = WireSpoolItem.selection(stack).getInt("Term");
-        Outliner.getInstance().showAABB(FIRST, box(level, from, fromTerm)).colored(tint(level, from, fromTerm))
-            .disableLineNormals().lineWidth(1 / 64f);
+        BlockState state = level.getBlockState(from);
+        ElectricalBlock block = (ElectricalBlock) state.getBlock();
+        OUTLINES.terminal(from, fromTerm, box(level, from, fromTerm), block.terminalTint(level, from, state, fromTerm),
+            lineWidth(block, state, 1 / 64f));
         if (aimed != null && aimed.pos().equals(from) && aimed.term() == fromTerm) {
             say.add(new Line(Component.translatable("voltaic.wire.hint.cancel", Component.keybind("key.use")), LABEL));
             return;
@@ -321,46 +361,130 @@ public final class ConnectingHandler {
         InteractionHand hand = player == null || mc.level == null ? null : hand(player);
         ItemStack stack = hand == null ? ItemStack.EMPTY : player.getItemInHand(hand);
         BlockPos from = stack.getItem() instanceof WireSpoolItem ? first(mc.level, stack) : null;
+        float dt = GHOST_CLOCK.step();
         if (from == null) {
-            end = null;
-            return null;
+            return goingGhost(dt);
         }
-        int fromTerm = WireSpoolItem.selection(stack).getInt("Term");
-        Vec3 start = WireGeometry.anchor(mc.level, from, fromTerm);
+        Vec3 first = WireGeometry.anchor(mc.level, from, WireSpoolItem.selection(stack).getInt("Term"));
+        int rgb = switch (fit) {
+            case LOOSE -> 0xF4F1EA;
+            case FITS -> 0x86D98C;
+            case NOT -> 0xDE6F60;
+        };
+        float solidTo = fit == Fit.LOOSE ? 0.66f : 0.84f;
+        if (!first.equals(start) || end == null) {
+            // a new wire: it reaches out from its terminal
+            start = end = first;
+            strungTo = null;
+            ghostOn = 0;
+            solid = solidTo;
+            GHOST.set(rgb);
+        }
+        gauge = ((WireSpoolItem) stack.getItem()).gauge();
         TerminalAim.Target at = aimed;
         boolean there = at != null && WireSpoolItem.hasTerminal(mc.level, at.pos(), mc.level.getBlockState(at.pos()), at.term());
         Vec3 to = there ? WireGeometry.anchor(mc.level, at.pos(), at.term()) : loose(player, partialTick);
-        long now = Util.getNanos();
-        double dt = Math.min(0.1, (now - endAt) / 1e9);
-        endAt = now;
-        end = end == null ? start : end.lerp(to, 1 - Math.exp(-PULL * dt));
-        if (end.distanceToSqr(start) < 1e-4) {
+        end = end.lerp(to, Ease.part(PULL, dt));
+        GHOST.toward(rgb, Ease.part(RECOLOUR, dt));
+        solid = Mth.lerp(Ease.part(RECOLOUR, dt), solid, solidTo);
+        ghostOn = Ease.turn(ghostOn, true, GHOST_COMES, dt);
+        return drawn();
+    }
+
+    /** What is left of the ghost: over a wire just strung it melts away, else it slips back to where it began. */
+    @Nullable
+    private static Ghost goingGhost(float dt) {
+        if (end == null) {
             return null;
         }
-        return new Ghost(start, end, ((WireSpoolItem) stack.getItem()).gauge(), fit);
+        boolean strung = strungTo != null && Util.getNanos() - strungAt < STRUNG_WITHIN;
+        end = end.lerp(strung ? strungTo : start, Ease.part(PULL, dt));
+        ghostOn = Ease.turn(ghostOn, false, GHOST_GOES, dt);
+        if (ghostOn == 0) {
+            start = end = strungTo = null;
+            return null;
+        }
+        return drawn();
+    }
+
+    @Nullable
+    private static Ghost drawn() {
+        return end.distanceToSqr(start) < 1e-4 ? null : new Ghost(start, end, gauge, GHOST.argb(solid * Ease.smooth(ghostOn)));
     }
 
     // ---- the label -------------------------------------------------------------------
 
     static void render(GuiGraphics g, DeltaTracker delta) {
+        float dt = LABEL_CLOCK.step();
         Minecraft mc = Minecraft.getInstance();
-        if (lines.isEmpty() || mc.options.hideGui || mc.screen != null) {
+        if (mc.options.hideGui || mc.screen != null) {
+            return;
+        }
+        List<Line> now = lines;
+        labelOn = Ease.turn(labelOn, !now.isEmpty(), now.isEmpty() ? LABEL_GOES : LABEL_COMES, dt);
+        if (labelOn == 0) {
+            ROWS.clear();
             return;
         }
         Font font = mc.font;
-        int width = 0;
-        for (Line l : lines) {
-            width = Math.max(width, font.width(l.text()));
+        if (!now.isEmpty()) {
+            boolean fresh = ROWS.isEmpty();
+            rows(now, fresh, dt);
+            int width = 0;
+            for (Line l : now) {
+                width = Math.max(width, font.width(l.text()));
+            }
+            float part = fresh ? 1 : Ease.part(RESIZE, dt);
+            labelWidth = Mth.lerp(part, labelWidth, width + 10);
+            labelHeight = Mth.lerp(part, labelHeight, now.size() * 11 + 4);
         }
-        width += 10;
-        int height = lines.size() * 11 + 4, left = (g.guiWidth() - width) / 2, top = g.guiHeight() - LABEL_FOOT - height;
-        g.fill(left, top, left + width, top + height, PANEL);
-        g.fill(left + 1, top - 1, left + width - 1, top, PANEL);
-        g.fill(left + 1, top + height, left + width - 1, top + height + 1, PANEL);
-        int y = top + 3;
-        for (Line l : lines) {
-            g.drawString(font, l.text(), (g.guiWidth() - font.width(l.text())) / 2, y, l.colour(), false);
+        float on = Ease.smooth(labelOn);
+        // an even width stays in the middle
+        int width = Math.round(labelWidth / 2) * 2, height = Math.round(labelHeight);
+        int left = g.guiWidth() / 2 - width / 2, top = g.guiHeight() - LABEL_FOOT - height;
+        int panel = Math.round((PANEL >>> 24) * on) << 24 | PANEL & 0xFFFFFF;
+        g.pose().pushPose();
+        g.pose().translate(0, (1 - on) * 4, 0);
+        g.fill(left, top, left + width, top + height, panel);
+        g.fill(left + 1, top - 1, left + width - 1, top, panel);
+        g.fill(left + 1, top + height, left + width - 1, top + height + 1, panel);
+        // while the panel opens, no text hangs out of it
+        g.enableScissor(left, top, left + width, top + height + 4);
+        float y = g.guiHeight() - LABEL_FOOT - labelHeight + 3;
+        for (Row row : ROWS) {
+            int colour = row.colour.argb(on * Ease.smooth(row.on));
+            // the font takes a colour with next to no alpha for a solid one
+            if (colour >>> 24 >= 8) {
+                g.drawString(font, row.line.text().getVisualOrderText(), (g.guiWidth() - font.width(row.line.text())) / 2f, y, colour, false);
+            }
             y += 11;
+        }
+        g.disableScissor();
+        g.pose().popPose();
+    }
+
+    /** Brings the rows in step with the lines there are now. */
+    private static void rows(List<Line> now, boolean fresh, float dt) {
+        for (int i = 0; i < now.size(); i++) {
+            Line line = now.get(i);
+            if (i == ROWS.size()) {
+                ROWS.add(new Row());
+            }
+            Row row = ROWS.get(i);
+            if (row.line == null || !row.line.about().equals(line.about())) {
+                row.on = fresh ? 1 : 0; // the first ones come with the panel
+                row.colour.set(line.colour());
+            }
+            row.line = line;
+            row.colour.toward(line.colour(), Ease.part(RECOLOUR, dt));
+            row.on = Ease.turn(row.on, true, LABEL_COMES, dt);
+        }
+        for (int i = ROWS.size() - 1; i >= now.size(); i--) {
+            Row row = ROWS.get(i);
+            row.on = Ease.turn(row.on, false, LABEL_COMES, dt);
+            if (row.on == 0) {
+                ROWS.remove(i);
+            }
         }
     }
 }
