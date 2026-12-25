@@ -1,5 +1,5 @@
-731d03d196b1b7d0e648513c1756fdfe
+65bba66fa40aa7c037a7057346432c91
 vcc gnd
-rw gnd gnd ext gnd phi2 - gnd - - - - - show take vcc
-gnd x3 d2 d4 x5 x2 d1 d7 x8 gnd take x1 d0 d5 x6 x7 d6 d3 x4 vcc
-show y1 d7 y2 d5 y3 d4 y4 d6 gnd y7 d3 y5 d2 y6 d1 y8 d0 show vcc
+rw gnd gnd ext a11 phi2 - gnd - - - - - show take vcc
+gnd x7 d6 d7 x8 x4 d3 d1 x2 gnd take x6 d5 d4 x5 x1 d0 d2 x3 vcc
+show y2 d7 y4 d6 y1 d5 y3 d4 gnd y5 d2 y6 d0 y7 d3 y8 d1 show vcc

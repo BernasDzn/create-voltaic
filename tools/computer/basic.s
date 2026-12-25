@@ -19,6 +19,12 @@ WIRES   = $8200         ; eight wires out, eight in
 SDATA   = $8300         ; the serial port (serial.v), with a tape recorder on it: a byte
 SSET    = $8301         ; written, 1 listens, 2 sends; read, 7 one came, 6 one can go, 5 all went, 3 there is a signal
 
+METERS  = $9800         ; the ports (port.v): 64 bytes of the page last written to the address PAGE on from there
+LINKS   = $9900         ; what comes in on sixteen channels, what goes out
+STOCKS  = $9A00         ; 1 counts, 2 orders, 3 names, and 0 once that is done; the number asked with and answered
+PAGE    = $40
+THERE   = $3F           ; a byte nobody uses, to see whether there is a port
+
 ; ---- memory ------------------------------------------------------------------------------------------------------------
 
 T0      = $00           ; what a routine is handed besides A (low) and X (high)
@@ -93,6 +99,8 @@ LINE    = $0201         ; the line being read, its length before it
 MOSTIN  = 158
 WRAPS   = $02A0         ; for each of 64 rows, whether it goes on from the one above it
 MAGIC   = $02F8
+SENT    = $02FC         ; how many the last ORDER sent
+MANY    = $02FE         ; and was to send
 LIMS    = $0300         ; of each number's FOR: the end, the step, where the loop begins
 STEPS   = $0380
 BODIES  = $0400
@@ -138,6 +146,11 @@ reset:  sei
         stz OUTS
         stz SSET
         stz CPHASE
+        stz LINKS+PAGE
+        ldx #15
+@o:     stz LINKS+16,x
+        dex
+        bpl @o
         stz COL                 ; (a screen that has just been switched on may miss the first)
         jsr settle
         stz COL
@@ -187,6 +200,13 @@ warm:   jsr say
         jsr free
         jsr say
         .byte " BYTES FREE", 13, 0
+        lda AUTO
+        bne ready
+        ldx #<programs
+        ldy #>programs
+        jsr image
+        jsr loadit
+        jmp c_run
 
 ready:  stz SSET
         jsr fresh
@@ -1019,6 +1039,8 @@ stat:   jsr peek
         bcs syntax2
         jsr word
         beq @let
+        cmp #F_LINK
+        beq s_link
         cmp #S_LAST+1
         bcs @let
         ldx WEND
@@ -1031,6 +1053,12 @@ stat:   jsr peek
         jmp s_print
 @r:     rts
 syntax2: jmp syntax
+
+s_link: ldx WEND                ; LINK channel, strength
+        stx TI
+        jsr two
+        call linkout
+        rts
 
 s_rem:
 s_data0: ldx TI
@@ -1852,7 +1880,7 @@ g_g:     ldy ET
 ; ---- functions ---------------------------------------------------------------------------------------------------------
 
 functions: .word f_abs, f_sgn, f_rnd, f_peek, f_key, f_held, f_time, f_in, f_char, f_not, f_len, f_asc, f_val, f_sqr
-        .word f_sin, f_cos, f_width, f_height
+        .word f_sin, f_cos, f_width, f_height, f_meter, f_link, f_stock, f_sent
 
 .macro onearg routine
         jsr arg
@@ -1872,6 +1900,8 @@ f_sqr:  onearg root
 f_in:   onearg wirein
 f_sin:  onearg sine
 f_cos:  onearg cosine
+f_meter: onearg meter
+f_link: onearg linkin
 f_width: lda #COLS
         bra f_size
 f_height: lda #ROWS
@@ -1953,6 +1983,19 @@ f_asc:  jsr textarg
         jmp isnum
 f_val:  jsr textarg
         call val
+        jmp isnum
+f_stock: jsr textarg
+        call stock
+        jmp isnum
+f_sent: lda #<SENT
+        sta EV
+        lda #>SENT
+        sta EV+1
+        lda #$AD
+        jsr absolutely
+        inc EV
+        lda #$AE
+        jsr absolutely
         jmp isnum
 textarg: lda #'('
         jsr expect
@@ -2051,7 +2094,13 @@ strloc: lda strlocs,x
         sta T0+1
         rts
 
-textfuns: .word t_chr, t_str, t_left, t_right, t_mid, t_key
+textfuns: .word t_chr, t_str, t_left, t_right, t_mid, t_key, t_meter, t_stock
+t_meter: jsr arg
+        call metertext
+        rts
+t_stock: jsr arg
+        call stockname
+        rts
 t_chr:  jsr arg
         call chr
         rts
@@ -2097,7 +2146,7 @@ t_mid:  lda #'('                ; MID$(text, from) or MID$(text, from, length)
 ; ---- statements --------------------------------------------------------------------------------------------------------
 
 statements: .word let, s_print, s_input, s_if, s_goto, s_gosub, s_return, s_for, s_next, s_rem, s_end, s_cls, s_at, s_color
-        .word s_plot, s_poke, s_out, s_wait, s_dim, s_data, s_read, s_restore, s_on, s_sys, s_end, s_put
+        .word s_plot, s_poke, s_out, s_wait, s_dim, s_data, s_read, s_restore, s_on, s_sys, s_end, s_put, s_order
 
 s_let:
 let:    jsr peek
@@ -2626,6 +2675,15 @@ s_out:  jsr exprax              ; OUT byte or OUT wire, 0 or 1
         jsr twomore
         call outone
         rts
+s_order: jsr exprax             ; ORDER how many, what, where to
+        call many
+        jsr comma
+        jsr strexpr
+        call thing
+        jsr comma
+        jsr strexpr
+        call order
+        rts
 s_wait: jsr peek
         beq @key
         cmp #':'
@@ -2807,24 +2865,25 @@ S_ON    = 23
 S_SYS   = 24
 S_STOP  = 25
 S_PUT   = 26
-S_LAST  = 26
-C_FIRST = 27
-C_RUN   = 27
-C_LIST  = 28
-C_NEW   = 29
-C_LOAD  = 30
-C_SAVE  = 31
-C_HELP  = 32
-C_FREE  = 33
-C_LAST  = 33
-K_THEN  = 34
-K_ELSE  = 35
-K_TO    = 36
-K_STEP  = 37
-K_AND   = 38
-K_OR    = 39
-K_XOR   = 40
-K_MOD   = 41
+S_ORDER = 27
+S_LAST  = 27
+C_FIRST = 28
+C_RUN   = 28
+C_LIST  = 29
+C_NEW   = 30
+C_LOAD  = 31
+C_SAVE  = 32
+C_HELP  = 33
+C_FREE  = 34
+C_LAST  = 34
+K_THEN  = 35
+K_ELSE  = 36
+K_TO    = 37
+K_STEP  = 38
+K_AND   = 39
+K_OR    = 40
+K_XOR   = 41
+K_MOD   = 42
 F_FIRST = 50
 F_ABS   = 50
 F_SGN   = 51
@@ -2844,14 +2903,20 @@ F_SIN   = 64
 F_COS   = 65
 F_WIDTH = 66
 F_HEIGHT = 67
-F_TEXT  = 70
-F_CHR   = 70
-F_STR   = 71
-F_LEFT  = 72
-F_RIGHT = 73
-F_MID   = 74
-F_KEYT  = 75
-F_END   = 76
+F_METER = 68
+F_LINK  = 69
+F_STOCK = 70
+F_SENT  = 71
+F_TEXT  = 72
+F_CHR   = 72
+F_STR   = 73
+F_LEFT  = 74
+F_RIGHT = 75
+F_MID   = 76
+F_KEYT  = 77
+F_METERT = 78
+F_STOCKT = 79
+F_END   = 80
 
 keywords: .word ka, kn, kc, kd, ke, kf, kg, kh, ki, kn, kk, kl, km, kn, ko, kp, kn, kr, ks, kt, kn, kv, kw, kx, kn, kn
 ; the rest of the word, and its token with the highest bit
@@ -2864,15 +2929,15 @@ kg:     .byte "OTO", S_GOTO+128, "OSUB", S_GOSUB+128, 0
 kh:     .byte "EIGHT", F_HEIGHT+128, "ELD", F_HELD+128, "ELP", C_HELP+128, 0
 ki:     .byte "F", S_IF+128, "NPUT", S_INPUT+128, "N", F_IN+128, 0
 kk:     .byte "EY", F_KEY+128, "EY$", F_KEYT+128, 0
-kl:     .byte "ET", S_LET+128, "IST", C_LIST+128, "OAD", C_LOAD+128, "EN", F_LEN+128, "EFT$", F_LEFT+128, 0
-km:     .byte "OD", K_MOD+128, "ID$", F_MID+128, 0
+kl:     .byte "ET", S_LET+128, "IST", C_LIST+128, "OAD", C_LOAD+128, "EN", F_LEN+128, "EFT$", F_LEFT+128, "INK", F_LINK+128, 0
+km:     .byte "OD", K_MOD+128, "ID$", F_MID+128, "ETER", F_METER+128, "ETER$", F_METERT+128, 0
 kn:     .byte "EXT", S_NEXT+128, "OT", F_NOT+128, "EW", C_NEW+128, 0
-ko:     .byte "R", K_OR+128, "UT", S_OUT+128, "N", S_ON+128, 0
+ko:     .byte "R", K_OR+128, "RDER", S_ORDER+128, "UT", S_OUT+128, "N", S_ON+128, 0
 kp:     .byte "UT", S_PUT+128, "RINT", S_PRINT+128, "LOT", S_PLOT+128, "OKE", S_POKE+128, "EEK", F_PEEK+128, 0
 kr:     .byte "ETURN", S_RETURN+128, "ND", F_RND+128, "EM", S_REM+128, "EAD", S_READ+128, "UN", C_RUN+128
         .byte "ESTORE", S_RESTORE+128, "IGHT$", F_RIGHT+128, 0
 ks:     .byte "IN", F_SIN+128, "TEP", K_STEP+128, "GN", F_SGN+128, "TOP", S_STOP+128, "YS", S_SYS+128, "QR", F_SQR+128, "TR$", F_STR+128
-        .byte "AVE", C_SAVE+128, 0
+        .byte "AVE", C_SAVE+128, "TOCK", F_STOCK+128, "TOCK$", F_STOCKT+128, "ENT", F_SENT+128, 0
 kt:     .byte "HEN", K_THEN+128, "O", K_TO+128, "IME", F_TIME+128, 0
 kv:     .byte "AL", F_VAL+128, 0
 kw:     .byte "IDTH", F_WIDTH+128, "AIT", S_WAIT+128, 0
@@ -2891,5 +2956,6 @@ strlocs: .byte <(STRS+0*48), <(STRS+1*48), <(STRS+2*48), <(STRS+3*48), <(STRS+4*
 programs: .include "programs.s"
         .byte 0
 
-        .org $FFFA
+        .org $FFF9
+AUTO:   .byte STARTS            ; 0 has the first program start by itself
         .word break, reset, break

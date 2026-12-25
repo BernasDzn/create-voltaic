@@ -67,6 +67,12 @@ public final class ElectricalDisplaySources {
         protected boolean allowsLabeling(DisplayLinkContext context) {
             return true;
         }
+
+        /** Whoever watches a circuit wants to know sooner than every five seconds. */
+        @Override
+        public int getPassiveRefreshTicks() {
+            return 10;
+        }
     }
 
     /** A watt-hour meter's register, as its dials show it. */

@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.compat.create;
 
 import com.simibubi.create.api.behaviour.display.DisplaySource;
+import com.simibubi.create.api.behaviour.display.DisplayTarget;
 import com.simibubi.create.api.registry.CreateRegistries;
 import com.simibubi.create.content.kinetics.mechanicalArm.ArmInteractionPoint;
 import com.simibubi.create.content.kinetics.mechanicalArm.ArmInteractionPointType;
@@ -47,6 +48,8 @@ public final class CreateCompat {
 
     private static final DeferredRegister<DisplaySource> SOURCES =
         DeferredRegister.create(CreateRegistries.DISPLAY_SOURCE, Voltaic.MOD_ID);
+    private static final DeferredRegister<DisplayTarget> TARGETS =
+        DeferredRegister.create(CreateRegistries.DISPLAY_TARGET, Voltaic.MOD_ID);
     private static final DeferredRegister<ArmInteractionPointType> ARM_POINTS =
         DeferredRegister.create(CreateRegistries.ARM_INTERACTION_POINT_TYPE, Voltaic.MOD_ID);
 
@@ -63,17 +66,21 @@ public final class CreateCompat {
     public static final DeferredHolder<DisplaySource, ElectricalDisplaySources.BatteryCharge> BATTERY_CHARGE =
         SOURCES.register("battery_charge", ElectricalDisplaySources.BatteryCharge::new);
 
+    public static final DeferredHolder<DisplayTarget, MeterPortTarget> METER_PORT = TARGETS.register("meter_port", MeterPortTarget::new);
+
     public static final DeferredHolder<ArmInteractionPointType, MachineArmPoint> MACHINE =
         ARM_POINTS.register("machine", MachineArmPoint::new);
 
     public static void register(IEventBus modBus) {
         SOURCES.register(modBus);
+        TARGETS.register(modBus);
         ARM_POINTS.register(modBus);
         modBus.addListener(CreateCompat::setup);
     }
 
     private static void setup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
+            DisplayTarget.BY_BLOCK_ENTITY.register(VoltaicBlockEntityTypes.METER_PORT.get(), METER_PORT.get());
             // volts, amps and watts for everything that carries current
             for (Supplier<? extends BlockEntityType<?>> type : List.<Supplier<? extends BlockEntityType<?>>>of(
                 VoltaicBlockEntityTypes.DYNAMO, VoltaicBlockEntityTypes.STATION_DYNAMO, VoltaicBlockEntityTypes.DC_MOTOR,

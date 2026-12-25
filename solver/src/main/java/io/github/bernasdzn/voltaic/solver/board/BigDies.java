@@ -99,8 +99,9 @@ public final class BigDies {
             if (inner.containsKey(g[1]) && (g[0].equals("IN") || g[0].equals("OUT"))) {
                 int[] in = inner.get(g[1]);
                 for (int i = 0; i < in.length; i++) {
-                    if (nodes.putIfAbsent(g[2 + i], in[i]) != null) {
-                        tied.add(new int[] {nodes.get(g[2 + i]), in[i]}); // two ports of one node, or a port at a rail
+                    Integer there = nodes.putIfAbsent(g[2 + i], in[i]);
+                    if (there != null) { // two ports of one node, or a port at a rail
+                        tied.add(g[0].equals("IN") ? new int[] {in[i], there} : new int[] {there, in[i]});
                     }
                 }
             } else if (g[0].equals("IN") || g[0].equals("OUT")) {
@@ -366,6 +367,25 @@ public final class BigDies {
                 q = ic.inverter(half[1], false);
             }
             ic.inverter(ic.inverter(q, true), inner.get("beat")[0], LogicIc.BETA);
+            return new Drawn(die.build(), ports);
+        });
+    }
+
+    /** What stands between a processor and something that works at its own time (tools/computer/port.v): ports as there. */
+    static synchronized Drawn port() {
+        return MEMORIES.computeIfAbsent("port", (k) -> {
+            Die.Builder die = new Die.Builder();
+            LogicIc ic = new LogicIc(die);
+            Map<String, int[]> ports = new HashMap<>();
+            Map<String, int[]> inner = new HashMap<>();
+            for (Object[] n : new Object[][] {{"ma", 11}, {"m_ce", 1}, {"m_we", 1}, {"mi", 8}, {"mo", 8}}) {
+                inner.put((String) n[0], wires(ic, (int) n[1]));
+            }
+            netlist("port.net", die, ic, ports, inner);
+            int[] column = store(die, ic, 2048, 8, inner.get("ma"), inner.get("m_ce")[0], inner.get("m_we")[0], inner.get("mi"), true);
+            for (int b = 0; b < 8; b++) {
+                ic.inverter(column[b], inner.get("mo")[b], LogicIc.BETA);
+            }
             return new Drawn(die.build(), ports);
         });
     }

@@ -1,4 +1,5 @@
-"""Puts the programs in programs/ into the Voltaic-65's program memory and makes it: basic.rom, among the solver's resources.
+"""Puts the programs in programs/ into the Voltaic-65's program memories and makes those: basic.rom, with games, and factory.rom, whose
+first program starts by itself. They end up among the solver's resources.
 
     python3 tools/computer/programs.py [listing]
 
@@ -12,18 +13,20 @@ import sys
 import asm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, '../../solver/src/main/resources/io/github/bernasdzn/voltaic/solver/board/basic.rom')
-ORDER = ['snake', 'bricks', 'guess', 'curves', 'maze', 'panel']
+RESOURCES = os.path.join(HERE, '../../solver/src/main/resources/io/github/bernasdzn/voltaic/solver/board')
+OUT = os.path.join(RESOURCES, 'basic.rom')
+IMAGES = {'factory': ['factory', 'panel'], 'basic': ['snake', 'bricks', 'guess', 'curves', 'maze', 'panel']}
 
 
-def rom(programs):
+def rom(programs, starts=False):
+    """The image, the addresses of its names, a listing and how many bytes are taken. With `starts` the first program runs by itself."""
     with open(os.path.join(HERE, 'programs.s'), 'w') as f:
         f.write('; made by programs.py from programs/*.bas\n')
         for name, data in programs:
             f.write(f'        .byte {len(name)}, "{name.upper()}"\n        .word {len(data)}\n')
             for i in range(0, len(data), 24):
                 f.write('        .byte ' + ', '.join(str(b) for b in data[i:i + 24]) + '\n')
-    code, names, listing = asm.assemble(asm.source(os.path.join(HERE, 'basic.s')))
+    code, names, listing = asm.assemble(f'STARTS = {0 if starts else 255}\n' + asm.source(os.path.join(HERE, 'basic.s')))
     image = bytearray([255] * 32768)
     for at, b in code.items():
         image[at - 0x8000] = b
@@ -59,16 +62,17 @@ def typed(exe, image, names, text):
 if __name__ == '__main__':
     image, names, _, size = rom([])
     exe = bench()
-    done = []
-    for n in ORDER:
-        with open(os.path.join(HERE, 'programs', n + '.bas')) as f:
-            done.append((n, typed(exe, image, names, f.read())))
-        print(f'{n}: {len(done[-1][1])} bytes')
-    image, names, listing, whole = rom(done)
-    with open(OUT, 'wb') as f:
-        f.write(image)
-    print(f'{size} bytes of BASIC, {whole} of 24576 in all')
-    if len(sys.argv) > 1:
-        with open(sys.argv[1], 'w') as f:
-            for pc, data, line, _ in listing:
-                f.write(f'{pc:04X}  {" ".join(f"{b:02X}" for b in data[:8]):24} {line}\n')
+    print(f'{size} bytes of BASIC')
+    for image_name, order in IMAGES.items():
+        done = []
+        for n in order:
+            with open(os.path.join(HERE, 'programs', n + '.bas')) as f:
+                done.append((n, typed(exe, image, names, f.read())))
+        made, _, listing, whole = rom(done, starts=image_name != 'basic')
+        with open(os.path.join(RESOURCES, image_name + '.rom'), 'wb') as f:
+            f.write(made)
+        print(f'{image_name}: {whole} of 24576 bytes, ' + ', '.join(f'{n} {len(d)}' for n, d in done))
+        if len(sys.argv) > 1 and image_name == 'basic':
+            with open(sys.argv[1], 'w') as f:
+                for pc, data, line, _ in listing:
+                    f.write(f'{pc:04X}  {" ".join(f"{b:02X}" for b in data[:8]):24} {line}\n')

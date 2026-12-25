@@ -205,10 +205,10 @@ def tape():
 
 
 def own():
-    """No part of the machine: what a board of one's own begins with. A byte written from $9000 to $9FFF stays on X1 to X8, and one
-    read there is what Y1 to Y8 are at."""
+    """No part of the machine: what a board of one's own begins with. A byte written from $9000 to $97FF stays on X1 to X8, and one
+    read there is what Y1 to Y8 are at. The ports have the addresses from $9800 on."""
     b = card('Card of Your Own')
-    b.part('DECODER_3TO8', {'A': 'rw', 'B': 'gnd', 'C': 'gnd', 'G1': 'phi2', '/G2A': 'ext', '/G2B': 'gnd', '/Y0': 'take', '/Y1': 'show'}
+    b.part('DECODER_3TO8', {'A': 'rw', 'B': 'gnd', 'C': 'gnd', 'G1': 'phi2', '/G2A': 'ext', '/G2B': 'a11', '/Y0': 'take', '/Y1': 'show'}
            | {f'/Y{i}': None for i in range(2, 8)})
     b.part('OCTAL_FLIP_FLOP', {f'D{i + 1}': D[i] for i in range(8)} | {f'Q{i + 1}': f'x{i + 1}' for i in range(8)} | {'/OE': 'gnd', 'CLK': 'take'})
     names = ['1A1', '1A2', '1A3', '1A4', '2A1', '2A2', '2A3', '2A4']
@@ -218,7 +218,7 @@ def own():
         b.pin('OUT', f'x{i}', f'X{i}')
         b.pin('IN', f'y{i}', f'Y{i}')
     b.pin('IN', 'ext', '/EXT')
-    bus(b, *D, 'rw', 'phi2')
+    bus(b, *D, 'rw', 'phi2', address=(11,))
     return b
 
 

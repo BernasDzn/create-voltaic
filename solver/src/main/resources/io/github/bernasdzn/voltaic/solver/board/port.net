@@ -1,0 +1,29 @@
+IN phi2 n2
+IN rw n3
+IN sel n4
+IN a n5 n6 n7 n8 n9 n10 n11
+IN d n12 n13 n14 n15 n16 n17 n18 n19
+OUT q n20 n21 n22 n23 n24 n25 n26 n27
+OUT q_on n28
+OUT ma n5 n6 n7 n8 n9 n10 n29 n30 n31 n32 n33
+OUT m_ce n34
+OUT m_we n35
+OUT mi n12 n13 n14 n15 n16 n17 n18 n19
+IN mo n20 n21 n22 n23 n24 n25 n26 n27
+INV n36 n3
+ND2 n37 n2 n4
+BUF n39 n38
+BUF n40 n38
+INV n41 n37
+ND3 n38 n11 n41 n36
+NR2 n34 n11 n37
+INV n42 n34
+NR2 n28 n36 n42
+NR2 n35 n3 n42
+BUF n43 n38
+BUF n44 n38
+DFF n29 n45 n12 n38
+DFF n30 n46 n13 n44
+DFF n31 n47 n14 n43
+DFF n32 n48 n15 n39
+DFF n33 n49 n16 n40

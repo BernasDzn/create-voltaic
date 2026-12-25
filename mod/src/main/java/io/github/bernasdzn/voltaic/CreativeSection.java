@@ -94,7 +94,8 @@ public enum CreativeSection {
         VoltaicItems.ETCHED_CORE, VoltaicItems.INNER_CORE, VoltaicItems.MULTILAYER_BLANK, VoltaicItems.DRILLED_PANEL,
         VoltaicItems.ASSEMBLED_CARD, VoltaicItems.CIRCUIT_CARD)),
 
-    COMPUTERS(s -> s.add(VoltaicBlocks.BACKPLANE, VoltaicBlocks.BUS_DUCT, VoltaicBlocks.LED_SCREEN, VoltaicBlocks.KEYBOARD)
+    COMPUTERS(s -> s.add(VoltaicBlocks.BACKPLANE, VoltaicBlocks.BUS_DUCT, VoltaicBlocks.LED_SCREEN, VoltaicBlocks.KEYBOARD,
+            VoltaicBlocks.METER_PORT, VoltaicBlocks.LINK_PORT, VoltaicBlocks.STOCK_PORT)
         .parts(PROCESSOR, RAM, EPROM, CLOCK, SERIAL_PORT)),
 
     PASSIVES(s -> s.parts(RESISTOR, POT, RESISTOR_NETWORK, VARISTOR, CAPACITOR, ELECTROLYTIC, INDUCTOR, FERRITE,

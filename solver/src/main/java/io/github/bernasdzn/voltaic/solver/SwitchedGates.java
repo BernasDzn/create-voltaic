@@ -1460,6 +1460,17 @@ final class SwitchedGates {
         stores[k].changed = told;
     }
 
+    /** Whether the row of word {@code w} of memory {@code k} is open or on its way: then its cells have it, not the array. */
+    boolean open(int k, int w) {
+        Store s = stores[k];
+        for (int slot = 0; slot < 2; slot++) {
+            if (s.word[slot] == w && (level[s.line[slot]] != 0 || place[s.line[slot]] >= 0)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private int word(Store s) {
         int w = 0;
         for (int i = 0; i < s.address.length; i++) {

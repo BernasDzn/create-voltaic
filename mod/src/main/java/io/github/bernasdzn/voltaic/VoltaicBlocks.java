@@ -17,6 +17,8 @@
  */
 package io.github.bernasdzn.voltaic;
 
+import com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBlockItem;
+import com.tterrag.registrate.util.nullness.NonNullBiFunction;
 import io.github.bernasdzn.voltaic.content.bus.BackplaneBlock;
 import io.github.bernasdzn.voltaic.content.bus.BusDuctBlock;
 import io.github.bernasdzn.voltaic.content.bus.KeyboardBlock;
@@ -26,11 +28,17 @@ import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlock;
 import io.github.bernasdzn.voltaic.content.board.CreativePcbTableBlock;
 import io.github.bernasdzn.voltaic.content.board.DraftingTableBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.CncRouterBlock;
+import io.github.bernasdzn.voltaic.content.bus.LinkPortBlock;
+import io.github.bernasdzn.voltaic.content.bus.MeterPortBlock;
+import io.github.bernasdzn.voltaic.content.bus.PortBlock;
+import io.github.bernasdzn.voltaic.content.bus.StockPortBlock;
 import io.github.bernasdzn.voltaic.content.capacitor.CapacitorBankBlock;
 import io.github.bernasdzn.voltaic.content.creative.CreativeFunctionGeneratorBlock;
 import io.github.bernasdzn.voltaic.content.creative.CreativeKind;
 import io.github.bernasdzn.voltaic.content.creative.CreativeSourceBlock;
 import com.tterrag.registrate.util.nullness.NonNullFunction;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import io.github.bernasdzn.voltaic.content.board.fab.TestFixtureBlock;
@@ -526,6 +534,21 @@ public final class VoltaicBlocks {
             .blockstate((c, p) -> {})
             .item().model((c, p) -> {}).build()
             .register();
+
+    public static final BlockEntry<MeterPortBlock> METER_PORT = port("meter_port", MeterPortBlock::new, BlockItem::new);
+    public static final BlockEntry<LinkPortBlock> LINK_PORT = port("link_port", LinkPortBlock::new, BlockItem::new);
+    public static final BlockEntry<StockPortBlock> STOCK_PORT = port("stock_port", StockPortBlock::new, LogisticallyLinkedBlockItem::new);
+
+    private static <B extends PortBlock<?>> BlockEntry<B> port(String name, NonNullFunction<BlockBehaviour.Properties, B> make,
+        NonNullBiFunction<? super B, Item.Properties, ? extends BlockItem> item) {
+        return REGISTRATE.block(name, make)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.TERRACOTTA_BROWN).strength(1.5f))
+            .transform(axeOrPickaxe())
+            .blockstate((c, p) -> {})
+            .item(item).model((c, p) -> {}).build()
+            .register();
+    }
 
     public static final BlockEntry<DraftingTableBlock> DRAFTING_TABLE =
         REGISTRATE.block("drafting_table", DraftingTableBlock::new)

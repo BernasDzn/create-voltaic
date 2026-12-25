@@ -20,7 +20,10 @@ package io.github.bernasdzn.voltaic.grid;
 import io.github.bernasdzn.voltaic.solver.board.BoardBus;
 import io.github.bernasdzn.voltaic.solver.board.Keyboard;
 import io.github.bernasdzn.voltaic.solver.board.LedScreen;
+import io.github.bernasdzn.voltaic.solver.board.LinkPort;
+import io.github.bernasdzn.voltaic.solver.board.MeterPort;
 import io.github.bernasdzn.voltaic.solver.board.Programs;
+import io.github.bernasdzn.voltaic.solver.board.StockPort;
 import net.minecraft.nbt.CompoundTag;
 
 /** What a machine on a bus is, so that it can be made anew with its bus: one that was saved comes back before its block does. */
@@ -57,6 +60,62 @@ public sealed interface BusFitting {
         }
     }
 
+    /** Of the ports there is one of each on a bus: another would answer at the same addresses. */
+    default boolean alone() {
+        return false;
+    }
+
+    record Meters() implements BusFitting {
+        @Override
+        public BoardBus.Fitting make() {
+            return new MeterPort();
+        }
+
+        @Override
+        public CompoundTag save() {
+            return named("meters");
+        }
+
+        @Override
+        public boolean alone() {
+            return true;
+        }
+    }
+
+    record Links() implements BusFitting {
+        @Override
+        public BoardBus.Fitting make() {
+            return new LinkPort();
+        }
+
+        @Override
+        public CompoundTag save() {
+            return named("links");
+        }
+
+        @Override
+        public boolean alone() {
+            return true;
+        }
+    }
+
+    record Counter() implements BusFitting {
+        @Override
+        public BoardBus.Fitting make() {
+            return new StockPort();
+        }
+
+        @Override
+        public CompoundTag save() {
+            return named("counter");
+        }
+
+        @Override
+        public boolean alone() {
+            return true;
+        }
+    }
+
     private static CompoundTag named(String kind) {
         CompoundTag t = new CompoundTag();
         t.putString("Kind", kind);
@@ -67,6 +126,9 @@ public sealed interface BusFitting {
         return switch (t.getString("Kind")) {
             case "screen" -> new Screen(t.getInt("Across"), t.getInt("Down"));
             case "keyboard" -> new Keys();
+            case "meters" -> new Meters();
+            case "links" -> new Links();
+            case "counter" -> new Counter();
             default -> throw new IllegalArgumentException("no such machine on a bus: " + t);
         };
     }

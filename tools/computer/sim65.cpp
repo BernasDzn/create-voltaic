@@ -4,6 +4,7 @@
 //   g++ -O2 -std=c++17 -o sim65 sim65.cpp
 //   sim65 basic.rom [-c columns] [-r rows] [-n instructions] [-i in] [-m 1] [-w tape] [-l tape] < keys
 //
+// -u 1 leaves the ports out. With them, what goes out on a channel comes in on it, and there is a little in stock.
 // -w keeps what is sent to the tape, -l has it on the tape that is played.
 //
 // Keys come from standard input, each once the one before has been taken; what is not a key: \e escape, \b break, \w a second
@@ -33,6 +34,45 @@ static u8 serial;
 static string tapeIn, tapeOut;
 static size_t tapeAt;
 
+// ---- the ports (port.v): pages of 64 bytes, and what stands behind them ----
+static struct Port { u8 cells[2048], page; } ports[3];
+static bool plugged = true;
+static vector<pair<string, int>> stock = {{"IRON INGOT", 640}, {"ANDESITE", 100}, {"BRASS SHEET", 7}};
+static vector<string> sent;
+
+static string text(const u8 *at) { return string((const char *) at + 1, at[0]); }
+
+static void putText(u8 *at, string t) {
+    at[0] = t.size();
+    memcpy(at + 1, t.data(), t.size());
+}
+
+static void showMeter(int line, int value, string t) {
+    u8 *at = ports[0].cells + 64 * line;
+    at[0] = value; at[1] = value >> 8;
+    putText(at + 2, t);
+}
+
+/** The counter answers at once. */
+static void serve() {
+    u8 *c = ports[2].cells;
+    int many = c[1] | c[2] << 8, answer = 0;
+    string thing = text(c + 64);
+    if (c[0] == 3) {
+        putText(c + 64, many >= 1 && many <= (int) stock.size() ? stock[many - 1].first : "");
+    } else for (auto &s : stock) {
+        if (s.first != thing) continue;
+        answer = s.second;
+        if (c[0] == 2) {
+            s.second -= answer = min(answer, many);
+            sent.push_back(to_string(answer) + " " + thing + " TO " + text(c + 128));
+        }
+    }
+    c[1] = answer; c[2] = answer >> 8; c[0] = 0;
+}
+
+static u8 *port(u16 a) { return plugged && a >= 0x9800 && a < 0x9B00 ? ports[a - 0x9800 >> 8].cells : 0; }
+
 static void show(FILE *f) {
     fprintf(f, "+%s+ %lld instructions\n", string(cols, '-').c_str(), count);
     for (int r = 0; r < rows; r++) {
@@ -57,6 +97,7 @@ static void newline() {
 
 static u8 rd(u16 a) {
     if ((a & 0xE000) != 0x8000) return mem[a];
+    if (a >= 0x9000) return port(a) && !(a & 64) ? port(a)[64 * ports[a - 0x9800 >> 8].page + (a & 63)] : a >> 8;
     int page = a >> 8 & 3, r = a & 3;
     if (page == 0) return r == 0 ? chars[row][col] : r == 1 ? col : r == 2 ? row : attr[row][col];
     if (page == 1) {
@@ -76,6 +117,14 @@ static u8 rd(u16 a) {
 static void wr(u16 a, u8 v) {
     if (a < 0x8000) { mem[a] = v; return; }
     if (a >= 0xA000) { fprintf(stderr, "write of $%02X to $%04X at $%04X\n", v, a, PC); return; }
+    if (a >= 0x9000) {
+        if (!port(a)) return;
+        Port &p = ports[a - 0x9800 >> 8];
+        if (a & 64) p.page = v & 31;
+        else p.cells[64 * p.page + (a & 63)] = v;
+        if (a >> 8 == 0x9A && p.cells[0]) serve();
+        return;
+    }
     int page = a >> 8 & 3, r = a & 3;
     if (page == 0) {
         if (r == 1) { col = v & 127; still = v >> 7; }
@@ -264,6 +313,7 @@ int main(int n, char **a) {
             case 'i': inputs = v; break;
             case 't': trace = v; break;
             case 'm': measure = v; break;
+            case 'u': plugged = !v; break;
             case 'p': profile = a[i + 1]; break;
             case 'd': dump = a[i + 1]; break;
             case 'w': save = a[i + 1]; break;
@@ -282,11 +332,17 @@ int main(int n, char **a) {
     for (int i = 0; i < 0x2000; i++) mem[i + 0x8000] = 0xFF;
     memset(chars, 'x', sizeof chars);
     PC = word(0xFFFC);
+    showMeter(0, 118, "118.4 V");
+    showMeter(1, -2400, "-2.4 kW");
     size_t k = 0;
     double next = PER_BEAT;
     long long quiet = 0, start = 0; // beats without a key since, and when the last one came
     while (count < limit) {
-        if (count >= next) { beat++; next += PER_BEAT; }
+        if (count >= next) {
+            beat++;
+            next += PER_BEAT;
+            memcpy(ports[1].cells, ports[1].cells + 16, 16);
+        }
         bool irq = waits && control & 1 || beat != beatSeen && control & 2;
         if (waiting) {
             if (!irq) {
@@ -340,6 +396,7 @@ int main(int n, char **a) {
         fclose(p);
     }
     show(stdout);
+    for (auto &l : sent) printf("sent %s\n", l.c_str());
     printf("outputs $%02X\n", outputs);
     return count >= limit;
 }

@@ -338,6 +338,8 @@ public final class Buses {
             }
         }
         Collections.sort(t.boards);
+        Set<BusFitting> ports = new HashSet<>();
+        t.machines.values().removeIf(kind -> kind.alone() && !ports.add(kind));
         return t;
     }
 

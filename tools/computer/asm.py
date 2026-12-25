@@ -179,6 +179,7 @@ class Assembler:
         pc, scope, out = 0x8000, '', {}
         self.listing = []
         self.sizes = getattr(self, 'sizes', {})
+        here = set()
 
         def val(t, or_else=0x1234):
             try:
@@ -198,6 +199,9 @@ class Assembler:
                     if m[1][0] != '@':
                         scope = m[1]
                     key = scope + m[1] if m[1][0] == '@' else m[1]
+                    if key in here:
+                        raise SyntaxError(f'{key} is here twice')
+                    here.add(key)
                     self.names[key] = pc
                     l = m[2]
                     if not l:

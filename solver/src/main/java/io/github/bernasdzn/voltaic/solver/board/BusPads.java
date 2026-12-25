@@ -62,6 +62,21 @@ final class BusPads {
         return ic.and((page & 1) != 0 ? high[0] : low[0], (page & 2) != 0 ? high[1] : low[1], low[2]);
     }
 
+    /**
+     * What is high while the address is in block {@code number} of the eight of 256 bytes each from $9800 on, among those the program
+     * card leaves to others by pulling /EXT low.
+     */
+    static int outer(LogicIc ic, BigChips.Pads pads, int number) {
+        String[] lines = {"A8", "A9", "A10"};
+        int[] is = new int[3];
+        for (int i = 0; i < 3; i++) {
+            int low = ic.inverter(pads.lead(lines[i]), true);
+            is[i] = (number >> i & 1) != 0 ? ic.inverter(low, false) : low;
+        }
+        int on = ic.and(ic.inverter(pads.lead("/EXT"), true), ic.inverter(ic.inverter(pads.lead("A11"), true), false));
+        return ic.and(is[0], is[1], ic.and(is[2], on));
+    }
+
     /** The ports q and q_on, on the data wires. */
     static void answer(LogicIc ic, BigChips.Pads pads) {
         int on = pads.given("q_on")[0], off = ic.inverter(on, true);

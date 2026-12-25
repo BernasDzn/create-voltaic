@@ -194,6 +194,96 @@ def keyboard():
                                      for i, f in enumerate(('north', 'east', 'south', 'west'))}})
 
 
+# -------------------------------------------------------------------------------------------- ports
+def port(name, front):
+    """A case with the bus at its back and sides, and at the front what it is for."""
+    m = Machine(name)
+    b = m.model(name)
+    shell = casing(BRASS, DARKWOOD)
+    side = shell + sockets(4, 5, 8, 1) + rivets(0)
+    b.box((0, 0, 1), (16, 16, 16), {'*': side, 'north': shell, 'up': shell + rivets(0), 'down': shell + rivets(0)})
+    front(b)
+    m.save()
+    states(name, {'variants': {f'facing={f}': {'model': f'voltaic:block/{name}', **({'y': 90 * i} if i else {})}
+                               for i, f in enumerate(('north', 'east', 'south', 'west'))}})
+
+
+@skin
+def readings(c):
+    """Lines of figures in a dark window: what each is, and how much."""
+    for y in range(c.h):
+        for x in range(c.w):
+            c.color(x, y, _hex('#1b1410' if 0 < x < c.w - 1 and 0 < y < c.h - 1 else '#120c0a'))
+    for k, (words, figures) in enumerate((((1, 2, 3), (6, 7, 9)), ((1, 2), (7, 9)), ((1, 2, 3, 4), (6, 8, 9)), ((1, 3), (7, 8, 9)))):
+        for x in words:
+            c.color(x, 1 + 2 * k, _hex('#9a7b56'))
+        for x in figures:
+            c.color(x, 1 + 2 * k, _hex('#ffb547'))
+
+
+def meter_port():
+    def front(b):
+        b.box((0, 0, 0), (16, 2, 1), {'*': block(BRASS)})
+        b.box((0, 14, 0), (16, 16, 1), {'*': block(BRASS)})
+        for x in (0, 14):
+            b.box((x, 2, 0), (x + 2, 14, 1), {'*': block(BRASS)})
+        b.box((2.5, 4.5, 0.5), (13.5, 13.5, 1), {'*': dark(), 'north': readings()}, light=9)
+        b.box((3, 2.5, 0.5), (13, 3.5, 1), {'*': block(PORCELAIN)})
+    port('meter_port', front)
+
+
+DYES = ('#f9fffe', '#f9801d', '#c74ebd', '#3ab3da', '#fed83d', '#80c71f', '#f38baa', '#474f52', '#9d9d97', '#169c9c', '#8932b8', '#3c44aa',
+        '#835432', '#5e7c16', '#b02e26', '#1d1d21')
+
+
+@skin
+def channels(c):
+    """A lamp for each dye, four by four, the first at the top left."""
+    for y in range(c.h):
+        for x in range(c.w):
+            c.set(x, y, BAKELITE, 1.4)
+    for k, dye in enumerate(DYES):
+        r, g, b = _hex(dye)
+        for i in range(2):
+            c.color(1 + 3 * (k % 4) + i, 1 + 2 * (k // 4), tuple(min(255, max(0, int(v * (1.0 if i else 0.8)))) for v in (r, g, b)))
+
+
+def link_port():
+    def front(b):
+        b.box((0, 0, 0), (16, 1, 1), {'*': block(BRASS)})
+        b.box((0, 15, 0), (16, 16, 1), {'*': block(BRASS)})
+        for x in (0, 14):
+            b.box((x, 1, 0), (x + 2, 15, 1), {'*': block(BRASS)})
+        b.box((2, 8, 0), (14, 15, 1), {'*': block(BRASS), 'north': channels()})
+        b.box((4, 0.5, 0.25), (12, 8, 1), {'*': block(BRASS), 'north': plate(BRASS) + inset(1, 1, 6, 6, DARKWOOD)})
+    port('link_port', front)
+
+
+@skin
+def parcel(c):
+    """A cardboard box with tape over it."""
+    for y in range(c.h):
+        for x in range(c.w):
+            edge = 5.4 if y == 0 or x == 0 else 2.6 if y == c.h - 1 or x == c.w - 1 else 4.4
+            c.color(x, y, _hex({5.4: '#d9ab73', 2.6: '#8a5f3a', 4.4: '#b98754'}[edge]))
+    for y in range(c.h):
+        c.color(c.w // 2 - 1, y, _hex('#efe0bd'))
+        c.color(c.w // 2, y, _hex('#d6c296'))
+
+
+def stock_port():
+    def front(b):
+        b.box((0, 0, 0), (16, 3, 1), {'*': block(BRASS), 'north': plate(BRASS) + label(5, 0, 6, 2, PORCELAIN, rows=[])})
+        b.box((0, 13, 0), (16, 16, 1), {'*': block(BRASS), 'north': plate(BRASS) + rivets(1)})
+        for x in (0, 14):
+            b.box((x, 3, 0), (x + 2, 13, 1), {'*': block(BRASS)})
+        b.box((2, 3, 0.9), (14, 13, 1), {'*': dark()})
+        b.box((3, 3, 0.3), (9, 9, 1), {'*': parcel()})
+        b.box((9.5, 3, 0.4), (13, 6, 1), {'*': parcel()})
+        b.box((11, 14, -0.25), (13, 15, 0), {'*': lens(LIT_GREEN, 4.6)}, light=15)
+    port('stock_port', front)
+
+
 def states(name, table):
     with open(os.path.join(ASSETS, 'blockstates', name + '.json'), 'w') as f:
         json.dump(table, f, indent=2)
@@ -206,4 +296,4 @@ def _hex(h):
 
 if __name__ == '__main__':
     states('backplane', {'variants': {'': {'model': 'voltaic:block/backplane'}}})
-    run(backplane, bus_duct, led_screen, keyboard)
+    run(backplane, bus_duct, led_screen, keyboard, meter_port, link_port, stock_port)

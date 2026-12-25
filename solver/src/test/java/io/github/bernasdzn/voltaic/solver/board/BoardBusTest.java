@@ -233,6 +233,85 @@ class BoardBusTest {
         on.forEach(b -> assertFalse(b.burnt(), () -> b.design().name() + ": " + b.burnCause()));
     }
 
+    /** The three ports, as BASIC has them: lines somebody else writes, strengths each way, and a counter with a clerk. */
+    @Test
+    void thePortsAnswer() throws IOException {
+        List<BoardDesign> boards = new ArrayList<>();
+        for (String n : List.of("processor", "memory", "program", "clock", "own")) {
+            boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve("voltaic65_" + n + ".pcb")).trim()));
+        }
+        LedScreen screen = new LedScreen(3, 2, Programs.font());
+        Keyboard keyboard = new Keyboard();
+        MeterPort meters = new MeterPort();
+        LinkPort links = new LinkPort();
+        StockPort counter = new StockPort();
+        plugIn(boards, screen, keyboard, meters, links, counter);
+        wire(supply, 0, on.get(1), "VCC");
+        wire(supply, 1, on.get(1), "GND");
+        meters.show(0, "119.6 V");
+        meters.show(31, "-2.35 kW");
+        links.hear(4, 9);
+        List<String> asked = new ArrayList<>();
+        counter.staff(new StockPort.Clerk() {
+            @Override
+            public int count(String thing) {
+                asked.add(thing);
+                return thing.equals("IRON INGOT") ? 1234 : 0;
+            }
+
+            @Override
+            public int order(String thing, int many, String address) {
+                asked.add(many + " " + thing + " to " + address);
+                return many - 1;
+            }
+
+            @Override
+            public String name(int n) {
+                return n == 2 ? "BRASS SHEET" : "";
+            }
+        });
+        waitFor(screen, "READY.");
+        keyboard.feed("print meter(1);meter(32);meter$(1);\"/\";meter$(2);\"/\";meter$(32)\r");
+        waitFor(screen, "120-2350119.6 V//-2.35 KW".replace("KW", "kW"));
+        assertEquals(0, links.sent(2), "all are off until a program says otherwise");
+        keyboard.feed("link 3,12:link 16,7:print link(5);link(6)\r");
+        waitFor(screen, "90");
+        run(3);
+        assertEquals(12, links.sent(2));
+        assertEquals(7, links.sent(15));
+        assertEquals(0, links.sent(0));
+        keyboard.feed("a$=\"iron\":print stock(a$+\" ingot\");stock(\"gold\");\"/\";stock$(2);stock$(3)\r");
+        waitFor(screen, "12340/BRASS SHEET");
+        keyboard.feed("order 300,a$+\" sheet\",\"press\":print sent;\" sent\"\r");
+        waitFor(screen, "299 SENT");
+        assertEquals(List.of("IRON INGOT", "GOLD", "300 IRON SHEET to PRESS"), asked);
+        // what goes on while the program asks over and over: no answer is lost, none comes twice
+        keyboard.feed("10 for i=1 to 60:if stock(\"iron ingot\")<>1234 or meter(1)<100 then print \"wrong\"\r20 next:print \"done\"\rrun\r");
+        for (int i = 0; i < 40; i++) {
+            meters.show(0, 100 + 7 * i + " V");
+            run(3);
+        }
+        waitFor(screen, "DONE");
+        assertFalse(screen.text().contains("WRONG\n"), screen.text());
+        assertEquals(63, asked.size());
+        // the lowest of the addresses is for boards of one's own
+        BoardDevice own = on.get(4);
+        grid.connect(own.terminal(pin(own, "X2")), own.terminal(pin(own, "Y5")), Wire.Gauge.LIGHT, 2);
+        keyboard.feed("poke $9000,$c2: wait 4: print \"own \";peek($97ff)\r");
+        waitFor(screen, "OWN 16");
+        on.forEach(b -> assertFalse(b.burnt(), () -> b.design().name() + ": " + b.burnCause()));
+    }
+
+    @Test
+    void aMeterPortFindsTheNumberInAText() {
+        Object[][] cases = {{"119.6 V", 120}, {"-2.35 kW", -2350}, {"2.4k", 2400}, {"1,234 Items", 1234}, {"1.234,5", 1235}, {"3,5 A", 4}, {"", 0},
+            {"Off", 0}, {"250 mV", 0}, {"1500 mA", 2}, {"0.1 MW", 32767}, {"87%", 87}, {"64 RPM", 64}, {"12 Minutes", 12}, {"16,384 su", 16384},
+            {"2 matters", 2}, {"No. 7", 7}, {"1\u00a0234\u00a0567 J", 32767}, {"−5 A", -5}};
+        for (Object[] c : cases) {
+            assertEquals(c[1], MeterPort.number((String) c[0]), (String) c[0]);
+        }
+    }
+
     /** On a server that has next to no time for it the computer is slow, but every key arrives, once and in its turn. */
     @Test
     void noKeyIsLostOnABusyServer() throws IOException {

@@ -17,6 +17,17 @@
  */
 package io.github.bernasdzn.voltaic.gametest;
 
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.logistics.box.PackageItem;
+import com.simibubi.create.content.logistics.packager.PackagerBlock;
+import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
+import com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBehaviour;
+import com.simibubi.create.content.logistics.packagerLink.PackagerLinkBlock;
+import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlock;
+import com.simibubi.create.content.redstone.link.RedstoneLinkBlock;
+import com.simibubi.create.content.redstone.link.RedstoneLinkBlockEntity;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.VoltaicBlocks;
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlock;
@@ -40,6 +51,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -183,6 +200,12 @@ public final class BusGameTests {
                 c.setCard(4, "inputs");
             }),
             new Step("another board makes another bus", () -> c.apart() == null && c.grid.buses().at(c.duct) != first[0], h::succeed)));
+        play(c, steps);
+    }
+
+    /** Waits for one step after another. */
+    private static void play(Computer c, List<Step> steps) {
+        GameTestHelper h = c.h;
         long[] since = {0};
         h.onEachTick(() -> {
             if (steps.isEmpty()) {
@@ -198,6 +221,81 @@ public final class BusGameTests {
                 h.fail("not so: " + now.what + "; " + c.apart() + " |" + c.shows().stripTrailing().replaceAll(" *\n", "\n").replace("\n", "/"));
             }
         });
+    }
+
+    /**
+     * The three ports: a Display Link writes a voltage on one, one is in the net of Redstone Links both ways, and one counts a barrel
+     * and has a packager send from it.
+     */
+    @GameTest(template = "machine_hall", timeoutTicks = 1200, batch = "ports")
+    public static void portsReachCreate(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "portsReachCreate")) {
+            return;
+        }
+        Computer c = new Computer(h);
+        List<BlockPos> ports = new ArrayList<>();
+        for (var block : List.of(VoltaicBlocks.METER_PORT, VoltaicBlocks.LINK_PORT, VoltaicBlocks.STOCK_PORT)) {
+            ports.add(c.put(new BlockPos(5 + ports.size(), 5, 9), block.getDefaultState().setValue(Placement.HORIZONTAL_FACING, Direction.NORTH)));
+        }
+        BlockPos second = c.put(new BlockPos(8, 5, 9), VoltaicBlocks.METER_PORT.getDefaultState().setValue(Placement.HORIZONTAL_FACING, Direction.NORTH));
+        // the supply's volts on line 1
+        BlockPos link = c.put(new BlockPos(4, 2, 9), AllBlocks.DISPLAY_LINK.getDefaultState().setValue(DisplayLinkBlock.FACING, Direction.WEST));
+        CompoundTag tag = h.getLevel().getBlockEntity(link).saveWithoutMetadata(h.getLevel().registryAccess());
+        tag.put("TargetOffset", NbtUtils.writeBlockPos(ports.get(0).subtract(link)));
+        CompoundTag source = new CompoundTag();
+        source.putString("Id", "voltaic:voltage");
+        tag.put("Source", source);
+        h.getLevel().getBlockEntity(link).loadWithComponents(tag, h.getLevel().registryAccess());
+        // a link that sends and one that hears
+        ItemStack family = new ItemStack(Items.IRON_NUGGET);
+        BlockEntityBehaviour.get(h.getLevel(), ports.get(1), FilteringBehaviour.TYPE).setFilter(family);
+        c.put(new BlockPos(2, 1, 2), Blocks.REDSTONE_BLOCK.defaultBlockState());
+        BlockPos sends = radio(c, new BlockPos(2, 2, 2), false, family, Items.ORANGE_DYE);
+        BlockPos hears = radio(c, new BlockPos(4, 2, 2), true, family, Items.MAGENTA_DYE);
+        // forty ingots, a packager and its link
+        BlockPos barrel = c.put(new BlockPos(2, 2, 5), Blocks.BARREL.defaultBlockState());
+        ((Container) h.getLevel().getBlockEntity(barrel)).setItem(3, new ItemStack(Items.IRON_INGOT, 40));
+        BlockPos packager = c.put(new BlockPos(3, 2, 5), AllBlocks.PACKAGER.getDefaultState().setValue(PackagerBlock.FACING, Direction.EAST));
+        BlockPos stock = c.put(new BlockPos(3, 3, 5), AllBlocks.STOCK_LINK.getDefaultState().setValue(PackagerLinkBlock.FACE, AttachFace.FLOOR));
+        LogisticallyLinkedBehaviour counter = BlockEntityBehaviour.get(h.getLevel(), ports.get(2), LogisticallyLinkedBehaviour.TYPE);
+        counter.freqId = BlockEntityBehaviour.get(h.getLevel(), stock, LogisticallyLinkedBehaviour.TYPE).freqId;
+        PackagerBlockEntity packs = (PackagerBlockEntity) h.getLevel().getBlockEntity(packager);
+        play(c, new ArrayList<>(List.of(
+            new Step("it says READY", () -> c.shows().contains("READY"), () -> {
+                h.assertTrue(c.grid.buses().fitting(ports.get(0)) == null ^ c.grid.buses().fitting(second) == null, "one Meter Port to a bus");
+                c.keyboard().feed("wait 20:print meter(1);\" \";meter$(1)\r");
+            }),
+            new Step("it reads the supply's volts", () -> c.shows().contains("5 5"), () -> c.keyboard().feed("link 3,9:print 100+link(2)\r")),
+            new Step("it hears a link", () -> c.shows().contains("115"), () -> {}),
+            new Step("and is heard by one", () -> ((RedstoneLinkBlockEntity) h.getLevel().getBlockEntity(hears)).getReceivedSignal() == 9, () -> {
+                h.getLevel().setBlock(sends.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+                c.keyboard().feed("link 3,0:wait 8:print 2*150+link(2)\r");
+            }),
+            new Step("the link goes quiet", () -> c.shows().contains("300"), () -> {
+                h.assertTrue(((RedstoneLinkBlockEntity) h.getLevel().getBlockEntity(hears)).getReceivedSignal() == 0, "and so does the port");
+                c.keyboard().feed("print stock(\"iron ingot\");stock(\"dirt\");stock$(1)\r");
+            }),
+            new Step("it counts the barrel", () -> c.shows().contains("400IRON INGOT"), () ->
+                c.keyboard().feed("order 12,\"iron ingot\",\"press\":print sent;\" of \";sent+stock(\"minecraft:iron ingot\")\r")),
+            new Step("it has some sent", () -> c.shows().contains("12 OF 40"), () -> {}),
+            new Step("in a package", () -> !packs.heldBox.isEmpty(), () -> {
+                h.assertTrue(PackageItem.getAddress(packs.heldBox).equals("PRESS"), "to where it was sent: " + PackageItem.getAddress(packs.heldBox));
+                h.assertTrue(PackageItem.getContents(packs.heldBox).getStackInSlot(0).getCount() == 12, "with all that was asked for");
+                h.succeed();
+            }))));
+    }
+
+    /** One of Create's Redstone Links on the floor. */
+    private static BlockPos radio(Computer c, BlockPos at, boolean hears, ItemStack family, Item colour) {
+        BlockPos p = c.put(at, AllBlocks.REDSTONE_LINK.getDefaultState().setValue(RedstoneLinkBlock.FACING, Direction.UP).setValue(RedstoneLinkBlock.RECEIVER, hears));
+        var registries = c.h.getLevel().registryAccess();
+        CompoundTag tag = c.h.getLevel().getBlockEntity(p).saveWithoutMetadata(registries);
+        tag.putBoolean("Transmitter", !hears);
+        tag.put("FrequencyFirst", family.saveOptional(registries));
+        tag.put("FrequencyLast", new ItemStack(colour).saveOptional(registries));
+        c.h.getLevel().getBlockEntity(p).loadWithComponents(tag, registries);
+        c.h.getLevel().neighborChanged(p, Blocks.REDSTONE_BLOCK, p.below());
+        return p;
     }
 
     /** What is waited for, and what is done once it is so. */

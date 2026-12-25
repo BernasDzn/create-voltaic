@@ -386,6 +386,14 @@ public final class Circuit {
             return memories[k];
         }
 
+        /**
+         * Whether word {@code w} of memory {@code k} is being read or written just now, so that its cells have it and not
+         * the array: what is put into that would be lost.
+         */
+        public boolean open(int k, int w) {
+            return switched != null && at != null && switched.open(firstMemory + k, w);
+        }
+
         /** Has {@code told} hear of every word of memory {@code k} that is written, as it is written, and of -1 when all of them may have changed. */
         public void whenWritten(int k, java.util.function.IntConsumer told) {
             listeners[k] = told;

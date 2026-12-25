@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "voltaic:block/stock_port"
+    },
+    "facing=east": {
+      "model": "voltaic:block/stock_port",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "voltaic:block/stock_port",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voltaic:block/stock_port",
+      "y": 270
+    }
+  }
+}

@@ -17,8 +17,12 @@
  */
 package io.github.bernasdzn.voltaic;
 
+import com.simibubi.create.foundation.blockEntity.renderer.SmartBlockEntityRenderer;
 import io.github.bernasdzn.voltaic.content.bus.KeyboardBlockEntity;
 import io.github.bernasdzn.voltaic.content.bus.LedScreenBlockEntity;
+import io.github.bernasdzn.voltaic.content.bus.LinkPortBlockEntity;
+import io.github.bernasdzn.voltaic.content.bus.MeterPortBlockEntity;
+import io.github.bernasdzn.voltaic.content.bus.StockPortBlockEntity;
 import io.github.bernasdzn.voltaic.content.electrolysis.ElectrodeBlockEntity;
 import io.github.bernasdzn.voltaic.content.legacy.LegacyMachineBlockEntity;
 
@@ -113,6 +117,22 @@ public final class VoltaicBlockEntityTypes {
     public static final BlockEntityEntry<KeyboardBlockEntity> KEYBOARD = REGISTRATE
         .blockEntity("keyboard", KeyboardBlockEntity::new)
         .validBlocks(VoltaicBlocks.KEYBOARD)
+        .register();
+
+    public static final BlockEntityEntry<MeterPortBlockEntity> METER_PORT = REGISTRATE
+        .blockEntity("meter_port", MeterPortBlockEntity::new)
+        .validBlocks(VoltaicBlocks.METER_PORT)
+        .register();
+
+    public static final BlockEntityEntry<LinkPortBlockEntity> LINK_PORT = REGISTRATE
+        .blockEntity("link_port", LinkPortBlockEntity::new)
+        .validBlocks(VoltaicBlocks.LINK_PORT)
+        .renderer(() -> SmartBlockEntityRenderer::new)
+        .register();
+
+    public static final BlockEntityEntry<StockPortBlockEntity> STOCK_PORT = REGISTRATE
+        .blockEntity("stock_port", StockPortBlockEntity::new)
+        .validBlocks(VoltaicBlocks.STOCK_PORT)
         .register();
 
     public static final BlockEntityEntry<DraftingTableBlockEntity> DRAFTING_TABLE = REGISTRATE

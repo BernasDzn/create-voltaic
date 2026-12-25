@@ -347,6 +347,121 @@ wirein: tax
 @all:   lda WIRES
         rts
 
+; ---- the ports ---------------------------------------------------------------------------------------------------------------
+
+; what line A of the meters says, as a number
+meter:  jsr mline
+@l:     ldx METERS+1
+        lda METERS
+        cpx METERS+1            ; (it may just be changing)
+        bne @l
+        rts
+metertext: jsr mline
+        jsr temp
+        ldy METERS+2
+@c:     lda METERS+2,y
+        sta (S1),y
+        dey
+        bpl @c
+        jmp made
+mline:  dec a
+        cmp #32
+        bcs range2
+        sta METERS+PAGE
+        sta METERS+THERE
+        cmp METERS+THERE
+        beq p_r
+e_port: jsr error
+        .byte "NO SUCH PORT", 0
+range2: jmp e_range
+
+linkin: jsr channel
+        lda LINKS,y
+        ldx #0
+        rts
+linkout: jsr channel
+        lda T0
+        cmp #16
+        bcc @s
+        lda #15                 ; (whatever is so counts as full)
+@s:     sta LINKS+16,y
+p_r:    rts
+channel: dec a
+        cmp #16
+        bcs range2
+        tay
+        lda #0
+        sta LINKS+PAGE
+        sta LINKS+THERE
+        cmp LINKS+THERE
+        bne e_port
+        rts
+
+stock:  ldy #1
+        jsr onpage
+        lda #1
+; asks for A and waits for the answer
+ask:    stz STOCKS+PAGE
+        sta STOCKS
+@w:     lda STOCKS
+        bne @w
+        lda STOCKS+1
+        ldx STOCKS+2
+        rts
+many:   sta MANY
+        stx MANY+1
+        rts
+thing:  ldy #1
+; the text A X goes on page Y
+onpage: sta S0
+        stx S0+1
+        sty STOCKS+PAGE
+        sty STOCKS+THERE
+        cpy STOCKS+THERE
+        bne e_port
+        lda (S0)
+        tay
+@c:     lda (S0),y
+        sta STOCKS,y
+        dey
+        bpl @c
+        rts
+order:  ldy #2
+        jsr onpage
+        lda MANY
+        ldx MANY+1
+        ldy #2
+        jsr askfor
+        sta SENT
+        stx SENT+1
+        rts
+; Y, with the number A X
+askfor: stz STOCKS+PAGE
+        sta STOCKS+1
+        stx STOCKS+2
+        tya
+        bra ask
+stockname: phx
+        pha
+        ldy #1
+        sty STOCKS+PAGE
+        sty STOCKS+THERE
+        cpy STOCKS+THERE
+        bne e_port
+        pla
+        plx
+        ldy #3
+        jsr askfor
+        jsr temp
+        lda #1
+        sta STOCKS+PAGE
+        ldy STOCKS
+@c:     lda STOCKS,y
+        sta (S1),y
+        dey
+        bpl @c
+        jmp made
+
 ; ---- keys and time ---------------------------------------------------------------------------------------------------------
 
 ; the key struck, or 0
@@ -1910,7 +2025,8 @@ help:   .byte "10 PRINT ", '"', "HI", '"', "  A LINE WITH A NUMBER IS KEPT", 13
         .byte "+ - * / MOD AND OR XOR NOT = < >", 13
         .byte "RND ABS SGN SQR SIN COS TIME KEY HELD IN", 13
         .byte "WIDTH HEIGHT CHAR PEEK LEN ASC VAL", 13
-        .byte "CHR$ STR$ LEFT$ RIGHT$ MID$ KEY$", 13, 0
+        .byte "CHR$ STR$ LEFT$ RIGHT$ MID$ KEY$", 13
+        .byte "METER METER$ LINK STOCK STOCK$ ORDER SENT", 13, 0
 
 ; LOAD name, or LOAD alone for the names there are; what isn't in here is looked for on the tape. A program in here is what
 ; the memory held once it had been typed in: its name, how long the rest is, then what images says
@@ -1953,7 +2069,10 @@ c_load: jsr peek
 @end:   jsr say
         .byte "LOAD TAPE FOR ONE FROM A TAPE", 13, 0
         jmp ready
-@this:  jsr after               ; (PTR is where the rest begins)
+@this:  jsr loadit
+        jmp ready
+; the program image has found
+loadit: jsr after               ; (PTR is where the rest begins)
         ldy #0
 @h:     lda (PTR),y
         ldx heads,y
@@ -1998,8 +2117,7 @@ c_load: jsr peek
         lda #HEADB
         sta PREV
         stz PREV+1
-        jsr clear
-        jmp ready
+        jmp clear
 heads:  .byte NVAR, REFS, REFS+1, HTOP, HTOP+1, HEADB, HEADB+1, RUNJ+1, RUNJ+2
 headend:
 ; copies what goes from A X up to the address at Y
