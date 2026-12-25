@@ -284,7 +284,7 @@ public final class VoltaicPonderScenes {
         scene.idle(10);
         lamp(scene, lamp, 5);
         scene.overlay().showText(90)
-            .text("In a minute or two it is warm and gives 12 V: enough for a 12 V bulb, a radio receiver or a logic board")
+            .text("It takes a few minutes to warm up. Then it gives 12 V: enough for a 12 V bulb, a radio receiver or a logic board")
             .pointAt(util.vector().centerOf(lamp))
             .placeNearTarget();
         scene.idle(100);

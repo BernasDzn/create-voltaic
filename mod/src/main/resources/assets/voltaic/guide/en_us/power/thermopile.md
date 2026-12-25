@@ -10,7 +10,7 @@ terminals:
   +: The output. 12 V over a campfire, or 24 V with the sections in series.
   -: The other side of the output.
 ---
-Put it on top of a campfire and wire up what needs a little power: a radio receiver, a logic board, a 12 V bulb. It needs no shaft, makes no noise and never runs out while the fire burns.
+Put it on top of a campfire and wire up what needs a little power: a radio receiver, a logic board, a 12 V bulb. It needs no shaft, makes no noise and never runs out while the fire burns. Give it two minutes to get going, and four to get as hot as it will.
 
 ```rig
 block: _ minecraft:campfire[lit=true,facing=south] 0 0 0
@@ -45,7 +45,7 @@ Only the **difference** counts. A pile that is hot all round gives nothing. So g
 |---|---|
 | Open air | The usual case. Every side that is walled up makes the fins hotter. |
 | An [Encased Fan](item:create:encased_fan) blowing on it, or drawing air past it | About 15 % more |
-| Water or ice against its sides | 20 to 40 % more |
+| Water or ice against its sides | 20 to 30 % more |
 | Lava, or a fan blowing through fire | Less, or a voltage the wrong way round |
 
 ## What to put under it

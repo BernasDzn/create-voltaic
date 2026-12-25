@@ -9,12 +9,13 @@ groups:
   control: Holding the voltage
   convert: Changing it
 ---
-Every network needs a source. A [Dynamo](item:voltaic:dynamo) on a water wheel is enough for a workshop; a [Station Dynamo](item:voltaic:station_dynamo) or an [Alternator](item:voltaic:alternator) on a steam engine runs a factory.
+Every network needs a source. A [Dynamo](item:voltaic:dynamo) on a water wheel is enough for a workshop; a [Station Dynamo](item:voltaic:station_dynamo) or an [Alternator](item:voltaic:alternator) on a steam engine runs a factory. Where there is no shaft, a [Thermopile](item:voltaic:thermopile) on a campfire gives the few watts that a radio or a logic board needs.
 
 ## Voltages you will meet
 
 | Voltage | Who makes it | Who uses it |
 |---|---|---|
+| 12 V or 24 V DC | thermopile | circuit boards, 12 V bulbs |
 | 120 V DC | dynamo, battery, rectifier | lamps, DC motor, heater, electrodes, relays, board machines |
 | 240 V DC | station dynamo | a factory's main bus, 240 V lamps |
 | 240 V AC, 50 Hz | low side of a transformer | induction motor, rectifier, 240 V lamps |

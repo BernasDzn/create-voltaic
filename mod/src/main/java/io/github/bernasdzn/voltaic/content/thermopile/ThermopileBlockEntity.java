@@ -234,8 +234,9 @@ public class ThermopileBlockEntity extends SmartBlockEntity implements IHaveGogg
         tooltip.add(line(ChatFormatting.AQUA, "cold", celsius(cold)));
         double watts = Math.abs(voltage * current);
         if (heatIn > 1) {
-            tooltip.add(line(ChatFormatting.GRAY, "flow", Units.si(heatIn, "W"),
-                String.format(Locale.ROOT, "%.1f", 100 * watts / heatIn)));
+            double percent = 100 * watts / heatIn;
+            tooltip.add(percent < 0.05 ? line(ChatFormatting.GRAY, "flow_idle", Units.si(heatIn, "W"))
+                : line(ChatFormatting.GRAY, "flow", Units.si(heatIn, "W"), String.format(Locale.ROOT, "%.1f", percent)));
         }
         if (hot >= TOO_HOT) {
             tooltip.add(line(ChatFormatting.RED, "too_hot"));
