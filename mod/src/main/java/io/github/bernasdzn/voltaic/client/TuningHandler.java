@@ -69,8 +69,8 @@ public final class TuningHandler {
     private static final double SLOW = 120, QUICK = 700;
     /** Positions a pixel when slow. */
     private static final double FINE = 0.2;
-    /** How long the slider stays after the hand lets go, and how long a setting just made is trusted over the server's news. */
-    private static final long LINGER_MS = 700, TRUST_MS = 1500;
+    /** How long a setting just made is trusted over the server's news. */
+    private static final long TRUST_MS = 1500;
     /** The sensitivity at which Minecraft's turn, (0.6 s + 0.2)^3, comes to nothing. */
     private static final double STILL = -1 / 3.0;
 
@@ -299,11 +299,11 @@ public final class TuningHandler {
 
     static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (dial == null || mc.options.hideGui || mc.screen != null || !held && (Util.getMillis() - letGoAt > LINGER_MS)) {
+        if (dial == null || mc.options.hideGui || mc.screen != null || !held) {
             return;
         }
         Font font = mc.font;
-        Component hint = Component.translatable(held && dragged ? "voltaic.tuning.release" : "voltaic.tuning.drag",
+        Component hint = Component.translatable(dragged ? "voltaic.tuning.release" : "voltaic.tuning.drag",
             Component.keybind("key.use"));
         int bar = barWidth();
         int width = Math.max(bar + 24, Math.max(font.width(dial.title()), font.width(hint)) + 10);
