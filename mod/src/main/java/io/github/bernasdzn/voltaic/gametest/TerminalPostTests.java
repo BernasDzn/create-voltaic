@@ -33,6 +33,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -122,6 +124,53 @@ public final class TerminalPostTests {
         }
         h.assertTrue(looked > 500, "looked at " + looked + " terminals");
         h.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        h.succeed();
+    }
+
+    /**
+     * tools/machines/terminals.json, which the schematics' wires go by, has every block's terminals where the game has them. A stale
+     * one is written anew.
+     */
+    @GameTest(template = "bench", timeoutTicks = 100)
+    public static void toolsKnowTheTerminals(GameTestHelper h) throws IOException {
+        if (RadioGameTests.skip(h, "toolsKnowTheTerminals")) {
+            return;
+        }
+        List<String> lines = new ArrayList<>();
+        for (Block b : BuiltInRegistries.BLOCK) {
+            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(b);
+            if (!id.getNamespace().equals(Voltaic.MOD_ID) || !(b instanceof ElectricalBlock eb) || b == VoltaicBlocks.CIRCUIT_BOARD.get()) {
+                continue;
+            }
+            TreeSet<String> states = new TreeSet<>();
+            for (BlockState state : b.getStateDefinition().getPossibleStates()) {
+                StringBuilder way = new StringBuilder(), at = new StringBuilder();
+                for (var p : List.of("face", "facing", "axis")) {
+                    for (var q : state.getProperties()) {
+                        if (q.getName().equals(p)) {
+                            way.append(way.isEmpty() ? "" : ",").append(state.getValue(q).toString().toLowerCase(java.util.Locale.ROOT));
+                        }
+                    }
+                }
+                for (int t = 0; t < eb.terminalCount(state); t++) {
+                    if (eb.hasTerminal(state, t)) {
+                        Vec3 v = eb.terminalAnchor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, state, t);
+                        String label = eb.terminalLabel(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, state, t);
+                        at.append(at.isEmpty() ? "" : ", ").append(String.format(java.util.Locale.ROOT, "[%d, \"%s\", %.4f, %.4f, %.4f]", t,
+                            label == null ? "" : label.substring(label.lastIndexOf('.') + 1), v.x, v.y, v.z));
+                    }
+                }
+                states.add("\"" + way + "\": [" + at + "]");
+            }
+            lines.add("\"" + id + "\": {\n  " + String.join(",\n  ", states) + "\n}");
+        }
+        String now = "{\n" + String.join(",\n", lines) + "\n}\n";
+        Path file = Path.of(System.getProperty("voltaic.layouts", "docs/layouts/radio")).resolve("../../../tools/machines/terminals.json").normalize();
+        boolean same = Files.exists(file) && Files.readString(file).equals(now);
+        if (!same) {
+            Files.writeString(file, now);
+        }
+        h.assertTrue(same, "terminals.json was out of date; it is written anew, build the machines again");
         h.succeed();
     }
 

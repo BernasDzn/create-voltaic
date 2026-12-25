@@ -2131,6 +2131,10 @@ public final class Board {
         for (int p = 0; p < pinNet.length; p++) {
             if (design.pins().get(p).kind() == BoardDesign.PinKind.VCC && pinEdge[p] >= 0) {
                 double ohms = edgeResistors.get(pinEdge[p]).resistance();
+                if (ohms > STIFF_OHMS && whole().makes(nodeOfNet[pinNet[p]])) {
+                    stiff.put(nodeOfNet[pinNet[p]], design.supplyOf(design.pins().get(p)));
+                    continue;
+                }
                 held &= ohms <= SUPPLIED_OHMS;
                 if (ohms <= STIFF_OHMS) {
                     stiff.put(nodeOfNet[pinNet[p]], edgeSources.get(pinEdge[p]).voltage());
@@ -2138,6 +2142,22 @@ public final class Board {
             }
         }
         return held;
+    }
+
+    /** Whether a voltage regulator on this board, or on one of its cards, has its output on {@code node}. */
+    private boolean makes(int node) {
+        return any(b -> {
+            for (BoardDesign.Part part : b.design.parts()) {
+                if (part.kind().isRegulator()) {
+                    int[] out = part.terminals()[List.of(part.kind().leadNames()).indexOf("OUT")];
+                    int net = b.netAt(out[0], out[1]);
+                    if (net >= 0 && b.nodeOfNet[net] == node) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        });
     }
 
     /** Whether something holds this board's supply pin up, as far as it has heard. */

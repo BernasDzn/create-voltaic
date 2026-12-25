@@ -44,6 +44,25 @@ def supply():
     return b
 
 
+def regulators():
+    """The power card for a rough supply, 8 to 15 volts from a dynamo that turns slowly: three regulators side by side make the
+    bus's five."""
+    b = card('Regulator Card')
+    b.part('ELECTROLYTIC', ['raw', 'gnd'], '470u')
+    b.part('ELECTROLYTIC', ['vcc', 'gnd'], '220u')
+    b.part('ELECTROLYTIC', ['vcc', 'gnd'], '220u')
+    b.part('TVS', ['raw', 'gnd'], 18)
+    for _ in range(3):
+        b.part('REGULATOR_5V', {'IN': 'raw', 'GND': 'gnd', 'OUT': 'vcc'})
+    b.part('VOLTMETER', ['vcc', 'gnd'], 10, at=(6, 4, 0))
+    b.r('470', 'vcc', 'on')
+    b.led('green', 'on', 'gnd', at=(15, 1, 1))
+    b.pin('GND', 'gnd', 'GND', at=(5, 14))
+    b.pin('VCC', 'vcc', 'VCC', at=(10, 14))
+    b.pin('VCC', 'raw', 'RAW', at=(14, 14), volts=9)
+    return b
+
+
 def lamps(name, bits, colour, beats=False):
     """Eight lamps for eight wires of the bus. They show how those stood when SHOW last went up: an eye can't follow twelve
     thousand cycles a second, but it can six of them, one in 2048. One of the cards counts."""
@@ -223,7 +242,8 @@ def own():
 
 
 def machine(m):
-    m.design('own')     # (for the drafting table's saved layouts)
+    m.design('own')     # (these two for the drafting table's saved layouts)
+    m.design('regulators')
     for name, drawing in (('power', 'supply'), ('clock', 'clock'), ('high', 'lamps_high'), ('low', 'lamps_low'), ('data', 'lamps_data'),
                           ('processor', 'processor'), ('memory', 'memory'), ('program', 'program'),
                           ('tape', 'tape'), ('inputs', 'inputs'), ('outputs', 'outputs')):

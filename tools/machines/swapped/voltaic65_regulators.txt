@@ -1,0 +1,12 @@
+f2e42a8dae87a327bd53058ea93cb05e
+gnd vcc
+raw gnd
+vcc gnd
+vcc gnd
+raw gnd
+raw gnd vcc
+raw gnd vcc
+raw gnd vcc
+vcc gnd
+vcc on
+on gnd

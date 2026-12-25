@@ -302,6 +302,22 @@ class BoardBusTest {
         on.forEach(b -> assertFalse(b.burnt(), () -> b.design().name() + ": " + b.burnCause()));
     }
 
+    /** Its five volts from the bus's own regulators, which get a rough ten. */
+    @Test
+    void theComputerRunsFromRoughVolts() throws IOException {
+        List<BoardDesign> boards = new ArrayList<>();
+        for (String n : List.of("processor", "memory", "program", "clock", "regulators")) {
+            boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve("voltaic65_" + n + ".pcb")).trim()));
+        }
+        LedScreen screen = new LedScreen(2, 1, Programs.font());
+        plugIn(boards, screen, new Keyboard());
+        ((SignalSourceDevice) supply).setWaveform(Waveform.dc(10));
+        wire(supply, 0, on.get(4), "RAW");
+        wire(supply, 1, on.get(4), "GND");
+        waitFor(screen, "READY.");
+        assertEquals(5, bus.supplyVoltage(), 0.05);
+    }
+
     @Test
     void aMeterPortFindsTheNumberInAText() {
         Object[][] cases = {{"119.6 V", 120}, {"-2.35 kW", -2350}, {"2.4k", 2400}, {"1,234 Items", 1234}, {"1.234,5", 1235}, {"3,5 A", 4}, {"", 0},

@@ -92,6 +92,11 @@ public final class BusGameTests {
         final BlockPos duct, screen, keys, supply;
 
         Computer(GameTestHelper h) {
+            this(h, 5);
+        }
+
+        /** {@code volts}: 5, or more for its regulator card to make 5 of. */
+        Computer(GameTestHelper h, double volts) {
             this.h = h;
             grid = LevelGrid.get(h.getLevel());
             for (int i = 0; i < CARDS.length; i++) {
@@ -110,21 +115,37 @@ public final class BusGameTests {
             }
             screen = h.absolutePos(new BlockPos(10, 4, 9));
             keys = put(new BlockPos(9, 5, 9), VoltaicBlocks.KEYBOARD.getDefaultState().setValue(Placement.HORIZONTAL_FACING, Direction.NORTH));
-            supply = ComputerGameTests.source(h, grid, new BlockPos(5, 2, 9), false, s -> s.putDouble("voltage", 5));
-            wire(BoardDesign.PinKind.VCC, 0);
-            wire(BoardDesign.PinKind.GND, 1);
+            supply = ComputerGameTests.source(h, grid, new BlockPos(5, 2, 9), false, s -> s.putDouble("voltage", volts));
+            if (volts == 5) {
+                wire(boards.get(0), CARDS[0], "VCC", 0);
+                wire(boards.get(0), CARDS[0], "GND", 1);
+            } else {
+                BlockPos card = put(new BlockPos(8, 4, 8), VoltaicBlocks.CIRCUIT_BOARD.getDefaultState()
+                    .setValue(CircuitBoardBlock.FACE, AttachFace.WALL).setValue(CircuitBoardBlock.FACING, Direction.NORTH));
+                put(new BlockPos(8, 4, 9), VoltaicBlocks.BACKPLANE.getDefaultState());
+                setCard(card, "regulators");
+                wire(card, "regulators", "RAW", 0);
+                wire(card, "regulators", "GND", 1);
+            }
         }
 
         /** Another layout on board {@code i}. */
         void setCard(int i, String name) {
-            BlockPos at = boards.get(i);
+            setCard(boards.get(i), name);
+        }
+
+        private void setCard(BlockPos at, String name) {
             ((CircuitBoardBlockEntity) h.getLevel().getBlockEntity(at)).setCard(CircuitCardItem.make(layout(name)));
             grid.ensureDevice(at, h.getLevel().getBlockState(at));
         }
 
-        private void wire(BoardDesign.PinKind kind, int pole) {
-            BlockPos clock = boards.get(0);
-            grid.connect(supply, pole, clock, ComputerGameTests.pin(layout(CARDS[0]), kind, 1), Wire.Gauge.HEAVY, 3);
+        private void wire(BlockPos board, String name, String pin, int pole) {
+            BoardDesign d = layout(name);
+            int i = 0;
+            while (!d.pins().get(i).name().equals(pin)) {
+                i++;
+            }
+            grid.connect(supply, pole, board, i, Wire.Gauge.HEAVY, 3);
         }
 
         private BlockPos put(BlockPos rel, BlockState state) {
@@ -281,6 +302,29 @@ public final class BusGameTests {
             new Step("in a package", () -> !packs.heldBox.isEmpty(), () -> {
                 h.assertTrue(PackageItem.getAddress(packs.heldBox).equals("PRESS"), "to where it was sent: " + PackageItem.getAddress(packs.heldBox));
                 h.assertTrue(PackageItem.getContents(packs.heldBox).getStackInSlot(0).getCount() == 12, "with all that was asked for");
+                h.succeed();
+            }))));
+    }
+
+    /** Its five volts made by the bus's own regulator card out of a rough ten, with the whole screen white and with it dark. */
+    @GameTest(template = "machine_hall", timeoutTicks = 1200, batch = "ports")
+    public static void computerRunsFromRoughVolts(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "computerRunsFromRoughVolts")) {
+            return;
+        }
+        Computer c = new Computer(h, 10);
+        long[] since = {0};
+        java.util.function.DoubleSupplier volts = () -> c.grid.buses().at(c.duct).circuit().wireVoltage("+5V");
+        play(c, new ArrayList<>(List.of(
+            new Step("it says READY", () -> c.shows().contains("READY"), () -> c.keyboard().feed("color 15,15:cls:wait 60:color 15,0:cls:print 6*7\r")),
+            new Step("the screen is white", () -> c.shows().isBlank(), () -> since[0] = h.getTick()),
+            new Step("for a second", () -> h.getTick() == since[0] + 20, () -> {
+                RadioGameTests.log(h, "volts with a white screen " + volts.getAsDouble());
+                h.assertTrue(volts.getAsDouble() > 4.7, "five volts for a white screen, not " + volts.getAsDouble());
+            }),
+            new Step("it still runs", () -> c.shows().contains("42"), () -> {
+                RadioGameTests.log(h, "volts with a dark one " + volts.getAsDouble());
+                h.assertTrue(volts.getAsDouble() < 5.2, "not more than five either, " + volts.getAsDouble());
                 h.succeed();
             }))));
     }
