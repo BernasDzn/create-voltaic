@@ -131,7 +131,7 @@ def quotient_high():
 # ---- the microprogram ------------------------------------------------------------
 
 GA, SH, XEN, BEGIN, ZA, FLIP, COUNT0, BUSY, LSH = (1 << i for i in range(9))
-TRUE, MD, MORE, LAST, SKIP, MUL, PLAIN, DIV = range(8)
+TRUE, MD, MORE, LAST, SKIP, MUL, PLAIN = range(7)
 # state: (what it does, the condition it looks at, where it goes when that is so; else on to the next)
 PROGRAM = [
     (XEN, TRUE, 1),                       # 0  at rest; the clock only runs once an operator key starts it
@@ -142,10 +142,10 @@ PROGRAM = [
     (BUSY | GA | SH | XEN, MORE, 5),      # 5  below zero: move A into X
     (BUSY | ZA | FLIP, TRUE, 2),          # 6  A <- 0, the other sign, and take X from it
     (BUSY | GA | SH, MORE, 7),            # 7  times, divide: move A into Q
-    (BUSY | ZA | COUNT0, DIV, 13),        # 8  A <- 0; a divide shifts first
-    (BUSY, SKIP, 12),                     # 9  X again? else to the next digit
+    (BUSY | ZA | COUNT0, TRUE, 11),       # 8  A <- 0
+    (BUSY, SKIP, 12),                     # 9  X again? else to the next digit; a divide finds nothing to take from yet
     (BUSY | GA, MUL, 9),                  # 10 A <- A +/- X, counted in Q
-    (BUSY, TRUE, 9),                      # 11 wait for the carry
+    (BUSY, TRUE, 9),                      # 11 wait for the carry, and for the end of clearing A before a shift
     (BUSY, LAST, 14),                     # 12 was that the last digit?
     (BUSY | GA | SH | LSH, TRUE, 11),     # 13 shift A and Q
     (BUSY | COUNT0, MUL, 0),              # 14 a product is ready
@@ -170,7 +170,7 @@ def sequencer():
     code.update({n: [to >> i & 1 for _, _, to in PROGRAM] for i, n in enumerate(j)})
     names = list(code) + sel
     proms = [b.prom(pc, {n: code.get(n, [0] * 16) for n in names[i:i + 8]}) for i in (0, 8)]
-    conditions = {'vcc': TRUE, 'md': MD, 'more': MORE, 'last': LAST, 'skip': SKIP, 'mul': MUL, 'plain': PLAIN, 'div': DIV}
+    conditions = {'vcc': TRUE, 'md': MD, 'more': MORE, 'last': LAST, 'skip': SKIP, 'mul': MUL, 'plain': PLAIN, 'gnd': 7}
     choose = b.part('SELECTOR_8TO1', {**by('D0 D1 D2 D3 D4 D5 D6 D7', conditions), **by('A B C', sel), '/W': '/jump', 'Y': None})
     b.any_order([(p, f'D{n}') for p in proms for n in range(8)])
     b.any_order([(choose, f'D{n}') for n in range(8)])
@@ -187,23 +187,26 @@ def sequencer():
     b.r('2.2k', 'vcc', 'clk')      # LATE and GA
     b.d('clk', 'late')
     b.d('clk', 'ga')
-    b.ins('step', '/reset', 'md', 'more', 'last', 'skip', 'mul', 'plain', 'div')
+    b.ins('step', '/reset', 'md', 'more', 'last', 'skip', 'mul', 'plain')
     b.outs('clk', 'late', '/sh', 'xen', 'begin', '/za', 'flip', '/cnt0', 'busy', 'lsh')
     b.power()
     return b
 
 
 def drive():
-    """Counts the shifts, and clears A and the sign when the microprogram or the C key says so."""
+    """Counts the shifts, and clears A and the sign when the microprogram or the C key says so.
+
+    A divide shifts five times and starts from 15: three is the LAST, and 15 is not.
+    """
     b = Board('V16 Drive', 5, 4, FOUR)
-    b.part('COUNTER_4BIT', {'A': 'from', 'B': 'from', 'C': 'from', 'D': 'from', 'QA': 'n0', 'QB': 'n1', 'QC': None, 'QD': None,
+    b.part('COUNTER_4BIT', {'A': 'from', 'B': 'from', 'C': 'from', 'D': 'from', 'QA': 'n0', 'QB': 'n1', 'QC': 'n2', 'QD': None,
                             'ENP': 'sh', 'ENT': 'vcc', '/LOAD': '/cnt0', 'CLK': 'late', '/CLR': 'vcc', 'RCO': None})
     b.part('QUAD_NAND', {'1A': 'n0', '1B': 'n1', '1Y': 'more', '2A': 'begin', '2B': 'load', '2Y': 'keep',
                          '3A': '/za', '3B': 'keep', '3Y': 'wipe', '4A': 'early', '4B': 'wipe', '4Y': '/wipe'})
     b.part('QUAD_NAND', {'1A': '/ck', '1B': '/wipe', '1Y': 'clra', '2A': '/ck', '2B': 'keep', '2Y': 'clrs',
-                         '3A': 'more', '3B': 'vcc', '3Y': 'last', '4A': '/sh', '4B': 'vcc', '4Y': 'sh'})
+                         '3Y': None, '4A': '/sh', '4B': 'vcc', '4Y': 'sh'})
     b.part('QUAD_NOR', {'1A': '/div', '1B': '/za', '1Y': 'from', '2A': 'late', '2B': 'gnd', '2Y': 'early',
-                        '3A': 'ck', '3B': 'gnd', '3Y': '/ck', '4Y': None})
+                        '3A': 'ck', '3B': 'gnd', '3Y': '/ck', '4A': 'more', '4B': 'n2', '4Y': 'last'})
     b.ins('late', '/sh', 'begin', '/za', '/cnt0', 'load', '/div', 'ck')
     b.outs('more', 'last', 'clra', 'clrs', '/ck')
     b.power()
@@ -486,7 +489,7 @@ def machine(m):
     m.net(f'{op}.MD', f'{sg}.MD', f'{seq}.MD')
     m.net(f'{op}.LOAD', f'{drv}.LOAD')
     m.net(f'{op}.MUL', f'{seq}.MUL', 'multiplier.DEC')
-    m.net(f'{op}.DIV', f'{seq}.DIV', 'quotient.INC', f'{bt}.DIV')
+    m.net(f'{op}.DIV', 'quotient.INC', f'{bt}.DIV')
     m.net(f'{bt}.REST', 'sign_rest.IN', *(f'rest{i}.LIT' for i in range(4)))
     m.net(f'{op}./DIV', f'{drv}./DIV', 'status./DIV')
     for n in ('/ADD', '/SUBT', '/MUL'):
@@ -564,6 +567,8 @@ def schematic(m):
     s.level('status.NEG', 2, 5, 20)
     sum_('12x34=', '0408', 20)
     sum_('99/7=', '0014', 25, '0001')
+    sum_('9876/7=', '1410', 25, '0006')
+    sum_('1234/5=', '0246', 25, '0004')
     sum_('9999+1=', '0000', 10)
     s.level('beat.ERR', 4, 6, 20)
     s.key('keys_120', 'C')
