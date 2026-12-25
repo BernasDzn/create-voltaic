@@ -1,6 +1,7 @@
-fcd3f96facfc20867f2c1c2513e5136a
+1fa8b16000eee5741bb9e7f736516648
 vcc gnd
 vcc a12 a7 a6 a5 a4 a3 a2 a1 a0 d0 d1 d2 gnd d3 d4 d5 d6 d7 ce a10 oe a11 a9 a8 a13 a14 vcc
-rw rw oe a14 a15 ce gnd - gnd gnd - gnd gnd vcc
-vcc on
+rw rw oe io a15 ce gnd - gnd gnd - gnd gnd vcc
+on vcc
 on gnd
+a13 a14 a15 gnd gnd vcc - gnd - - io - - - - vcc

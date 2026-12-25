@@ -1,6 +1,6 @@
-8e2bdcbed052aa61469260968fd41e5c
-vcc gnd
-rw a9 phi2 a14 a8 a15 show gnd - - - - - - - vcc
-show in3 d5 in2 d6 in1 d7 in0 d4 gnd in4 d0 in7 d1 in6 d2 in5 d3 show vcc
-on vcc
+04f2b0f66b406cb9a22b6f0fc50838fa
+gnd vcc
+rw a9 phi2 io a8 vcc show gnd - - - - - - - vcc
+show in2 d4 in1 d5 in3 d6 in0 d7 gnd in7 d0 in6 d3 in5 d1 in4 d2 show vcc
+vcc on
 on gnd

@@ -3,9 +3,11 @@
     python3 tools/computer/asm.py basic.s basic.rom [listing]     32 KB image, $8000 to $FFFF
 
 A line is `label: op operand ; comment`. Labels that start with @ belong to the last one that doesn't. `name = value` names a
-number. Directives: .org, .byte (numbers and "text"), .word, .res n, .align n, .macro name a b ... / .endm (\\a in the body).
-Numbers: 12, $0C, %1100, 'c'. Operators: + - * / & | ^ << >> ( ), < and > for the low and high byte, * for here.
+number. Directives: .org, .byte (numbers and "text"), .word, .res n, .align n, .include "file", .squares 0 or 1, .macro name a b ... / .endm (\\a in the body).
+Numbers: 12, $0C, %1100, 'c'. Operators: + - * / & | ^ << >> ( ), < and > for the low and high byte, * for here. A branch to somewhere too
+far becomes one over a jump; $00FF, with all four digits, isn't taken for the zero page.
 """
+import os
 import re
 import sys
 
@@ -55,6 +57,7 @@ class Assembler:
     def __init__(self):
         self.names, self.listing = {}, []
         self.pass_ = 0
+        self.far = set()
 
     def value(self, text, here, scope):
         """What an expression comes to."""
@@ -164,13 +167,13 @@ class Assembler:
     def run(self, text):
         source = list(self.lines(text))
         before = None
-        for self.pass_ in range(12):
-            self.unknown = None
+        for self.pass_ in range(40):
+            self.unknown = set()
             out = self.once(source)
             if before == self.names and not self.unknown:
                 return out
             before = dict(self.names)
-        raise SyntaxError(f'unknown name {self.unknown}')
+        raise SyntaxError('unknown: ' + ', '.join(sorted(self.unknown)))
 
     def once(self, source):
         pc, scope, out = 0x8000, '', {}
@@ -181,7 +184,7 @@ class Assembler:
             try:
                 return self.value(t, pc, scope)
             except Unknown as e:
-                self.unknown = f'{e} (line {n})'
+                self.unknown.add(f'{e} (line {n})')
                 return or_else
         for index, (n, line) in enumerate(source):
             try:
@@ -211,7 +214,9 @@ class Assembler:
                 if word == '.align':
                     pc = -(-pc // val(rest)) * val(rest)
                     continue
-                if word in ('.byte', '.word'):
+                if word == '.squares':          # a quarter of the squares of 0 to 510, the low bytes or the high
+                    data = [i * i // 4 >> 8 * val(rest) & 255 for i in range(511)]
+                elif word in ('.byte', '.word'):
                     for p in re.findall(r'"(?:\\.|[^"])*"|(?:\'(?:\\.|.)\'|[^,"])+', rest):
                         p = p.strip()
                         if not p:
@@ -242,8 +247,12 @@ class Assembler:
         if 'rel' in modes:
             v = val(r, pc + 2)
             d = v - pc - 2
-            if self.pass_ > 3 and not -128 <= d <= 127:
-                raise SyntaxError(f'{d} is too far')
+            # what is too far takes a jump, and keeps it, so that the passes come to an end
+            if self.pass_ > 0 and not -128 <= d <= 127:
+                self.far.add(index)
+            if index in self.far:
+                jump = [0x4C, v & 255, v >> 8 & 255]
+                return jump if word == 'bra' else [modes['rel'] ^ 0x20, 3] + jump
             return [modes['rel'], d & 255]
         if not r:
             return [modes['imp'] if 'imp' in modes else modes['acc']]
@@ -258,7 +267,7 @@ class Assembler:
             if short in modes and long_ not in modes:
                 return [modes[short], v & 255]
             # (what was long once stays long, so that the passes come to an end)
-            if short in modes and 0 <= v < 256 and not self.sizes.get(key):
+            if short in modes and 0 <= v < 256 and not self.sizes.get(key) and not re.fullmatch(r'\$[0-9A-Fa-f]{4}', text):
                 return [modes[short], v]
             self.sizes[key] = self.pass_ > 0 and v > 255
             return [modes[long_], v & 255, v >> 8 & 255]
@@ -282,9 +291,14 @@ def assemble(text):
     return a.run(text), a.names, a.listing
 
 
+def source(path):
+    """A file with those it includes."""
+    with open(path) as f:
+        return re.sub(r'(?m)^\s*\.include\s+"(.+)"\s*$', lambda m: source(os.path.join(os.path.dirname(path), m[1])), f.read())
+
+
 if __name__ == '__main__':
-    with open(sys.argv[1]) as f:
-        code, names, listing = assemble(f.read())
+    code, names, listing = assemble(source(sys.argv[1]))
     image = bytearray([255] * 32768)
     for at, b in code.items():
         image[at - 0x8000] = b
@@ -294,5 +308,5 @@ if __name__ == '__main__':
         with open(sys.argv[3], 'w') as f:
             for pc, data, line, n in listing:
                 f.write(f'{pc:04X}  {" ".join(f"{b:02X}" for b in data[:8]):24} {line}\n')
-    rom = [a for a in code if a >= 0xC000]
-    print(f'{len(rom)} bytes of 16384')
+    rom = [a for a in code if a >= 0xA000]
+    print(f'{len(rom)} bytes of 24576')

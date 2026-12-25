@@ -43,11 +43,14 @@ module vt65c02 (
     wire m_indy = is01 & col == 3'b100;
     wire m_ptr  = m_indx | m_indy | indzp;
     wire ldxy   = row == 3'b101 | row == 3'b100;                     // LDX/STX use Y where others use X
-    wire useyi  = is10 & ldxy & ir[4];                               // zp,Y and abs,Y of LDX and STX
-    wire m_zp   = col == 3'b001 & ~(grp == 2'b11);
-    wire m_zpx  = col == 3'b101 & ~(grp == 2'b11);
-    wire m_abs  = col == 3'b011 & ~(grp == 2'b11);
-    wire m_absx = col == 3'b111 & ~(grp == 2'b11);
+    wire useyi  = is10 & ldxy & ir[4] & ir != 8'h9E;                               // zp,Y and abs,Y of LDX and STX
+    // (TRB stands where others have an index, and so does STZ of an address)
+    wire bare   = ir == 8'h14 | ir == 8'h1C | ir == 8'h9C;
+    wire plain  = ~(grp == 2'b11);
+    wire m_zp   = (col == 3'b001 | ir == 8'h14) & plain;
+    wire m_zpx  = col == 3'b101 & plain & ~bare;
+    wire m_abs  = (col == 3'b011 | ir == 8'h1C | ir == 8'h9C) & plain;
+    wire m_absx = col == 3'b111 & plain & ~bare;
     wire m_absy = is01 & col == 3'b110;
     wire m_imm  = is01 & col == 3'b010 | is00 & col == 3'b000 & ir[7] & ~bra
                 | is10 & col == 3'b000 & (ir == 8'hA2 | ~ir[7] | ir[6] | ir == 8'h82);
@@ -65,7 +68,7 @@ module vt65c02 (
     wire sta = is01 & row == 3'b100 & ~ir_89 | ir == 8'h92;
     wire ir_89 = ir == 8'h89;                                        // BIT #
     wire stx = is10 & row == 3'b100 & (m_zp | m_zpx | m_abs);
-    wire sty = is00 & row == 3'b100 & (m_zp | m_zpx | m_abs);
+    wire sty = is00 & row == 3'b100 & (m_zp | m_zpx | m_abs) & ~stz;
     wire store = sta | stx | sty | stz;
     wire tsb = ir == 8'h04 | ir == 8'h0C, trb = ir == 8'h14 | ir == 8'h1C;
     wire shiftm = is10 & ~ir[7] & (m_zp | m_zpx | m_abs | m_absx);
@@ -155,7 +158,6 @@ module vt65c02 (
     wire [7:0] r = {8{isand}} & ge | {8{isor}} & (pr | ge) | {8{adds | isxor}} & sum
         | {8{left}} & {p[6:0], rotate} | {8{right}} & {rotate, p[7:1]};
     wire zero = ~|r;
-    wire [7:0] tested = {8{work & (tsb)}} & (p & q);                 // TSB's Z is of A AND M
 
     // ---- where things go ----------------------------------------------------------------------
     wire irq_due = ~irq_n & ~fi;
@@ -194,8 +196,8 @@ module vt65c02 (
             pcl <= pcload ? (st == TARGET ? al : t) : bra1 ? r : pcnext[7:0];
         if (pcinc & (&pcl) | pcload | bra2)
             pch <= pcload ? di : bra2 ? r : pcnext[15:8];
-        if (setnz) fn <= work & bitm ? di[7] : r[7];
-        if (setnz) fz <= work & tsb ? ~|(p & q) : zero;
+        if (setnz & ~(ir_89 | tsb | trb)) fn <= work & bitm ? di[7] : r[7];
+        if (setnz) fz <= work & (tsb | trb) ? ~|(di & a) : zero;    // of A AND M, not of what is stored
         if (work & (adc | sbc | bitm & ~ir_89) | oper & clv) fv <= oper & clv ? 1'b0 : bitm ? di[6] : c[7] ^ bin8;
         if (work & (adc | sbc | compare | shiftm) | oper & (shifta | clc | sec))
             fc <= oper & sec | ~(oper & (clc | sec)) & (left ? p[7] : right ? p[0] : c[8]);

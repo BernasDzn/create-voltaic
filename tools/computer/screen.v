@@ -2,8 +2,9 @@
 // processor. It keeps the characters in a memory of its own (so that they can be read back and moved up), draws each
 // from its font into the cells behind the pixels, and has its own oscillator, which only runs while it has work.
 //
-//   write 0  a character where the next one goes; 8 goes back and wipes, 12 clears the screen, 13 starts a new line
-//   write 1  the column of the next character
+//   write 0  a character where the next one goes; 8 goes back and wipes, 12 clears the screen, 13 starts a new line,
+//            14 makes room: what stands from here to the end of the row moves right, 15 takes this one out
+//   write 1  the column of the next character; with bit 7 set it stays there, whatever is written
 //   write 2  its row
 //   write 3  its colours: the light in the low four bits (blue, green, red, bright), the ground in the high four
 //   read 0   the character that stands where the next one goes
@@ -50,14 +51,19 @@ module screen (
     reg [5:0] row, r;
     reg [7:0] colours;
     reg [15:0] held;
-    reg       many, up;           // going through all cells; moving them up a row
+    reg       many, up;           // going through many cells: all of them, moving them up a row or not,
+    reg       side, room;         // or those of a row, from the right if to make room
+    reg       still;
     assign osc_on = asked ^ done;
     wire last_c = c == last_col, last_r = r == last_row;
     wire at_end = col == last_col, at_foot = row == last_row;
     wire cr = data == 8'd13, bs = data == 8'd8, ff = data == 8'd12;
-    wire blank = ~up | last_r;
+    wire here = c == col;
+    wire blank = side ? (room ? here : last_c) : ~up | last_r;
+    wire over = side ? (room ? here : last_c) : last_c & last_r;
+    wire row_only = data[7:1] == 7'd7;
     // a new line: by a 13, or by a character in the last column
-    wire line = state == NEXT ? which == 2'd0 & cr : state == WRITE & ~many & ~bs & at_end;
+    wire line = state == NEXT ? which == 2'd0 & cr : state == WRITE & ~many & ~bs & at_end & ~still;
     always @(posedge osc) begin
         case (state)
         NEXT: begin
@@ -66,14 +72,16 @@ module screen (
                 if (cr) begin
                     if (~at_foot) done <= asked;
                 end else if (ff) begin
-                    many <= 1; up <= 0; state <= SOURCE;
+                    many <= 1; up <= 0; side <= 0; state <= SOURCE;
                     col <= 0; row <= 0;
+                end else if (row_only) begin
+                    many <= 1; side <= 1; room <= ~data[0]; state <= SOURCE;
                 end else begin
                     if (bs & col != 0) col <= col - 7'd1;
                     state <= WRITE;
                 end
             end else begin
-                if (which == 2'd1) col <= data[6:0];
+                if (which == 2'd1) {still, col} <= data;
                 if (which == 2'd2) row <= data[5:0];
                 if (which == 2'd3) colours <= data;
                 done <= asked;
@@ -87,16 +95,16 @@ module screen (
         WRITE: begin
             state <= many ? SOURCE : NEXT;
             if (~many) begin
-                if (~bs & ~at_end) col <= col + 7'd1;
+                if (~bs & ~at_end & ~still) col <= col + 7'd1;
                 if (~(line & at_foot)) done <= asked;
             end
         end
         endcase
         if (many & (state == WRITE | state == COMPARE & to == held)) begin
             // on to the next cell
-            c <= last_c ? 7'd0 : c + 7'd1;
-            if (last_c) r <= r + 6'd1;
-            if (last_c & last_r) begin
+            c <= last_c & ~side ? 7'd0 : c + (side & room ? 7'h7F : 7'd1);
+            if (last_c & ~side) r <= r + 6'd1;
+            if (over) begin
                 many <= 0;
                 state <= NEXT;
                 done <= asked;
@@ -105,14 +113,15 @@ module screen (
         if (line) begin
             col <= 0;
             if (at_foot) begin
-                many <= 1; up <= 1; state <= SOURCE;
+                many <= 1; up <= 1; side <= 0; state <= SOURCE;
             end else row <= row + 6'd1;
         end
         if (~many) begin
-            c <= 0; r <= 0;
+            c <= ~row_only ? 7'd0 : data[0] ? col : last_col;
+            r <= row_only ? row : 6'd0;
         end
     end
-    assign ta = many ? {state == SOURCE ? r + 6'd1 : r, c} : {row, col};
+    assign ta = many ? {state == SOURCE & ~side ? r + 6'd1 : r, state == SOURCE & side ? c + (room ? 7'h7F : 7'd1) : c} : {row, col};
     assign ti = held;
     wire look = phi2 & sel & rw;
     assign t_ce = osc_on ? ~osc & (state == SOURCE & ~blank | state == COMPARE | state == WRITE) : look & a[0] == a[1];

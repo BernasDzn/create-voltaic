@@ -31,7 +31,7 @@ final class BusPads {
 
     /** Pads on the wires of a rack, by those wires' names. */
     static BigChips.Pads on(LogicIc ic, ToIntFunction<String> wire) {
-        List<String> names = new ArrayList<>(List.of("PHI2", "RW", "/RES", "/IRQ"));
+        List<String> names = new ArrayList<>(List.of("PHI2", "RW", "/RES", "/IRQ", "/IO"));
         for (int i = 0; i < 16; i++) {
             names.add("A" + i);
         }
@@ -43,19 +43,20 @@ final class BusPads {
 
     /**
      * The ports every chip of a processor's bus has: phi2, rw, a (the lowest two bits of the address) and d. Returns what is
-     * high while the address is in page {@code page} (from 0) of the 256 bytes each from $8000 on, repeated to $BFFF.
+     * high while the address is in page {@code page} (from 0) of the 256 bytes each from $8000 on, repeated to $9FFF:
+     * the program card says when it is in those 8 KB, by pulling /IO low.
      */
     static int page(LogicIc ic, BigChips.Pads pads, int page) {
         pads.in("phi2", false, "PHI2");
         pads.in("rw", true, "RW");
         pads.in("a", false, "A0", "A1");
-        int[] high = new int[4], low = new int[4];
-        String[] lines = {"A8", "A9", "A14", "A15"};
-        for (int i = 0; i < 4; i++) {
+        int[] high = new int[3], low = new int[3];
+        String[] lines = {"A8", "A9", "/IO"};
+        for (int i = 0; i < 3; i++) {
             low[i] = ic.inverter(pads.lead(lines[i]), true);
             high[i] = ic.inverter(low[i], false);
         }
-        return ic.and((page & 1) != 0 ? high[0] : low[0], (page & 2) != 0 ? high[1] : low[1], low[2], high[3]);
+        return ic.and((page & 1) != 0 ? high[0] : low[0], (page & 2) != 0 ? high[1] : low[1], low[2]);
     }
 
     /** The ports q and q_on, on the data wires. */

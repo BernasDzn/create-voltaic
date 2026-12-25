@@ -1,7 +1,7 @@
-684947b8824b81bf4d085086df56e801
+78983f3b6e4f9c78713c91371ad43548
 gnd vcc
-a8 a9 phi2 a14 rw a15 - gnd take - - - - - - vcc
-gnd q7 d7 d6 q6 q5 d5 d2 q2 gnd take q3 d3 d4 q4 q0 d0 d1 q1 vcc
+a8 a9 phi2 io rw vcc - gnd take - - - - - - vcc
+gnd q7 d7 d4 q4 q3 d3 d2 q2 gnd take q0 d0 d1 q1 q5 d5 d6 q6 vcc
 k0 gnd
 q0 k0
 k1 gnd

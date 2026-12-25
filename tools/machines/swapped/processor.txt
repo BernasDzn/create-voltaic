@@ -1,6 +1,7 @@
-665ef3230dd1a41932fe447568bf355a
-vcc gnd
-a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 gnd a15 d0 d1 d2 d3 d4 d5 d6 d7 rw phi2 sync irq vcc res vcc
+bcff58cba975885f3ef1facddc42c5e6
+gnd vcc
+a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 gnd a15 d0 d1 d2 d3 d4 d5 d6 d7 rw phi2 sync irq nmi res vcc
 vcc irq
-on vcc
+nmi vcc
+vcc on
 on gnd

@@ -45,7 +45,7 @@ public final class Keyboard implements Board.Fitting {
     private static final int MOST_WAITING = 4096;
 
     private final Switch[] code = new Switch[7], held = new Switch[8];
-    private Switch strobe;
+    private Switch strobe, stop;
     private Circuit circuit;
     private int full, vcc;
     /** Struck in the game and not yet here; a code above 255 waits until the last one has been taken. */
@@ -96,6 +96,8 @@ public final class Keyboard implements Board.Fitting {
         c.add(new Capacitor(late, Circuit.GROUND, 10e-9, 0));
         pads.port("kstb", ic.inverter(ic.schmitt(late), false));
         full = pads.given("full")[0];
+        // ESC also has a contact on the wire that takes a processor away from whatever it does
+        stop = c.add(new Switch(wire.applyAsInt("/NMI"), Circuit.GROUND, false, CONTACT, OPEN));
         ic.fet(false, pads.given("irq")[0], pads.lead("/IRQ"), ic.gnd, LogicIc.OUT_BETA);
         BusPads.answer(ic, pads);
         BigDies.Drawn die = BigDies.keyboard();
@@ -122,6 +124,7 @@ public final class Keyboard implements Board.Fitting {
             }
             if (strobe.isClosed()) {
                 strobe.setClosed(false);
+                stop.setClosed(false);
                 return;
             }
             Integer next = waiting.peek();
@@ -133,6 +136,7 @@ public final class Keyboard implements Board.Fitting {
                 code[i].setClosed((next >> i & 1) != 0);
             }
             strobe.setClosed(true);
+            stop.setClosed((next & 127) == ESCAPE);
         }
     }
 }

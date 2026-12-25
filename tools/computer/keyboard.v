@@ -1,7 +1,7 @@
 // The keyboard's encoder. A key puts its code on kd and closes the strobe; keys that are held show on held.
 //
-//   read 0   the last key's code, with bit 7 set until it has been taken
-//   read 1   the same, and takes it
+//   read 0   the high byte of the count of sixteenths of a second
+//   read 1   the last key's code, with bit 7 set if it hadn't been taken, and takes it
 //   read 2   sixteenths of a second, counted by a slow oscillator of its own; clears the mark that one has passed
 //   read 3   the keys held down: up, down, left, right, space, return, shift, any other
 //   write 3  what pulls /IRQ low: bit 0 a key that waits, bit 1 a sixteenth of a second that has passed
@@ -29,10 +29,10 @@ module keyboard (
         code <= kd;
         struck <= ~struck;
     end
-    reg [7:0] count;
+    reg [15:0] count;
     reg passed;
     always @(posedge beat) begin
-        count <= count + 8'd1;
+        count <= count + 16'd1;
     end
     wire phi1 = ~phi2;
     reg [1:0] told;
@@ -47,6 +47,6 @@ module keyboard (
     wire waits = struck ^ taken, late = count[0] ^ passed;
     assign full = waits;
     assign irq = waits & want_key | late & want_beat;
-    assign q = a == 2'd2 ? count : a == 2'd3 ? held : {waits, code};
+    assign q = a == 2'd0 ? count[15:8] : a == 2'd2 ? count[7:0] : a == 2'd3 ? held : {waits, code};
     assign q_on = phi2 & sel & rw;
 endmodule

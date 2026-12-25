@@ -2,7 +2,7 @@
 // screen, the keyboard and the wires in and out. The transistors are the solver's business.
 //
 //   g++ -O2 -std=c++17 -o sim65 sim65.cpp
-//   sim65 basic.rom [-c columns] [-r rows] [-n instructions] [-i in] < keys
+//   sim65 basic.rom [-c columns] [-r rows] [-n instructions] [-i in] [-m 1] < keys
 //
 // Keys come from standard input, each once the one before has been taken; what is not a key: \e escape, \b break, \w a second
 // without one, \u \d \l \r the arrows, \s prints the screen. It ends when the keys have run out and the processor waits.
@@ -18,12 +18,14 @@ typedef uint16_t u16;
 
 static u8 mem[65536], chars[64][128], attr[64][128];
 static int cols = 48, rows = 32, col, row, colours = 7;
-static u8 key, held, inputs, outputs, control, beat, beatSeen;
-static bool waits;
+static u8 key, held, inputs, outputs, control;
+static u16 beat, beatSeen;
+static bool waits, still;
 static long long count, limit = 200000000;
 static const double PER_BEAT = 6000 / 16.0; // instructions
 static u8 A, X, Y, S = 0xFF, P = 0x34;
 static u16 PC;
+static long long ran[65536];
 static bool waiting;
 
 static void show(FILE *f) {
@@ -49,11 +51,12 @@ static void newline() {
 }
 
 static u8 rd(u16 a) {
-    if ((a & 0xC000) != 0x8000) return mem[a];
+    if ((a & 0xE000) != 0x8000) return mem[a];
     int page = a >> 8 & 3, r = a & 3;
     if (page == 0) return r == 0 ? chars[row][col] : r == 1 ? col : r == 2 ? row : attr[row][col];
     if (page == 1) {
         u8 v = (waits ? 0x80 : 0) | key;
+        if (r == 0) return beat >> 8;
         if (r == 1) waits = false;
         if (r == 2) { beatSeen = beat; return beat; }
         return r == 3 ? held : v;
@@ -63,16 +66,24 @@ static u8 rd(u16 a) {
 
 static void wr(u16 a, u8 v) {
     if (a < 0x8000) { mem[a] = v; return; }
-    if (a >= 0xC000) { fprintf(stderr, "write of $%02X to $%04X at $%04X\n", v, a, PC); return; }
+    if (a >= 0xA000) { fprintf(stderr, "write of $%02X to $%04X at $%04X\n", v, a, PC); return; }
     int page = a >> 8 & 3, r = a & 3;
     if (page == 0) {
-        if (r == 1) col = v & 127;
+        if (r == 1) { col = v & 127; still = v >> 7; }
         else if (r == 2) row = v & 63;
         else if (r == 3) colours = v;
         else if (v == 13) newline();
         else if (v == 12) { memset(chars, 32, sizeof chars); memset(attr, colours, sizeof attr); col = row = 0; }
         else if (v == 8) { if (col) col--; chars[row][col] = 32; attr[row][col] = colours; }
-        else { chars[row][col] = v; attr[row][col] = colours; if (col == cols - 1) newline(); else col++; }
+        else if (v == 14) {
+            memmove(chars[row] + col + 1, chars[row] + col, cols - 1 - col);
+            memmove(attr[row] + col + 1, attr[row] + col, cols - 1 - col);
+            chars[row][col] = 32; attr[row][col] = colours;
+        } else if (v == 15) {
+            memmove(chars[row] + col, chars[row] + col + 1, cols - 1 - col);
+            memmove(attr[row] + col, attr[row] + col + 1, cols - 1 - col);
+            chars[row][cols - 1] = 32; attr[row][cols - 1] = colours;
+        } else { chars[row][col] = v; attr[row][col] = colours; if (still) return; if (col == cols - 1) newline(); else col++; }
     } else if (page == 1) {
         if (r == 1) waits = false;
         if (r == 3) control = v & 3;
@@ -230,8 +241,9 @@ static bool step() {
 int main(int n, char **a) {
     FILE *f = fopen(a[1], "rb");
     if (!f || !fread(mem + 0x8000, 1, 32768, f)) return 1;
-    vector<u16> at, to;
-    bool trace = false;
+    const char *profile = 0;
+    bool trace = false, measure = false;
+    long long done = 0, since = 0; // instructions in all, and up to the last RETURN
     for (int i = 2; i + 1 < n; i += 2) {
         long long v = strtoll(a[i + 1], 0, 0);
         switch (a[i][1]) {
@@ -240,6 +252,8 @@ int main(int n, char **a) {
             case 'n': limit = v; break;
             case 'i': inputs = v; break;
             case 't': trace = v; break;
+            case 'm': measure = v; break;
+            case 'p': profile = a[i + 1]; break;
             default: ;
         }
     }
@@ -247,7 +261,7 @@ int main(int n, char **a) {
     for (int c; (c = getchar()) != EOF; ) keys += (char) c;
     srand(1);
     for (int i = 0; i < 0x8000; i++) mem[i] = rand();
-    for (int i = 0; i < 0x4000; i++) mem[i + 0x8000] = 0xFF;
+    for (int i = 0; i < 0x2000; i++) mem[i + 0x8000] = 0xFF;
     memset(chars, 'x', sizeof chars);
     PC = word(0xFFFC);
     size_t k = 0;
@@ -266,7 +280,13 @@ int main(int n, char **a) {
         if (!waiting) {
             if (trace) fprintf(stderr, "%04X A%02X X%02X Y%02X S%02X P%02X %02X\n", PC, A, X, Y, S, P, mem[PC]);
             if (irq && !(P & 4)) interrupt(0xFFFE);
+            done++;
+            ran[PC]++;
             if (!step()) break;
+            if (waiting && since && control & 1) {
+                if (measure) fprintf(stderr, "%lld instructions\n", done - since);
+                since = 0;
+            }
         }
         if (!waits && k < keys.size() && count - start > 300) {
             u8 c = keys[k++];
@@ -278,10 +298,17 @@ int main(int n, char **a) {
                 if (c == 'b') { waiting = false; interrupt(0xFFFA); start = count + 3000; continue; }
                 c = c == 'e' ? 27 : c == 'u' ? 28 : c == 'd' ? 29 : c == 'l' ? 30 : c == 'r' ? 31 : c == 'h' ? 8 : c;
             }
+            else if (isalpha(c)) c ^= 32; // (letters come as capitals without SHIFT)
             key = (c == '\n' ? 13 : c) & 127;
             waits = true;
             start = count;
+            if (key == 13) since = done;
         }
+    }
+    if (profile) {
+        FILE *p = fopen(profile, "w");
+        for (int i = 0; i < 65536; i++) if (ran[i]) fprintf(p, "%04X %lld\n", i, ran[i]);
+        fclose(p);
     }
     show(stdout);
     printf("outputs $%02X\n", outputs);

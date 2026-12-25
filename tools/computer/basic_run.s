@@ -1,0 +1,1798 @@
+; What the lines call as they run, and the editor. A number is in A (low) and X (high), a second one in T0; a text is the
+; address of its length, with its letters behind it.
+
+; ---- the screen --------------------------------------------------------------------------------------------------------
+
+; waits until it is done with clearing or moving up
+settle: bit COL
+        bmi settle
+        rts
+
+; writes the character A
+putw:   bit COL
+        bmi putw
+        sta CH
+        pha
+        lda COL
+        asl a
+        beq @e
+        pla
+        rts
+@e:     pla
+        phx
+        jsr landed
+        plx
+        rts
+
+; X characters from (S0),Y on
+prints: cpx #0
+        beq @r
+@l:     lda (S0),y
+@w:     bit COL
+        bmi @w
+        sta CH
+        iny
+        lda COL
+        asl a
+        beq @edge
+@n:     dex
+        bne @l
+@r:     rts
+@edge:  dey
+        lda (S0),y
+        iny
+        phx
+        jsr landed
+        plx
+        bra @n
+
+; the cursor stands on the left after character A: was that a new line, or did the last one go on in the next row?
+landed: cmp #12
+        beq wiped
+        cmp #8
+        beq @r
+        cmp #13
+        beq @new
+        jsr nextrow
+        lda #1
+        sta WRAPS,x
+@r:     rts
+@new:   jsr nextrow
+        stz WRAPS,x
+        rts
+nextrow: lda ROW
+        and #$7F
+        cmp CROW
+        bne @m
+        inc WTOP                ; the same row: all has moved up
+@m:     sta CROW
+; the place in WRAPS of row A
+flag:   clc
+        adc WTOP
+        and #63
+        tax
+        rts
+
+wiped:  stz CROW
+        stz WTOP
+        ldx #31
+@l:     stz WRAPS,x
+        stz WRAPS+32,x
+        dex
+        bpl @l
+        rts
+
+cls:    lda #12
+        bra putw
+newline: lda #13
+        bra putw
+; a new line unless it is one
+fresh:  jsr settle
+        lda COL
+        bne newline
+        rts
+
+; the text that follows the call, up to a 0
+say:    pla
+        sta PTR
+        pla
+        sta PTR+1
+@l:     inc PTR
+        bne @m
+        inc PTR+1
+@m:     lda (PTR)
+        beq @e
+        jsr putw
+        bra @l
+@e:     lda PTR+1
+        pha
+        lda PTR
+        pha
+        rts
+
+; the text that follows the call, its length first
+printlit: pla
+        sta S0
+        pla
+        sta S0+1
+        inc S0
+        bne @m
+        inc S0+1
+@m:     lda (S0)
+        tax
+        clc
+        adc S0
+        tay
+        lda S0+1
+        adc #0
+        pha
+        phy
+        ldy #1
+        bra prints
+
+prnum:  jsr str
+printtext: sta S0
+        stx S0+1
+        lda (S0)
+        tax
+        ldy #1
+        bra prints
+
+printtab: jsr settle
+        lda COL
+        and #7
+        eor #7
+        inc a
+        tax
+@l:     lda #32
+        jsr putw
+        dex
+        bne @l
+        rts
+
+goat:   jsr settle
+        cmp COLS
+        bcs range
+        sta COL
+        lda T0
+        cmp ROWS
+        bcs range
+        sta ROW
+        sta CROW
+        rts
+range:  jmp e_range
+
+colour2: pha
+        lda T0
+        asl a
+        asl a
+        asl a
+        asl a
+        sta INKV
+        pla
+colour: and #15
+        sta N0
+        lda INKV
+        and #$F0
+        ora N0
+        sta INKV
+        jsr settle
+        sta INK
+        rts
+
+charat: jsr settle
+        ldy COL
+        phy
+        ldy ROW
+        phy
+        sta COL
+        lda T0
+        sta ROW
+        lda CH
+        ply
+        sty ROW
+        ply
+        sty COL
+        ldx #0
+        rts
+
+; PLOT: four points in a place, by the characters 128 to 143. What lies outside isn't there
+plotat: stz PM
+        ldy T0+1
+        bne @r
+        cpx #0
+        bne @r
+        ldx #0
+        lsr a
+        bcc @l
+        inx
+@l:     cmp COLS
+        bcs @r
+        sta GX
+        lda T0
+        lsr a
+        bcc @u
+        inx
+        inx
+@u:     cmp ROWS
+        bcs @r
+        sta GY
+        lda bits,x
+        sta PM
+@r:     rts
+
+plot:   lda #0
+        bra plots
+plotc:  and #15                 ; in black: takes it away
+        beq @k
+        sta N0
+        lda INKV
+        and #$F0
+        ora N0
+        jsr settle
+        sta INK
+        lda #0
+        jsr plots
+        lda INKV
+        sta INK
+        rts
+@k:     lda #$FF
+plots:  sta N1
+        lda PM
+        beq @r
+        jsr settle
+        ldy COL
+        phy
+        ldy ROW
+        phy
+        lda GX
+        ora #$80
+        sta COL
+        lda GY
+        sta ROW
+        lda CH
+        cmp #144
+        bcs @n
+        cmp #128
+        bcs @is
+@n:     lda #128                ; no points here yet
+@is:    bit N1
+        bmi @away
+        ora PM
+        bra @w
+@away:  ora PM
+        eor PM
+@w:     sta CH
+        ply
+        sty ROW
+        ply
+        sty COL
+@r:     rts
+
+; ---- the wires -----------------------------------------------------------------------------------------------------------
+
+outall: sta OUTS
+        sta WIRES
+        rts
+outone: dec a
+        cmp #8
+        bcs range
+        tax
+        lda bits,x
+        trb OUTS
+        ldy T0
+        beq @z
+        tsb OUTS
+@z:     lda OUTS
+        sta WIRES
+        rts
+bits:   .byte 1, 2, 4, 8, 16, 32, 64, 128
+wirein: tax
+        beq @all
+        dex
+        cpx #8
+        bcs range
+        lda bits,x
+        ldx #0
+        and WIRES
+        beq @r
+        lda #1
+@r:     rts
+@all:   lda WIRES
+        rts
+
+; ---- keys and time ---------------------------------------------------------------------------------------------------------
+
+; the key struck, or 0
+getkey: ldx #0
+        lda KEYT
+        bmi caps
+        lda #0
+        rts
+; letters come as capitals, small with SHIFT
+caps:   and #$7F
+        cmp #'A'
+        bcc @r
+        cmp #'z'+1
+        bcs @r
+        cmp #'a'
+        bcs @f
+        cmp #'Z'+1
+        bcs @r
+@f:     eor #$20
+@r:     rts
+
+waitkey: lda #1
+        sta HELD
+        wai
+        stz HELD
+        rts
+
+time:   ldx HOURS
+        lda BEAT
+        cpx HOURS
+        bne time
+        rts
+
+wait:   sta N0
+        stx N0+1
+        ora N0+1
+        beq @r
+        lda #2
+        sta HELD
+        lda BEAT
+@l:     wai
+        lda BEAT
+        lda N0
+        bne @d
+        dec N0+1
+@d:     dec N0
+        bne @l
+        lda N0+1
+        bne @l
+        stz HELD
+@r:     rts
+
+; ---- numbers -------------------------------------------------------------------------------------------------------------
+
+negate: eor #$FF
+        clc
+        adc #1
+        tay
+        txa
+        eor #$FF
+        adc #0
+        tax
+        tya
+        rts
+invert: eor #$FF
+        tay
+        txa
+        eor #$FF
+        tax
+        tya
+        rts
+absolute: cpx #$80
+        bcs negate
+        rts
+sign:   cpx #$80
+        bcs @minus
+        stx N0
+        ora N0
+        beq @r
+        lda #1
+@r:     ldx #0
+        rts
+@minus: lda #$FF
+        tax
+        rts
+
+; N2 times N3: A is the high byte, N2 the low one. By the squares of their sum and difference
+mul8:   lda N2
+        sec
+        sbc N3
+        bcs @p
+        eor #$FF
+        adc #1
+@p:     tay
+        lda N2
+        clc
+        adc N3
+        tax
+        bcs @big
+        lda squares,x
+        sec
+        sbc squares,y
+        sta N2
+        lda squareh,x
+        sbc squareh,y
+        rts
+@big:   lda squares+256,x
+        sec
+        sbc squares,y
+        sta N2
+        lda squareh+256,x
+        sbc squareh,y
+        rts
+
+multiply: sta N0
+        sta N2
+        stx N0+1
+        lda T0
+        sta N3
+        jsr mul8
+        ldy N2
+        sty N1
+        ldx N0+1                ; the high bytes add to the high byte
+        beq @b
+        sta N1+1
+        stx N2
+        jsr mul8
+        lda N1+1
+        clc
+        adc N2
+@b:     ldx T0+1
+        beq @c
+        sta N1+1
+        stx N3
+        lda N0
+        sta N2
+        jsr mul8
+        lda N1+1
+        clc
+        adc N2
+@c:     tax
+        lda N1
+        rts
+
+; N0 by T0, both without a sign: N0 the quotient, N1 the rest
+udiv:   lda T0+1
+        bne @wide
+        lda T0
+        beq e_zero
+        ldx #16
+        ldy N0+1
+        bne @go
+        ldy N0                  ; a small one: its high byte needs no going through
+        sty N0+1
+        stz N0
+        ldx #8
+@go:    lda #0
+        stz N1+1
+@l:     asl N0
+        rol N0+1
+        rol a
+        bcs @s
+        cmp T0
+        bcc @n
+@s:     sbc T0
+        inc N0
+@n:     dex
+        bne @l
+        sta N1
+        ldy T0                  ; (a small one leaves its quotient in one byte)
+        rts
+@wide:  lda N0+1
+        sta N1
+        stz N1+1
+        stz N0+1
+        ldx #8
+@w:     asl N0
+        rol N1
+        rol N1+1
+        lda N1
+        sec
+        sbc T0
+        tay
+        lda N1+1
+        sbc T0+1
+        bcc @x
+        sta N1+1
+        sty N1
+        inc N0
+@x:     dex
+        bne @w
+        rts
+e_zero: jsr error
+        .byte "DIVISION BY ZERO", 0
+
+; both positive, the sign of the quotient in NEG, that of T0 in NEG+... on the stack
+signs:  ldy T0+1
+        sty NEG
+        bpl @a
+        pha
+        phx
+        lda T0
+        ldx T0+1
+        jsr negate
+        sta T0
+        stx T0+1
+        plx
+        pla
+@a:     cpx #$80
+        bcc @b
+        jsr negate
+        sec
+@b:     sta N0
+        stx N0+1
+        lda #0
+        ror a                   ; the sign of A X
+        rts
+divide: jsr signs
+        eor NEG
+        sta NEG
+        jsr udiv
+        lda N0
+        ldx N0+1
+        bit NEG
+        bpl @r
+        jmp negate
+@r:     rts
+; what is left goes from 0 up to the divisor, also below zero
+modulo: jsr signs
+        pha
+        jsr udiv
+        pla
+        bpl @plus
+        lda N1                  ; below zero: the divisor less the rest, if there is one
+        ora N1+1
+        beq @plus
+        sec
+        lda T0
+        sbc N1
+        sta N1
+        lda T0+1
+        sbc N1+1
+        sta N1+1
+@plus:  lda N1
+        ldx N1+1
+        rts
+
+; 1 to A X
+random: sta N0
+        stx N0+1
+        lda SEED+1
+        lsr a
+        lda SEED
+        ror a
+        eor SEED+1
+        sta SEED+1
+        ror a
+        eor SEED
+        sta SEED
+        eor SEED+1
+        sta SEED+1
+        cpx #0
+        bne @wide
+        lda N0                  ; the seed as a fraction, times N0
+        sta N3
+        lda SEED
+        sta N2
+        jsr mul8
+        sta N1
+        lda SEED+1
+        sta N2
+        jsr mul8
+        tax
+        lda N2
+        clc
+        adc N1
+        bcc @c
+        inx
+@c:     txa
+        ldx #0
+@up:    inc a
+        bne @r
+        inx
+@r:     rts
+@wide:  bmi @no
+        stx T0+1
+        lda N0
+        sta T0
+        lda SEED
+        sta N0
+        lda SEED+1
+        sta N0+1
+        jsr udiv
+        lda N1
+        ldx N1+1
+        bra @up
+@no:    jmp e_range
+
+; the whole part of the square root, bit by bit from the top
+root:   cpx #$80
+        bcs @no
+        sta N0
+        stx N0+1
+        stz N1                  ; the root so far
+        lda #128
+        sta N1+1                ; the bit
+@l:     lda N1
+        ora N1+1
+        sta N2
+        sta N3
+        pha
+        jsr mul8
+        cmp N0+1
+        bne @c
+        lda N0
+        cmp N2
+        bcs @in
+        bra @out
+@c:     bcs @out
+@in:    pla
+        sta N1
+        pha
+@out:   pla
+        lsr N1+1
+        bne @l
+        lda N1
+        ldx #0
+        rts
+@no:    jmp e_range
+
+; ---- arrays ----------------------------------------------------------------------------------------------------------------
+
+; element A X of array Y: PTR is where it is
+place1: sta N0
+        cmp COUNTS,y
+        txa
+        sbc COUNTS+1,y
+        bcs @out
+        txa
+        asl N0
+        rol a
+        tax
+        lda N0
+        adc ARRS,y
+        sta PTR
+        txa
+        adc ARRS+1,y
+        sta PTR+1
+        rts
+@out:   lda ARRS+1,y            ; one that wasn't DIMmed has eleven, 0 to 10
+        bne e_range
+        pha
+        lda N0
+        pha
+        phx
+        phy
+        stz T0
+        stz T0+1
+        bra auto
+place2: cpx #0
+        bne e_range
+        cmp COUNTS,y
+        bcs @out
+        ldx T0+1
+        bne e_range
+        ldx T0
+        sta N2
+        txa
+        cmp SIZES,y
+        bcs @out
+        lda SIZES,y
+        sta N3
+        phy
+        jsr mul8
+        ply
+        tax
+        lda N2
+        clc
+        adc T0
+        bcc @c
+        inx
+@c:     asl a
+        sta N0
+        txa
+        rol a
+        tax
+        lda N0
+        adc ARRS,y
+        sta PTR
+        txa
+        adc ARRS+1,y
+        sta PTR+1
+        rts
+@out:   ldx ARRS+1,y
+        bne e_range
+        phx
+        pha
+        lda T0
+        pha
+        phy
+        lda #11
+        sta T0
+        stz T0+1
+        lda #10
+        ldx #0
+        jsr dim
+        ply
+        pla
+        sta T0
+        pla
+        plx
+        bra place2
+auto:   lda #10
+        ldx #0
+        jsr dim
+        ply
+        plx
+        pla
+        sta N0
+        pla
+        lda N0
+        jmp place1
+e_range: jsr error
+        .byte "OUT OF RANGE", 0
+
+fetch:  ldy #1
+        lda (PTR),y
+        tax
+        lda (PTR)
+        rts
+store:  lda T0
+        sta (PTR)
+        ldy #1
+        lda T0+1
+        sta (PTR),y
+        rts
+
+; array Y goes up to A X, and across to T0 - 1 if that isn't 0
+dim:    sta N0
+        lda ARRS+1,y
+        bne @twice
+        cpx #$38
+        bcs e_mem
+        inc N0
+        bne @a
+        inx
+@a:     lda N0
+        sta COUNTS,y
+        txa
+        sta COUNTS+1,y
+        lda T0
+        ora T0+1
+        beq @one
+        txa                     ; two sizes: neither above 255
+        ora T0+1
+        bne e_range
+        lda T0
+        sta SIZES,y
+        sta N3
+        lda N0
+        sta N2
+        phy
+        jsr mul8
+        ply
+        ldx N2
+        stx N0
+        tax
+        cmp #$38
+        bcs e_mem
+@one:   asl N0
+        txa
+        rol a
+        sta N0+1                ; bytes
+        sec
+        lda ATOP
+        sbc N0
+        sta ATOP
+        sta ARRS,y
+        sta PTR
+        lda ATOP+1
+        sbc N0+1
+        bcc e_mem
+        sta ATOP+1
+        sta ARRS+1,y
+        sta PTR+1
+        sbc #3
+        cmp HTOP+1
+        bcc e_mem
+        lda #0
+        ldx N0+1                ; whole pages, then the rest
+        beq @rest
+        tay
+@p:     sta (PTR),y
+        iny
+        bne @p
+        inc PTR+1
+        dex
+        bne @p
+@rest:  ldy N0
+        beq @r
+@q:     dey
+        sta (PTR),y
+        bne @q                  ; (the last one written was at 0 if Y is 0)
+@r:     rts
+@twice: jsr error
+        .byte "THAT ARRAY IS THERE ALREADY", 0
+e_mem:  jsr error
+        .byte "OUT OF MEMORY", 0
+e_names: jsr error
+        .byte "TOO MANY NAMES", 0
+
+poke:   sta PTR
+        stx PTR+1
+        lda T0
+        sta (PTR)
+        rts
+sys:    sta PTR
+        stx PTR+1
+        jmp (PTR)
+
+; ---- loops -------------------------------------------------------------------------------------------------------------------
+
+; the loop of number X begins behind the call
+for:    pla
+        sta BODIES,x
+        pla
+        sta BODIES+1,x
+        pha
+        lda BODIES,x
+        pha
+        txa                     ; is it under way? Then it and what was in it are over
+        ldy FSP
+        beq @new
+@s:     cmp LOOPS-1,y
+        beq @is
+        dey
+        bne @s
+        ldy FSP
+        cpy #16
+        bcs e_loops
+@new:   iny
+@is:    sta LOOPS-1,y
+        sty FSP
+        rts
+e_loops: jsr error
+        .byte "TOO MANY LOOPS", 0
+e_next: jsr error
+        .byte "NEXT WITHOUT FOR", 0
+e_return: jsr error
+        .byte "RETURN WITHOUT GOSUB", 0
+e_deep: jsr error
+        .byte "TOO MANY GOSUBS", 0
+
+nextany: ldy FSP
+        beq e_next
+        ldx LOOPS-1,y
+        bra around
+next:   ldy FSP
+        beq e_next
+        txa
+        cmp LOOPS-1,y
+        beq around
+@find:  dey                     ; the loops inside it are over
+        beq e_next
+        cmp LOOPS-1,y
+        bne @find
+        sty FSP
+around: clc
+        lda VARS,x
+        adc STEPS,x
+        sta VARS,x
+        lda VARS+1,x
+        adc STEPS+1,x
+        sta VARS+1,x
+        bvs @over
+        lda STEPS+1,x
+        bmi @down
+        lda LIMS,x
+        cmp VARS,x
+        lda LIMS+1,x
+        sbc VARS+1,x
+@t:     bvc @n
+        eor #$80
+@n:     bmi @over
+        pla
+        pla
+        lda BODIES+1,x
+        pha
+        lda BODIES,x
+        pha
+        rts
+@down:  lda VARS,x
+        cmp LIMS,x
+        lda VARS+1,x
+        sbc LIMS+1,x
+        bra @t
+@over:  dec FSP
+        rts
+
+; ---- DATA --------------------------------------------------------------------------------------------------------------------
+
+; the next one: A is 255 before a number, a text's length before that
+item:   lda DATAN
+        bne @have
+        ldy #L_NUM+1            ; the next line that has some
+        lda (DATAL),y
+        bmi @none
+        ldy #L_DATA
+        lda (DATAL),y
+        sta DATAP
+        iny
+        lda (DATAL),y
+        sta DATAP+1
+        beq @no
+        lda (DATAP)
+        sta DATAN
+        inc DATAP
+        bne @no
+        inc DATAP+1
+@no:    ldy #1
+        lda (DATAL),y
+        tax
+        lda (DATAL)
+        sta DATAL
+        stx DATAL+1
+        bra item
+@have:  dec DATAN
+        lda (DATAP)
+        rts
+@none:  jsr error
+        .byte "NO DATA LEFT", 0
+; it has been read: A bytes and one
+past:   sec
+        adc DATAP
+        sta DATAP
+        bcc @r
+        inc DATAP+1
+@r:     rts
+
+read:   jsr item
+        cmp #255
+        bne wrong
+        ldy #2
+        lda (DATAP),y
+        pha
+        dey
+        lda (DATAP),y
+        pha
+        lda #2
+        jsr past
+        pla
+        plx
+        rts
+readtext: jsr item
+        cmp #255
+        beq wrong
+        ldy DATAP
+        ldx DATAP+1
+        jsr past
+        tya
+        rts
+wrong:  jsr error
+        .byte "OTHER KIND OF DATA", 0
+
+; ---- texts -------------------------------------------------------------------------------------------------------------------
+
+; S1 = the next buffer
+temp:   lda SBUF
+        clc
+        adc #64
+        and #$C0
+        sta SBUF
+        sta S1
+        lda #>TEMPS
+        sta S1+1
+        rts
+
+; the text that follows the call
+literal: pla
+        sta S0
+        pla
+        sta S0+1
+        inc S0
+        bne @m
+        inc S0+1
+@m:     lda (S0)
+        clc
+        adc S0
+        tay
+        lda S0+1
+        adc #0
+        pha
+        phy
+        lda S0
+        ldx S0+1
+        rts
+
+; text A X is kept as text Y of A$ to Z$
+strstore: sta S0
+        stx S0+1
+        lda strlocs,y
+        sta S1
+        lda strlocs+26,y
+        sta S1+1
+        lda (S0)
+        cmp #STRLEN+1
+        bcs e_long
+        tay
+@c:     lda (S0),y
+        sta (S1),y
+        dey
+        bpl @c
+        rts
+e_long: jsr error
+        .byte "TEXT TOO LONG", 0
+
+; A X and then T0
+strcat: sta S0
+        stx S0+1
+        sta S1
+        stx S1+1
+        cpx #>TEMPS             ; the last one made can be added to where it is
+        bne @copy
+        cmp SBUF
+        beq @add
+@copy:  jsr temp
+        lda (S0)
+        tay
+@c:     lda (S0),y
+        sta (S1),y
+        dey
+        bpl @c
+@add:   lda (S1)
+        clc
+        adc (T0)
+        cmp #64
+        bcs e_long
+        pha
+        lda (S1)
+        clc
+        adc S1
+        sta S0
+        lda S1+1
+        sta S0+1
+        lda (T0)
+        tay
+        beq @z
+@a:     lda (T0),y
+        sta (S0),y
+        dey
+        bne @a
+@z:     pla
+        sta (S1)
+made:   lda S1
+        ldx S1+1
+        rts
+
+; A is below, at or above 0 as A X is before, the same as or after T0
+strcmp: sta S0
+        stx S0+1
+        lda (S0)
+        cmp (T0)
+        bcc @m
+        lda (T0)
+@m:     tax
+        beq @len
+        ldy #1
+@l:     lda (S0),y
+        cmp (T0),y
+        bne @d
+        iny
+        dex
+        bne @l
+@len:   lda (S0)
+        cmp (T0)
+        beq @same
+@d:     bcc @less
+        lda #1
+        ldx #0
+        rts
+@less:  lda #$FF
+        tax
+        rts
+@same:  lda #0
+        tax
+        rts
+
+len:    sta S0
+        stx S0+1
+        lda (S0)
+        ldx #0
+        rts
+asc:    sta S0
+        stx S0+1
+        ldx #0
+        lda (S0)
+        beq @r
+        ldy #1
+        lda (S0),y
+@r:     rts
+keytext: jsr getkey
+        ora #0
+        bne chr
+        jsr temp
+        lda #0
+        sta (S1)
+        bra made
+chr:    pha
+        jsr temp
+        lda #1
+        sta (S1)
+        tay
+        pla
+        sta (S1),y
+        bra made
+
+; T0 as a number of letters
+few:    lda T0+1
+        bmi @none
+        bne @all
+        lda T0
+        rts
+@none:  lda #0
+        rts
+@all:   lda #$FF
+        rts
+left:   sta S0
+        stx S0+1
+        stz N2
+        jsr few
+        bra part
+right:  sta S0
+        stx S0+1
+        jsr few
+        sta N3
+        lda (S0)
+        sec
+        sbc N3
+        bcs @s
+        lda #0
+@s:     sta N2
+        lda N3
+; A letters of text S0, the first N2 left out
+part:   sta N3
+        lda (S0)
+        sec
+        sbc N2
+        bcs @h
+        lda #0
+@h:     cmp N3
+        bcc @m
+        lda N3
+@m:     pha
+        jsr temp
+        lda S0
+        clc
+        adc N2
+        sta S0
+        bcc @n
+        inc S0+1
+@n:     pla
+        sta (S1)
+        tay
+        beq @z
+@c:     lda (S0),y
+        sta (S1),y
+        dey
+        bne @c
+@z:     bra made
+; the text and where to begin are on the stack, how many letters in A X
+mid:    sta T0
+        stx T0+1
+        ply
+        sty N0
+        ply
+        sty N0+1
+        plx
+        pla
+        cpx #0
+        beq @f
+        lda #0
+        cpx #$80
+        bcs @f
+        dec a
+@f:     tax
+        beq @one
+        dec a
+@one:   sta N2
+        plx
+        pla
+        sta S0
+        stx S0+1
+        lda N0+1
+        pha
+        lda N0
+        pha
+        jsr few
+        bra part
+
+; a number as a text
+str:    sta N0
+        stx N0+1
+        jsr temp
+        ldy #1
+        bit N0+1
+        bpl @pos
+        lda #'-'
+        sta (S1),y
+        iny
+        sec
+        lda #0
+        sbc N0
+        sta N0
+        lda #0
+        sbc N0+1
+        sta N0+1
+@pos:   sty N1
+        ldx #6
+        lda N0+1
+        bne @w
+        ldx #2
+        lda N0
+        cmp #10
+        bcc @last
+@w:     stz N1+1
+@s:     lda N0
+        cmp tens,x
+        lda N0+1
+        sbc tens+1,x
+        bcc @d
+        sta N0+1
+        lda N0
+        sbc tens,x
+        sta N0
+        inc N1+1
+        bra @s
+@d:     lda N1+1
+        bne @e
+        cpy N1
+        beq @k
+@e:     ora #'0'
+        sta (S1),y
+        iny
+@k:     dex
+        dex
+        bpl @w
+@last:  lda N0
+        ora #'0'
+        sta (S1),y
+        tya
+        sta (S1)
+        jmp made
+tens:   .word 10, 100, 1000, 10000
+
+; the number that text A X begins with
+val:    sta S0
+        stx S0+1
+        lda (S0)
+        tay
+        lda #0
+        sta LINE,y
+        tya
+        beq valline
+@c:     lda (S0),y
+        sta LINE-1,y
+        dey
+        bne @c
+; the number in LINE
+valline: stz TI
+        jsr peek
+        cmp #'-'
+        php
+        bne @n
+        inc TI
+        jsr peek
+@n:     jsr number
+        lda EV
+        ldx EV+1
+        plp
+        bne @r
+        jmp negate
+@r:     rts
+
+; ---- when something is wrong ----------------------------------------------------------------------------------------------------
+
+; the text that follows the call, and the line it happened in
+error:  pla
+        sta S0
+        pla
+        sta S0+1
+        jsr where
+        jsr fresh
+        ldy #1
+@l:     lda (S0),y
+        beq @e
+        jsr putw
+        iny
+        bra @l
+@e:     jsr inline
+        lda REFB
+        sta REFS
+        lda REFB+1
+        sta REFS+1
+        jmp ready
+
+inline: lda LN+1
+        bmi @r
+        jsr say
+        .byte " IN ", 0
+        lda LN
+        ldx LN+1
+        jsr prnum
+@r:     jmp newline
+
+; ESC and BREAK pull the processor out of whatever it does
+break:  pha
+        lda RUNS
+        bne @b
+        pla
+        rti
+@b:     pla                     ; (only where it was is of interest)
+        pla
+        jsr where
+        lda #0
+        sta HELD
+        jsr fresh
+        jsr say
+        .byte "STOPPED", 0
+        jsr inline
+        lda KEYT
+        jmp ready
+
+; LN = the line that runs: the first address on the stack that lies in one. $FFFF if there is none
+where:  tsx
+        inx
+        inx
+        lda RUNS
+        bpl @not
+        jsr @from               ; addresses lie in twos on the stack, unless it was stopped between two pushes
+        bcc @r
+        inx
+        jsr @from
+        bcc @r
+@not:   lda #$FF
+        sta LN
+        sta LN+1
+@r:     rts
+@from:  phx
+@l:     inx
+        inx
+        beq @none
+        cpx #1
+        beq @none
+        lda $0100,x             ; the high byte
+        cmp #>HEAP
+        bcc @l
+        cmp #>RAMEND
+        bcs @l
+        sta T0+1
+        lda $00FF,x
+        sta T0
+        lda HEADB
+        ldy HEADB+1
+@n:     sta T1
+        sty T1+1
+        ldy #L_NUM+1
+        lda (T1),y
+        bmi @l
+        ldy #L_CODE             ; from its code
+        lda T0
+        cmp (T1),y
+        iny
+        lda T0+1
+        sbc (T1),y
+        bcc @on
+        ldy #L_JUMP             ; to the jump at its end
+        lda (T1),y
+        cmp T0
+        iny
+        lda (T1),y
+        sbc T0+1
+        bcs @is
+@on:    ldy #1
+        lda (T1),y
+        tay
+        lda (T1)
+        bra @n
+@is:    ldy #L_NUM
+        lda (T1),y
+        sta LN
+        iny
+        lda (T1),y
+        sta LN+1
+        plx
+        clc
+        rts
+@none:  plx
+        sec
+        rts
+
+; ---- the editor --------------------------------------------------------------------------------------------------------------------
+
+; Reads a line into LINE. What is typed is kept on the screen alone. The cursor can go anywhere; RETURN takes the whole
+; line it stands in.
+edit:   jsr settle
+        lda ROW
+        sta CROW
+        jsr flag
+        stx SROW
+        lda COL
+        sta SCOL
+        stz TYPED
+        stz MOVED
+        lda #3
+        sta HELD
+@show:  lda KEYT                ; the next key is there already: the cursor needn't show
+        bmi @key
+        jsr settle
+        jsr flip
+@wait:  wai
+        lda KEYT
+        bmi @key
+        lda BEAT
+        and #7
+        bne @wait
+        bra @show
+@key:   jsr caps
+        pha
+        lda BEAT                ; when keys are struck is chance
+        adc SEED
+        sta SEED
+        ora SEED+1
+        bne @s
+        inc SEED
+@s:     lda CPHASE
+        beq @off
+        jsr flip
+@off:   pla
+        ldx #7
+@f:     cmp editkeys,x
+        beq @do
+        dex
+        bpl @f
+        cmp #32
+        bcc @show
+        ldx MOVED
+        bne @in
+        ldx TYPED
+        cpx #MOSTIN
+        bcs @show
+        inc TYPED
+        jsr putw
+        bra @show
+@in:    jsr insert
+        bra @show
+@do:    txa
+        asl a
+        tax
+        jsr @go
+        bra @show
+@go:    jmp (editdo,x)
+editkeys: .byte 13, 8, 27, 28, 29, 30, 31, 127
+editdo: .word k_return, k_back, k_escape, k_up, k_down, k_left, k_right, k_delete
+
+; the character under the cursor changes its colours with its ground
+flip:   lda CPHASE
+        eor #1
+        sta CPHASE
+        lda COL
+        pha
+        ora #$80
+        sta COL
+        lda INK
+        asl a
+        adc #$80
+        rol a
+        asl a
+        adc #$80
+        rol a
+        sta INK
+        lda CH
+        sta CH
+        pla
+        sta COL
+        lda INKV
+        sta INK
+        rts
+
+k_escape: jsr k_end
+        jsr newline
+        pla                     ; (not back to where the key was looked up)
+        pla
+        jmp edit
+
+k_up:   lda ROW
+        beq moved
+        dec a
+        bra torow
+k_down: lda ROW
+        inc a
+        cmp ROWS
+        bcs moved
+torow:  sta ROW
+        sta CROW
+moved:  lda #1
+        sta MOVED
+        rts
+k_left: jsr moved
+        lda COL
+        beq @up
+        dec a
+        sta COL
+        clc
+        rts
+@up:    lda ROW
+        beq @no
+        dec a
+        sta ROW
+        sta CROW
+        lda COLS
+        dec a
+        sta COL
+        clc
+        rts
+@no:    sec
+        rts
+k_right: jsr moved
+        lda COL
+        inc a
+        cmp COLS
+        bcs @down
+        sta COL
+        rts
+@down:  lda ROW
+        inc a
+        cmp ROWS
+        bcs @r
+        sta ROW
+        sta CROW
+        stz COL
+@r:     rts
+
+k_back: lda MOVED
+        bne @far
+        lda TYPED
+        beq @r
+        dec TYPED
+        lda COL
+        beq @row
+        lda #8
+        sta CH
+@r:     rts
+@row:   jsr back                ; it was the last one of the row above
+        ldx #$80
+        jsr stay
+        lda #32
+        sta CH
+        ldx #0
+        bra stay
+@far:   lda COL                 ; the place before this one, if it is of the same line
+        bne @go
+        jsr goeson
+        beq @r
+@go:    jsr k_left
+k_delete: jsr moved
+        lda COL
+        pha
+        lda ROW
+        pha
+@row2:  lda #15
+        jsr command
+        jsr below               ; does the line go on in the next row? Then its first one comes up
+        beq @done
+        stz COL
+        lda CH
+        pha
+        jsr k_up
+        lda COLS
+        dec a
+        ora #$80
+        sta COL
+        pla
+        sta CH
+        stz COL
+        jsr k_down
+        bra @row2
+@done:  pla
+        jsr torow
+        pla
+        sta COL
+        rts
+
+; one row up, to its end: this one no longer goes on from it
+back:   jsr goeson
+        stz WRAPS,x
+        jmp k_left_quiet
+k_left_quiet: jsr k_left
+        stz MOVED
+        rts
+; bit 7 of X: the cursor stays where it is when something is written
+stay:   stx N0
+        lda COL
+        and #$7F
+        ora N0
+        sta COL
+        rts
+; writes A and waits until that is done
+command: sta CH
+        jmp settle
+; whether the cursor's row goes on from the one above (not 0)
+goeson: lda ROW
+        jsr flag
+        lda WRAPS,x
+        rts
+; to the row below if the line goes on there (then not 0)
+below:  lda ROW
+        inc a
+        cmp ROWS
+        bcs @no
+        pha
+        jsr flag
+        pla
+        ldy WRAPS,x
+        beq @r
+        jsr torow
+        lda #1
+@r:     rts
+@no:    lda #0
+        rts
+
+; makes room for A where the cursor is; what falls out of a row goes on in the next
+insert: sta N2
+        lda COL
+        pha
+        lda ROW
+        pha
+@e:     jsr below               ; is there room at the end of the line?
+        bne @e
+        lda COLS
+        dec a
+        sta COL
+        lda CH
+        cmp #33
+        pla
+        pha
+        jsr torow
+        pla
+        plx
+        stx COL
+        bcs @full
+        phx
+        pha
+@row:   lda COLS
+        dec a
+        ldx COL
+        sta COL
+        lda CH
+        sta N3
+        txa
+        ora #$80
+        sta COL
+        lda #14
+        jsr command
+        lda N2
+        sta CH
+        lda N3
+        sta N2
+        stz COL
+        jsr below
+        bne @row
+        pla
+        jsr torow
+        pla
+        sta COL
+        jmp k_right
+@full:  rts
+
+; the cursor to the last row of the line, its last column
+k_end:  jsr below
+        bne k_end
+        rts
+
+k_return: pla                   ; (to who called edit)
+        pla
+        stz HELD
+        lda MOVED
+        bne @moved
+        ldx SROW                ; what was typed
+        jsr unflag
+        ldy TYPED
+        sty N2
+        lda SCOL
+        bra @read
+@moved: jsr goeson              ; the line the cursor is in, from its first row
+        beq @first
+        lda ROW
+        dec a
+        jsr torow
+        bra @moved
+@first: lda #MOSTIN
+        sta N2
+        lda #0
+        cpx SROW
+        bne @read
+        lda SCOL
+@read:  tax
+        ldy #0
+        lda N2
+        beq @end
+@l:     stx COL
+        lda CH
+        sta LINE,y
+        iny
+        dec N2
+        beq @end
+        inx
+        cpx COLS
+        bne @l
+        phy
+        jsr below
+        php
+        ldx #0
+        plp
+        beq @last
+        ply
+        bra @l
+@last:  ply
+@end:   lda MOVED               ; without the spaces at the end
+        beq @z
+@s:     cpy #0
+        beq @z
+        lda LINE-1,y
+        cmp #32
+        bne @z
+        dey
+        bra @s
+@z:     lda #0
+        sta LINE,y
+        sty LINE-1
+        jsr k_end
+        jmp newline
+; to the row whose place in WRAPS is X
+unflag: txa
+        sec
+        sbc WTOP
+        and #63
+        jmp torow
+
+; LINE in capitals but for what is in quotes
+upper:  ldx #0
+        ldy #0
+@l:     lda LINE,x
+        beq @r
+        inx
+        cmp #'"'
+        bne @c
+        tya
+        eor #1
+        tay
+        bra @l
+@c:     cpy #0
+        bne @l
+        cmp #'a'
+        bcc @l
+        cmp #'z'+1
+        bcs @l
+        and #$DF
+        sta LINE-1,x
+        bra @l
+@r:     rts
+
+; INPUT: a line, as a text
+input:  jsr say
+        .byte "? ", 0
+        jsr edit
+        lda LINE-1
+        cmp #STRLEN+1
+        bcc @r
+        lda #STRLEN
+        sta LINE-1
+@r:     lda #<(LINE-1)
+        ldx #>(LINE-1)
+        rts
+
+; ---- commands ----------------------------------------------------------------------------------------------------------------------
+
+c_help: jsr say
+        .byte "HELP", 13, 0
+        jmp ready
+c_load: jmp ready
+c_save: jmp ready
+
+        .align 256
+squares: .squares 0
+squareh: .squares 1
