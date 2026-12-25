@@ -32,7 +32,8 @@ not in the JSON: the next run would undo it. The placed circuit boards have thei
 - **Show the working part** through an opening: windings, cells, contacts, coils, glass.
 - Round things are drums of stacked boxes (`shapes.drum`), not a square with round paint.
 - Shaft bores are 5 to 6 px round Create's 4 px shaft. Moving parts keep their pivots, or the renderer changes with them.
-- What glows has `light=`, which also makes it as bright on every side.
+- What glows has `light=`. The game doesn't shade it, or a lamp would be dull on some walls, so the kit paints the shading:
+  sides and underside darker than the front. Use `lens` with a `LIT_…` colour. A lamp of one flat colour looks cut out of paper.
 
 ## 4. Wire posts
 - A cap 3×3×1 px (2×2×1 where there are many) on a 2×2×1 brass stem, on an insulating strip or a porcelain collar.

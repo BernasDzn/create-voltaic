@@ -32,12 +32,13 @@ BULBS = {'small': ((6.5, 6, 9.5), (7, 9)), 'standard': ((6, 5, 10), (7, 9)), 'la
 def globe(c, state):
     """Glass of a bulb: clear when cold, glowing when lit, smoked when burnt out."""
     if state in LIT:
-        cols, body = LIT[state], 0.9 if state == 'lit' else 0.6
+        cols, body = LIT[state], 0.95 if state == 'lit' else 0.65
         for y in range(c.h):
             for x in range(c.w):
                 e = min(x, y, c.w - 1 - x, c.h - 1 - y)
                 h = cols[max(0, 1 - e)].lstrip('#')
-                c.color(x, y, [int(h[i:i + 2], 16) for i in (0, 2, 4)] + [int(255 * (body if e else body - 0.12))])
+                k = 1 if e else 1.05 if x == 0 or y == 0 else 0.88  # a rim with a light and a dark side
+                c.color(x, y, [min(255, int(k * int(h[i:i + 2], 16))) for i in (0, 2, 4)] + [int(255 * (body if e else body - 0.12))])
                 c.lit[y, x] = True
     elif state == 'burnt':
         glass.paint(c, '#4a423c', body=0.6, rim=0.8)
@@ -65,23 +66,22 @@ def bulbs():
 
 
 # ------------------------------------------------------------------------------------- pilot lights
-JEWEL = {'red': (RED, ('#ffd2c4', '#ff6a54', '#e22c20')), 'green': (GREEN, ('#dcffc8', '#74e46a', '#2cae3c')),
-         'amber': (AMBER, ('#fff0b4', '#ffbe48', '#ec8a1c')), 'blue': (BLUE, ('#d6eaff', '#68a6ff', '#2c60e0')),
-         'white': (PORCELAIN, ('#ffffff', '#f2f6ff', '#c6d2e4'))}
+JEWEL = {'red': (RED, LIT_RED), 'green': (GREEN, LIT_GREEN), 'amber': (AMBER, LIT_AMBER), 'blue': (BLUE, LIT_BLUE), 'white': (PORCELAIN, LIT_WHITE)}
 
 
 def led_pilot_light():
     m = Machine('led_pilot_light')
     m.particle = 'create:block/brass_casing'
-    for name, (mat, cols) in JEWEL.items():
+    for name, (mat, lit) in JEWEL.items():
         for on in (False, True):
             b = m.model(f'led_pilot_light_{name}' + ('_on' if on else ''), like='led_pilot_light')
             b.box((3, 3, 14), (13, 13, 16), {'*': block(BRASS), 'north': casing(BRASS, DARKWOOD, frame=1) + rivets(0, mat=ZINC)})
             b.ring((4, 4, 11), (12, 12, 14), (5, 5, 11, 11), {'*': block(BRASS, base=4.8), 'north': block(BRASS, base=5)}, inner=block(BRASS, base=3.4), chamfer=1, corners=1)
             tone = 2.6 if mat != PORCELAIN else 3.4
-            lens = {'*': glow(*cols[1:]), 'north': glow(*cols)} if on else {'*': block(mat, base=tone), 'north': block(mat, base=tone + 0.6)}
-            b.box((5, 5, 11), (11, 11, 13), lens, light=15 if on else 0)
-            b.box((6, 6, 10), (10, 10, 11), lens, light=15 if on else 0)
+            foot = {'*': lens(lit, 3.6)} if on else {'*': block(mat, base=tone), 'north': block(mat, base=tone + 0.6)}
+            dome = {'*': lens(lit, 4.4), 'north': lens(lit, 4.6, core=2.0)} if on else foot
+            b.box((5, 5, 11), (11, 11, 13), foot, light=15 if on else 0)
+            b.box((6, 6, 10), (10, 10, 11), dome, light=15 if on else 0)
             b.terminal(2, 8, 14.5, '+', 'west', stem=0, base=0), b.terminal(14, 8, 14.5, '-', 'east', stem=0, base=0)
     m.save()
 

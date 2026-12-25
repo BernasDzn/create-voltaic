@@ -201,7 +201,7 @@ def uv_exposure_unit():
         b.box((2, 4, 2), (14, 5, 12), {'up': glass('#c79bff' if on else '#cfe8ea', body=0.45 if on else 0.2)}, solid=False, light=12 if on else 0)
         # timer, switch and pilot lamp on the front
         b.box((10, 2, -1), (13, 5, 0), {'*': block(BRASS), 'north': block(CREAM, base=5) + studs((1, 0), mat=BAKELITE) + draw(1, 1, ['r'], {'r': (RED, 4)})})
-        b.box((6, 3, -1), (8, 5, 0), {'*': block(BAKELITE), 'north': glow('#efe0ff', '#b478ff') if on else block(VIOLET, base=2.4)}, light=12 if on else 0)
+        b.box((6, 3, -1), (8, 5, 0), {'*': block(BAKELITE), 'north': lens(LIT_VIOLET, 5.8) if on else block(VIOLET, base=2.4)}, light=12 if on else 0)
         b.box((3, 2, -1), (4, 4, 0), block(RED))
         rot = ('x', 45, (8, 6, 14)) if tail == '_open' else None
         b.ring((0, 6, 0), (16, 8, 14), (2, 2, 14, 12), {'*': block(BRASS), 'up': plate(BRASS) + rivets(1, mat=ZINC)}, axis='y', inner=block(BRASS, base=3), rot=rot)
@@ -252,8 +252,8 @@ def test_fixture():
         b.box((2, 8, 1), (14, 8.6, 12), {'*': block(BAKELITE), 'up': nails()}, solid=False)
         b.box((8, 1, 0.6), (15, 8, 1), {'*': block(BRASS), 'north': casing(BRASS, CREAM, frame=1) + verdict()})
         b.box((1, 5, 0), (7, 7, 1), {'*': block(BRASS), 'north': label(0, 0, 6, 2)})
-        for x, on, cols, mat in ((2, tail == '_pass', ('#e9ffd0', '#7fe05a'), GREEN), (5, tail == '_fail', ('#ffd9c8', '#f2543c'), RED)):
-            b.box((x - 1, 2, 0), (x + 1, 4, 1), {'*': glow(cols[1]), 'north': glow(*cols)} if on else {'*': block(mat, base=2.4)}, light=14 if on else 0)
+        for x, on, lit, mat in ((2, tail == '_pass', LIT_GREEN, GREEN), (5, tail == '_fail', LIT_RED, RED)):
+            b.box((x - 1, 2, 0), (x + 1, 4, 1), {'*': lens(lit, 4.2), 'north': lens(lit, 5.6)} if on else {'*': block(mat, base=2.4)}, light=14 if on else 0)
         for x in (1, 13):
             b.box((x, 8, 12), (x + 2, 16, 14), {'*': block(ZINC, base=4.4)})
         b.box((0, 14, 11), (7, 16, 14), {'*': block(BRASS)}), b.box((9, 14, 11), (16, 16, 14), {'*': block(BRASS)})

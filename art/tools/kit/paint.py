@@ -43,6 +43,13 @@ RAMPS = {
     'phosphor': '06140f 0a2018 103024 174534 226048 2f8562 46b585 7be3b2 c9ffe4',
     'amber': '3a1c08 66310d 954b13 c46c1c e8932c f9b64a ffd578 ffeca9 fffbe0',
     'lead': '20262b 303940 424d55 55626b 6a7881 7f8d95 97a4aa b1bbbf cfd6d8',
+    # what glows: deep and saturated at the edges, nearly white where it is hottest
+    'lit red': '6a1010 8f1714 b51e1a d72c22 f0452f ff6a4c ff9672 ffc6a8 fff0e2',
+    'lit green': '0c4c20 13692a 1c8a36 2aab44 45ca52 72e36c a0f490 ccffb8 f3ffe4',
+    'lit amber': '733008 984710 bd6114 dc7f1c f49e2c ffbc48 ffd674 ffeba8 fffbe2',
+    'lit blue': '12267c 1a38a0 244ec4 3268e2 4c88f6 74a8ff a0c8ff cbe3ff f1f9ff',
+    'lit white': '69748a 8490a6 9fabc0 bac5d6 d3dcea e8eef8 f6f9ff ffffff ffffff',
+    'lit violet': '3c1c78 54299c 6f3cc0 8c55dc a874f2 c296ff d8b6ff ebd6ff fbf4ff',
 }
 RAMPS = {k: [tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) for h in v.split()] for k, v in RAMPS.items()}
 ANDESITE, IRON, STEEL, BRASS, COPPER, SPRUCE, DARKWOOD, PORCELAIN, BAKELITE = (
@@ -50,6 +57,8 @@ ANDESITE, IRON, STEEL, BRASS, COPPER, SPRUCE, DARKWOOD, PORCELAIN, BAKELITE = (
 RED, BLUE, GREEN, CREAM, WIRE, RUBBER, ZINC, VIOLET, VOID, STONE, FIREBRICK, PAPER, PHOSPHOR, AMBER, LEAD = (
     'red', 'blue', 'green', 'cream', 'wire', 'rubber', 'zinc', 'violet', 'void', 'stone', 'firebrick', 'paper',
     'phosphor', 'amber', 'lead')
+LIT_RED, LIT_GREEN, LIT_AMBER, LIT_BLUE, LIT_WHITE, LIT_VIOLET = (
+    'lit red', 'lit green', 'lit amber', 'lit blue', 'lit white', 'lit violet')
 NAMES = list(RAMPS)
 WOODS = {SPRUCE, DARKWOOD}
 
@@ -88,6 +97,11 @@ class Canvas:
     def clear(self, x, y, w=1, h=1):
         self.m[max(y, 0):y + h, max(x, 0):x + w] = -1
 
+    def turn(self, tones, share):
+        """Shades a glowing face by the way it looks: the game doesn't, or lamps on some walls would be dull."""
+        self.t += tones
+        self.raw[..., :3] = self.raw[..., :3] * share
+
     def image(self, shade=None):
         """RGBA texels; `shade` is how many tones the surroundings take from each."""
         out = np.zeros((self.h, self.w, 4), np.uint8)
@@ -99,7 +113,8 @@ class Canvas:
                         c[:3] *= 1 - 0.12 * shade[y, x]
                     out[y, x] = np.clip(c, 0, 255)
                 elif self.m[y, x] >= 0:
-                    t = self.t[y, x] - (shade[y, x] if shade is not None and not self.lit[y, x] else 0)
+                    part = 0 if shade is None or self.lit[y, x] else 0.5 if NAMES[self.m[y, x]].startswith('lit ') else 1
+                    t = self.t[y, x] - (part * shade[y, x] if part else 0)
                     out[y, x] = RAMPS[NAMES[self.m[y, x]]][int(min(8, max(0, math.floor(t + 0.5))))] + (255,)
         return out
 
@@ -352,6 +367,17 @@ def glow(c, *colors, soft=True):
             e = min(x, y, c.w - 1 - x, c.h - 1 - y)
             c.color(x, y, _hex(colors[max(0, n - 1 - e)]))
             c.lit[y, x] = True
+
+
+@skin
+def lens(c, mat, base=4.6, core=0.0):
+    """A glowing lens or lamp glass: bevelled like any solid part, `core` tones hotter in the middle."""
+    block.paint(c, mat, base, 'flat')
+    if core:
+        for y in range(c.h):
+            for x in range(c.w):
+                d = math.hypot((x + 0.5) / c.w - 0.46, (y + 0.5) / c.h - 0.46) * 2
+                c.add(x, y, core * max(0, 1 - d * d))
 
 
 @skin

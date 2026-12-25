@@ -74,7 +74,7 @@ def capacitor_bank():
         for k in range(4):  # one lamp for each step that is in
             x = 12 - 3 * k
             on = k < n
-            b.box((x, 7, -1), (x + 2, 9, 0), {'*': glow('#e8902c'), 'north': glow('#ffe9a0', '#f7b23c')} if on
+            b.box((x, 7, -1), (x + 2, 9, 0), {'*': lens(LIT_AMBER, 4.2), 'north': lens(LIT_AMBER, 5.6)} if on
                   else {'*': block(BAKELITE), 'north': block(AMBER, base=0.8)}, light=12 if on else 0)
         b.terminal(4, 16, 12, '+'), b.terminal(12, 16, 12, '-')
     m.save()

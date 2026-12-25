@@ -37,6 +37,8 @@ _FRAME = {
     'west': ((0, 1, 0), (2, 1), (1, -1), (0, -1)), 'east': ((1, 1, 1), (2, -1), (1, -1), (0, 1)),
     'up': ((0, 1, 0), (0, 1), (2, 1), (1, 1)), 'down': ((0, 0, 1), (0, 1), (2, -1), (1, -1)),
 }
+# what glows has no shading from the game, so its faces are painted as the light falls: tones up or down, share of a plain colour
+TURN = {'up': (0.5, 1.0), 'north': (0, 1.0), 'south': (0, 1.0), 'east': (-1.0, 0.85), 'west': (-1.0, 0.85), 'down': (-1.8, 0.7)}
 OPPOSITE = {'north': 'south', 'south': 'north', 'east': 'west', 'west': 'east', 'up': 'down', 'down': 'up'}
 GROUPS = {'sides': ('north', 'south', 'east', 'west'), 'ends': ('up', 'down'), 'ns': ('north', 'south'), 'ew': ('east', 'west')}
 
@@ -71,7 +73,7 @@ class Box:
     def __init__(self, f, t, skins, rot=None, solid=True, shade=True, light=0, cull=True, name=None, ao=True, density=1):
         self.f, self.t = np.array(f, float), np.array(t, float)
         self.skins, self.rot, self.solid, self.light, self.cull = skins, rot, solid, light, cull
-        self.shade = shade and not light  # what glows is as bright on every side
+        self.shade = shade and not light  # what glows is shaded in its paint instead, the same on every wall: see TURN
         self.name, self.ao, self.density = name, ao, density  # density 2 only for scales too fine to read at 1
         if rot:
             axis, angle, origin = rot
@@ -227,6 +229,8 @@ class Model:
                 seed = zlib.crc32(f'{self.machine.name}/{self.machine.seed_names.get(self.name, self.name)}/{idx}/{fc}'.encode())
                 c = Canvas(w, h, seed, fc)
                 s(c)
+                if b.light:
+                    c.turn(*TURN[fc])
                 shade = np.zeros((h, w))
                 if b.ao and others:
                     start = p + n * 0.05
