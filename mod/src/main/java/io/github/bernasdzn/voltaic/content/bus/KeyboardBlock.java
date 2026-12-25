@@ -44,7 +44,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** A keyboard on a desk, for a bus under it or beside it. Use it to sit down at it: then it gets what the player types. */
 public class KeyboardBlock extends Block implements IBE<KeyboardBlockEntity>, PlacedBlock, BusBlock {
     private static final Placement.ShapeCache SHAPES = new Placement.ShapeCache(Placement.HORIZONTAL,
-        new double[] {0, 0, 2, 16, 3, 7}, new double[] {0, 0, 7, 16, 5, 14});
+        new double[] {0, 0, 2, 16, 2, 5}, new double[] {0, 0, 5, 16, 3, 8}, new double[] {0, 0, 8, 16, 4, 11}, new double[] {0, 0, 11, 16, 5, 14});
 
     public KeyboardBlock(Properties properties) {
         super(properties);

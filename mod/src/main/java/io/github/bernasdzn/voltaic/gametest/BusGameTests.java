@@ -81,11 +81,9 @@ public final class BusGameTests {
                 BlockPos carrier = new BlockPos(5 + i / 2, 4, 9);
                 Direction side = i % 2 == 0 ? Direction.NORTH : Direction.SOUTH;
                 put(carrier, VoltaicBlocks.BACKPLANE.getDefaultState());
-                BlockPos at = put(carrier.relative(side), VoltaicBlocks.CIRCUIT_BOARD.getDefaultState()
-                    .setValue(CircuitBoardBlock.FACE, AttachFace.WALL).setValue(CircuitBoardBlock.FACING, side));
-                ((CircuitBoardBlockEntity) h.getLevel().getBlockEntity(at)).setCard(CircuitCardItem.make(layout(CARDS[i])));
-                grid.ensureDevice(at, h.getLevel().getBlockState(at));
-                boards.add(at);
+                boards.add(put(carrier.relative(side), VoltaicBlocks.CIRCUIT_BOARD.getDefaultState()
+                    .setValue(CircuitBoardBlock.FACE, AttachFace.WALL).setValue(CircuitBoardBlock.FACING, side)));
+                setCard(i, CARDS[i]);
             }
             put(new BlockPos(8, 4, 9), VoltaicBlocks.BUS_DUCT.getDefaultState());
             duct = put(new BlockPos(9, 4, 9), VoltaicBlocks.BUS_DUCT.getDefaultState());
@@ -98,6 +96,13 @@ public final class BusGameTests {
             supply = ComputerGameTests.source(h, grid, new BlockPos(5, 2, 9), false, s -> s.putDouble("voltage", 5));
             wire(BoardDesign.PinKind.VCC, 0);
             wire(BoardDesign.PinKind.GND, 1);
+        }
+
+        /** Another layout on board {@code i}. */
+        void setCard(int i, String name) {
+            BlockPos at = boards.get(i);
+            ((CircuitBoardBlockEntity) h.getLevel().getBlockEntity(at)).setCard(CircuitCardItem.make(layout(name)));
+            grid.ensureDevice(at, h.getLevel().getBlockState(at));
         }
 
         private void wire(BoardDesign.PinKind kind, int pole) {
@@ -140,43 +145,61 @@ public final class BusGameTests {
         }
     }
 
-    /** It starts, runs what is typed, and is boards again when the duct to its screen is cut. */
+    /**
+     * It starts, runs what is typed, stays the same computer when a backplane is added to its bus, is saved as it stands,
+     * and is another when the duct to its screen was cut or one of its boards was changed.
+     */
     @GameTest(template = "machine_hall", timeoutTicks = 1200, batch = "bus")
     public static void computerStartsOnABus(GameTestHelper h) {
         if (RadioGameTests.skip(h, "computerStartsOnABus")) {
             return;
         }
         Computer c = new Computer(h);
-        long[] typed = {0, 0};
+        BlockPos cut = h.absolutePos(new BlockPos(8, 4, 9));
+        Buses.Bus[] first = {null};
+        List<Step> steps = new ArrayList<>(List.of(
+            new Step("it says READY", () -> c.shows().contains("READY"), () -> c.keyboard().feed("PRINT 6*7\r")),
+            new Step("it answers", () -> c.shows().contains("42"), () -> {
+                first[0] = c.grid.buses().at(c.duct);
+                LevelGrid back = LevelGrid.reloaded(c.grid, h.getLevel().registryAccess());
+                Buses.Bus saved = back.buses().at(c.duct);
+                h.assertTrue(saved != null && saved.boards() == CARDS.length, "the bus is saved with the world");
+                h.assertTrue(saved.circuit().standing() != null, "and what the computer was at");
+                c.put(new BlockPos(4, 4, 9), VoltaicBlocks.BACKPLANE.getDefaultState());
+                c.keyboard().feed("PRINT 7*7\r");
+            }),
+            new Step("it goes on with a backplane more", () -> c.shows().contains("42") && c.shows().contains("49"), () -> {
+                h.assertTrue(c.grid.buses().at(c.duct) == first[0], "it is still the same computer");
+                h.assertTrue(c.grid.buses().at(h.absolutePos(new BlockPos(4, 4, 9))) == first[0], "the backplane is part of it");
+                h.getLevel().removeBlock(cut, false);
+            }),
+            new Step("the screen is by itself", () -> c.screen() == null, () -> {
+                Buses.Bus rest = c.grid.buses().at(c.boards.get(0));
+                h.assertTrue(rest != null && rest.boards() == CARDS.length, "the boards still are one bus");
+                c.put(new BlockPos(8, 4, 9), VoltaicBlocks.BUS_DUCT.getDefaultState());
+            }),
+            new Step("it says READY again", () -> c.apart() == null && c.shows().contains("READY") && !c.shows().contains("42"), () -> {
+                first[0] = c.grid.buses().at(c.duct);
+                c.setCard(4, "inputs");
+            }),
+            new Step("another board makes another bus", () -> c.apart() == null && c.grid.buses().at(c.duct) != first[0], h::succeed)));
+        long[] since = {0};
         h.onEachTick(() -> {
-            long t = h.getTick();
-            if (t % 50 == 0) {
-                RadioGameTests.log(h, c.apart() + " |" + c.shows().stripTrailing().replaceAll(" *\n", "\n").replace("\n", "/"));
-            }
-            if (t < 10) {
+            if (steps.isEmpty()) {
                 return;
             }
-            if (c.apart() != null) {
-                h.fail(c.apart());
-            }
-            if (typed[0] == 0) {
-                if (c.shows().contains("READY")) {
-                    RadioGameTests.log(h, "ready");
-                    typed[0] = t;
-                    c.keyboard().feed("PRINT 6*7\r");
-                }
-                return;
-            }
-            if (typed[1] == 0) {
-                if (c.shows().contains("42")) {
-                    typed[1] = t;
-                    RadioGameTests.log(h, "answered after " + (t - typed[0]) + " ticks");
-                    LevelGrid back = LevelGrid.reloaded(c.grid, h.getLevel().registryAccess());
-                    h.assertTrue(back.buses().at(c.duct) != null && back.buses().at(c.duct).boards() == CARDS.length,
-                        "the bus is saved with the world");
-                    h.succeed();
-                }
+            Step now = steps.get(0);
+            if (now.done.getAsBoolean()) {
+                RadioGameTests.log(h, now.what + " after " + (h.getTick() - since[0]) + " ticks");
+                since[0] = h.getTick();
+                steps.remove(0);
+                now.then.run();
+            } else if (h.getTick() - since[0] > 300) {
+                h.fail("not so: " + now.what + "; " + c.apart() + " |" + c.shows().stripTrailing().replaceAll(" *\n", "\n").replace("\n", "/"));
             }
         });
     }
+
+    /** What is waited for, and what is done once it is so. */
+    private record Step(String what, java.util.function.BooleanSupplier done, Runnable then) {}
 }

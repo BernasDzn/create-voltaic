@@ -200,38 +200,49 @@ public final class Buses {
     private record Tree(LongOpenHashSet carriers, List<Long> boards, TreeMap<Long, BusFitting> machines) {}
 
     private List<Long> lookOver(Level level, LongSet work) {
-        // every bus that is touched, and every carrier it had or has now
-        Set<Bus> old = Collections.newSetFromMap(new IdentityHashMap<>());
-        LongOpenHashSet seeds = new LongOpenHashSet();
+        List<Long> changed = new ArrayList<>();
+        LongOpenHashSet done = new LongOpenHashSet();
         for (LongIterator it = work.iterator(); it.hasNext(); ) {
             long at = it.nextLong();
-            left.remove(at);
-            addSeed(at, seeds, old);
-            for (Direction side : Direction.values()) {
-                addSeed(BlockPos.offset(at, side), seeds, old);
+            if (!done.contains(at) && !lookOver(level, at, done, changed)) {
+                touched.add(at);
+                quiet = RETRY_TICKS;
             }
         }
+        return changed;
+    }
+
+    /**
+     * Plugs together what hangs together about {@code at}, with all that was on one bus with any of it. If some of that isn't
+     * loaded it stays as it was, and this returns false. Adds the carriers it has seen to to {@code done}, and the boards
+     * whose devices are new to {@code changed}.
+     */
+    private boolean lookOver(Level level, long at, LongSet done, List<Long> changed) {
+        Set<Bus> old = Collections.newSetFromMap(new IdentityHashMap<>());
         List<Tree> trees = new ArrayList<>();
         LongOpenHashSet seen = new LongOpenHashSet();
-        for (LongIterator it = seeds.iterator(); it.hasNext(); ) {
-            long seed = it.nextLong();
-            if (seen.contains(seed)) {
-                continue;
+        LongArrayFIFOQueue seeds = new LongArrayFIFOQueue();
+        seeds.enqueue(at);
+        for (Direction side : Direction.values()) {
+            seeds.enqueue(BlockPos.offset(at, side));
+        }
+        while (!seeds.isEmpty()) {
+            long seed = seeds.dequeueLong();
+            Bus b = byBlock.get(seed);
+            if (b != null && old.add(b)) {
+                b.carriers.forEach(seeds::enqueue);
             }
-            Tree t = explore(level, seed, seen);
-            if (t == null) { // part of it isn't loaded: as it was until it is
-                touched.addAll(work);
-                quiet = RETRY_TICKS;
-                return List.of();
-            }
-            trees.add(t);
-            for (LongIterator c = t.carriers.iterator(); c.hasNext(); ) {
-                Bus b = byBlock.get(c.nextLong());
-                if (b != null) {
-                    old.add(b);
+            if (!seen.contains(seed)) {
+                Tree t = explore(level, seed, seen);
+                if (t == null) {
+                    return false;
                 }
+                trees.add(t);
+                t.carriers.forEach(seeds::enqueue);
             }
         }
+        trees.forEach(t -> done.addAll(t.carriers));
+        left.remove(at);
         Map<Tree, Bus> made = new IdentityHashMap<>();
         Map<Tree, Plan> plans = new IdentityHashMap<>();
         for (Tree t : trees) {
@@ -245,7 +256,6 @@ public final class Buses {
                 moving.addAll(p.boards);
             }
         });
-        List<Long> changed = new ArrayList<>();
         for (Bus b : old) {
             b.carriers.forEach((long c) -> byBlock.remove(c, b));
             if (!made.containsValue(b)) {
@@ -280,16 +290,7 @@ public final class Buses {
                 byBlock.put(c.nextLong(), b);
             }
         }
-        return changed;
-    }
-
-    private void addSeed(long at, LongSet seeds, Set<Bus> old) {
-        Bus b = byBlock.get(at);
-        if (b != null) {
-            old.add(b);
-            seeds.addAll(b.carriers);
-        }
-        seeds.add(at);
+        return true;
     }
 
     /** All that hangs together with the carrier at {@code seed}; empty if there is none, null if some of it isn't loaded. */
@@ -419,7 +420,12 @@ public final class Buses {
     CompoundTag save() {
         CompoundTag tag = new CompoundTag();
         ListTag list = new ListTag();
+        LongOpenHashSet open = new LongOpenHashSet(touched);
         for (Bus b : buses) {
+            if (b.circuit.devices().stream().anyMatch(d -> grid.device(d.id()) != d)) {
+                open.addAll(b.carriers); // (one of its boards has just been taken: it won't be this bus any more)
+                continue;
+            }
             CompoundTag t = new CompoundTag();
             t.putDouble("Volts", b.volts);
             t.putLongArray("Carriers", b.carriers.toLongArray());
@@ -438,7 +444,7 @@ public final class Buses {
             list.add(t);
         }
         tag.put("List", list);
-        tag.putLongArray("Touched", touched.toLongArray());
+        tag.putLongArray("Touched", open.toLongArray());
         return tag;
     }
 
