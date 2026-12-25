@@ -72,9 +72,8 @@ public class DraftingTableScreen extends PanelScreen {
     private static final int SHEET = BoardDesign.WIDTH * CELL;
     private static final int RULE = 9;
     private static final int STRIP = 20;
-    private static final int PAPER = 0xFF1C2833;
-    private static final int PAPER_LINE = 0xFF233241;
-    private static final int PAPER_BOLD = 0xFF2B3E50;
+    /** The drafting machine's hairlines, and the ring round the point they cross at. */
+    private static final int HAIR = 0xFF33424E;
     private static final int CHALK = 0xFF9DB6CC;
     /** How far the mouse drags a knob from one end to the other. */
     private static final double KNOB_TRAVEL = 160;
@@ -495,12 +494,6 @@ public class DraftingTableScreen extends PanelScreen {
         c.sprite("shadow", bx - RULE - 4, by - RULE - 3, size + RULE + 8, size + RULE + 9);
         boolean active = c.over(bx, by, size, size) || held("sheet");
         rulers(size, active);
-        c.fill(bx, by, size, size, PAPER);
-        for (int i = 1; i < BoardDesign.WIDTH; i++) {
-            int at = (int) Math.round(i * CELL * k), colour = i % 4 == 0 ? PAPER_BOLD : PAPER_LINE;
-            c.fill(bx + at, by, 1, size, colour);
-            c.fill(bx, by + at, size, 1, colour);
-        }
         spot("sheet", bx, by, size, size).quiet().press(this::press).drag((dx, dy, mx, my) -> dragged(dx, dy))
             .release(this::letGo).second(this::erase).wheel(n -> rotation = rotation + (n > 0 ? 1 : 3) & 3);
 
@@ -510,13 +503,17 @@ public class DraftingTableScreen extends PanelScreen {
         c.g.pose().scale((float) k, (float) k, 1);
         BoardDesign d = design();
         BoardPainter painter = painter(d, drawing.nets());
-        painter.copperBeneath(solo);
-        painter.points(0, 0, BoardDesign.WIDTH - 1, BoardDesign.HEIGHT - 1);
-        painter.parts();
-        painter.pins();
-        if (active) {
-            highlightNet();
-        }
+        c.g.drawManaged(() -> {
+            painter.paper(0, 0, BoardDesign.WIDTH - 1, BoardDesign.HEIGHT - 1);
+            if (active) {
+                int x = at(pointAt(px)), y = at(pointAt(py));
+                Nib.line(c.g, 0, y, SHEET - 1, y, 1, HAIR);
+                Nib.line(c.g, x, 0, x, SHEET - 1, 1, HAIR);
+            }
+            painter.copper(solo, active ? pointedNet() : -1);
+            painter.parts();
+            painter.pins();
+        });
         if (selected != null) {
             brackets(bounds(selected), 0xFFFFD040);
         }
@@ -602,7 +599,7 @@ public class DraftingTableScreen extends PanelScreen {
     /** What the tool would do here: the part it would lay, the trace it would draw, what it is moving. */
     private void ghost(BoardPainter painter) {
         int x = pointAt(px), y = pointAt(py);
-        c.outline(at(x) - 3, at(y) - 3, 7, 7, 0x80FFFFFF);
+        Nib.circle(c.g, at(x), at(y), 4, 2, 0xFFC8D2D8);
         if (moveFromX >= 0) {
             int dx = x - moveFromX, dy = y - moveFromY;
             c.g.pose().pushPose();
@@ -622,9 +619,7 @@ public class DraftingTableScreen extends PanelScreen {
                 return;
             }
             if (tool == Tool.WIRE) {
-                int copper = design().layers() > 1 ? BoardPainter.layerColor(design(), drawing.layer()) : 0xFFFFFFFF;
-                BoardPainter.line(c.g, at(dragX), at(dragY), at(to[0]), at(to[1]), Ink.alpha(copper, 0.75), 2);
-                c.fill(at(to[0]) - 1, at(to[1]) - 1, 3, 3, 0xFFFFFFFF);
+                painter.trace(dragX, dragY, to[0], to[1], design().layers() > 1 ? BoardPainter.layerColor(design(), drawing.layer()) : 0xFFFFE9B0);
                 return;
             }
             laid = dragged(to[0], to[1]);
@@ -656,26 +651,10 @@ public class DraftingTableScreen extends PanelScreen {
         return new Part(tool.kind, dragX, dragY, dir, value);
     }
 
-    /** On a layered board, rings every point on every layer that's joined to the one under the mouse. */
-    private void highlightNet() {
+    /** The net under the mouse, which is shown up on the sheet, or -1. */
+    private int pointedNet() {
         Board nets = drawing.nets();
-        if (design().layers() == 1 || nets == null || dragX >= 0 || moveFromX >= 0) {
-            return;
-        }
-        int net = netUnder(nets, pointAt(px), pointAt(py));
-        if (net < 0) {
-            return;
-        }
-        for (int i = 0; i < BoardDesign.WIDTH; i++) {
-            for (int j = 0; j < BoardDesign.HEIGHT; j++) {
-                for (int l = 0; l < design().layers(); l++) {
-                    if (!design().isPlane(l) && nets.netAt(l, i, j) == net) {
-                        c.outline(at(i) - 3, at(j) - 3, 7, 7, 0x70FFFFFF);
-                        break;
-                    }
-                }
-            }
-        }
+        return nets == null || dragX >= 0 || moveFromX >= 0 || turning != null ? -1 : netUnder(nets, pointAt(px), pointAt(py));
     }
 
     /** The net at a point on the active layer (its plane, if it is one), else as shown. */

@@ -20,7 +20,7 @@ toggle: sw.closed | Knife switch
 read: lamp.amps | Round the loop
 goal: Close the loop | lamp.brightness > 0.5
 solve: sw.closed=1 wait=2
-caption: Click the switch. The dots are the current, going round.
+caption: Click the switch. The beads are the current, going round.
 ```
 
 - The current is **the same everywhere** in one loop. It doesn't get used up in the lamp; what is used up is the push.

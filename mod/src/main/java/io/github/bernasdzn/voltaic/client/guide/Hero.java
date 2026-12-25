@@ -293,14 +293,12 @@ final class Hero extends Prose.Linked {
         c.g.pose().pushPose();
         c.g.pose().translate(ox, oy, 0);
         c.g.pose().scale(k, k, 1);
-        for (int[] q : t) {
-            c.fill(q[0] * cell + cell / 2 - 1, q[1] * cell + cell / 2 - 1, 3, 3, 0xFFB8C4D0);
-        }
         new BoardPainter(c.g, symbol, null, 0, 0, cell, 0, c.time, pin -> false).part(p, 0);
         c.g.pose().popPose();
         over = null;
         String[] names = page.part.leadNames();
         double mx = (lx + hx) / 2.0, my = (ly + hy) / 2.0;
+        double pad = Math.max(5, 3 * k);
         for (int i = 0; i < t.length && i < names.length; i++) {
             if (names[i] == null || t.length == 2 && names[i].equals(String.valueOf(i + 1))) {
                 continue;
@@ -310,9 +308,9 @@ final class Hero extends Prose.Linked {
             boolean side = Math.abs(dx) * (hy - ly + 0.5) > Math.abs(dy) * (hx - lx + 0.5);
             int nw = font().width(names[i]);
             float small = t.length > 8 && !side && nw > cell * k - 2 ? 0.5f : 1;
-            double nx = side ? dx < 0 ? px - nw - 6 : px + 7 : px - nw * small / 2.0;
-            double ny = side ? py - 4 : dy < 0 ? py - 14 : py + 7;
-            boolean on = c.over(nx - 2, ny - 2, nw * small + 4, 12) || Math.hypot(c.mx - px, c.my - py) < 5 && c.over(vx, vy, vw, vh);
+            double nx = side ? dx < 0 ? px - nw - pad - 1 : px + pad + 2 : px - nw * small / 2.0;
+            double ny = side ? py - 4 : dy < 0 ? py - pad - 9 : py + pad + 2;
+            boolean on = c.over(nx - 2, ny - 2, nw * small + 4, 12) || Math.hypot(c.mx - px, c.my - py) < pad && c.over(vx, vy, vw, vh);
             if (on) {
                 over = names[i];
                 c.tip(Words.tip(Component.literal(names[i]), page.leads.getOrDefault(names[i], "")));

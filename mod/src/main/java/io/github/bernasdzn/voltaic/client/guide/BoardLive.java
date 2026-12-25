@@ -126,23 +126,14 @@ final class BoardLive extends Live {
         c.g.pose().pushPose();
         c.g.pose().translate(left, top, 0);
         c.g.pose().scale(zoom, zoom, 1);
-        int nx = x1 - x0 + 1, ny = y1 - y0 + 1;
-        c.g.drawManaged(() -> {
-            for (int i = 0; i <= nx; i++) {
-                c.fill(i * CELL, 0, 1, ny * CELL, 0xFF253645);
-            }
-            for (int j = 0; j <= ny; j++) {
-                c.fill(0, j * CELL, nx * CELL, 1, 0xFF253645);
-            }
-        });
         BoardPainter p = new BoardPainter(c.g, d, b, -x0 * CELL, -y0 * CELL, CELL, 0, c.time,
             pin -> high(b, d.pins().indexOf(pin)));
         c.g.drawManaged(() -> {
-            p.copperBeneath(false);
-            p.points(x0, y0, x1, y1);
+            p.paper(x0, y0, x1, y1);
+            p.copper(false, -1);
+            p.parts();
+            p.pins();
         });
-        p.parts();
-        p.pins();
         names(c);
         c.g.pose().popPose();
         if (board.melted()) {
@@ -202,8 +193,13 @@ final class BoardLive extends Live {
             String name = BoardBench.designator(d, i);
             String value = p.kind().hasValue() && p.kind() != Kind.LED && p.kind() != Kind.PROM
                 ? Numbers.of(p.value(), p.kind().unit) : "";
-            if (!place(name, value, box(p), taken, all, false) && !value.isEmpty()) {
-                place(name, "", box(p), taken, all, false);
+            Rectangle2D by = box(p);
+            // a body can be wider than its leads: a lamp a little, a transistor or a chip more
+            if (place(name, value, grown(by, p.terminals().length > 2 ? 4 : 2), taken, all, false)) {
+                continue;
+            }
+            if (!place(name, value, by, taken, all, false) && !value.isEmpty()) {
+                place(name, "", by, taken, all, false);
             }
         }
     }
@@ -271,6 +267,10 @@ final class BoardLive extends Live {
             for (int[] q : t) {
                 r.add(px(q[0]), py(q[1]));
             }
+        }
+        if (p.kind() == Kind.LED || p.kind() == Kind.PHOTODIODE || p.kind() == Kind.PHOTOCELL) {
+            // its arrows of light, up or to the right of it
+            r.add(r.getWidth() == 0 ? r.getX() + 11 : r.getX(), r.getWidth() == 0 ? r.getY() : r.getY() - 11);
         }
         return r;
     }

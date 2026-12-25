@@ -21,7 +21,7 @@ see: boards/layers, boards/circuit_board, parts/index
 | set a part's value | click it with the **hand**, then the figure in the tray on the right: `4.7k`, `100n`, `2u2`, or scroll over it |
 | undo, redo | **Ctrl+Z**, **Ctrl+Y** |
 
-Nets are tinted by their voltage, and dots crawl where current flows. Hover over a part or a trace for its volts and amps. A part that burns out burns out here first, for free.
+Copper runs from brown at ground to bright yellow at the supply, and blue below ground. Beads of light move through the parts that carry current. Point at a part or a trace for its volts and amps: everything joined to that trace lights up with it. A part that burns out burns out here first, for free.
 
 ## Pins
 

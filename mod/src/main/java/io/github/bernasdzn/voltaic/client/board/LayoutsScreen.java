@@ -312,9 +312,14 @@ public class LayoutsScreen extends PanelScreen {
         c.g.pose().translate(x, y, 0);
         c.g.pose().scale(size / (float) SHEET, size / (float) SHEET, 1);
         BoardPainter painter = new BoardPainter(c.g, d, null, 0, 0, 12, 0, c.time, p -> false);
-        painter.copperBeneath(false);
-        painter.parts();
-        painter.pins();
+        if (size < SHEET) {
+            painter.plain();
+        }
+        c.g.drawManaged(() -> {
+            painter.copper(false, -1);
+            painter.parts();
+            painter.pins();
+        });
         c.g.pose().popPose();
         c.unclip();
     }

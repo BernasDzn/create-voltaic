@@ -92,6 +92,9 @@ the menu alone which block they are standing at.
 - Cream keys are the one thing the menu is for (Plot mask, Write, Autoset): one to a menu, or two.
 - Menus are laid out in pixels of their own and drawn at a whole number of screen pixels each, so a texel is square
   and sharp at any GUI scale. They must work from 854 x 480 up.
+- The sheet of the drafting table is a drawing, not graph paper: hairlines that hardly show, no dots at the points.
+  Traces are one even width with rounded bends and T joints, and a pad stands only where a part is soldered. Copper
+  gets brighter with voltage. Lines are drawn with `Nib`, in half pixels, so they sit dead on the middle of a point.
 - What reads something while the player walks about (the multimeter) is a small instrument in the corner of the
   screen, never lines in the chat. Show what the circuit does, never what it costs to work that out.
 

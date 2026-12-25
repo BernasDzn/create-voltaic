@@ -40,7 +40,7 @@ import org.jetbrains.annotations.Nullable;
 public final class PartSymbols {
     private PartSymbols() {}
 
-    private static final int LEAD = 0xFFB8C4D0;
+    private static final int LEAD = 0xFFD9A67C;
     private static final int BODY = 0xFF3A4A58;
     private static final int EDGE = 0xFFE8DCC0;
 
@@ -64,16 +64,8 @@ public final class PartSymbols {
                 int col = LED_COLOURS[(int) Math.max(0, Math.min(4, Math.round(p.value()) - 1))];
                 s.leads(3);
                 s.diode(col);
-                // two little arrows of light leaving it
                 int[] m = s.mid();
-                int ox = s.vy * 4, oy = -s.vx * 4;
-                if (ox == 0 && oy == 0) {
-                    oy = -4;
-                }
-                for (int e = -1; e <= 1; e += 2) {
-                    s.line(m[0] + e * s.vx * 2 + ox / 2, m[1] + e * s.vy * 2 + oy / 2, m[0] + e * s.vx * 2 + ox,
-                        m[1] + e * s.vy * 2 + oy, col);
-                }
+                s.light(m[0], m[1], false, col);
                 if (failed) {
                     s.cross(m[0], m[1], BAD);
                 } else if (a > 0.02) {
@@ -100,8 +92,10 @@ public final class PartSymbols {
                 s.leads(4);
                 int[] m = s.mid();
                 s.ring(m[0], m[1], 4, GLASS);
-                s.dot(m[0] - s.vx * 2, m[1] - s.vy * 2, EDGE);
-                s.dot(m[0] + s.vx * 2, m[1] + s.vy * 2, EDGE);
+                for (int e = -1; e <= 1; e += 2) {
+                    double ex = m[0] + 1.5 * e * s.vx, ey = m[1] + 1.5 * e * s.vy;
+                    Nib.line(g, ex - 2 * Math.abs(s.vy), ey - 2 * Math.abs(s.vx), ex + 2 * Math.abs(s.vy), ey + 2 * Math.abs(s.vx), 2, EDGE);
+                }
                 int glow = k == Kind.NEON ? NEON : VIOLET;
                 if (failed) {
                     s.cross(m[0], m[1], BAD);
@@ -175,7 +169,7 @@ public final class PartSymbols {
                 s.leads(5);
                 int[] m = s.mid();
                 s.ring(m[0], m[1], 6, EDGE);
-                g.fill(m[0] - 4, m[1] - 4, m[0] + 5, m[1] + 5, DIAL);
+                Nib.disc(g, m[0], m[1], 24, DIAL);
                 double angle = Math.toRadians(-50 + 100 * Math.max(-0.05, Math.min(1.08, a)));
                 int nx = (int) Math.round(Math.sin(angle) * 5), ny = (int) Math.round(-Math.cos(angle) * 5);
                 s.line(m[0], m[1] + 3, m[0] + nx, m[1] + 3 + ny, failed ? BAD : NEEDLE);
@@ -248,6 +242,7 @@ public final class PartSymbols {
                     s.line(m[0] - 3 * s.vx - 3 * s.vy, m[1] - 3 * s.vy - 3 * s.vx, m[0] + 3 * s.vx - 3 * s.vy,
                         m[1] + 3 * s.vy - 3 * s.vx, EDGE);
                 } else {
+                    s.line(m[0] - 5 * s.vx, m[1] - 5 * s.vy, m[0] + 5 * s.vx, m[1] + 5 * s.vy, EDGE);
                     s.box(m[0], m[1], 2, 2, EDGE);
                     s.line(m[0] - 2 * s.vx - 3 * s.vy, m[1] - 2 * s.vy - 3 * s.vx, m[0] - 4 * s.vx - 6 * s.vy,
                         m[1] - 4 * s.vy - 6 * s.vx, EDGE);
@@ -270,7 +265,7 @@ public final class PartSymbols {
                 s.leads(5);
                 int[] m = s.mid();
                 s.ring(m[0], m[1], 6, EDGE);
-                g.fill(m[0] - 4, m[1] - 4, m[0] + 5, m[1] + 5, DIAL);
+                Nib.disc(g, m[0], m[1], 24, DIAL);
                 double angle = Math.toRadians(-50 + 100 * Math.max(-0.05, Math.min(1.08, a)));
                 int nx = (int) Math.round(Math.sin(angle) * 5), ny = (int) Math.round(-Math.cos(angle) * 5);
                 s.line(m[0], m[1] + 3, m[0] + nx, m[1] + 3 + ny, failed ? BAD : NEEDLE);
@@ -282,7 +277,7 @@ public final class PartSymbols {
                 int[] m = s.mid();
                 s.blade(closed);
                 int kx = m[0] + 3 * s.vx + (closed ? 0 : -3 * s.vy), ky = m[1] + 3 * s.vy + (closed ? 0 : -3 * s.vx);
-                s.dot(kx - 2 * s.vy, ky - 2 * s.vx, 0xFF202020);
+                s.dot(kx - 2 * s.vy, ky - 2 * s.vx, OCHRE);
             }
             case SPARK_GAP -> {
                 s.leads(3);
@@ -295,26 +290,22 @@ public final class PartSymbols {
             }
             case THERMISTOR, PHOTOCELL -> {
                 // a resistor box; a slash for temperature, two arrows of light coming in
-                s.leads(6);
+                s.leads(4);
                 int[] m = s.mid();
-                s.outline(m[0], m[1], 6, 2, failed ? BAD : EDGE);
-                int ox = s.vy * 4, oy = -s.vx * 4;
-                if (ox == 0 && oy == 0) {
-                    oy = -4;
-                }
+                s.outline(m[0], m[1], 4, 2, failed ? BAD : EDGE);
                 if (k == Kind.THERMISTOR) {
                     s.line(m[0] - 5 * s.vx - 4 * s.vy, m[1] - 5 * s.vy + 4 * s.vx, m[0] + 5 * s.vx + 4 * s.vy,
                         m[1] + 5 * s.vy - 4 * s.vx, HEAT);
                     s.line(m[0] + 5 * s.vx + 4 * s.vy, m[1] + 5 * s.vy - 4 * s.vx, m[0] + 5 * s.vx + 4 * s.vy - s.vx * 3,
                         m[1] + 5 * s.vy - 4 * s.vx - s.vy * 3, HEAT);
                 } else {
-                    s.light(m[0], m[1], a);
+                    s.light(m[0], m[1], true, WARM);
                 }
             }
             case PHOTODIODE -> {
                 s.leads(3);
                 s.diode(failed ? BAD : EDGE);
-                s.light(s.mid()[0], s.mid()[1], 0);
+                s.light(s.mid()[0], s.mid()[1], true, WARM);
             }
             case MICROPHONE -> {
                 // a capsule: a circle with the diaphragm bar across its middle
@@ -358,10 +349,6 @@ public final class PartSymbols {
                 int[][] t = p.terminals();
                 int[] m = s.middle();
                 s.outline(m[0], m[1], cell * 4 + 4, 4, failed ? BAD : EDGE);
-                for (int i = 0; i < t.length; i++) {
-                    int[] q = s.at(t[i][0], t[i][1]);
-                    s.dot(q[0], q[1], pointColor.applyAsInt(t[i][0], t[i][1]));
-                }
                 for (int i = 0; i + 1 < t.length; i++) {
                     int[] q = s.at(t[i][0], t[i][1]), r = s.at(t[i + 1][0], t[i + 1][1]);
                     s.outline((q[0] + r[0]) / 2, (q[1] + r[1]) / 2, 3, 1, OCHRE);
@@ -465,30 +452,21 @@ public final class PartSymbols {
                 int[] an = s.at(t[1][0], t[1][1]);
                 int tx = Integer.signum(c[0] - an[0]), ty = Integer.signum(c[1] - an[1]);
                 int col = failed ? BAD : EDGE;
-                for (int q = 0; q < 4; q++) {
-                    int half = 3 - q;
-                    int px = c[0] + (q - 2) * tx, py = c[1] + (q - 2) * ty;
-                    int shift = k == Kind.TRIAC ? 2 : 0;
-                    g.fill(px - (half + 0) * Math.abs(ty) + shift * ty, py - half * Math.abs(tx) + shift * tx,
-                        px + half * Math.abs(ty) + 1 + shift * ty, py + half * Math.abs(tx) + 1 + shift * tx, col);
-                    if (k == Kind.TRIAC) {
-                        half = q;
-                        g.fill(px - half * Math.abs(ty) - 2 * ty, py - half * Math.abs(tx) - 2 * tx,
-                            px + half * Math.abs(ty) + 1 - 2 * ty, py + half * Math.abs(tx) + 1 - 2 * tx, col);
-                    }
+                boolean both = k == Kind.TRIAC;
+                double wide = both ? 5 : 3.5, side = both ? 2.5 : 0;
+                Nib.head(g, c[0] + 2 * tx - side * ty, c[1] + 2 * ty - side * tx, c[0] - 5 * tx - side * ty, c[1] - 5 * ty - side * tx, 4.5, col);
+                if (both) {
+                    Nib.head(g, c[0] - 2 * tx + side * ty, c[1] - 2 * ty + side * tx, c[0] + 5 * tx + side * ty, c[1] + 5 * ty + side * tx, 4.5, col);
+                    Nib.line(g, c[0] - 3 * tx - wide * ty, c[1] - 3 * ty - wide * tx, c[0] - 3 * tx + wide * ty, c[1] - 3 * ty + wide * tx, 2, col);
                 }
-                int w = k == Kind.TRIAC ? 5 : 3;
-                s.line(c[0] + 2 * tx - w * ty, c[1] + 2 * ty - w * tx, c[0] + 2 * tx + w * ty, c[1] + 2 * ty + w * tx, col);
-                if (k == Kind.TRIAC) {
-                    s.line(c[0] - 3 * tx - w * ty, c[1] - 3 * ty - w * tx, c[0] - 3 * tx + w * ty, c[1] - 3 * ty + w * tx, col);
-                }
-                s.ring(c[0], c[1], cell / 2 + 1, 0x80E8DCC0);
+                Nib.line(g, c[0] + 3 * tx - wide * ty, c[1] + 3 * ty - wide * tx, c[0] + 3 * tx + wide * ty, c[1] + 3 * ty + wide * tx, 2, col);
+                s.ring(c[0], c[1], cell / 2 + 1, 0xFF8C8A7C);
             }
             case POLYFUSE -> {
                 // a fuse's box with the bent stroke of a part whose resistance climbs with heat
-                s.leads(5);
+                s.leads(4);
                 int[] m = s.mid();
-                s.outline(m[0], m[1], 5, 2, failed ? BAD : a > 0.5 ? HEAT : OCHRE);
+                s.outline(m[0], m[1], 4, 2, failed ? BAD : a > 0.5 ? HEAT : OCHRE);
                 s.line(m[0] - 4 * s.vx - 4 * s.vy, m[1] - 4 * s.vy + 4 * s.vx, m[0] + 4 * s.vx + 4 * s.vy,
                     m[1] + 4 * s.vy - 4 * s.vx, EDGE);
                 if (!failed && a > 0.5) {
@@ -502,7 +480,7 @@ public final class PartSymbols {
                 int ax = Math.abs(s.vy), ay = Math.abs(s.vx);
                 s.line(m[0] - 3 * ax, m[1] - 3 * ay, m[0] + 3 * ax, m[1] + 3 * ay, EDGE);
                 s.dot(m[0] + 3 * s.vx, m[1] + 3 * s.vy, 0xFF60A0F0); // the emitter
-                s.light(m[0], m[1], 0);
+                s.light(m[0], m[1], true, WARM);
             }
             case RGB_LED -> {
                 int[] m = s.middle();
@@ -532,10 +510,6 @@ public final class PartSymbols {
                 boolean second = live != null && live.control(index) >= 0.5;
                 int[][] t = p.terminals();
                 int[] com = s.at(t[1][0], t[1][1]);
-                for (int i = 0; i < 3; i++) {
-                    int[] q = s.at(t[i][0], t[i][1]);
-                    s.dot(q[0], q[1], pointColor.applyAsInt(t[i][0], t[i][1]));
-                }
                 // the blade arches from COM over to the lead it meets
                 int[] to = s.at(t[second ? 2 : 0][0], t[second ? 2 : 0][1]);
                 int ox = -s.vy * 4, oy = s.vx * 4;
@@ -743,18 +717,15 @@ public final class PartSymbols {
 
         /** A moulded body round {@code m}, {@code along} and {@code across} pixels each way, its lettering in the middle. */
         void body(int[] m, int along, int across, String marking, boolean failed) {
-            box(m[0], m[1], along, across, failed ? 0xFF3A1C18 : 0xFF202428);
-            outline(m[0], m[1], along, across, EDGE);
+            int hx = Math.abs(vx) * along + Math.abs(vy) * across, hy = Math.abs(vy) * along + Math.abs(vx) * across;
+            Nib.plate(g, m[0], m[1], hx, hy, 0, EDGE);
+            Nib.plate(g, m[0], m[1], hx, hy, 2, failed ? 0xFF3A1C18 : 0xFF202428);
             text(marking, m[0], m[1], failed ? BAD : 0xFFECECE4);
         }
 
         /** A seven-segment display: its body between the rows, the digit upright along the part's direction. */
         void digit(int packed, int colour, boolean failed) {
             int[] m = middle();
-            for (int[] pt : p.terminals()) {
-                int[] q = at(pt[0], pt[1]);
-                dot(q[0], q[1], pointColor.applyAsInt(pt[0], pt[1]));
-            }
             int wx = BoardDesign.DX[(p.dir() + 1) & 3], wy = BoardDesign.DY[(p.dir() + 1) & 3]; // down the digit
             body(m, cell * 2 + 4, cell * 2 + 1, "", failed);
             // each bar: its middle (along, down) and half its length, lying along or down
@@ -788,21 +759,16 @@ public final class PartSymbols {
         }
 
         void line(int ax, int ay, int bx, int by, int color) {
-            int n = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
-            for (int k = 0; k <= n; k++) {
-                int x = ax + Math.round((bx - ax) * k / (float) Math.max(1, n));
-                int y = ay + Math.round((by - ay) * k / (float) Math.max(1, n));
-                g.fill(x, y, x + 1, y + 1, color);
-            }
+            Nib.line(g, ax, ay, bx, by, 2, color);
         }
 
         void dot(int x, int y, int color) {
-            g.fill(x - 1, y - 1, x + 2, y + 2, color);
+            Nib.disc(g, x, y, 6, color);
         }
 
         void cross(int x, int y, int color) {
-            line(x - 2, y - 2, x + 2, y + 2, color);
-            line(x - 2, y + 2, x + 2, y - 2, color);
+            Nib.line(g, x - 2, y - 2, x + 2, y + 2, 3, color);
+            Nib.line(g, x - 2, y + 2, x + 2, y - 2, 3, color);
         }
 
         /** A filled box {@code along} pixels each way along the part and {@code across} each way across. */
@@ -816,74 +782,62 @@ public final class PartSymbols {
             g.renderOutline(x - hx, y - hy, 2 * hx + 1, 2 * hy + 1, color);
         }
 
-        /** An octagon of radius {@code r}. */
         void ring(int x, int y, int r, int color) {
-            int c = Math.max(1, r * 2 / 5);
-            line(x - r + c, y - r, x + r - c, y - r, color);
-            line(x - r + c, y + r, x + r - c, y + r, color);
-            line(x - r, y - r + c, x - r, y + r - c, color);
-            line(x + r, y - r + c, x + r, y + r - c, color);
-            line(x - r, y - r + c, x - r + c, y - r, color);
-            line(x + r - c, y - r, x + r, y - r + c, color);
-            line(x - r, y + r - c, x - r + c, y + r, color);
-            line(x + r - c, y + r, x + r, y + r - c, color);
+            Nib.circle(g, x, y, r, 2, color);
         }
 
-        /** A soft square of light: {@code alpha} 0..1 of {@code color}. */
+        /** A soft round light: {@code alpha} 0..1 of {@code color}. */
         void glow(int x, int y, int r, int color, double alpha) {
-            int al = (int) Math.round(255 * Math.max(0, Math.min(1, alpha)));
-            int c = al << 24 | color & 0xFFFFFF;
-            g.fill(x - r, y - r, x + r + 1, y + r + 1, c);
-            int inner = Math.min(255, al + 60) << 24 | color & 0xFFFFFF;
-            g.fill(x - r / 2, y - r / 2, x + r / 2 + 1, y + r / 2 + 1, inner);
+            double a = Math.max(0, Math.min(1, alpha));
+            for (int i = 0; i < 3; i++) {
+                Nib.disc(g, x, y, 4 * r + 4 - 2 * i * Math.max(1, r / 2 + 1), (int) Math.round(255 * a * (0.25 + 0.2 * i)) << 24 | color & 0xFFFFFF);
+            }
         }
 
-        /** Two arrows of light coming in from beside the part, brightening with {@code a} (0..1). */
-        void light(int mx, int my, double a) {
-            int ox = vy * 6, oy = -vx * 6;
-            if (ox == 0 && oy == 0) {
-                oy = -6;
-            }
-            int col = WARM;
+        /** Two arrows of light beside the part, coming in to it or going out. */
+        void light(int mx, int my, boolean in, int col) {
+            int ox = vx == 0 ? 1 : 0, oy = vx == 0 ? 0 : -1; // to the side that is up or right
             for (int e = -1; e <= 1; e += 2) {
-                int sx = mx + e * vx * 3 + ox * 2, sy = my + e * vy * 3 + oy * 2;
-                int tx = mx + e * vx * 3 + ox / 2, ty = my + e * vy * 3 + oy / 2;
-                line(sx, sy, tx, ty, col);
-                dot(tx, ty, col);
+                double nx = mx + 2.5 * e * Math.abs(vx) + 5 * ox, ny = my + 2.5 * e * Math.abs(vy) + 5 * oy;
+                double fx = nx + 5 * ox + 2 * Math.abs(vx), fy = ny + 5 * oy - 2 * Math.abs(vy);
+                Nib.line(g, nx, ny, fx, fy, 2, col);
+                if (in) {
+                    Nib.head(g, nx, ny, fx, fy, 3, col);
+                } else {
+                    Nib.head(g, fx, fy, nx, ny, 3, col);
+                }
             }
         }
 
         /** A diode's triangle and bar at the middle, pointing to the second point. */
         void diode(int color) {
             int[] m = mid();
-            for (int k = 0; k < 4; k++) {
-                int half = 3 - k;
-                int cx = m[0] + (k - 2) * vx, cy = m[1] + (k - 2) * vy;
-                g.fill(cx - half * Math.abs(vy), cy - half * Math.abs(vx), cx + half * Math.abs(vy) + 1,
-                    cy + half * Math.abs(vx) + 1, color);
-            }
-            int bx = m[0] + 2 * vx, by = m[1] + 2 * vy;
-            g.fill(bx - 3 * Math.abs(vy), by - 3 * Math.abs(vx), bx + 3 * Math.abs(vy) + 1, by + 3 * Math.abs(vx) + 1, EDGE);
+            Nib.head(g, m[0] + 2 * vx, m[1] + 2 * vy, m[0] - 3 * vx, m[1] - 3 * vy, 5.5, color);
+            double bx = m[0] + 2.5 * vx, by = m[1] + 2.5 * vy, ox = 3.5 * Math.abs(vy), oy = 3.5 * Math.abs(vx);
+            Nib.line(g, bx - ox, by - oy, bx + ox, by + oy, 3, EDGE);
         }
 
         /** Base to a bar beside the body, collector and emitter slanting off it, the emitter's arrow. */
         void bipolar(boolean npn) {
             int[][] t = p.terminals();
-            int[] c = at(p.x(), p.y()), base = at(t[0][0], t[0][1]), col = at(t[1][0], t[1][1]), em = at(t[2][0], t[2][1]);
-            int ux = Integer.signum(base[0] - c[0]), uy = Integer.signum(base[1] - c[1]);
-            line(base[0], base[1], c[0] + 2 * ux, c[1] + 2 * uy, pointColor.applyAsInt(t[0][0], t[0][1]));
-            int bx = c[0] + 2 * ux, by = c[1] + 2 * uy;
-            line(bx - 4 * Math.abs(uy), by - 4 * Math.abs(ux), bx + 4 * Math.abs(uy), by + 4 * Math.abs(ux), EDGE);
-            int cx2 = (col[0] + c[0]) / 2 - ux * 2, cy2 = (col[1] + c[1]) / 2 - uy * 2;
-            int ex2 = (em[0] + c[0]) / 2 - ux * 2, ey2 = (em[1] + c[1]) / 2 - uy * 2;
-            line(bx, by, cx2, cy2, pointColor.applyAsInt(t[1][0], t[1][1]));
-            line(cx2, cy2, col[0], col[1], pointColor.applyAsInt(t[1][0], t[1][1]));
-            line(bx, by, ex2, ey2, pointColor.applyAsInt(t[2][0], t[2][1]));
-            line(ex2, ey2, em[0], em[1], pointColor.applyAsInt(t[2][0], t[2][1]));
-            // the arrow: out of the emitter for NPN, into it for PNP
-            int ax = npn ? ex2 : (bx + ex2) / 2, ay = npn ? ey2 : (by + ey2) / 2;
-            g.fill(ax - 1, ay - 1, ax + 2, ay + 2, npn ? 0xFF60A0F0 : 0xFFF0A050);
-            ring(c[0], c[1], cell / 2 + 1, 0x80E8DCC0);
+            int[] c = at(p.x(), p.y()), base = at(t[0][0], t[0][1]);
+            int ux = Integer.signum(base[0] - c[0]), uy = Integer.signum(base[1] - c[1]), bx = c[0] + 3 * ux, by = c[1] + 3 * uy;
+            ring(c[0], c[1], cell / 2 + 1, 0xFF8C8A7C);
+            line(base[0], base[1], bx, by, pointColor.applyAsInt(t[0][0], t[0][1]));
+            for (int i = 1; i <= 2; i++) {
+                int[] q = at(t[i][0], t[i][1]);
+                int ex = Integer.signum(q[0] - c[0]), ey = Integer.signum(q[1] - c[1]), colour = pointColor.applyAsInt(t[i][0], t[i][1]);
+                line(q[0], q[1], c[0] + 5 * ex, c[1] + 5 * ey, colour);
+                line(c[0] + 5 * ex, c[1] + 5 * ey, bx + ex, by + ey, colour);
+                if (i == 2) { // the arrow: out of the emitter for NPN, into it for PNP
+                    if (npn) {
+                        Nib.head(g, c[0] + 4.5 * ex, c[1] + 4.5 * ey, bx + ex, by + ey, 3.2, 0xFF7CB8FF);
+                    } else {
+                        Nib.head(g, bx + 1.5 * ex - ux, by + 1.5 * ey - uy, c[0] + 5 * ex, c[1] + 5 * ey, 3.2, 0xFFFFA860);
+                    }
+                }
+            }
+            Nib.line(g, bx - 4 * Math.abs(uy), by - 4 * Math.abs(ux), bx + 4 * Math.abs(uy), by + 4 * Math.abs(ux), 3, EDGE);
         }
 
         /** A junction FET: gate meeting the channel bar, the arrow on the gate. */
@@ -897,7 +851,7 @@ public final class PartSymbols {
                 line(q[0], q[1], c[0] - ux, c[1] - uy, pointColor.applyAsInt(t[k][0], t[k][1]));
             }
             line(c[0] - 4 * Math.abs(uy), c[1] - 4 * Math.abs(ux), c[0] + 4 * Math.abs(uy), c[1] + 4 * Math.abs(ux), EDGE);
-            g.fill(c[0] + 2 * ux - 1, c[1] + 2 * uy - 1, c[0] + 2 * ux + 2, c[1] + 2 * uy + 2, 0xFF60A0F0);
+            Nib.head(g, c[0] + ux, c[1] + uy, c[0] + 6 * ux, c[1] + 6 * uy, 4, 0xFF7CB8FF);
         }
 
         /** A tube: its envelope round the body, each lead to its electrode. */
@@ -936,10 +890,6 @@ public final class PartSymbols {
         void relay(int poles, boolean energised, boolean failed) {
             int[][] t = p.terminals();
             int[] c = at(p.x(), p.y());
-            for (int[] pt : t) {
-                int[] q = at(pt[0], pt[1]);
-                g.fill(q[0] - 1, q[1] - 1, q[0] + 2, q[1] + 2, pointColor.applyAsInt(pt[0], pt[1]));
-            }
             int[] c1 = at(t[0][0], t[0][1]), c2 = at(t[1][0], t[1][1]);
             int kx = (c1[0] + c2[0]) / 2, ky = (c1[1] + c2[1]) / 2;
             line(c1[0], c1[1], c2[0], c2[1], pointColor.applyAsInt(t[0][0], t[0][1]));
@@ -947,16 +897,10 @@ public final class PartSymbols {
             for (int pole = 0; pole < poles; pole++) {
                 int[] com = at(t[2 + 3 * pole][0], t[2 + 3 * pole][1]);
                 int[] to = at(t[(energised ? 3 : 4) + 3 * pole][0], t[(energised ? 3 : 4) + 3 * pole][1]);
-                int[] other = at(t[(energised ? 4 : 3) + 3 * pole][0], t[(energised ? 4 : 3) + 3 * pole][1]);
                 line(com[0], com[1], (com[0] + to[0] * 3) / 4, (com[1] + to[1] * 3) / 4, EDGE);
-                g.fill(other[0] - 1, other[1] - 1, other[0] + 2, other[1] + 2, 0x80E8DCC0);
             }
             // the mechanical link from coil to blades
-            for (int d = 0; d <= Math.abs(c[0] - kx) + Math.abs(c[1] - ky); d += 3) {
-                double f = d / (double) Math.max(1, Math.abs(c[0] - kx) + Math.abs(c[1] - ky));
-                int x = (int) Math.round(kx + (c[0] - kx) * f), y = (int) Math.round(ky + (c[1] - ky) * f);
-                g.fill(x, y, x + 1, y + 1, 0xA0E8DCC0);
-            }
+            Nib.line(g, kx + 4 * Integer.signum(c[0] - kx), ky + 4 * Integer.signum(c[1] - ky), c[0], c[1], 1, 0xFF8C8A7C);
         }
 
         /** A switch blade at the middle, flat when closed. */
@@ -1052,10 +996,6 @@ public final class PartSymbols {
     }
 
     private static void line(GuiGraphics g, int ax, int ay, int bx, int by) {
-        int n = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
-        for (int k = 0; k <= n; k++) {
-            int x = ax + (bx - ax) * k / Math.max(1, n), y = ay + (by - ay) * k / Math.max(1, n);
-            g.fill(x, y, x + 1, y + 1, LEAD);
-        }
+        Nib.line(g, ax, ay, bx, by, 2, LEAD);
     }
 }

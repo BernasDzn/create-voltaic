@@ -250,6 +250,11 @@ public final class BoardScene {
     private static final int[] RING_COLOURS = {0x3A3638, 0x8A5636, 0xD0443C, 0xEE8A3E, 0xF4D25A, 0x5EA858, 0x4E7CC4, 0x9C66C4, 0x9A9EA0,
         0xF6F4EC, 0xE2AC4C, 0xC6CCCE};
 
+    /** The three rings a resistor of {@code ohms} wears, as opaque colours. */
+    public static int[] ringColours(double ohms) {
+        return java.util.Arrays.stream(rings(ohms)).map(i -> 0xFF000000 | RING_COLOURS[i]).toArray();
+    }
+
     /** The colour code of a resistance: two digits, then how many noughts. */
     static int[] rings(double ohms) {
         if (!(ohms > 0)) {

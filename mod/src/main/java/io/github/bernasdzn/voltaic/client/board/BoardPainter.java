@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.client.board;
 
+import io.github.bernasdzn.voltaic.client.board.look.BoardScene;
 import io.github.bernasdzn.voltaic.solver.board.Board;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
@@ -32,14 +33,31 @@ import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Draws a board as the drafting table and the guide show it: copper tinted by its voltage
- * (green above ground, red below), symbols for the parts, dots crawling with the current.
+ * Draws a board as the drafting table and the guide show it: on squared paper, copper that
+ * glows brighter the higher its voltage (blue below ground), a pad wherever a part is soldered,
+ * symbols for the parts, and beads running through them with the current.
  */
 public final class BoardPainter {
-    private static final int PAPER = 0xFF1C2833;
-    private static final int DOT = 0xFF3D5366;
-    private static final int UNSOLVED = 0xFFB8C4D0;
+    static final int PAPER = 0xFF1C2833;
+    private static final int SQUARES = 0xFF21303D;
+    private static final int FOURTHS = 0xFF283A4A;
+    /** What stands on the paper keeps the light off it, below and to the right. */
+    private static final int SHADOW = 0xFF111A22;
+    private static final int HOLE = 0xFF10161C;
+    private static final int HALO = 0xFF56636B;
+    // copper at ground, half way up to the supply, at the supply, and the supply's voltage below ground
+    private static final int COPPER = 0xFF96603F;
+    private static final int COPPER_MID = 0xFFD68A3E;
+    private static final int COPPER_HIGH = 0xFFFFD257;
+    private static final int COPPER_BELOW = 0xFF6E8CF0;
+    private static final int UNSOLVED = 0xFFC98450;
+    private static final int CHALK = 0xFFE8DCC0;
+    private static final int BEAD = 0xFFB4ECFF;
     private static final int BAD = 0xFFE06050;
+    /** Halves of a pixel, see {@link Nib}. */
+    private static final int TRACE = 6, PAD = 10, DRILL = 4;
+    /** The ways a trace leaves a point. */
+    private static final int EAST = 1, SOUTH = 2, WEST = 4, NORTH = 8;
 
     private final GuiGraphics g;
     private final Font font = Minecraft.getInstance().font;
@@ -55,6 +73,8 @@ public final class BoardPainter {
     private final int layer;
     private final double time;
     private final Predicate<Pin> high;
+    /** Drawn very small: lines alone. */
+    private boolean plain;
 
     /**
      * @param x0   left of the grid on the screen, {@code y0} its top, {@code cell} pixels a square
@@ -83,26 +103,220 @@ public final class BoardPainter {
         return y0 + cell / 2 + j * cell;
     }
 
-    /** The grid's points from (x, y) to (x2, y2), the copper ones in their net's colour. */
-    public void points(int x, int y, int x2, int y2) {
-        for (int i = x; i <= x2; i++) {
+    /** For a picture of a few pixels: the copper and the parts, without pads and shadows. */
+    public BoardPainter plain() {
+        plain = true;
+        return this;
+    }
+
+    /** Squared paper under the points from (x, y) to (x2, y2): its lines meet where the board has its points. */
+    public void paper(int x, int y, int x2, int y2) {
+        int left = sx(x) - cell / 2, top = sy(y) - cell / 2, right = sx(x2) - cell / 2 + cell, bottom = sy(y2) - cell / 2 + cell;
+        g.fill(left, top, right, bottom, PAPER);
+        g.pose().pushPose();
+        g.pose().scale(0.25f, 0.25f, 1);
+        for (int bold = 0; bold < 2; bold++) {
+            int colour = bold == 1 ? FOURTHS : SQUARES;
+            for (int i = x; i <= x2; i++) {
+                if (i % 4 == 0 == (bold == 1)) {
+                    g.fill(4 * sx(i) + 1, 4 * top, 4 * sx(i) + 3, 4 * bottom, colour);
+                }
+            }
             for (int j = y; j <= y2; j++) {
-                int net = displayNet(i, j);
-                if (net >= 0) {
-                    g.fill(sx(i) - 1, sy(j) - 1, sx(i) + 2, sy(j) + 2, netColor(net));
-                } else {
-                    g.fill(sx(i), sy(j), sx(i) + 1, sy(j) + 1, DOT);
+                if (j % 4 == 0 == (bold == 1)) {
+                    g.fill(4 * left, 4 * sy(j) + 1, 4 * right, 4 * sy(j) + 3, colour);
+                }
+            }
+        }
+        g.pose().popPose();
+    }
+
+    /** Every part's symbol, on the pads its leads are soldered to. */
+    public void parts() {
+        for (Part p : design.parts()) {
+            pads(p);
+        }
+        for (int i = 0; i < design.parts().size(); i++) {
+            if (design.parts().get(i).kind() != Kind.WIRE) {
+                symbol(design.parts().get(i), i);
+            }
+        }
+    }
+
+    /** One part by itself, a trace as well. */
+    public void part(Part p, int index) {
+        if (p.kind() == Kind.WIRE) {
+            int[][] t = p.terminals();
+            trace(t[0][0], t[0][1], t[1][0], t[1][1], design.layers() > 1 ? layerColor(p.layer()) : pointColor(p.layer(), t[0][0], t[0][1]));
+            return;
+        }
+        pads(p);
+        symbol(p, index);
+    }
+
+    /** A run of copper that isn't on the board yet, round at both ends. */
+    void trace(int ax, int ay, int bx, int by, int colour) {
+        for (int off = 1; off >= 0; off--) {
+            int c = off == 1 ? SHADOW : colour;
+            Nib.strip(g, sx(ax), sy(ay), sx(bx), sy(by), TRACE, off, c);
+            Nib.disc(g, sx(ax), sy(ay), TRACE, off, c);
+            Nib.disc(g, sx(bx), sy(by), TRACE, off, c);
+        }
+    }
+
+    private void pads(Part p) {
+        if (plain || p.kind() == Kind.WIRE || p.kind() == Kind.LABEL) {
+            return;
+        }
+        for (int[] t : p.terminals()) {
+            int x = sx(t[0]), y = sy(t[1]), net = displayNet(t[0], t[1]);
+            Nib.disc(g, x, y, PAD, 1, SHADOW);
+            Nib.disc(g, x, y, PAD, net < 0 ? UNSOLVED : netColor(net));
+            Nib.disc(g, x, y, DRILL, HOLE);
+        }
+    }
+
+    // ---- copper --------------------------------------------------------------------------------
+
+    /** The ways copper leaves each point of a layer, a set of {@link #EAST} and the others. */
+    private int[] arms(int l) {
+        int[] arms = new int[BoardDesign.WIDTH * BoardDesign.HEIGHT];
+        for (Part p : design.parts()) {
+            if (p.kind() != Kind.WIRE || p.layer() != l) {
+                continue;
+            }
+            int[][] t = p.terminals();
+            int dx = Integer.signum(t[1][0] - t[0][0]), dy = Integer.signum(t[1][1] - t[0][1]);
+            int out = dx > 0 ? EAST : dx < 0 ? WEST : dy > 0 ? SOUTH : NORTH, back = dx > 0 ? WEST : dx < 0 ? EAST : dy > 0 ? NORTH : SOUTH;
+            for (int x = t[0][0], y = t[0][1]; x != t[1][0] || y != t[1][1]; x += dx, y += dy) {
+                arms[y * BoardDesign.WIDTH + x] |= out;
+                arms[(y + dy) * BoardDesign.WIDTH + x + dx] |= back;
+            }
+        }
+        return arms;
+    }
+
+    /** What colours the copper at a point. */
+    private interface Ink {
+        /** @return the colour, or 0 to leave it out */
+        int at(int x, int y);
+    }
+
+    /** All the traces of a layer in one go: runs from point to point, round at their ends and in their bends. */
+    private void copper(int[] arms, int w, int off, Ink ink) {
+        for (int y = 0; y < BoardDesign.HEIGHT; y++) {
+            for (int x = 0; x < BoardDesign.WIDTH; x++) {
+                int a = arms[y * BoardDesign.WIDTH + x], colour = a == 0 ? 0 : ink.at(x, y);
+                if (colour == 0) {
+                    continue;
+                }
+                int cx = sx(x), cy = sy(y);
+                // the run that begins here, as far as it goes
+                if ((a & EAST) != 0 && (a & WEST) == 0) {
+                    int to = x + 1;
+                    while ((arms[y * BoardDesign.WIDTH + to] & EAST) != 0) {
+                        to++;
+                    }
+                    Nib.strip(g, cx, cy, sx(to), cy, w, off, colour);
+                }
+                if ((a & SOUTH) != 0 && (a & NORTH) == 0) {
+                    int to = y + 1;
+                    while ((arms[to * BoardDesign.WIDTH + x] & SOUTH) != 0) {
+                        to++;
+                    }
+                    Nib.strip(g, cx, cy, cx, sy(to), w, off, colour);
+                }
+                if (a == (EAST | WEST) || a == (NORTH | SOUTH)) {
+                    continue;
+                }
+                if (Integer.bitCount(a) < 3) {
+                    Nib.disc(g, cx, cy, w, off, colour);
+                }
+                for (int h = -1; h <= 1; h += 2) {
+                    for (int v = -1; v <= 1; v += 2) {
+                        if (w >= 4 && !plain && (a & (h > 0 ? EAST : WEST)) != 0 && (a & (v > 0 ? SOUTH : NORTH)) != 0) {
+                            Nib.fillet(g, cx, cy, h, v, w, off, colour);
+                        }
+                    }
                 }
             }
         }
     }
 
-    /** Every part, but only the active layer's traces. */
-    public void parts() {
+    /**
+     * The copper of every layer, the one being drawn on top and the others dimmed beneath it
+     * (left out if {@code solo}), or that layer's plane if it is one: solid copper with a clearance
+     * ring round each hole that isn't tied to it.
+     *
+     * @param lit the net to show up among the others, or -1
+     */
+    public void copper(boolean solo, int lit) {
+        int layers = design.layers();
+        int[][] arms = new int[layers][];
+        for (int l = 0; l < layers; l++) {
+            arms[l] = design.isPlane(l) ? null : arms(l);
+        }
+        if (lit >= 0 && board != null) {
+            for (int l = 0; l < layers; l++) {
+                int at = l;
+                if (arms[l] != null && (l == layer || !solo)) {
+                    copper(arms[l], TRACE + 6, 0, (x, y) -> board.netAt(at, x, y) == lit ? HALO : 0);
+                }
+            }
+            for (Part p : design.parts()) {
+                if (p.kind() != Kind.WIRE && p.kind() != Kind.LABEL) {
+                    for (int[] t : p.terminals()) {
+                        if (displayNet(t[0], t[1]) == lit) {
+                            Nib.disc(g, sx(t[0]), sy(t[1]), PAD + 6, HALO);
+                        }
+                    }
+                }
+            }
+        }
+        for (int l = layers - 1; l >= 0; l--) {
+            if (l != layer && !solo && arms[l] != null) {
+                int colour = mix(layerColor(l), PAPER, 0.5);
+                copper(arms[l], TRACE, 0, (x, y) -> colour);
+            }
+        }
+        if (arms[layer] == null) {
+            plane();
+            return;
+        }
+        if (!plain) {
+            copper(arms[layer], TRACE, 1, (x, y) -> SHADOW);
+        }
+        Ink net = (x, y) -> pointColor(layer, x, y);
+        if (layers > 1) {
+            // the layer's colour, with the net's voltage down the middle
+            copper(arms[layer], TRACE, 0, (x, y) -> layerColor(layer));
+            if (!plain) {
+                copper(arms[layer], 2, 0, net);
+            }
+        } else {
+            copper(arms[layer], plain ? 4 : TRACE, 0, net);
+        }
         for (int i = 0; i < design.parts().size(); i++) {
             Part p = design.parts().get(i);
-            if (p.kind() != Kind.WIRE || p.layer() == layer) {
-                part(p, i);
+            if (p.kind() == Kind.WIRE && p.layer() == layer) {
+                int[][] t = p.terminals();
+                copperHeat(i, sx(t[0][0]), sy(t[0][1]), sx(t[1][0]), sy(t[1][1]));
+            }
+        }
+    }
+
+    private void plane() {
+        g.fill(x0, y0, x0 + BoardDesign.WIDTH * cell, y0 + BoardDesign.HEIGHT * cell, faded(layerColor(layer), 0x48));
+        boolean[] holes = Board.holes(design);
+        boolean[] tied = new boolean[holes.length];
+        for (Part p : design.parts()) {
+            if (p.kind() == Kind.TIE && p.layer() == layer) {
+                tied[p.y() * BoardDesign.WIDTH + p.x()] = true;
+            }
+        }
+        for (int k = 0; k < holes.length; k++) {
+            if (holes[k] && !tied[k]) {
+                Nib.disc(g, sx(k % BoardDesign.WIDTH), sy(k / BoardDesign.WIDTH), PAD + 6, PAPER);
             }
         }
     }
@@ -124,46 +338,6 @@ public final class BoardPainter {
 
     static int faded(int color, int alpha) {
         return color & 0xFFFFFF | alpha << 24;
-    }
-
-    /**
-     * The copper not on the active layer, dimmed beneath it (bottom first), and the
-     * active layer's plane if it is one: solid copper with a clearance ring round each
-     * hole not tied to it.
-     */
-    public void copperBeneath(boolean solo) {
-        if (design.layers() == 1) {
-            return;
-        }
-        for (int l = design.layers() - 1; l >= 0; l--) {
-            if (l == layer || solo || design.isPlane(l)) {
-                continue;
-            }
-            int col = faded(layerColor(l), 0x70);
-            for (Part p : design.parts()) {
-                if (p.kind() == Kind.WIRE && p.layer() == l) {
-                    int[][] t = p.terminals();
-                    line(g, sx(t[0][0]), sy(t[0][1]), sx(t[1][0]), sy(t[1][1]), col, 2);
-                }
-            }
-        }
-        if (design.isPlane(layer)) {
-            g.fill(x0, y0, x0 + BoardDesign.WIDTH * cell, y0 + BoardDesign.HEIGHT * cell,
-                faded(layerColor(layer), 0x48));
-            boolean[] holes = Board.holes(design);
-            boolean[] tied = new boolean[holes.length];
-            for (Part p : design.parts()) {
-                if (p.kind() == Kind.TIE && p.layer() == layer) {
-                    tied[p.y() * BoardDesign.WIDTH + p.x()] = true;
-                }
-            }
-            for (int k = 0; k < holes.length; k++) {
-                if (holes[k] && !tied[k]) {
-                    int x = sx(k % BoardDesign.WIDTH), y = sy(k / BoardDesign.WIDTH);
-                    g.fill(x - 3, y - 3, x + 4, y + 4, PAPER);
-                }
-            }
-        }
     }
 
     /** The net shown at a point: the active layer's, else the first signal layer's with copper there. */
@@ -196,11 +370,11 @@ public final class BoardPainter {
         }
         double f = board.netVoltage(net) / Math.max(1, design.supplyVoltage());
         f = Math.max(-1, Math.min(1, f));
-        int gray = 0x8A;
-        if (f >= 0) {
-            return argb(lerp(gray, 0x30, f), lerp(gray, 0xF0, f), lerp(gray, 0x50, f));
-        }
-        return argb(lerp(gray, 0xF0, -f), lerp(gray, 0x40, -f), lerp(gray, 0x40, -f));
+        return f < 0 ? mix(COPPER, COPPER_BELOW, -f) : f < 0.5 ? mix(COPPER, COPPER_MID, 2 * f) : mix(COPPER_MID, COPPER_HIGH, 2 * f - 1);
+    }
+
+    private static int mix(int a, int b, double t) {
+        return io.github.bernasdzn.voltaic.client.gui.Ink.mix(a, b, t);
     }
 
     private int pointColor(int x, int y) {
@@ -226,14 +400,14 @@ public final class BoardPainter {
         }
         if (c.partBurnt(index)) {
             int cx = (ax + bx) / 2, cy = (ay + by) / 2;
-            g.fill(cx - 2, cy - 2, cx + 3, cy + 3, 0xFF201810);
-            g.fill(cx - 2, cy, cx + 3, cy + 1, BAD);
-            g.fill(cx, cy - 2, cx + 1, cy + 3, BAD);
+            Nib.disc(g, cx, cy, 12, 0xFF201810);
+            Nib.line(g, cx - 2, cy - 2, cx + 2, cy + 2, 2, BAD);
+            Nib.line(g, cx - 2, cy + 2, cx + 2, cy - 2, 2, BAD);
             return;
         }
         double t = c.partTemperature(index);
         if (t > 60) {
-            line(g, ax, ay, bx, by, heatColor(t), 2);
+            Nib.strip(g, ax, ay, bx, by, 4, heatColor(t));
         }
     }
 
@@ -241,27 +415,12 @@ public final class BoardPainter {
         return (int) Math.round(a + (b - a) * f);
     }
 
-    private static int argb(int r, int g, int b) {
-        return 0xFF000000 | r << 16 | g << 8 | b;
-    }
-
-    /** An axis-aligned line, {@code w} pixels thick. */
-    static void line(GuiGraphics g, int x0, int y0, int x1, int y1, int color, int w) {
-        int lo = -(w - 1) / 2, hi = w / 2 + 1;
-        if (y0 == y1) {
-            g.fill(Math.min(x0, x1), y0 + lo, Math.max(x0, x1) + 1, y0 + hi, color);
-        } else {
-            g.fill(x0 + lo, Math.min(y0, y1), x0 + hi, Math.max(y0, y1) + 1, color);
-        }
-    }
-
     /** Kinds drawn here; the rest are drawn by {@link PartSymbols}. */
-    private static final Set<Kind> DRAWN_HERE = EnumSet.of(Kind.WIRE, Kind.JUMPER, Kind.RESISTOR,
+    private static final Set<Kind> DRAWN_HERE = EnumSet.of(Kind.JUMPER, Kind.RESISTOR,
         Kind.CAPACITOR, Kind.INDUCTOR, Kind.DIODE, Kind.NMOS, Kind.PMOS, Kind.VIA, Kind.SWITCH, Kind.BUTTON, Kind.POT);
 
-    public void part(Part p, int index) {
-        if (PartSymbols.draw(g, p, index, live, x0, y0, cell,
-            this::pointColor, time)) {
+    private void symbol(Part p, int index) {
+        if (PartSymbols.draw(g, p, index, live, x0, y0, cell, this::leadColor, time)) {
             return;
         }
         int[][] t = p.terminals();
@@ -269,19 +428,8 @@ public final class BoardPainter {
             transistor(p, t, index);
             return;
         }
-        if (p.kind() == Kind.VIA) {
-            g.renderOutline(sx(p.x()) - 2, sy(p.y()) - 2, 5, 5, 0xFFC8CED6);
-            return;
-        }
-        if (p.kind() == Kind.TIE) {
-            // a plated hole with four spokes out to its plane (bright when the plane is shown)
-            int x = sx(p.x()), y = sy(p.y());
-            int col = p.layer() == layer ? layerColor(p.layer()) : faded(layerColor(p.layer()), 0x90);
-            line(g, x - 5, y, x - 3, y, col, 1);
-            line(g, x + 3, y, x + 5, y, col, 1);
-            line(g, x, y - 5, x, y - 3, col, 1);
-            line(g, x, y + 3, x, y + 5, col, 1);
-            g.renderOutline(x - 2, y - 2, 5, 5, 0xFFC8CED6);
+        if (p.kind() == Kind.VIA || p.kind() == Kind.TIE) {
+            hole(p);
             return;
         }
         if (p.kind() == Kind.POT) {
@@ -296,83 +444,59 @@ public final class BoardPainter {
         int ca = pointColor(t[0][0], t[0][1]), cb = pointColor(t[1][0], t[1][1]);
         int ux = Integer.signum(bx - ax), uy = Integer.signum(by - ay);
         int cx = (ax + bx) / 2, cy = (ay + by) / 2;
+        // across the part
+        int vx = Math.abs(uy), vy = Math.abs(ux);
         switch (p.kind()) {
-            case WIRE -> {
-                if (design.layers() > 1) {
-                    // the layer's colour, with the net's voltage tint down the middle
-                    line(g, ax, ay, bx, by, layerColor(p.layer()), 3);
-                    line(g, ax, ay, bx, by, pointColor(p.layer(), t[0][0], t[0][1]), 1);
-                } else {
-                    line(g, ax, ay, bx, by, ca, 2);
-                }
-                copperHeat(index, ax, ay, bx, by);
-            }
             case JUMPER -> {
                 // a wire link standing off the board: drawn beside the points it hops over
                 int ox = uy != 0 ? 3 : 0, oy = ux != 0 ? -3 : 0;
-                line(g, ax, ay, ax + ox, ay + oy, ca, 1);
-                line(g, bx, by, bx + ox, by + oy, cb, 1);
-                line(g, ax + ox, ay + oy, bx + ox, by + oy, 0xFFD8C8A0, 1);
-                g.fill(ax - 1, ay - 1, ax + 2, ay + 2, ca);
-                g.fill(bx - 1, by - 1, bx + 2, by + 2, cb);
+                Nib.line(g, ax, ay, ax + ox + 2 * ux, ay + oy + 2 * uy, 2, CHALK);
+                Nib.line(g, bx, by, bx + ox - 2 * ux, by + oy - 2 * uy, 2, CHALK);
+                Nib.line(g, ax + ox + 2 * ux, ay + oy + 2 * uy, bx + ox - 2 * ux, by + oy - 2 * uy, 2, CHALK);
             }
             case RESISTOR -> {
-                line(g, ax, ay, cx - 3 * ux, cy - 3 * uy, ca, 1);
-                line(g, cx + 3 * ux, cy + 3 * uy, bx, by, cb, 1);
-                g.fill(Math.min(cx - 3 * ux - uy * 2, cx + 3 * ux + uy * 2), Math.min(cy - 3 * uy - ux * 2, cy + 3 * uy + ux * 2),
-                    Math.max(cx - 3 * ux - uy * 2, cx + 3 * ux + uy * 2) + 1, Math.max(cy - 3 * uy - ux * 2, cy + 3 * uy + ux * 2) + 1,
-                    0xFFC8A060);
+                lead(ax, ay, cx - 4 * ux, cy - 4 * uy, ca);
+                lead(cx + 4 * ux, cy + 4 * uy, bx, by, cb);
+                resistor(cx, cy, ux, uy, 4, BoardScene.ringColours(p.value()));
             }
             case CAPACITOR -> {
-                line(g, ax, ay, cx - ux, cy - uy, ca, 1);
-                line(g, cx + ux, cy + uy, bx, by, cb, 1);
-                plate(g, cx - ux, cy - uy, ux, uy, 4, 0xFFD0D8E0);
-                plate(g, cx + ux, cy + uy, ux, uy, 4, 0xFFD0D8E0);
+                lead(ax, ay, cx - 2 * ux, cy - 2 * uy, ca);
+                lead(cx + 2 * ux, cy + 2 * uy, bx, by, cb);
+                for (int e = -1; e <= 1; e += 2) {
+                    double px = cx + 1.5 * e * ux, py = cy + 1.5 * e * uy;
+                    Nib.line(g, px - 4 * vx, py - 4 * vy, px + 4 * vx, py + 4 * vy, 3, CHALK);
+                }
             }
             case INDUCTOR -> {
-                line(g, ax, ay, cx - 4 * ux, cy - 4 * uy, ca, 1);
-                line(g, cx + 4 * ux, cy + 4 * uy, bx, by, cb, 1);
+                lead(ax, ay, cx - 5 * ux, cy - 5 * uy, ca);
+                lead(cx + 5 * ux, cy + 5 * uy, bx, by, cb);
                 for (int k = -1; k <= 1; k++) {
-                    int hx = cx + 3 * k * ux, hy = cy + 3 * k * uy;
-                    g.fill(hx - 1, hy - 1, hx + 2, hy + 2, 0xFFE09040);
+                    Nib.circle(g, cx + 3 * k * ux, cy + 3 * k * uy, 2, 3, 0xFFF0A050);
                 }
             }
             case DIODE -> {
-                line(g, ax, ay, cx - 3 * ux, cy - 3 * uy, ca, 1);
-                line(g, cx + 3 * ux, cy + 3 * uy, bx, by, cb, 1);
-                for (int k = 0; k < 4; k++) {
-                    plate(g, cx + (k - 3) * ux, cy + (k - 3) * uy, ux, uy, 3 - k, 0xFFE8E8E8);
-                }
-                plate(g, cx + 2 * ux, cy + 2 * uy, ux, uy, 3, 0xFFE8E8E8);
+                lead(ax, ay, cx - 3 * ux, cy - 3 * uy, ca);
+                lead(cx + 3 * ux, cy + 3 * uy, bx, by, cb);
+                Nib.head(g, cx + 2 * ux, cy + 2 * uy, cx - 3 * ux, cy - 3 * uy, 5.5, CHALK);
+                Nib.line(g, cx + 2.5 * ux - 3.5 * vx, cy + 2.5 * uy - 3.5 * vy, cx + 2.5 * ux + 3.5 * vx, cy + 2.5 * uy + 3.5 * vy, 3, CHALK);
             }
             case SWITCH, BUTTON -> {
                 boolean closed = live != null && live.control(index) >= 0.5;
-                line(g, ax, ay, cx - 3 * ux, cy - 3 * uy, ca, 1);
-                line(g, cx + 3 * ux, cy + 3 * uy, bx, by, cb, 1);
-                g.fill(cx - 3 * ux - 1, cy - 3 * uy - 1, cx - 3 * ux + 2, cy - 3 * uy + 2, ca);
-                g.fill(cx + 3 * ux - 1, cy + 3 * uy - 1, cx + 3 * ux + 2, cy + 3 * uy + 2, cb);
-                int blade = 0xFFE8E8E8;
+                lead(ax, ay, cx - 4 * ux, cy - 4 * uy, ca);
+                lead(cx + 4 * ux, cy + 4 * uy, bx, by, cb);
+                int ox = -vx, oy = -vy; // the side it opens to
                 if (p.kind() == Kind.SWITCH) {
                     // the blade from the first contact, flat when closed, tipped up when open
-                    int ex = cx + 3 * ux, ey = cy + 3 * uy;
-                    if (!closed) {
-                        if (ux != 0) {
-                            ey -= 3;
-                        } else {
-                            ex += 3;
-                        }
-                    }
-                    for (int k = 0; k <= 6; k++) {
-                        int px = cx - 3 * ux + (ex - (cx - 3 * ux)) * k / 6, py = cy - 3 * uy + (ey - (cy - 3 * uy)) * k / 6;
-                        g.fill(px, py, px + 1, py + 1, blade);
-                    }
+                    int lift = closed ? 0 : 4;
+                    Nib.line(g, cx - 4 * ux, cy - 4 * uy, cx + (closed ? 4 : 3) * ux + lift * ox, cy + (closed ? 4 : 3) * uy + lift * oy, 3, CHALK);
                 } else {
                     // a push button: a bar above the gap on a plunger, pressed onto the contacts when held
-                    int off = closed ? 1 : 3;
-                    plate(g, cx - (ux != 0 ? 0 : off), cy - (uy != 0 ? 0 : off), uy, ux, 4, blade);
-                    line(g, cx - (ux != 0 ? 0 : off), cy - (uy != 0 ? 0 : off), cx - (ux != 0 ? 0 : off + 3),
-                        cy - (uy != 0 ? 0 : off + 3), blade, 1);
+                    int off = closed ? 2 : 4;
+                    Nib.line(g, cx - 4 * ux + off * ox, cy - 4 * uy + off * oy, cx + 4 * ux + off * ox, cy + 4 * uy + off * oy, 3, CHALK);
+                    Nib.line(g, cx + off * ox, cy + off * oy, cx + (off + 3) * ox, cy + (off + 3) * oy, 3, CHALK);
                 }
+                Nib.disc(g, cx - 4 * ux, cy - 4 * uy, 6, CHALK);
+                Nib.disc(g, cx + 4 * ux, cy + 4 * uy, 6, CHALK);
             }
             default -> {}
         }
@@ -381,50 +505,81 @@ public final class BoardPainter {
         }
     }
 
+    /** A part's lead, in the colour of the copper it is soldered to. */
+    private void lead(int ax, int ay, int bx, int by, int colour) {
+        if (ax != bx || ay != by) {
+            Nib.line(g, ax, ay, bx, by, 2, mix(colour, 0xFFFFFFFF, 0.2));
+        }
+    }
+
+    private int leadColor(int x, int y) {
+        return mix(pointColor(x, y), 0xFFFFFFFF, 0.2);
+    }
+
+    /** A resistor's body, {@code half} pixels to each side of its middle, with the rings that tell its value. */
+    private void resistor(int cx, int cy, int ux, int uy, int half, int[] rings) {
+        int hx = Math.abs(ux) * half + Math.abs(uy) * 2, hy = Math.abs(uy) * half + Math.abs(ux) * 2;
+        Nib.plate(g, cx, cy, hx, hy, 0, 0xFF7E5636);
+        Nib.plate(g, cx, cy, hx, hy, 1, 0xFFDDB98A);
+        for (int i = 0; i < rings.length; i++) {
+            double at = (i - 1) * 2;
+            Nib.line(g, cx + at * ux - 1.5 * Math.abs(uy), cy + at * uy - 1.5 * Math.abs(ux), cx + at * ux + 1.5 * Math.abs(uy),
+                cy + at * uy + 1.5 * Math.abs(ux), 2, rings[i]);
+        }
+    }
+
+    /** A plated hole; four spokes out to its plane if it is tied to one, bright when the plane is shown. */
+    private void hole(Part p) {
+        int x = sx(p.x()), y = sy(p.y());
+        if (p.kind() == Kind.TIE) {
+            int col = p.layer() == layer ? layerColor(p.layer()) : mix(layerColor(p.layer()), PAPER, 0.4);
+            Nib.line(g, x - 5, y, x + 5, y, 4, col);
+            Nib.line(g, x, y - 5, x, y + 5, 4, col);
+        }
+        Nib.disc(g, x, y, PAD, 0xFFD5DAE0);
+        Nib.disc(g, x, y, DRILL, HOLE);
+    }
+
     /** A potentiometer: a resistor along its ends, with the wiper's arrow pointing in at the middle point. */
     private void pot(Part p, int[][] t, int index) {
         int ax = sx(t[0][0]), ay = sy(t[0][1]), wx = sx(t[1][0]), wy = sy(t[1][1]), bx = sx(t[2][0]), by = sy(t[2][1]);
         int ux = Integer.signum(bx - ax), uy = Integer.signum(by - ay);
-        line(g, ax, ay, wx - 5 * ux, wy - 5 * uy, pointColor(t[0][0], t[0][1]), 1);
-        line(g, wx + 5 * ux, wy + 5 * uy, bx, by, pointColor(t[2][0], t[2][1]), 1);
-        g.fill(Math.min(wx - 5 * ux - uy * 2, wx + 5 * ux + uy * 2), Math.min(wy - 5 * uy - ux * 2, wy + 5 * uy + ux * 2),
-            Math.max(wx - 5 * ux - uy * 2, wx + 5 * ux + uy * 2) + 1, Math.max(wy - 5 * uy - ux * 2, wy + 5 * uy + ux * 2) + 1,
-            0xFFC8A060);
-        // the wiper: where it stands along the track, an arrow onto it from the side
-        double f = live != null ? live.control(index) : 0.5;
-        int px = (int) Math.round(wx + (f - 0.5) * 8 * ux), py = (int) Math.round(wy + (f - 0.5) * 8 * uy);
         int sx = uy != 0 ? 1 : 0, sy = ux != 0 ? -1 : 0;
-        line(g, px + sx * 3, py + sy * 3, px + sx * 6, py + sy * 6, 0xFFE8E8E8, 1);
-        g.fill(px + sx * 3 - 1, py + sy * 3 - 1, px + sx * 3 + 2, py + sy * 3 + 2, 0xFFE8E8E8);
-        g.fill(wx - 1, wy - 1, wx + 2, wy + 2, pointColor(t[1][0], t[1][1]));
+        lead(ax, ay, wx - 7 * ux, wy - 7 * uy, pointColor(t[0][0], t[0][1]));
+        lead(wx + 7 * ux, wy + 7 * uy, bx, by, pointColor(t[2][0], t[2][1]));
+        // the track lies beside the middle lead, so that the lead can be seen
+        int mx = wx - 4 * sx, my = wy - 4 * sy;
+        lead(wx - 7 * ux, wy - 7 * uy, mx - 7 * ux, my - 7 * uy, pointColor(t[0][0], t[0][1]));
+        lead(wx + 7 * ux, wy + 7 * uy, mx + 7 * ux, my + 7 * uy, pointColor(t[2][0], t[2][1]));
+        resistor(mx, my, ux, uy, 7, new int[0]);
+        // the wiper: where it stands along the track, an arrow onto it from its lead
+        double f = live != null ? live.control(index) : 0.5;
+        double px = mx + (f - 0.5) * 11 * ux, py = my + (f - 0.5) * 11 * uy;
+        Nib.line(g, wx, wy, px + 4 * sx, py + 4 * sy, 2, CHALK);
+        Nib.head(g, px + 1.5 * sx, py + 1.5 * sy, px + 6 * sx, py + 6 * sy, 4, CHALK);
         dots(ax, ay, wx, wy, index);
     }
 
-    /** A bar across the line direction (ux, uy), {@code half} pixels each side of (x, y). */
-    private static void plate(GuiGraphics g, int x, int y, int ux, int uy, int half, int color) {
-        if (ux != 0) {
-            g.fill(x, y - half, x + 1, y + half + 1, color);
-        } else {
-            g.fill(x - half, y, x + half + 1, y + 1, color);
-        }
-    }
-
+    /** A MOSFET: the gate's plate beside a channel from drain to source, an arrow at the source, out of the channel for N and into it for P. */
     private void transistor(Part p, int[][] t, int index) {
         int px = sx(p.x()), py = sy(p.y());
         int gx = sx(t[0][0]), gy = sy(t[0][1]);
-        int ux = Integer.signum(gx - px), uy = Integer.signum(gy - py);
-        // drain and source leads meet at the channel, a bar beside the body
-        line(g, sx(t[1][0]), sy(t[1][1]), px, py, pointColor(t[1][0], t[1][1]), 1);
-        line(g, sx(t[2][0]), sy(t[2][1]), px, py, pointColor(t[2][0], t[2][1]), 1);
-        // gate lead stops short, then the gate plate
-        int gc = pointColor(t[0][0], t[0][1]);
-        line(g, gx, gy, px + 4 * ux, py + 4 * uy, gc, 1);
-        plate(g, px + 3 * ux, py + 3 * uy, ux, uy, 4, gc);
-        boolean n = p.kind() == Kind.NMOS;
-        g.fill(px - 1, py - 1, px + 2, py + 2, n ? 0xFF60A0F0 : 0xFFF0A050);
-        if (!n) {
-            g.fill(px + 5 * ux - (uy != 0 ? 1 : 0), py + 5 * uy - (ux != 0 ? 1 : 0),
-                px + 5 * ux + 1, py + 5 * uy + 1, 0xFFFFFFFF); // the bubble of a P-channel gate
+        int ux = Integer.signum(gx - px), uy = Integer.signum(gy - py), vx = Math.abs(uy), vy = Math.abs(ux);
+        Nib.circle(g, px, py, 7.5, 2, 0xFF8C8A7C);
+        lead(gx, gy, px + 5 * ux, py + 5 * uy, pointColor(t[0][0], t[0][1]));
+        Nib.line(g, px + 5 * ux - 3 * vx, py + 5 * uy - 3 * vy, px + 5 * ux + 3 * vx, py + 5 * uy + 3 * vy, 3, CHALK);
+        for (int i = 1; i <= 2; i++) {
+            int qx = sx(t[i][0]), qy = sy(t[i][1]), colour = pointColor(t[i][0], t[i][1]);
+            int ax = px + 3 * Integer.signum(qx - px), ay = py + 3 * Integer.signum(qy - py);
+            lead(qx, qy, ax, ay, colour);
+            lead(ax, ay, ax + 2 * ux, ay + 2 * uy, colour);
+        }
+        Nib.line(g, px + 3 * ux - 4.5 * vx, py + 3 * uy - 4.5 * vy, px + 3 * ux + 4.5 * vx, py + 3 * uy + 4.5 * vy, 3, CHALK);
+        int ax = px + 3 * Integer.signum(sx(t[2][0]) - px), ay = py + 3 * Integer.signum(sy(t[2][1]) - py);
+        if (p.kind() == Kind.NMOS) {
+            Nib.head(g, ax - 0.5 * ux, ay - 0.5 * uy, ax + 5 * ux, ay + 5 * uy, 3, 0xFF7CB8FF);
+        } else {
+            Nib.head(g, ax + 2 * ux, ay + 2 * uy, ax - 5 * ux, ay - 5 * uy, 3, 0xFFFFA860);
         }
         dots(sx(t[1][0]), sy(t[1][1]), sx(t[2][0]), sy(t[2][1]), index, px, py);
     }
@@ -434,7 +589,7 @@ public final class BoardPainter {
     }
 
     /**
-     * Current dots crawling from (ax, ay) through (mx, my) to (bx, by): faster for more
+     * Beads of current running from (ax, ay) through (mx, my) to (bx, by): faster for more
      * current, backwards for negative current.
      */
     private void dots(int ax, int ay, int bx, int by, int index, int mx, int my) {
@@ -446,23 +601,25 @@ public final class BoardPainter {
         if (!(a > 1e-6)) {
             return;
         }
-        double speed = Math.max(0.15, Math.min(2.0, Math.log10(a / 1e-6) / 3)) * Math.signum(i);
+        // in steps, or a current that wavers would throw them back and forth
+        double speed = Math.max(0.15, Math.min(2.0, Math.round(Math.log10(a / 1e-6) * 2) / 6.0)) * Math.signum(i);
         double l1 = Math.abs(mx - ax) + Math.abs(my - ay), l2 = Math.abs(bx - mx) + Math.abs(by - my);
         double total = l1 + l2;
-        for (int k = 0; k < 2; k++) {
+        int beads = total > cell * 1.5 ? 2 : 1;
+        for (int k = 0; k < beads; k++) {
             double f = ((time * speed + k * 0.5) % 1 + 1) % 1;
             double d = f * total;
-            int x, y;
+            double x, y;
             if (d <= l1) {
                 double s = l1 == 0 ? 0 : d / l1;
-                x = (int) Math.round(ax + (mx - ax) * s);
-                y = (int) Math.round(ay + (my - ay) * s);
+                x = ax + (mx - ax) * s;
+                y = ay + (my - ay) * s;
             } else {
                 double s = (d - l1) / l2;
-                x = (int) Math.round(mx + (bx - mx) * s);
-                y = (int) Math.round(my + (by - my) * s);
+                x = mx + (bx - mx) * s;
+                y = my + (by - my) * s;
             }
-            g.fill(x - 1, y - 1, x + 1, y + 1, 0xFFFFE040);
+            Nib.disc(g, x, y, 4, BEAD);
         }
     }
 
@@ -496,8 +653,8 @@ public final class BoardPainter {
                 bg = 0xFFA07020;
             }
         }
-        g.fill(x - 5, y - 4, x + 6, y + 5, 0xFF000000);
-        g.fill(x - 4, y - 3, x + 5, y + 4, bg);
+        Nib.plate(g, x, y, 5, 4, 0, HOLE);
+        Nib.plate(g, x, y, 5, 4, 2, bg);
         g.pose().pushPose();
         g.pose().translate(x - font.width(label) * 0.25f + 0.5f, y - 1.5f, 0);
         g.pose().scale(0.5f, 0.5f, 1);
