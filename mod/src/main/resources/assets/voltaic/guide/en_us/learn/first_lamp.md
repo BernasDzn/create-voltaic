@@ -23,7 +23,7 @@ A [Knife Switch](item:voltaic:knife_switch) is worth having too.
 1. **Turn a shaft at 128 RPM.** A water wheel is slow, so gear it up: each large cog driving a small one doubles the speed. A [Dynamo](item:voltaic:dynamo) makes 120 V at 128 RPM and next to nothing below 80.
 2. **Set the dynamo down** with its shaft end on yours.
 3. **Set the lamp socket down** and put the bulb in with a right-click.
-4. **String the wires.** Hold the spool and look at the dynamo: its terminals light up, and the one you would pick is white. Right-click the **+**, then right-click the lamp's **+**. Do the same from **−** to **−**.
+4. **String the wires.** Hold the spool and point at the dynamo's red post, its **+**: it lights up. Right-click it, then point at the lamp's **+** and right-click that. Do the same from **−** to **−**.
 5. It glows. The dynamo needs a few seconds to build up.
 
 ```rig

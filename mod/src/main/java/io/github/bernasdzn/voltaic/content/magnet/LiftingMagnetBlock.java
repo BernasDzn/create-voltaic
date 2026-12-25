@@ -204,6 +204,11 @@ public class LiftingMagnetBlock extends Block implements IBE<LiftingMagnetBlockE
     }
 
     @Override
+    public net.minecraft.core.Direction terminalDirection(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, BlockState state, int terminal) {
+        return state.getValue(FACING) == Direction.UP ? net.minecraft.core.Direction.UP : ElectricalBlock.super.terminalDirection(level, pos, state, terminal);
+    }
+
+    @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
         if (state.getValue(FACING) == Direction.UP) {
             return FLOOR_POSTS[terminal & 3].scale(1 / 16.0);

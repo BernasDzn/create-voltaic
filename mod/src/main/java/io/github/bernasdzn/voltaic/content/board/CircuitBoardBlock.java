@@ -297,6 +297,23 @@ public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEnt
     /** Height the wires of a covered board meet it at: its back, so none crosses the front. */
     private static final double COVERED_PIN = 0.2;
 
+    /** Pins may stand on neighbouring grid points, a pixel apart. */
+    @Override
+    public double terminalWidth(BlockState state) {
+        return 1;
+    }
+
+    @Override
+    public double terminalHeight(BlockState state) {
+        return isCovered(state) ? 1 : BoardLayout.PIN_TOP - BoardLayout.PLATE_TOP;
+    }
+
+    @Override
+    public net.minecraft.core.Direction terminalDirection(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
+        Vec3 up = placement().pixel(state, 0, 16, 0).subtract(placement().pixel(state, 0, 0, 0));
+        return net.minecraft.core.Direction.getNearest(up.x, up.y, up.z);
+    }
+
     @Override
     public Vec3 terminalAnchor(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
         BoardDesign.Pin pin = pinAt(level, pos, terminal);

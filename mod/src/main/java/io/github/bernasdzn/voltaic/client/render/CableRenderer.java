@@ -20,9 +20,7 @@ package io.github.bernasdzn.voltaic.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.bernasdzn.voltaic.client.ClientCables;
-import io.github.bernasdzn.voltaic.VoltaicItems;
-import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
-import io.github.bernasdzn.voltaic.content.scope.ScopeProbeItem;
+import io.github.bernasdzn.voltaic.client.ConnectingHandler;
 import io.github.bernasdzn.voltaic.content.wire.WireCutterItem;
 import io.github.bernasdzn.voltaic.content.wire.WireSpoolItem;
 import io.github.bernasdzn.voltaic.grid.WireGeometry;
@@ -31,31 +29,23 @@ import io.github.bernasdzn.voltaic.network.CableSyncPayload;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /**
- * Draws every wire in the dimension as a sagging line between the two terminals it joins, and
- * highlights the terminals of the block the player aims a spool at.
+ * Draws every wire in the dimension as a sagging line between the two terminals it joins,,
+ * and the ghost of the one being strung (see {@link ConnectingHandler}).
  */
 public final class CableRenderer {
     private static final double MAX_DISTANCE_SQR = 160 * 160;
@@ -118,15 +108,11 @@ public final class CableRenderer {
                 .draw(buffers.getBuffer(RenderType.entitySolid(MARK_TEXTURE)), pose, cam, pixels, THICKNESS[gaugeOf(c)] * 1.35f,
                     0xFF000000 | MARK_RGB, true);
         }
-        renderPreview(mc, level, pose, buffers, cam, pixels);
         for (ResourceLocation tex : TEXTURES) {
             buffers.endBatch(RenderType.entitySolid(tex));
         }
         buffers.endBatch(RenderType.entitySolid(MARK_TEXTURE));
-        ms.pushPose();
-        ms.translate(-cam.x, -cam.y, -cam.z);
-        renderTerminals(mc, level, ms, buffers);
-        ms.popPose();
+        renderPreview(level, pose, buffers, cam, pixels, event.getPartialTick().getGameTimeDeltaPartialTick(false));
     }
 
     /** The wires as they hang, in the order of {@link ClientCables#get()}, and the list they are of. */
@@ -154,127 +140,29 @@ public final class CableRenderer {
         return Math.max(0, Math.min(TEXTURES.length - 1, c.gauge()));
     }
 
-    /** The spool held in either hand, or empty. */
-    private static ItemStack heldSpool(LocalPlayer player) {
-        ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof WireSpoolItem)) {
-            stack = player.getOffhandItem();
-        }
-        return stack.getItem() instanceof WireSpoolItem ? stack : ItemStack.EMPTY;
-    }
-
-    /** The electrical block under the crosshair (a multiblock's controller), or null. */
-    @Nullable
-    private static BlockPos target(Minecraft mc, ClientLevel level) {
-        BlockPos pos = mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
-            ? MachineFrameBlock.resolve(level, hit.getBlockPos()) : null;
-        return pos != null && level.getBlockState(pos).getBlock() instanceof ElectricalBlock ? pos : null;
-    }
-
-    /** Half the size of a terminal marker, and of the one under the crosshair, in blocks. */
-    private static final double MARK = 1.25 / 16;
-    private static final double MARK_HOT = 2.0 / 16;
-
     /**
-     * While the player holds a spool and looks at an electrical block, outlines each of its
-     * terminals: red for +, blue for -, brass for an inline device's line and load. The one a
-     * click would pick is drawn bigger and white, and named on the action bar.
+     * The wire the next click would string, a ghost of it: green when it can be, red when it
+     * can't, white while its end is still in the hand.
      */
-    private static void renderTerminals(Minecraft mc, ClientLevel level, PoseStack ms,
-                                        MultiBufferSource.BufferSource buffers) {
-        LocalPlayer player = mc.player;
-        boolean probe = player != null && (player.getMainHandItem().getItem() instanceof ScopeProbeItem
-            || player.getOffhandItem().getItem() instanceof ScopeProbeItem);
-        if (player == null || (heldSpool(player).isEmpty() && !probe)) {
+    private static void renderPreview(ClientLevel level, PoseStack.Pose pose, MultiBufferSource.BufferSource buffers, Vec3 cam,
+                                      double pixels, float partialTick) {
+        ConnectingHandler.Ghost ghost = ConnectingHandler.ghost(partialTick);
+        if (ghost == null) {
             return;
         }
-        BlockPos pos = target(mc, level);
-        if (pos == null) {
-            return;
-        }
-        BlockState state = level.getBlockState(pos);
-        ElectricalBlock eb = (ElectricalBlock) state.getBlock();
-        int hot = eb.terminalAt(level, state, pos, mc.hitResult.getLocation());
-        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
-        for (int t = 0; t < eb.terminalCount(level, pos, state); t++) {
-            if (!eb.hasTerminal(level, pos, state, t)) {
-                continue;
-            }
-            Vec3 p = Vec3.atLowerCornerOf(pos).add(eb.terminalAnchor(level, pos, state, t));
-            int tint = t == hot ? 0xFFFFFF : eb.terminalTint(level, pos, state, t);
-            float r = (tint >> 16 & 255) / 255f, g = (tint >> 8 & 255) / 255f, b = (tint & 255) / 255f;
-            double m = t == hot ? MARK_HOT : MARK;
-            LevelRenderer.renderLineBox(ms, lines, new AABB(p.subtract(m, m, m), p.add(m, m, m)), r, g, b, 1f);
-        }
-        buffers.endBatch(RenderType.lines());
-        CompoundTag selection = WireSpoolItem.selection(heldSpool(player));
-        if (!probe && selection == null && level.getGameTime() % 4 == 0) {
-            mc.gui.setOverlayMessage(Component.translatable("voltaic.wire.target",
-                WireSpoolItem.terminalName(level, pos, state, eb, hot)).withStyle(
-                    style(eb.terminalTint(level, pos, state, hot))), false);
-        }
-    }
-
-    /**
-     * While the player holds a spool with its first end attached, draws the wire that the
-     * next click would string: white when it can be made, red when it's too long or the
-     * player is short of wire. The action bar shows the target terminal, length and cost.
-     */
-    private static void renderPreview(Minecraft mc, ClientLevel level, PoseStack.Pose pose,
-                                      MultiBufferSource.BufferSource buffers, Vec3 cam, double pixels) {
-        LocalPlayer player = mc.player;
-        if (player == null) {
-            return;
-        }
-        ItemStack stack = heldSpool(player);
-        if (!(stack.getItem() instanceof WireSpoolItem spool)) {
-            return;
-        }
-        CompoundTag selection = WireSpoolItem.selection(stack);
-        if (selection == null || !selection.getString("Dim").equals(level.dimension().location().toString())) {
-            return;
-        }
-        Vec3 a = anchor(level, BlockPos.of(selection.getLong("Pos")), selection.getInt("Term"));
-        Vec3 b;
-        BlockPos target = target(mc, level);
-        Component name = null;
-        if (target != null) {
-            BlockState state = level.getBlockState(target);
-            ElectricalBlock eb = (ElectricalBlock) state.getBlock();
-            int t = eb.terminalAt(level, state, target, mc.hitResult.getLocation());
-            b = Vec3.atLowerCornerOf(target).add(eb.terminalAnchor(level, target, state, t));
-            name = WireSpoolItem.terminalName(level, target, state, eb, t);
-        } else {
-            b = player.getEyePosition().add(player.getViewVector(1).scale(2.5)).subtract(0, 0.4, 0);
-        }
-        double length = WireSpoolItem.cableLength(a, b);
-        int cost = VoltaicItems.spoolsFor(length);
-        boolean ok = length <= WireSpoolItem.MAX_SPAN && (player.getAbilities().instabuild || stack.getCount() >= cost);
-        int g = spool.gauge().ordinal();
-        VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(TEXTURES[g]));
-        new HungWire(level, a, b).draw(vc, pose, cam, pixels, THICKNESS[g] * 0.8f, colour(ok ? 0 : 0.8f), !ok);
-        if (level.getGameTime() % 4 == 0) {
-            Component msg = Component.translatable("voltaic.wire.preview", String.format(Locale.ROOT, "%.1f", length),
-                cost);
-            if (name != null) {
-                msg = Component.translatable("voltaic.wire.target", name).append("  ").append(msg);
-            }
-            mc.gui.setOverlayMessage(msg.copy().withStyle(ok ? ChatFormatting.GRAY : ChatFormatting.RED), false);
-        }
+        int g = ghost.gauge().ordinal();
+        RenderType type = RenderType.entityTranslucent(MARK_TEXTURE);
+        int tint = switch (ghost.fit()) {
+            case LOOSE -> 0x90FFFFFF;
+            case FITS -> 0xB070F070;
+            case NOT -> 0xB0FF5A4A;
+        };
+        new HungWire(level, ghost.from(), ghost.to()).draw(buffers.getBuffer(type), pose, cam, pixels, THICKNESS[g], tint, true);
+        buffers.endBatch(type);
     }
 
     private static Vec3 anchor(ClientLevel level, BlockPos pos, int term) {
         return WireGeometry.anchor(level, pos, term);
-    }
-
-    /** The action-bar colour for a terminal marker's tint. */
-    private static ChatFormatting style(int tint) {
-        return switch (tint) {
-            case ElectricalBlock.TINT_POSITIVE -> ChatFormatting.RED;
-            case ElectricalBlock.TINT_NEGATIVE -> ChatFormatting.BLUE;
-            case ElectricalBlock.TINT_INLINE -> ChatFormatting.GOLD;
-            default -> ChatFormatting.WHITE;
-        };
     }
 
     /** The colour of the wire the cutters would cut. */
