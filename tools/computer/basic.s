@@ -82,6 +82,7 @@ WORD    = $57           ; nine bytes
 IFCP    = $6A           ; where the IF being read began: written to, read from, IFs open
 IFTI    = $6C
 IFFIX   = $6D
+IFNUM   = $6E           ; how many of its parts so far are numbers, not comparisons
 FIXES   = $60           ; five addresses
 RUNJ    = $72           ; a jump to the first line
 TAPE    = $76           ; where the text from a tape is being read
@@ -1833,7 +1834,11 @@ g_g:     ldy ET
         inc EV
         bne less
         inc EV+1
-        bra less
+        ldy EV+1
+        cpy #$80
+        bne less
+        dec EV+1                ; (there is no number after 32767)
+        dec EV
 @swap:  phx                     ; more than a variable: that is less than this
         tpl T_T1
         jsr toax
@@ -2298,9 +2303,17 @@ s_if:   lda CP
         sta IFTI
         lda NFIX
         sta IFFIX
+        stz IFNUM
 @part:  lda #3                  ; one condition after another as long as there is only AND between them:
         jsr exprp               ; the first that isn't so settles it
-        jsr oper
+        lda ET                  ; (but two numbers may have no bit in common)
+        cmp #COND
+        beq @so
+        inc IFNUM
+        lda IFNUM
+        lsr a
+        bne @whole
+@so:    jsr oper
         cmp #1
         beq @whole
         pha
