@@ -17,11 +17,14 @@
  */
 package io.github.bernasdzn.voltaic.content.wire;
 
+import com.simibubi.create.AllSoundEvents;
 import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
 import io.github.bernasdzn.voltaic.grid.CableLink;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
-import io.github.bernasdzn.voltaic.grid.ElectricalTool;
+import io.github.bernasdzn.voltaic.grid.TerminalTool;
+import io.github.bernasdzn.voltaic.grid.WireGeometry;
+import io.github.bernasdzn.voltaic.network.TerminalUsePayload;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import java.util.List;
@@ -48,6 +51,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -55,7 +59,7 @@ import org.jetbrains.annotations.Nullable;
  * on another, to string a cable between them. Sneak-use on a block to cut the
  * cables attached to the clicked port; sneak-use in the air to cancel.
  */
-public class WireSpoolItem extends Item implements ElectricalTool {
+public class WireSpoolItem extends Item implements TerminalTool {
     /** Metres of cable on one spool. */
     public static final double METRES_PER_SPOOL = 8;
     public static final double MAX_SPAN = 24;
@@ -79,29 +83,32 @@ public class WireSpoolItem extends Item implements ElectricalTool {
         return gauge;
     }
 
+    /** Players point at a terminal ({@link TerminalUsePayload}); here is what a click beside them all does. */
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
-        // clicking any part of a multiblock machine wires its controller
         BlockPos pos = MachineFrameBlock.resolve(level, context.getClickedPos());
         BlockState state = level.getBlockState(pos);
         Player player = context.getPlayer();
         if (!(state.getBlock() instanceof ElectricalBlock block) || player == null) {
             return InteractionResult.PASS;
         }
-        if (!(level instanceof ServerLevel serverLevel)) {
-            return InteractionResult.SUCCESS;
+        if (level instanceof ServerLevel server && player instanceof FakePlayer) {
+            // a machine's hand (a deployer) can't point finer than at a block
+            useOnTerminal(server, player, context.getItemInHand(), pos, block.terminalAt(level, state, pos, context.getClickLocation()));
         }
-        ItemStack stack = context.getItemInHand();
-        LevelGrid grid = LevelGrid.get(serverLevel);
-        int term = block.terminalAt(level, state, pos, context.getClickLocation());
+        return InteractionResult.CONSUME;
+    }
 
+    @Override
+    public void useOnTerminal(ServerLevel level, Player player, ItemStack stack, BlockPos pos, int term) {
+        BlockState state = level.getBlockState(pos);
+        LevelGrid grid = LevelGrid.get(level);
         if (player.isShiftKeyDown()) {
-            cut(serverLevel, grid, pos, term, player);
+            cut(level, grid, pos, term, player);
             clearSelection(stack);
-            return InteractionResult.SUCCESS;
+            return;
         }
-
         CompoundTag selection = selection(stack);
         if (selection == null || !selection.getString("Dim").equals(level.dimension().location().toString())) {
             CompoundTag tag = new CompoundTag();
@@ -110,50 +117,59 @@ public class WireSpoolItem extends Item implements ElectricalTool {
             tag.putString("Dim", level.dimension().location().toString());
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
             grid.ensureDevice(pos, state);
-            message(player, Component.translatable("voltaic.wire.first_end", terminalName(level, pos, state, block, term)),
-                ChatFormatting.GRAY);
             level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.6f, 1.4f);
-            return InteractionResult.SUCCESS;
+            return;
         }
-
         BlockPos from = BlockPos.of(selection.getLong("Pos"));
         int fromTerm = selection.getInt("Term");
-        BlockState fromState = level.getBlockState(from);
-        clearSelection(stack);
         if (from.equals(pos) && fromTerm == term) {
+            clearSelection(stack);
             message(player, Component.translatable("voltaic.wire.cancelled"), ChatFormatting.GRAY);
-            return InteractionResult.SUCCESS;
+            return;
         }
-        if (!(fromState.getBlock() instanceof ElectricalBlock fromBlock)) {
+        BlockState fromState = level.getBlockState(from);
+        if (!hasTerminal(level, from, fromState, fromTerm)) {
+            clearSelection(stack);
             message(player, Component.translatable("voltaic.wire.first_end_gone"), ChatFormatting.RED);
-            return InteractionResult.FAIL;
+            return;
         }
-        Vec3 a = Vec3.atLowerCornerOf(from).add(fromBlock.terminalAnchor(level, from, fromState, fromTerm));
-        Vec3 b = Vec3.atLowerCornerOf(pos).add(block.terminalAnchor(level, pos, state, term));
-        double length = cableLength(a, b);
-        if (length > MAX_SPAN) {
-            message(player, Component.translatable("voltaic.wire.too_long", (int) MAX_SPAN), ChatFormatting.RED);
-            return InteractionResult.FAIL;
+        double length = cableLength(WireGeometry.anchor(level, from, fromTerm), WireGeometry.anchor(level, pos, term));
+        Component problem = problem(player, stack, length, grid.findCable(from, fromTerm, pos, term) != null);
+        if (problem != null) {
+            // the overlay says why; the first end stays on, as the next click may do
+            AllSoundEvents.DENY.playOnServer(level, pos, 0.5f, 1);
+            return;
         }
-        if (grid.findCable(from, fromTerm, pos, term) != null) {
-            message(player, Component.translatable("voltaic.wire.already_connected"), ChatFormatting.RED);
-            return InteractionResult.FAIL;
-        }
-        int cost = VoltaicItems.spoolsFor(length);
-        if (!player.getAbilities().instabuild && stack.getCount() < cost) {
-            message(player, Component.translatable("voltaic.wire.not_enough", cost), ChatFormatting.RED);
-            return InteractionResult.FAIL;
-        }
+        clearSelection(stack);
         grid.ensureDevice(from, fromState);
         grid.ensureDevice(pos, state);
         grid.connect(from, fromTerm, pos, term, gauge, length);
         if (!player.getAbilities().instabuild) {
-            stack.shrink(cost);
+            stack.shrink(VoltaicItems.spoolsFor(length));
         }
         level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.8f, 1.0f);
         message(player, Component.translatable("voltaic.wire.connected",
             String.format(Locale.ROOT, "%.1f", length)), ChatFormatting.GREEN);
-        return InteractionResult.SUCCESS;
+    }
+
+    /** Whether the block at {@code pos} has a terminal {@code term} that takes wires. */
+    public static boolean hasTerminal(BlockGetter level, BlockPos pos, BlockState state, int term) {
+        return state.getBlock() instanceof ElectricalBlock eb && term >= 0 && term < eb.terminalCount(level, pos, state)
+            && eb.hasTerminal(level, pos, state, term);
+    }
+
+    /** Why a wire of this length can't be strung, or null when it can. */
+    @Nullable
+    public static Component problem(Player player, ItemStack stack, double length, boolean joined) {
+        if (length > MAX_SPAN) {
+            return Component.translatable("voltaic.wire.too_long", (int) MAX_SPAN);
+        }
+        if (joined) {
+            return Component.translatable("voltaic.wire.already_connected");
+        }
+        int cost = VoltaicItems.spoolsFor(length);
+        return player.getAbilities().instabuild || stack.getCount() >= cost ? null
+            : Component.translatable("voltaic.wire.not_enough", cost);
     }
 
     private static void cut(ServerLevel level, LevelGrid grid, BlockPos pos, int term, Player player) {

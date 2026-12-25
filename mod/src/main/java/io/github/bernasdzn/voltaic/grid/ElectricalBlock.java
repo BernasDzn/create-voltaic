@@ -25,7 +25,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** A block that is part of the electrical grid. */
 public interface ElectricalBlock {
@@ -180,6 +182,51 @@ public interface ElectricalBlock {
     /** Whether {@code terminal} is an inline device's line or load terminal rather than a pole. */
     default boolean inlineTerminal(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
         return !isFrameTerminal(state, terminal) && !hasTerminal(level, pos, state, terminal ^ 1);
+    }
+
+    /**
+     * Which way the post of {@code terminal} points, away from the block; null for one that points
+     * nowhere (an insulator's groove). The default is the side of the block's shape that the anchor
+     * stands out of furthest, up before the others. {@code TerminalPostTests} holds it against the models.
+     */
+    @org.jetbrains.annotations.Nullable
+    default Direction terminalDirection(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
+        VoxelShape shape = state.getShape(level, pos);
+        AABB in = shape.isEmpty() ? new AABB(0, 0, 0, 1, 1, 1) : shape.bounds();
+        Vec3 p = terminalAnchor(level, pos, state, terminal);
+        Direction best = Direction.UP;
+        double furthest = p.y - in.maxY;
+        for (Direction d : Direction.values()) {
+            double at = p.get(d.getAxis());
+            double out = d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? at - in.max(d.getAxis()) : in.min(d.getAxis()) - at;
+            if (out > furthest + 1e-4) {
+                furthest = out;
+                best = d;
+            }
+        }
+        return best;
+    }
+
+    /** Width of the cap of a terminal's post, and height of the post, in pixels. */
+    default double terminalWidth(BlockState state) {
+        return 3;
+    }
+
+    default double terminalHeight(BlockState state) {
+        return 2;
+    }
+
+    /** The post of {@code terminal}, relative to the block's origin corner: what one points at to wire it. */
+    default AABB terminalBox(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
+        Vec3 top = terminalAnchor(level, pos, state, terminal);
+        Direction out = terminalDirection(level, pos, state, terminal);
+        double r = terminalWidth(state) / 32, h = terminalHeight(state) / 16;
+        if (out == null) {
+            return new AABB(top, top).inflate(r);
+        }
+        Vec3 foot = top.subtract(out.getStepX() * h, out.getStepY() * h, out.getStepZ() * h);
+        return new AABB(foot, top).inflate(out.getAxis() == Direction.Axis.X ? 0 : r, out.getAxis() == Direction.Axis.Y ? 0 : r,
+            out.getAxis() == Direction.Axis.Z ? 0 : r);
     }
 
     /** Terminal marker colours: positive, negative, inline (line or load), and neutral. */

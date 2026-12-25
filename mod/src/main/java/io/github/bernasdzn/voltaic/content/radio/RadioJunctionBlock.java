@@ -146,6 +146,16 @@ public class RadioJunctionBlock extends Block implements IBE<WireConnectorBlockE
     }
 
     @Override
+    public net.minecraft.core.Direction terminalDirection(BlockGetter level, net.minecraft.core.BlockPos pos, BlockState state, int terminal) {
+        return null; // the wire is tied round it
+    }
+
+    @Override
+    public double terminalWidth(BlockState state) {
+        return 5;
+    }
+
+    @Override
     public Vec3 portAnchor(BlockState state, int port) {
         return anchor;
     }

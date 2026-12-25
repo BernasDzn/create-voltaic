@@ -33,6 +33,7 @@ public final class VoltaicClient {
         io.github.bernasdzn.voltaic.content.wire.WireCutterItem.clientSpans = ClientCables::spans;
         NeoForge.EVENT_BUS.addListener(VoltaicClient::onLogout);
         TuningHandler.init();
+        ConnectingHandler.init();
         modEventBus.addListener(VoltaicClient::onLayers);
         GuideClient.init(modEventBus);
     }
@@ -40,6 +41,8 @@ public final class VoltaicClient {
     private static void onLayers(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) {
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR,
             io.github.bernasdzn.voltaic.Voltaic.asResource("tuning"), TuningHandler::render);
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR,
+            io.github.bernasdzn.voltaic.Voltaic.asResource("connecting"), ConnectingHandler::render);
     }
 
     private static void onLogout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {

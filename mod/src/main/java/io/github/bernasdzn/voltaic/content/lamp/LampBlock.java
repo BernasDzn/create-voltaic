@@ -240,6 +240,11 @@ public class LampBlock extends Block implements IBE<LampBlockEntity>, Electrical
     }
 
     @Override
+    public net.minecraft.core.Direction terminalDirection(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, BlockState state, int terminal) {
+        return state.getValue(FACING);
+    }
+
+    @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
         return orient(terminal % 2 == 1 ? POST_NEG : POST_POS, state.getValue(FACING));
     }

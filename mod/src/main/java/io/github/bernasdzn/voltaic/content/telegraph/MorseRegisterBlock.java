@@ -152,6 +152,11 @@ public class MorseRegisterBlock extends Block implements IBE<MorseRegisterBlockE
     }
 
     @Override
+    public net.minecraft.core.Direction terminalDirection(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, BlockState state, int terminal) {
+        return net.minecraft.core.Direction.UP;
+    }
+
+    @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
         Vec3 p = terminal % 2 == 0 ? POST_POS : POST_NEG;
         return Placement.HORIZONTAL.pixel(state, p.x, p.y, p.z);

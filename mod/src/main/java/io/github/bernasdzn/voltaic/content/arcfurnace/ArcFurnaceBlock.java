@@ -177,6 +177,11 @@ public class ArcFurnaceBlock extends Block implements IBE<ArcFurnaceBlockEntity>
 
     /** The + and - posts at either end of the terminal box lid (art/tools/create_style/gen_iron.py). */
     @Override
+    public net.minecraft.core.Direction terminalDirection(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, BlockState state, int terminal) {
+        return !isFrameTerminal(state, terminal) ? net.minecraft.core.Direction.UP : ElectricalBlock.super.terminalDirection(level, pos, state, terminal);
+    }
+
+    @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
         return Facing.pixel(30, 11.25, terminal % 2 == 0 ? 10.25 : 23.75, state.getValue(FACING));
     }
