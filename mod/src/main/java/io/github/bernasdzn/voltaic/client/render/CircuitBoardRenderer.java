@@ -195,7 +195,7 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
         int ink = cover == BoardCover.BRASS || cover == BoardCover.COPPER ? 0xFF3A2412 : 0xFFF0E6CC;
         for (PanelLayout.Label label : panel.labels()) {
             Part p = label.part();
-            texts.add(new Text(p.text(), flat(label.x(), PanelLayout.TOP + 0.04, label.z(), p.dir(), PanelLayout.size(p) / 7), ink,
+            texts.add(new Text(p.text(), flat(label.x(), PanelLayout.TOP + 0.04, label.z(), p.dir(), label.size() / 7), ink,
                 PanelLayout.centred(p)));
         }
     }

@@ -2,8 +2,8 @@
 """The casings over placed circuit boards: four front plates, their models and the board's block states.
 
 A cover is an instrument panel, so that digits, lamps and key caps read well on it: a quiet
-plate of rolled metal with a screw in each corner, set in a raised frame lit from the top left.
-The colours are the shared metals of the machines (IRON, BRASS, COPPER, ANDESITE below, dark to
+plate of rolled metal set in a raised frame lit from the top left, a rivet in each of its corners.
+The colours are the shared metals of the machines (BRASS, COPPER, ANDESITE below, dark to
 light); original art, nothing sampled from Create's pictures.
 
 Run from the repo root:  python3 art/tools/pcb/gen_covers.py
@@ -25,18 +25,17 @@ def ramp(s):
 BRASS = ramp('3d2018 623a28 8a563a b07f4b d0a055 e5b963 f4d078 ffe695 fff6c0')
 COPPER = ramp('3a1a18 5e2c25 833f30 a5523d c0674d d47c5e e59677 f3b496 fbd6be')
 ANDESITE = ramp('262b29 3b413e 4f5552 646b67 7b837e 8f9893 a4aea8 bac4bd d3dbd4')
-IRON = ramp('14181b 1f2529 2a3136 363e44 434c52 536066 6b777c 8a969a b0babc')
 
 # name: (frame, tone of the frame, plate, its tones: shadow, dark, plain, light)
 COVERS = {
-    'andesite': (ANDESITE, 5, ANDESITE, ('#4f5552', '#626966', '#6a716d', '#737a76')),
-    'brass': (BRASS, 5, BRASS, ('#a87745', '#c79850', '#d0a055', '#d9aa5a')),
-    'copper': (COPPER, 5, COPPER, ('#974a37', '#b86148', '#c0674d', '#c96f54')),
-    'railway': (BRASS, 4, IRON, ('#1c2226', '#2a3136', '#30383d', '#363e44')),
+    'andesite': (ANDESITE, 5, ('#4f5552', '#626966', '#6a716d', '#737a76')),
+    'brass': (BRASS, 5, ('#a87745', '#c79850', '#d0a055', '#d9aa5a')),
+    'copper': (COPPER, 5, ('#974a37', '#b86148', '#c0674d', '#c96f54')),
+    'railway': (BRASS, 4, ('#1c2226', '#2a3136', '#30383d', '#363e44')),
 }
 
 
-def plate(frame, tone, screw, tones):
+def plate(frame, tone, tones):
     im = canvas()
     shadow, dark, plain, light = tones
     for y in range(16):
@@ -51,16 +50,15 @@ def plate(frame, tone, screw, tones):
             if x == 15 or y == 15:
                 c = frame[tone - 1] if (x + y) % 7 else frame[tone - 2]
             put(im, x, y, c)
-    put(im, 0, 0, frame[tone + 2])
-    put(im, 15, 15, frame[tone - 2])
-    for x in (2, 13):
-        for y in (2, 13):
-            put(im, x, y, screw[7])
-            put(im, x + (1 if x == 2 else -1), y, screw[2])
+    for x, dx in ((0, 1), (15, -1)):    # on the frame, where no label is printed over them
+        for y, dy in ((0, 1), (15, -1)):
+            put(im, x, y, frame[8] if x + y < 30 else frame[7])
+            put(im, x + dx, y, frame[tone - 2])
+            put(im, x, y + dy, frame[tone - 2])
     return im
 
 
-def edge(frame, tone, screw, tones):
+def edge(frame, tone, tones):
     """The sides: the frame's lip over the casing, a rivet near each corner."""
     im = canvas()
     shadow, dark, plain, light = tones
@@ -73,7 +71,7 @@ def edge(frame, tone, screw, tones):
         for y in range(4, 16):
             put(im, x, y, dark)
     for x in (2, 13):
-        put(im, x, 2, screw[6])
+        put(im, x, 2, frame[6])
         put(im, x, 3, shadow)
     return im
 

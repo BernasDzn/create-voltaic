@@ -43,6 +43,10 @@ public final class PanelLayout {
     /** Letters without a size of their own, in pixels from foot to head. */
     public static final double LETTERS = 1.6;
     private static final double GAP = 0.3, EDGE = 0.7;
+    /** Clear of the frame, from the edge of the board. */
+    private static final double INSIDE = 1.2;
+    /** How small letters may get where there is little room for them. */
+    private static final double SMALLEST = 0.6;
 
     private static final Map<BoardDesign, PanelLayout> KNOWN = new WeakHashMap<>();
 
@@ -53,8 +57,11 @@ public final class PanelLayout {
         }
     }
 
-    /** Words on the casing, and where: their start, or their middle if they are {@link #centred}, in model pixels. */
-    public record Label(Part part, double x, double z) {}
+    /**
+     * Words on the casing, {@code size} pixels from foot to head, and where: their start, or their middle if they
+     * are {@link #centred}, in model pixels.
+     */
+    public record Label(Part part, double x, double z, double size) {}
 
     private final List<Item> items = new ArrayList<>();
     private final List<Label> labels = new ArrayList<>();
@@ -124,6 +131,7 @@ public final class PanelLayout {
             }
         }
         String[] caps = new String[shown.size()];
+        List<Part> printed = new ArrayList<>();
         for (Part w : words) {
             double x = BoardLayout.x(w.x()), z = BoardLayout.z(w.y());
             int on = -1;
@@ -143,9 +151,8 @@ public final class PanelLayout {
             boolean alongX = w.dir() % 2 == 0;
             double hx = alongX ? hw : hh, hz = alongX ? hh : hw;
             double mx = x - at * BoardDesign.DX[w.dir()], mz = z - at * BoardDesign.DY[w.dir()];
-            double inX = inFrame(mx, hx), inZ = inFrame(mz, hz);
-            labels.add(new Label(w, x + inX - mx, z + inZ - mz));
-            boxes.add(new Box(inX, inZ, hx, hz, true));
+            boxes.add(new Box(inFrame(mx, hx), inFrame(mz, hz), hx, hz, true));
+            printed.add(w);
         }
         double[] scale = new double[shown.size()];
         Map<Kind, Double> least = new EnumMap<>(Kind.class);
@@ -174,16 +181,47 @@ public final class PanelLayout {
             double s = least.get(kind);
             items.add(new Item(shown.get(k), kind, b.x, b.z, b.hx * s, b.hz * s, s, caps[k] == null ? "" : caps[k]));
         }
+        for (int k = 0; k < printed.size(); k++) {
+            labels.add(fit(printed.get(k), boxes.get(shown.size() + k)));
+        }
+    }
+
+    /**
+     * Prints words where they have room: clear of the frame and of what stands beside them in their line, moved
+     * along it as far as it takes and, if the gap is too short for them, in smaller letters.
+     */
+    private Label fit(Part w, Box box) {
+        boolean alongX = w.dir() % 2 == 0;
+        double at = alongX ? box.x : box.z, half = alongX ? box.hx : box.hz;
+        double from = INSIDE, to = 16 - INSIDE;
+        for (Item i : items) {
+            double across = alongX ? Math.abs(i.z - box.z) - i.halfZ - box.hz : Math.abs(i.x - box.x) - i.halfX - box.hx;
+            if (across >= 0) {
+                continue;
+            }
+            double middle = alongX ? i.x : i.z, reach = (alongX ? i.halfX : i.halfZ) + GAP;
+            if (middle < at) {
+                from = Math.max(from, middle + reach);
+            } else {
+                to = Math.min(to, middle - reach);
+            }
+        }
+        double shrink = Math.max(SMALLEST, Math.min(1, (to - from) / (2 * half)));
+        half *= shrink;
+        at = to - from <= 2 * half ? (from + to) / 2 : Math.max(from + half, Math.min(to - half, at));
+        double start = centred(w) ? 0 : half;
+        double x = (alongX ? at : box.x) + start * BoardDesign.DX[w.dir()], z = (alongX ? box.z : at) + start * BoardDesign.DY[w.dir()];
+        return new Label(w, x, z, size(w) * shrink);
     }
 
     /** Where the middle of words {@code half} pixels to each side goes so that the frame doesn't cut them off. */
     private static double inFrame(double at, double half) {
-        double least = 1.2 + half;
+        double least = INSIDE + half;
         return least > 8 ? 8 : Math.max(least, Math.min(16 - least, at));
     }
 
-    /** Height of a label's letters on the casing, in pixels: its value, if it has one. */
-    public static double size(Part label) {
+    /** Height a label's letters are meant to have on the casing, in pixels: its value, if it has one. */
+    private static double size(Part label) {
         return label.value() > 0 ? Math.min(12, label.value()) : LETTERS;
     }
 
