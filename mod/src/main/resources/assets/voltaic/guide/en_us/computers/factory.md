@@ -22,7 +22,7 @@ An output stays as it is until it is set again, also when the program ends. `LOA
 
 An output is at 5 V when it is on, and gives a few milliamps. That is a signal and no power:
 
-- **To redstone**: a comparator on the Outputs board gives 15 while output 1 is on. For another one, plug a small board into a free slot, with VCC, GND and one OUT pin that you name `OUT 2`. Pins of one name are [one wire on the bus](guide:computers/backplane), so a comparator on that board reads output 2.
+- **To redstone**: a comparator on the Outputs board gives a strong signal while output 1 is on. For another one, plug a small board for 5 V into a free slot, with nothing on it but VCC, GND and an OUT pin that you name `OUT 2`. Pins of one name are [one wire on the bus](guide:computers/backplane), so a comparator on that board reads output 2.
 - **To a machine**: from redstone, a [solenoid switch](item:voltaic:solenoid_switch) or a clutch does the rest.
 - **To another board**: from post to post.
 

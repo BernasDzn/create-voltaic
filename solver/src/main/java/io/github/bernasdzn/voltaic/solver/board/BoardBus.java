@@ -240,6 +240,7 @@ public final class BoardBus {
     void exchange(List<BoardDevice> present) {
         present.forEach(BoardDevice::takeBoardSide); // (each before any changes what the next one would ask)
         present.forEach(BoardDevice::exchange);
+        present.forEach(BoardDevice::readPlugged);
         double total = present.stream().mapToDouble(BoardDevice::dissipation).sum();
         double period = present.stream().mapToDouble(b -> b.board().lastPeriod()).max().orElse(0);
         if (period > 0) {

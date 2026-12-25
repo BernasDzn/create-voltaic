@@ -303,7 +303,9 @@ public final class BoardDevice extends Device {
                 pinReading[i] = pinMean[i] = pinCurrent[i] = pinPeak[i] = pinEnd[i] = pinEndCurrent[i] = 0;
                 continue;
             }
-            pinReading[i] = i == ref ? 0 : n.voltageBetween(this, i, ref);
+            if (!board.pinPlugged(i)) { // (else nothing of the grid's is there: see readPlugged)
+                pinReading[i] = i == ref ? 0 : n.voltageBetween(this, i, ref);
+            }
             double mean = n.voltage(this, i) - n.voltage(this, ref);
             pinMean[i] += (mean - pinMean[i]) * latest;
             // the true peak, not the meter's reading: a meter fits a sine at the network's
@@ -326,6 +328,15 @@ public final class BoardDevice extends Device {
         }
         exchanged = false;
         heardFor += dt;
+    }
+
+    /** Reads the pins that are plugged into a bus, at an exchange: as they stand then. */
+    void readPlugged() {
+        for (int i = 0; i < pins; i++) {
+            if (board.pinPlugged(i)) {
+                pinReading[i] = board.pinVoltage(i) - board.pinVoltage(board.referencePin());
+            }
+        }
     }
 
     /** Whether the board has swapped equivalents since the grid's last tick. */

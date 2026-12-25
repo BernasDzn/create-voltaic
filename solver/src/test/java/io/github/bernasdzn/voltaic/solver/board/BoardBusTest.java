@@ -189,6 +189,12 @@ class BoardBusTest {
         for (String n : List.of("processor", "memory", "program", "clock", "outputs", "inputs", "own")) {
             boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve("voltaic65_" + n + ".pcb")).trim()));
         }
+        BoardDesign lookout = new BoardDesign(); // (nothing but three pins, for a comparator to read a wire of the bus)
+        lookout.setSupplyVoltage(5);
+        lookout.addPin(new BoardDesign.Pin(PinKind.VCC, 1, 2, 2));
+        lookout.addPin(new BoardDesign.Pin(PinKind.GND, 1, 4, 2));
+        lookout.addPin(new BoardDesign.Pin(PinKind.OUT, 1, 6, 2, 0, "OUT 4"));
+        boards.add(lookout);
         LedScreen screen = new LedScreen(2, 1, Programs.font());
         Keyboard keyboard = new Keyboard();
         plugIn(boards, screen, keyboard);
@@ -210,11 +216,13 @@ class BoardBusTest {
         waitFor(screen, "42");
         keyboard.feed("t=time: wait 16: print (time-t)/4;\" quarters\"\r"); // (its clock is the keyboard's)
         waitFor(screen, "4 QUARTERS");
-        keyboard.feed("out 5: wait 4: print \"in \";in(0)\r");
+        keyboard.feed("out 13: wait 4: print \"in \";in(0)\r");
         waitFor(screen, "IN 32");
         assertEquals(5, outputs.pinVoltage(pin(outputs, "OUT 1")), 0.3);
         assertEquals(0, outputs.pinVoltage(pin(outputs, "OUT 2")), 0.2);
         assertEquals(5, inputs.pinVoltage(pin(inputs, "IN 6")), 0.3);
+        assertTrue(BoardBus.fits(new Board(lookout), 5));
+        assertEquals(5, on.get(7).pinVoltage(pin(on.get(7), "OUT 4")), 0.3);
         // the board that players begin theirs with, which has the addresses from $9000 on, and nobody else answers there
         BoardDevice own = on.get(6);
         grid.connect(own.terminal(pin(own, "X2")), own.terminal(pin(own, "Y5")), Wire.Gauge.LIGHT, 2);
