@@ -38,6 +38,8 @@ import java.util.WeakHashMap;
 public final class PanelLayout {
     /** Top of the casing, in model pixels: just over the pin posts. */
     public static final double TOP = 3.5;
+    /** Top of the raised frame round the casing. */
+    public static final double FRAME = 3.75;
     /** Letters without a size of their own, in pixels from foot to head. */
     public static final double LETTERS = 1.6;
     private static final double GAP = 0.3, EDGE = 0.7;
@@ -51,8 +53,11 @@ public final class PanelLayout {
         }
     }
 
+    /** Words on the casing, and where: their start, or their middle if they are {@link #centred}, in model pixels. */
+    public record Label(Part part, double x, double z) {}
+
     private final List<Item> items = new ArrayList<>();
-    private final List<Part> labels = new ArrayList<>();
+    private final List<Label> labels = new ArrayList<>();
 
     public static synchronized PanelLayout of(BoardDesign design) {
         return KNOWN.computeIfAbsent(design, PanelLayout::new);
@@ -64,7 +69,7 @@ public final class PanelLayout {
     }
 
     /** The labels on the casing itself; the ones on key caps are the keys' own. */
-    public List<Part> labels() {
+    public List<Label> labels() {
         return labels;
     }
 
@@ -110,7 +115,7 @@ public final class PanelLayout {
             Part p = d.parts().get(i);
             double[] h = half(p.kind());
             if (h != null) {
-                double[] c = CircuitBoardBlockEntity.bodyCentre(p);
+                double[] c = BoardLayout.bodyCentre(p);
                 boolean alongX = p.dir() % 2 == 0;
                 shown.add(i);
                 boxes.add(new Box(c[0], c[1], alongX ? h[0] : h[1], alongX ? h[1] : h[0], false));
@@ -132,12 +137,15 @@ public final class PanelLayout {
                 caps[on] = w.text();
                 continue;
             }
-            labels.add(w);
             // near enough: the width of its letters, about five sixths of their height each
             double hw = w.text().length() * size(w) * 0.42, hh = size(w) * 0.5;
             double at = centred(w) ? 0 : hw;
             boolean alongX = w.dir() % 2 == 0;
-            boxes.add(new Box(x - at * BoardDesign.DX[w.dir()], z - at * BoardDesign.DY[w.dir()], alongX ? hw : hh, alongX ? hh : hw, true));
+            double hx = alongX ? hw : hh, hz = alongX ? hh : hw;
+            double mx = x - at * BoardDesign.DX[w.dir()], mz = z - at * BoardDesign.DY[w.dir()];
+            double inX = inFrame(mx, hx), inZ = inFrame(mz, hz);
+            labels.add(new Label(w, x + inX - mx, z + inZ - mz));
+            boxes.add(new Box(inX, inZ, hx, hz, true));
         }
         double[] scale = new double[shown.size()];
         Map<Kind, Double> least = new EnumMap<>(Kind.class);
@@ -166,6 +174,12 @@ public final class PanelLayout {
             double s = least.get(kind);
             items.add(new Item(shown.get(k), kind, b.x, b.z, b.hx * s, b.hz * s, s, caps[k] == null ? "" : caps[k]));
         }
+    }
+
+    /** Where the middle of words {@code half} pixels to each side goes so that the frame doesn't cut them off. */
+    private static double inFrame(double at, double half) {
+        double least = 1.2 + half;
+        return least > 8 ? 8 : Math.max(least, Math.min(16 - least, at));
     }
 
     /** Height of a label's letters on the casing, in pixels: its value, if it has one. */

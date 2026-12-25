@@ -65,57 +65,6 @@ PADS = [(3, 15), (12, 15), (3, 13), (7, 13), (9, 11), (11, 11), (5, 11), (4, 11)
 FINGERS = [3, 5, 7, 9, 11, 12]
 
 
-def tex_card(burnt=False):
-    rnd = random.Random(80 + burnt)
-    im = Image.new("RGBA", (16, 16))
-    hot = (11.5, 12.5)   # where the burnt card failed: on the transistor
-    for v in range(16):
-        for u in range(16):
-            t = 0.62 - v / 16 * 0.12 + rnd.uniform(-0.05, 0.05)
-            im.putpixel((u, v), ramp(PHENOLIC, t))
-    # edge strip rows: a slightly darker laminate with a copper line where the cladding was
-    for v in range(8, 16):
-        for u in range(16):
-            t = 0.42 + rnd.uniform(-0.05, 0.05) + (0.12 if v % 3 == 0 else 0)
-            im.putpixel((u, v), ramp(PHENOLIC, t))
-    for u in range(16):
-        im.putpixel((u, 12), ramp(COPPER, 0.5))
-    cells = {}
-    for a, b in TRACES:
-        cells[(a, b)] = "trace"
-    for a, b in PADS:
-        cells[(a, b)] = "pad"
-    for a in FINGERS:
-        cells[(a, 8)] = "finger"
-    for (a, b), kind in cells.items():
-        u, v = 15 - a, 15 - b
-        t = {"trace": 0.5, "pad": 0.78, "finger": 0.95}[kind] + rnd.uniform(-0.06, 0.06)
-        im.putpixel((u, v), ramp(BRASS if kind == "finger" else COPPER, t))
-    # a little silkscreen: two cream reference dots
-    for a, b in ((6, 14), (10, 13)):
-        im.putpixel((15 - a, 15 - b), hexc(CREAM["shade"]))
-    if burnt:
-        for v in range(16):
-            for u in range(16):
-                r, g, bb, _ = im.getpixel((u, v))
-                if v < 8:
-                    a, b = 15 - u, 15 - v
-                    d = math.hypot(a - hot[0], (b - hot[1]) * 1.3)
-                else:
-                    d = 3.0 + rnd.uniform(0, 3)     # edges: charred all along
-                heat = max(0.0, min(1.0, 1.25 - d / 7 + rnd.uniform(-0.12, 0.12)))
-                lum = (r * 0.3 + g * 0.59 + bb * 0.11) / 255
-                char = ramp(CHAR, lum * 1.4 * (1 - heat) + rnd.uniform(0, 0.12))
-                # keep a hint of the original colour away from the hot spot
-                k = 0.45 + heat * 0.55
-                im.putpixel((u, v), tuple(int(char[i] * k + (r, g, bb)[i] * 0.35 * (1 - k)) for i in range(3)) + (255,))
-        # the hole burnt through under the transistor, with an ember-brown rim
-        for a, b, c in ((11, 12, "#030202"), (12, 12, "#030202"), (11, 13, "#0a0705"),
-                        (10, 12, "#3a1e0c"), (13, 12, "#3a1e0c"), (11, 11, "#4a2610"), (12, 13, "#2e1809")):
-            im.putpixel((15 - a, 15 - b), hexc(c))
-    return im
-
-
 def tex_parts():
     """Small atlas: components (row 0..3 fresh, 4..7 charred), post caps, slot floor, ink glass."""
     im = Image.new("RGBA", (16, 16), hexc("#000000"))
@@ -293,8 +242,6 @@ def card_item(etched):
 
 
 TEXTURES = {
-    "block/pcb_card": tex_card(False),
-    "block/pcb_card_burnt": tex_card(True),
     "block/pcb_parts": tex_parts(),
     "block/pcb_paper": tex_paper(),
     "block/pcb_board_oak": tex_board_oak(),

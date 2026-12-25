@@ -1,25 +1,12 @@
 #!/usr/bin/env python3
-"""Generates the PCB line's flat item textures (batch C) and their item models.
-
-Board stages, in fabrication order, all drawn on the same card silhouette and the same copper
-layout, so a stack of boards reads as one card moving down the line:
-
-  blank_laminate   copper-clad paper-phenolic sheet, uncut
-  drilled_board    routed to the card outline (edge tab), holes drilled at every pad
-  laminated_board  blue-green dry film rolled over the copper, holes tented
-  exposed_board    the circuit shows dark blue where the UV hardened the film
-  developed_board  unexposed film washed off: bright copper with dark blue traces
-  etched_board     copper gone except under the film: phenolic with dark blue traces
-  bare_board       film stripped: copper traces, drilled pads, copper edge fingers
-  masked_board     green solder mask, white legend, bright pads, gold fingers
-  assembled_card   resistor, capacitor and transistor soldered in (silver joints)
-  circuit_card     (existing id, redrawn) the assembled card with a red inspection dab: tested
+"""Generates the first circuit parts' and materials' flat item textures and their item models. The boards
+these go on are drawn by art/tools/board/gen_board_items.py.
 
 Components: resistor, capacitor, inductor, diode, n_mosfet, p_mosfet, jumper.
 Materials: phenolic_resin, kelp_ash, soda_ash.
 
 Run from the repo root:  python3 art/tools/pcb/gen_pcb_items.py
-It also writes art/renders/pcb_items-*.png (contact sheet, progression strip, GUI-scale strip).
+It also writes art/renders/pcb_items-*.png (contact sheet, GUI-scale strip).
 """
 import json, math, os, random, sys
 
@@ -31,55 +18,9 @@ sys.path.insert(0, os.path.join(HERE, "..", "create_style"))
 from item_outline import create_outline  # noqa: E402  Create-style edges instead of flat black ink
 from gen_instruments import hexc, ramp, BRASS, ASSETS, ART  # noqa: E402
 
-PHENOLIC = ["#171a10", "#1f2414", "#282e19", "#31381e", "#3b4324", "#464e2a", "#525a31"]  # as gen_pcb.py
 COPPER = ["#4a200d", "#6b3416", "#8f4a20", "#b3622c", "#cf7d3d", "#e69c58", "#f5bf82"]
-FILM = ["#123a40", "#1a4d55", "#22616a", "#2b767e", "#378b92", "#4da3a6", "#73c0bf"]      # unexposed dry film
-HARD = ["#0f1f45", "#16295a", "#1e356e", "#284483", "#345597"]                            # UV-hardened film
-MASK = ["#0f2a14", "#15381b", "#1c4823", "#24592b", "#2e6b35", "#3b8042"]                 # green solder mask
 TIN = ["#5d6166", "#7d838a", "#a2a8ae", "#c6cbd0", "#e6e9ec"]
 OUTLINE = hexc("#141008")
-HOLE = hexc("#0d0805")
-LEGEND = hexc("#e9e6d6")
-
-# ----------------------------------------------------------------- the card
-# Body u 3..12, v 1..11; edge tab u 5..10, v 12..13 with fingers at u 5, 7, 9 (as circuit_card).
-X0, X1, Y0, Y1 = 3, 13, 1, 12
-TAB = range(5, 11)
-FINGERS = (5, 7, 9)
-# Copper layout on the body, cols 0..9 -> u 3..12, rows 0..10 -> v 1..11.
-# c trace, p pad (drilled). Nets: supply bus (row 1, down col 1 and col 8), resistor R pads (1,3)-(5,3),
-# capacitor pads (1,6)-(2,7), transistor pads (8,4) C, (8,6) B, (8,8) E; fingers: ground, input, output.
-LAYOUT = ["##########",
-          "#pccccccp#",
-          "#c######c#",
-          "#p###p##c#",
-          "#c###c##p#",
-          "#c###c####",
-          "#p##ccccp#",
-          "##p#c#####",
-          "##c#c#ccp#",
-          "##c#c#c###",
-          "##c#c#c###"]
-for row in LAYOUT:
-    assert len(row) == 10
-assert len(LAYOUT) == Y1 - Y0
-# finger traces must line up with the fingers
-for f in FINGERS:
-    assert LAYOUT[-1][f - X0] == "c", f
-
-
-def copper_at(u, v):
-    """'c', 'p' or None for a body/tab texel; fingers count as traces."""
-    if X0 <= u < X1 and Y0 <= v < Y1:
-        ch = LAYOUT[v - Y0][u - X0]
-        return ch if ch in "cp" else None
-    if v in (Y1, Y1 + 1) and u in FINGERS:
-        return "c"
-    return None
-
-
-def in_card(u, v):
-    return (X0 <= u < X1 and Y0 <= v < Y1) or (v in (Y1, Y1 + 1) and u in TAB)
 
 
 def blank(n=16):
@@ -99,141 +40,6 @@ def outline(im, color=OUTLINE):
                     im.putpixel((u, v), color)
                     break
     return im
-
-
-def sheen(u, v, x0=X0, y0=Y0):
-    """Diagonal highlight streaks for flat glossy surfaces (as the blank card)."""
-    d = (u - x0) - (v - y0)
-    return 0.3 if d in (2, 3) else 0.18 if d in (1, 4, 8) else 0.0
-
-
-def phenolic(u, v, rnd):
-    return ramp(PHENOLIC, 0.6 - (u + v) / 26 * 0.2 + rnd.uniform(-0.05, 0.05))
-
-
-def board(stage):
-    rnd = random.Random(hash(stage) % 997 if False else sum(map(ord, stage)))
-    im = blank()
-    for v in range(16):
-        for u in range(16):
-            if not in_card(u, v):
-                continue
-            cu = copper_at(u, v)
-            body = X0 <= u < X1 and Y0 <= v < Y1
-            margin = body and (u in (X0, X1 - 1) or v == Y0)   # 1 px routed edge, no copper
-            tab = not body
-            if stage == "drilled":
-                if margin or (tab and u not in FINGERS):
-                    px = phenolic(u, v, rnd)
-                elif cu == "p":
-                    px = HOLE
-                else:
-                    px = ramp(COPPER, 0.55 + sheen(u, v) - v / 16 * 0.15 + rnd.uniform(-0.04, 0.04))
-                # a little drill swarf next to two holes
-                if (u, v) in ((X0 + 2, Y0 + 3), (X0 + 7, Y0 + 7)):
-                    px = ramp(COPPER, 0.92)
-            elif stage in ("laminated", "exposed"):
-                if margin or (tab and u not in FINGERS):
-                    px = phenolic(u, v, rnd)
-                else:
-                    t = 0.45 + sheen(u, v) * 1.2 - v / 16 * 0.15 + rnd.uniform(-0.03, 0.03)
-                    px = ramp(FILM, t)
-                    if stage == "exposed" and cu:
-                        px = ramp(HARD, 0.45 + sheen(u, v) * 0.8 + rnd.uniform(-0.04, 0.04))
-                    elif cu == "p":   # film tented over a hole
-                        px = ramp(FILM, t - 0.2)
-            elif stage == "developed":
-                if margin or (tab and u not in FINGERS):
-                    px = phenolic(u, v, rnd)
-                elif cu:
-                    px = ramp(HARD, 0.5 + sheen(u, v) * 0.6 + rnd.uniform(-0.04, 0.04))
-                else:
-                    px = ramp(COPPER, 0.6 + sheen(u, v) - v / 16 * 0.15 + rnd.uniform(-0.04, 0.04))
-            elif stage == "etched":
-                if cu:
-                    px = ramp(HARD, 0.5 + sheen(u, v) * 0.6 + rnd.uniform(-0.04, 0.04))
-                else:
-                    px = ramp(PHENOLIC, 0.62 - (u + v) / 26 * 0.2 + rnd.uniform(-0.06, 0.06))  # fresh, slightly paler
-            elif stage == "bare":
-                if cu == "p":
-                    px = HOLE
-                elif cu:
-                    px = ramp(COPPER, 0.62 + sheen(u, v) * 0.7 + rnd.uniform(-0.05, 0.05))
-                else:
-                    px = phenolic(u, v, rnd)
-            else:   # masked / assembled / tested
-                if cu == "p":
-                    px = ramp(COPPER, 0.9)
-                elif tab and u in FINGERS:
-                    px = ramp(BRASS, 0.85 if v == Y1 else 0.6)
-                elif cu:
-                    px = ramp(MASK, 0.7 + (0.17 if sheen(u, v) > 0.2 else 0))    # copper under the mask: lighter green
-                elif tab:
-                    px = ramp(MASK, 0.3)
-                else:
-                    px = ramp(MASK, 0.42 + (0.17 if sheen(u, v) > 0.2 else 0) - v / 16 * 0.1)
-            im.putpixel((u, v), px)
-    if stage in ("masked", "assembled", "tested"):
-        legend(im)
-    if stage in ("assembled", "tested"):
-        components(im)
-    if stage == "tested":
-        im.putpixel((X0 + 7, Y0 + 9), hexc("#b0302a"))   # inspector's red lacquer dab
-        im.putpixel((X0 + 8, Y0 + 9), hexc("#d4483c"))
-        im.putpixel((X0 + 8, Y0 + 10), hexc("#8a2420"))
-    return outline(im)
-
-
-def cell(c, r):
-    return X0 + c, Y0 + r
-
-
-# white silkscreen: resistor outline ends, capacitor "+", transistor flat
-LEGEND_CELLS = [(2, 2), (3, 2), (4, 2), (2, 4), (3, 4), (4, 4),   # R1 box (top and bottom sides)
-                (0, 6),                                          # C1 "+" beside the positive pad
-                (6, 4), (7, 4), (5, 7)]                          # Q1 bracket
-# components (top view): R1 over row 3 cols 2..4, C1 can over cols 2..3 rows 5..6, Q1 body cols 6..7 rows 5..7
-COMPONENTS = {
-    (2, 2): "#e3c89e", (3, 2): "#d4584a", (4, 2): "#e3c89e",                 # carbon resistor across its
-    (2, 3): "#c9a77a", (3, 3): "#a8322a", (4, 3): "#c9a77a",                 # footprint, red band, lit
-    (2, 4): "#8a6a44", (3, 4): "#6e1d18", (4, 4): "#8a6a44",                 # from the top
-    (2, 5): "#c3c8ce", (3, 5): "#8a929b", (2, 6): "#2b3c5e", (3, 6): "#7f90ad",  # can: alu top, navy sleeve + stripe
-    (6, 5): "#45454a", (7, 5): "#2a2a2e", (6, 6): "#2a2a2e", (7, 6): "#141416",
-    (6, 7): "#1f1f22", (7, 7): "#141416",                                    # transistor
-}
-
-
-def legend(im):
-    for c, r in LEGEND_CELLS:
-        im.putpixel(cell(c, r), LEGEND)
-
-
-def components(im):
-    for (c, r), col in COMPONENTS.items():
-        im.putpixel(cell(c, r), hexc(col))
-    for r, row in enumerate(LAYOUT):        # solder fillets on every pad
-        for c, ch in enumerate(row):
-            if ch == "p":
-                im.putpixel(cell(c, r), ramp(TIN, 0.8 if (c + r) % 2 else 0.6))
-
-
-def blank_laminate():
-    """An uncut copper-clad sheet, 12 x 11 px with its phenolic edge showing at the bottom/right."""
-    rnd = random.Random(301)
-    im = blank()
-    x0, x1, y0, y1 = 2, 13, 2, 13          # copper face
-    for v in range(y0, y1 + 1):
-        for u in range(x0, x1 + 1):
-            if u == x1 or v == y1:          # sheet thickness (offset 1 px down-right)
-                if u > x0 and v > y0:
-                    im.putpixel((u, v), ramp(PHENOLIC, 0.5 if v == y1 else 0.35))
-                continue
-            t = 0.55 + sheen(u, v, x0, y0) - (v - y0) / 16 * 0.2 + rnd.uniform(-0.04, 0.04)
-            im.putpixel((u, v), ramp(COPPER, t))
-    for u, v in ((10, 9), (11, 10), (4, 10)):   # a few tarnish spots
-        im.putpixel((u, v), ramp(COPPER, 0.32))
-    im.putpixel((x0, y0), ramp(COPPER, 0.95))    # bright sheared corner
-    return outline(im)
 
 
 # ----------------------------------------------------------------- components
@@ -479,19 +285,7 @@ def soda_ash():
 
 
 # ----------------------------------------------------------------- output
-STAGES = ["blank_laminate", "drilled_board", "laminated_board", "exposed_board", "developed_board",
-          "etched_board", "bare_board", "masked_board", "assembled_card", "circuit_card"]
 TEXTURES = {
-    "blank_laminate": blank_laminate(),
-    "drilled_board": board("drilled"),
-    "laminated_board": board("laminated"),
-    "exposed_board": board("exposed"),
-    "developed_board": board("developed"),
-    "etched_board": board("etched"),
-    "bare_board": board("bare"),
-    "masked_board": board("masked"),
-    "assembled_card": board("assembled"),
-    "circuit_card": board("tested"),
     "resistor": resistor(),
     "capacitor": capacitor(),
     "inductor": inductor(),
@@ -517,10 +311,6 @@ def check():
             print("semi-transparent texels in", name, alpha); bad += 1
         if 255 not in alpha:
             print("empty", name); bad += 1
-    # each stage must differ from the one before it
-    for a, b in zip(STAGES, STAGES[1:]):
-        if TEXTURES[a].tobytes() == TEXTURES[b].tobytes():
-            print("identical stages", a, b); bad += 1
     return bad
 
 
@@ -531,8 +321,8 @@ def font_label(draw, xy, text, fill):
 def renders():
     out = os.path.join(ART, "renders")
     bg, fg = (139, 139, 139, 255), (40, 40, 40, 255)
-    # 1. contact sheet: every texture at 8x, labelled, in three rows
-    rows = [STAGES, COMPONENT_IDS, MATERIAL_IDS]
+    # 1. contact sheet: every texture at 8x, labelled, in two rows
+    rows = [COMPONENT_IDS, MATERIAL_IDS]
     S, PAD, LAB = 128, 16, 18
     W = max(len(r) for r in rows) * (S + PAD) + PAD
     H = len(rows) * (S + PAD + LAB) + PAD
@@ -547,7 +337,7 @@ def renders():
     # 2. GUI scale: a vanilla-style inventory row at 2x and 3x GUI scale (32 / 48 px slots)
     for scale in (2, 3):
         slot = 18 * scale
-        names = STAGES + COMPONENT_IDS + MATERIAL_IDS
+        names = COMPONENT_IDS + MATERIAL_IDS
         cols = 10
         strip = Image.new("RGBA", (cols * slot + 2 * scale, ((len(names) + cols - 1) // cols) * slot + 2 * scale),
                           (198, 198, 198, 255))

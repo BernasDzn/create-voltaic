@@ -44,3 +44,21 @@ Shading like Create: flat fill, 1 px light top-left edge, 1 px dark bottom-right
   The PCB/radio/logic part generators run `create_outline` before saving, so reruns stay on-style.
 - Hand-placed icons live as pixel maps in `gen_item_redraws.py`; copy that pattern for new ones.
 - Flat fills, no per-texel noise; material palettes come from `style.py` (ANDESITE, BRASS, COPPER, PORCELAIN, BAKELITE).
+
+## 7. Circuit boards
+Placed boards and the parts on them are drawn at four texels to a model pixel, a quarter of a pixel each. Parts are a
+pixel or two across, so at the density of a block they would be flat swatches. Everything else keeps them a part of
+the world round them:
+- The bare mask has blotches a model pixel wide, as large as the texels of the block next to it. Nothing smaller than
+  that is only noise: each finer texel is an edge, a mark or a shadow.
+- Five tones a material, from light to dark, the hue turning with them (green goes to blue in the shade, brass to red).
+  Light from the drawing's top left. No pure black, no pure white but in glints.
+- The mask is a dark blue-green (`#2f604b`), the copper under it a lighter green of the same family, the laminate brown
+  paper (`#9d7446`); layered boards have straw-coloured glass. Icons of boards use the same colours.
+- A part is recognised by its shape first (a can, a DIL package, a barrel on two legs), then by the one mark its icon
+  has too: a chip's number and the stripe of its family, a resistor's rings, which are its real value.
+- A covered board is a plate of the machines' metals in a raised frame at the density of blocks; only what a hand or
+  an eye needs comes through it.
+- What lights is drawn by itself, bright in the dark, with a pool of light on the board round it.
+
+How they are made and looked at: `art/tools/board/README.md`.

@@ -21,7 +21,7 @@ LEFT = 112        # where they may start: the title has the rest
 
 BRASS = ['#ffeb8c', '#f7cb6c', '#e0b25f', '#cea05a', '#9e6947', '#724731']
 WALNUT = ['#5e4330', '#4a3424', '#3f2c1e', '#36261a', '#2d1f15', '#1c120b']
-BOARD = ['#4f9a5c', '#2f7a45', '#286b3d', '#235f37', '#174227']
+BOARD = ['#5a965e', '#35694f', '#2f604b', '#295643', '#1d3f35']   # the mask of the boards themselves
 EPOXY = ['#4c4b52', '#35343a', '#2c2b31', '#252429', '#17161a']
 STEEL = ['#e8edf0', '#b9c2c8', '#7f8a92']
 

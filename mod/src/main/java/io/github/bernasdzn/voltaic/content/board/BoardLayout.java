@@ -31,10 +31,10 @@ import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 public final class BoardLayout {
     private BoardLayout() {}
 
-    /** Top of the board's plate. */
-    public static final double PLATE_TOP = 1;
+    /** Top of the board's plate: a pixel of laminate on a half pixel mount. */
+    public static final double PLATE_TOP = 1.5;
     /** Where wires land: the top of a pin's post. */
-    public static final double PIN_TOP = 3.2;
+    public static final double PIN_TOP = PLATE_TOP + 2;
 
     /** Model x of grid column {@code x}. */
     public static double x(double x) {
@@ -44,5 +44,19 @@ public final class BoardLayout {
     /** Model z of grid row {@code y}. */
     public static double z(double y) {
         return BoardDesign.HEIGHT - 0.5 - y;
+    }
+
+    /** Model pixel x, z of the middle of a part's body. */
+    public static double[] bodyCentre(BoardDesign.Part p) {
+        int[][] t = p.terminals();
+        if (p.kind().hasBody() || t.length == 0) {
+            return new double[] {x(p.x()), z(p.y())};
+        }
+        double gx = 0, gy = 0;
+        for (int[] pt : t) {
+            gx += pt[0];
+            gy += pt[1];
+        }
+        return new double[] {x(gx / t.length), z(gy / t.length)};
     }
 }
