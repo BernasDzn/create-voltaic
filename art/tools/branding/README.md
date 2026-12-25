@@ -8,6 +8,7 @@ Everything is original: the letters are pixel maps in `letters.txt`, and the mac
 | `docs/branding/logo.png` (2000 wide, transparent) | anywhere the name stands alone |
 | `docs/branding/icon.png` (512 x 512) | project icon on Modrinth and CurseForge |
 | `docs/readme/{power,wiring,machines,instruments,radio}.png` (240 x 240, transparent) | the tour in the README |
+| `docs/readme/boards.png` (the same size) | the same tour; `docs/layouts/sensors/thermostat.pcb` in the preview of `art/tools/board/`, cut out, with the ink of `compose.py` |
 | `mod/src/main/resources/voltaic_icon.png` (the icon) | mod lists, in game and in launchers, which show it in a small square |
 
 To make them again (needs `three`, Playwright, and the unpacked `assets/` of the Create and Minecraft client jars):
