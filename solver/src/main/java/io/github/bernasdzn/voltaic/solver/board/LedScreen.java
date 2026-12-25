@@ -25,6 +25,7 @@ import io.github.bernasdzn.voltaic.solver.element.Capacitor;
 import io.github.bernasdzn.voltaic.solver.element.LedBank;
 import java.util.Arrays;
 import java.util.BitSet;
+import java.util.List;
 import java.util.function.ToIntFunction;
 
 /**
@@ -35,6 +36,8 @@ import java.util.function.ToIntFunction;
  * currents or off.
  */
 public final class LedScreen implements BoardBus.Fitting {
+    /** What of a bus it is on (see {@link #wires}). */
+    public static final List<String> WIRES = BusPads.wires();
     /** Characters across and down one block of screen. */
     public static final int CHARACTERS = 16;
     /** Bytes a place takes: a byte of pixels a line, its lowest bit on the left, then the colours, ground and light. */
@@ -89,10 +92,15 @@ public final class LedScreen implements BoardBus.Fitting {
     }
 
     @Override
+    public List<String> wires() {
+        return WIRES;
+    }
+
+    @Override
     public void build(Circuit c, ToIntFunction<String> wire, double supply) {
         int vcc = wire.applyAsInt("VCC");
         LogicIc ic = new LogicIc(c, vcc, Circuit.GROUND, supply);
-        BigChips.Pads pads = BusPads.on(ic, wire);
+        BigChips.Pads pads = BusPads.on(ic, this, wire);
         BigDies.Drawn die = BigDies.screen(rows());
         pads.port("sel", BusPads.page(ic, pads, 0));
         pads.port("last_col", number(ic, columns() - 1, 7));

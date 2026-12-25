@@ -19,6 +19,7 @@ groups:
   decoders: Decoders and selectors
   registers: Registers and memory
   counters: Counters
+  computer: Computer chips
   other: Marking
 ---
 Parts are items. Craft one, then lay it on a board at the [Drafting Table](item:voltaic:drafting_table).

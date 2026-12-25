@@ -53,6 +53,9 @@ public final class BoardBus {
 
     /** Something other than a board that works on a bus's wires (a screen, a keyboard). */
     public interface Fitting {
+        /** The names of the bus's wires that it is on, besides the supply and the ground. */
+        List<String> wires();
+
         /** Adds it to the circuit. {@code wires} gives the node of a wire by its name, "VCC" for the supply. */
         void build(Circuit circuit, ToIntFunction<String> wires, double supply);
 
@@ -104,7 +107,7 @@ public final class BoardBus {
     }
 
     /** The name of the wire a pin plugs into: what the player called it, its volts for a supply pin; empty for a pin of no name. */
-    static String wireOf(BoardDesign d, BoardDesign.Pin pin) {
+    public static String wireOf(BoardDesign d, BoardDesign.Pin pin) {
         return switch (pin.kind()) {
             case GND -> "GND";
             case VCC -> supplyWire(d.supplyOf(pin));
@@ -112,7 +115,7 @@ public final class BoardBus {
         };
     }
 
-    static String supplyWire(double volts) {
+    public static String supplyWire(double volts) {
         return "+" + (volts == Math.rint(volts) ? String.valueOf((long) volts) : String.valueOf(volts)) + "V";
     }
 

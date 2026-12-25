@@ -36,7 +36,7 @@ LETTER = {'RESISTOR': 'R', 'CAPACITOR': 'C', 'ELECTROLYTIC': 'C', 'VARCAP': 'C',
           'NPN': 'Q', 'PNP': 'Q', 'NMOS': 'Q', 'PMOS': 'Q', 'JFET': 'Q', 'DARLINGTON': 'Q', 'IGBT': 'Q', 'SCR': 'Q', 'PHOTOTRANSISTOR': 'Q',
           'BUTTON': 'S', 'SLIDE_SWITCH': 'S', 'REDSTONE_RELAY': 'S', 'POT': 'R', 'TRANSFORMER': 'T', 'QUARTZ': 'X', 'COIN_CELL': 'B',
           'POLYFUSE': 'F', 'VOLTMETER': 'M', 'RF_AMMETER': 'M', 'BUZZER': 'B', 'SPEAKER': 'B', 'MICROPHONE': 'B', 'SEVEN_SEGMENT': 'D',
-          'SOURCE': 'V', 'AC_SOURCE': 'V', 'MOTOR': 'M', 'TAPE': 'P', 'CONTACTOR': 'K', 'AERIAL': 'A', 'EARTH': 'E', 'LAMP': 'H'}
+          'SOURCE': 'V', 'AC_SOURCE': 'V', 'MOTOR': 'M', 'TAPE': 'P', 'CONTACTOR': 'K', 'AERIAL': 'A', 'EARTH': 'E', 'LAMP': 'H', 'KNIFE_SWITCH': 'S'}
 WITH_VALUE = {'RESISTOR', 'CAPACITOR', 'ELECTROLYTIC', 'INDUCTOR', 'POT', 'VARCAP', 'COIL', 'RESISTOR_NETWORK'}
 
 
@@ -471,7 +471,8 @@ def answer(text, ids):
 # ---- one board --------------------------------------------------------------------------
 
 PAD = 2
-BOTH_WAYS = {('departures_platform', 'D')}    # (drawing, pins): a bus that the board also listens to comes in on the left
+# {(drawing, pins): side}: a bus that goes both ways, and where the chip that it is for has it
+BOTH_WAYS = {('departures_platform', 'D'): LEFT, ('voltaic65_processor', 'D'): LEFT, ('voltaic65_memory', 'D'): RIGHT, ('voltaic65_program', 'D'): RIGHT}
 
 
 class Drawing:
@@ -553,8 +554,8 @@ def board_drawing(m, drawing, seconds=6, least=0):
     pins = {name: (i, name, net) for i, (_, net, name, _, _, _) in enumerate(b.pins) if net not in rails}
     side = {name: LEFT if kind == 'IN' else RIGHT for kind, _, name, _, _, _ in b.pins}
     for names_ in bundles().get((draw.__module__, drawing), []):   # those that leave as a bus stay together
-        both = (f'{draw.__module__}_{drawing}', names_[0][:-1]) in BOTH_WAYS
-        circuit.append(port(LEFT if both else side[names_[0]], [pins.pop(n) for n in names_]))
+        way = BOTH_WAYS.get((f'{draw.__module__}_{drawing}', names_[0].rstrip('0123456789')), side[names_[0]])
+        circuit.append(port(way, [pins.pop(n) for n in names_]))
     for name in pins:
         circuit.append(port(side[name], [pins[name]]))
     d = Drawing(f'{draw.__module__}_{drawing}', circuit, seconds, least)
@@ -566,13 +567,16 @@ def board_drawing(m, drawing, seconds=6, least=0):
 
 LAMPS = {'red': '1', 'yellow': '2', 'amber': '2', 'green': '3', 'blue': '4', 'white': '5'}
 DEVICES = {'creative_dc_source': 'SOURCE', 'creative_ac_source': 'AC_SOURCE', 'dc_motor': 'MOTOR', 'tape_recorder': 'TAPE', 'contactor': 'CONTACTOR',
-           'aerial_insulator': 'AERIAL', 'earth_stake': 'EARTH'}
+           'aerial_insulator': 'AERIAL', 'earth_stake': 'EARTH', 'knife_switch': 'KNIFE_SWITCH'}
+# what is plugged into a bus and is no board: what it is called, and its leads left and right
+FITTINGS = {'led_screen': 'LED Screen', 'keyboard': 'Keyboard'}
 
 
 class Net:
     def __init__(self):
         self.ends = []      # (block's name, terminal's name)
         self.rail = None
+        self.bus = False    # whether a bus joins these, not wires
 
 
 def nets_of(s):
@@ -603,7 +607,18 @@ def nets_of(s):
 def wiring(m):
     """A machine's schematic, its nets, and its blocks that are no boards: {name: (position, block, properties, nbt)}."""
     s = m.source.schematic(m)
-    nets = [n for n in nets_of(s) if len(n.ends) > 1]
+    nets = nets_of(s)
+    for plugged in m.plugged():
+        for wire, ends in plugged.items():
+            n = Net()
+            n.ends, n.bus = [tuple(e.split('.', 1)) for e in ends], True
+            for old in [o for o in nets if set(o.ends) & set(n.ends)]:     # what is wired to a board on the bus
+                n.ends += [e for e in old.ends if e not in n.ends]
+                nets.remove(old)
+            if wire in ('VCC', 'GND'):
+                n.rail = (f'+{m.volts}V', UP) if wire == 'VCC' else ('GND', DOWN)
+            nets.append(n)
+    nets = [n for n in nets if len(n.ends) > 1]
     devices = {}
     for name, (pos, _) in s.named.items():
         block, props, nbt = s.blocks[pos]
@@ -617,11 +632,18 @@ def wiring(m):
         volts = f"{v['voltage_rms'] if ac else v['voltage']:g}V"
         for n in nets:
             for pole in '+-':
-                if (name, pole) in n.ends and not n.rail and (name == 'ps' or len(n.ends) > 3):
+                if (name, pole) in n.ends and not n.rail and not m.buses and (name == 'ps' or len(n.ends) > 3):
                     first = name == 'ps'
                     n.rail = ((volts + '~' if ac else '+' + volts) if pole == '+' else ('0V~' if ac else 'GND') if first else f'0V ({volts})',
                               UP if pole == '+' else DOWN)
     return s, nets, devices
+
+
+def digit(m, pin):
+    """(what goes before its number, its number) of a pin that is one of a row; None if it is none. On a machine's bus the
+    wires go past 9; elsewhere two digits are two numbers."""
+    q = re.fullmatch(r'(\D+)(\d+)' if m.buses else r'(.*?)(\d)', pin)
+    return q and (q[1], int(q[2]))
 
 
 class Bus:
@@ -637,8 +659,8 @@ def buses(m):
     nets = [n for n in nets if not n.rail]
 
     def numbered(n):
-        ends = [(name, re.fullmatch(r'(.*?)(\d)', t)) for name, t in n.ends if name in m.boards]
-        return {(name, q[1]): int(q[2]) for name, q in ends if q}
+        ends = [(name, digit(m, t)) for name, t in n.ends if name in m.boards or n.bus]
+        return {(name, q[0]): q[1] for name, q in ends if q}
     at = {id(n): numbered(n) for n in nets}
     out, rest = [], [n for n in nets if at[id(n)]]
     while rest:
@@ -672,11 +694,11 @@ def bundles():
         for bus in buses(m):
             for n in bus.nets:
                 for name, t in n.ends:
-                    if name in m.boards and t[-1].isdigit():
+                    if name in m.boards and digit(m, t):
                         draw = getattr(m.source, m.boards[name])
                         kind = next(p[0] for p in draw().pins if p[2] == t) == 'IN'
-                        out.setdefault((draw.__module__, m.boards[name]), {}).setdefault((t[:-1], kind), set()).add(t)
-    return {k: [sorted(v) for v in q.values() if len(v) > 1] for k, q in out.items()}
+                        out.setdefault((draw.__module__, m.boards[name]), {}).setdefault((digit(m, t)[0], kind), set()).add((digit(m, t)[1], t))
+    return {k: [[t for _, t in sorted(v)] for v in q.values() if len(v) > 1] for k, q in out.items()}
 
 
 def sheet(m, seconds):
@@ -689,7 +711,7 @@ def sheet(m, seconds):
             a = group[a]
         return a
     for n in nets:
-        for e in n.ends[1:]:
+        for e in n.ends[1:] if not n.bus else ():
             group[of(e[0])] = of(n.ends[0][0])
     frames, drawings = [], {}
     where = {}                  # (block's name, terminal's name): Net
@@ -724,6 +746,11 @@ def world(m, s, g, devices, where, seconds):
                 rails[id(n)] = n.rail
             elif n and any(e[0] not in inside for e in n.ends) and n not in ports:
                 ports.append(n)
+        if block in FITTINGS:
+            data = [t for t in nets if re.fullmatch(r'D\d', t)]
+            circuit.append(box('voltaic:' + block, nets, rails, name.upper(), '', [t for t in nets if t not in data and t not in ('VCC', 'GND')],
+                               data, block=pos, terms={t: i for t, (i, _) in s.named[name][1].items()}))
+            continue
         if block in ('led_pilot_light', 'incandescent_lamp'):
             symbol = Y.SINGLE['LAMP' + (LAMPS[props['color']] if 'color' in props else 'y')]
         else:
@@ -740,15 +767,18 @@ def world(m, s, g, devices, where, seconds):
                              terms={t: i for t, (i, _) in s.named[name][1].items()}))
     for shape in circuit:
         name_signs(shape, rails)
-    pins = {}
+    pins, rows = {}, {}
     for i, n in enumerate(ports):
         label = next(e for e in n.ends if e[0] not in inside)
         # what sources and lamps it hangs on tells the side: a supply's wires leave on the right
-        out = any('source' in devices[e[0]][1] for e in n.ends if e[0] in inside)
-        circuit.append(port(RIGHT if out else LEFT, [(i, label[1], id(n))]))
+        out = any('source' in devices[e[0]][1] for e in n.ends if e[0] in inside) or n.bus and digit(m, label[1]) and label[1][0] == 'D'
+        row = digit(m, label[1]) if n.bus else None
+        rows.setdefault((RIGHT if out else LEFT, row[0] if row else i), []).append((row[1] if row else 0, i, label[1], id(n)))
         pins[i] = n
+    for (side, _), row in rows.items():
+        circuit.append(port(side, [q[1:] for q in sorted(row)]))
     title, text = blocks(m, devices)
-    d = Drawing(f'{m.module}_blocks' + (f'_{g.split()[0]}' if ' ' in g else ''), circuit, seconds, room([(title, text)]))
+    d = Drawing(f'{m.module}_blocks' + (f'_{g.split()[0]}' if ' ' in g or m.buses else ''), circuit, seconds, room([(title, text)]))
     d.board, d.rails = None, rails
     frame = Frame(d, title, text)
     frame.pins = pins

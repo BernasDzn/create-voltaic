@@ -24,26 +24,29 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.ToIntFunction;
 
-/** What the chips of a rack's fittings have between them and its wires. */
+/** What the chips of a bus's fittings have between them and its wires. */
 final class BusPads {
+    /** The wires that {@link #page} and {@link #answer} are on. */
+    private static final List<String> PAGE = List.of("A0", "A1", "A8", "A9", "/IO", "PHI2", "RW", "D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7");
+
     private BusPads() {
     }
 
-    /** Pads on the wires of a rack, by those wires' names. */
-    static BigChips.Pads on(LogicIc ic, ToIntFunction<String> wire) {
-        List<String> names = new ArrayList<>(List.of("PHI2", "RW", "/RES", "/IRQ", "/IO"));
-        for (int i = 0; i < 16; i++) {
-            names.add("A" + i);
-        }
-        for (int i = 0; i < 8; i++) {
-            names.add("D" + i);
-        }
-        return new BigChips.Pads(ic, names, names.stream().mapToInt(wire).toArray());
+    /** The wires of a fitting that has 256 bytes of the addresses, and of {@code more}. */
+    static List<String> wires(String... more) {
+        List<String> all = new ArrayList<>(PAGE);
+        all.addAll(List.of(more));
+        return List.copyOf(all);
+    }
+
+    /** Pads on the wires that a fitting uses, by those wires' names. */
+    static BigChips.Pads on(LogicIc ic, BoardBus.Fitting of, ToIntFunction<String> wire) {
+        return new BigChips.Pads(ic, of.wires(), of.wires().stream().mapToInt(wire).toArray());
     }
 
     /**
      * The ports every chip of a processor's bus has: phi2, rw, a (the lowest two bits of the address) and d. Returns what is
-     * high while the address is in page {@code page} (from 0) of the 256 bytes each from $8000 on, repeated to $9FFF:
+     * high while the address is in page {@code page} (from 0) of the 256 bytes each from $8000 on, repeated to $8FFF:
      * the program card says when it is in those 8 KB, by pulling /IO low.
      */
     static int page(LogicIc ic, BigChips.Pads pads, int page) {

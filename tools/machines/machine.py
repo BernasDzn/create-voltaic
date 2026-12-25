@@ -28,7 +28,7 @@ class Machine:
         self.spares = set()  # pins nobody needs
         self.others = {}    # supplies besides 'ps', always on: {name: volts}
         self.decks = []     # tape recorders
-        self.buses = []     # boards on one bus, which joins their pins by name: lists of names
+        self.buses = []     # what is on one bus, which joins pins by name: (boards, {screen or keyboard: the wires it uses})
         self.loads = {}     # lamps, motors and coils by name, with ends '+' and '-': what the bench puts there, in ohms
 
     def design(self, drawing):
@@ -77,20 +77,23 @@ class Machine:
                 assert self.has(b, p), f'{e}: no such pin'
         self.nets.append(list(ends))
 
-    def bus(self, *names):
-        """These boards are plugged into one bus. The supply goes to the first."""
-        self.buses.append(list(names))
+    def bus(self, *names, **fittings):
+        """These boards are plugged into one bus. The supply goes to the first. fittings: a screen or a keyboard, and its wires."""
+        self.buses.append((list(names), fittings))
         for r in self.rails.values():
             r[:] = [e for e in r if e.split('.')[0] not in names[1:]]
 
     def plugged(self):
-        """{pin name: [the 'name.PIN' that a bus joins]}, for each bus."""
+        """{wire: [the 'name.PIN' that a bus joins]}, for each bus."""
         out = []
-        for names in self.buses:
+        for names, fittings in self.buses:
             by = {}
             for b in names:
-                for _, _, p in self.pins(b):
-                    by.setdefault(p, []).append(f'{b}.{p}')
+                for kind, _, p in self.pins(b):
+                    by.setdefault({'G': 'GND', 'V': 'VCC'}.get(kind, p), []).append(f'{b}.{p}')
+            for f, wires in fittings.items():
+                for p in wires:
+                    by.setdefault(p, []).append(f'{f}.{p}')
             out.append({p: e for p, e in by.items() if len(e) > 1})
         return out
 

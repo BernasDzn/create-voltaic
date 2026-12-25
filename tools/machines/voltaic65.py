@@ -12,6 +12,11 @@ A = [f'a{i}' for i in range(16)]
 D = [f'd{i}' for i in range(8)]
 
 
+# what a screen and a keyboard use of the bus, in the game's order (BusPads.java)
+SCREEN = ['VCC', 'GND', 'A0', 'A1', 'A8', 'A9', '/IO', 'PHI2', 'RW'] + [f'D{i}' for i in range(8)]
+KEYS = SCREEN + ['/RES', '/IRQ', '/NMI']
+
+
 def card(name):
     b = Board(name, 5, 4, ('gnd', 'vcc'))
     b.c('100n', 'vcc', 'gnd')
@@ -96,17 +101,19 @@ def memory():
 
 
 def program():
-    """The upper 24 KB of the program memory from $A000, shown while the processor reads. It also pulls /IO low for $8000 to $9FFF,
-    where all that isn't memory is."""
+    """The upper 24 KB of the program memory from $A000, shown while the processor reads. The board also tells the others when they are
+    meant: /IO is low for $8000 to $8FFF, where all that isn't memory is, and /EXT for $9000 to $9FFF, which is left to whoever
+    adds a board."""
     b = card('Program Card')
     b.part('EPROM', {f'A{i}': A[i] for i in range(15)} | {f'D{i}': D[i] for i in range(8)} | {'VPP': 'vcc', '/CE': 'ce', '/OE': 'oe'},
            text='BASIC')
-    b.part('QUAD_NAND', {'1A': 'a15', '1B': 'io', '1Y': 'ce', '2A': 'rw', '2B': 'rw', '2Y': 'oe', '3Y': None, '4Y': None})
+    b.part('DECODER_3TO8', {'A': 'a12', 'B': 'a13', 'C': 'a14', 'G1': 'a15', '/G2A': 'gnd', '/G2B': 'gnd', '/Y0': 'io', '/Y1': 'ext'}
+           | {f'/Y{i}': None for i in range(2, 8)})
+    b.part('TRIPLE_NAND3', {'1A': 'a15', '1B': 'io', '1C': 'ext', '1Y': 'ce', '2A': 'rw', '2B': 'rw', '2C': 'rw', '2Y': 'oe', '3Y': None})
     b.r('470', 'vcc', 'on')
     b.led('green', 'on', 'gnd', at=(15, 1, 1))
-    b.part('DECODER_3TO8', {'A': 'a13', 'B': 'a14', 'C': 'a15', 'G1': 'vcc', '/G2A': 'gnd', '/G2B': 'gnd', '/Y4': 'io'}
-           | {f'/Y{i}': None for i in (0, 1, 2, 3, 5, 6, 7)})
     b.pin('OUT', 'io', '/IO')
+    b.pin('OUT', 'ext', '/EXT')
     bus(b, *D, 'rw', address=range(16))
     return b
 
@@ -197,19 +204,37 @@ def tape():
     return b
 
 
+def own():
+    """No part of the machine: what a board of one's own begins with. A byte written from $9000 to $9FFF stays on X1 to X8, and one
+    read there is what Y1 to Y8 are at."""
+    b = card('Card of Your Own')
+    b.part('DECODER_3TO8', {'A': 'rw', 'B': 'gnd', 'C': 'gnd', 'G1': 'phi2', '/G2A': 'ext', '/G2B': 'gnd', '/Y0': 'take', '/Y1': 'show'}
+           | {f'/Y{i}': None for i in range(2, 8)})
+    b.part('OCTAL_FLIP_FLOP', {f'D{i + 1}': D[i] for i in range(8)} | {f'Q{i + 1}': f'x{i + 1}' for i in range(8)} | {'/OE': 'gnd', 'CLK': 'take'})
+    names = ['1A1', '1A2', '1A3', '1A4', '2A1', '2A2', '2A3', '2A4']
+    b.part('OCTAL_BUFFER', {n: f'y{i + 1}' for i, n in enumerate(names)} | {n.replace('A', 'Y'): D[i] for i, n in enumerate(names)}
+           | {'1/OE': 'show', '2/OE': 'show'})
+    for i in range(1, 9):
+        b.pin('OUT', f'x{i}', f'X{i}')
+        b.pin('IN', f'y{i}', f'Y{i}')
+    b.pin('IN', 'ext', '/EXT')
+    bus(b, *D, 'rw', 'phi2')
+    return b
+
+
 def machine(m):
+    m.design('own')     # (for the drafting table's saved layouts)
     for name, drawing in (('power', 'supply'), ('clock', 'clock'), ('high', 'lamps_high'), ('low', 'lamps_low'), ('data', 'lamps_data'),
                           ('processor', 'processor'), ('memory', 'memory'), ('program', 'program'),
                           ('tape', 'tape'), ('inputs', 'inputs'), ('outputs', 'outputs')):
         m.board(name, drawing)
     # two thirds of the way up: twelve thousand beats a second or so
     m.controls['clock'] = {m.part('clock', 'T'): 0.8}
-    m.bus(*m.boards)
+    m.bus(*m.boards, screen=SCREEN, keys=KEYS)
     m.deck('deck')
     for post in ('REC', 'PLAY', 'COM'):
         m.net(f'tape.{post}', f'deck.{post}')
-    m.spare('processor./IRQ', 'processor./NMI')  # (the keyboard is on them)
-    m.spare(*(f'outputs.OUT {i}' for i in range(1, 9)), *(f'inputs.IN {i}' for i in range(1, 9)))
+    m.spare('program./EXT', *(f'outputs.OUT {i}' for i in range(1, 9)), *(f'inputs.IN {i}' for i in range(1, 9)))
 
 
 # ---- the hall -----------------------------------------------------------------------
@@ -417,8 +442,8 @@ def schematic(m):
     for x in (5, 6, 7):
         for y in (5, 6):
             s.set(x, y, z, 'voltaic:led_screen', facing='north', top=y == 6, bottom=y == 5, left=x == 7, right=x == 5)
-    s.named['screen'] = ((6, 5, z), {})
-    s.device('keys', 'voltaic:keyboard', (6, FLOOR + 2, z - 1), terminals={}, facing='north')
+    s.named['screen'] = (6, 5, z), {w: (i, (0.5, 0.5, 0.5)) for i, w in enumerate(SCREEN)}
+    s.device('keys', 'voltaic:keyboard', (6, FLOOR + 2, z - 1), terminals={w: i for i, w in enumerate(KEYS)}, facing='north')
     s.set(6, FLOOR + 1, z - 2, 'create:red_seat', waterlogged=False)
     join(s)
 

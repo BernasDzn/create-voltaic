@@ -1,6 +1,6 @@
 ---
 title: Machines to print
-summary: Twenty finished machines, from a doorbell by radio to a sixteen-bit calculator. Turn them, look inside, take them away.
+summary: Twenty-one finished machines, from a doorbell by radio to a home computer. Turn them, look inside, take them away.
 icon: create:schematic
 order: 105
 groups:
@@ -25,7 +25,7 @@ The circuit diagram has a frame for each board, with a line or two on what that 
 - Drag to move, scroll to go nearer. A click on a title goes to that board, and so does a click on a board in the picture above.
 - Point at a wire and it lights up wherever it goes, through every board. A click keeps it lit.
 - Point at a part to see what it is, and at a chip's lead to see what that lead does. A click opens the part's page. Close it, and the sheet is still there.
-- A thick line is a **bus**: a few wires that go the same way, such as the four bits of a digit.
+- A thick line is a **bus**: a few wires that go the same way, such as the four bits of a digit. In the Voltaic-65 all orange lines run inside the [backplanes and ducts](guide:computers/backplane).
 - A red bar is the supply and the blue sign is ground. They stand in for the wires to the supply, which would only be in the way.
 
 ## Printing one
@@ -38,7 +38,7 @@ An operator can skip all that: `/place template voltaic:machines/quiz`, with the
 
 ## Starting one
 
-Every machine has one lever beside an amber lamp. The lever is the power: the lamp shows that it is on. Only the [radio call bell](guide:ready/radiobell) has none, since it waits for its button all the time.
+Every machine has one lever beside an amber lamp. The lever is the power: the lamp shows that it is on. Only the [radio call bell](guide:ready/radiobell) has none, since it waits for its button all the time, and the [Voltaic-65](guide:ready/voltaic65) has a knife switch by its door.
 
 > [!NOTE]
 > The supply inside is a [creative source](item:voltaic:creative_dc_source), so that a machine runs wherever you put it. For one that lives off your own power, take the source out and bring the same voltage to its two wires.

@@ -1,0 +1,32 @@
+---
+title: Computers
+summary: A home computer with a screen and a keyboard, programmed in BASIC. It plays games, and it can run your factory.
+icon: keyboard
+order: 85
+groups:
+  use: Using one
+  build: Building one
+---
+The mod has a whole computer of the kind that stood in living rooms in 1983: an 8-bit processor, 32 kilobytes of memory, a colour screen, a keyboard, and [BASIC](guide:computers/basic) from the moment it is switched on. It isn't a block that pretends. Its chips are made of transistors like all the others, and the processor runs real 65C02 code.
+
+```view
+block: led_screen[facing=south,left=true,right=false,top=true,bottom=true], led_screen[facing=south,left=false,right=true,top=true,bottom=true], keyboard[facing=south]
+```
+
+## To begin
+
+1. Print the [Voltaic-65](guide:ready/voltaic65), a small hall with the computer in it. Throw the knife switch by the door.
+2. Right-click the keyboard at the far end and type `PRINT 6*7`, then Return.
+3. `LOAD SNAKE`, then `RUN`.
+
+## What it is good for
+
+| You want | Read |
+|---|---|
+| to write a program | [BASIC](guide:computers/basic) |
+| a game, or a sign that moves | [Pictures and games](guide:computers/pictures) |
+| machines that switch on by a plan | [A factory on wires](guide:computers/factory) |
+| to keep a program, or give it to somebody | [Programs on tape](guide:computers/tape) |
+| a computer of your own shape | [Building your own](guide:computers/own_cards) |
+
+For a small job that never changes, a few [logic chips](guide:parts/quad_nand) or a [PROM](guide:parts/prom) are less work for you and for the server. A computer is for what you want to change your mind about.

@@ -7,6 +7,9 @@ order: 130
 ### AC
 Alternating current: it swings to and fro, 50 times a second from an alternator. See [Alternating current](guide:principles/ac).
 
+### Address
+The number of a place in a computer's memory. Hexadecimal ones are written with a $, as in $8000.
+
 ### Amp
 The unit of current: how much flows. A lamp takes about one, a motor tens, an LED a hundredth.
 
@@ -25,8 +28,14 @@ The voltage a turning motor makes against the one that feeds it. See [A motor is
 ### Bias
 A steady voltage or current that sets an amplifier where it should rest.
 
+### Bus
+Wires that many things share, one speaking at a time. See [Backplane](guide:computers/backplane).
+
 ### Busbar
 A thick conductor that everything else joins.
+
+### Byte
+Eight bits together: a number from 0 to 255, or one letter.
 
 ### Carrier
 The fast, even wave that a radio signal rides on.
@@ -79,6 +88,9 @@ Once a second. A kilohertz is a thousand times, a megahertz a million.
 ### High and low
 In logic, near the supply and near ground.
 
+### Hexadecimal
+Counting by sixteens, with A to F after 9. Two such digits are a byte: $FF is 255.
+
 ### Hysteresis
 Switching on at one point and off at another, so that it doesn't dither between.
 
@@ -87,6 +99,9 @@ Resistance for AC, with coils and capacitors counted in.
 
 ### Inrush
 The large current of the first moment after switching on.
+
+### Interrupt
+A signal that has a processor leave what it does, see to something else, and come back.
 
 ### Leakage
 Current that goes where it shouldn't, usually to earth.

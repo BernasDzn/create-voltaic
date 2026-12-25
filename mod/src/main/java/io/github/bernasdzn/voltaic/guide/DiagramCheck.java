@@ -18,6 +18,10 @@
 package io.github.bernasdzn.voltaic.guide;
 
 import io.github.bernasdzn.voltaic.VoltaicBlocks;
+import io.github.bernasdzn.voltaic.content.bus.KeyboardBlock;
+import io.github.bernasdzn.voltaic.content.bus.LedScreenBlock;
+import io.github.bernasdzn.voltaic.grid.BusBlock;
+import io.github.bernasdzn.voltaic.grid.Buses;
 import io.github.bernasdzn.voltaic.guide.Diagram.Drawing;
 import io.github.bernasdzn.voltaic.guide.Diagram.Frame;
 import io.github.bernasdzn.voltaic.guide.Diagram.Lead;
@@ -26,22 +30,32 @@ import io.github.bernasdzn.voltaic.guide.Diagram.Port;
 import io.github.bernasdzn.voltaic.guide.Diagram.Rail;
 import io.github.bernasdzn.voltaic.guide.Diagram.Sign;
 import io.github.bernasdzn.voltaic.solver.board.Board;
+import io.github.bernasdzn.voltaic.solver.board.BoardBus;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
+import io.github.bernasdzn.voltaic.solver.board.Keyboard;
+import io.github.bernasdzn.voltaic.solver.board.LedScreen;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Reads a circuit diagram the way somebody with a pencil would, along its lines and over its dots, and
@@ -310,10 +324,11 @@ final class DiagramCheck {
                 }
             }
             BoardDesign design = MachineFile.board(p);
-            if (design != null && !design.parts().isEmpty()) {
+            if (design != null && design.parts().stream().anyMatch(q -> isPart(q.kind()))) { // (a name plate is none)
                 boards.put(p.pos(), design);
             }
         }
+        plugIn(there, boards, wired);
         Groups drawn = new Groups();
         List<Lines> wires = diagram.wires.stream().map(Diagram.Wire::lines).toList();
         follow(drawn, wires);
@@ -360,6 +375,68 @@ final class DiagramCheck {
         differ("between the boards", drawn.among(keys), there.among(keys));
     }
 
+    /** The wires of a screen or a keyboard by the numbers that a diagram has for them; empty for any other block. */
+    private static List<String> fitting(BlockState state) {
+        List<String> own = state.getBlock() instanceof LedScreenBlock ? LedScreen.WIRES : state.getBlock() instanceof KeyboardBlock ? Keyboard.WIRES : List.of();
+        return own.isEmpty() ? own : Stream.concat(Stream.of("VCC", "GND"), own.stream()).toList();
+    }
+
+    /** Joins what is on one bus by the names of its wires, as {@link Buses} does in the world. */
+    private void plugIn(Groups there, Map<BlockPos, BoardDesign> boards, Set<BlockPos> wired) {
+        Map<BlockPos, BlockState> at = new HashMap<>();
+        machine.blocks.stream().filter(p -> p.state().getBlock() instanceof BusBlock).forEach(p -> at.put(p.pos(), p.state()));
+        Set<BlockPos> drawn = diagram.frames.stream().flatMap(f -> f.drawing().parts().stream()).map(Diagram.Part::block)
+            .filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<BlockPos> seen = new HashSet<>();
+        for (BlockPos seed : at.keySet()) {
+            if (!((BusBlock) at.get(seed).getBlock()).carriesBus() || seen.contains(seed)) {
+                continue;
+            }
+            Set<BlockPos> on = together(at, seed, (a, side, b) -> ((BusBlock) a.getBlock()).carriesBus() && BusBlock.joined(a, side, b));
+            seen.addAll(on);
+            double volts = BoardBus.volts(on.stream().filter(boards::containsKey).map(boards::get).toList());
+            for (BlockPos p : on) {
+                if (boards.containsKey(p)) {
+                    BoardDesign d = boards.get(p);
+                    for (int i = 0; i < d.pins().size(); i++) {
+                        there.join(new Terminal(p, i), List.of(seed, BoardBus.wireOf(d, d.pins().get(i))));
+                    }
+                }
+                List<String> wires = fitting(at.get(p));
+                if (wires.isEmpty()) {
+                    continue;
+                }
+                // a screen is of many blocks, and the diagram has one of them
+                Set<BlockPos> whole = together(at, p, (a, side, b) -> a.is(b.getBlock()));
+                BlockPos home = whole.stream().filter(drawn::contains).findFirst().orElseGet(() -> Collections.min(whole));
+                wired.add(home);
+                for (int i = 0; i < wires.size(); i++) {
+                    String wire = wires.get(i).equals("VCC") ? BoardBus.supplyWire(volts) : wires.get(i);
+                    there.join(new Terminal(home, i), List.of(seed, wire));
+                }
+            }
+        }
+    }
+
+    private interface Joined {
+        boolean test(BlockState a, Direction side, BlockState b);
+    }
+
+    private static Set<BlockPos> together(Map<BlockPos, BlockState> at, BlockPos seed, Joined joined) {
+        Set<BlockPos> all = new LinkedHashSet<>(List.of(seed));
+        Deque<BlockPos> next = new ArrayDeque<>(all);
+        while (!next.isEmpty()) {
+            BlockPos p = next.poll();
+            for (Direction side : Direction.values()) {
+                BlockState beside = at.get(p.relative(side));
+                if (beside != null && joined.test(at.get(p), side, beside) && all.add(p.relative(side))) {
+                    next.add(p.relative(side));
+                }
+            }
+        }
+        return all;
+    }
+
     /** Follows a wire away from a pin: onto its line, or to the one of a bus's strands that its number says. */
     private void end(Groups drawn, List<Lines> wires, int w, Diagram.End e, Object pin) {
         int[] edge = diagram.edge(e);
@@ -391,8 +468,13 @@ final class DiagramCheck {
                 bad.accept(f.title() + ": there is no " + p.kind() + " at " + p.block() + ", or it is there twice");
                 continue;
             }
-            for (int t : p.terminals()) {
+            List<String> wires = fitting(block.state());
+            for (int i = 0; i < p.terminals().length; i++) {
+                int t = p.terminals()[i];
                 all.add(new Terminal(p.block(), t));
+                if (!wires.isEmpty() && !wires.get(t).equals(p.leads().get(i).name())) {
+                    bad.accept(f.title() + ": wire " + t + " of " + p.name() + " is " + wires.get(t) + ", not " + p.leads().get(i).name());
+                }
             }
         }
         keys.addAll(all);

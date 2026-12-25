@@ -26,6 +26,7 @@ import io.github.bernasdzn.voltaic.solver.element.Resistor;
 import io.github.bernasdzn.voltaic.solver.element.Switch;
 import java.util.ArrayDeque;
 import java.util.Iterator;
+import java.util.List;
 import java.util.function.ToIntFunction;
 
 /**
@@ -36,6 +37,8 @@ import java.util.function.ToIntFunction;
  * games are played with also have a wire each, for as long as they are down.
  */
 public final class Keyboard implements BoardBus.Fitting {
+    /** What of a bus it is on (see {@link #wires}). */
+    public static final List<String> WIRES = BusPads.wires("/RES", "/IRQ", "/NMI");
     /** Codes of the keys that aren't characters. */
     public static final int UP = 28, DOWN = 29, LEFT = 30, RIGHT = 31, RETURN = 13, BACKSPACE = 8, ESCAPE = 27, TAB = 9, DELETE = 127;
     /** Bits of the keys held down. */
@@ -89,11 +92,16 @@ public final class Keyboard implements BoardBus.Fitting {
     }
 
     @Override
+    public List<String> wires() {
+        return WIRES;
+    }
+
+    @Override
     public void build(Circuit c, ToIntFunction<String> wire, double supply) {
         circuit = c;
         vcc = wire.applyAsInt("VCC");
         LogicIc ic = new LogicIc(c, vcc, Circuit.GROUND, supply);
-        BigChips.Pads pads = BusPads.on(ic, wire);
+        BigChips.Pads pads = BusPads.on(ic, this, wire);
         pads.port("sel", BusPads.page(ic, pads, 1));
         pads.in("res_n", true, "/RES");
         pads.in("d", false, "D0", "D1");

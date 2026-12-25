@@ -227,6 +227,30 @@ CAPTIONS = {
                   'best with. The lower half makes up for the tape, which gives the highs strong and the lows weak. The amplifier drives the speaker.'),
         'blocks': 'The recorder has one head, a coil. Its keys switch that between the two wires. A motor behind it turns the reels.',
     },
+    'voltaic65': {
+        '': ('Voltaic-65',
+             'All boards are on one bus: A0 to A15 say where, D0 to D7 carry a byte, RW says which way, and PHI2 is the beat. While PHI2 is '
+             'high, the board at that address answers. The processor reads its program from the Program card and keeps its notes in Memory. '
+             'Everything else sits at $8000 to $8FFF, where the Program card pulls /IO low.'),
+        'power': ('Power', 'Five volts for the whole bus, with two large capacitors for the moments when many chips switch at once. The meter '
+                  'shows the volts, and the TVS diode cuts off what is too much.'),
+        'clock': ('Clock', 'The oscillator beats four to twenty thousand times a second, as the knob says. The capacitor holds /RES low for the '
+                  'first moment, and so does the button: the processor then starts from the beginning.'),
+        'high': ('Lamps A15 to A8', 'Flip-flops hold the upper half of the address for the lamps. They look when SHOW goes up.'),
+        'low': ('Lamps A7 to A0', 'The same for the lower half.'),
+        'data': ('Lamps D7 to D0', 'The byte on the bus. The counter gives SHOW for all three boards: once every 2048 beats, as an eye can follow.'),
+        'processor': ('Processor', 'It has everything that thinks in one chip. Two resistors keep its interrupts quiet until somebody pulls them down.'),
+        'memory': ('Memory', '32 KB that forget when the power goes, at $0000 to $7FFF. The gates choose them while A15 is low and PHI2 is high.'),
+        'program': ('Program', '24 KB that never forget, at $A000 to $FFFF: BASIC and all that starts with it. The decoder tells the others when they are meant: /IO is low for $8000 to $8FFF, /EXT for $9000 to $9FFF, which is free for boards of your own.'),
+        'tape': ('Tape', "The serial port at $8300 turns bytes into a row of bits and back. Going out, a resistor makes a milliamp of them for the "
+                 "recorder's head. Coming in, the transistor makes volts of the millivolts that the tape gives."),
+        'inputs': ('Inputs', 'Eight switches, and pins that have the last word over them, read at $8200. The reed closes while the board gets redstone.'),
+        'outputs': ('Outputs', 'Eight flip-flops keep what was written at $8200, each with its lamp and its pin.'),
+        'ps': ('Supply', 'The switch at the door puts five volts on the Power card.'),
+        'deck': ('Tape recorder', 'Its one head is a coil. The keys switch it between the two wires, and a motor behind it turns the reels.'),
+        'screen': ('Screen', '48 x 32 letters at $8000. Its chip keeps the letters and their colours, and lights the LEDs.'),
+        'keys': ('Keyboard', 'The code of the last key at $8100. It pulls /IRQ low when there is one, and STOP pulls /NMI low.'),
+    },
     'radiobell': {
         '': ('Radio call bell',
              'Two circuits with nothing but air between them. The button makes the sender swing 620,000 times a second. Its aerial throws '
@@ -244,6 +268,9 @@ def caption(m, name):
 
 def blocks(m, devices):
     """Title and text for blocks of a machine that are no boards: {name: (position, block, ...)}."""
+    for name in devices:
+        if name in CAPTIONS[m.module] and name not in m.boards:
+            return CAPTIONS[m.module][name]
     kinds = {d[1] for d in devices.values()}
     lamps = sum('lamp' in d[1] or 'light' in d[1] for d in devices.values())
     names = ['supply'] * any('source' in k for k in kinds) + ['motor'] * ('dc_motor' in kinds) + ['tape recorder'] * ('tape_recorder' in kinds) \

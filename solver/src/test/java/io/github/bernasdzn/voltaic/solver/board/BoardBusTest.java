@@ -186,7 +186,7 @@ class BoardBusTest {
     @Test
     void theComputerRunsItsBasic() throws IOException {
         List<BoardDesign> boards = new ArrayList<>();
-        for (String n : List.of("processor", "memory", "program", "clock", "outputs", "inputs")) {
+        for (String n : List.of("processor", "memory", "program", "clock", "outputs", "inputs", "own")) {
             boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve("voltaic65_" + n + ".pcb")).trim()));
         }
         LedScreen screen = new LedScreen(2, 1, Programs.font());
@@ -215,6 +215,13 @@ class BoardBusTest {
         assertEquals(5, outputs.pinVoltage(pin(outputs, "OUT 1")), 0.3);
         assertEquals(0, outputs.pinVoltage(pin(outputs, "OUT 2")), 0.2);
         assertEquals(5, inputs.pinVoltage(pin(inputs, "IN 6")), 0.3);
+        // the board that players begin theirs with, which has the addresses from $9000 on, and nobody else answers there
+        BoardDevice own = on.get(6);
+        grid.connect(own.terminal(pin(own, "X2")), own.terminal(pin(own, "Y5")), Wire.Gauge.LIGHT, 2);
+        keyboard.feed("poke $9000,$c2: wait 4: print \"own \";peek($9000);in(0)\r");
+        waitFor(screen, "OWN 1632");
+        assertEquals(5, own.pinVoltage(pin(own, "X8")), 0.3);
+        assertEquals(0, own.pinVoltage(pin(own, "X1")), 0.2);
         on.forEach(b -> assertFalse(b.burnt(), () -> b.design().name() + ": " + b.burnCause()));
     }
 

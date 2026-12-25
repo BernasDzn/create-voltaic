@@ -801,8 +801,12 @@ final class SwitchedGates {
         settle(!net.atWork);
         for (Store s : stores) {
             for (int slot = 0; slot < 2; slot++) {
-                if (level[s.line[slot]] != 0) {
-                    open(s, slot, 0);
+                for (int b = 0; level[s.line[slot]] != 0 && b < s.cell[slot].length; b++) { // it comes on with a row open
+                    byte one = (byte) (s.bit(s.word[slot], b) ? 1 : 0);
+                    level[s.cell[slot][b]] = one;
+                    if (s.mirror != null) {
+                        level[s.mirror[slot][b]] = (byte) (1 - one);
+                    }
                 }
             }
         }

@@ -175,6 +175,71 @@ class BigChipsTest {
         assertTrue(amps > 1e-3 && amps < 0.05, "draws " + amps);
     }
 
+    /** Memories that are chosen for good, so that they come on with a row of theirs open; written and read by hand. */
+    @Test
+    void memoriesComeOnChosen() {
+        for (BoardDesign.Kind kind : new BoardDesign.Kind[] {BoardDesign.Kind.RAM, BoardDesign.Kind.EPROM}) {
+            for (int first : new int[] {0, 3}) {
+                Bench b = new Bench(5, 0.05);
+                Map<String, VoltageSource> held = new HashMap<>();
+                for (String lead : new String[] {"A0", "A1", "IN", "/WE"}) {
+                    int far = b.c.addNode();
+                    held.put(lead, b.c.add(new VoltageSource(Circuit.GROUND, far, 0)));
+                    b.c.add(new Resistor(far, b.net(lead), 100));
+                }
+                String[] on = new String[kind == BoardDesign.Kind.RAM ? 15 : 16];
+                for (int i = 2; i < 15; i++) {
+                    on[i - 2] = "A" + i + "=GND";
+                }
+                on[13] = "/CE=GND";
+                on[14] = "/OE=GND";
+                boolean ram = kind == BoardDesign.Kind.RAM;
+                if (!ram) {
+                    on[15] = "VPP=VCC";
+                }
+                byte[] cells = b.chip(kind, on).inside.memory(0);
+                java.util.function.BiConsumer<String, Integer> set = (lead, v) -> {
+                    held.get(lead).setVoltage(v * 5);
+                    for (int i = 0; i < 4; i++) {
+                        assertTrue(b.c.advance(1e-5, Long.MAX_VALUE).ok());
+                    }
+                };
+                held.get("/WE").setVoltage(5);
+                held.get("A0").setVoltage((first & 1) * 5);
+                held.get("A1").setVoltage((first >> 1) * 5);
+                b.go(0.05);
+                if (ram) {
+                    b.resistor("IN", "D0", 10_000);
+                }
+                for (int round = 0; round < 2 && ram; round++) {
+                    for (int at = 0; at < 4; at++) {
+                        set.accept("A0", at & 1);
+                        set.accept("A1", at >> 1);
+                        set.accept("IN", at % 3 == round ? 1 : 0);
+                        set.accept("/WE", 0);
+                        set.accept("/WE", 1);
+                    }
+                    for (int at = 0; at < 4; at++) {
+                        set.accept("IN", at % 3 == round ? 0 : 1);
+                        set.accept("A0", at & 1);
+                        set.accept("A1", at >> 1);
+                        assertEquals(at % 3 == round, b.volts("D0") > 2.5, "from " + first + ", round " + round + ", at " + at);
+                    }
+                }
+                for (int at = 0; at < 4 && !ram; at++) {
+                    cells[at] = (byte) (0x35 * (at + 1));
+                }
+                for (int at : new int[] {1, 2, 0, 3}) {
+                    set.accept("A0", at & 1);
+                    set.accept("A1", at >> 1);
+                    for (int i = 0; i < 8; i++) {
+                        assertEquals(cells[at] >> i & 1, b.volts("D" + i) > 2.5 ? 1 : 0, kind + " from " + first + ": D" + i + " at " + at);
+                    }
+                }
+            }
+        }
+    }
+
     /** A serial port's leads, held by hand: what a processor does with it a cycle at a time. */
     static final class Port extends Bench {
         final String name;

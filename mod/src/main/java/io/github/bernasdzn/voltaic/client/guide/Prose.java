@@ -319,17 +319,34 @@ final class Prose {
     }
 
     /** Text as typed: a formula, a layout. */
+    /** Text to be typed somewhere, as it is; a key takes it to the clipboard. */
     static final class Code extends Element {
+        private static final int COPY_WIDE = 52, COPY_HIGH = 14;
         private final List<String> lines;
+        private boolean copied;
 
         Code(List<String> lines) {
             this.lines = lines;
             above = 8;
         }
 
+        private int[] copy() {
+            return new int[] {x + w - COPY_WIDE - 4, y + h - COPY_HIGH - 4, COPY_WIDE, COPY_HIGH};
+        }
+
+        @Override
+        boolean click(double mx, double my, int button) {
+            if (!MachineView.in(copy(), mx, my)) {
+                return false;
+            }
+            Minecraft.getInstance().keyboardHandler.setClipboard(String.join("\n", lines));
+            copied = true;
+            return true;
+        }
+
         @Override
         protected int layout(int width) {
-            return lines.size() * 10 + 9;
+            return Math.max(lines.size() * 10 + 9, COPY_HIGH + 8);
         }
 
         @Override
@@ -338,6 +355,7 @@ final class Prose {
             for (int i = 0; i < lines.size(); i++) {
                 c.text(lines.get(i), x + 7, y + 5 + i * 10, Look.CODE);
             }
+            MachineView.button(c, copy(), Component.translatable(copied ? "voltaic.guide.copied" : "voltaic.guide.copy"));
         }
     }
 

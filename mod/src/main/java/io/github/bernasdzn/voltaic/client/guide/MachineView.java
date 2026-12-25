@@ -24,6 +24,7 @@ import io.github.bernasdzn.voltaic.client.gui.Canvas;
 import io.github.bernasdzn.voltaic.client.render.CableRenderer;
 import io.github.bernasdzn.voltaic.content.board.BoardCover;
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlock;
+import io.github.bernasdzn.voltaic.grid.BusBlock;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.guide.Diagram;
 import io.github.bernasdzn.voltaic.guide.Fields;
@@ -124,7 +125,7 @@ final class MachineView extends Element {
 
     /** Whether a block is only there to hide the others: a full block that does nothing. */
     private static boolean isCase(BlockState state) {
-        return state.canOcclude() && !state.hasBlockEntity() && !state.hasProperty(BlockStateProperties.POWERED)
+        return state.canOcclude() && !(state.getBlock() instanceof BusBlock) && !state.hasBlockEntity() && !state.hasProperty(BlockStateProperties.POWERED)
             && !state.hasProperty(BlockStateProperties.LIT) && !state.isSignalSource()
             && Blocks.STONE.defaultBlockState().getOcclusionShape(null, BlockPos.ZERO)
                 .equals(state.getOcclusionShape(null, BlockPos.ZERO));
@@ -215,7 +216,7 @@ final class MachineView extends Element {
         }
     }
 
-    private static void button(Canvas c, int[] box, Component text) {
+    static void button(Canvas c, int[] box, Component text) {
         boolean over = c.over(box[0], box[1], box[2], box[3]);
         c.sprite(over ? "button_hot" : "button", box[0], box[1], box[2], box[3]);
         c.text(c.fit(text, box[2] - 8), box[0] + Math.max(4, (box[2] - c.font.width(text)) / 2), box[1] + 4,
@@ -259,7 +260,7 @@ final class MachineView extends Element {
 
     // ---- the mouse ------------------------------------------------------------------------
 
-    private static boolean in(int[] box, double mx, double my) {
+    static boolean in(int[] box, double mx, double my) {
         return mx >= box[0] && my >= box[1] && mx < box[0] + box[2] && my < box[1] + box[3];
     }
 
