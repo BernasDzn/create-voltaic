@@ -1,3 +1,22 @@
 {
-  "parent": "voltaic:block/uv_exposure_unit"
+  "parent": "voltaic:block/uv_exposure_unit",
+  "display": {
+    "gui": {
+      "rotation": [
+        20,
+        160,
+        0
+      ],
+      "translation": [
+        0.0,
+        3.57,
+        0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    }
+  }
 }
