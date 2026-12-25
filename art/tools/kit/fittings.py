@@ -306,7 +306,9 @@ def tape_recorder():
     m = Machine('tape_recorder')
     m.particle = 'create:block/andesite_casing'
     b = m.model('tape_recorder')
-    b.box((0, 0, 2), (16, 15, 16), {'*': casing(ANDESITE, SPRUCE), 'north': casing(ANDESITE, BAKELITE, frame=1), 'up': casing(ANDESITE, SPRUCE), 'south': casing(ANDESITE, SPRUCE) + inset(5, 4, 6, 6, mat=IRON, base=1.6, rim=ANDESITE)})
+    b.box((0, 0, 2), (16, 15, 15), {'*': casing(ANDESITE, SPRUCE), 'north': casing(ANDESITE, BAKELITE, frame=1), 'south': dark(IRON, 1.6)})
+    # the back stands 1 px behind the case, so that the shaft ends in an opening and not in a face
+    b.ring((0, 0, 15), (16, 15, 16), (5, 5, 11, 11), {'*': block(ANDESITE), 'south': casing(ANDESITE, SPRUCE)}, inner=dark(IRON, 2))
     b.box((1, 1, 1), (15, 4, 2), {'*': block(BRASS)})
     for x in (LEFT_X, RIGHT_X):
         b.box((x - 0.5, REEL_Y - 0.5, 0), (x + 0.5, REEL_Y + 0.5, 2), block(IRON, base=5))
