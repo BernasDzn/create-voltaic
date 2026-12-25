@@ -159,6 +159,11 @@ public class WattHourMeterBlock extends Block implements IBE<WattHourMeterBlockE
     }
 
     @Override
+    public double terminalWidth(BlockState state, int terminal) {
+        return 2;
+    }
+
+    @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
         Vec3 p = POSTS[Math.floorMod(terminal, POSTS.length)];
         return Placement.UPRIGHT.pixel(state, p.x, p.y, p.z);

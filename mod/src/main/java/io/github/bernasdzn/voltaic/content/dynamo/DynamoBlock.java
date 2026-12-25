@@ -89,6 +89,11 @@ public class DynamoBlock extends DirectionalKineticBlock implements PlacedBlock,
         return new WoundDcMachineDevice(id, RATING);
     }
 
+    @Override
+    public double terminalWidth(BlockState state, int terminal) {
+        return terminal < 2 ? 3 : 2;
+    }
+
     /**
      * The armature posts on the bakelite box above the commutator
      * and the smaller field posts F+ and F- behind them (art/tools/kit).

@@ -185,25 +185,25 @@ public final class ConnectingHandler {
                     .colored(block.terminalTint(level, pos, state, t))
                     .withFaceTexture(AllSpecialTextures.CUTOUT_CHECKERED)
                     .disableLineNormals()
-                    .lineWidth(lineWidth(block, state, 1 / 48f));
+                    .lineWidth(lineWidth(block, state, t, 1 / 48f));
             } else {
                 Outliner.getInstance().showAABB(new Other(pos, t), box(level, pos, t))
                     .colored(block.terminalTint(level, pos, state, t))
                     .disableLineNormals()
-                    .lineWidth(lineWidth(block, state, 1 / 128f));
+                    .lineWidth(lineWidth(block, state, t, 1 / 128f));
             }
         }
     }
 
     /** Thinner on a board's pins, which are a pixel wide. */
-    private static float lineWidth(ElectricalBlock block, BlockState state, float width) {
-        return (float) (width * Math.min(1, block.terminalWidth(state) / 3 + 0.15));
+    private static float lineWidth(ElectricalBlock block, BlockState state, int term, float width) {
+        return (float) (width * Math.min(1, block.terminalWidth(state, term) / 3 + 0.15));
     }
 
     private static AABB box(ClientLevel level, BlockPos pos, int term) {
         BlockState state = level.getBlockState(pos);
         ElectricalBlock block = (ElectricalBlock) state.getBlock();
-        return block.terminalBox(level, pos, state, term).inflate(block.terminalWidth(state) * 0.004).move(pos);
+        return block.terminalBox(level, pos, state, term).inflate(block.terminalWidth(state, term) * 0.004).move(pos);
     }
 
     /** The wire that is being strung, or could be begun. */

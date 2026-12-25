@@ -112,7 +112,12 @@ public class TapeRecorderBlock extends HorizontalKineticBlock implements PlacedB
         return terminal != TapeHeadDevice.PLAY_COMMON;
     }
 
-    /** The posts on top (art/tools/create_style/gen_tape_recorder.py). */
+    @Override
+    public double terminalWidth(BlockState state, int terminal) {
+        return 2;
+    }
+
+    /** The posts on top (art/tools/kit). */
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
         return Placement.HORIZONTAL.pixel(state, terminal == TapeHeadDevice.RECORD ? 12 : terminal == TapeHeadDevice.PLAY ? 8 : 4, 17, 12);

@@ -183,11 +183,6 @@ public class ElectromagnetBlock extends Block implements IBE<ElectromagnetBlockE
     }
 
     @Override
-    public net.minecraft.core.Direction terminalDirection(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, BlockState state, int terminal) {
-        return state.getValue(FACING) == Direction.UP ? net.minecraft.core.Direction.UP : ElectricalBlock.super.terminalDirection(level, pos, state, terminal);
-    }
-
-    @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
         if (state.getValue(FACING) == Direction.UP) {
             return (terminal % 2 == 1 ? FLOOR_POST_NEG : FLOOR_POST_POS).scale(1 / 16.0);

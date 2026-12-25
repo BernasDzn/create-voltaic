@@ -119,12 +119,7 @@ public class WireConnectorBlock extends Block implements IBE<WireConnectorBlockE
 
     @Override
     public net.minecraft.core.Direction terminalDirection(BlockGetter level, net.minecraft.core.BlockPos pos, BlockState state, int terminal) {
-        return null; // the wire is tied round it
-    }
-
-    @Override
-    public double terminalWidth(BlockState state) {
-        return 3.5;
+        return state.getValue(FACING);
     }
 
     @Override

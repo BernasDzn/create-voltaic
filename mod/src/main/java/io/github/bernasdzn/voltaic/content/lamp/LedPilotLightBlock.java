@@ -188,7 +188,7 @@ public class LedPilotLightBlock extends Block implements IBE<LedPilotLightBlockE
         return new LedDevice(id, ratedVoltage(state), state.getValue(COLOR).device(), state.getValue(BURNT));
     }
 
-    /** + on the post leaving the plate's low-x side, - on the other (art/tools/create_style/gen_led.py). */
+    /** + on the post leaving the plate's low-x side, - on the other (art/tools/kit). */
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
         return terminal % 2 == 0 ? placement().pixel(state, 2, 8, 14.5) : placement().pixel(state, 14, 8, 14.5);

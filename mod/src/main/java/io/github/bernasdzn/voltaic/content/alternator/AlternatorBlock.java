@@ -149,6 +149,11 @@ public class AlternatorBlock extends HorizontalKineticBlock
     }
 
     @Override
+    public double terminalWidth(BlockState state, int terminal) {
+        return terminal < 2 ? 3 : 2;
+    }
+
+    @Override
     public Vec3 portAnchor(BlockState state, int port) {
         // between the two line terminals on the terminal box lid, or the two field posts
         return port == 1 ? Facing.pixel(8, 31, 27, state.getValue(HORIZONTAL_FACING))

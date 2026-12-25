@@ -196,16 +196,16 @@ public class LiftingMagnetBlock extends Block implements IBE<LiftingMagnetBlockE
     }
 
     @Override
+    public double terminalWidth(BlockState state, int terminal) {
+        return 2;
+    }
+
+    @Override
     public Vec3 portAnchor(BlockState state, int port) {
         if (state.getValue(FACING) == Direction.UP) {
             return FLOOR_PORT_MID[port & 1].scale(1 / 16.0);
         }
         return LampBlock.orient(PORT_MID[port & 1], state.getValue(FACING));
-    }
-
-    @Override
-    public net.minecraft.core.Direction terminalDirection(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, BlockState state, int terminal) {
-        return state.getValue(FACING) == Direction.UP ? net.minecraft.core.Direction.UP : ElectricalBlock.super.terminalDirection(level, pos, state, terminal);
     }
 
     @Override

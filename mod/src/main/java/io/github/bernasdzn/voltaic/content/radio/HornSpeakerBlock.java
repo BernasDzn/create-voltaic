@@ -63,7 +63,7 @@ public class HornSpeakerBlock extends Block implements IBE<HornSpeakerBlockEntit
     /** The coil power at full volume. */
     public static final double LOUD_WATTS = 1;
 
-    /** Terminal posts on the casing top, model pixels (art/tools/create_style/gen_radio.py). */
+    /** Terminal posts on the casing top, model pixels (art/tools/kit). */
     private static final Vec3 POST_POS = new Vec3(5, 14, 13);
     private static final Vec3 POST_NEG = new Vec3(11, 14, 13);
     /** The middle of the horn's mouth, where the sound comes from. */

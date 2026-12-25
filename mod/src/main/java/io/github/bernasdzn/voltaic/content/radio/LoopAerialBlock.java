@@ -74,7 +74,7 @@ public class LoopAerialBlock extends Block implements IBE<LoopAerialBlockEntity>
     /** Copper resistance of the turns at DC, ohms (the grid sees the loop as this between its posts). */
     public static final double DC_OHMS = 0.2;
 
-    /** Terminal posts on the base, model pixels (art/tools/create_style/gen_radio.py). */
+    /** Terminal posts on the base, model pixels (art/tools/kit). */
     private static final Vec3 POST_POS = new Vec3(4, 5, 2.5);
     private static final Vec3 POST_NEG = new Vec3(12, 5, 2.5);
 
@@ -153,6 +153,11 @@ public class LoopAerialBlock extends Block implements IBE<LoopAerialBlockEntity>
     @Override
     public Device createDevice(long id, BlockState state) {
         return new ResistorDevice(id, DC_OHMS);
+    }
+
+    @Override
+    public double terminalWidth(BlockState state, int terminal) {
+        return 2;
     }
 
     @Override

@@ -207,8 +207,8 @@ public interface ElectricalBlock {
         return best;
     }
 
-    /** Width of the cap of a terminal's post, and height of the post, in pixels. */
-    default double terminalWidth(BlockState state) {
+    /** Width of the cap of a terminal's post, and height of the post, in pixels (see art/tools/kit/anchors.py). */
+    default double terminalWidth(BlockState state, int terminal) {
         return 3;
     }
 
@@ -220,7 +220,7 @@ public interface ElectricalBlock {
     default AABB terminalBox(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
         Vec3 top = terminalAnchor(level, pos, state, terminal);
         Direction out = terminalDirection(level, pos, state, terminal);
-        double r = terminalWidth(state) / 32, h = terminalHeight(state) / 16;
+        double r = terminalWidth(state, terminal) / 32, h = terminalHeight(state) / 16;
         if (out == null) {
             return new AABB(top, top).inflate(r);
         }

@@ -129,6 +129,11 @@ public class RectifierBlock extends Block implements IBE<RectifierBlockEntity>, 
     }
 
     @Override
+    public double terminalWidth(BlockState state, int terminal) {
+        return 2;
+    }
+
+    @Override
     public Vec3 portAnchor(BlockState state, int port) {
         return placement().pixel(state, 8, 15, port == 0 ? 2 : 14);
     }

@@ -299,7 +299,7 @@ public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEnt
 
     /** Pins may stand on neighbouring grid points, a pixel apart. */
     @Override
-    public double terminalWidth(BlockState state) {
+    public double terminalWidth(BlockState state, int terminal) {
         return 1;
     }
 

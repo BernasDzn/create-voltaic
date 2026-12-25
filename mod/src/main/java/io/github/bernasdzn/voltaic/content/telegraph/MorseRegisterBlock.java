@@ -63,7 +63,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class MorseRegisterBlock extends Block implements IBE<MorseRegisterBlockEntity>, ElectricalBlock, PlacedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final double COIL_VOLTS = 12, COIL_WATTS = 0.24, COIL_TIME = 0.005;
-    /** Terminal posts on the base's top, model pixels (art/tools/create_style/gen_telegraph.py). */
+    /** Terminal posts on the base's top, model pixels (art/tools/kit). */
     private static final Vec3 POST_POS = new Vec3(3, 7, 14), POST_NEG = new Vec3(13, 7, 14);
 
     private static final Placement.ShapeCache SHAPES = new Placement.ShapeCache(Placement.HORIZONTAL,

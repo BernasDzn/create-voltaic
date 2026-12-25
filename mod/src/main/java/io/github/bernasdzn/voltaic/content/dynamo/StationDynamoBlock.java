@@ -131,6 +131,11 @@ public class StationDynamoBlock extends HorizontalKineticBlock
         return new WoundDcMachineDevice(id, RATING);
     }
 
+    @Override
+    public double terminalWidth(BlockState state, int terminal) {
+        return terminal < 2 ? 3 : 2;
+    }
+
     /** The + and - bushings on the terminal board, and the field posts F+ and F- behind them. */
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {

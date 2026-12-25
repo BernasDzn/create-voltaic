@@ -51,7 +51,7 @@ import org.jetbrains.annotations.Nullable;
  * wall, stands on a floor or hangs from a ceiling, with binding posts on its front panel. Use it
  * to open its panel; a wire spool on it strings wires as on any electrical block.
  *
- * <p>Model (art/tools/create_style/gen_creative.py): wall-authored, case x 1-15, y 1-15,
+ * <p>Model (art/tools/kit): wall-authored, case x 1-15, y 1-15,
  * z 6-16, posts standing out of the front to z 3.75.
  */
 public class CreativeSourceBlock extends Block implements IBE<CreativeSourceBlockEntity>, ElectricalBlock,
@@ -151,6 +151,11 @@ public class CreativeSourceBlock extends Block implements IBE<CreativeSourceBloc
             };
         }
         return terminal == 0 ? 4 : 12;
+    }
+
+    @Override
+    public double terminalWidth(BlockState state, int terminal) {
+        return kind == CreativeKind.THREE_PHASE_SOURCE ? 2 : 3;
     }
 
     @Override
