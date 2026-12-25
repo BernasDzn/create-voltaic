@@ -15,7 +15,7 @@ see: learn/loop, learn/measure
 6. **Is it the right kind of current?** A DC motor on AC hums and stands still. A transformer on DC does nothing but get hot.
 7. **Is it all loaded?** A circuit stands still when none of its chunks are loaded.
 
-A [Multimeter](item:voltaic:multimeter) in your hand tells you every voltage on the block you click.
+Clip a [Multimeter](item:voltaic:multimeter)'s black lead on the source's − and follow the + wire with the red one. Where the voltage goes, the fault is.
 
 > [!TIP]
 > Volts but no amps means the loop is open somewhere. Amps but no volts means a short.

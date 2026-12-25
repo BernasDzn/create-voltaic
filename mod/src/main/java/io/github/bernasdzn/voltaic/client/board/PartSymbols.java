@@ -675,6 +675,12 @@ public final class PartSymbols {
     }
 
     private static final int[] LED_COLOURS = {0xFFE03028, 0xFFF0C828, 0xFF40D850, 0xFF3C7CF0, 0xFFF4F6FA};
+
+    /** The colour of an LED whose value is {@code value}, 1 to 5. */
+    static int ledColour(int value) {
+        return LED_COLOURS[Math.max(1, Math.min(LED_COLOURS.length, value)) - 1];
+    }
+
     private static final int BAD = 0xFFE06050;
     private static final int HEAT = 0xFFFF9030;
     private static final int VIOLET = 0xFFB070FF;

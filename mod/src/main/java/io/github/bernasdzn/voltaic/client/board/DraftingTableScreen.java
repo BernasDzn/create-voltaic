@@ -17,152 +17,79 @@
  */
 package io.github.bernasdzn.voltaic.client.board;
 
+import com.mojang.blaze3d.platform.Window;
+import io.github.bernasdzn.voltaic.VoltaicItems;
+import io.github.bernasdzn.voltaic.client.gui.Figures;
+import io.github.bernasdzn.voltaic.client.gui.Front;
+import io.github.bernasdzn.voltaic.client.gui.Ink;
+import io.github.bernasdzn.voltaic.client.gui.Key;
+import io.github.bernasdzn.voltaic.client.gui.PanelScreen;
+import io.github.bernasdzn.voltaic.client.gui.Scroll;
+import io.github.bernasdzn.voltaic.client.gui.Spot;
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.CircuitCardItem;
+import io.github.bernasdzn.voltaic.content.board.DraftingTableBlockEntity;
+import io.github.bernasdzn.voltaic.content.creative.CreativeParam;
 import io.github.bernasdzn.voltaic.network.DraftingTablePayload;
-import io.github.bernasdzn.voltaic.solver.AdvanceResult;
 import io.github.bernasdzn.voltaic.solver.board.Board;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
-import io.github.bernasdzn.voltaic.solver.board.Copper;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Pin;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.PinKind;
-import io.github.bernasdzn.voltaic.util.Units;
-import java.util.ArrayDeque;
+import io.github.bernasdzn.voltaic.solver.board.Copper;
+import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import org.jetbrains.annotations.Nullable;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The drafting table's drawing board. Parts go on the edges between grid points
- * (drag from one point to the next), transistors on a point with their three leads
- * on its neighbours (scroll or R to turn them), pins on points. Right-click removes.
+ * The drafting table: the parts in their drawers on the left, the sheet with its tools in the
+ * middle, and on the right the copper layers, the pins, what is picked, and what the board takes.
  *
- * <p>The circuit runs live while you draw, on the same solver the card frame uses:
- * nets are tinted by voltage (green above ground, red below) and dots crawl along
- * parts in the direction and roughly the size of their current. The input pins can
- * be flipped between 0 V and the supply to try the circuit out.
+ * <p>Parts go on the edges between grid points (drag from one point to the next), those with more
+ * leads on a point (scroll or R to turn them), pins on points. The other mouse button removes. The
+ * circuit runs live while it is drawn: nets are tinted by voltage (green above ground, red below)
+ * and dots crawl along parts with their current.
  */
-public class DraftingTableScreen extends Screen {
-    private static final int W = 408;
-    private static final int H = 238;
+public class DraftingTableScreen extends PanelScreen {
+    /** The sheet is drawn in pixels of its own, twelve to a square. */
     private static final int CELL = 12;
-    private static final int GRID_X = 96;
-    private static final int GRID_Y = 20;
-    private static final int GW = BoardDesign.WIDTH * CELL;
-    private static final int GH = BoardDesign.HEIGHT * CELL;
-    private static final int PANEL_X = GRID_X + GW + 6;
-    private static final int PANEL_W = W - PANEL_X - 4;
-    // the part list down the left: a search box, then category headings and parts
-    private static final int LIST_X = 4;
-    private static final int LIST_W = GRID_X - 8;
-    private static final int LIST_TOP = GRID_Y + 15;
-    private static final int ROW = 11;
-    private static final int LIST_ROWS = (GRID_Y + GH - LIST_TOP) / ROW;
-
-    private static final int FRAME = 0xFF3B2A1C;
-    private static final int FRAME_EDGE = 0xFF6B4E33;
+    private static final int SHEET = BoardDesign.WIDTH * CELL;
+    private static final int RULE = 9;
+    private static final int STRIP = 20;
     private static final int PAPER = 0xFF1C2833;
-    private static final int PAPER_LINE = 0xFF253645;
-    private static final int TEXT = 0xFFE8DCC0;
-    private static final int DIM = 0xFF9A8E78;
-    private static final int GOOD = 0xFF60D070;
-    private static final int BAD = 0xFFE06050;
+    private static final int PAPER_LINE = 0xFF233241;
+    private static final int PAPER_BOLD = 0xFF2B3E50;
+    private static final int CHALK = 0xFF9DB6CC;
+    /** How far the mouse drags a knob from one end to the other. */
+    private static final double KNOB_TRAVEL = 160;
 
-    /**
-     * What the left-hand list offers: every part kind of {@link BoardDesign.Kind} (so new
-     * kinds appear with no screen changes), the four pin kinds, and the eraser.
-     */
-    static final class Tool {
-        static final List<Tool> ALL = new ArrayList<>();
-        final Kind kind;
-        final PinKind pin;
-        /** Lang key of its name. */
-        final String key;
-        /** Category heading it sits under (a lang key suffix of voltaic.drafting.category). */
-        final String category;
+    /** Headings folded away by a click, kept while the game runs. */
+    private static final Set<String> FOLDED = new HashSet<>();
 
-        private Tool(Kind kind, PinKind pin, String key, String category) {
-            this.kind = kind;
-            this.pin = pin;
-            this.key = key;
-            this.category = category;
-        }
-
-        static {
-            for (Kind k : Kind.values()) {
-                ALL.add(new Tool(k, null, labelKeyOf(k), categoryOf(k)));
-            }
-            ALL.add(new Tool(null, PinKind.VCC, "voltaic.drafting.tool.vcc", "pins"));
-            ALL.add(new Tool(null, PinKind.GND, "voltaic.drafting.tool.gnd", "pins"));
-            ALL.add(new Tool(null, PinKind.IN, "voltaic.drafting.tool.input", "pins"));
-            ALL.add(new Tool(null, PinKind.OUT, "voltaic.drafting.tool.output", "pins"));
-            ALL.add(new Tool(null, PinKind.AERIAL, "voltaic.drafting.tool.aerial", "radio"));
-            ALL.add(new Tool(null, PinKind.EARTH, "voltaic.drafting.tool.earth", "radio"));
-            ALL.add(new Tool(null, null, "voltaic.drafting.tool.interact", "tools"));
-            ALL.add(new Tool(null, null, "voltaic.drafting.tool.move", "tools"));
-            ALL.add(new Tool(null, null, "voltaic.drafting.tool.erase", "tools"));
-        }
-
-        static final Tool WIRE = of(Kind.WIRE), JUMPER = of(Kind.JUMPER), POT = of(Kind.POT), VIA = of(Kind.VIA),
-            TIE = of(Kind.TIE),
-            INTERACT = ALL.get(ALL.size() - 3), MOVE = ALL.get(ALL.size() - 2), ERASE = ALL.get(ALL.size() - 1);
-
-        static Tool of(Kind kind) {
-            for (Tool t : ALL) {
-                if (t.kind == kind) {
-                    return t;
-                }
-            }
-            throw new IllegalArgumentException(String.valueOf(kind));
-        }
-
-        Component name() {
-            return Component.translatable(key);
-        }
-
-        /** Its name in the list, which is narrow: a chip's type number first, where it can be read. */
-        String listed() {
-            String name = name().getString();
-            if (kind == null || !kind.isIntegrated()) {
-                return name;
-            }
-            return kind.marking().replace("VT", "") + " " + name.replace(" (" + kind.marking() + ")", "");
-        }
-    }
-
-    /** Category headings in list order; a category not named here goes last. */
-    private static final List<String> CATEGORIES = List.of("tools", "traces", "passive", "semiconductor", "tubes",
-        "control", "output", "protection", "radio", "sensors", "analog", "power", "logic", "decoders", "registers",
-        "counters", "pins", "other");
-    /** Categories folded away by a click on their heading, kept while the game runs. */
-    private static final java.util.Set<String> FOLDED = new java.util.HashSet<>();
-
-    /** A category heading as listed. */
-    private record Heading(String category, String name, boolean folded) {}
-
-    /** The category a part kind is listed under. */
-    static String categoryOf(Kind k) {
-        return k.category;
-    }
+    /** A heading in the list of parts. */
+    private record Heading(String category, int count) {}
 
     /** Lang key of a part kind's name: the drafting tool's, else the part's own. */
     public static String labelKeyOf(Kind k) {
         String name = k.name().toLowerCase(Locale.ROOT);
         String tool = "voltaic.drafting.tool." + name;
-        return net.minecraft.client.resources.language.I18n.exists(tool) ? tool : "voltaic.part." + name;
+        return I18n.exists(tool) ? tool : "voltaic.part." + name;
     }
 
     /** Whether a kind is laid by clicking a point (then turned with scroll or R) rather than dragged. */
@@ -175,58 +102,61 @@ public class DraftingTableScreen extends Screen {
 
     private final BlockPos pos;
     private final boolean creative;
-    private BoardDesign design;
+    private final Drawing drawing;
     private String savedText;
     private Tool tool = Tool.WIRE;
     private int rotation;
+    /** Show only the active layer's copper, not the others dimmed beneath it. */
+    private boolean solo;
+    private String search = "";
+    private final Scroll drawers = new Scroll();
+    private final Scroll pinScroll = new Scroll();
+
+    /** What is picked, to be changed on the right. */
+    @Nullable
+    private Part selected;
+    @Nullable
+    private Pin selectedPin;
+    /** The pin whose row the mouse is on. */
+    @Nullable
+    private Pin pointedPin;
+
+    // where the sheet is this frame, and how many menu pixels each of its own takes
+    private int bx;
+    private int by;
+    private double k = 1;
+    /** The mouse on the sheet, in the sheet's pixels. */
+    private double px;
+    private double py;
+
+    /** Where a drag to lay something began, or -1. */
     private int dragX = -1;
     private int dragY = -1;
-    private Part selected;
-    /** A VCC pin picked to give it a supply voltage of its own, or null. */
-    private Pin selectedPin;
-    private Board preview;
-    /** Input pins switched high in the preview, by point (x << 16 | y); the rest are low. */
-    private final java.util.Set<Long> inputsHigh = new java.util.HashSet<>();
-    /** Push buttons held down in the preview: part index to the time they let go. */
-    private final java.util.Map<Integer, Double> buttonsDown = new java.util.HashMap<>();
-    private double animTime;
-    private double realtime = 1;
-    private String simError;
-    private int left;
-    private int top;
-    private EditBox nameBox;
-    private EditBox supplyBox;
-    private EditBox valueBox;
-    /** The selected pin's name ("CLK", "SEND"). */
-    private EditBox pinNameBox;
-    private EditBox searchBox;
-    /** The list as shown: a {@link Heading} or a {@link Tool}, filtered by the search. */
-    private final List<Object> listRows = new ArrayList<>();
-    private int listScroll;
-    private boolean draggingScrollbar;
-    private boolean settingValue;
-    /** The Move tool's grab: the part or pin picked up, and the point it was picked up at. */
+    /** The part or pin picked up by the Move tool, and the point it was picked up at. */
+    @Nullable
     private Part movingPart;
+    @Nullable
     private Pin movingPin;
     private int moveFromX = -1;
     private int moveFromY = -1;
-    /** The copper layer being drawn on: 0 is the top, {@code layers - 1} the bottom. */
-    private int layer;
-    /** Show only the active layer's copper, not the others dimmed beneath it. */
-    private boolean solo;
-    /** Points with a hole through the board (leads, pins, vias, ties), for planes' clearance rings. */
-    private boolean[] holes = new boolean[BoardDesign.WIDTH * BoardDesign.HEIGHT];
-    /** The preview stopped because a trace melted open; any change restarts it. */
-    private boolean previewMelted;
-    private int mouseX;
-    private int mouseY;
+    /** The knob in hand, where it stood when taken, and how far the mouse went since. */
+    @Nullable
+    private Part turning;
+    private double turnedFrom;
+    private double turnedBy;
+
+    @Nullable
+    private Component noteText;
+    private boolean noteBad;
+    private double noteUntil;
 
     public static void open(BlockPos pos, String designText, boolean creative) {
         Minecraft.getInstance().setScreen(new DraftingTableScreen(pos, designText, creative));
     }
 
     protected DraftingTableScreen(BlockPos pos, String designText, boolean creative) {
-        super(Component.translatable(creative ? "block.voltaic.creative_pcb_table" : "block.voltaic.drafting_table"));
+        super(Component.translatable(creative ? "block.voltaic.creative_pcb_table" : "block.voltaic.drafting_table"),
+            creative ? Front.VIOLET : Front.WOOD);
         this.pos = pos;
         this.creative = creative;
         BoardDesign d;
@@ -235,1376 +165,512 @@ public class DraftingTableScreen extends Screen {
         } catch (IllegalArgumentException e) {
             d = new BoardDesign();
         }
-        this.design = d;
-        this.savedText = designText;
-        this.drawn = d.encode();
-        rebuild();
+        savedText = designText;
+        drawing = new Drawing(d, text -> note(text, true));
     }
 
     @Override
-    protected void init() {
-        left = (width - W) / 2;
-        top = (height - H) / 2;
-
-        // the name box starts right after the title (which differs in length between the
-        // two tables) and shows "Name" as a hint instead of a label that the title overlapped
-        int nameX = 4 + font.width(title) + 6;
-        int nameEnd = GRID_X + 112;
-        nameBox = new EditBox(font, left + nameX, top + 4, Math.max(40, nameEnd - nameX), 12,
-            Component.translatable("voltaic.drafting.name"));
-        nameBox.setHint(Component.translatable("voltaic.drafting.name").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
-        nameBox.setMaxLength(32);
-        nameBox.setValue(design.name());
-        nameBox.setResponder(s -> design.setName(s));
-        addRenderableWidget(nameBox);
-
-        supplyBox = new EditBox(font, left + GRID_X + 156, top + 4, 30, 12, Component.translatable("voltaic.drafting.supply"));
-        supplyBox.setMaxLength(8);
-        supplyBox.setValue(BoardDesign.formatValue(design.supplyVoltage()));
-        supplyBox.setResponder(s -> {
-            double v = BoardDesign.parseValue(s);
-            if (v >= 1 && v <= 1000 && v != design.supplyVoltage()) {
-                design.setSupplyVoltage(v);
-                rebuild();
-            }
-        });
-        addRenderableWidget(supplyBox);
-
-        String query = searchBox == null ? "" : searchBox.getValue();
-        searchBox = new EditBox(font, left + LIST_X, top + GRID_Y, LIST_W, 12,
-            Component.translatable("voltaic.drafting.search"));
-        searchBox.setHint(Component.translatable("voltaic.drafting.search").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
-        searchBox.setMaxLength(24);
-        searchBox.setValue(query);
-        searchBox.setResponder(q -> {
-            listScroll = 0;
-            filterList();
-        });
-        addRenderableWidget(searchBox);
-        filterList();
-
-        valueBox = new EditBox(font, left + PANEL_X, top + GRID_Y + 122, 56, 12, Component.translatable("voltaic.drafting.value"));
-        valueBox.setMaxLength(10);
-        valueBox.setResponder(this::applyValue);
-        addRenderableWidget(valueBox);
-
-        pinNameBox = new EditBox(font, left + PANEL_X, top + GRID_Y + 122, 60, 12,
-            Component.translatable("voltaic.drafting.pin_name_hint"));
-        pinNameBox.setHint(Component.translatable("voltaic.drafting.pin_name_hint").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
-        pinNameBox.setMaxLength(Pin.MAX_NAME);
-        pinNameBox.setResponder(this::applyPinName);
-        pinNameBox.visible = false;
-        addRenderableWidget(pinNameBox);
-
-        int by = top + H - 20;
-        addRenderableWidget(Button.builder(Component.translatable(creative ? "voltaic.drafting.print" : "voltaic.drafting.plot"),
-                b -> send(true))
-            .bounds(left + GRID_X, by, 60, 16).build());
-        addRenderableWidget(Button.builder(Component.translatable("voltaic.drafting.clear"), b -> clear())
-            .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("voltaic.drafting.clear.tip")))
-            .bounds(left + GRID_X + 64, by, 60, 16).build());
-        addRenderableWidget(Button.builder(Component.translatable("voltaic.drafting.save"), b -> saveLayout())
-            .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("voltaic.drafting.save.tip")))
-            .bounds(left + GRID_X + 128, by, 50, 16).build());
-        addRenderableWidget(Button.builder(Component.translatable("voltaic.drafting.load"), b -> LayoutsScreen.open(this, this::loadLayout))
-            .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("voltaic.drafting.load.tip")))
-            .bounds(left + GRID_X + 182, by, 50, 16).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
-            .bounds(left + W - 64, by, 60, 16).build());
-        select(selected);
+    public String guidePage() {
+        return "boards/drafting_table";
     }
 
-    // ---- editing --------------------------------------------------------------------
-
-    private void pickTool(Tool t) {
-        tool = t;
+    @Override
+    protected boolean lowScrews() {
+        return false;
     }
 
-    /** Rebuilds the shown rows from the search: parts whose name or category matches, under their headings. */
-    private void filterList() {
-        String q = searchBox == null ? "" : searchBox.getValue().trim().toLowerCase(Locale.ROOT);
-        listRows.clear();
-        List<String> order = new ArrayList<>(CATEGORIES);
-        for (Tool t : Tool.ALL) {
-            if (!order.contains(t.category)) {
-                order.add(order.size() - 1, t.category);
-            }
-        }
-        for (String cat : order) {
-            String heading = categoryName(cat);
-            boolean headed = false;
-            for (Tool t : Tool.ALL) {
-                if (!t.category.equals(cat) || !offered(t)) {
-                    continue;
-                }
-                String name = t.name().getString().toLowerCase(Locale.ROOT);
-                if (!q.isEmpty() && !name.contains(q) && !heading.toLowerCase(Locale.ROOT).contains(q)) {
-                    continue;
-                }
-                boolean folded = q.isEmpty() && FOLDED.contains(cat);
-                if (!headed) {
-                    listRows.add(new Heading(cat, heading, folded));
-                    headed = true;
-                }
-                if (!folded) {
-                    listRows.add(t);
-                }
-            }
-        }
-        listScroll = Math.max(0, Math.min(listScroll, listRows.size() - LIST_ROWS));
+    @Override
+    protected int scaleFor(Window w) {
+        // the sheet needs its room: a small window gets small letters rather than less of the table
+        return Math.max(1, Math.min(w.getWidth() / 630, w.getHeight() / 333));
     }
 
-    /** Whether the list offers a tool for this design: vias need two layers, plane ties a plane. */
-    private boolean offered(Tool t) {
-        if (t == Tool.VIA) {
-            return design.layers() > 1;
-        }
-        if (t == Tool.TIE) {
-            return design.planeMask() != 0;
-        }
-        return true;
+    private BoardDesign design() {
+        return drawing.design();
     }
 
-    private static String categoryName(String cat) {
-        String key = "voltaic.drafting.category." + cat;
-        return net.minecraft.client.resources.language.I18n.exists(key)
-            ? net.minecraft.client.resources.language.I18n.get(key) : cat;
-    }
-
-    private boolean inList(double mx, double my) {
-        return mx >= left + LIST_X && mx < left + LIST_X + LIST_W && my >= top + LIST_TOP
-            && my < top + LIST_TOP + LIST_ROWS * ROW;
-    }
-
-    private int maxScroll() {
-        return Math.max(0, listRows.size() - LIST_ROWS);
-    }
-
-    private void scrollTo(double my) {
-        double f = (my - top - LIST_TOP) / (LIST_ROWS * ROW);
-        listScroll = (int) Math.round(Math.max(0, Math.min(1, f)) * maxScroll());
-    }
-
-    private void renderList(GuiGraphics g, int mouseX, int mouseY) {
-        int x = left + LIST_X, y0 = top + LIST_TOP;
-        g.fill(x - 1, y0 - 1, x + LIST_W + 1, y0 + LIST_ROWS * ROW + 1, 0xFF2E2116);
-        boolean bar = maxScroll() > 0;
-        int textW = LIST_W - (bar ? 5 : 2);
-        for (int r = 0; r < LIST_ROWS && listScroll + r < listRows.size(); r++) {
-            Object row = listRows.get(listScroll + r);
-            int y = y0 + r * ROW;
-            boolean hover = mouseX >= x && mouseX < x + textW && mouseY >= y && mouseY < y + ROW;
-            if (row instanceof Heading heading) {
-                g.drawString(font, font.plainSubstrByWidth((heading.folded() ? "+ " : "- ") + heading.name().toUpperCase(Locale.ROOT),
-                    textW), x + 1, y + 2, hover ? TEXT : DIM, false);
-                continue;
-            }
-            Tool t = (Tool) row;
-            if (t == tool) {
-                g.fill(x, y, x + textW, y + ROW, 0xFF6B4E33);
-            } else if (hover) {
-                g.fill(x, y, x + textW, y + ROW, 0xFF45331F);
-            }
-            g.drawString(font, font.plainSubstrByWidth(t.listed(), textW - 6), x + 5, y + 2,
-                t == tool ? 0xFFFFE8B0 : TEXT, false);
-        }
-        if (listRows.isEmpty()) {
-            g.drawString(font, "-", x + 2, y0 + 2, DIM, false);
-        }
-        if (bar) {
-            int trackH = LIST_ROWS * ROW;
-            int thumbH = Math.max(10, trackH * LIST_ROWS / listRows.size());
-            int thumbY = y0 + (trackH - thumbH) * listScroll / maxScroll();
-            g.fill(x + LIST_W - 3, y0, x + LIST_W, y0 + trackH, 0xFF1C140C);
-            g.fill(x + LIST_W - 3, thumbY, x + LIST_W, thumbY + thumbH, FRAME_EDGE);
-        }
-    }
-
-    /** The whole name of a part whose name the list has to cut short. */
-    private void listTooltip(GuiGraphics g, int mx, int my) {
-        int row = listScroll + (my - top - LIST_TOP) / ROW;
-        int textW = LIST_W - (maxScroll() > 0 ? 5 : 2);
-        if (inList(mx, my) && mx < left + LIST_X + textW && row < listRows.size()
-            && listRows.get(row) instanceof Tool t && font.width(t.listed()) > textW - 6) {
-            g.renderTooltip(font, t.name(), mx, my);
-        }
-    }
-
-    /** The design changed: rebuild the live circuit. */
-    private void rebuild() {
-        previewMelted = false;
-        layer = Math.max(0, Math.min(design.layers() - 1, layer));
-        holes = Board.holes(design);
-        if (!offered(tool)) {
-            tool = Tool.WIRE;
-        }
-        if (searchBox != null) {
-            filterList();
-        }
-        try {
-            preview = new Board(design);
-            simError = null;
-        } catch (RuntimeException e) {
-            preview = null;
-            simError = e.getMessage();
-        }
-    }
-
-    /** An empty design with this one's name, supply, layers and planes. */
-    private BoardDesign blankLike() {
-        BoardDesign d = new BoardDesign();
-        d.setName(design.name());
-        d.setSupplyVoltage(design.supplyVoltage());
-        d.setLayers(design.layers());
-        for (int l = 0; l < design.layers(); l++) {
-            if (design.isPlane(l)) {
-                d.setPlane(l, true);
-            }
-        }
-        return d;
-    }
-
-    private void select(Part p) {
-        selected = p;
-        selectedPin = null;
-        if (valueBox == null) {
-            return;
-        }
-        settingValue = true;
-        pinNameBox.visible = false;
-        valueBox.setX(left + PANEL_X);
-        valueBox.setWidth(56);
-        valueBox.visible = p != null && (p.kind().hasValue() || p.kind().hasText());
-        if (valueBox.visible) {
-            valueBox.setMaxLength(p.kind().hasText() ? Part.MAX_TEXT : 10);
-            valueBox.setValue(p.kind().hasText() ? p.text() : BoardDesign.formatValue(p.value()));
-        }
-        settingValue = false;
-    }
-
-    /**
-     * Picks pin {@code pin}: the name box then names it, and for a VCC pin the value box
-     * sets the voltage it is fed at.
-     */
-    private void selectPin(Pin pin) {
-        select(null);
-        selectedPin = pin;
-        if (valueBox == null || pin == null) {
-            return;
-        }
-        settingValue = true;
-        pinNameBox.visible = true;
-        pinNameBox.setValue(pin.name());
-        valueBox.visible = pin.kind() == PinKind.VCC;
-        if (valueBox.visible) {
-            valueBox.setX(left + PANEL_X + 64);
-            valueBox.setWidth(34);
-            valueBox.setMaxLength(10);
-            valueBox.setValue(BoardDesign.formatValue(design.supplyOf(pin)));
-        }
-        settingValue = false;
-    }
-
-    private void applyPinName(String text) {
-        if (settingValue || selectedPin == null) {
-            return;
-        }
-        Pin pin = design.pinAt(selectedPin.x(), selectedPin.y());
-        if (pin != null && !pin.name().equals(text.strip())) {
-            selectedPin = design.renamePin(pin, text);
-        }
-    }
-
-    private void applyValue(String text) {
-        if (!settingValue && selectedPin != null) {
-            double v = BoardDesign.parseValue(text);
-            Pin pin = design.pinAt(selectedPin.x(), selectedPin.y());
-            if (pin == null || pin.kind() != PinKind.VCC || !(v >= 0.1) || v > 1000 || v == design.supplyOf(pin)) {
-                return;
-            }
-            design.setPinVolts(pin, v);
-            selectedPin = design.pinAt(pin.x(), pin.y());
-            rebuild();
-            return;
-        }
-        if (settingValue || selected == null) {
-            return;
-        }
-        if (selected.kind().hasText()) {
-            Part next = selected.withText(text);
-            if (!next.equals(selected)) {
-                replacePart(selected, next);
-                selected = next;
-            }
-            return;
-        }
-        if (!selected.kind().hasValue()) {
-            return;
-        }
-        double v = BoardDesign.parseValue(text);
-        if (Double.isNaN(v)) {
-            return;
-        }
-        v = selected.kind().clampValue(v);
-        if (v == selected.value()) {
-            return;
-        }
-        Part next = selected.withValue(v);
-        replacePart(selected, next);
-        selected = next;
-        rebuild();
-    }
-
-    private void replacePart(Part old, Part next) {
-        List<Part> parts = new ArrayList<>(design.parts());
-        int i = parts.indexOf(old);
-        BoardDesign d = blankLike();
-        for (int j = 0; j < parts.size(); j++) {
-            d.addPart(j == i ? next : parts.get(j));
-        }
-        for (Pin p : design.pins()) {
-            d.addPin(p);
-        }
-        design = d;
-    }
-
-    private void clear() {
-        design = blankLike();
-        select(null);
-        rebuild();
-    }
-
-    // ---- copper layers ----------------------------------------------------------------
-
-    /** A layer's short name on its chip: T(op), B(ottom), or the inner layer's number. */
-    private String layerLabel(int l) {
-        return l == 0 ? "T" : l == design.layers() - 1 ? "B" : String.valueOf(l);
-    }
-
-    /** Picks the layer to draw on; picking it again shows only that layer (and again, all of them). */
-    private void pickLayer(int l) {
-        if (l == layer) {
-            solo = !solo;
-        } else {
-            layer = l;
-        }
-    }
-
-    /** The next layer traces can go on after the active one, round the stack (planes skipped). */
-    private int nextSignalLayer() {
-        for (int k = 1; k <= design.layers(); k++) {
-            int l = (layer + k) % design.layers();
-            if (!design.isPlane(l)) {
-                return l;
-            }
-        }
-        return layer;
-    }
-
-    /**
-     * Makes the board {@code n} layers thick. The top and bottom stay the top and bottom,
-     * inner layers come or go; refused (with a note) while copper is drawn on a layer it
-     * would drop, or vias sit on a board going single-sided.
-     */
-    private void setStack(int n) {
-        int from = design.layers();
-        if (n == from) {
-            return;
-        }
-        int[] map = new int[from];
-        for (int l = 0; l < from; l++) {
-            map[l] = l == 0 ? 0 : l == from - 1 ? (n > 1 ? n - 1 : -1) : l < n - 1 ? l : -1;
-        }
-        for (Part p : design.parts()) {
-            if (p.kind().isLayered() && map[p.layer()] < 0 || n == 1 && p.kind().isHole()) {
-                note(Component.translatable("voltaic.drafting.layers_refused"), BAD);
-                return;
-            }
-        }
-        BoardDesign d = new BoardDesign();
-        d.setName(design.name());
-        d.setSupplyVoltage(design.supplyVoltage());
-        d.setLayers(n);
-        for (Part p : design.parts()) {
-            d.addPart(p.kind().isLayered() ? new Part(p.kind(), p.x(), p.y(), p.dir(), p.value(), map[p.layer()], p.text()) : p);
-        }
-        for (Pin pin : design.pins()) {
-            d.addPin(pin);
-        }
-        layer = map[layer] < 0 ? 0 : map[layer];
-        design = d;
-        select(null);
-        rebuild();
-        note(Component.translatable("voltaic.drafting.layers_now", n), GOOD);
-    }
-
-    /** Pours the active inner layer as a copper plane, or makes it a signal layer again. */
-    private void togglePlane() {
-        if (!design.canBePlane(layer)) {
-            return;
-        }
-        boolean plane = design.isPlane(layer);
-        if (design.setPlane(layer, !plane)) {
-            rebuild();
-        } else {
-            note(Component.translatable(plane ? "voltaic.drafting.plane_has_ties" : "voltaic.drafting.plane_has_traces"), BAD);
-        }
-    }
-
-    /** The plane a tie goes to: the active layer if it's a plane, else the board's only plane, else -1. */
-    private int tieLayer() {
-        if (design.isPlane(layer)) {
-            return layer;
-        }
-        int found = -1;
-        for (int l = 0; l < design.layers(); l++) {
-            if (design.isPlane(l)) {
-                if (found >= 0) {
-                    return -1;
-                }
-                found = l;
-            }
-        }
-        return found;
-    }
-
-    /** Puts a via (or a plane tie) at a point, or takes away the one already there. */
-    private void placeHole(int x, int y) {
-        int tieTo = tool == Tool.TIE ? tieLayer() : 0;
-        if (tieTo < 0) {
-            note(Component.translatable("voltaic.drafting.tie_which_plane"), BAD);
-            return;
-        }
-        Part there = null;
-        Part via = null;
-        for (Part p : design.parts()) {
-            if (p.x() == x && p.y() == y && p.kind() == tool.kind && (tool == Tool.VIA || p.layer() == tieTo)) {
-                there = p;
-            } else if (p.x() == x && p.y() == y && p.kind() == Kind.VIA) {
-                via = p;
-            }
-        }
-        if (there != null) {
-            design.removePart(there);
-            if (there.equals(selected)) {
-                select(null);
-            }
-        } else {
-            if (via != null) {
-                design.removePart(via); // a tie is a via that also joins the plane
-            }
-            design.addPart(new Part(tool.kind, x, y, 0, 0, tool == Tool.TIE ? tieTo : 0));
-        }
-        rebuild();
-    }
-
-    /** The chips at the top right: the stack, each layer, the plane switch, as {x, width, id} (id -1 the stack, 4 the plane). */
-    private List<int[]> chips() {
-        List<int[]> out = new ArrayList<>();
-        int x = left + PANEL_X;
-        out.add(new int[] {x, 18, -1});
-        x += 20;
-        if (design.layers() > 1) {
-            for (int l = 0; l < design.layers(); l++) {
-                out.add(new int[] {x, 12, l});
-                x += 13;
-            }
-        }
-        if (design.canBePlane(layer)) {
-            out.add(new int[] {x + 1, font.width(Component.translatable("voltaic.drafting.plane")) + 6, 4});
-        }
-        return out;
-    }
-
-    @Nullable
-    private int[] chipAt(double mx, double my) {
-        if (my < top + 4 || my >= top + 16) {
-            return null;
-        }
-        for (int[] c : chips()) {
-            if (mx >= c[0] && mx < c[0] + c[1]) {
-                return c;
-            }
-        }
-        return null;
-    }
-
-    private void clickChip(int id, int button) {
-        if (id == -1) {
-            int n = design.layers();
-            boolean down = button == GLFW.GLFW_MOUSE_BUTTON_RIGHT;
-            setStack(down ? (n == 1 ? 4 : n == 2 ? 1 : 2) : (n == 1 ? 2 : n == 2 ? 4 : 1));
-        } else if (id == 4) {
-            togglePlane();
-        } else {
-            pickLayer(id);
-        }
-    }
-
-    private void renderChips(GuiGraphics g, int mx, int my) {
-        int y = top + 4;
-        for (int[] c : chips()) {
-            boolean hover = mx >= c[0] && mx < c[0] + c[1] && my >= y && my < y + 12;
-            int id = c[2];
-            String label;
-            int bg;
-            int fg;
-            if (id == -1) {
-                label = design.layers() + "L";
-                bg = 0xFF45331F;
-                fg = TEXT;
-            } else if (id == 4) {
-                boolean on = design.isPlane(layer);
-                label = Component.translatable("voltaic.drafting.plane").getString();
-                bg = on ? BoardPainter.layerColor(design, layer) : 0xFF45331F;
-                fg = on ? 0xFF000000 : DIM;
-            } else {
-                label = layerLabel(id);
-                boolean active = id == layer;
-                bg = active ? BoardPainter.layerColor(design, id) : BoardPainter.faded(BoardPainter.layerColor(design, id), 0x50);
-                fg = active ? 0xFF000000 : TEXT;
-            }
-            g.fill(c[0], y, c[0] + c[1], y + 12, bg);
-            if (hover) {
-                g.renderOutline(c[0], y, c[1], 12, 0xFFFFE8B0);
-            }
-            g.drawString(font, label, c[0] + (c[1] - font.width(label) + 1) / 2, y + 2, fg, false);
-            if (id == layer && solo) {
-                g.fill(c[0] + 2, y + 10, c[0] + c[1] - 2, y + 11, 0xFF000000);
-            }
-        }
-    }
-
-    private void chipTooltip(GuiGraphics g, int mx, int my) {
-        int[] c = chipAt(mx, my);
-        if (c == null) {
-            return;
-        }
-        Component text = c[2] == -1 ? Component.translatable("voltaic.drafting.layers.tip", design.layers())
-            : c[2] == 4 ? Component.translatable("voltaic.drafting.plane.tip")
-            : Component.translatable("voltaic.drafting.layer.tip", Component.translatable(c[2] == 0 ? "voltaic.drafting.layer.top"
-                : c[2] == design.layers() - 1 ? "voltaic.drafting.layer.bottom" : "voltaic.drafting.layer.inner", c[2]), c[2] + 1);
-        g.renderTooltip(font, font.split(text, 180), mx, my);
-    }
-
-    /** Saves the design to this computer's layout folder, under its name. */
-    private void saveLayout() {
-        try {
-            boolean replaced = LayoutLibrary.save(design);
-            String file = LayoutLibrary.fileName(design.name());
-            note(Component.translatable(replaced ? "voltaic.drafting.updated" : "voltaic.drafting.saved",
-                file.substring(0, file.length() - LayoutLibrary.EXTENSION.length())), GOOD);
-        } catch (java.io.IOException | RuntimeException e) {
-            note(Component.translatable("voltaic.drafting.save_failed"), BAD);
-        }
-    }
-
-    /** Puts a saved layout on the table, in place of what's drawn (the table keeps it once closed). */
-    private void loadLayout(BoardDesign loaded) {
-        if (loaded.encode().length() > io.github.bernasdzn.voltaic.content.board.DraftingTableBlockEntity.MAX_DESIGN_LENGTH) {
-            note(Component.translatable("voltaic.drafting.load_too_big"), BAD);
-            return;
-        }
-        inputsHigh.clear();
-        show(loaded);
-        note(Component.translatable("voltaic.drafting.loaded"), GOOD);
-    }
-
-    /** Puts another drawing on the table, in every box and the preview too. */
-    private void show(BoardDesign d) {
-        design = d;
-        buttonsDown.clear();
-        selected = null;
-        rebuild();
-        if (nameBox != null) {
-            nameBox.setValue(design.name());
-            supplyBox.setValue(BoardDesign.formatValue(design.supplyVoltage()));
-            select(null);
-        }
-    }
-
-    // ---- undo -----------------------------------------------------------------------
-
-    private static final int UNDO_STEPS = 200;
-    /** Earlier drawings (in the design's text form), the latest first, and those undone. */
-    private final Deque<String> undo = new ArrayDeque<>();
-    private final Deque<String> redo = new ArrayDeque<>();
-    /** The drawing as of the last look: what the next change is undone to. */
-    private String drawn;
-    /** The box being typed in: all that is typed into it at one go is one step. */
-    @Nullable
-    private Object typingIn;
-
-    /** Notes any change since the last look as a step that can be undone. */
-    private void rememberChange() {
-        String now = design.encode();
-        Object box = getFocused() instanceof EditBox b && b != searchBox ? b : null;
-        if (!now.equals(drawn)) {
-            if (box == null || box != typingIn) {
-                undo.push(drawn);
-                if (undo.size() > UNDO_STEPS) {
-                    undo.removeLast();
-                }
-            }
-            typingIn = box;
-            redo.clear();
-            drawn = now;
-        } else if (box != typingIn) {
-            typingIn = null;
-        }
-    }
-
-    private void step(Deque<String> from, Deque<String> to) {
-        rememberChange();
-        if (from.isEmpty()) {
-            return;
-        }
-        to.push(drawn);
-        drawn = from.pop();
-        show(BoardDesign.decode(drawn));
-    }
-
-    private Component noteText;
-    private int noteColor;
-    private double noteUntil;
-
-    /** The latest note, in a box along the bottom of the drawing board that grows upward to fit it. */
-    private void renderNote(GuiGraphics g) {
-        if (noteText == null || animTime >= noteUntil) {
-            return;
-        }
-        List<net.minecraft.util.FormattedCharSequence> lines = font.split(noteText, GW - 12);
-        int x0 = left + GRID_X + 2, x1 = left + GRID_X + GW - 2;
-        int y1 = top + GRID_Y + GH - 2, y0 = y1 - lines.size() * 9 - 6;
-        g.pose().pushPose();
-        g.pose().translate(0, 0, 200); // above the parts and pins
-        g.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, noteColor);
-        g.fill(x0, y0, x1, y1, 0xF0181410);
-        for (int i = 0; i < lines.size(); i++) {
-            g.drawString(font, lines.get(i), x0 + 4, y0 + 4 + i * 9, noteColor, false);
-        }
-        g.pose().popPose();
-    }
-
-    private void note(Component text, int color) {
+    private void note(Component text, boolean bad) {
         noteText = text;
-        noteColor = color;
-        noteUntil = animTime + 3;
+        noteBad = bad;
+        noteUntil = drawing == null ? 3 : drawing.time() + 3;
     }
+
+    // ---- the table's own business ----------------------------------------------------------
 
     private void send(boolean print) {
-        String text = design.encode();
+        String text = design().encode();
         PacketDistributor.sendToServer(new DraftingTablePayload(pos, text, print));
         savedText = text;
     }
 
     @Override
     public void removed() {
-        if (!design.encode().equals(savedText)) {
+        stopTyping(true);
+        if (!design().encode().equals(savedText)) {
             send(false);
         }
-        super.removed();
     }
-
-    @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
-
-    // ---- simulation -----------------------------------------------------------------
 
     @Override
     public void tick() {
-        super.tick();
-        animTime += 0.05;
+        drawing.tick();
         if (dragX < 0 && moveFromX < 0) {
-            rememberChange();
+            drawing.remember("search".equals(typingField()) ? null : typingField());
         }
-        if (preview == null || !preview.runnable() || previewMelted) {
-            return;
-        }
-        double vcc = design.supplyVoltage();
-        preview.setSupplyVoltage(vcc);
-        buttonsDown.entrySet().removeIf(e -> {
-            if (animTime < e.getValue()) {
-                return false;
-            }
-            preview.setControl(e.getKey(), 0);
-            return true;
-        });
-        for (int i = 0; i < design.pins().size(); i++) {
-            Pin pin = design.pins().get(i);
-            if (pin.kind() == PinKind.IN) {
-                preview.setInput(i, inputHigh(pin) ? vcc : 0);
-            } else if (pin.kind() == PinKind.OUT) {
-                preview.setPinDrive(i, 0, Board.OPEN);
-            }
-        }
+    }
+
+    /** Saves the design to this computer's layout folder, under its name. */
+    private void saveLayout() {
         try {
-            AdvanceResult r = preview.circuit().advance(0.05, System.nanoTime() + 10_000_000L);
-            realtime += (r.covered() / 0.05 - realtime) * 0.3;
-            preview.takeIndicators(); // what LEDs, needles and relays show, for PartSymbols
-            // the copper warms with the current it carried; a trace that melts stops the preview
-            Copper copper = preview.copper();
-            if (copper != null && r.covered() > 0 && copper.update(r.covered()).length > 0) {
-                previewMelted = true;
-                note(Component.translatable("voltaic.drafting.melted"), BAD);
-            }
-        } catch (RuntimeException e) {
-            simError = String.valueOf(e.getMessage());
-            preview = null;
+            boolean replaced = LayoutLibrary.save(design());
+            String file = LayoutLibrary.fileName(design().name());
+            note(Component.translatable(replaced ? "voltaic.drafting.updated" : "voltaic.drafting.saved",
+                file.substring(0, file.length() - LayoutLibrary.EXTENSION.length())), false);
+        } catch (IOException | RuntimeException e) {
+            note(Component.translatable("voltaic.drafting.save_failed"), true);
         }
     }
 
-    private boolean inputHigh(Pin pin) {
-        return inputsHigh.contains((long) pin.x() << 16 | pin.y());
-    }
-
-    private boolean live() {
-        return preview != null && preview.runnable();
-    }
-
-    // ---- geometry ---------------------------------------------------------------------
-
-    private int sx(int i) {
-        return left + GRID_X + CELL / 2 + i * CELL;
-    }
-
-    private int sy(int j) {
-        return top + GRID_Y + CELL / 2 + j * CELL;
-    }
-
-    private boolean inGrid(double mx, double my) {
-        return mx >= left + GRID_X && my >= top + GRID_Y && mx < left + GRID_X + GW && my < top + GRID_Y + GH;
-    }
-
-    private int pointX(double mx) {
-        return (int) Math.floor((mx - left - GRID_X) / CELL);
-    }
-
-    private int pointY(double my) {
-        return (int) Math.floor((my - top - GRID_Y) / CELL);
-    }
-
-    /** The part whose middle (or body, for a transistor) is nearest the mouse, within half a cell. */
-    private Part partAt(double mx, double my) {
-        Part best = null;
-        double bestD = CELL * 0.6;
-        for (Part p : design.parts()) {
-            if (p.kind() == Kind.WIRE && p.layer() != layer) {
-                continue; // traces on other layers are picked from their own layer
-            }
-            double cx, cy;
-            if (placedByClick(p.kind())) {
-                cx = sx(p.x());
-                cy = sy(p.y());
-            } else {
-                int[][] t = p.terminals();
-                cx = (sx(t[0][0]) + sx(t[t.length - 1][0])) / 2.0;
-                cy = (sy(t[0][1]) + sy(t[t.length - 1][1])) / 2.0;
-            }
-            double d = Math.hypot(mx - cx, my - cy);
-            if (d < bestD) {
-                bestD = d;
-                best = p;
-            }
-        }
-        return best;
-    }
-
-    private Part transistorAt(int x, int y) {
-        for (Part p : design.parts()) {
-            if (placedByClick(p.kind()) && !p.kind().isHole() && p.x() == x && p.y() == y) {
-                return p;
-            }
-        }
-        return null;
-    }
-
-    /**
-     * A two-terminal part already lying on the edge between two points, either way round:
-     * a trace on {@code onLayer}, or (for layer 0, where parts sit) any other part.
-     */
-    private Part partOnEdge(int ax, int ay, int bx, int by, int onLayer) {
-        for (Part p : design.parts()) {
-            if (placedByClick(p.kind()) || (p.kind() == Kind.WIRE ? p.layer() != onLayer : onLayer != 0)) {
-                continue;
-            }
-            int[][] t = p.terminals();
-            if (t.length != 2 || p.kind() == Kind.JUMPER) {
-                continue;
-            }
-            if (t[0][0] == ax && t[0][1] == ay && t[1][0] == bx && t[1][1] == by
-                || t[0][0] == bx && t[0][1] == by && t[1][0] == ax && t[1][1] == ay) {
-                return p;
-            }
-        }
-        return null;
-    }
-
-    private static int dirOf(int dx, int dy) {
-        for (int d = 0; d < 4; d++) {
-            if (Integer.signum(dx) == BoardDesign.DX[d] && Integer.signum(dy) == BoardDesign.DY[d]) {
-                return d;
-            }
-        }
-        return -1;
-    }
-
-    // ---- input ------------------------------------------------------------------------
-
-    @Override
-    public boolean mouseClicked(double mx, double my, int button) {
-        if (super.mouseClicked(mx, my, button)) {
-            return true;
-        }
-        int[] chip = chipAt(mx, my);
-        if (chip != null) {
-            setFocused(null);
-            clickChip(chip[2], button);
-            return true;
-        }
-        if (inList(mx, my) && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            if (maxScroll() > 0 && mx >= left + LIST_X + LIST_W - 4) {
-                draggingScrollbar = true;
-                scrollTo(my);
-                return true;
-            }
-            int r = listScroll + (int) ((my - top - LIST_TOP) / ROW);
-            if (r < listRows.size() && listRows.get(r) instanceof Tool t) {
-                setFocused(null);
-                pickTool(t);
-            } else if (r < listRows.size() && listRows.get(r) instanceof Heading heading) {
-                if (!FOLDED.remove(heading.category())) {
-                    FOLDED.add(heading.category());
-                }
-                filterList();
-            }
-            return true;
-        }
-        if (!inGrid(mx, my)) {
-            return false;
-        }
-        setFocused(null);
-        int x = pointX(mx), y = pointY(my);
-        Part knob = partAt(mx, my);
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && tool == Tool.INTERACT && knob != null
-            && knob.kind().isContinuousControl() && live()) {
-            select(knob);
-            turning = knob;
-            turnedFrom = preview.control(design.parts().indexOf(knob));
-            turnX = mx;
-            turnY = my;
-            return true;
-        }
-        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT || tool == Tool.ERASE) {
-            erase(mx, my, x, y);
-            return true;
-        }
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            return false;
-        }
-        if (tool == Tool.INTERACT) {
-            interact(mx, my, x, y);
-            return true;
-        }
-        if (tool == Tool.MOVE) {
-            // pick up the part under the mouse (or the pin, where there's no part)
-            movingPart = partAt(mx, my);
-            movingPin = movingPart == null ? design.pinAt(x, y) : null;
-            moveFromX = x;
-            moveFromY = y;
-            if (movingPart == null && movingPin != null) {
-                selectPin(movingPin);
-            } else {
-                select(movingPart);
-            }
-            return true;
-        }
-        if (tool.pin != null) {
-            // as many pins of each kind as you like, each numbered as it's laid
-            Pin there = design.pinAt(x, y);
-            if (there != null && there.kind() == tool.pin) {
-                design.removePin(there);
-            } else {
-                design.addPin(new Pin(tool.pin, 0, x, y));
-            }
-            rebuild();
-            return true;
-        }
-        if (tool.kind.isHole()) {
-            placeHole(x, y);
-            return true;
-        }
-        if (tool == Tool.WIRE && design.isPlane(layer)) {
-            note(Component.translatable("voltaic.drafting.plane_no_traces"), BAD);
-            return true;
-        }
-        if (placedByClick(tool.kind)) {
-            Part there = transistorAt(x, y);
-            if (there != null) {
-                Part turned = there.turned();
-                if (BoardDesign.fits(turned)) {
-                    replacePart(there, turned);
-                    select(turned);
-                    rebuild();
-                }
-                return true;
-            }
-            Part p = new Part(tool.kind, x, y, rotation, tool.kind.defaultValue);
-            if (BoardDesign.fits(p)) {
-                design.addPart(p);
-                select(p);
-                rebuild();
-            }
-            return true;
-        }
-        dragX = x;
-        dragY = y;
-        return true;
-    }
-
-    @Override
-    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
-        if (draggingScrollbar) {
-            scrollTo(my);
-            return true;
-        }
-        if (turning != null) {
-            int index = design.parts().indexOf(turning);
-            if (index >= 0 && live()) {
-                double to = turnedFrom + (mx - turnX - (my - turnY)) / KNOB_TRAVEL;
-                preview.setControl(index, Math.round(Math.max(0, Math.min(1, to)) * 1000) / 1000.0);
-                note(Component.literal(CircuitBoardBlockEntity.knobText(turning, preview.control(index))), TEXT);
-            }
-            return true;
-        }
-        return super.mouseDragged(mx, my, button, dx, dy);
-    }
-
-    @Override
-    public boolean mouseReleased(double mx, double my, int button) {
-        draggingScrollbar = false;
-        turning = null;
-        if (moveFromX >= 0 && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            drop(mx, my);
-            return true;
-        }
-        if (dragX < 0 || button != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            return super.mouseReleased(mx, my, button);
-        }
-        int x0 = dragX, y0 = dragY;
-        dragX = dragY = -1;
-        int x1 = Math.max(0, Math.min(BoardDesign.WIDTH - 1, pointX(mx)));
-        int y1 = Math.max(0, Math.min(BoardDesign.HEIGHT - 1, pointY(my)));
-        if (x1 == x0 && y1 == y0) {
-            interact(mx, my, x0, y0);
-            return true;
-        }
-        if (x1 != x0 && y1 != y0) {
-            // diagonal drag: follow the longer leg
-            if (Math.abs(x1 - x0) >= Math.abs(y1 - y0)) {
-                y1 = y0;
-            } else {
-                x1 = x0;
-            }
-        }
-        int dir = dirOf(x1 - x0, y1 - y0);
-        if (tool == Tool.POT) {
-            Part pot = new Part(Kind.POT, x0, y0, dir, Kind.POT.defaultValue);
-            if (BoardDesign.fits(pot)) {
-                design.addPart(pot);
-                select(pot);
-                rebuild();
-            }
-            return true;
-        }
-        if (tool == Tool.JUMPER) {
-            int span = Math.max(2, Math.min(5, Math.abs(x1 - x0) + Math.abs(y1 - y0)));
-            Part j = new Part(Kind.JUMPER, x0, y0, dir, span);
-            if (BoardDesign.fits(j)) {
-                design.addPart(j);
-                select(j);
-                rebuild();
-            }
-            return true;
-        }
-        if (tool == Tool.WIRE) {
-            layTrace(x0, y0, x1, y1);
-            return true;
-        }
-        Part laid = new Part(tool.kind, x0, y0, dir, tool.kind.defaultValue);
-        int[] far = laid.terminals()[1];
-        if (Math.abs(far[0] - x0) + Math.abs(far[1] - y0) > 1) {
-            // a part that spans more than one step (a gauge, a bulb, a fuse holder)
-            if (BoardDesign.fits(laid)) {
-                design.addPart(laid);
-                select(laid);
-                rebuild();
-            }
-            return true;
-        }
-        Part old = partOnEdge(x0, y0, far[0], far[1], 0);
-        if (old != null) {
-            design.removePart(old);
-        }
-        design.addPart(laid);
-        select(laid);
-        rebuild();
-        return true;
-    }
-
-    /** Lays trace on the active layer along a straight run of points, keeping what's already there. */
-    private void layTrace(int x0, int y0, int x1, int y1) {
-        int dir = dirOf(x1 - x0, y1 - y0);
-        if (dir < 0 || design.isPlane(layer)) {
+    /** Puts a saved layout on the table, in place of what's drawn (the table keeps it once closed). */
+    private void loadLayout(BoardDesign loaded) {
+        if (loaded.encode().length() > DraftingTableBlockEntity.MAX_DESIGN_LENGTH) {
+            note(Component.translatable("voltaic.drafting.load_too_big"), true);
             return;
         }
-        int steps = Math.abs(x1 - x0) + Math.abs(y1 - y0);
-        boolean laid = false;
-        for (int s = 0; s < steps; s++) {
-            int ax = x0 + BoardDesign.DX[dir] * s, ay = y0 + BoardDesign.DY[dir] * s;
-            int bx = ax + BoardDesign.DX[dir], by = ay + BoardDesign.DY[dir];
-            Part old = partOnEdge(ax, ay, bx, by, layer);
-            if (old != null && old.kind() == Kind.WIRE) {
-                continue;
-            }
-            if (old != null) {
-                design.removePart(old);
-            }
-            design.addPart(new Part(Kind.WIRE, ax, ay, dir, Kind.WIRE.defaultValue, layer));
-            laid = true;
-        }
-        if (laid) {
-            select(null);
-            rebuild();
+        drawing.load(loaded);
+        pick(null);
+        note(Component.translatable("voltaic.drafting.loaded"), false);
+    }
+
+    private void pick(@Nullable Part p) {
+        selected = p;
+        selectedPin = null;
+    }
+
+    private void change(Part from, Part to) {
+        if (!to.equals(from)) {
+            drawing.replace(from, to);
+            selected = to;
         }
     }
 
-    /**
-     * The via key while dragging a trace: lays the trace so far, drops a via where it
-     * stops, and carries on from there on the next layer.
-     */
-    private void viaHere() {
-        int x1 = Math.max(0, Math.min(BoardDesign.WIDTH - 1, pointX(mouseX)));
-        int y1 = Math.max(0, Math.min(BoardDesign.HEIGHT - 1, pointY(mouseY)));
-        if (Math.abs(x1 - dragX) >= Math.abs(y1 - dragY)) {
-            y1 = dragY;
+    // ---- layout ----------------------------------------------------------------------------
+
+    @Override
+    protected void draw() {
+        int w = Math.min(wide - 6, 780), h = Math.min(high - 4, 460);
+        int x = (wide - w) / 2, y = (high - h) / 2;
+        int left = x + RAIL + 6, right = x + w - RAIL - 6, top = y + RAIL + HEAD, bottom = y + h - RAIL - 6;
+        front(x, y, w, h, title);
+
+        // the sheet takes as many whole window pixels to each of its own as there is room for
+        double most = Math.min((bottom - top - RULE - 5 - STRIP) / (double) SHEET, (right - left - 160 - 34 - RULE - 140) / (double) SHEET);
+        k = Math.max(1, Math.floor(most * scale + 0.001) / scale);
+        int size = (int) Math.round(SHEET * k);
+        int spare = right - left - 34 - RULE - size;
+        int listWide = Math.min(190, spare * 52 / 100), sideX = left + listWide + 34 + RULE + size;
+        bx = left + listWide + 28 + RULE;
+        by = top + RULE;
+        px = (c.mx - bx) / k;
+        py = (c.my - by) / k;
+        if (!offered(tool)) {
+            tool = Tool.WIRE;
+        }
+
+        int hx = bx - RULE;
+        field("name", hx, y + RAIL + 3, 150, 16, design().name(), Component.translatable("voltaic.drafting.name"), true,
+            s -> design().setName(s.length() > 32 ? s.substring(0, 32) : s));
+        Component supply = Component.translatable("voltaic.drafting.supply");
+        write(supply, hx + 160, y + RAIL + 7);
+        int sx = hx + 165 + c.font.width(supply);
+        double volts = design().supplyVoltage();
+        number("supply", sx, y + RAIL + 3, 52, 16, engineering(volts, "V"), false, Ink.VOLTS, true, BoardDesign.formatValue(volts),
+            s -> setSupply(typed(s)), n -> setSupply(CreativeParam.ladder(volts, n)));
+        tip(sx, y + RAIL + 3, 52, 16, supply, Component.translatable("voltaic.drafting.supply.tip"));
+
+        palette(left, top, listWide, bottom - top);
+        tools(left + listWide + 5, top);
+        sheet(size);
+        status(bx - RULE, by + size + 5, size + RULE, bottom - by - size - 5);
+        side(sideX, top, right - sideX, bottom - top);
+    }
+
+    private void setSupply(double v) {
+        if (v >= 1 && v <= 1000 && v != design().supplyVoltage()) {
+            design().setSupplyVoltage(v);
+            drawing.rebuild();
+        }
+    }
+
+    /** What was typed as a number: "4.7k", "4k7" or "4,7k". */
+    private static double typed(String s) {
+        return BoardDesign.parseValue(s.replace(',', '.'));
+    }
+
+    /** "4.7 kΩ", "100 nF". */
+    private static String engineering(double v, String unit) {
+        String[] s = Figures.split(BoardDesign.formatValue(v));
+        return s[0] + " " + s[1].replace('u', 'µ') + unit;
+    }
+
+    /** A voltage without the last crumbs of the arithmetic: a net at ground is at 0 V, not at 80 nV. */
+    private static double settled(double v) {
+        return Math.abs(v) < 1e-6 ? 0 : v;
+    }
+
+    // ---- the drawers of parts --------------------------------------------------------------
+
+    /** Whether the table offers a tool for this design: vias need two layers, plane ties a plane. */
+    private boolean offered(Tool t) {
+        return t == Tool.VIA ? design().layers() > 1 : t != Tool.TIE || design().planeMask() != 0;
+    }
+
+    private List<Object> rows() {
+        String q = search.trim().toLowerCase(Locale.ROOT);
+        List<Object> rows = new ArrayList<>();
+        List<String> order = new ArrayList<>(Tool.CATEGORIES);
+        for (Tool t : Tool.ALL) {
+            if (!order.contains(t.category) && !t.category.equals("tools")) {
+                order.add(order.size() - 1, t.category);
+            }
+        }
+        for (String cat : order) {
+            List<Tool> in = Tool.ALL.stream().filter(t -> t.category.equals(cat) && t.matches(q)).toList();
+            if (!in.isEmpty()) {
+                rows.add(new Heading(cat, in.size()));
+                if (!q.isEmpty() || !FOLDED.contains(cat)) {
+                    rows.addAll(in);
+                }
+            }
+        }
+        return rows;
+    }
+
+    private void palette(int x, int y, int w, int h) {
+        field("search", x, y, w, 16, search, Component.translatable("voltaic.drafting.search"), true, s -> {
+            search = s;
+            drawers.top();
+        });
+        if (search.isEmpty()) {
+            c.icon("search", x + w - 16, y + 2, Ink.FAINT);
         } else {
-            x1 = dragX;
+            new Key(this, "unsearch", x + w - 16, y + 1, 15, 14).icon("close").press(() -> {
+                stopTyping(false);
+                search = "";
+            });
         }
-        int next = nextSignalLayer();
-        if (next == layer) {
-            return;
+        int ly = y + 19, lh = h - 19;
+        well(x, ly, w, lh);
+        List<Object> rows = rows();
+        int length = 2;
+        for (Object row : rows) {
+            length += row instanceof Heading ? 14 : 21;
         }
-        layTrace(dragX, dragY, x1, y1);
-        if (!holes[y1 * BoardDesign.WIDTH + x1]) {
-            design.addPart(new Part(Kind.VIA, x1, y1, 0, 0));
-        }
-        layer = next;
-        dragX = x1;
-        dragY = y1;
-        rebuild();
-    }
-
-    /**
-     * A click that doesn't draw: flips an input pin, works a switch, button or pot, pokes
-     * a part (a redstone relay, a failed part), or else selects the part to edit its value.
-     */
-    private void interact(double mx, double my, int x, int y) {
-        Pin pin = design.pinAt(x, y);
-        if (pin != null && pin.kind() == PinKind.IN && live()) {
-            // an input pin in the preview: switch it between low and the supply
-            long key = (long) x << 16 | y;
-            if (!inputsHigh.remove(key)) {
-                inputsHigh.add(key);
-            }
-            return;
-        }
-        Part p = partAt(mx, my);
-        if (p == null && pin != null) {
-            selectPin(pin); // to name it, or give a VCC pin a supply voltage of its own
-            return;
-        }
-        if (p != null && p.kind().isControl() && live()) {
-            work(p);
-        } else if (p != null && live() && poke(p)) {
-            return;
-        }
-        select(p);
-    }
-
-    /** Where the Move tool would put what it holds, in points from where it was picked up. */
-    private int[] moveDelta(double mx, double my) {
-        int x = Math.max(0, Math.min(BoardDesign.WIDTH - 1, pointX(mx)));
-        int y = Math.max(0, Math.min(BoardDesign.HEIGHT - 1, pointY(my)));
-        return new int[] {x - moveFromX, y - moveFromY};
-    }
-
-    /** The part moved by (dx, dy), or null if it would leave the board. */
-    private static Part shifted(Part p, int dx, int dy) {
-        Part q = new Part(p.kind(), p.x() + dx, p.y() + dy, p.dir(), p.value(), p.layer(), p.text());
-        return BoardDesign.fits(q) ? q : null;
-    }
-
-    /** The Move tool lets go: the part or pin lands where the mouse is, if it fits there. */
-    private void drop(double mx, double my) {
-        int[] d = moveDelta(mx, my);
-        Part part = movingPart;
-        Pin pin = movingPin;
-        movingPart = null;
-        movingPin = null;
-        moveFromX = moveFromY = -1;
-        if (d[0] == 0 && d[1] == 0) {
-            return;
-        }
-        if (part != null) {
-            Part moved = shifted(part, d[0], d[1]);
-            if (moved != null) {
-                replacePart(part, moved); // same place in the list: hand controls keep their state
-                select(moved);
-                rebuild();
-            }
-        } else if (pin != null && design.movePin(pin, pin.x() + d[0], pin.y() + d[1])) {
-            rebuild();
-        }
-    }
-
-    /** How far the mouse drags a knob from one end to the other, in GUI pixels. */
-    private static final double KNOB_TRAVEL = 160;
-    /** The knob in hand, where it stood when taken, and where the mouse took it. */
-    @org.jetbrains.annotations.Nullable
-    private Part turning;
-    private double turnedFrom, turnX, turnY;
-
-    /** Works a hand control in the live preview, as a hand would on the placed board. */
-    private void work(Part p) {
-        int index = design.parts().indexOf(p);
-        double now = preview.control(index);
-        switch (p.kind()) {
-            case SWITCH, SLIDE_SWITCH -> preview.setControl(index, now >= 0.5 ? 0 : 1);
-            case BUTTON, KEY -> {
-                preview.setControl(index, 1);
-                buttonsDown.put(index, animTime + (p.kind() == Kind.KEY ? 0.25 : 0.5));
-            }
-            default -> {} // a knob is turned by dragging: see mouseDragged
-        }
-    }
-
-    /**
-     * A click on a part in the live preview that isn't a hand control: a redstone relay
-     * stands in for the placed board's redstone signal; a failed part is swapped for a new
-     * one (the preview restarts). Returns whether it did anything.
-     */
-    private boolean poke(Part p) {
-        int index = design.parts().indexOf(p);
-        if (index < 0) {
-            return false;
-        }
-        if (previewMelted) {
-            rebuild(); // try again from cold
-            return true;
-        }
-        if (preview.partFailed(index)) {
-            rebuild();
-            return true;
-        }
-        if (p.kind() == Kind.REDSTONE_RELAY) {
-            preview.setRedstone(!preview.redstone());
-            return true;
-        }
-        return false;
-    }
-
-    private void erase(double mx, double my, int x, int y) {
-        Part p = partAt(mx, my);
-        if (p != null) {
-            design.removePart(p);
-            if (p.equals(selected)) {
-                select(null);
-            }
-            rebuild();
-            return;
-        }
-        Pin pin = design.pinAt(x, y);
-        if (pin != null) {
-            design.removePin(pin);
-            rebuild();
-        }
-    }
-
-    @Override
-    public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
-        if (inList(mx, my) && scrollY != 0) {
-            listScroll = Math.max(0, Math.min(maxScroll(), listScroll - (int) Math.signum(scrollY) * 2));
-            return true;
-        }
-        if (inGrid(mx, my) && scrollY != 0) {
-            rotation = (rotation + (scrollY > 0 ? 1 : 3)) & 3;
-            return true;
-        }
-        return super.mouseScrolled(mx, my, scrollX, scrollY);
-    }
-
-    @Override
-    public boolean keyPressed(int key, int scan, int modifiers) {
-        boolean typing = getFocused() instanceof EditBox box && box.isFocused();
-        if (!typing) {
-            if (hasControlDown() && (key == GLFW.GLFW_KEY_Z || key == GLFW.GLFW_KEY_Y)) {
-                if (key == GLFW.GLFW_KEY_Y || hasShiftDown()) {
-                    step(redo, undo);
+        spot("drawers", x, ly, w, lh).wheel(n -> drawers.by(-n * 42));
+        drawers.bar(this, "drawers|", x + w - 8, ly + 2, lh - 4, length, dt);
+        int rw = w - 11;
+        c.clip(x + 2, ly + 2, w - 4, lh - 4);
+        int at = ly + 3 - drawers.at();
+        for (Object row : rows) {
+            int rh = row instanceof Heading ? 14 : 21;
+            if (c.visible(at, rh)) {
+                if (row instanceof Heading heading) {
+                    heading(heading, x + 2, at, rw);
                 } else {
-                    step(undo, redo);
+                    drawer((Tool) row, x + 2, at, rw);
                 }
-                return true;
             }
-            if (key == GLFW.GLFW_KEY_R) {
-                rotation = (rotation + 1) & 3;
-                return true;
-            }
-            if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_4 && key - GLFW.GLFW_KEY_1 < design.layers()) {
-                pickLayer(key - GLFW.GLFW_KEY_1);
-                return true;
-            }
-            if (key == GLFW.GLFW_KEY_V && design.layers() > 1) {
-                if (dragX >= 0 && tool == Tool.WIRE) {
-                    viaHere();
-                } else {
-                    layer = nextSignalLayer();
-                }
-                return true;
-            }
-            if ((key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE) && selected != null) {
-                design.removePart(selected);
-                select(null);
-                rebuild();
-                return true;
-            }
+            at += rh;
         }
-        if (typing && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)) {
-            setFocused(null);
-            return true;
+        if (rows.isEmpty()) {
+            c.text(Component.translatable("voltaic.drafting.no_match"), x + 7, ly + 8, Ink.DIM);
         }
-        return super.keyPressed(key, scan, modifiers);
+        c.unclip();
     }
 
-    // ---- drawing ----------------------------------------------------------------------
-
-    private BoardPainter painter(GuiGraphics g) {
-        return new BoardPainter(g, design, preview, left + GRID_X, top + GRID_Y, CELL, layer, animTime, this::inputHigh);
+    private void heading(Heading heading, int x, int y, int w) {
+        boolean folded = search.isBlank() && FOLDED.contains(heading.category);
+        Spot s = spot("fold" + heading.category, x, y, w, 14).wheel(n -> drawers.by(-n * 42)).press(() -> {
+            if (!FOLDED.remove(heading.category)) {
+                FOLDED.add(heading.category);
+            }
+        });
+        c.fill(x, y, w, 13, s.hot ? 0x30FFE8B0 : 0x18FFE8B0);
+        c.icon(folded ? "right" : "down", x + 1, y, Ink.DIM);
+        c.text(Tool.categoryName(heading.category), x + 15, y + 3, Ink.VOLTS);
+        String n = String.valueOf(heading.count);
+        c.text(n, x + w - 4 - c.font.width(n), y + 3, Ink.FAINT);
     }
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(g, mouseX, mouseY, partialTick);
-        g.fill(left - 2, top - 2, left + W + 2, top + H + 2, FRAME_EDGE);
-        g.fill(left, top, left + W, top + H, FRAME);
-        int gx = left + GRID_X, gy = top + GRID_Y;
-        g.fill(gx - 1, gy - 1, gx + GW + 1, gy + GH + 1, FRAME_EDGE);
-        g.fill(gx, gy, gx + GW, gy + GH, PAPER);
-        for (int i = 0; i <= BoardDesign.WIDTH; i++) {
-            g.fill(gx + i * CELL, gy, gx + i * CELL + 1, gy + GH, PAPER_LINE);
+    private void drawer(Tool t, int x, int y, int w) {
+        Spot s = spot("part" + t.key, x, y, w, 21).wheel(n -> drawers.by(-n * 42)).press(() -> tool = t);
+        if (t == tool) {
+            c.fill(x, y, w, 20, 0x48E7B95B);
+            c.fill(x, y, 2, 20, Ink.VOLTS);
+        } else if (s.hot) {
+            c.fill(x, y, w, 20, 0x20FFE8B0);
         }
-        for (int j = 0; j <= BoardDesign.HEIGHT; j++) {
-            g.fill(gx, gy + j * CELL, gx + GW, gy + j * CELL + 1, PAPER_LINE);
+        if (t.pin != null) {
+            tag(t.pin, "", x + 6, y + 5);
+        } else if (!t.icon.isEmpty()) {
+            c.item(t.icon, x + 4, y + 2);
+        } else {
+            c.text("Aa", x + 6, y + 6, Ink.CREAM);
         }
-        g.fill(left + PANEL_X - 2, gy - 1, left + W - 3, gy + GH + 1, 0xFF2E2116);
+        int colour = t == tool ? 0xFFFFF0C0 : Ink.CREAM;
+        boolean chip = t.kind != null && t.kind.isIntegrated();
+        c.text(c.fit(Component.literal(t.plainName()), w - 27), x + 25, y + (chip ? 2 : 6), colour);
+        if (chip) {
+            c.text(t.kind.marking(), x + 25, y + 11, Ink.FAINT);
+        }
+        if (!t.icon.isEmpty()) {
+            tip(x, y, w, 21, t.icon);
+        }
     }
 
-    @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        this.mouseX = mouseX;
-        this.mouseY = mouseY;
-        super.render(g, mouseX, mouseY, partialTick);
-        g.drawString(font, Component.translatable("voltaic.drafting.supply"), left + GRID_X + 118, top + 6, DIM, false);
-        g.drawString(font, "V", left + GRID_X + 189, top + 6, DIM, false);
-        g.drawString(font, title, left + 4, top + 6, TEXT, false);
+    /** A pin's tag as it is on the sheet. */
+    private void tag(PinKind kind, String number, int x, int y) {
+        int bg = switch (kind) {
+            case VCC -> 0xFFB03020;
+            case GND -> 0xFF303030;
+            case IN -> 0xFF2060A0;
+            case OUT -> 0xFFA07020;
+            case AERIAL -> 0xFFA85A2A;
+            case EARTH -> 0xFF2F7A3A;
+        };
+        String letter = switch (kind) {
+            case VCC -> "+";
+            case GND -> "G";
+            case IN -> "I";
+            case OUT -> "O";
+            case AERIAL -> "A";
+            case EARTH -> "E";
+        } + number;
+        int w = Math.max(13, c.font.width(letter) + 5);
+        c.fill(x, y, w, 11, 0xFF000000);
+        c.fill(x + 1, y + 1, w - 2, 9, bg);
+        c.fill(x + 1, y + 1, w - 2, 1, Ink.mix(bg, 0xFFFFFFFF, 0.3));
+        c.text(letter, x + (w - c.font.width(letter) + 1) / 2, y + 2, 0xFFFFFFFF);
+    }
 
-        BoardPainter painter = painter(g);
+    // ---- the tools ---------------------------------------------------------------------------
+
+    private void tools(int x, int y) {
+        int at = y;
+        at = toolKey(Tool.INTERACT, "hand", x, at);
+        at = toolKey(Tool.MOVE, "move", x, at);
+        at = toolKey(Tool.ERASE, "erase", x, at) + 5;
+        at = toolKey(Tool.WIRE, "trace", x, at);
+        at = toolKey(Tool.JUMPER, "jumper", x, at);
+        at = toolKey(Tool.VIA, "via", x, at);
+        at = toolKey(Tool.TIE, "tie", x, at) + 5;
+        at = act("undo", drawing.canUndo(), x, at, () -> stepped(drawing::undo));
+        at = act("redo", drawing.canRedo(), x, at, () -> stepped(drawing::redo));
+        at = act("clear", !design().parts().isEmpty() || !design().pins().isEmpty(), x, at, () -> stepped(drawing::clear)) + 5;
+        at = act("load", true, x, at, () -> LayoutsScreen.open(this, front, this::loadLayout));
+        act("save", true, x, at, this::saveLayout);
+    }
+
+    private void stepped(Runnable act) {
+        stopTyping(true);
+        act.run();
+        pick(null);
+    }
+
+    private int toolKey(Tool t, String icon, int x, int y) {
+        new Key(this, "tool" + icon, x, y, 20, 19).icon(icon).on(tool == t).works(offered(t))
+            .tip(t.name(), Component.translatable("voltaic.drafting.tip." + icon)).press(() -> tool = t);
+        return y + 20;
+    }
+
+    private int act(String what, boolean works, int x, int y, Runnable act) {
+        new Key(this, what, x, y, 20, 19).icon(what).works(works)
+            .tip(Component.translatable("voltaic.drafting." + what), Component.translatable("voltaic.drafting.tip." + what)).press(act);
+        return y + 20;
+    }
+
+    // ---- the sheet ---------------------------------------------------------------------------
+
+    private void sheet(int size) {
+        c.sprite("shadow", bx - RULE - 4, by - RULE - 3, size + RULE + 8, size + RULE + 9);
+        boolean active = c.over(bx, by, size, size) || held("sheet");
+        rulers(size, active);
+        c.fill(bx, by, size, size, PAPER);
+        for (int i = 1; i < BoardDesign.WIDTH; i++) {
+            int at = (int) Math.round(i * CELL * k), colour = i % 4 == 0 ? PAPER_BOLD : PAPER_LINE;
+            c.fill(bx + at, by, 1, size, colour);
+            c.fill(bx, by + at, size, 1, colour);
+        }
+        spot("sheet", bx, by, size, size).quiet().press(this::press).drag((dx, dy, mx, my) -> dragged(dx, dy))
+            .release(this::letGo).second(this::erase).wheel(n -> rotation = rotation + (n > 0 ? 1 : 3) & 3);
+
+        c.clip(bx, by, size, size);
+        c.g.pose().pushPose();
+        c.g.pose().translate(bx, by, 0);
+        c.g.pose().scale((float) k, (float) k, 1);
+        BoardDesign d = design();
+        BoardPainter painter = painter(d, drawing.nets());
         painter.copperBeneath(solo);
         painter.points(0, 0, BoardDesign.WIDTH - 1, BoardDesign.HEIGHT - 1);
         painter.parts();
         painter.pins();
-        highlightNet(g, mouseX, mouseY);
-        if (selected != null) {
-            int[] b = bounds(selected);
-            g.renderOutline(b[0] - 1, b[1] - 1, b[2] - b[0] + 2, b[3] - b[1] + 2, 0xFFFFD040);
+        if (active) {
+            highlightNet();
         }
-
-        // hover and drag preview
-        if (inGrid(mouseX, mouseY)) {
-            int x = pointX(mouseX), y = pointY(mouseY);
-            g.renderOutline(sx(x) - 3, sy(y) - 3, 7, 7, 0x80FFFFFF);
-            if (moveFromX >= 0 && (movingPart != null || movingPin != null)) {
-                int[] d = moveDelta(mouseX, mouseY);
-                Part moved = movingPart == null ? null : shifted(movingPart, d[0], d[1]);
-                g.pose().pushPose();
-                g.pose().translate(d[0] * CELL, d[1] * CELL, 0);
-                if (moved != null) {
-                    painter.part(movingPart, design.parts().indexOf(movingPart));
-                } else if (movingPin != null) {
-                    painter.pin(movingPin);
-                }
-                g.pose().popPose();
-            } else if (dragX >= 0) {
-                int x1 = x, y1 = y;
-                if (Math.abs(x1 - dragX) >= Math.abs(y1 - dragY)) {
-                    y1 = dragY;
-                } else {
-                    x1 = dragX;
-                }
-                if (tool == Tool.JUMPER && (x1 != dragX || y1 != dragY)) {
-                    int d = dirOf(x1 - dragX, y1 - dragY);
-                    int span = Math.max(2, Math.min(5, Math.abs(x1 - dragX) + Math.abs(y1 - dragY)));
-                    x1 = dragX + BoardDesign.DX[d] * span;
-                    y1 = dragY + BoardDesign.DY[d] * span;
-                } else if (tool != Tool.WIRE && tool.kind != null && (x1 != dragX || y1 != dragY)) {
-                    int d = dirOf(x1 - dragX, y1 - dragY);
-                    int[][] ends = new Part(tool.kind, dragX, dragY, d, tool.kind.defaultValue).terminals();
-                    x1 = ends[ends.length - 1][0];
-                    y1 = ends[ends.length - 1][1];
-                }
-                BoardPainter.line(g, sx(dragX), sy(dragY), sx(x1), sy(y1), 0x90FFFFFF, 1);
-            } else if (tool.kind != null && placedByClick(tool.kind)) {
-                Part ghost = new Part(tool.kind, x, y, rotation, 0);
-                if (BoardDesign.fits(ghost)) {
-                    for (int[] t : ghost.terminals()) {
-                        BoardPainter.line(g, sx(x), sy(y), sx(t[0]), sy(t[1]), 0x60FFFFFF, 1);
-                    }
-                }
+        if (selected != null) {
+            brackets(bounds(selected), 0xFFFFD040);
+        }
+        Pin ringed = pointedPin != null ? pointedPin : selectedPin;
+        if (ringed != null) {
+            brackets(new int[] {at(ringed.x()) - 5, at(ringed.y()) - 4, at(ringed.x()) + 6, at(ringed.y()) + 5}, 0xFFFFD040);
+        }
+        if (active) {
+            ghost(painter);
+        }
+        c.g.pose().popPose();
+        c.unclip();
+        if (d.parts().isEmpty() && d.pins().isEmpty() && !held("sheet")) {
+            List<FormattedCharSequence> lines = c.wrap(Component.translatable("voltaic.drafting.hint"), size - 50);
+            for (int i = 0; i < lines.size(); i++) {
+                c.text(lines.get(i), bx + (size - c.font.width(lines.get(i))) / 2, by + size / 2 - lines.size() * 6 + i * 12, CHALK);
             }
         }
-        renderNote(g);
-        renderList(g, mouseX, mouseY);
-        renderChips(g, mouseX, mouseY);
-        renderPanel(g, mouseX, mouseY);
-        chipTooltip(g, mouseX, mouseY);
-        listTooltip(g, mouseX, mouseY);
+        if (c.over(bx, by, size, size) && dragX < 0 && moveFromX < 0 && turning == null) {
+            readUnderMouse(size);
+        }
+        toast(size);
     }
 
-    /** The net under the mouse on the active layer (its plane, if it is one), else as shown. */
-    private int hoverNet(int x, int y) {
-        if (preview == null) {
-            return -1;
+    private void rulers(int size, boolean active) {
+        c.sprite("ruler", bx, by - RULE, size, RULE);
+        c.sprite("ruler_up", bx - RULE, by, RULE, size);
+        c.fill(bx - RULE, by - RULE, RULE, RULE, 0xFFB07F4B);
+        c.fill(bx - RULE, by - RULE, RULE, 1, 0xFFF4D078);
+        c.sprite("screw_brass_0", bx - RULE + 2, by - RULE + 2, 6, 6);
+        for (int i = 0; i < BoardDesign.WIDTH; i++) {
+            int m = (int) Math.round((i + 0.5) * CELL * k), len = i % 4 == 0 ? 5 : 3;
+            c.fill(bx + m, by - 1 - len, 1, len, 0xFF5E2C1C);
+            c.fill(bx - 1 - len, by + m, len, 1, 0xFF5E2C1C);
         }
-        int net = preview.netAt(layer, x, y);
-        return net >= 0 ? net : BoardPainter.displayNet(design, preview, layer, x, y);
+        if (active) {
+            int half = (int) (CELL * k / 2);
+            int mx = Mth.clamp((int) Math.round((pointAt(px) + 0.5) * CELL * k), half, size - half);
+            int my = Mth.clamp((int) Math.round((pointAt(py) + 0.5) * CELL * k), half, size - half);
+            c.fill(bx + mx - 2, by - RULE + 1, 5, 2, 0xFFB5362D);
+            c.fill(bx + mx - 1, by - RULE + 3, 3, 1, 0xFFB5362D);
+            c.fill(bx + mx, by - RULE + 4, 1, 1, 0xFFB5362D);
+            c.fill(bx - RULE + 1, by + my - 2, 2, 5, 0xFFB5362D);
+            c.fill(bx - RULE + 3, by + my - 1, 1, 3, 0xFFB5362D);
+            c.fill(bx - RULE + 4, by + my, 1, 1, 0xFFB5362D);
+        }
+    }
+
+    private BoardPainter painter(BoardDesign d, @Nullable Board nets) {
+        return new BoardPainter(c.g, d, nets, 0, 0, CELL, drawing.layer(), drawing.time(), drawing::isHigh);
+    }
+
+    /** The middle of a point on the sheet, in its own pixels. */
+    private static int at(int i) {
+        return CELL / 2 + i * CELL;
+    }
+
+    /** The point a place on the sheet belongs to, the nearest on the board. */
+    private static int pointAt(double p) {
+        return Mth.clamp((int) Math.floor(p / CELL), 0, BoardDesign.WIDTH - 1);
+    }
+
+    private void brackets(int[] b, int colour) {
+        int x0 = b[0] - 2, y0 = b[1] - 2, x1 = b[2] + 2, y1 = b[3] + 2;
+        for (int[] q : new int[][] {{x0, y0, 1, 1}, {x1, y0, -1, 1}, {x0, y1, 1, -1}, {x1, y1, -1, -1}}) {
+            c.fill(q[2] > 0 ? q[0] : q[0] - 3, q[1] > y0 ? q[1] - 1 : q[1], 3, 1, colour);
+            c.fill(q[2] > 0 ? q[0] : q[0] - 1, q[3] > 0 ? q[1] : q[1] - 3, 1, 3, colour);
+        }
+    }
+
+    /** The box a part takes on the sheet: x0, y0, x1, y1. */
+    private static int[] bounds(Part p) {
+        int x0 = at(p.x()), y0 = at(p.y()), x1 = x0, y1 = y0;
+        for (int[] t : p.terminals()) {
+            x0 = Math.min(x0, at(t[0]));
+            y0 = Math.min(y0, at(t[1]));
+            x1 = Math.max(x1, at(t[0]));
+            y1 = Math.max(y1, at(t[1]));
+        }
+        return new int[] {x0 - 2, y0 - 2, x1 + 3, y1 + 3};
+    }
+
+    /** What the tool would do here: the part it would lay, the trace it would draw, what it is moving. */
+    private void ghost(BoardPainter painter) {
+        int x = pointAt(px), y = pointAt(py);
+        c.outline(at(x) - 3, at(y) - 3, 7, 7, 0x80FFFFFF);
+        if (moveFromX >= 0) {
+            int dx = x - moveFromX, dy = y - moveFromY;
+            c.g.pose().pushPose();
+            c.g.pose().translate(dx * CELL, dy * CELL, 0);
+            if (movingPart != null && shifted(movingPart, dx, dy) != null) {
+                painter.part(movingPart, design().parts().indexOf(movingPart));
+            } else if (movingPin != null) {
+                painter.pin(movingPin);
+            }
+            c.g.pose().popPose();
+            return;
+        }
+        Part laid = null;
+        if (dragX >= 0) {
+            int[] to = straight(x, y);
+            if (to[0] == dragX && to[1] == dragY) {
+                return;
+            }
+            if (tool == Tool.WIRE) {
+                int copper = design().layers() > 1 ? BoardPainter.layerColor(design(), drawing.layer()) : 0xFFFFFFFF;
+                BoardPainter.line(c.g, at(dragX), at(dragY), at(to[0]), at(to[1]), Ink.alpha(copper, 0.75), 2);
+                c.fill(at(to[0]) - 1, at(to[1]) - 1, 3, 3, 0xFFFFFFFF);
+                return;
+            }
+            laid = dragged(to[0], to[1]);
+        } else if (tool.kind != null && placedByClick(tool.kind) && !tool.kind.isHole()) {
+            laid = new Part(tool.kind, x, y, rotation, tool.kind.defaultValue);
+        }
+        if (laid != null && BoardDesign.fits(laid)) {
+            c.g.flush();
+            c.g.setColor(1, 1, 1, 0.6f);
+            new BoardPainter(c.g, design(), null, 0, 0, CELL, 0, drawing.time(), p -> false).part(laid, 0);
+            c.g.flush();
+            c.g.setColor(1, 1, 1, 1);
+        }
+    }
+
+    /** The end of a drag to (x, y), kept to the longer of its two legs. */
+    private int[] straight(int x, int y) {
+        return Math.abs(x - dragX) >= Math.abs(y - dragY) ? new int[] {x, dragY} : new int[] {dragX, y};
+    }
+
+    /** The part a drag from where it began to (x, y) would lay. */
+    @Nullable
+    private Part dragged(int x, int y) {
+        int dir = Drawing.dirOf(x - dragX, y - dragY);
+        if (dir < 0 || tool.kind == null) {
+            return null;
+        }
+        double value = tool == Tool.JUMPER ? Mth.clamp(Math.abs(x - dragX) + Math.abs(y - dragY), 2, 5) : tool.kind.defaultValue;
+        return new Part(tool.kind, dragX, dragY, dir, value);
     }
 
     /** On a layered board, rings every point on every layer that's joined to the one under the mouse. */
-    private void highlightNet(GuiGraphics g, int mx, int my) {
-        if (design.layers() == 1 || preview == null || !inGrid(mx, my) || dragX >= 0 || moveFromX >= 0) {
+    private void highlightNet() {
+        Board nets = drawing.nets();
+        if (design().layers() == 1 || nets == null || dragX >= 0 || moveFromX >= 0) {
             return;
         }
-        int net = hoverNet(pointX(mx), pointY(my));
+        int net = netUnder(nets, pointAt(px), pointAt(py));
         if (net < 0) {
             return;
         }
         for (int i = 0; i < BoardDesign.WIDTH; i++) {
             for (int j = 0; j < BoardDesign.HEIGHT; j++) {
-                for (int l = 0; l < design.layers(); l++) {
-                    if (!design.isPlane(l) && preview.netAt(l, i, j) == net) {
-                        g.renderOutline(sx(i) - 3, sy(j) - 3, 7, 7, 0x70FFFFFF);
+                for (int l = 0; l < design().layers(); l++) {
+                    if (!design().isPlane(l) && nets.netAt(l, i, j) == net) {
+                        c.outline(at(i) - 3, at(j) - 3, 7, 7, 0x70FFFFFF);
                         break;
                     }
                 }
@@ -1612,152 +678,612 @@ public class DraftingTableScreen extends Screen {
         }
     }
 
-    private void renderPanel(GuiGraphics g, int mouseX, int mouseY) {
-        int x = left + PANEL_X, y = top + GRID_Y + 2;
-        // status
-        if (simError != null) {
-            g.drawString(font, Component.translatable("voltaic.drafting.sim_error"), x, y, BAD, false);
-        } else if (design.parts().isEmpty() && design.pins().isEmpty()) {
-            g.drawWordWrap(font, Component.translatable("voltaic.drafting.hint"), x, y, PANEL_W, DIM);
-        } else if (preview != null && !preview.problems().isEmpty()) {
-            // only the first problem fits above the pin list; the rest follow once it's fixed
-            Board.Problem first = preview.problems().get(0);
-            Component text = Component.translatable("voltaic.board.problem." + first.name().toLowerCase(Locale.ROOT));
-            g.drawWordWrap(font, text, x, y, PANEL_W, BAD);
-            int more = preview.problems().size() - 1;
-            if (more > 0) {
-                g.drawString(font, Component.translatable("voltaic.drafting.more", more), x, y + font.split(text, PANEL_W).size() * 9, BAD, false);
-            }
-        } else if (previewMelted) {
-            g.drawWordWrap(font, Component.translatable("voltaic.drafting.melted_status"), x, y, PANEL_W, BAD);
-        } else {
-            boolean slow = realtime < 0.95;
-            g.drawString(font, slow ? Component.translatable("voltaic.drafting.slow",
-                    String.format(Locale.ROOT, "%.0f", realtime * 100))
-                : Component.translatable("voltaic.drafting.live"), x, y, slow ? 0xFFE0C040 : GOOD, false);
-            double i = preview.supplyCurrent();
-            g.drawString(font, Units.si(i, "A") + "  " + Units.si(i * design.supplyVoltage(), "W"), x, y + 12, TEXT, false);
-            Copper.Segment hot = preview.copper() == null ? null : preview.copper().hottest();
-            if (hot != null && hot.temperature() >= 40) {
-                g.drawString(font, Component.translatable("voltaic.drafting.copper_temp",
-                        String.format(Locale.ROOT, "%.0f", hot.temperature())), x, y + 24,
-                    hot.temperature() >= Copper.SCORCHING ? BAD : 0xFFE0A040, false);
-            }
-        }
+    /** The net at a point on the active layer (its plane, if it is one), else as shown. */
+    private int netUnder(Board nets, int x, int y) {
+        int net = nets.netAt(drawing.layer(), x, y);
+        return net >= 0 ? net : BoardPainter.displayNet(design(), nets, drawing.layer(), x, y);
+    }
 
-        // pins; on an empty board the hint has their place
-        int py = top + GRID_Y + 52;
-        boolean empty = design.parts().isEmpty() && design.pins().isEmpty();
-        if (!empty) {
-            g.drawString(font, Component.translatable("voltaic.drafting.pins"), x, py - 11, DIM, false);
+    /** A box by the mouse with what is there: a part and its current, or the voltage of the copper. */
+    private void readUnderMouse(int size) {
+        int x = pointAt(px), y = pointAt(py);
+        List<Component> lines = new ArrayList<>();
+        List<Integer> colours = new ArrayList<>();
+        Part p = partAt();
+        if (p == null || p.kind() == Kind.WIRE) {
+            Part owner = leadOwner(x, y);
+            p = owner != null ? owner : p;
         }
-        // the signal pins, as many as fit; click an input pin on the board to switch it
-        int rows = 0, signals = 0;
-        for (int i = 0; i < design.pins().size(); i++) {
-            Pin pin = design.pins().get(i);
-            if (pin.kind() != PinKind.IN && pin.kind() != PinKind.OUT) {
-                continue;
-            }
-            signals++;
-            if (rows == 4) {
-                continue;
-            }
-            int row = py + rows++ * 12 + 2;
-            g.drawString(font, font.plainSubstrByWidth(pin.name().isEmpty() ? pin.label() : pin.name(), 38), x, row, TEXT, false);
-            if (pin.kind() == PinKind.IN) {
-                g.drawString(font, inputHigh(pin) ? "HIGH" : "LOW", x + 40, row, inputHigh(pin) ? GOOD : DIM, false);
-            } else if (live()) {
-                g.drawString(font, Units.si(preview.pinVoltage(i), "V"), x + 40, row, 0xFFFFC060, false);
-            }
+        Board live = drawing.live();
+        int index = p == null ? -1 : design().parts().indexOf(p);
+        Pin pin = design().pinAt(x, y);
+        if (pin != null) {
+            lines.add(Component.translatable("voltaic.drafting.pin_name", pin.label()).append(pin.name().isEmpty() ? "" : "  " + pin.name()));
+            colours.add(Ink.CREAM);
         }
-        if (signals > rows) {
-            g.drawString(font, Component.translatable("voltaic.drafting.more", signals - rows), x, py + rows * 12 + 2, DIM, false);
-        } else if (signals == 0 && !empty) {
-            g.drawString(font, "-", x, py + 2, DIM, false);
-        }
-
-        // selected part
-        int sy = top + GRID_Y + 110;
-        if (selectedPin != null && design.pinAt(selectedPin.x(), selectedPin.y()) != null) {
-            Pin pin = design.pinAt(selectedPin.x(), selectedPin.y());
-            g.drawString(font, Component.translatable("voltaic.drafting.pin_name", pin.label()), x, sy, TEXT, false);
-            if (pin.kind() == PinKind.VCC) {
-                g.drawString(font, "V", x + 100, top + GRID_Y + 124, DIM, false);
+        if (p != null && p.kind() != Kind.WIRE) {
+            String lead = leadUnder(p, x, y);
+            lines.add(Component.literal(PartSymbols.describe(p, index, null, labelKeyOf(p.kind())) + (lead == null ? "" : "  " + lead)));
+            colours.add(Ink.CREAM);
+            if (live != null && index >= 0 && p.kind() != Kind.LABEL) {
+                boolean failed = live.partFailed(index);
+                lines.add(failed ? Component.translatable("voltaic.drafting.failed")
+                    : Component.literal(CreativeParam.si(Math.abs(live.partCurrent(index)), "A")));
+                colours.add(failed ? Ink.BAD : Ink.AMPS);
             }
         }
-        if (selected != null) {
-            g.drawString(font, Component.translatable(labelKeyOf(selected.kind())),
-                x, sy, TEXT, false);
-            if (selected.kind().hasValue()) {
-                g.drawString(font, PartSymbols.valueNote(selected), x + 60, top + GRID_Y + 124, DIM, false);
-            }
-            int index = design.parts().indexOf(selected);
-            if (live() && index >= 0) {
-                g.drawString(font, Units.si(Math.abs(preview.partCurrent(index)), "A"), x, top + GRID_Y + 138, 0xFFFFE070, false);
-            }
-        }
-
-        // cost
-        StringBuilder bom = new StringBuilder();
-        for (var e : CircuitCardItem.billOfMaterials(design).entrySet()) {
-            bom.append(bom.isEmpty() ? "" : "  ").append(e.getValue()).append(' ').append(e.getKey().code);
-        }
-        int cy = top + GRID_Y + 156;
-        if (design.layers() > 1) {
-            // what the copper takes to make: layers, plated holes, vias
-            int count = 0;
-            for (boolean h : holes) {
-                count += h ? 1 : 0;
-            }
-            Component fab = Component.translatable("voltaic.drafting.fab", design.layers(), count,
-                design.partCount(Kind.VIA) + design.partCount(Kind.TIE));
-            cy = top + GRID_Y + 150;
-            g.drawWordWrap(font, fab, x, cy, PANEL_W, 0xFFB8C4D0);
-            cy += font.split(fab, PANEL_W).size() * 9 + 1;
-        }
-        Component cost = creative ? Component.translatable("voltaic.drafting.cost_creative")
-            : Component.translatable("voltaic.drafting.cost", design.layers());
-        g.drawWordWrap(font, cost, x, cy, PANEL_W, DIM);
-        cy += font.split(cost, PANEL_W).size() * 9;
-        g.drawWordWrap(font, Component.literal(bom.isEmpty() ? "-" : bom.toString()), x, cy, PANEL_W, DIM);
-
-        // hover readout
-        if (inGrid(mouseX, mouseY)) {
-            String text = null;
-            Part p = partAt(mouseX, mouseY);
-            if (p == null || p.kind() == Kind.WIRE) {
-                Part owner = leadOwner(pointX(mouseX), pointY(mouseY));
-                p = owner != null ? owner : p;
-            }
-            int index = p == null ? -1 : design.parts().indexOf(p);
-            if (p != null && p.kind() != Kind.WIRE) {
-                text = PartSymbols.describe(p, index, live() ? preview : null, labelKeyOf(p.kind()));
-                String lead = leadUnder(p, pointX(mouseX), pointY(mouseY));
-                if (lead != null) {
-                    text += " [" + lead + "]";
-                }
-            } else if (live()) {
-                int net = hoverNet(pointX(mouseX), pointY(mouseY));
-                if (net >= 0) {
-                    text = Units.si(preview.netVoltage(net), "V");
-                    Copper c = preview.copper();
-                    if (p != null && p.kind() == Kind.WIRE && c != null && !Double.isNaN(c.partCurrent(index))) {
-                        // the trace as metal: the current in it and how hot that makes it
-                        text += "  " + Units.si(c.partCurrent(index), "A")
-                            + String.format(Locale.ROOT, "  %.0f \u00b0C", c.partTemperature(index));
+        if (live != null) {
+            int net = netUnder(live, x, y);
+            if (net >= 0) {
+                lines.add(Component.literal(CreativeParam.si(settled(live.netVoltage(net)), "V")));
+                colours.add(Ink.VOLTS);
+                Copper copper = live.copper();
+                if (p != null && p.kind() == Kind.WIRE && copper != null && !Double.isNaN(copper.partCurrent(index))) {
+                    // the trace as metal: the current in it and how hot that makes it
+                    lines.add(Component.literal(CreativeParam.si(Math.abs(copper.partCurrent(index)), "A")));
+                    colours.add(Ink.AMPS);
+                    if (copper.partTemperature(index) >= 40) {
+                        lines.add(Component.literal(String.format(Locale.ROOT, "%.0f °C", copper.partTemperature(index))));
+                        colours.add(Ink.WATTS);
                     }
                 }
             }
-            if (text != null) {
-                g.renderTooltip(font, Component.literal(text), mouseX, mouseY);
+        }
+        if (!lines.isEmpty()) {
+            beside(lines, colours, bx, by, size, size);
+        }
+    }
+
+    /** The latest note, along the bottom of the sheet. */
+    private void toast(int size) {
+        if (noteText == null || drawing.time() >= noteUntil) {
+            return;
+        }
+        List<FormattedCharSequence> lines = c.wrap(noteText, size - 46);
+        int h = lines.size() * 10 + 12, y = by + size - h - 5;
+        above(() -> {
+            c.sprite("note", bx + 5, y, size - 10, h);
+            c.icon(noteBad ? "close" : "check", bx + 12, y + h / 2 - 6, noteBad ? Ink.BAD : Ink.GOOD);
+            for (int i = 0; i < lines.size(); i++) {
+                c.text(lines.get(i), bx + 30, y + 6 + i * 10, Ink.CREAM);
+            }
+        });
+    }
+
+    // ---- how the circuit does ------------------------------------------------------------------
+
+    private void status(int x, int y, int w, int h) {
+        int ty = y + (h - 8) / 2;
+        Board live = drawing.live(), nets = drawing.nets();
+        boolean empty = design().parts().isEmpty() && design().pins().isEmpty();
+        Component text;
+        String lamp;
+        if (drawing.broken()) {
+            text = Component.translatable("voltaic.drafting.sim_error");
+            lamp = "red";
+        } else if (empty) {
+            text = Component.translatable("voltaic.drafting.blank");
+            lamp = "off";
+        } else if (nets != null && !nets.problems().isEmpty()) {
+            text = Component.translatable("voltaic.board.problem." + nets.problems().get(0).name().toLowerCase(Locale.ROOT));
+            lamp = "red";
+        } else if (drawing.melted()) {
+            text = Component.translatable("voltaic.drafting.melted_status");
+            lamp = "red";
+        } else {
+            boolean slow = drawing.speed() < 0.95;
+            text = Component.translatable(slow ? "voltaic.drafting.slow" : "voltaic.drafting.live");
+            lamp = slow ? "amber" : "green";
+        }
+        lamp(x + 2, ty - 1, lamp, !lamp.equals("off"));
+        int tx = x + 16;
+        if (live == null || empty || drawing.melted()) {
+            List<FormattedCharSequence> lines = c.wrap(text, w - 18);
+            int ly = lines.size() > 1 ? y + h / 2 - 10 : ty;
+            for (int i = 0; i < Math.min(2, lines.size()); i++) {
+                write(lines.get(i), tx, ly + i * 10, front.ink);
+            }
+            return;
+        }
+        write(text, tx, ty);
+        double amps = Math.abs(live.supplyCurrent()) < 1e-8 ? 0 : live.supplyCurrent();
+        int ww = 64, at = x + w - 2 * ww - 3, wy = y + (h - 16) / 2;
+        reading(at, wy, ww, 16, CreativeParam.si(amps, "A"), false, Ink.AMPS);
+        tip(at, wy, ww, 16, Component.translatable("voltaic.drafting.supply_current"), null);
+        reading(at + ww + 3, wy, ww, 16, CreativeParam.si(amps * design().supplyVoltage(), "W"), false, Ink.WATTS);
+        tip(at + ww + 3, wy, ww, 16, Component.translatable("voltaic.drafting.supply_power"), null);
+        Copper.Segment hot = live.copper() == null ? null : live.copper().hottest();
+        if (hot != null && hot.temperature() >= 40) {
+            String t = String.format(Locale.ROOT, "%.0f °C", hot.temperature());
+            reading(at - 51, wy, 48, 16, t, false, hot.temperature() >= Copper.SCORCHING ? Ink.BAD : Ink.WARN);
+            tip(at - 51, wy, 48, 16, Component.translatable("voltaic.drafting.copper_temp"), null);
+        }
+    }
+
+    // ---- the right-hand side ---------------------------------------------------------------------
+
+    private void side(int x, int y, int w, int h) {
+        int layersHigh = design().layers() > 1 ? 45 : 25;
+        layers(x, y, w, layersHigh);
+        int plot = 22, costHigh = 62, pickedHigh = 72;
+        pins(x, y + layersHigh + 4, w, h - layersHigh - costHigh - pickedHigh - plot - 16);
+        picked(x, y + h - plot - costHigh - pickedHigh - 8, w, pickedHigh);
+        takes(x, y + h - plot - costHigh - 4, w, costHigh);
+        plot(x, y + h - plot, w, plot);
+    }
+
+    private void layers(int x, int y, int w, int h) {
+        group(x, y, w, h);
+        Component name = Component.translatable("voltaic.drafting.layers");
+        write(name, x + 6, y + 8);
+        int at = x + w - 4 - 3 * 21;
+        for (int n : new int[] {1, 2, 4}) {
+            new Key(this, "stack" + n, at, y + 4, 20, 17).label(String.valueOf(n)).on(design().layers() == n)
+                .tip(Component.translatable("voltaic.drafting.stack", n), Component.translatable("voltaic.drafting.stack.tip")).press(() -> {
+                    if (drawing.layers(n)) {
+                        pick(null);
+                    }
+                });
+            at += 21;
+        }
+        int count = design().layers();
+        if (count == 1) {
+            return;
+        }
+        int ry = y + 24;
+        at = x + 4;
+        for (int l = 0; l < count; l++) {
+            int layer = l;
+            Component which = Component.translatable(l == 0 ? "voltaic.drafting.layer.top" : l == count - 1 ? "voltaic.drafting.layer.bottom"
+                : "voltaic.drafting.layer.inner", l);
+            new Key(this, "layer" + l, at, ry, 19, 17).label(l == 0 ? "T" : l == count - 1 ? "B" : String.valueOf(l))
+                .cap(BoardPainter.layerColor(design(), l)).on(l == drawing.layer())
+                .tip(which, Component.translatable("voltaic.drafting.layer.tip", l + 1)).press(() -> drawing.layer(layer));
+            at += 20;
+        }
+        new Key(this, "solo", at + 2, ry, 19, 17).icon(solo ? "eye_off" : "eye").on(solo)
+            .tip(Component.translatable("voltaic.drafting.solo"), Component.translatable("voltaic.drafting.solo.tip")).press(() -> solo = !solo);
+        if (design().canBePlane(drawing.layer())) {
+            Component plane = Component.translatable("voltaic.drafting.plane");
+            new Key(this, "plane", at + 23, ry, x + w - 4 - at - 23, 17).label(plane).on(design().isPlane(drawing.layer()))
+                .tip(plane, Component.translatable("voltaic.drafting.plane.tip")).press(drawing::togglePlane);
+        }
+    }
+
+    private void pins(int x, int y, int w, int h) {
+        group(x, y, w, h);
+        write(Component.translatable("voltaic.drafting.pins"), x + 6, y + 4);
+        List<Pin> pins = design().pins();
+        pointedPin = null;
+        if (pins.isEmpty()) {
+            c.text(Component.translatable("voltaic.drafting.none"), x + 6, y + 18, front.faint);
+            return;
+        }
+        int ly = y + 14, lh = h - 17, length = pins.size() * 15;
+        spot("pins", x + 2, ly, w - 4, lh).wheel(n -> pinScroll.by(-n * 30));
+        pinScroll.bar(this, "pins|", x + w - 9, ly, lh, length, dt);
+        int rw = w - (length > lh ? 13 : 6);
+        Board live = drawing.live();
+        c.clip(x + 2, ly, w - 4, lh);
+        for (int i = 0; i < pins.size(); i++) {
+            Pin pin = pins.get(i);
+            int ry = ly + i * 15 - pinScroll.at();
+            if (!c.visible(ry, 15)) {
+                continue;
+            }
+            Spot s = spot("pin" + i, x + 3, ry, rw, 14).wheel(n -> pinScroll.by(-n * 30)).press(() -> {
+                pick(null);
+                selectedPin = pin;
+            });
+            if (s.hot) {
+                pointedPin = pin;
+            }
+            if (s.hot || pin.equals(selectedPin)) {
+                c.fill(x + 3, ry, rw, 14, pin.equals(selectedPin) ? 0x38FFE8B0 : 0x20FFE8B0);
+            }
+            boolean numbered = pin.index() > 1 || pin.kind() == PinKind.IN || pin.kind() == PinKind.OUT;
+            tag(pin.kind(), numbered ? String.valueOf(pin.index()) : "", x + 5, ry + 1);
+            int right = x + 3 + rw;
+            if (pin.kind() == PinKind.IN) {
+                boolean on = drawing.isHigh(pin);
+                new Key(this, "high" + i, right - 32, ry, 31, 14).label(Component.translatable(on ? "voltaic.drafting.high" : "voltaic.drafting.low"))
+                    .on(on).works(live != null).press(() -> drawing.flip(pin)).wheel(n -> pinScroll.by(-n * 30));
+                right -= 35;
+            } else if (pin.kind() == PinKind.VCC || live != null && pin.kind() != PinKind.GND) {
+                String v = CreativeParam.si(pin.kind() == PinKind.VCC ? design().supplyOf(pin) : settled(live.pinVoltage(i)), "V");
+                c.text(v, right - 3 - c.font.width(v), ry + 3, pin.kind() == PinKind.VCC ? Ink.DIM : Ink.VOLTS);
+                right -= c.font.width(v) + 6;
+            }
+            int nx = x + 26;
+            c.text(c.fit(Component.literal(pin.name()), right - nx), nx, ry + 3, front == Front.VIOLET ? front.ink : Ink.CREAM);
+        }
+        c.unclip();
+    }
+
+    /** What is picked, and its value to change. */
+    private void picked(int x, int y, int w, int h) {
+        group(x, y, w, h);
+        if (selectedPin != null && design().pinAt(selectedPin.x(), selectedPin.y()) == null) {
+            selectedPin = null;
+        }
+        if (selected != null && !design().parts().contains(selected)) {
+            selected = null;
+        }
+        if (selected != null) {
+            pickedPart(selected, x, y, w, h);
+        } else if (selectedPin != null) {
+            pickedPin(design().pinAt(selectedPin.x(), selectedPin.y()), x, y, w);
+        } else {
+            List<FormattedCharSequence> lines = c.wrap(Component.translatable("voltaic.drafting.nothing_picked"), w - 14);
+            for (int i = 0; i < lines.size(); i++) {
+                c.text(lines.get(i), x + 7, y + (h - lines.size() * 10) / 2 + i * 10, front.faint);
             }
         }
+    }
+
+    private void pickedPart(Part p, int x, int y, int w, int h) {
+        Tool t = Tool.of(p.kind());
+        c.sprite("drawer", x + 5, y + 5, 20, 20);
+        if (!t.icon.isEmpty()) {
+            c.item(t.icon, x + 7, y + 7);
+            tip(x + 5, y + 5, 20, 20, t.icon);
+        }
+        List<FormattedCharSequence> name = c.wrap(Component.literal(t.plainName()), w - 34);
+        for (int i = 0; i < Math.min(2, name.size()); i++) {
+            write(name.get(i), x + 30, y + (name.size() > 1 ? 6 : 11) + i * 10, front.ink);
+        }
+        int ry = y + 30;
+        Kind kind = p.kind();
+        if (kind == Kind.LED || kind == Kind.SEVEN_SEGMENT) {
+            for (int i = 1; i <= 5; i++) {
+                int colour = i;
+                new Key(this, "colour" + i, x + 5 + (i - 1) * 21, ry, 20, 16).cap(PartSymbols.ledColour(i)).label(Math.round(p.value()) == i ? "●" : "")
+                    .on(true).tip(Component.translatable("voltaic.drafting.led_colour." + i), null).press(() -> change(p, p.withValue(colour)));
+            }
+        } else if (kind.hasText()) {
+            field("text", x + 5, ry, w - 10, 16, p.text(), PartSymbols.valueNote(p), true, s -> {
+                if (selected != null && selected.kind().hasText()) {
+                    change(selected, selected.withText(s.length() > Part.MAX_TEXT ? s.substring(0, Part.MAX_TEXT) : s));
+                }
+            });
+        } else if (kind.hasValue()) {
+            number("value", x + 5, ry, w - 10, 16, engineering(p.value(), kind.unit), false, Ink.OTHER, true, BoardDesign.formatValue(p.value()),
+                s -> {
+                    double v = typed(s);
+                    if (selected != null && selected.kind().hasValue() && !Double.isNaN(v)) {
+                        change(selected, selected.withValue(selected.kind().clampValue(v)));
+                    }
+                }, n -> change(p, p.withValue(kind.clampValue(CreativeParam.ladder(p.value(), n)))));
+            tip(x + 5, ry, w - 10, 16, Component.translatable("voltaic.drafting.value"), Component.translatable("voltaic.drafting.value.tip",
+                engineering(kind.minValue, kind.unit), engineering(kind.maxValue, kind.unit)));
+        } else if (kind.isIntegrated()) {
+            c.text(kind.marking(), x + 7, ry + 4, front.faint);
+        }
+        int ky = y + h - 21;
+        Board live = drawing.live();
+        int index = design().parts().indexOf(p);
+        if (live != null && index >= 0 && kind != Kind.LABEL && !kind.isTrace() && !kind.isHole()) {
+            String amps = CreativeParam.si(Math.abs(live.partCurrent(index)), "A");
+            reading(x + 5, ky + 1, w - 52, 16, amps, false, Ink.AMPS);
+            tip(x + 5, ky + 1, w - 52, 16, Component.translatable("voltaic.drafting.part_current"), null);
+        }
+        Part turned = p.turned();
+        new Key(this, "turn", x + w - 45, ky, 20, 17).icon("reset").works(BoardDesign.fits(turned) && !kind.isHole())
+            .tip(Component.translatable("voltaic.drafting.turn"), null).press(() -> change(p, turned));
+        new Key(this, "remove", x + w - 24, ky, 20, 17).icon("clear").tip(Component.translatable("voltaic.drafting.remove"), null).press(() -> {
+            drawing.remove(p);
+            pick(null);
+        });
+    }
+
+    private void pickedPin(Pin pin, int x, int y, int w) {
+        tag(pin.kind(), pin.index() > 0 ? String.valueOf(pin.index()) : "", x + 6, y + 7);
+        write(Component.translatable("voltaic.drafting.tool." + switch (pin.kind()) {
+            case VCC -> "vcc";
+            case GND -> "gnd";
+            case IN -> "input";
+            case OUT -> "output";
+            case AERIAL -> "aerial";
+            case EARTH -> "earth";
+        }), x + 30, y + 9);
+        field("pin", x + 5, y + 25, w - 10, 16, pin.name(), Component.translatable("voltaic.drafting.pin_name_hint"), true, s -> {
+            Pin now = selectedPin == null ? null : design().pinAt(selectedPin.x(), selectedPin.y());
+            String name = s.length() > Pin.MAX_NAME ? s.substring(0, Pin.MAX_NAME) : s;
+            if (now != null && !now.name().equals(name.strip())) {
+                selectedPin = design().renamePin(now, name);
+            }
+        });
+        if (pin.kind() == PinKind.VCC) {
+            double v = design().supplyOf(pin);
+            number("pinvolts", x + 5, y + 45, w - 32, 16, engineering(v, "V"), false, Ink.VOLTS, true, BoardDesign.formatValue(v),
+                s -> setPinVolts(typed(s)), n -> setPinVolts(CreativeParam.ladder(v, n)));
+            tip(x + 5, y + 45, w - 32, 16, Component.translatable("voltaic.drafting.pin_supply"), Component.translatable("voltaic.drafting.pin_supply.tip"));
+        }
+        new Key(this, "remove", x + w - 24, y + 44, 20, 17).icon("clear").tip(Component.translatable("voltaic.drafting.remove"), null).press(() -> {
+            drawing.remove(pin);
+            pick(null);
+        });
+    }
+
+    private void setPinVolts(double v) {
+        Pin pin = selectedPin == null ? null : design().pinAt(selectedPin.x(), selectedPin.y());
+        if (pin != null && pin.kind() == PinKind.VCC && v >= 0.1 && v <= 1000 && v != design().supplyOf(pin)) {
+            design().setPinVolts(pin, v);
+            selectedPin = design().pinAt(pin.x(), pin.y());
+            drawing.rebuild();
+        }
+    }
+
+    /** The parts the board takes, as they lie in the drawers. */
+    private void takes(int x, int y, int w, int h) {
+        group(x, y, w, h);
+        write(Component.translatable("voltaic.drafting.parts"), x + 6, y + 4);
+        BoardDesign d = design();
+        int vias = d.partCount(Kind.VIA) + d.partCount(Kind.TIE);
+        if (d.layers() > 1) {
+            Component holes = Component.translatable("voltaic.drafting.holes", drawing.holeCount());
+            int hw = c.font.width(holes);
+            c.text(holes, x + w - 6 - hw, y + 4, front.faint);
+            tip(x + w - 6 - hw, y + 3, hw, 10, Component.translatable("voltaic.drafting.fab", d.layers(), drawing.holeCount(), vias), null);
+        }
+        List<Map.Entry<Kind, Integer>> bom = List.copyOf(CircuitCardItem.billOfMaterials(d).entrySet());
+        int across = (w - 8) / 21, room = across * 2;
+        for (int i = 0; i < Math.min(bom.size(), room); i++) {
+            int ix = x + 4 + i % across * 21, iy = y + 15 + i / across * 22;
+            c.sprite("drawer", ix, iy, 20, 20);
+            if (i == room - 1 && bom.size() > room) {
+                String more = "+" + (bom.size() - room + 1);
+                c.text(more, ix + 10 - c.font.width(more) / 2, iy + 6, Ink.CREAM);
+                continue;
+            }
+            ItemStack stack = Tool.of(bom.get(i).getKey()).icon;
+            count(stack, ix + 2, iy + 2, bom.get(i).getValue());
+            tip(ix, iy, 20, 20, stack);
+        }
+    }
+
+    private void plot(int x, int y, int w, int h) {
+        int kx = x;
+        if (!creative && minecraft.player != null) {
+            // what the plotter wants, in red while the player hasn't got it
+            ItemStack film = VoltaicItems.ACETATE_FILM.asStack(), ink = new ItemStack(Items.INK_SAC);
+            int films = design().layers();
+            boolean free = minecraft.player.isCreative();
+            boolean hasFilm = free || minecraft.player.getInventory().countItem(film.getItem()) >= films;
+            boolean hasInk = free || minecraft.player.getInventory().countItem(Items.INK_SAC) >= 1;
+            c.sprite("drawer", x, y + 1, 20, 20);
+            count(film, x + 2, y + 3, films);
+            tip(x, y + 1, 20, 20, film.getHoverName(), hasFilm ? null : Component.translatable("voltaic.drafting.lacking"));
+            c.sprite("drawer", x + 21, y + 1, 20, 20);
+            c.item(ink, x + 23, y + 3);
+            tip(x + 21, y + 1, 20, 20, ink.getHoverName(), hasInk ? null : Component.translatable("voltaic.drafting.lacking"));
+            if (!hasFilm) {
+                c.outline(x, y + 1, 20, 20, 0xFFB5362D);
+            }
+            if (!hasInk) {
+                c.outline(x + 21, y + 1, 20, 20, 0xFFB5362D);
+            }
+            kx = x + 45;
+        }
+        Component name = Component.translatable(creative ? "voltaic.drafting.print" : "voltaic.drafting.plot");
+        new Key(this, "print", kx, y, x + w - kx, h).icon("print").label(name).cream().works(!design().parts().isEmpty() || !design().pins().isEmpty())
+            .tip(name, Component.translatable(creative ? "voltaic.drafting.print.tip" : "voltaic.drafting.plot.tip")).press(() -> {
+                stopTyping(true);
+                send(true);
+            });
+    }
+
+    // ---- the mouse on the sheet --------------------------------------------------------------
+
+    /** Takes the mouse to where it was when it did something, which is later than the last frame. */
+    private void aim() {
+        px = (atX - bx) / k;
+        py = (atY - by) / k;
+    }
+
+    private void press() {
+        aim();
+        int x = pointAt(px), y = pointAt(py);
+        Part p = partAt();
+        Board live = drawing.live();
+        if (tool == Tool.ERASE) {
+            erase();
+        } else if (tool == Tool.INTERACT) {
+            if (p != null && p.kind().isContinuousControl() && live != null) {
+                pick(p);
+                turning = p;
+                turnedFrom = live.control(design().parts().indexOf(p));
+                turnedBy = 0;
+            } else {
+                interact(p, x, y);
+            }
+        } else if (tool == Tool.MOVE) {
+            // pick up the part under the mouse (or the pin, where there's no part)
+            pick(p);
+            movingPart = p;
+            movingPin = p == null ? design().pinAt(x, y) : null;
+            selectedPin = movingPin;
+            moveFromX = x;
+            moveFromY = y;
+        } else if (tool.pin != null) {
+            drawing.pin(tool.pin, x, y);
+        } else if (tool.kind.isHole()) {
+            drawing.hole(tool.kind, x, y);
+        } else if (tool == Tool.WIRE && design().isPlane(drawing.layer())) {
+            note(Component.translatable("voltaic.drafting.plane_no_traces"), true);
+        } else if (placedByClick(tool.kind)) {
+            Part there = bodyAt(x, y);
+            if (there != null) {
+                Part turned = there.turned();
+                if (BoardDesign.fits(turned)) {
+                    change(there, turned);
+                }
+                return;
+            }
+            lay(new Part(tool.kind, x, y, rotation, tool.kind.defaultValue));
+        } else {
+            dragX = x;
+            dragY = y;
+        }
+    }
+
+    private void lay(@Nullable Part p) {
+        if (p != null && BoardDesign.fits(p)) {
+            drawing.add(p);
+            pick(p);
+        }
+    }
+
+    private void dragged(double dx, double dy) {
+        aim();
+        if (turning != null) {
+            Board live = drawing.live();
+            int index = design().parts().indexOf(turning);
+            turnedBy += dx - dy;
+            if (index >= 0 && live != null) {
+                live.setControl(index, Math.round(Mth.clamp(turnedFrom + turnedBy / KNOB_TRAVEL, 0, 1) * 1000) / 1000.0);
+                note(Component.literal(CircuitBoardBlockEntity.knobText(turning, live.control(index))), false);
+            }
+        } else if (tool == Tool.ERASE) {
+            erase();
+        }
+    }
+
+    private void letGo() {
+        aim();
+        turning = null;
+        int x = pointAt(px), y = pointAt(py);
+        if (moveFromX >= 0) {
+            drop(x - moveFromX, y - moveFromY);
+            return;
+        }
+        if (dragX < 0) {
+            return;
+        }
+        int[] to = straight(x, y);
+        Part laid = dragged(to[0], to[1]);
+        int fromX = dragX, fromY = dragY;
+        dragX = dragY = -1;
+        if (to[0] == fromX && to[1] == fromY) {
+            interact(partAt(), fromX, fromY);
+        } else if (tool == Tool.WIRE) {
+            drawing.trace(fromX, fromY, to[0], to[1]);
+            pick(null);
+        } else if (laid != null) {
+            int[][] t = laid.terminals();
+            boolean step = t.length == 2 && Math.abs(t[1][0] - fromX) + Math.abs(t[1][1] - fromY) == 1;
+            if (!step) {
+                lay(laid); // a part that spans more than one step (a gauge, a bulb, a fuse holder)
+            } else if (BoardDesign.fits(laid)) {
+                drawing.addOnEdge(laid);
+                pick(laid);
+            }
+        }
+    }
+
+    /** The part moved by (dx, dy), or null if it would leave the board. */
+    @Nullable
+    private static Part shifted(Part p, int dx, int dy) {
+        Part q = new Part(p.kind(), p.x() + dx, p.y() + dy, p.dir(), p.value(), p.layer(), p.text());
+        return BoardDesign.fits(q) ? q : null;
+    }
+
+    private void drop(int dx, int dy) {
+        Part part = movingPart;
+        Pin pin = movingPin;
+        movingPart = null;
+        movingPin = null;
+        moveFromX = moveFromY = -1;
+        if (dx == 0 && dy == 0) {
+            return;
+        }
+        if (part != null) {
+            Part moved = shifted(part, dx, dy);
+            if (moved != null) {
+                change(part, moved);
+            }
+        } else if (pin != null && design().movePin(pin, pin.x() + dx, pin.y() + dy)) {
+            selectedPin = design().pinAt(pin.x() + dx, pin.y() + dy);
+            drawing.rebuild();
+        }
+    }
+
+    /**
+     * A click that doesn't draw: flips an input pin, works a switch or a button, pokes a part (a
+     * redstone relay, a failed part), or else picks what is there to change it.
+     */
+    private void interact(@Nullable Part p, int x, int y) {
+        Pin pin = design().pinAt(x, y);
+        boolean live = drawing.live() != null;
+        if (pin != null && pin.kind() == PinKind.IN && live) {
+            drawing.flip(pin);
+            pick(null);
+            selectedPin = pin;
+            return;
+        }
+        if (p == null && pin != null) {
+            pick(null);
+            selectedPin = pin;
+            return;
+        }
+        if (p != null && p.kind().isControl() && live) {
+            drawing.work(p);
+        } else if (p != null && live && drawing.poke(p)) {
+            return;
+        }
+        pick(p);
+    }
+
+    private void erase() {
+        aim();
+        Part p = partAt();
+        Pin pin = design().pinAt(pointAt(px), pointAt(py));
+        if (p != null) {
+            drawing.remove(p);
+        } else if (pin != null) {
+            drawing.remove(pin);
+        }
+    }
+
+    /** The part whose middle (or body, for one with many leads) is nearest the mouse, within half a square. */
+    @Nullable
+    private Part partAt() {
+        Part best = null;
+        double least = CELL * 0.6;
+        for (Part p : design().parts()) {
+            if (p.kind() == Kind.WIRE && p.layer() != drawing.layer()) {
+                continue; // traces on other layers are picked from their own layer
+            }
+            double cx = at(p.x()), cy = at(p.y());
+            if (!placedByClick(p.kind())) {
+                int[][] t = p.terminals();
+                cx = (at(t[0][0]) + at(t[t.length - 1][0])) / 2.0;
+                cy = (at(t[0][1]) + at(t[t.length - 1][1])) / 2.0;
+            }
+            double d = Math.hypot(px - cx, py - cy);
+            if (d < least) {
+                least = d;
+                best = p;
+            }
+        }
+        return best;
+    }
+
+    /** The part with many leads whose body is on this point. */
+    @Nullable
+    private Part bodyAt(int x, int y) {
+        for (Part p : design().parts()) {
+            if (placedByClick(p.kind()) && !p.kind().isHole() && p.x() == x && p.y() == y) {
+                return p;
+            }
+        }
+        return null;
     }
 
     /** A part with three or more leads that has one at grid point (x, y). */
     @Nullable
     private Part leadOwner(int x, int y) {
-        for (Part p : design.parts()) {
+        for (Part p : design().parts()) {
             if (leadUnder(p, x, y) != null) {
                 return p;
             }
@@ -1781,17 +1307,50 @@ public class DraftingTableScreen extends Screen {
         return null;
     }
 
-    /** Screen bounds of a part: x0, y0, x1, y1. */
-    private int[] bounds(Part p) {
-        int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE;
-        List<int[]> pts = new ArrayList<>(List.of(p.terminals()));
-        pts.add(new int[] {p.x(), p.y()});
-        for (int[] t : pts) {
-            x0 = Math.min(x0, sx(t[0]));
-            y0 = Math.min(y0, sy(t[1]));
-            x1 = Math.max(x1, sx(t[0]));
-            y1 = Math.max(y1, sy(t[1]));
+    // ---- the keyboard --------------------------------------------------------------------------
+
+    @Override
+    protected boolean key(int key, int scan) {
+        if (hasControlDown()) {
+            switch (key) {
+                case GLFW.GLFW_KEY_Z -> stepped(hasShiftDown() ? drawing::redo : drawing::undo);
+                case GLFW.GLFW_KEY_Y -> stepped(drawing::redo);
+                case GLFW.GLFW_KEY_S -> saveLayout();
+                case GLFW.GLFW_KEY_F -> type("search", search, true, s -> {
+                    search = s;
+                    drawers.top();
+                });
+                default -> {
+                    return false;
+                }
+            }
+            return true;
         }
-        return new int[] {x0, y0, x1, y1};
+        if (key == GLFW.GLFW_KEY_R) {
+            rotation = rotation + 1 & 3;
+        } else if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_4 && key - GLFW.GLFW_KEY_1 < design().layers()) {
+            drawing.layer(key - GLFW.GLFW_KEY_1);
+        } else if (key == GLFW.GLFW_KEY_V && design().layers() > 1) {
+            if (dragX >= 0 && tool == Tool.WIRE) {
+                // lays the trace so far, drops a via where it stops, and carries on from there on the next layer
+                int[] to = straight(pointAt(px), pointAt(py));
+                if (drawing.traceDown(dragX, dragY, to[0], to[1])) {
+                    dragX = to[0];
+                    dragY = to[1];
+                }
+            } else {
+                drawing.layer(drawing.nextSignalLayer());
+            }
+        } else if ((key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE) && (selected != null || selectedPin != null)) {
+            if (selected != null) {
+                drawing.remove(selected);
+            } else {
+                drawing.remove(selectedPin);
+            }
+            pick(null);
+        } else {
+            return false;
+        }
+        return true;
     }
 }

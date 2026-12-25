@@ -42,6 +42,9 @@ public final class ProbeTargets {
         }
         int port = term / 2;
         Device device = grid.device(pos);
+        if (eb.isFrameTerminal(state, term)) {
+            return device == null || device.frame() == null ? null : new Terminal(device.id(), device.frameTerminal());
+        }
         int start = eb.auxPortStart(state);
         if (start >= 0 && port >= start) {
             device = grid.auxDevice(pos);
@@ -75,12 +78,18 @@ public final class ProbeTargets {
 
     /** Turns a {@link #label} back into text. */
     public static MutableComponent text(String label) {
+        return label.indexOf('\t') < 0 ? Component.literal(label) : block(label).append(" ").append(terminal(label));
+    }
+
+    /** The block a {@link #label} names. */
+    public static MutableComponent block(String label) {
         int tab = label.indexOf('\t');
-        if (tab < 0) {
-            return Component.literal(label);
-        }
-        String name = label.substring(tab + 1);
-        return Component.translatable(label.substring(0, tab)).append(" ")
-            .append(name.startsWith("voltaic.") ? Component.translatable(name) : Component.literal(name));
+        return tab < 0 ? Component.literal(label) : Component.translatable(label.substring(0, tab));
+    }
+
+    /** The terminal of the block that a {@link #label} names: "+", "line". */
+    public static MutableComponent terminal(String label) {
+        String name = label.substring(label.indexOf('\t') + 1);
+        return name.startsWith("voltaic.") ? Component.translatable(name) : Component.literal(name);
     }
 }

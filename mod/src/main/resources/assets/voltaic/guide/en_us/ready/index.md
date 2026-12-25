@@ -47,4 +47,4 @@ Every machine has one lever beside an amber lamp. The lever is the power: the la
 
 - Change a wire or a board like any other. The vault's code, for one, is four wires.
 - A board that shows only its knobs is [covered](guide:boards/covers). The wrench takes the cover off.
-- Every board is in the Drafting Table's **Load** list, group *machines*.
+- To see how one of its boards is drawn, right-click a [Drafting Table](item:voltaic:drafting_table) with it in your hand.

@@ -23,6 +23,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.bernasdzn.voltaic.Voltaic;
+import io.github.bernasdzn.voltaic.client.gui.Canvas;
 import io.github.bernasdzn.voltaic.content.multiblock.MultiblockController;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

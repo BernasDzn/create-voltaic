@@ -12,7 +12,8 @@ Start with Create's [Engineer's Goggles](item:create:goggles): look at any elect
 
 | You want to know | Use |
 |---|---|
-| everything about one block | goggles, or the [Multimeter](item:voltaic:multimeter) for the full list |
+| everything about one block | goggles, or the [Multimeter](item:voltaic:multimeter) |
+| the voltage between two points | the [Multimeter](item:voltaic:multimeter)'s two leads |
 | one value, from across the room | [Ammeter](item:voltaic:ammeter) or [Voltmeter](item:voltaic:voltmeter) |
 | the shape of it, or what just happened | [Oscilloscope](item:voltaic:oscilloscope) |
 | how much energy went through | [Watt-Hour Meter](item:voltaic:watt_hour_meter) |

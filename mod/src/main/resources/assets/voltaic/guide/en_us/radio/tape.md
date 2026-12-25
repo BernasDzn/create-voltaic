@@ -9,7 +9,7 @@ summary: Punch a message once, and let a shaft send it as often as you like.
 tags: morse, punch, tape, beacon, key, automatic
 see: radio/morse_register, radio/transmitting
 ---
-1. **Punch it.** Use the [Hand Tape Perforator](item:voltaic:tape_punch): dot, dash and space keys, one space between letters, two between words. Tear it off onto a roll of [Paper Tape](item:voltaic:paper_tape) from your inventory.
+1. **Punch it.** Use the [Hand Tape Perforator](item:voltaic:tape_punch): a key for a dot, one for a dash and one for a space (or `.`, `-` and the space bar), one space between letters, two between words. **Tear off** the message onto a roll of [Paper Tape](item:voltaic:paper_tape) from your inventory.
 2. **Load it.** Use the [Punched Morse Tape](item:voltaic:punched_tape) on the Tape Transmitter.
 3. **Turn the shaft** at its back. The holes run past and it gives redstone for each dot and dash.
 

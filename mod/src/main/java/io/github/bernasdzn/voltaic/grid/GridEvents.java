@@ -35,7 +35,7 @@ public final class GridEvents {
 
     /**
      * A wire spool or multimeter used on any Voltaic block always acts as the tool (string a
-     * cable, take a reading), never as the block's own hand action such as a meter's range
+     * cable, clip a lead on), never as the block's own hand action such as a meter's range
      * switch or a knife switch's blade, which take an empty hand.
      */
     @SubscribeEvent

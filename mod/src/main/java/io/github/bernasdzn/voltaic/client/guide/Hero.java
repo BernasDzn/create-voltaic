@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.client.guide;
 
 import io.github.bernasdzn.voltaic.client.board.BoardPainter;
+import io.github.bernasdzn.voltaic.client.gui.Canvas;
 import io.github.bernasdzn.voltaic.guide.GuideException;
 import io.github.bernasdzn.voltaic.guide.GuideCheck;
 import io.github.bernasdzn.voltaic.guide.GuidePage;

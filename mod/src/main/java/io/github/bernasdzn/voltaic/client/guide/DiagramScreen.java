@@ -19,6 +19,7 @@ package io.github.bernasdzn.voltaic.client.guide;
 
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.bernasdzn.voltaic.client.gui.Canvas;
 import io.github.bernasdzn.voltaic.guide.Diagram;
 import io.github.bernasdzn.voltaic.guide.Diagram.Drawing;
 import io.github.bernasdzn.voltaic.guide.Diagram.Frame;
@@ -404,7 +405,7 @@ final class DiagramScreen extends Screen {
         double mx = minecraft.mouseHandler.xpos() * w.getWidth() / w.getScreenWidth();
         double my = minecraft.mouseHandler.ypos() * w.getHeight() / w.getScreenHeight();
         int wide = w.getWidth() / scale, high = w.getHeight() / scale;
-        Canvas c = new Canvas(g, scale, wide, high, mx / scale, my / scale, partialTick, now);
+        Canvas c = new Canvas("guide/", g, scale, wide, high, mx / scale, my / scale, partialTick, now);
         float k = (float) (scale / w.getGuiScale());
         g.pose().pushPose();
         g.pose().scale(k, k, 1);

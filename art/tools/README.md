@@ -11,6 +11,6 @@
 - `pcb/`: the covers of placed boards, the icons of parts, the fluids.
 - `create_style/`: item icons (tools, tapes, bulbs) and the palette and edge painter they share. See its README.
 - `gen_instruments.py`: colours and paths the scripts in `pcb/` share.
-- `gui/`: the guide's and the creative menu's sprites. `branding/`: logo, banner and promo pictures; it also renders any model.
+- `gui/`: the guide's and the creative menu's sprites, and with `gen_panels.py` those of the block menus and the multimeter (section 8 of the style guide). `branding/`: logo, banner and promo pictures; it also renders any model.
 
 The scripts that built the machine models before 2026-12-25, their Blockbench sources and pictures are in the git history.

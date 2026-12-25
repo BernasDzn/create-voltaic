@@ -20,6 +20,7 @@ package io.github.bernasdzn.voltaic.client.guide;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.foundation.utility.CreatePaths;
 import io.github.bernasdzn.voltaic.Voltaic;
+import io.github.bernasdzn.voltaic.client.gui.Canvas;
 import io.github.bernasdzn.voltaic.client.render.CableRenderer;
 import io.github.bernasdzn.voltaic.content.board.BoardCover;
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlock;

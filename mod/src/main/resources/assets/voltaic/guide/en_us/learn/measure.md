@@ -12,7 +12,7 @@ Electricity is invisible, so look at it through something.
 | With | You see |
 |---|---|
 | **Engineer's Goggles** | look at anything: volts, amps, watts, temperature |
-| [Multimeter](item:voltaic:multimeter) | right-click anything: every terminal, and the wires |
+| [Multimeter](item:voltaic:multimeter) | hold it and look at anything, or clip its two leads on and read the volts between them |
 | [Ammeter](item:voltaic:ammeter), [Voltmeter](item:voltaic:voltmeter) | a needle for everyone, and a comparator signal |
 | [Oscilloscope](item:voltaic:oscilloscope) | how it changes from one thousandth of a second to the next |
 

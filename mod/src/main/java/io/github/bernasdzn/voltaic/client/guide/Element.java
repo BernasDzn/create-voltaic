@@ -17,6 +17,8 @@
  */
 package io.github.bernasdzn.voltaic.client.guide;
 
+import io.github.bernasdzn.voltaic.client.gui.Canvas;
+
 /**
  * One piece of a page: a paragraph, a table, a live circuit. The page gives it a width and it
  * answers with a height; the page then draws it wherever it has scrolled to.

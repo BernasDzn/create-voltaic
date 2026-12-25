@@ -551,10 +551,25 @@ public final class Network {
                 return portSignal(device, p).reading();
             }
         }
-        Signal sa = nodeSignals[nodeOf(device, a)], sb = nodeSignals[nodeOf(device, b)];
-        double mean = sa.mean() - sb.mean();
-        double ac = sa.fundamental().minus(sb.fundamental()).abs();
-        return ac < 0.5 * Math.abs(mean) ? mean : Math.sqrt(mean * mean + ac * ac);
+        return between(device, a, device, b).reading();
+    }
+
+    /** The voltage between two points over the last tick: its steady part and the RMS of its alternating part. */
+    public record Between(double mean, double ac) {
+        public boolean alternates() {
+            return !(ac < 0.5 * Math.abs(mean));
+        }
+
+        /** What a multimeter shows: the signed mean when it is steady, the true RMS when it alternates. */
+        public double reading() {
+            return alternates() ? Math.sqrt(mean * mean + ac * ac) : mean;
+        }
+    }
+
+    /** The voltage from terminal {@code b} of one device of this network to terminal {@code a} of another. */
+    public Between between(Device da, int a, Device db, int b) {
+        Signal sa = nodeSignals[nodeOf(da, a)], sb = nodeSignals[nodeOf(db, b)];
+        return new Between(sa.mean() - sb.mean(), sa.fundamental().minus(sb.fundamental()).abs());
     }
 
     /**

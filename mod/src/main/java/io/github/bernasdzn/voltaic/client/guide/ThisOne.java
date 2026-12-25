@@ -19,6 +19,7 @@ package io.github.bernasdzn.voltaic.client.guide;
 
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import io.github.bernasdzn.voltaic.client.ClientCables;
+import io.github.bernasdzn.voltaic.client.gui.Canvas;
 import io.github.bernasdzn.voltaic.content.wire.WireSpoolItem;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.guide.RigPart;
