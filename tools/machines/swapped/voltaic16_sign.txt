@@ -1,5 +1,6 @@
-9ccb5ecdb8a3c4ce50488f3ac961e1bd
-- /turn late begin gnd flip gnd gnd gnd flip flip clrs late - s vcc
-/minus minus md /md gnd - gnd - gnd /c c - gnd vcc
-b1 spent /c skip /minus minus /takes gnd - gnd gnd - gnd gnd - vcc
-/turn sub s /md vcc /minus gnd sub vcc /takes /turn plain /c vcc
+9ef9882b4ba42f692dabbe5582b1be06
+- /turn late idle gnd flip gnd gnd gnd flip flip clrs late - s vcc
+md /md /minus minus gnd - gnd step /beat /beat beat idle busy vcc
+b1 gnd gnd - gnd gnd - gnd - gnd gnd /takes minus /minus - vcc
+gnd c late - - /was gnd - - - gnd gnd gnd vcc
+/md s vcc /takes /turn sub gnd plain sub /turn /was /minus vcc vcc

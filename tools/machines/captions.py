@@ -11,25 +11,26 @@ MAINS = ('The optocoupler carries the order across as light, so nothing joins th
 CAPTIONS = {
     'voltaic16': {
         '': ('Voltaic-16',
-             'Start at the four key boards. A digit goes through Digit in to Entry (X). An operator wakes the Sequencer, whose '
-            'program clocks numbers round the ring: Result (A), Digit in, Quotient and back. The Adder works on two digits '
-            'at once, Operand makes X ready for it, and Sign says whether to add or to take away.'),
+             'Start at the four key boards. A digit goes into Entry (X). An operator starts the Clock, and with each of its beats '
+            'the Sequencer goes on a step in its program, which sends numbers round the ring: Result (A), Quotient and back. The '
+            'Adder works on two digits at once, Operand makes X ready for it, and Sign says whether to add or to take away.'),
         'keys_789': ('Keys 7 8 4 5', 'Diodes write the number of the key on K0 to K3 in binary, and KD says that it is a digit.'),
         'keys_96': ('Keys 9 6 / x', 'Diodes write a digit on K0 to K3 and an operator on O0 to O2. KD and KO say which of them it is.'),
         'keys_3': ('Keys 3 = + -', 'Diodes write a digit on K0 to K3 and an operator on O0 to O2. KD and KO say which of them it is.'),
         'keys_120': ('Keys 1 2 0 C', 'Diodes write the number of the key on K0 to K3 in binary. C pulls QUIET down, and that clears everything.'),
         'keys': ('Keyboard', 'A capacitor and a Schmitt gate make one clean pulse of each press. Two flip-flops remember that a number was typed, and start the work when an operator follows it.'),
-        'digit_in': ('Digit in', 'Chooses what shifts into X: the key pressed, or the top digit of A. It also sees whether A is empty.'),
-        'entry_register': ('Entry register X', 'Four digits. At each clock every one of them takes over the digit to its right, and the new one comes in last.'),
+        'holds': ('Zero', 'Diodes see whether A holds anything at all, and whether its top digit does.'),
+        'entry_lo': ('Entry X, ones and tens', 'Two digits. At a clock each takes over the digit to its right. The last takes the key pressed, or A\'s top digit to turn a result round.'),
+        'entry_hi': ('Entry X, upper digits', 'Two digits. At a clock each takes over the digit to its right, the last one that of the board below.'),
         'operation': ('Operator', 'Remembers two operators: the one just pressed, and the one now being worked out.'),
         'sequencer': ('Sequencer', 'The program: a counter says which step it is, and two PROMs say what happens in it and where to go next. A selector looks at the condition the step asks about.'),
-        'beat': ('Beat and error', 'Four beats a second, from START until the program is through. A latch keeps ERROR when an answer needs a fifth digit.'),
+        'errors': ('Error', 'A latch keeps ERROR when an answer needs a fifth digit, or a division by nothing would never end.'),
         'drive': ('Driver', 'Counts the four shifts that take a number once round, and clears A when the program or the C key says so.'),
-        'sign': ('Sign', 'Keeps the sign of the result. From it and the operator it works out whether the adder adds or takes away.'),
+        'sign': ('Sign', 'Keeps the sign of the result. From it and the operator it works out whether the adder adds or takes away. The clock passes through, so that all boards see each beat at once.'),
         'status': ('Status lamps', 'Transistors light the lamp of the operator at work, ERROR and BUSY.'),
-        'plate': ('Name plate', 'A lamp that shows the supply is on.'),
+        'clock': ('Clock', 'A timer beats from START until the program is through, one to five times a second. The knob is in the way of the charge that sets the pace.'),
         'quotient': ('Quotient Q', 'The three lower digits. The last of them can count up: that is how a division notes how often X went in.'),
-        'multiplier': ('Multiplier Q', 'The top digit of Q, kept as its opposite, so that counting up counts it down. SPENT says it is through.'),
+        'multiplier': ('Multiplier Q', 'The top digit of Q, kept as its opposite, so that counting up counts it down. SKIP says that X has gone in often enough.'),
         'sign_entry': ('ENTRY lamp', ''),
         'sign_result': ('Minus sign', 'The middle bar of a digit of its own.'),
         'sign_rest': ('REMAINDER lamp', ''),

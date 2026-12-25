@@ -1,0 +1,8 @@
+f2802af723c9449c062dd5c8a8581e9a
+top lsh qd vcc qb /ten gnd /over /sub /sh c /lost vcc vcc
+sub vcc - vcc vcc /sub gnd wrong /err /over - /lost /ten vcc
+ck wrong clk - err /err gnd - rest - /sh div begin vcc
+base /reset gnd
+vcc /reset
+err base
+ck base

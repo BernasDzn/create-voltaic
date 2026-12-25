@@ -17,6 +17,7 @@ from pcb import Board
 from schematic import Schematic
 
 FOUR = ('gnd', 'vcc')  # the planes of a four-layer board
+FASTEST = '130k'       # beside the clock's knob: at three and a half ticks a beat the carries still come in time
 
 
 
@@ -46,11 +47,15 @@ def result_register():
 
 
 def entry_register():
-    """X, four digits: each clock shifts the digit at M in from the right, while XEN lets it."""
+    """Two digits of X: each clock shifts one in from the right, while XEN lets it: the key pressed, or, to turn a
+    result round, A's top digit. The upper two take theirs from the lower two."""
     b = Board('V16 Entry', 5, 4, FOUR)
     low = bus('m')
-    b.ins(*low)
-    for i in range(4):
+    b.part('MUX', {'SEL': 'busy', **by('A1 A2 A3 A4', bus('k')), **by('B1 B2 B3 B4', bus('t')), **by('Y1 Y2 Y3 Y4', low)})
+    for n in bus('k'):
+        b.r('100k', n, 'gnd')
+    b.ins('busy', *bus('k'), *bus('t'))
+    for i in range(2):
         q = bus(f'x{i}')
         b.part('REGISTER', {**by('D1 D2 D3 D4', low), **by('Q1 Q2 Q3 Q4', q), 'EN': 'xen', 'CLK': 'tick', 'CLR': 'clr'})
         b.outs(*q)
@@ -114,16 +119,19 @@ def quotient_low():
 
 
 def quotient_high():
-    """Q's top digit, kept as its complement so that counting up counts the digit down; SPENT when it is through."""
+    """Q's top digit, kept as its complement so that counting up counts the digit down. SKIP says when X has gone in
+    often enough: the digit is spent, or in a divide, X no longer goes into A."""
     b = Board('V16 Multiplier', 5, 4, FOUR)
     low, n, q, o = bus('l'), bus('n'), bus('c'), bus('q')
     b.ins(*low)
     b.part('HEX_INVERTER', {**by('1A 2A 3A 4A 5A 6A', low + q[:2]), **by('1Y 2Y 3Y 4Y 5Y 6Y', n + o[:2])})
-    b.part('QUAD_NAND', {'1A': q[2], '1B': 'vcc', '1Y': o[2], '2A': q[3], '2B': 'vcc', '2Y': o[3]})
+    b.part('QUAD_NAND', {'1A': q[2], '1B': 'vcc', '1Y': o[2], '2A': q[3], '2B': 'vcc', '2Y': o[3],
+                         '3A': 'c', '3B': 'vcc', '3Y': '/c', '4Y': None})
     b.part('COUNTER_4BIT', {**by('A B C D', n), **by('QA QB QC QD', q), 'ENP': 'dec', 'ENT': 'vcc', '/LOAD': '/sh',
                             'CLK': 'clk', '/CLR': 'vcc', 'RCO': 'spent'})
-    b.outs(*o, 'spent')
-    b.ins('/sh', 'clk', 'dec')
+    b.part('MUX', {'SEL': 'dec', 'A1': '/c', 'B1': 'spent', 'Y1': 'skip', 'Y2': None, 'Y3': None, 'Y4': None})
+    b.outs(*o, 'skip')
+    b.ins('/sh', 'clk', 'dec', 'c')
     b.power()
     return b
 
@@ -131,13 +139,13 @@ def quotient_high():
 # ---- the microprogram ------------------------------------------------------------
 
 GA, SH, XEN, BEGIN, ZA, FLIP, COUNT0, BUSY, LSH = (1 << i for i in range(9))
-TRUE, MD, MORE, LAST, SKIP, MUL, PLAIN = range(7)
+TRUE, MD, MORE, LAST, SKIP, MUL, PLAIN, IDLE = range(8)
 # state: (what it does, the condition it looks at, where it goes when that is so; else on to the next)
 PROGRAM = [
-    (XEN, TRUE, 1),                       # 0  at rest; the clock only runs once an operator key starts it
+    (XEN, IDLE, 0),                       # 0  at rest, until an operator key starts the clock; it takes a beat more to stop
     (BUSY | BEGIN | COUNT0, MD, 7),       # 1  A <- 0 first when the entry is only taken over
-    (BUSY, TRUE, 3),                      # 2  let the adder settle
-    (BUSY, TRUE, 4),                      # 3
+    (BUSY, TRUE, 4),                      # 2  let the adder settle
+    (BUSY, TRUE, 9),                      # 3  wait once more: the carry crosses five boards
     (BUSY | GA, PLAIN, 0),                # 4  A <- A +/- X; done unless it went below zero
     (BUSY | GA | SH | XEN, MORE, 5),      # 5  below zero: move A into X
     (BUSY | ZA | FLIP, TRUE, 2),          # 6  A <- 0, the other sign, and take X from it
@@ -145,7 +153,7 @@ PROGRAM = [
     (BUSY | ZA | COUNT0, TRUE, 11),       # 8  A <- 0
     (BUSY, SKIP, 12),                     # 9  X again? else to the next digit; a divide finds nothing to take from yet
     (BUSY | GA, MUL, 9),                  # 10 A <- A +/- X, counted in Q
-    (BUSY, TRUE, 9),                      # 11 wait for the carry, and for the end of clearing A before a shift
+    (BUSY, TRUE, 3),                      # 11 wait for the carry, and for the end of clearing A before a shift
     (BUSY, LAST, 14),                     # 12 was that the last digit?
     (BUSY | GA | SH | LSH, TRUE, 11),     # 13 shift A and Q
     (BUSY | COUNT0, MUL, 0),              # 14 a product is ready
@@ -170,7 +178,7 @@ def sequencer():
     code.update({n: [to >> i & 1 for _, _, to in PROGRAM] for i, n in enumerate(j)})
     names = list(code) + sel
     proms = [b.prom(pc, {n: code.get(n, [0] * 16) for n in names[i:i + 8]}) for i in (0, 8)]
-    conditions = {'vcc': TRUE, 'md': MD, 'more': MORE, 'last': LAST, 'skip': SKIP, 'mul': MUL, 'plain': PLAIN, 'gnd': 7}
+    conditions = {'vcc': TRUE, 'md': MD, 'more': MORE, 'last': LAST, 'skip': SKIP, 'mul': MUL, 'plain': PLAIN, 'idle': IDLE}
     choose = b.part('SELECTOR_8TO1', {**by('D0 D1 D2 D3 D4 D5 D6 D7', conditions), **by('A B C', sel), '/W': '/jump', 'Y': None})
     b.any_order([(p, f'D{n}') for p in proms for n in range(8)])
     b.any_order([(choose, f'D{n}') for n in range(8)])
@@ -187,7 +195,7 @@ def sequencer():
     b.r('2.2k', 'vcc', 'clk')      # LATE and GA
     b.d('clk', 'late')
     b.d('clk', 'ga')
-    b.ins('step', '/reset', 'md', 'more', 'last', 'skip', 'mul', 'plain')
+    b.ins('step', '/reset', 'md', 'more', 'last', 'skip', 'mul', 'plain', 'idle')
     b.outs('clk', 'late', '/sh', 'xen', 'begin', '/za', 'flip', '/cnt0', 'busy', 'lsh')
     b.power()
     return b
@@ -196,52 +204,51 @@ def sequencer():
 def drive():
     """Counts the shifts, and clears A and the sign when the microprogram or the C key says so.
 
-    A divide shifts five times and starts from 15: three is the LAST, and 15 is not.
+    A divide shifts five times and starts from 15: three is the LAST, and 15 is not. The count goes up with the
+    STEP that ends a shift, so MORE has a whole beat to reach the sequencer, however long a beat is.
     """
     b = Board('V16 Drive', 5, 4, FOUR)
     b.part('COUNTER_4BIT', {'A': 'from', 'B': 'from', 'C': 'from', 'D': 'from', 'QA': 'n0', 'QB': 'n1', 'QC': 'n2', 'QD': None,
-                            'ENP': 'sh', 'ENT': 'vcc', '/LOAD': '/cnt0', 'CLK': 'late', '/CLR': 'vcc', 'RCO': None})
+                            'ENP': 'sh', 'ENT': 'vcc', '/LOAD': '/cnt0', 'CLK': 'step', '/CLR': 'vcc', 'RCO': None})
     b.part('QUAD_NAND', {'1A': 'n0', '1B': 'n1', '1Y': 'more', '2A': 'begin', '2B': 'load', '2Y': 'keep',
-                         '3A': '/za', '3B': 'keep', '3Y': 'wipe', '4A': 'early', '4B': 'wipe', '4Y': '/wipe'})
+                         '3A': '/za', '3B': 'keep', '3Y': 'wipe', '4A': 'wipe', '4B': 'vcc', '4Y': '/wipe'})
     b.part('QUAD_NAND', {'1A': '/ck', '1B': '/wipe', '1Y': 'clra', '2A': '/ck', '2B': 'keep', '2Y': 'clrs',
                          '3Y': None, '4A': '/sh', '4B': 'vcc', '4Y': 'sh'})
-    b.part('QUAD_NOR', {'1A': '/div', '1B': '/za', '1Y': 'from', '2A': 'late', '2B': 'gnd', '2Y': 'early',
+    b.part('QUAD_NOR', {'1A': '/div', '1B': '/za', '1Y': 'from', '2Y': None,
                         '3A': 'ck', '3B': 'gnd', '3Y': '/ck', '4A': 'more', '4B': 'n2', '4Y': 'last'})
-    b.ins('late', '/sh', 'begin', '/za', '/cnt0', 'load', '/div', 'ck')
+    b.ins('step', '/sh', 'begin', '/za', '/cnt0', 'load', '/div', 'ck')
     b.outs('more', 'last', 'clra', 'clrs', '/ck')
     b.power()
     return b
 
 
 def sign():
-    """The result's sign, and from it whether the adder adds or takes away (SUB)."""
+    """The result's sign, and from it whether the adder adds or takes away (SUB).
+
+    PLAIN looks at the carry as it stood half a beat before A takes the sum: the sum changes it.
+
+    The clock's BEAT comes through here on its way to the two boards that count it. It rises at any moment of a
+    tick, and near the middle of one the two could see it a tick apart; what leaves a board keeps to the ticks.
+    """
     b = Board('V16 Sign', 5, 4, FOUR)
     b.part('DUAL_JK', {'J1': 'flip', 'K1': 'flip', 'CLK1': 'late', 'RST1': 'clrs', 'Q1': 's', '/Q1': None,
-                       'J2': 'flip', 'K2': 'gnd', 'CLK2': 'late', 'RST2': 'begin', 'Q2': None, '/Q2': '/turn'})
-    b.part('HEX_INVERTER', {'1A': 'c', '1Y': '/c', '2A': 'md', '2Y': '/md', '3A': '/minus', '3Y': 'minus',
-                            '4Y': None, '5Y': None, '6Y': None})
+                       'J2': 'flip', 'K2': 'gnd', 'CLK2': 'late', 'RST2': 'idle', 'Q2': None, '/Q2': '/turn'})
+    b.part('HEX_INVERTER', {'1A': 'busy', '1Y': 'idle', '2A': 'md', '2Y': '/md', '3A': '/minus', '3Y': 'minus',
+                            '4A': 'beat', '4Y': '/beat', '5A': '/beat', '5Y': 'step', '6Y': None})
     # below zero, adding takes away and taking away adds; times and divide leave the sign out of it
-    b.part('MUX', {'SEL': 'b1', 'A1': 'spent', 'B1': '/c', 'Y1': 'skip', 'A2': '/minus', 'B2': 'minus', 'Y2': '/takes',
-                   'Y3': None, 'Y4': None})
+    b.part('MUX', {'SEL': 'b1', 'A1': '/minus', 'B1': 'minus', 'Y1': '/takes', 'Y2': None, 'Y3': None, 'Y4': None})
+    b.part('DUAL_FLIP_FLOP', {'D1': 'c', 'CLK1': 'late', 'CLR1': 'gnd', 'Q1': None, '/Q1': '/was', '/Q2': None, 'Q2': None})
     b.part('TRIPLE_NAND3', {'1A': 's', '1B': '/md', '1C': 'vcc', '1Y': '/minus', '2A': '/turn', '2B': '/takes', '2C': 'vcc',
-                            '2Y': 'sub', '3A': 'sub', '3B': '/c', '3C': '/turn', '3Y': 'plain'})
-    b.ins('late', 'flip', 'begin', 'clrs', 'b1', 'md', 'c', 'spent')
-    b.outs('s', 'sub', 'skip', 'plain')
+                            '2Y': 'sub', '3A': 'sub', '3B': '/was', '3C': '/turn', '3Y': 'plain'})
+    b.ins('beat', 'late', 'flip', 'busy', 'clrs', 'b1', 'md', 'c')
+    b.outs('step', 's', 'sub', 'plain')
     b.power()
     return b
 
 
-def beat():
-    """The beat, four a second, from START until the program is through. And ERR, which latches
-    when a sum or a product needs a fifth digit, or a divide by nothing would never end."""
-    b = Board('V16 Beat', 5, 4, FOUR)
-    b.part('TIMER', {'/RST': 'run', 'TRIG': 'rc', 'THR': 'rc', 'DIS': 'mid', 'OUT': 'step', 'CTRL': None})
-    b.r('2.2k', 'vcc', 'mid')
-    b.r('180k', 'mid', 'rc')
-    b.c('1u', 'rc', 'gnd')
-    b.d('busy', 'run')
-    b.d('start', 'run')
-    b.r('47k', 'run', 'gnd')
+def errors():
+    """ERR, which latches when a sum or a product needs a fifth digit, or a divide by nothing would never end."""
+    b = Board('V16 Errors', 5, 4, FOUR)
     b.part('TRIPLE_NAND3', {'1A': 'c', '1B': '/sub', '1C': '/sh', '1Y': '/over', '2A': 'lsh', '2B': 'top', '2C': 'vcc', '2Y': '/lost',
                             '3A': 'qb', '3B': 'qd', '3C': 'vcc', '3Y': '/ten'})
     b.part('DUAL_NAND4', {'1A': '/err', '1B': '/over', '1C': '/lost', '1D': '/ten', '1Y': 'wrong',
@@ -252,8 +259,8 @@ def beat():
     b.r('4.7k', 'vcc', '/reset')
     b.r('22k', 'err', 'base')
     b.r('22k', 'ck', 'base')
-    b.ins('start', 'busy', 'clk', 'c', 'sub', '/sh', 'lsh', 'top', 'qb', 'qd', 'ck', 'div', 'begin')
-    b.outs('step', 'err', '/reset', 'rest')
+    b.ins('clk', 'c', 'sub', '/sh', 'lsh', 'top', 'qb', 'qd', 'ck', 'div', 'begin')
+    b.outs('err', '/reset', 'rest')
     b.power()
     return b
 
@@ -287,7 +294,7 @@ def keys():
     b.r('10k', 'vcc', 'quiet')     # power on, or C: everything clear for a quarter of a second
     b.c('22u', 'quiet', 'gnd')
     b.part('DUAL_FLIP_FLOP', {'D1': 'vcc', 'CLK1': 'kclk', 'CLR1': 'drop', 'Q1': 'typed', '/Q1': None,
-                              'D2': 'typed', 'CLK2': 'key', 'CLR2': 'drop', 'Q2': 'start', '/Q2': None})
+                              'D2': 'typed', 'CLK2': 'key', 'CLR2': 'drop', 'Q2': 'start', '/Q2': 'idle'})
     for n in ('busy', 'err', 'ck'):
         b.d(n, 'drop')
     b.r('10k', 'drop', 'gnd')
@@ -302,28 +309,23 @@ def keys():
     b.part('QUAD_NOR', {'1A': 'busy', '1B': 'err', '1Y': 'ready', '2A': 'busy', '2B': '/was', '2Y': 'done',
                         '3Y': None, '4A': 'going', '4B': 'key', '4Y': 'next'})
     b.ins('kd', 'ko', 'quiet', 'busy', 'err')
-    b.outs('ready', 'kclk', 'clrx', 'typed', 'start', 'key', 'next', 'ck')
+    b.outs('ready', 'kclk', 'clrx', 'typed', 'start', 'idle', 'key', 'next', 'ck')
     b.power()
     return b
 
 
-def digit_in():
-    """What goes into X: the key pressed, or A's top digit (T) to turn a result round. Also
-    whether A holds anything (ANY), and whether its top digit does (TOP)."""
-    b = Board('V16 Digit in', 5, 4, FOUR)
-    b.part('MUX', {'SEL': 'busy', **by('A1 A2 A3 A4', bus('k')), **by('B1 B2 B3 B4', bus('a3')), **by('Y1 Y2 Y3 Y4', bus('m'))})
+def holds():
+    """Whether A holds anything (ANY), and whether its top digit does (TOP)."""
+    b = Board('V16 Zero', 5, 2)
     for i in range(4):
         for n in bus(f'a{i}'):
             b.d(n, 'top' if i == 3 else 'any')
             b.pin('IN', n)
-        b.pin('IN', f'k{i}')
-        b.r('100k', f'k{i}', 'gnd')
     b.d('top', 'any')
     b.r('47k', 'top', 'gnd')
     b.r('47k', 'any', 'gnd')
-    b.ins('busy')
-    b.outs(*bus('m'), 'top', 'any')
-    b.power()
+    b.outs('top', 'any')
+    b.pin('GND', 'gnd', 'GND')
     return b
 
 
@@ -394,7 +396,7 @@ def status():
     for n, colour, x in (('err', 'red', 4), ('busy', 'yellow', 11)):
         b.led(colour, 'l' + n, 'gnd', at=(x, 9, 1))
         b.r('330', n, 'l' + n)
-        b.label(x, 13, {'err': 'ERROR', 'busy': 'BUSY'}[n], size=1.7)
+        b.label(x, 13, {'err': 'ERROR', 'busy': 'BUSY'}[n], size=1.4)
         b.pin('IN', n)
     b.d('neg', 's')            # NEG = S and ANY
     b.d('neg', 'any')
@@ -405,21 +407,36 @@ def status():
     return b
 
 
-def plate():
-    """The name plate, with a lamp that says the supply is on."""
-    b = Board('V16 Name plate', 5, 1)
-    b.led('green', 'on', 'gnd', at=(7, 12, 0))
+def clock():
+    """The name plate, with a lamp that says the supply is on, and the clock: a beat from START until the program is
+    through, one to five a second as the knob says."""
+    b = Board('V16 Clock', 5, 4, FOUR)
+    b.label(7, 2, 'VOLTAIC', size=2.1)
+    b.label(7, 6, '16', size=3.4)
+    b.led('green', 'on', 'gnd', at=(2, 6, 0))
     b.r('330', 'vcc', 'on')
-    b.label(7, 3, 'VOLTAIC', size=2.1)
-    b.label(7, 7, '16', size=4)
+    b.led('yellow', 'tick', 'gnd', at=(12, 6, 0))
+    b.r('330', 'beat', 'tick')
+    b.part('POT', ['rc', 'rc', 'slow'], '500k', at=(6, 10, 0))
+    b.label(7, 14, 'CLOCK', size=1.7)
+    b.part('TIMER', {'/RST': 'run', 'TRIG': 'rc', 'THR': 'rc', 'DIS': 'mid', 'OUT': 'beat', 'CTRL': None})
+    b.r('2.2k', 'vcc', 'mid')
+    b.r(FASTEST, 'mid', 'slow')
+    b.c('1u', 'rc', 'gnd')
+    b.d('busy', 'run')
+    b.d('start', 'run')
+    b.r('47k', 'run', 'gnd')
+    b.ins('start', 'busy')
+    b.outs('beat')
     b.power()
     return b
 
 
 def machine(m):
     """Every board, and what is wired to what."""
-    for n in ('beat', 'entry_register', 'drive', 'sign', 'operation', 'keys', 'digit_in', 'sequencer', 'status', 'plate', *KEYS):
+    for n in ('errors', 'drive', 'sign', 'operation', 'keys', 'holds', 'sequencer', 'status', 'clock', *KEYS):
         m.board(n, n)
+    m.controls['clock'][m.part('clock', 'T')] = 1  # full speed
     m.board('quotient', 'quotient_low')
     m.board('multiplier', 'quotient_high')
     m.board('sign_entry', 'lamp', [(7, 9, 0, 2, 'ENTRY')])
@@ -429,21 +446,22 @@ def machine(m):
         for i in range(4):
             m.board(f'{row}{i}', 'digit')
     for p in ('lo', 'hi'):
+        m.board(f'entry_{p}', 'entry_register')
         m.board(f'result_{p}', 'result_register')
         m.board(f'operand_{p}', 'operand')
         m.board(f'adder_{p}', 'adder')
-    seq, drv, kb, op, sg, bt, dg = 'sequencer', 'drive', 'keys', 'operation', 'sign', 'beat', 'digit_in'
+    seq, drv, kb, op, sg, er, zr = 'sequencer', 'drive', 'keys', 'operation', 'sign', 'errors', 'holds'
     # numbers
     for i in range(4):
         half, p = i % 2, ('lo', 'hi')[i // 2]
         for k in range(4):
-            a = [f'result_{p}.A{half}{k}', f'adder_{p}.A{half}{k}', f'result{i}.D{k}', f'{dg}.A{i}{k}']
+            a = [f'result_{p}.A{half}{k}', f'adder_{p}.A{half}{k}', f'result{i}.D{k}', f'{zr}.A{i}{k}']
             if i == 1:
                 a.append(f'result_hi.L{k}')
             if i == 3:
-                a.append(f'quotient.L{k}')
+                a += [f'quotient.L{k}', f'entry_lo.T{k}']
             m.net(*a)
-            m.net(f'entry_register.X{i}{k}', f'operand_{p}.X{half}{k}', f'entry{i}.D{k}')
+            m.net(f'entry_{p}.X{half}{k}', f'operand_{p}.X{half}{k}', f'entry{i}.D{k}', *([f'entry_hi.K{k}'] if i == 1 else []))
             m.net(f'operand_{p}.B{half}{k}', f'adder_{p}.B{half}{k}')
             m.net(f'adder_{p}.R{half}{k}', f'result_{p}.R{half}{k}')
             q = [f'quotient.Q{i}{k}' if i < 3 else f'multiplier.Q{k}', f'rest{i}.D{k}']
@@ -452,34 +470,34 @@ def machine(m):
             if i == 3:
                 q.append(f'result_lo.L{k}')
             if i == 0 and k in (1, 3):
-                q.append(f'{bt}.Q' + 'BD'[k // 2])
+                q.append(f'{er}.Q' + 'BD'[k // 2])
             m.net(*q)
     for k in range(4):
-        m.net(f'{dg}.M{k}', f'entry_register.M{k}')
-        m.net(f'{dg}.K{k}', *(f'{b}.K{k}' for b in KEYS if m.has(b, f'K{k}')))
+        m.net(f'entry_lo.K{k}', *(f'{b}.K{k}' for b in KEYS if m.has(b, f'K{k}')))
     m.net('adder_lo.COUT', 'adder_hi.CIN')
-    m.net('adder_hi.COUT', f'{sg}.C', f'{bt}.C')
+    m.net('adder_hi.COUT', f'{sg}.C', f'{er}.C', 'multiplier.C')
     # clock and program
-    m.net(f'{bt}.STEP', f'{seq}.STEP')
-    m.net(f'{seq}.CLK', 'result_lo.CLK', 'result_hi.CLK', 'quotient.CLK', 'multiplier.CLK', 'entry_register.CLK', f'{bt}.CLK')
-    m.net(f'{seq}.LATE', f'{drv}.LATE', f'{sg}.LATE')
-    m.net(f'{seq}./SH', 'result_lo./SH', 'result_hi./SH', 'quotient./SH', 'multiplier./SH', f'{drv}./SH', f'{bt}./SH')
-    m.net(f'{seq}.XEN', 'entry_register.XEN')
-    m.net(f'{seq}.BEGIN', f'{drv}.BEGIN', f'{sg}.BEGIN', f'{bt}.BEGIN')
+    m.net('clock.BEAT', f'{sg}.BEAT')
+    m.net(f'{sg}.STEP', f'{seq}.STEP', f'{drv}.STEP')
+    m.net(f'{seq}.CLK', 'result_lo.CLK', 'result_hi.CLK', 'quotient.CLK', 'multiplier.CLK', 'entry_lo.CLK', 'entry_hi.CLK', f'{er}.CLK')
+    m.net(f'{seq}.LATE', f'{sg}.LATE')
+    m.net(f'{seq}./SH', 'result_lo./SH', 'result_hi./SH', 'quotient./SH', 'multiplier./SH', f'{drv}./SH', f'{er}./SH')
+    m.net(f'{seq}.XEN', 'entry_lo.XEN', 'entry_hi.XEN')
+    m.net(f'{seq}.BEGIN', f'{drv}.BEGIN', f'{er}.BEGIN')
     m.net(f'{seq}./ZA', f'{drv}./ZA')
     m.net(f'{seq}.FLIP', f'{sg}.FLIP')
     m.net(f'{seq}./CNT0', f'{drv}./CNT0')
-    m.net(f'{seq}.BUSY', 'status.BUSY', f'{kb}.BUSY', f'{dg}.BUSY', f'{bt}.BUSY')
-    m.net(f'{seq}.LSH', f'{bt}.LSH')
+    m.net(f'{seq}.BUSY', 'status.BUSY', f'{kb}.BUSY', 'entry_lo.BUSY', f'{sg}.BUSY', 'clock.BUSY')
+    m.net(f'{seq}.LSH', f'{er}.LSH')
     m.net(f'{drv}.MORE', f'{seq}.MORE')
     m.net(f'{drv}.LAST', f'{seq}.LAST')
     m.net(f'{drv}.CLRA', 'result_lo.CLR', 'result_hi.CLR')
     m.net(f'{drv}.CLRS', f'{sg}.CLRS')
     m.net(f'{drv}./CK', 'quotient./CLR')
-    m.net(f'{bt}./RESET', f'{seq}./RESET')
-    m.net(f'{bt}.ERR', f'{kb}.ERR', 'status.ERR')
-    m.net(f'{dg}.TOP', f'{bt}.TOP')
-    m.net(f'{dg}.ANY', 'status.ANY')
+    m.net(f'{er}./RESET', f'{seq}./RESET')
+    m.net(f'{er}.ERR', f'{kb}.ERR', 'status.ERR')
+    m.net(f'{zr}.TOP', f'{er}.TOP')
+    m.net(f'{zr}.ANY', 'status.ANY')
     # the operator
     for i in range(3):
         m.net(f'{op}.O{i}', *(f'{b}.O{i}' for b in KEYS if m.has(b, f'O{i}')))
@@ -489,35 +507,36 @@ def machine(m):
     m.net(f'{op}.MD', f'{sg}.MD', f'{seq}.MD')
     m.net(f'{op}.LOAD', f'{drv}.LOAD')
     m.net(f'{op}.MUL', f'{seq}.MUL', 'multiplier.DEC')
-    m.net(f'{op}.DIV', 'quotient.INC', f'{bt}.DIV')
-    m.net(f'{bt}.REST', 'sign_rest.IN', *(f'rest{i}.LIT' for i in range(4)))
+    m.net(f'{op}.DIV', 'quotient.INC', f'{er}.DIV')
+    m.net(f'{er}.REST', 'sign_rest.IN', *(f'rest{i}.LIT' for i in range(4)))
     m.net(f'{op}./DIV', f'{drv}./DIV', 'status./DIV')
     for n in ('/ADD', '/SUBT', '/MUL'):
         m.net(f'{op}.{n}', f'status.{n}')
     # the sign
-    m.net(f'{sg}.SUB', 'operand_lo.SUB', 'operand_hi.SUB', 'adder_lo.CIN', f'{bt}.SUB')
+    m.net(f'{sg}.SUB', 'operand_lo.SUB', 'operand_hi.SUB', 'adder_lo.CIN', f'{er}.SUB')
     m.net(f'{sg}.S', 'status.S')
     m.net('status.NEG', 'sign_result.NEG')
-    m.net(f'{sg}.SKIP', f'{seq}.SKIP')
+    m.net('multiplier.SKIP', f'{seq}.SKIP')
     m.net(f'{sg}.PLAIN', f'{seq}.PLAIN')
-    m.net('multiplier.SPENT', f'{sg}.SPENT')
     # the keys
     m.net(f'{kb}.READY', *(f'{b}.READY' for b in KEYS))
     m.net(f'{kb}.KD', *(f'{b}.KD' for b in KEYS))
     m.net(f'{kb}.KO', *(f'{b}.KO' for b in KEYS if m.has(b, 'KO')))
     m.net(f'{kb}.QUIET', 'keys_120.QUIET')
-    m.net(f'{kb}.KCLK', 'entry_register.KCLK')
-    m.net(f'{kb}.CLRX', 'entry_register.CLR')
+    m.net(f'{kb}.KCLK', 'entry_lo.KCLK', 'entry_hi.KCLK')
+    m.net(f'{kb}.CLRX', 'entry_lo.CLR', 'entry_hi.CLR')
     m.net(f'{kb}.TYPED', 'sign_entry.IN', *(f'entry{i}.LIT' for i in range(4)))
-    m.net(f'{kb}.START', f'{bt}.START')
-    m.net(f'{kb}.CK', f'{op}.CK', f'{drv}.CK', f'{bt}.CK')
+    m.net(f'{kb}.START', 'clock.START')
+    m.net(f'{kb}.IDLE', f'{seq}.IDLE')
+    m.net(f'{kb}.CK', f'{op}.CK', f'{drv}.CK', f'{er}.CK')
+    m.spare('entry_hi.BUSY', *(f'entry_hi.T{k}' for k in range(4)))  # it only ever takes its lower neighbour's digit
     m.high(*(f'result{i}.LIT' for i in range(4)))
 
 
 # ---- the cabinet ---------------------------------------------------------------------
 
 # the front, from the viewer's left
-FRONT = (('sign_entry', 'entry3', 'entry2', 'entry1', 'entry0', 'status', 'plate'),
+FRONT = (('sign_entry', 'entry3', 'entry2', 'entry1', 'entry0', 'status', 'clock'),
          ('sign_result', 'result3', 'result2', 'result1', 'result0', 'keys_789', 'keys_96'),
          ('sign_rest', 'rest3', 'rest2', 'rest1', 'rest0', 'keys_120', 'keys_3'))
 
@@ -528,7 +547,7 @@ def schematic(m):
     s.cabinet(0, 0, 1, 9, 4, 3, wall='create:brass_casing')
     for r, row in enumerate(FRONT):
         for c, name in enumerate(row):
-            s.board(name, m.text(name), (8 - c, 3 - r, 0), cover='railway')
+            s.board(name, m.text(name), (8 - c, 3 - r, 0), cover='railway', controls=m.controls[name])
     inside = [b for b in m.boards if b not in s.named]
     cells = [(x, y, 2) for y in (3, 2, 1) for x in range(8, 0, -1) if (x, y) != (1, 1)]
     assert len(inside) <= len(cells)
@@ -546,13 +565,13 @@ def schematic(m):
     def row(name, text, ticks=100):
         s.digits([f'{name}{i}' for i in (3, 2, 1, 0)], text, ticks)
 
-    def sum_(keys, result, seconds, rest=None):
+    def sum_(keys, result, seconds, rest=None, starts=3):
         for k in keys:
             s.key(next(b for b, ks in KEYS.items() if any(l == k for l, _ in ks)), k)
             s.wait(8)
             if k in '+-x/':
                 s.level('sequencer.BUSY', 4, 6, 20)
-                s.level('sequencer.BUSY', -1, 1, 60)
+                s.level('sequencer.BUSY', -1, 1, starts * 20)
                 s.wait(6)          # the entry clears
         row('result', result, seconds * 20)
         if rest:
@@ -569,8 +588,12 @@ def schematic(m):
     sum_('99/7=', '0014', 25, '0001')
     sum_('9876/7=', '1410', 25, '0006')
     sum_('1234/5=', '0246', 25, '0004')
+    s.turn_to('clock', m.part('clock', 'T'), 0)      # and as slowly as it goes
+    sum_('9876/7=', '1410', 80, '0006', 7)
+    sum_('5-7=', '0002', 15, None, 7)
+    s.turn_to('clock', m.part('clock', 'T'), 1)
     sum_('9999+1=', '0000', 10)
-    s.level('beat.ERR', 4, 6, 20)
+    s.level('errors.ERR', 4, 6, 20)
     s.key('keys_120', 'C')
-    s.level('beat.ERR', -1, 1, 20)
+    s.level('errors.ERR', -1, 1, 20)
     return s

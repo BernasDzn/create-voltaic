@@ -1,0 +1,13 @@
+f3f6abb1524426a8394d39e1e9985a28
+on gnd
+on vcc
+tick gnd
+beat tick
+rc rc slow
+gnd rc beat run - rc mid vcc
+vcc mid
+mid slow
+rc gnd
+busy run
+start run
+run gnd

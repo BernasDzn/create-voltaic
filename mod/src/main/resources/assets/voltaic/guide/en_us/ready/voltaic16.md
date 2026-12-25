@@ -3,8 +3,8 @@ title: The Voltaic-16 calculator
 group: sums
 order: 1
 icon: prom_chip
-summary: A desk calculator of four digits that adds, subtracts, multiplies and divides, built from 37 boards.
-tags: calculator, computer, arithmetic, add, subtract, multiply, divide, sixteen bit, decimal, cpu, adder, prom, microprogram, sum, maths
+summary: A desk calculator of four digits that adds, subtracts, multiplies and divides, built from 38 boards.
+tags: calculator, computer, clock, speed, knob, arithmetic, add, subtract, multiply, divide, sixteen bit, decimal, cpu, adder, prom, microprogram, sum, maths
 see: builds/voltaic4, parts/adder, parts/prom, parts/register
 ---
 ```machine
@@ -27,7 +27,15 @@ The [Voltaic-4](guide:builds/voltaic4) counts. This one reckons: numbers to 9999
 - `12 + 34 =` gives 46. `5 - 7 =` gives 2 with the minus lamp lit. `99 / 7 =` gives 14, remainder 1.
 - Press another sign instead of **=** and it goes on with the answer: `12 + 34 x 2 =` is 92.
 - **C** starts over. It is also the way out of an error: an answer over 9999, or a division by nothing.
-- The four lamps by the keys say which sum it is on, and BUSY that it is working. It takes no keys while BUSY is lit: about a second after a sign, ten or more in a long multiplication. Hold the next key down and it goes in as soon as the lamp is out.
+- The four lamps by the keys say which sum it is on, and BUSY that it is working. It takes no keys while BUSY is lit: about half a second after a sign, ten or more in a long multiplication. Hold the next key down and it goes in as soon as the lamp is out.
+
+## Its clock
+
+The knob under the name sets how fast it works, from one to five and a half beats a second. Hold right-click on it and drag. It comes at full speed, and the yellow lamp beside it blinks with each beat.
+
+Turn it down to watch a sum go round: the digits march through RESULT and REMAINDER one place at a time. `5 - 7` takes ten beats, which is two seconds at full speed and nine at the slowest. The answer is right at any setting, and you may turn the knob in the middle of a sum.
+
+It goes no faster because a signal needs a tick, a twentieth of a second, for each wire from board to board. In a long sum a carry crosses five boards before the next step may look at it.
 
 ## How it reckons
 
@@ -38,17 +46,17 @@ Three registers of four digits, four bits to a digit: **A** holds the result, **
 - **Multiplying** moves A into Q, then for each of its digits adds X that many times and shifts.
 - **Dividing** shifts a digit back into A and takes X away for as long as it goes in. How often it went is the next digit of the answer.
 
-A program of sixteen steps in two more PROMs says which of these happens when.
+A program of sixteen steps in two more PROMs says which of these happens when. Each beat of the clock is one step.
 
 ## Inside
 
 | Boards | Do |
 |---|---|
 | 12 digits, 3 signs, 1 status | the front |
-| 4 key boards, keyboard, digits | turn a key into a number, once for each press |
-| entry register, 2 operand boards | X, and X made ready for the adder |
+| 4 key boards, keyboard | turn a key into a number, once for each press |
+| 2 entry boards, 2 operand boards | X, and X made ready for the adder |
 | 2 adders, 2 result registers | the sum, and A |
 | quotient, multiplier | Q, and its counting |
-| operator, sequencer, driver, sign, beat | the program, its clock, and what is wrong |
+| clock, operator, sequencer, driver, sign, zero, error | the program, its pace, and what is wrong |
 
-303 parts and 335 wires. 48 of the parts are logic chips, 10 are PROMs, and each of them is made of transistors.
+325 parts and 345 wires. 51 of the parts are logic chips, 10 are PROMs, and each of them is made of transistors.

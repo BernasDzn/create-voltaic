@@ -1,26 +1,26 @@
-08822830a446aa7a5fe9ca6107d854fa
-was /was op1 /op /op key gnd kclk /dig /dig d1 ck quiet vcc
+a2761dec60f79bcb3dba327b19a651b9
+/op key d1 /dig quiet ck gnd /was was kclk /dig /op op1 vcc
 gnd kd
 kd d1
 gnd d1
 d1 kd
-gnd ko
+ko gnd
 ko op1
 gnd op1
 op1 ko
-quiet vcc
-gnd quiet
-drop vcc kclk - typed - gnd - start - key typed drop vcc
+vcc quiet
+quiet gnd
+drop vcc kclk - typed - gnd idle start - key typed drop vcc
 busy drop
 err drop
 ck drop
 drop gnd
-busy was
-gnd was
+was busy
+was gnd
 done clrx
 ck clrx
-gnd clrx
+clrx gnd
 busy going
 start going
 gnd going
-next going key ready err busy gnd /was busy done gnd gnd - vcc
+next key going - gnd gnd gnd busy err ready busy /was done vcc
