@@ -988,6 +988,8 @@
   "voltaic.drafting.tool.eprom": "32 KB EPROM (VT27256)",
   "item.voltaic.clock_chip": "Clock Oscillator (VT1799)",
   "voltaic.drafting.tool.clock": "Clock oscillator (VT1799)",
+  "item.voltaic.serial_chip": "Serial Port (VT6850)",
+  "voltaic.drafting.tool.serial_port": "Serial port (VT6850)",
   "item.voltaic.decoder_3to8_chip": "3-to-8 Decoder (VT4138)",
   "voltaic.drafting.tool.decoder_3to8": "3-to-8 decoder (VT4138)",
   "item.voltaic.dual_decoder_2to4_chip": "Dual 2-to-4 Decoder (VT4139)",

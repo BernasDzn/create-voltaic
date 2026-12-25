@@ -605,7 +605,7 @@ CHIPS = {
     "counter_4bit_chip": ("161", "counters", 16), "decade_counter_chip": ("090", "counters", 14),
     "johnson_counter_chip": ("017", "counters", 16), "ripple_counter_chip": ("040", "counters", 16),
     "oscillator_counter_chip": ("060", "counters", 16),
-    "ram_chip": ("256", "computer", 28),
+    "ram_chip": ("256", "computer", 28), "serial_chip": ("850", "computer", 18),
 }
 
 WAFERS = {"cmos_wafer": cmos_wafer, "bipolar_wafer": bipolar_wafer}

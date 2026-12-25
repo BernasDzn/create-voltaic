@@ -283,6 +283,7 @@ public final class VoltaicItems {
             case RAM -> "ram_chip";
             case EPROM -> "eprom_chip";
             case CLOCK -> "clock_chip";
+            case SERIAL_PORT -> "serial_chip";
             default -> null;
         };
     }

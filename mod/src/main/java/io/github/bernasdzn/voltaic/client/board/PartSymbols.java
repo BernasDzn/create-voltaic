@@ -616,6 +616,7 @@ public final class PartSymbols {
             case RAM -> "32 K RAM";
             case EPROM -> "EPROM";
             case CLOCK -> "CLOCK";
+            case SERIAL_PORT -> "SERIAL PORT";
             default -> "";
         };
     }
