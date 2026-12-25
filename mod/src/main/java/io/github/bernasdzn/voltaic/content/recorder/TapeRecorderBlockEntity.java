@@ -122,6 +122,8 @@ public class TapeRecorderBlockEntity extends KineticBlockEntity {
             place = head.place();
             if (key == Key.RECORD) {
                 recording(serverLevel).setDirty();
+            } else {
+                label(); // (the wires may still have been at work when the key came up)
             }
         }
         if (key == Key.REWIND || key == Key.FORWARD) {
@@ -201,8 +203,9 @@ public class TapeRecorderBlockEntity extends KineticBlockEntity {
     /** Writes on the reel how much of it is used. */
     private void label() {
         TapeRecording label = reel.get(VoltaicDataComponents.TAPE_RECORDING.get());
-        if (label != null && recording != null) {
+        if (label != null && recording != null && label.used() != recording.tape().used()) {
             reel.set(VoltaicDataComponents.TAPE_RECORDING.get(), new TapeRecording(label.id(), recording.tape().used()));
+            recording.setDirty();
         }
     }
 
