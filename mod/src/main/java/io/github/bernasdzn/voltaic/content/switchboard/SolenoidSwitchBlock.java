@@ -68,7 +68,7 @@ public class SolenoidSwitchBlock extends Block implements IBE<SolenoidSwitchBloc
     public static final EnumProperty<AttachFace> FACE = Placement.FACE;
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 
-    private static final Placement.ShapeCache SHAPES = new Placement.ShapeCache(Placement.SURFACE, new double[] {4, 2, 11, 12, 14, 16});
+    private static final Placement.ShapeCache SHAPES = new Placement.ShapeCache(Placement.SURFACE, new double[] {3, 2, 8, 13, 14, 16});
 
     public SolenoidSwitchBlock(Properties properties) {
         super(properties);
@@ -156,7 +156,7 @@ public class SolenoidSwitchBlock extends Block implements IBE<SolenoidSwitchBloc
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        return port == 0 ? placement().pixel(state, 8, 15.75, 15) : placement().pixel(state, 8, 0.25, 15);
+        return port == 0 ? placement().pixel(state, 8, 16, 14.5) : placement().pixel(state, 8, 0, 14.5);
     }
 
     @Override

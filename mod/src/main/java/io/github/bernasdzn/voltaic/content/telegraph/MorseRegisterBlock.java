@@ -64,12 +64,12 @@ public class MorseRegisterBlock extends Block implements IBE<MorseRegisterBlockE
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final double COIL_VOLTS = 12, COIL_WATTS = 0.24, COIL_TIME = 0.005;
     /** Terminal posts on the base's top, model pixels (art/tools/create_style/gen_telegraph.py). */
-    private static final Vec3 POST_POS = new Vec3(3, 6.25, 13), POST_NEG = new Vec3(13, 6.25, 13);
+    private static final Vec3 POST_POS = new Vec3(3, 7, 14), POST_NEG = new Vec3(13, 7, 14);
 
     private static final Placement.ShapeCache SHAPES = new Placement.ShapeCache(Placement.HORIZONTAL,
-        new double[] {1, 0, 1, 15, 4, 15},
-        new double[] {4, 4, 9, 12, 12, 15},
-        new double[] {2, 4, 2, 14, 7, 7});
+        new double[] {0, 0, 1, 16, 4, 16},
+        new double[] {1, 4, 5, 15, 11, 11},
+        new double[] {1, 4, 2, 15, 7, 5});
 
     public MorseRegisterBlock(Properties properties) {
         super(properties);
@@ -148,7 +148,7 @@ public class MorseRegisterBlock extends Block implements IBE<MorseRegisterBlockE
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        return Placement.HORIZONTAL.pixel(state, 8, 6.25, 13);
+        return Placement.HORIZONTAL.pixel(state, 8, 7, 14);
     }
 
     @Override

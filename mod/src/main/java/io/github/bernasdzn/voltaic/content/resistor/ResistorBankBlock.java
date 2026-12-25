@@ -147,7 +147,7 @@ public class ResistorBankBlock extends Block implements IBE<ResistorBankBlockEnt
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         // the two brass posts on the bakelite strip on the lid (art/tools/create_style/gen_andesite.py)
-        return Placement.HORIZONTAL.pixel(state, port == 0 ? 5 : 11, 18.75, 8);
+        return Placement.HORIZONTAL.pixel(state, port == 0 ? 5 : 11, 19, 8);
     }
 
     /** A metal frame round its windings: its earth terminal is on the side of the base, at the back. */

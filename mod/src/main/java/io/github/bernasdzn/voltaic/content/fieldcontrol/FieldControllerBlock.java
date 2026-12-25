@@ -68,7 +68,7 @@ public class FieldControllerBlock extends Block implements IBE<FieldControllerBl
     /** Notches either side of off. */
     public static final int NOTCHES = 10;
     private static final Placement.ShapeCache SHAPES =
-        new Placement.ShapeCache(Placement.HORIZONTAL, new double[] {2.5, 0, 3, 13.5, 16, 13});
+        new Placement.ShapeCache(Placement.HORIZONTAL, new double[] {2, 0, 3, 14, 16, 13});
 
     public FieldControllerBlock(Properties properties) {
         super(properties);
@@ -153,13 +153,13 @@ public class FieldControllerBlock extends Block implements IBE<FieldControllerBl
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        return placement().pixel(state, 8, port == 0 ? 8.5 : 5, 13);
+        return placement().pixel(state, 8, port == 0 ? 9 : 5, 15);
     }
 
-    /** Posts on the back of the pillar: supply above, field output below (gen_field_control.py). */
+    /** Posts on the back of the pillar: supply above, field output below (art/tools/kit). */
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
-        return placement().pixel(state, terminal % 2 == 0 ? 6 : 10, terminal < 2 ? 8.5 : 5, 13);
+        return placement().pixel(state, terminal % 2 == 0 ? 6 : 10, terminal < 2 ? 9 : 5, 15);
     }
 
     @Override

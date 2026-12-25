@@ -105,13 +105,13 @@ public class BatteryBlock extends Block implements IBE<BatteryBlockEntity>, Elec
     /** The red (+) and blue-black (-) caps of the brass terminal posts on the lid. */
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
-        return terminal == 0 ? placement().pixel(state, 5, 17.75, 4.5) : placement().pixel(state, 11, 17.75, 4.5);
+        return terminal == 0 ? placement().pixel(state, 5, 18, 4) : placement().pixel(state, 11, 18, 4);
     }
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         // between the two terminal posts
-        return placement().pixel(state, 8, 17.25, 4.5);
+        return placement().pixel(state, 8, 18, 4);
     }
 
     @Override

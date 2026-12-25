@@ -33,7 +33,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Draws a battery's state-of-charge gauge and the busbar to the battery behind it. */
+/** Lights the lamps of a battery's state-of-charge gauge and draws the busbar to the battery behind it. */
 public class BatteryRenderer extends SafeBlockEntityRenderer<BatteryBlockEntity> {
     public BatteryRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -44,7 +44,6 @@ public class BatteryRenderer extends SafeBlockEntityRenderer<BatteryBlockEntity>
         Direction facing = state.getValue(BatteryBlock.FACING);
         VertexConsumer cutout = buffer.getBuffer(RenderType.cutout());
 
-        render(VoltaicPartialModels.BATTERY_GAUGE, state, facing, light, ms, cutout);
         int lit = segments(be.charge());
         for (int i = 0; i < lit; i++) {
             render(VoltaicPartialModels.BATTERY_SEGMENTS[i], state, facing, LightTexture.FULL_BRIGHT, ms, cutout);

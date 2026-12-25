@@ -56,7 +56,7 @@ import org.jetbrains.annotations.Nullable;
 public class TapeRecorderBlock extends HorizontalKineticBlock implements PlacedBlock, IBE<TapeRecorderBlockEntity>,
     ElectricalBlock {
     private static final Placement.ShapeCache SHAPES =
-        new Placement.ShapeCache(Placement.HORIZONTAL, new double[] {0, 0, 1.5, 16, 15, 16});
+        new Placement.ShapeCache(Placement.HORIZONTAL, new double[] {0, 0, 2, 16, 15, 16});
     /** The keys, from the left as one faces it, and where they are on the front (model pixels). */
     private static final Key[] KEYS = {Key.RECORD, Key.REWIND, Key.PLAY, Key.FORWARD, Key.STOP};
     private static final double KEYS_LEFT = 14, KEY_WIDTH = 2.4, KEYS_TOP = 3.75;
@@ -115,7 +115,7 @@ public class TapeRecorderBlock extends HorizontalKineticBlock implements PlacedB
     /** The posts on top (art/tools/create_style/gen_tape_recorder.py). */
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
-        return Placement.HORIZONTAL.pixel(state, terminal == TapeHeadDevice.RECORD ? 12 : terminal == TapeHeadDevice.PLAY ? 8 : 4, 16.25, 12);
+        return Placement.HORIZONTAL.pixel(state, terminal == TapeHeadDevice.RECORD ? 12 : terminal == TapeHeadDevice.PLAY ? 8 : 4, 17, 12);
     }
 
     @Override

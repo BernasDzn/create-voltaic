@@ -56,10 +56,10 @@ import org.jetbrains.annotations.Nullable;
  */
 public class CreativeSourceBlock extends Block implements IBE<CreativeSourceBlockEntity>, ElectricalBlock,
     PlacedBlock {
-    public static final double POST_TIP_Z = 3.75;
+    public static final double POST_TIP_Z = 3;
     public static final double POST_Y = 4;
     private static final Placement.ShapeCache SHAPES = new Placement.ShapeCache(Placement.SURFACE,
-        new double[] {1, 1, 6, 15, 15, 16}, new double[] {2.5, 2.5, POST_TIP_Z, 13.5, 6, 6});
+        new double[] {1, 1, 6, 15, 15, 16}, new double[] {1, 2, POST_TIP_Z, 15, 6, 6}, new double[] {2, 7, 4, 14, 14, 6});
 
     private final CreativeKind kind;
 
@@ -144,10 +144,10 @@ public class CreativeSourceBlock extends Block implements IBE<CreativeSourceBloc
             // L1, L2, L3, N (terminals 0, 2, 3, 1) left to right seen from the front, where
             // model x runs right to left
             return switch (terminal) {
-                case 0 -> 12.5;
-                case 2 -> 9.5;
-                case 3 -> 6.5;
-                default -> 3.5;
+                case 0 -> 14;
+                case 2 -> 10;
+                case 3 -> 6;
+                default -> 2;
             };
         }
         return terminal == 0 ? 4 : 12;

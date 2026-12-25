@@ -100,7 +100,7 @@ def bins(c):
                 c.set(x, y, a, 5 if x % 3 == 0 else 4), c.set(x, y + 1, d if x % 3 == 0 else a, 4)
 
 
-def back_posts(b, y=4, x0=5, x1=11):
+def back_posts(b, y=4, x0=5.5, x1=10.5):
     b.terminal(x0, y, 16, '+', 'south', base=0), b.terminal(x1, y, 16, '-', 'south', base=0)
 
 
@@ -338,7 +338,7 @@ def card_frame():
             b.box((x, 7, 6), (x + 2, 12, 10), block(BRASS))
         for x in (3, 6, 10, 13):
             b.terminal(x, 4, 0, '0', 'north', size=2, stem=0, base=0)
-        b.terminal(6, 4, 16, '+', 'south', size=2, stem=0, base=0), b.terminal(10, 4, 16, '-', 'south', size=2, stem=0, base=0)
+        b.terminal(5.5, 4, 16, '+', 'south', stem=0, base=0), b.terminal(10.5, 4, 16, '-', 'south', stem=0, base=0)
         if tail:
             face = casing(GREEN if tail == '_ok' else RUBBER, GREEN if tail == '_ok' else RUBBER, frame=1, grain='flat')
             art = draw(1, 1, ['cc.kk.cccc', '.c.kk.c..c', '.cccccc.zc'], {'c': (COPPER, 5 if tail == '_ok' else 1.6), 'k': (BAKELITE, 1), 'z': (ZINC, 6)})

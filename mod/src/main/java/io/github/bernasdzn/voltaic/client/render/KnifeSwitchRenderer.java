@@ -33,7 +33,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public class KnifeSwitchRenderer extends SafeBlockEntityRenderer<KnifeSwitchBlockEntity> {
     // hinge pin axis, from art/renders/knife_switch-NOTES.md
     private static final float PIVOT_Y = 4.5f / 16;
-    private static final float PIVOT_Z = 13.5f / 16;
+    private static final float PIVOT_Z = 12.5f / 16;
 
     public KnifeSwitchRenderer(BlockEntityRendererProvider.Context context) {}
 

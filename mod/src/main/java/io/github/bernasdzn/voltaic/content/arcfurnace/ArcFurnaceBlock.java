@@ -172,13 +172,13 @@ public class ArcFurnaceBlock extends Block implements IBE<ArcFurnaceBlockEntity>
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         // the terminal box at the foot of the masts, between its two posts
-        return Facing.pixel(30, 11.25, 17, state.getValue(FACING));
+        return Facing.pixel(30, 21, 17, state.getValue(FACING));
     }
 
     /** The + and - posts at either end of the terminal box lid (art/tools/create_style/gen_iron.py). */
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
-        return Facing.pixel(30, 11.25, terminal % 2 == 0 ? 10.25 : 23.75, state.getValue(FACING));
+        return Facing.pixel(30, 21, terminal % 2 == 0 ? 10 : 24, state.getValue(FACING));
     }
 
     /** A metal frame round its windings: its earth terminal is on the left side of the base, towards the front. */

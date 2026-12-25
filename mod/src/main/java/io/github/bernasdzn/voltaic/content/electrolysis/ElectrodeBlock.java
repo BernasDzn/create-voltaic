@@ -125,7 +125,7 @@ public class ElectrodeBlock extends Block implements IBE<ElectrodeBlockEntity>, 
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
         Direction facing = state.getValue(FACING);
-        return terminal == 0 ? Facing.pixel(2, 13.75, 4, facing) : Facing.pixel(14, 13.75, 12, facing);
+        return terminal == 0 ? Facing.pixel(2, 15, 4, facing) : Facing.pixel(14, 15, 12, facing);
     }
 
     @Override

@@ -75,14 +75,14 @@ public class LoopAerialBlock extends Block implements IBE<LoopAerialBlockEntity>
     public static final double DC_OHMS = 0.2;
 
     /** Terminal posts on the base, model pixels (art/tools/create_style/gen_radio.py). */
-    private static final Vec3 POST_POS = new Vec3(5, 3, 3);
-    private static final Vec3 POST_NEG = new Vec3(11, 3, 3);
+    private static final Vec3 POST_POS = new Vec3(4, 5, 2.5);
+    private static final Vec3 POST_NEG = new Vec3(12, 5, 2.5);
 
     private static final Placement.ShapeCache SHAPES = new Placement.ShapeCache(Placement.HORIZONTAL,
-        new double[] {1, 0, 1, 15, 1, 15},
-        new double[] {4.5, 1, 4.5, 11.5, 3, 11.5},
-        new double[] {3.75, 1, 1.75, 6.25, 3, 4.25},
-        new double[] {9.75, 1, 1.75, 12.25, 3, 4.25},
+        new double[] {1, 0, 1, 15, 2, 15},
+        new double[] {4, 2, 4, 12, 3, 12},
+        new double[] {2.5, 2, 1, 5.5, 5, 4},
+        new double[] {10.5, 2, 1, 13.5, 5, 4},
         new double[] {7, 3, 7, 9, 16, 9});
 
     public LoopAerialBlock(Properties properties) {
@@ -157,7 +157,7 @@ public class LoopAerialBlock extends Block implements IBE<LoopAerialBlockEntity>
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        return Placement.HORIZONTAL.pixel(state, 8, 3, 3);
+        return Placement.HORIZONTAL.pixel(state, 8, 5, 2.5);
     }
 
     @Override

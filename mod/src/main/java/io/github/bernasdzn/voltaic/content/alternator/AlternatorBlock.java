@@ -151,8 +151,8 @@ public class AlternatorBlock extends HorizontalKineticBlock
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         // between the two line terminals on the terminal box lid, or the two field posts
-        return port == 1 ? Facing.pixel(8, 30.5, 25.75, state.getValue(HORIZONTAL_FACING))
-            : Facing.pixel(8, 31.25, 22, state.getValue(HORIZONTAL_FACING));
+        return port == 1 ? Facing.pixel(8, 31, 27, state.getValue(HORIZONTAL_FACING))
+            : Facing.pixel(8, 32, 21.5, state.getValue(HORIZONTAL_FACING));
     }
 
     /** The brass terminal posts on porcelain bushings on the terminal box lid; + at the lower model X. */
@@ -160,9 +160,9 @@ public class AlternatorBlock extends HorizontalKineticBlock
     public Vec3 terminalAnchor(BlockState state, int terminal) {
         Direction facing = state.getValue(HORIZONTAL_FACING);
         if (terminal >= 2) {
-            return Facing.pixel(terminal == 2 ? 5.5 : 10.5, 30.5, 25.75, facing);
+            return Facing.pixel(terminal == 2 ? 6 : 10, 31, 27, facing);
         }
-        return Facing.pixel(terminal == 0 ? 5.5 : 10.5, 31.75, 22, facing);
+        return Facing.pixel(terminal == 0 ? 5.5 : 10.5, 32, 21.5, facing);
     }
 
     @Override

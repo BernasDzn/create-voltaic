@@ -119,9 +119,9 @@ public class WireConnectorBlock extends Block implements IBE<WireConnectorBlockE
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        // the tie-wire groove, 8.5 px out from the mounting surface
+        // the brass cap, 10 px out from the mounting surface
         Direction facing = state.getValue(FACING);
-        double out = 8.5 / 16 - 0.5;
+        double out = 10.0 / 16 - 0.5;
         return new Vec3(0.5 + facing.getStepX() * out, 0.5 + facing.getStepY() * out, 0.5 + facing.getStepZ() * out);
     }
 
