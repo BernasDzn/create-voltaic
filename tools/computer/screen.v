@@ -8,7 +8,7 @@
 //   write 3  its colours: the light in the low four bits (blue, green, red, bright), the ground in the high four
 //   read 0   the character that stands where the next one goes
 //   read 1, 2  column and row, with bit 7 set while a clearing or a scroll is under way
-//   read 3   the colours
+//   read 3   the colours of that character
 module screen (
     input             osc,        // the oscillator, while osc_on
     output            osc_on,
@@ -115,10 +115,10 @@ module screen (
     assign ta = many ? {state == SOURCE ? r + 6'd1 : r, c} : {row, col};
     assign ti = held;
     wire look = phi2 & sel & rw;
-    assign t_ce = osc_on ? ~osc & (state == SOURCE & ~blank | state == COMPARE | state == WRITE) : look & a == 2'd0;
+    assign t_ce = osc_on ? ~osc & (state == SOURCE & ~blank | state == COMPARE | state == WRITE) : look & a[0] == a[1];
     assign t_we = osc_on & ~osc & state == WRITE;
     assign f_ce = osc_on & state == WRITE;
     assign p_we = t_we;
-    assign q = a == 2'd0 ? to[7:0] : a == 2'd1 ? {osc_on, col} : a == 2'd2 ? {osc_on, 1'b0, row} : colours;
+    assign q = a == 2'd0 ? to[7:0] : a == 2'd1 ? {osc_on, col} : a == 2'd2 ? {osc_on, 1'b0, row} : to[15:8];
     assign q_on = look;
 endmodule

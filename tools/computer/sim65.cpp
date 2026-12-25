@@ -1,0 +1,289 @@
+// The Voltaic-65 as a program sees it, for writing its programs with: a 65C02 by its instructions, 32 KB of memory, the
+// screen, the keyboard and the wires in and out. The transistors are the solver's business.
+//
+//   g++ -O2 -std=c++17 -o sim65 sim65.cpp
+//   sim65 basic.rom [-c columns] [-r rows] [-n instructions] [-i in] < keys
+//
+// Keys come from standard input, each once the one before has been taken; what is not a key: \e escape, \b break, \w a second
+// without one, \u \d \l \r the arrows, \s prints the screen. It ends when the keys have run out and the processor waits.
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+using namespace std;
+typedef uint8_t u8;
+typedef uint16_t u16;
+
+static u8 mem[65536], chars[64][128], attr[64][128];
+static int cols = 48, rows = 32, col, row, colours = 7;
+static u8 key, held, inputs, outputs, control, beat, beatSeen;
+static bool waits;
+static long long count, limit = 200000000;
+static const double PER_BEAT = 6000 / 16.0; // instructions
+static u8 A, X, Y, S = 0xFF, P = 0x34;
+static u16 PC;
+static bool waiting;
+
+static void show(FILE *f) {
+    fprintf(f, "+%s+ %lld instructions\n", string(cols, '-').c_str(), count);
+    for (int r = 0; r < rows; r++) {
+        string l;
+        for (int c = 0; c < cols; c++) {
+            u8 k = chars[r][c];
+            l += k >= 32 && k < 127 ? string(1, k) : k == 143 ? "#" : k >= 128 ? "%" : " ";
+        }
+        while (!l.empty() && l.back() == ' ') l.pop_back();
+        if (!l.empty()) fprintf(f, "%2d|%s\n", r, l.c_str());
+    }
+}
+
+static void newline() {
+    col = 0;
+    if (row < rows - 1) { row++; return; }
+    memmove(chars[0], chars[1], 128 * (rows - 1));
+    memmove(attr[0], attr[1], 128 * (rows - 1));
+    memset(chars[rows - 1], 32, 128);
+    memset(attr[rows - 1], colours, 128);
+}
+
+static u8 rd(u16 a) {
+    if ((a & 0xC000) != 0x8000) return mem[a];
+    int page = a >> 8 & 3, r = a & 3;
+    if (page == 0) return r == 0 ? chars[row][col] : r == 1 ? col : r == 2 ? row : attr[row][col];
+    if (page == 1) {
+        u8 v = (waits ? 0x80 : 0) | key;
+        if (r == 1) waits = false;
+        if (r == 2) { beatSeen = beat; return beat; }
+        return r == 3 ? held : v;
+    }
+    return page == 2 ? inputs : 0xFF;
+}
+
+static void wr(u16 a, u8 v) {
+    if (a < 0x8000) { mem[a] = v; return; }
+    if (a >= 0xC000) { fprintf(stderr, "write of $%02X to $%04X at $%04X\n", v, a, PC); return; }
+    int page = a >> 8 & 3, r = a & 3;
+    if (page == 0) {
+        if (r == 1) col = v & 127;
+        else if (r == 2) row = v & 63;
+        else if (r == 3) colours = v;
+        else if (v == 13) newline();
+        else if (v == 12) { memset(chars, 32, sizeof chars); memset(attr, colours, sizeof attr); col = row = 0; }
+        else if (v == 8) { if (col) col--; chars[row][col] = 32; attr[row][col] = colours; }
+        else { chars[row][col] = v; attr[row][col] = colours; if (col == cols - 1) newline(); else col++; }
+    } else if (page == 1) {
+        if (r == 1) waits = false;
+        if (r == 3) control = v & 3;
+    } else if (page == 2) outputs = v;
+}
+
+static u8 fetch() { return rd(PC++); }
+static u16 fetch2() { u16 l = fetch(); return l | fetch() << 8; }
+static u16 word(u16 a) { return rd(a) | rd(a + 1) << 8; }
+static u16 zword(u8 a) { return mem[a] | mem[(u8) (a + 1)] << 8; }
+static void nz(u8 v) { P = (P & ~0x82) | (v & 0x80) | (v ? 0 : 2); }
+static void push(u8 v) { mem[0x100 + S--] = v; }
+static u8 pull() { return mem[0x100 + ++S]; }
+static void compare(u8 r, u8 v) { nz(r - v); P = (P & ~1) | (r >= v); }
+static void adc(u8 v) {
+    int r = A + v + (P & 1);
+    P = (P & ~0x41) | (r > 255) | ((~(A ^ v) & (A ^ r) & 0x80) >> 1);
+    A = r;
+    nz(A);
+}
+static void branch(bool yes) { int8_t d = fetch(); if (yes) PC += d; }
+static void interrupt(u16 vector) { push(PC >> 8); push(PC); push(P & ~0x10); P = (P | 4) & ~8; PC = word(vector); }
+
+static bool step() {
+    count++;
+    u8 o = fetch();
+    int lo = o & 0x1F;
+    auto address = [&](int mode) -> u16 { // by the column of the opcode table
+        switch (mode) {
+            case 0x01: return zword(fetch() + X);
+            case 0x11: return zword(fetch()) + Y;
+            case 0x12: return zword(fetch());
+            case 0x04: case 0x05: case 0x06: return fetch();
+            case 0x14: case 0x15: case 0x16: return (u8) (fetch() + X);
+            case 0x0C: case 0x0D: case 0x0E: return fetch2();
+            case 0x19: return fetch2() + Y;
+            default: return fetch2() + X;
+        }
+    };
+    bool alu = (o & 3) == 1 || (o & 0x1F) == 0x12;
+    if (alu && o != 0x89) {
+        int what = o >> 5;
+        if (what == 4) { wr(address(lo), A); return true; }
+        u8 v = lo == 0x09 ? fetch() : rd(address(lo));
+        switch (what) {
+            case 0: nz(A |= v); break;
+            case 1: nz(A &= v); break;
+            case 2: nz(A ^= v); break;
+            case 3: adc(v); break;
+            case 5: nz(A = v); break;
+            case 6: compare(A, v); break;
+            case 7: adc(~v); break;
+        }
+        return true;
+    }
+    auto shift = [&](int what, u8 v) -> u8 {
+        int c = P & 1;
+        switch (what) {
+            case 0: P = (P & ~1) | v >> 7; v <<= 1; break;
+            case 1: P = (P & ~1) | v >> 7; v = v << 1 | c; break;
+            case 2: P = (P & ~1) | (v & 1); v >>= 1; break;
+            default: P = (P & ~1) | (v & 1); v = v >> 1 | c << 7;
+        }
+        nz(v);
+        return v;
+    };
+    switch (o) {
+        case 0x0A: case 0x2A: case 0x4A: case 0x6A: A = shift(o >> 5, A); return true;
+        case 0x06: case 0x26: case 0x46: case 0x66: case 0x16: case 0x36: case 0x56: case 0x76:
+        case 0x0E: case 0x2E: case 0x4E: case 0x6E: case 0x1E: case 0x3E: case 0x5E: case 0x7E: {
+            u16 a = address(lo); wr(a, shift(o >> 5, rd(a))); return true; }
+        case 0xE6: case 0xF6: case 0xEE: case 0xFE: { u16 a = address(lo); u8 v = rd(a) + 1; wr(a, v); nz(v); return true; }
+        case 0xC6: case 0xD6: case 0xCE: case 0xDE: { u16 a = address(lo); u8 v = rd(a) - 1; wr(a, v); nz(v); return true; }
+        case 0x1A: nz(++A); return true;
+        case 0x3A: nz(--A); return true;
+        case 0x24: case 0x34: case 0x2C: case 0x3C: case 0x89: {
+            u8 v = o == 0x89 ? fetch() : rd(address(lo));
+            if (o == 0x89) P = (P & ~2) | (A & v ? 0 : 2); else P = (P & ~0xC2) | (v & 0xC0) | (A & v ? 0 : 2);
+            return true; }
+        case 0x04: case 0x0C: { u16 a = address(lo); u8 v = rd(a); P = (P & ~2) | (A & v ? 0 : 2); wr(a, v | A); return true; }
+        case 0x14: { u16 a = fetch(); u8 v = rd(a); P = (P & ~2) | (A & v ? 0 : 2); wr(a, v & ~A); return true; }
+        case 0x1C: { u16 a = fetch2(); u8 v = rd(a); P = (P & ~2) | (A & v ? 0 : 2); wr(a, v & ~A); return true; }
+        case 0x64: case 0x74: wr(address(lo), 0); return true;
+        case 0x9C: wr(fetch2(), 0); return true;
+        case 0x9E: wr(fetch2() + X, 0); return true;
+        case 0xA2: nz(X = fetch()); return true;
+        case 0xA6: nz(X = rd(fetch())); return true;
+        case 0xB6: nz(X = rd((u8) (fetch() + Y))); return true;
+        case 0xAE: nz(X = rd(fetch2())); return true;
+        case 0xBE: nz(X = rd(fetch2() + Y)); return true;
+        case 0xA0: nz(Y = fetch()); return true;
+        case 0xA4: nz(Y = rd(fetch())); return true;
+        case 0xB4: nz(Y = rd((u8) (fetch() + X))); return true;
+        case 0xAC: nz(Y = rd(fetch2())); return true;
+        case 0xBC: nz(Y = rd(fetch2() + X)); return true;
+        case 0x86: wr(fetch(), X); return true;
+        case 0x96: wr((u8) (fetch() + Y), X); return true;
+        case 0x8E: wr(fetch2(), X); return true;
+        case 0x84: wr(fetch(), Y); return true;
+        case 0x94: wr((u8) (fetch() + X), Y); return true;
+        case 0x8C: wr(fetch2(), Y); return true;
+        case 0xE0: compare(X, fetch()); return true;
+        case 0xE4: compare(X, rd(fetch())); return true;
+        case 0xEC: compare(X, rd(fetch2())); return true;
+        case 0xC0: compare(Y, fetch()); return true;
+        case 0xC4: compare(Y, rd(fetch())); return true;
+        case 0xCC: compare(Y, rd(fetch2())); return true;
+        case 0x4C: PC = fetch2(); return true;
+        case 0x6C: PC = word(fetch2()); return true;
+        case 0x7C: PC = word(fetch2() + X); return true;
+        case 0x20: { u16 a = fetch2(); PC--; push(PC >> 8); push(PC); PC = a; return true; }
+        case 0x60: PC = pull(); PC |= pull() << 8; PC++; return true;
+        case 0x40: P = pull() | 0x30; PC = pull(); PC |= pull() << 8; return true;
+        case 0x00: fprintf(stderr, "BRK at $%04X\n", (u16) (PC - 1)); return false;
+        case 0x10: branch(!(P & 0x80)); return true;
+        case 0x30: branch(P & 0x80); return true;
+        case 0x50: branch(!(P & 0x40)); return true;
+        case 0x70: branch(P & 0x40); return true;
+        case 0x80: branch(true); return true;
+        case 0x90: branch(!(P & 1)); return true;
+        case 0xB0: branch(P & 1); return true;
+        case 0xD0: branch(!(P & 2)); return true;
+        case 0xF0: branch(P & 2); return true;
+        case 0x08: push(P | 0x30); return true;
+        case 0x28: P = pull() | 0x30; return true;
+        case 0x48: push(A); return true;
+        case 0x68: nz(A = pull()); return true;
+        case 0xDA: push(X); return true;
+        case 0xFA: nz(X = pull()); return true;
+        case 0x5A: push(Y); return true;
+        case 0x7A: nz(Y = pull()); return true;
+        case 0x18: P &= ~1; return true;
+        case 0x38: P |= 1; return true;
+        case 0x58: P &= ~4; return true;
+        case 0x78: P |= 4; return true;
+        case 0xB8: P &= ~0x40; return true;
+        case 0xD8: P &= ~8; return true;
+        case 0xF8: P |= 8; fprintf(stderr, "SED at $%04X\n", (u16) (PC - 1)); return true;
+        case 0x8A: nz(A = X); return true;
+        case 0x98: nz(A = Y); return true;
+        case 0xAA: nz(X = A); return true;
+        case 0xA8: nz(Y = A); return true;
+        case 0xBA: nz(X = S); return true;
+        case 0x9A: S = X; return true;
+        case 0xE8: nz(++X); return true;
+        case 0xCA: nz(--X); return true;
+        case 0xC8: nz(++Y); return true;
+        case 0x88: nz(--Y); return true;
+        case 0xEA: return true;
+        case 0xCB: waiting = true; return true;
+        default: fprintf(stderr, "opcode $%02X at $%04X\n", o, (u16) (PC - 1)); return false;
+    }
+}
+
+int main(int n, char **a) {
+    FILE *f = fopen(a[1], "rb");
+    if (!f || !fread(mem + 0x8000, 1, 32768, f)) return 1;
+    vector<u16> at, to;
+    bool trace = false;
+    for (int i = 2; i + 1 < n; i += 2) {
+        long long v = strtoll(a[i + 1], 0, 0);
+        switch (a[i][1]) {
+            case 'c': cols = v; break;
+            case 'r': rows = v; break;
+            case 'n': limit = v; break;
+            case 'i': inputs = v; break;
+            case 't': trace = v; break;
+            default: ;
+        }
+    }
+    string keys;
+    for (int c; (c = getchar()) != EOF; ) keys += (char) c;
+    srand(1);
+    for (int i = 0; i < 0x8000; i++) mem[i] = rand();
+    for (int i = 0; i < 0x4000; i++) mem[i + 0x8000] = 0xFF;
+    memset(chars, 'x', sizeof chars);
+    PC = word(0xFFFC);
+    size_t k = 0;
+    double next = PER_BEAT;
+    long long quiet = 0, start = 0; // beats without a key since, and when the last one came
+    while (count < limit) {
+        if (count >= next) { beat++; next += PER_BEAT; }
+        bool irq = waits && control & 1 || beat != beatSeen && control & 2;
+        if (waiting) {
+            if (!irq) {
+                if (control & 2) { count = (long long) next; quiet++; if (k >= keys.size() && !waits && quiet > 40) break; }
+                else if (k >= keys.size()) break;
+                else count += 100;
+            } else waiting = false;
+        }
+        if (!waiting) {
+            if (trace) fprintf(stderr, "%04X A%02X X%02X Y%02X S%02X P%02X %02X\n", PC, A, X, Y, S, P, mem[PC]);
+            if (irq && !(P & 4)) interrupt(0xFFFE);
+            if (!step()) break;
+        }
+        if (!waits && k < keys.size() && count - start > 300) {
+            u8 c = keys[k++];
+            quiet = 0;
+            if (c == '\\' && k < keys.size()) {
+                c = keys[k++];
+                if (c == 's') { show(stdout); continue; }
+                if (c == 'w') { start = count + 6000; continue; }
+                if (c == 'b') { waiting = false; interrupt(0xFFFA); start = count + 3000; continue; }
+                c = c == 'e' ? 27 : c == 'u' ? 28 : c == 'd' ? 29 : c == 'l' ? 30 : c == 'r' ? 31 : c == 'h' ? 8 : c;
+            }
+            key = (c == '\n' ? 13 : c) & 127;
+            waits = true;
+            start = count;
+        }
+    }
+    show(stdout);
+    printf("outputs $%02X\n", outputs);
+    return count >= limit;
+}
