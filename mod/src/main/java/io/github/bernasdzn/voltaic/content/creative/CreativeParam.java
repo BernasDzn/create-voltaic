@@ -120,7 +120,7 @@ public record CreativeParam(String key, Kind kind, String unit, double min, doub
     }
 
     /** The next rung of the decade ladder above (dir 1) or below (-1) {@code value}. */
-    static double ladder(double value, int dir) {
+    public static double ladder(double value, int dir) {
         if (!(value > 0)) {
             return dir > 0 ? 1e-6 : 0;
         }
@@ -167,6 +167,9 @@ public record CreativeParam(String key, Kind kind, String unit, double min, doub
         if (num.contains(".")) {
             num = num.replaceAll("0+$", "").replaceAll("\\.$", "");
         }
+        if (num.equals("0") || num.equals("-0")) {
+            return "0 " + unit;
+        }
         return num + " " + prefixes[i] + unit;
     }
 
@@ -185,6 +188,7 @@ public record CreativeParam(String key, Kind kind, String unit, double min, doub
         if (s.isEmpty()) {
             return Double.NaN;
         }
+        s = s.replaceFirst("^([-+]?\\d+)([nuµmkKMG])(\\d+)$", "$1.$3$2"); // "3k3" as parts are marked
         double mult = 1;
         char last = s.charAt(s.length() - 1);
         switch (last) {

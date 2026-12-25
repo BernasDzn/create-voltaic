@@ -78,3 +78,22 @@ the world round them:
 - What lights is drawn by itself, bright in the dark, with a pool of light on the board round it.
 
 How they are made and looked at: `art/tools/board/README.md`.
+
+## 8. Menus
+A menu is the front of the machine it belongs to, seen from close by, not a grey window. The player should know from
+the menu alone which block they are standing at.
+- The plate and its case are painted from the ramps of the machines (`art/tools/kit/paint.py`): brass in dark wood
+  for the oscilloscope and the perforator, violet in woven black for what is creative only, dark boards in spruce for
+  the drafting table. One plate, two bolts, four corner pieces; no second frame inside the first.
+- Controls are what a hand would find there: keys that go down, knobs that turn, a lamp, a tube, trays. A value is a
+  seven-bar figure in a dark window, amber for volts, blue for amps, red for watts, and the unlit bars show faintly.
+- Everything that can be changed can be dragged, scrolled over and typed, and one says so when it is hovered over.
+  Words go in the hover text; on the plate there is a name or an icon and nothing more.
+- Cream keys are the one thing the menu is for (Plot mask, Write, Autoset): one to a menu, or two.
+- Menus are laid out in pixels of their own and drawn at a whole number of screen pixels each, so a texel is square
+  and sharp at any GUI scale. They must work from 854 x 480 up.
+- What reads something while the player walks about (the multimeter) is a small instrument in the corner of the
+  screen, never lines in the chat. Show what the circuit does, never what it costs to work that out.
+
+Sprites: `python3 art/tools/gui/gen_panels.py` (icons are drawn as text in `icons.txt`). Code: `client/gui`, where
+`PanelScreen` holds the controls; a menu draws itself afresh each frame in `draw()`.

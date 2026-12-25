@@ -9,7 +9,7 @@ see: parts/prom, parts/register, parts/adder, parts/mux, bench/rom_editor, build
 ---
 Nothing in it is special to the mod. An adder, a few registers and a table of bytes, wired in a ring, and it counts, shows and jumps.
 
-The four boards are in the drafting table's **Load** list, group *computer*. The program counter and the accumulator have four copper layers: print them in creative, or make them as [layered boards](guide:boards/layered).
+The four boards are among the drafting table's saved layouts, group *Computer*. The program counter and the accumulator have four copper layers: print them in creative, or make them as [layered boards](guide:boards/layered).
 
 | Board | Inside | It does |
 |---|---|---|

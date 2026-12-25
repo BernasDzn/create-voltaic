@@ -19,19 +19,22 @@ It has no wiring of its own. Its [Scope Probes](item:voltaic:scope_probe) reach 
 
 ## The screen
 
-Right-click the scope to open it. Hover over anything for what it does.
+Right-click the scope to open it. Hover over anything for what it does, and over the tube to read the traces there.
 
 | Control | Does |
 |---|---|
-| **RUN** | Live. Click again to stop, then **drag the trace** to look back through five minutes. |
-| **SINGLE** | Waits for the next trigger, catches it, stops. |
-| **AUTO** | Fits every trace to the screen and picks a timebase. Press this first. |
-| **− +** by a channel | Volts or amps per division. ▲ ▼ move the trace, × unplugs the probe. |
-| **TIME** | 1 ms to 30 s per division. |
-| **WAVE / RMS** | The waveform itself, or its RMS value over time like a chart recorder. |
-| **TRIG** | Which channel and slope start the picture. AUTO rolls when nothing triggers, NORMAL keeps the last one. |
-| **LEVEL** | The voltage it triggers at. |
-| **MATH** | CH1 × CH2 or CH3 × CH4. With volts on one and amps on the other it gives real power, apparent power and the power factor. |
+| **Autoset** | Fits every trace to the tube and picks a timebase. Press this first. |
+| **Stop**, **Run** | Stop, then **drag the picture** to look back through five minutes. |
+| **Single** | Waits for the next trigger, catches it, stops. |
+| **CH 1** to **CH 4** | Shows or hides a channel. |
+| **Volts/div**, **Amps/div** | What one square of the tube is worth. |
+| **Position** | Moves the trace. Its numbered tag beside the tube can be dragged as well. |
+| **Time/div** | 1 ms to 30 s a square. The wheel over the tube turns it too. |
+| **Trigger** | Which channel starts the picture, at what level (the **T** tag, which can be dragged) and on which slope. **Auto** rolls on when nothing triggers, **Hold** keeps the last picture. |
+| wave, chart | Under Time/div: the wave itself, or its RMS value over time like a chart recorder. |
+| **Math** | Channels 1 × 2 or 3 × 4. With volts on one and amps on the other it gives real power, apparent power and the power factor. |
+
+Drag a knob up or down, scroll over it, or click its figure to type one. The cards along the bottom say what each probe reads and where it is; the × there unplugs it.
 
 > [!TIP]
 > Something tripped and you missed it? Stop the scope and drag back. It was recording.
@@ -40,5 +43,5 @@ Right-click the scope to open it. Hover over anything for what it does.
 
 1. Clip a probe on a dynamo's + and −, and plug it in.
 2. Sneak-clamp a second probe on the dynamo's +, and plug that in too.
-3. Press **AUTO**. CH1 shows about 120 V, CH2 the load's current.
-4. Turn **MATH** on for the power.
+3. Press **Autoset**. CH 1 shows about 120 V, CH 2 the load's current.
+4. Press **1×2** under Math for the power.

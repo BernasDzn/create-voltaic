@@ -13,7 +13,7 @@ A radio board runs its tuned circuits at their real carrier frequency, hundreds 
 
 ## Your first contact
 
-You need two boards from the drafting table's **Load** list, group *radio*.
+You need two boards from the drafting table's saved layouts, group *Radio*.
 
 1. Load **Valve Morse Transmitter** and make it. Give it 90 V on VCC 1 and 6.3 V on VCC 2 for the heater.
 2. Load **One-Valve Receiver** and make it: 22.5 V and 6.3 V.

@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.client.guide;
 
 import io.github.bernasdzn.voltaic.Voltaic;
+import io.github.bernasdzn.voltaic.client.gui.Canvas;
 import io.github.bernasdzn.voltaic.guide.Bench;
 import io.github.bernasdzn.voltaic.guide.LiveSpec;
 import io.github.bernasdzn.voltaic.guide.Numbers;

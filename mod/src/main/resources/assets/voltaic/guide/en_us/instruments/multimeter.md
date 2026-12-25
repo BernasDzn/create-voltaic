@@ -2,13 +2,23 @@
 item: multimeter
 group: hand
 order: 1
-summary: Right-click any electrical block to print everything about it.
-tags: tester, probe, measure, volts, amps
-see: instruments/oscilloscope
+summary: Hold it and look at any electrical block. The needle shows what is there.
+tags: tester, probe, measure, volts, amps, leads
+see: instruments/oscilloscope, learn/measure
 ---
-It prints every terminal's voltage, the current and power, a battery's charge, the cables' temperatures, the AC frequency and power factor, and how large the circuit is and how long it takes to solve.
+A meter comes up in the corner while it is in your hand. **Look at a block** and it shows its volts, amps and watts, and what else there is to know about it: a battery's charge, the power factor, a coil's rating, wires that run hot, a winding that has gone to the frame.
+
+## Its two leads
+
+To measure **between two points**, clip the leads on:
+
+1. **Right-click a terminal** for the black lead.
+2. Right-click another for the red one. The meter now reads from black to red, and keeps reading while you walk about, up to 24 blocks away.
+3. Click a third terminal to move the red lead there. Click a lead's own terminal to take it off.
+
+Sneak-right-click takes both leads off. A minus before the figure means that red is the lower of the two.
 
 With it in your hand you never work a block by accident, so it is safe to use on a live switchboard.
 
 > [!TIP]
-> Chasing a fault? Measure voltage along the + wire from the source outwards. Where it disappears, the last thing you passed is open: a switch, a blown fuse, a burnt wire.
+> Chasing a fault? Clip the black lead on the source's −, then follow the + wire outwards with the red one. Where the voltage disappears, the last thing you passed is open: a switch, a blown fuse, a burnt wire.

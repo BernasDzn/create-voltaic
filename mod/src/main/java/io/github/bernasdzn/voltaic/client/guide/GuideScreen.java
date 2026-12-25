@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.client.guide;
 
 import com.mojang.blaze3d.platform.Window;
+import io.github.bernasdzn.voltaic.client.gui.Canvas;
 import io.github.bernasdzn.voltaic.guide.GuideBook;
 import io.github.bernasdzn.voltaic.guide.GuidePage;
 import java.net.URI;
@@ -243,7 +244,7 @@ final class GuideScreen extends Screen {
             / minecraft.getWindow().getScreenWidth() / scale;
         double my = minecraft.mouseHandler.ypos() * minecraft.getWindow().getHeight()
             / minecraft.getWindow().getScreenHeight() / scale;
-        Canvas c = new Canvas(g, scale, width_, height_, mx, my, partialTick, Util.getNanos() / 1e9);
+        Canvas c = new Canvas("guide/", g, scale, width_, height_, mx, my, partialTick, Util.getNanos() / 1e9);
         float k = (float) (scale / minecraft.getWindow().getGuiScale());
         g.pose().pushPose();
         g.pose().scale(k, k, 1);

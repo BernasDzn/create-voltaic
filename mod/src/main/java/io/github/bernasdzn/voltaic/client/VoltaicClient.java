@@ -39,6 +39,7 @@ public final class VoltaicClient {
         NeoForge.EVENT_BUS.addListener(VoltaicClient::onLogout);
         TuningHandler.init();
         ConnectingHandler.init();
+        MultimeterHandler.init();
         modEventBus.addListener(VoltaicClient::onLayers);
         GuideClient.init(modEventBus);
     }
@@ -48,6 +49,8 @@ public final class VoltaicClient {
             io.github.bernasdzn.voltaic.Voltaic.asResource("tuning"), TuningHandler::render);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR,
             io.github.bernasdzn.voltaic.Voltaic.asResource("connecting"), HintPanel::render);
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR,
+            io.github.bernasdzn.voltaic.Voltaic.asResource("multimeter"), MultimeterHandler::render);
     }
 
     private static void onLogout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {

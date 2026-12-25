@@ -18,137 +18,174 @@
 package io.github.bernasdzn.voltaic.content.tools;
 
 import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
-import io.github.bernasdzn.voltaic.grid.CableLink;
-import io.github.bernasdzn.voltaic.grid.ElectricalTool;
-import io.github.bernasdzn.voltaic.grid.LevelGrid;
-import io.github.bernasdzn.voltaic.solver.grid.Device;
-import io.github.bernasdzn.voltaic.solver.grid.Network;
-import io.github.bernasdzn.voltaic.solver.grid.device.BatteryDevice;
-import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
-import io.github.bernasdzn.voltaic.solver.grid.device.TwoTerminalDevice;
-import io.github.bernasdzn.voltaic.util.Units;
+import io.github.bernasdzn.voltaic.content.scope.ProbeTargets;
+import io.github.bernasdzn.voltaic.content.wire.WireSpoolItem;
+import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
+import io.github.bernasdzn.voltaic.grid.TerminalTool;
 import java.util.List;
-import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
-/** A handheld test meter: use it on any electrical block for a full readout. */
-public class MultimeterItem extends Item implements ElectricalTool {
+/**
+ * A handheld test meter. While it is held it reads the block looked at, on its own face at the edge
+ * of the screen. Its two leads can be clipped onto terminals, the black one first; from then on it
+ * reads the voltage between them, wherever the player looks.
+ */
+public class MultimeterItem extends Item implements TerminalTool {
+    private static final String KEY = "MeterLeads";
+    /** How far the leads reach, in blocks. */
+    public static final double REACH = 24;
+
+    /** A lead on a terminal, with the {@link ProbeTargets#label} of what it is on. */
+    public record Lead(BlockPos pos, int term, String label) {
+        private boolean on(BlockPos p, int t) {
+            return pos.equals(p) && term == t;
+        }
+    }
+
+    public record Leads(@Nullable Lead black, @Nullable Lead red) {
+        public static final Leads OFF = new Leads(null, null);
+
+        public boolean any() {
+            return black != null || red != null;
+        }
+    }
+
     public MultimeterItem(Properties properties) {
         super(properties.stacksTo(1));
     }
 
-    @Override
-    public InteractionResult useOn(UseOnContext context) {
-        Player player = context.getPlayer();
-        if (player == null) {
-            return InteractionResult.PASS;
-        }
-        if (!(context.getLevel() instanceof ServerLevel level)) {
-            return InteractionResult.SUCCESS;
-        }
-        BlockPos pos = MachineFrameBlock.resolve(context.getLevel(), context.getClickedPos());
-        LevelGrid grid = LevelGrid.get(level);
-        Device device = grid.device(pos);
-        if (device == null) {
-            player.displayClientMessage(Component.translatable("voltaic.multimeter.nothing")
-                .withStyle(ChatFormatting.GRAY), true);
-            return InteractionResult.SUCCESS;
-        }
-        level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.3f, 1.8f);
-        player.sendSystemMessage(Component.literal("— ").append(level.getBlockState(pos).getBlock().getName())
-            .append(" —").withStyle(ChatFormatting.GOLD));
+    // ---- the leads -------------------------------------------------------------------------
 
-        Network network = device.network();
-        if (network != null && network.isRunningSlow()) {
-            line(player, Component.translatable("voltaic.multimeter.slow",
-                String.format(Locale.ROOT, "%.0f", network.simulationSpeed() * 100)).withStyle(ChatFormatting.RED));
-        }
-        if (network != null && network.isAc()) {
-            line(player, Component.translatable("voltaic.multimeter.ac",
-                String.format(Locale.ROOT, "%.1f", network.frequency())));
-        }
-        for (int p = 0; p < device.portCount(); p++) {
-            double volts = network == null ? 0
-                : network.voltageBetween(device, device.positiveTerminal(p), device.negativeTerminal(p));
-            line(player, Component.translatable("voltaic.multimeter.port", p + 1, Units.si(volts, "V")));
-        }
-        if (device instanceof TwoTerminalDevice<?> two) {
-            line(player, Component.translatable("voltaic.multimeter.current", Units.si(two.current(), "A"),
-                Units.si(Math.abs(two.power()), "W")));
-            if (network != null && network.isAc()) {
-                line(player, Component.translatable("voltaic.multimeter.power_factor",
-                    String.format(Locale.ROOT, "%.2f", two.powerFactor()),
-                    Units.si(two.reactivePower(), "VAr")));
-            }
-        }
-        if (device instanceof RelayLink.Coil coil) {
-            line(player, Component.translatable("voltaic.multimeter.coil", Units.si(coil.current(), "A"),
-                Units.si(coil.link().ratedCoilCurrent(), "A")));
-        }
-        if (device instanceof io.github.bernasdzn.voltaic.solver.grid.device.EarthElectrodeDevice earth) {
-            Component soil = Component.literal("?");
-            if (level.getBlockEntity(pos) instanceof io.github.bernasdzn.voltaic.content.earthing.EarthStakeBlockEntity stake
-                && stake.survey() != null) {
-                soil = Component.translatable(stake.survey().top().translationKey());
-            }
-            line(player, Component.translatable("voltaic.multimeter.earth", Units.si(earth.resistance(), "Ω"),
-                Units.si(earth.networkResistance(), "Ω"), String.format(Locale.ROOT, "%.2f", earth.length()), soil));
-            line(player, Component.translatable("voltaic.multimeter.earth_current", Units.si(earth.earthCurrent(), "A"),
-                Units.si(earth.potentialRise(), "V")));
-        }
-        io.github.bernasdzn.voltaic.solver.grid.Frame frame = device.frame();
-        if (frame != null) {
-            Component state = frame.isFaulted()
-                ? Component.translatable("voltaic.multimeter.frame.faulted").withStyle(ChatFormatting.RED)
-                : Component.translatable("voltaic.multimeter.frame.insulation", Units.si(frame.insulationOhms(), "Ω"),
-                    String.format(Locale.ROOT, "%.0f", frame.moisture() * 100));
-            line(player, Component.translatable("voltaic.multimeter.frame", Units.si(frame.frameVoltage(), "V"),
-                Units.si(frame.leakageCurrent(), "A"), state));
-        }
-        if (device instanceof BatteryDevice battery) {
-            line(player, Component.translatable("voltaic.multimeter.charge",
-                String.format(Locale.ROOT, "%.1f", battery.stateOfCharge() * 100)));
-        }
-        List<CableLink> cables = grid.cablesAt(pos);
-        double hottest = 0;
-        int visible = 0;
-        for (CableLink c : cables) {
-            if (!c.busbar()) {
-                visible++;
-            }
-            hottest = Math.max(hottest, c.wire().temperatureC());
-        }
-        if (!cables.isEmpty()) {
-            line(player, Component.translatable("voltaic.multimeter.cables", visible,
-                String.format(Locale.ROOT, "%.0f", hottest)));
-        }
-        if (network != null) {
-            line(player, Component.translatable("voltaic.multimeter.network", network.devices().size(),
-                network.nodeCount(), String.format(Locale.ROOT, "%.0f", network.lastSolveNanos() / 1000.0))
-                .withStyle(ChatFormatting.DARK_GRAY));
-        }
-        return InteractionResult.SUCCESS;
+    /** Where the leads of this meter are, as far as they are in {@code level}. */
+    public static Leads leads(Level level, ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        CompoundTag tag = data == null ? null : data.copyTag().getCompound(KEY);
+        return tag == null || !tag.getString("Dim").equals(level.dimension().location().toString()) ? Leads.OFF
+            : new Leads(load(tag, "Black"), load(tag, "Red"));
     }
 
-    private static void line(Player player, MutableComponent text) {
-        player.sendSystemMessage(Component.literal("  ").append(text.withStyle(s ->
-            s.getColor() == null ? s.withColor(ChatFormatting.AQUA) : s)));
+    @Nullable
+    private static Lead load(CompoundTag tag, String name) {
+        CompoundTag t = tag.getCompound(name);
+        return t.isEmpty() ? null : new Lead(BlockPos.of(t.getLong("Pos")), t.getInt("Term"), t.getString("Label"));
+    }
+
+    private static void store(Level level, ItemStack stack, Leads leads) {
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> {
+            data.remove(KEY);
+            if (leads.any()) {
+                CompoundTag tag = new CompoundTag();
+                tag.putString("Dim", level.dimension().location().toString());
+                save(tag, "Black", leads.black());
+                save(tag, "Red", leads.red());
+                data.put(KEY, tag);
+            }
+        });
+    }
+
+    private static void save(CompoundTag tag, String name, @Nullable Lead lead) {
+        if (lead != null) {
+            CompoundTag t = new CompoundTag();
+            t.putLong("Pos", lead.pos().asLong());
+            t.putInt("Term", lead.term());
+            t.putString("Label", lead.label());
+            tag.put(name, t);
+        }
+    }
+
+    /** The leads that are still on: one comes off when its terminal is gone or the player walks out of its reach. */
+    static Leads check(Player player, ItemStack stack) {
+        Leads leads = leads(player.level(), stack);
+        Leads left = new Leads(holds(player, leads.black()), holds(player, leads.red()));
+        if (!left.equals(leads)) {
+            store(player.level(), stack, left);
+            player.level().playSound(null, player.blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.PLAYERS, 0.5f, 1.6f);
+        }
+        return left;
+    }
+
+    @Nullable
+    private static Lead holds(Player player, @Nullable Lead lead) {
+        return lead != null && player.position().closerThan(lead.pos().getCenter(), REACH) && player.level().isLoaded(lead.pos())
+            && WireSpoolItem.hasTerminal(player.level(), lead.pos(), player.level().getBlockState(lead.pos()), lead.term()) ? lead : null;
+    }
+
+    @Override
+    public void useOnTerminal(ServerLevel level, Player player, ItemStack stack, BlockPos pos, int term) {
+        if (player.isShiftKeyDown()) {
+            takeOff(level, player, stack);
+            return;
+        }
+        Leads leads = leads(level, stack);
+        Lead lead = new Lead(pos, term, ProbeTargets.label(level, pos, term));
+        boolean off = true;
+        if (leads.black() != null && leads.black().on(pos, term)) {
+            leads = new Leads(null, leads.red());
+        } else if (leads.red() != null && leads.red().on(pos, term)) {
+            leads = new Leads(leads.black(), null);
+        } else {
+            off = false;
+            leads = leads.black() == null ? new Leads(lead, leads.red()) : new Leads(leads.black(), lead);
+        }
+        store(level, stack, leads);
+        level.playSound(null, pos, off ? SoundEvents.CHAIN_BREAK : SoundEvents.CHAIN_PLACE, SoundSource.PLAYERS, 0.5f, 1.8f);
+    }
+
+    private static boolean takeOff(Level level, Player player, ItemStack stack) {
+        if (!leads(level, stack).any()) {
+            return false;
+        }
+        store(level, stack, Leads.OFF);
+        level.playSound(null, player.blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.PLAYERS, 0.5f, 1.6f);
+        return true;
+    }
+
+    // ---- use -----------------------------------------------------------------------------------
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        // terminals are pointed at one by one, see useOnTerminal
+        return context.getPlayer() != null && !context.getPlayer().isShiftKeyDown() && context.getLevel()
+            .getBlockState(MachineFrameBlock.resolve(context.getLevel(), context.getClickedPos())).getBlock() instanceof ElectricalBlock
+            ? InteractionResult.CONSUME : InteractionResult.PASS;
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        boolean any = player.isShiftKeyDown() && leads(level, stack).any();
+        if (any && !level.isClientSide) {
+            takeOff(level, player, stack);
+        }
+        return any ? InteractionResultHolder.sidedSuccess(stack, level.isClientSide) : InteractionResultHolder.pass(stack);
+    }
+
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack before, ItemStack after, boolean slotChanged) {
+        return slotChanged || !ItemStack.isSameItem(before, after);
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("voltaic.multimeter.tooltip").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("voltaic.multimeter.tooltip.leads").withStyle(ChatFormatting.GRAY));
     }
 }

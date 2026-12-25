@@ -12,7 +12,7 @@ see: bench/rom_editor, builds/voltaic4, parts/seven_segment
 ---
 Inside is a decoder and a grid of transistors, one wherever you wrote a 1. It is a program for a computer, but also any table you like: digits for a display, notes of a tune, steps of a machine.
 
-**Write it** in the drafting table: select the chip and type the bytes in hex, address 0 first. `3F065B` puts 3F at 0, 06 at 1, 5B at 2. In creative you can change it on a placed board with the [ROM Editor](guide:bench/rom_editor).
+**Write it** in the drafting table: click the chip with the hand and type the bytes in hex, address 0 first. `3F065B` puts 3F at 0, 06 at 1, 5B at 2. In creative you can change it on a placed board with the [PROM programmer](guide:bench/rom_editor).
 
 ```demo
 supply: 5

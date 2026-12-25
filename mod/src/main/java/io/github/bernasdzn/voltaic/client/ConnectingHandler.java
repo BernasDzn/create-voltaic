@@ -21,6 +21,7 @@ import com.simibubi.create.content.equipment.blueprint.BlueprintOverlayRenderer;
 import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.client.HintPanel.Line;
 import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
+import io.github.bernasdzn.voltaic.content.tools.MultimeterItem;
 import io.github.bernasdzn.voltaic.content.wire.WireCutterItem;
 import io.github.bernasdzn.voltaic.content.wire.WireSpoolItem;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
@@ -60,7 +61,7 @@ import static io.github.bernasdzn.voltaic.client.HintPanel.LABEL;
 import static io.github.bernasdzn.voltaic.client.HintPanel.RED;
 
 /**
- * What a player sees while connecting things. With a wire spool or a scope probe in hand, the
+ * What a player sees while connecting things. With a wire spool, a scope probe or a multimeter in hand, the
  * terminal pointed at is outlined the way Create outlines things, in its own colour, and named
  * above the hotbar; the other terminals of the block are outlined thinly. With a wire's
  * first end on, a ghost of the wire reaches for the crosshair and lands on the terminal pointed
@@ -197,6 +198,8 @@ public final class ConnectingHandler {
         }
         if (stack.getItem() instanceof WireSpoolItem) {
             wire(level, player, stack, say);
+        } else if (stack.getItem() instanceof MultimeterItem) {
+            MultimeterHandler.hints(level, player, stack, aimed, say);
         }
         return say;
     }

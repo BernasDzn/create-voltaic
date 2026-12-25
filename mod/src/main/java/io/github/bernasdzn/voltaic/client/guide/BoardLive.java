@@ -20,6 +20,7 @@ package io.github.bernasdzn.voltaic.client.guide;
 import io.github.bernasdzn.voltaic.client.board.BoardPainter;
 import io.github.bernasdzn.voltaic.client.board.DraftingTableScreen;
 import io.github.bernasdzn.voltaic.client.board.PartSymbols;
+import io.github.bernasdzn.voltaic.client.gui.Canvas;
 import io.github.bernasdzn.voltaic.guide.Bench;
 import io.github.bernasdzn.voltaic.guide.BoardBench;
 import io.github.bernasdzn.voltaic.guide.Fields;

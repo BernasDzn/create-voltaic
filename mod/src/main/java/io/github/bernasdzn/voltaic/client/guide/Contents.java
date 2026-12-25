@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.client.guide;
 
+import io.github.bernasdzn.voltaic.client.gui.Canvas;
 import io.github.bernasdzn.voltaic.guide.GuideBook;
 import io.github.bernasdzn.voltaic.guide.GuidePage;
 import java.util.ArrayList;

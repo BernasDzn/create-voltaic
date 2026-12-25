@@ -985,7 +985,7 @@ public final class VoltaicPonderScenes {
             .withItem(new ItemStack(VoltaicItems.MULTIMETER.get()));
         scene.idle(10);
         scene.overlay().showText(90)
-            .text("A multimeter used on any electrical block prints every terminal's voltage, the current, power and wire temperatures")
+            .text("A multimeter in your hand reads the block you look at. Click two terminals to clip its leads on and read the voltage between them")
             .pointAt(util.vector().topOf(dyn))
             .placeNearTarget()
             .attachKeyFrame();

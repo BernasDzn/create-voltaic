@@ -7,7 +7,7 @@ summary: Heat, dark, noise, speed and iron. Five boards that are ready in the dr
 tags: sensor, thermostat, daylight, governor, sound, metal detector, comparator, threshold, automatic
 see: parts/opamp, parts/thermistor, parts/photocell, principles/feedback
 ---
-Press **Load** at a [Drafting Table](item:voltaic:drafting_table) and choose from the group *sensors*. They all run on 12 V and give about 10 V at OUT when they mean yes. A comparator beside the board reads that; so does a transistor with a relay behind it.
+Open the saved layouts at a [Drafting Table](item:voltaic:drafting_table) (the folder) and choose from the group *Sensors*. They all run on 12 V and give about 10 V at OUT when they mean yes. A comparator beside the board reads that; so does a transistor with a relay behind it.
 
 They share one idea. The sensor and a resistor divide the supply, a potentiometer sets another voltage, and an [op-amp](guide:parts/opamp) says which is higher. A resistor back from its output keeps it from dithering on the edge.
 

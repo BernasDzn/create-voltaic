@@ -17,98 +17,116 @@
  */
 package io.github.bernasdzn.voltaic.client.board;
 
+import com.mojang.blaze3d.platform.Window;
+import io.github.bernasdzn.voltaic.client.gui.Front;
+import io.github.bernasdzn.voltaic.client.gui.Ink;
+import io.github.bernasdzn.voltaic.client.gui.Key;
+import io.github.bernasdzn.voltaic.client.gui.PanelScreen;
+import io.github.bernasdzn.voltaic.client.gui.Scroll;
+import io.github.bernasdzn.voltaic.client.gui.Spot;
+import io.github.bernasdzn.voltaic.content.board.CircuitCardItem;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
-import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
-import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Pin;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
-import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The saved board layouts, as a searchable list with a preview of the one under the
- * mouse. Clicking one loads it into the drafting table it was opened from.
+ * The drawer of saved layouts, the player's own and the ready-made ones: a small drawing of each,
+ * and a large one of the one under the mouse. A click puts it on the table it was opened from.
  */
-public class LayoutsScreen extends Screen {
-    private static final int W = 300;
-    private static final int H = 200;
-    private static final int LIST_X = 6;
-    private static final int LIST_Y = 22;
-    private static final int LIST_W = 150;
-    private static final int ROW = 20;
-    private static final int ROWS = 7;
-    private static final int PREVIEW = 128; // 16 points at 8 px
-    private static final int PREVIEW_X = W - PREVIEW - 8;
-    private static final int PREVIEW_Y = 22;
-
-    private static final int FRAME = 0xFF3B2A1C;
-    private static final int FRAME_EDGE = 0xFF6B4E33;
+public class LayoutsScreen extends PanelScreen {
+    private static final int SHEET = BoardDesign.WIDTH * 12;
     private static final int PAPER = 0xFF1C2833;
-    private static final int TEXT = 0xFFE8DCC0;
-    private static final int DIM = 0xFF9A8E78;
-    private static final int BAD = 0xFFE06050;
-    private static final int COPPER = 0xFFCF7D3D;
-    private static final int PART = 0xFFB8C4D0;
+    private static final String OWN = "own";
+    /** The group last looked at, kept while the game runs. */
+    private static String group = OWN;
+
+    /** One line of the drawer: a heading, or a row of layouts. */
+    private record Row(@Nullable String heading, List<LayoutLibrary.Entry> entries) {}
 
     private final Screen parent;
     private final Consumer<BoardDesign> onPick;
-    private List<LayoutLibrary.Entry> all = List.of();
-    private final List<LayoutLibrary.Entry> shown = new ArrayList<>();
-    private int scroll;
-    private int left;
-    private int top;
-    private EditBox search;
+    private final List<LayoutLibrary.Entry> readyMade = LayoutLibrary.readyMade();
+    private List<LayoutLibrary.Entry> own = List.of();
+    private long ownRead;
+    private int ticks;
+    private String search = "";
+    private final Scroll scroll = new Scroll();
+    /** The one shown large. */
     @Nullable
-    private LayoutLibrary.Entry hovered;
+    private LayoutLibrary.Entry shown;
 
-    public LayoutsScreen(Screen parent, Consumer<BoardDesign> onPick) {
-        super(Component.translatable("voltaic.layouts.title"));
+    static void open(PanelScreen parent, Front front, Consumer<BoardDesign> onPick) {
+        Minecraft.getInstance().setScreen(new LayoutsScreen(parent, front, onPick));
+    }
+
+    private LayoutsScreen(Screen parent, Front front, Consumer<BoardDesign> onPick) {
+        super(Component.translatable("voltaic.layouts.title"), front);
         this.parent = parent;
         this.onPick = onPick;
+        readOwn();
+        if (own.isEmpty() && group.equals(OWN) && !readyMade.isEmpty()) {
+            group = readyMade.get(0).group();
+        }
     }
 
     @Override
-    protected void init() {
-        left = (width - W) / 2;
-        top = (height - H) / 2;
-        all = new ArrayList<>(LayoutLibrary.list());
-        all.addAll(LayoutLibrary.readyMade());
-        String query = search == null ? "" : search.getValue();
-        search = new EditBox(font, left + LIST_X, top + 6, LIST_W, 12, Component.translatable("voltaic.layouts.search"));
-        search.setHint(Component.translatable("voltaic.layouts.search").withStyle(ChatFormatting.DARK_GRAY));
-        search.setValue(query);
-        search.setResponder(q -> filter());
-        addRenderableWidget(search);
-        filter();
-        int by = top + H - 22;
-        addRenderableWidget(Button.builder(Component.translatable("voltaic.layouts.open_folder"), b -> openFolder())
-            .bounds(left + 6, by, 90, 16).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose())
-            .bounds(left + W - 66, by, 60, 16).build());
+    public String guidePage() {
+        return "boards/drafting_table";
     }
 
-    private void filter() {
-        String q = search.getValue().trim().toLowerCase(Locale.ROOT);
-        shown.clear();
-        for (LayoutLibrary.Entry e : all) {
-            if (q.isEmpty() || e.name().toLowerCase(Locale.ROOT).contains(q)
-                || e.group() != null && e.group().contains(q)) {
-                shown.add(e);
-            }
+    @Override
+    protected boolean lowScrews() {
+        return false;
+    }
+
+    @Override
+    protected int scaleFor(Window w) {
+        return Math.max(1, Math.min(w.getWidth() / 630, w.getHeight() / 333));
+    }
+
+    @Override
+    public void onClose() {
+        minecraft.setScreen(parent);
+    }
+
+    /** Looks at the folder again if something was put in it or taken out. */
+    private void readOwn() {
+        long changed = 0;
+        try {
+            changed = Files.getLastModifiedTime(LayoutLibrary.folder()).toMillis();
+        } catch (IOException e) {
+            // no folder yet: nothing was ever saved
         }
-        scroll = Math.max(0, Math.min(scroll, shown.size() - ROWS));
+        if (changed != ownRead) {
+            ownRead = changed;
+            own = LayoutLibrary.list();
+        }
+    }
+
+    @Override
+    public void tick() {
+        if (++ticks % 20 == 0) {
+            readOwn();
+        }
     }
 
     private void openFolder() {
@@ -120,145 +138,235 @@ public class LayoutsScreen extends Screen {
         Util.getPlatform().openFile(LayoutLibrary.folder().toFile());
     }
 
-    @Nullable
-    private LayoutLibrary.Entry rowAt(double mx, double my) {
-        int x = left + LIST_X, y = top + LIST_Y;
-        if (mx < x || mx >= x + LIST_W || my < y || my >= y + ROWS * ROW) {
-            return null;
-        }
-        int i = scroll + (int) ((my - y) / ROW);
-        return i < shown.size() ? shown.get(i) : null;
-    }
-
-    @Override
-    public boolean mouseClicked(double mx, double my, int button) {
-        LayoutLibrary.Entry e = rowAt(mx, my);
-        if (e != null && e.design() != null && button == 0) {
+    private void pick(LayoutLibrary.Entry e) {
+        if (e.design() != null) {
             minecraft.setScreen(parent);
             onPick.accept(e.design().copy());
-            return true;
         }
-        return super.mouseClicked(mx, my, button);
     }
 
-    @Override
-    public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
-        scroll = Math.max(0, Math.min(scroll - (int) Math.signum(scrollY), shown.size() - ROWS));
-        return true;
+    // ---- what there is -------------------------------------------------------------------------
+
+    private static String groupOf(LayoutLibrary.Entry e) {
+        return e.group() == null ? OWN : e.group();
     }
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(g, mouseX, mouseY, partialTick);
-        g.fill(left - 2, top - 2, left + W + 2, top + H + 2, FRAME_EDGE);
-        g.fill(left, top, left + W, top + H, FRAME);
-        g.fill(left + LIST_X - 1, top + LIST_Y - 1, left + LIST_X + LIST_W + 1, top + LIST_Y + ROWS * ROW + 1, 0xFF2E2116);
-        g.fill(left + PREVIEW_X - 1, top + PREVIEW_Y - 1, left + PREVIEW_X + PREVIEW + 1, top + PREVIEW_Y + PREVIEW + 1,
-            FRAME_EDGE);
-        g.fill(left + PREVIEW_X, top + PREVIEW_Y, left + PREVIEW_X + PREVIEW, top + PREVIEW_Y + PREVIEW, PAPER);
+    private Set<String> groups() {
+        Set<String> out = new LinkedHashSet<>(List.of(OWN));
+        readyMade.forEach(e -> out.add(e.group()));
+        return out;
     }
 
-    @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
-        g.drawString(font, title, left + LIST_X + LIST_W + 8, top + 8, TEXT, false);
-        LayoutLibrary.Entry over = rowAt(mouseX, mouseY);
-        if (over != null) {
-            hovered = over;
-        } else if (hovered == null || !shown.contains(hovered)) {
-            hovered = shown.isEmpty() ? null : shown.get(0);
-        }
-        int x = left + LIST_X, y0 = top + LIST_Y;
-        if (shown.isEmpty()) {
-            Component empty = Component.translatable(all.isEmpty() ? "voltaic.layouts.empty" : "voltaic.layouts.no_match");
-            g.drawWordWrap(font, empty, x + 3, y0 + 4, LIST_W - 6, DIM);
-        }
-        for (int r = 0; r < ROWS && scroll + r < shown.size(); r++) {
-            LayoutLibrary.Entry e = shown.get(scroll + r);
-            int y = y0 + r * ROW;
-            if (e == hovered) {
-                g.fill(x, y, x + LIST_W, y + ROW, e == over ? 0xFF6B4E33 : 0xFF45331F);
+    private List<LayoutLibrary.Entry> in(String of) {
+        return of.equals(OWN) ? own : readyMade.stream().filter(e -> of.equals(e.group())).toList();
+    }
+
+    private static Component groupName(String of) {
+        String plain = of.substring(0, 1).toUpperCase(Locale.ROOT) + of.substring(1);
+        return Component.translatableWithFallback("voltaic.layouts.group." + of, plain);
+    }
+
+    private static String nameOf(LayoutLibrary.Entry e) {
+        return e.design() == null || e.design().name().isEmpty() ? e.name() : e.design().name();
+    }
+
+    /** The group picked, or what the search finds in all of them. */
+    private List<Row> rows(int across) {
+        List<Row> rows = new ArrayList<>();
+        String q = search.trim().toLowerCase(Locale.ROOT);
+        for (String of : q.isEmpty() ? Set.of(group) : groups()) {
+            List<LayoutLibrary.Entry> found = in(of).stream()
+                .filter(e -> nameOf(e).toLowerCase(Locale.ROOT).contains(q) || e.name().toLowerCase(Locale.ROOT).contains(q)).toList();
+            if (!q.isEmpty() && !found.isEmpty()) {
+                rows.add(new Row(of, List.of()));
             }
-            g.drawString(font, font.plainSubstrByWidth(e.name(), LIST_W - 6), x + 3, y + 2, e.design() == null ? BAD : TEXT,
-                false);
-            Component info = e.design() == null ? Component.translatable("voltaic.layouts.unreadable")
-                : e.group() != null ? Component.translatable("voltaic.layouts.ready_made", e.group(),
-                    BoardDesign.formatValue(e.design().supplyVoltage()))
-                : Component.translatable("voltaic.layouts.info", e.design().parts().size(), e.design().pins().size(),
-                    BoardDesign.formatValue(e.design().supplyVoltage()));
-            g.drawString(font, info, x + 3, y + 11, DIM, false);
+            for (int i = 0; i < found.size(); i += across) {
+                rows.add(new Row(null, found.subList(i, Math.min(found.size(), i + across))));
+            }
         }
-        if (shown.size() > ROWS) {
-            int trackH = ROWS * ROW;
-            int barH = Math.max(8, trackH * ROWS / shown.size());
-            int barY = y0 + (trackH - barH) * scroll / Math.max(1, shown.size() - ROWS);
-            g.fill(x + LIST_W - 3, barY, x + LIST_W - 1, barY + barH, FRAME_EDGE);
-        }
-        if (hovered != null && hovered.design() != null) {
-            preview(g, hovered.design());
-            String name = hovered.design().name().isEmpty() ? hovered.name() : hovered.design().name();
-            g.drawString(font, font.plainSubstrByWidth(name, PREVIEW), left + PREVIEW_X, top + PREVIEW_Y + PREVIEW + 4,
-                TEXT, false);
-        }
+        return rows;
     }
 
-    /** The layout at 8 px a point: traces in copper, other parts as their leads joined, pins as posts. */
-    private void preview(GuiGraphics g, BoardDesign d) {
-        int ox = left + PREVIEW_X, oy = top + PREVIEW_Y;
-        for (Part p : d.parts()) {
-            int[][] t = p.terminals();
-            int c = p.kind() == Kind.WIRE ? COPPER : PART;
-            if (t.length > 2 && p.kind() != Kind.POT) {
-                int[] body = p.point(0, 0); // many-lead parts: each lead to the body
-                for (int[] q : t) {
-                    line(g, ox, oy, body, q, c);
+    // ---- drawing -----------------------------------------------------------------------------
+
+    @Override
+    protected void draw() {
+        int w = Math.min(wide - 6, 780), h = Math.min(high - 4, 460);
+        int x = (wide - w) / 2, y = (high - h) / 2;
+        int left = x + RAIL + 6, right = x + w - RAIL - 6, top = y + RAIL + HEAD, bottom = y + h - RAIL - 6;
+        front(x, y, w, h, title);
+        int listWide = 122, paper = SHEET + 2;
+        groups(left, top, listWide, bottom - top);
+        drawer(left + listWide + 6, top, right - left - listWide - paper - 14, bottom - top);
+        large(right - paper, top, paper, bottom - top);
+    }
+
+    private void groups(int x, int y, int w, int h) {
+        field("search", x, y, w, 16, search, Component.translatable("voltaic.layouts.search"), true, s -> {
+            search = s;
+            shown = null;
+            scroll.top();
+        });
+        if (search.isEmpty()) {
+            c.icon("search", x + w - 16, y + 2, Ink.FAINT);
+        } else {
+            new Key(this, "unsearch", x + w - 16, y + 1, 15, 14).icon("close").press(() -> {
+                stopTyping(false);
+                search = "";
+                shown = null;
+            });
+        }
+        int at = y + 22;
+        for (String of : groups()) {
+            int count = in(of).size();
+            boolean on = search.isBlank() && of.equals(group);
+            new Key(this, "group" + of, x, at, w, 19).label("").on(on).press(() -> {
+                group = of;
+                shown = null;
+                stopTyping(false);
+                search = "";
+                scroll.top();
+            });
+            int down = on ? 1 : 0;
+            c.icon(of.equals(OWN) ? "save" : "folder", x + 6, at + 3 + down, on ? Ink.LIT : Ink.DIM);
+            c.text(c.fit(groupName(of), w - 48), x + 23, at + 5 + down, on ? Ink.LIT : Ink.CREAM);
+            String n = String.valueOf(count);
+            c.text(n, x + w - 7 - c.font.width(n), at + 5 + down, on ? Ink.LIT : Ink.FAINT);
+            at += of.equals(OWN) ? 26 : 20;
+        }
+        new Key(this, "folder", x, y + h - 20, w, 20).icon("load").label(Component.translatable("voltaic.layouts.open_folder"))
+            .tip(Component.translatable("voltaic.layouts.open_folder"), Component.translatable("voltaic.layouts.open_folder.tip"))
+            .press(this::openFolder);
+    }
+
+    private void drawer(int x, int y, int w, int h) {
+        well(x, y, w, h);
+        // each small drawing has a whole number of window pixels to each of its own, or one to two
+        int size = Math.max(1, Math.round(64f * scale / SHEET)) * SHEET / scale;
+        if (size > 100) {
+            size /= 2;
+        }
+        int room = w - 13, across = Math.max(1, room / (size + 8)), cw = room / across, ch = size + 29;
+        List<Row> rows = rows(across);
+        int length = 4;
+        for (Row row : rows) {
+            length += row.heading != null ? 16 : ch + 3;
+        }
+        spot("drawer", x, y, w, h).wheel(n -> scroll.by(-n * 60));
+        scroll.bar(this, "drawer|", x + w - 8, y + 2, h - 4, length, dt);
+        c.clip(x + 2, y + 2, w - 4, h - 4);
+        int at = y + 4 - scroll.at();
+        for (Row row : rows) {
+            int rh = row.heading != null ? 16 : ch + 3;
+            if (c.visible(at, rh)) {
+                if (row.heading != null) {
+                    c.fill(x + 3, at, room, 13, 0x18FFE8B0);
+                    c.text(groupName(row.heading), x + 9, at + 3, Ink.VOLTS);
                 }
-            } else {
-                for (int i = 0; i + 1 < t.length; i++) {
-                    line(g, ox, oy, t[i], t[i + 1], c);
+                for (int i = 0; i < row.entries.size(); i++) {
+                    card(row.entries.get(i), x + 4 + i * cw, at, cw - 3, ch, size);
                 }
             }
-            for (int[] q : t) {
-                int px = ox + q[0] * 8 + 4, py = oy + q[1] * 8 + 4;
-                g.fill(px - 1, py - 1, px + 2, py + 2, p.kind() == Kind.WIRE ? COPPER : 0xFFE0E4E8);
+            at += rh;
+        }
+        if (rows.isEmpty()) {
+            Component none = Component.translatable(search.isBlank() ? "voltaic.layouts.empty" : "voltaic.layouts.no_match");
+            List<FormattedCharSequence> lines = c.wrap(none, w - 40);
+            for (int i = 0; i < lines.size(); i++) {
+                c.text(lines.get(i), x + 20, y + 20 + i * 11, Ink.DIM);
             }
         }
-        for (Pin pin : d.pins()) {
-            int px = ox + pin.x() * 8 + 4, py = oy + pin.y() * 8 + 4;
-            int c = switch (pin.kind()) {
-                case VCC -> 0xFFD04040;
-                case GND -> 0xFF202020;
-                case IN -> 0xFF4070E0;
-                case OUT -> 0xFFE0C040;
-                case AERIAL -> 0xFFD9A441;
-                case EARTH -> 0xFF6E9E4A;
-            };
-            g.fill(px - 3, py - 3, px + 4, py + 4, 0xFFE8DCC0);
-            g.fill(px - 2, py - 2, px + 3, py + 3, c);
+        c.unclip();
+        if (shown == null && !rows.isEmpty()) {
+            shown = rows.get(rows.get(0).heading == null ? 0 : 1).entries.get(0);
         }
     }
 
-    /** A 2 px line between two points, stepped as pixels so diagonals work too. */
-    private static void line(GuiGraphics g, int ox, int oy, int[] a, int[] b, int c) {
-        int x0 = ox + a[0] * 8 + 4, y0 = oy + a[1] * 8 + 4, x1 = ox + b[0] * 8 + 4, y1 = oy + b[1] * 8 + 4;
-        int n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-        for (int k = 0; k <= n; k++) {
-            int x = x0 + (n == 0 ? 0 : (x1 - x0) * k / n), y = y0 + (n == 0 ? 0 : (y1 - y0) * k / n);
-            g.fill(x, y, x + 2, y + 2, c);
+    private void card(LayoutLibrary.Entry e, int x, int y, int w, int h, int size) {
+        Spot s = spot("card" + groupOf(e) + "/" + e.name(), x, y, w, h).wheel(n -> scroll.by(-n * 60)).press(() -> pick(e));
+        if (s.hot) {
+            shown = e;
+        }
+        c.sprite(s.hot ? "drawer_hot" : "drawer", x, y, w, h);
+        int sx = x + (w - size) / 2, sy = y + 4;
+        c.fill(sx - 1, sy - 1, size + 2, size + 2, s.hot ? 0xFFF4D078 : 0xFF0C0806);
+        sheet(e, sx, sy, size);
+        List<FormattedCharSequence> name = c.wrap(Component.literal(nameOf(e)), w - 6);
+        int lines = Math.min(2, name.size());
+        for (int i = 0; i < lines; i++) {
+            c.text(name.get(i), x + (w - c.font.width(name.get(i)) + 1) / 2, sy + size + (lines == 1 ? 8 : 4) + i * 9,
+                e.design() == null ? Ink.BAD : s.hot ? 0xFFFFF0C0 : Ink.CREAM);
         }
     }
 
-    @Override
-    public void onClose() {
-        minecraft.setScreen(parent);
+    /** The drawing itself, {@code size} pixels across. */
+    private void sheet(LayoutLibrary.Entry e, int x, int y, int size) {
+        c.fill(x, y, size, size, PAPER);
+        BoardDesign d = e.design();
+        if (d == null) {
+            c.icon("close", x + size / 2 - 6, y + size / 2 - 6, Ink.BAD);
+            return;
+        }
+        c.clip(x, y, size, size);
+        c.g.pose().pushPose();
+        c.g.pose().translate(x, y, 0);
+        c.g.pose().scale(size / (float) SHEET, size / (float) SHEET, 1);
+        BoardPainter painter = new BoardPainter(c.g, d, null, 0, 0, 12, 0, c.time, p -> false);
+        painter.copperBeneath(false);
+        painter.parts();
+        painter.pins();
+        c.g.pose().popPose();
+        c.unclip();
     }
 
-    @Override
-    public boolean isPauseScreen() {
-        return false;
+    private void large(int x, int y, int w, int h) {
+        LayoutLibrary.Entry e = shown;
+        c.sprite("shadow", x - 4, y - 3, w + 8, w + 9);
+        c.fill(x, y, w, w, 0xFF0C0806);
+        if (e == null) {
+            c.fill(x + 1, y + 1, SHEET, SHEET, PAPER);
+            return;
+        }
+        sheet(e, x + 1, y + 1, SHEET);
+        int ty = y + w + 7;
+        for (FormattedCharSequence line : c.wrap(Component.literal(nameOf(e)), w - 4)) {
+            write(line, x + 2, ty, front.ink);
+            ty += 10;
+        }
+        BoardDesign d = e.design();
+        if (d == null) {
+            write(Component.translatable("voltaic.layouts.unreadable").getVisualOrderText(), x + 2, ty + 2, front.faint);
+            return;
+        }
+        int count = 0;
+        List<Map.Entry<Kind, Integer>> bom = List.copyOf(CircuitCardItem.billOfMaterials(d).entrySet());
+        for (Map.Entry<Kind, Integer> part : bom) {
+            count += part.getValue();
+        }
+        Component info = Component.translatable(d.layers() > 1 ? "voltaic.layouts.info_layers" : "voltaic.layouts.info", count, d.pins().size(),
+            BoardDesign.formatValue(d.supplyVoltage()), d.layers());
+        c.text(info, x + 2, ty + 2, front.faint);
+        ty += 12;
+        if (e.group() == null && e.modified() > 0) {
+            c.text(Component.translatable("voltaic.layouts.saved", DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                .format(Instant.ofEpochMilli(e.modified()).atZone(ZoneId.systemDefault()))), x + 2, ty + 2, front.faint);
+            ty += 12;
+        }
+        ty += 4;
+        int across = w / 21, rows = Math.max(0, (y + h - 14 - ty) / 21), room = across * rows;
+        for (int i = 0; i < Math.min(bom.size(), room); i++) {
+            int ix = x + i % across * 21, iy = ty + i / across * 21;
+            c.sprite("drawer", ix, iy, 20, 20);
+            if (i == room - 1 && bom.size() > room) {
+                String more = "+" + (bom.size() - room + 1);
+                c.text(more, ix + 10 - c.font.width(more) / 2, iy + 6, Ink.CREAM);
+                continue;
+            }
+            ItemStack icon = Tool.of(bom.get(i).getKey()).icon;
+            count(icon, ix + 2, iy + 2, bom.get(i).getValue());
+            tip(ix, iy, 20, 20, icon);
+        }
+        c.text(Component.translatable("voltaic.layouts.hint"), x + 2, y + h - 9, front.faint);
     }
 
-    static void open(Screen parent, Consumer<BoardDesign> onPick) {
-        Minecraft.getInstance().setScreen(new LayoutsScreen(parent, onPick));
-    }
 }

@@ -20,17 +20,11 @@ package io.github.bernasdzn.voltaic.client.guide;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.datafixers.util.Either;
 import io.github.bernasdzn.voltaic.Voltaic;
-import io.github.bernasdzn.voltaic.client.board.DraftingTableScreen;
-import io.github.bernasdzn.voltaic.client.board.LayoutsScreen;
-import io.github.bernasdzn.voltaic.client.board.RomEditorScreen;
-import io.github.bernasdzn.voltaic.client.creative.CreativeSourceScreen;
-import io.github.bernasdzn.voltaic.client.scope.OscilloscopeScreen;
-import io.github.bernasdzn.voltaic.client.telegraph.TapeScreen;
+import io.github.bernasdzn.voltaic.client.gui.PanelScreen;
 import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
 import io.github.bernasdzn.voltaic.guide.Curve;
 import io.github.bernasdzn.voltaic.guide.GuideBook;
 import io.github.bernasdzn.voltaic.guide.GuidePage;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,9 +65,6 @@ public final class GuideClient {
     public static final KeyMapping KEY = new KeyMapping("key.voltaic.guide", InputConstants.KEY_H,
         "key.categories.voltaic");
 
-    /** The page about each of the mod's own screens. */
-    private static final Map<Class<? extends Screen>, String> SCREENS = new HashMap<>();
-
     private static GuideBook book;
     private static GuideState state;
     private static final Map<String, CompletableFuture<List<Curve.Line>>> CURVES = new LinkedHashMap<>();
@@ -98,17 +89,10 @@ public final class GuideClient {
             e.registerReloadListener((ResourceManagerReloadListener) resources -> forget()));
         NeoForge.EVENT_BUS.addListener(GuideClient::onTick);
         NeoForge.EVENT_BUS.addListener(GuideClient::onKey);
-        NeoForge.EVENT_BUS.addListener(GuideClient::onScreen);
         NeoForge.EVENT_BUS.addListener(GuideClient::onClosing);
         NeoForge.EVENT_BUS.addListener(GuideClient::onTooltip);
         NeoForge.EVENT_BUS.addListener((RecipesUpdatedEvent e) -> Recipes.forget());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> Recipes.forget());
-        SCREENS.put(DraftingTableScreen.class, "boards/drafting_table");
-        SCREENS.put(LayoutsScreen.class, "boards/drafting_table");
-        SCREENS.put(RomEditorScreen.class, "parts/prom");
-        SCREENS.put(OscilloscopeScreen.class, "instruments/oscilloscope");
-        SCREENS.put(TapeScreen.class, "radio/tape");
-        SCREENS.put(CreativeSourceScreen.class, "bench/index");
     }
 
     private static void forget() {
@@ -179,7 +163,7 @@ public final class GuideClient {
         }
     }
 
-    /** The key in another screen: the item under the mouse, else the screen itself if it is one of the mod's. */
+    /** The key in another screen: the item under the mouse, else the menu itself if it is one of the mod's. */
     private static void onKey(ScreenEvent.KeyPressed.Post event) {
         Screen screen = event.getScreen();
         if (screen instanceof GuideScreen || !KEY.matches(event.getKeyCode(), event.getScanCode())
@@ -187,18 +171,10 @@ public final class GuideClient {
             return;
         }
         GuidePage p = System.currentTimeMillis() - hoveredAt < 200 ? pageFor(hovered) : null;
-        String page = p == null ? SCREENS.get(screen.getClass()) : p.id;
+        String page = p == null ? screen instanceof PanelScreen menu ? menu.guidePage() : null : p.id;
         if (page != null) {
             open(page, null);
             event.setCanceled(true);
-        }
-    }
-
-    /** A "?" in the corner of every screen of the mod's. */
-    private static void onScreen(ScreenEvent.Init.Post event) {
-        String page = SCREENS.get(event.getScreen().getClass());
-        if (page != null) {
-            event.addListener(new HelpButton(event.getScreen().width - 20, 4, page));
         }
     }
 

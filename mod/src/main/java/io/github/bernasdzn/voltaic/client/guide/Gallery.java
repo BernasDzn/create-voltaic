@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.client.guide;
 
+import io.github.bernasdzn.voltaic.client.gui.Canvas;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;

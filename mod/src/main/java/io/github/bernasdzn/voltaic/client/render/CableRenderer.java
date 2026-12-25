@@ -22,6 +22,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.bernasdzn.voltaic.client.ClientCables;
 import io.github.bernasdzn.voltaic.client.ConnectingHandler;
 import io.github.bernasdzn.voltaic.client.CuttingHandler;
+import io.github.bernasdzn.voltaic.client.MultimeterHandler;
 import io.github.bernasdzn.voltaic.network.CableSyncPayload;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import java.util.HashMap;
@@ -101,7 +102,9 @@ public final class CableRenderer {
         ms.pushPose();
         ms.scale(NEARER, NEARER, NEARER);
         renderLit(ms.last(), buffers, cam, pixels);
-        renderPreview(level, ms.last(), buffers, cam, pixels, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        renderPreview(level, ms.last(), buffers, cam, pixels, partialTick);
+        renderLeads(level, ms.last(), buffers, cam, pixels, partialTick);
         ms.popPose();
     }
 
@@ -147,6 +150,20 @@ public final class CableRenderer {
         buffers.endBatch(type);
     }
 
+    /** The multimeter's leads, each with a clip where it bites its terminal. */
+    private static void renderLeads(ClientLevel level, PoseStack.Pose pose, MultiBufferSource.BufferSource buffers, Vec3 cam,
+                                    double pixels, float partialTick) {
+        RenderType type = RenderType.entitySolid(MARK_TEXTURE);
+        for (MultimeterHandler.Strung s : MultimeterHandler.strung(partialTick)) {
+            HungWire lead = new HungWire(level, s.from(), s.to());
+            VertexConsumer vc = buffers.getBuffer(type);
+            lead.draw(vc, pose, cam, pixels, LEAD, s.colour(), false);
+            double clip = Math.min(0.5, 0.16 / Math.max(0.01, s.from().distanceTo(s.to())));
+            lead.draw(vc, pose, cam, 0, LEAD * 2.4f, s.colour(), false, 0, clip);
+        }
+        buffers.endBatch(type);
+    }
+
     /** The light on the wires that wire cutters would cut. */
     private static void renderLit(PoseStack.Pose pose, MultiBufferSource.BufferSource buffers, Vec3 cam, double pixels) {
         List<CuttingHandler.Strip> strips = CuttingHandler.strips();
@@ -163,6 +180,8 @@ public final class CableRenderer {
         buffers.endBatch(type);
     }
 
+    /** How thick a multimeter's lead is, in blocks. */
+    private static final float LEAD = 0.55f / 16;
     private static final float NEARER = 0.997f;
     private static final ResourceLocation MARK_TEXTURE =
         ResourceLocation.withDefaultNamespace("textures/block/white_concrete.png");
