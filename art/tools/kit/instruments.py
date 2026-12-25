@@ -46,7 +46,7 @@ def wall_case(b, face, posts):
 
 
 def meters():
-    for name, letters, pol in (('ammeter', 'A', '+-'), ('voltmeter', 'V', '+-'), ('frequency_meter', 'Hz', '+-')):
+    for name, letters, pol in (('ammeter', 'A', '00'), ('voltmeter', 'V', '+-'), ('frequency_meter', 'Hz', '+-')):
         m = Machine(name, texture='block/machine/' + name)
         m.particle = 'create:block/brass_casing'
         b = m.model(name)

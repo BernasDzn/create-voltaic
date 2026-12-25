@@ -196,6 +196,12 @@ public class LiftingMagnetBlock extends Block implements IBE<LiftingMagnetBlockE
     }
 
     @Override
+    public Direction terminalDirection(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, BlockState state, int terminal) {
+        // away from the pole face; on the floor, out of the plinth's back
+        return state.getValue(FACING) == Direction.UP ? Direction.SOUTH : state.getValue(FACING).getOpposite();
+    }
+
+    @Override
     public double terminalWidth(BlockState state, int terminal) {
         return 2;
     }

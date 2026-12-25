@@ -95,10 +95,13 @@ def wire_connector():
     m = Machine('wire_connector')
     m.particle = 'create:block/andesite_casing'
     b = m.model('wire_connector')
-    b.box((5, 0, 5), (11, 2, 11), {'*': block(ANDESITE), 'up': plate(ANDESITE)})
-    b.box((6, 2, 6), (10, 8, 10), {'sides': turned(PORCELAIN, 'v', base=4.6), 'up': block(PORCELAIN)})
-    shed(b, 3, 3, 5), shed(b, 3, 6, 7)
-    b.terminal(8, 10, 8, '0', base=0)
+    # a pair of insulators on one foot: it carries both wires of a line
+    b.box((4, 0, 6), (12, 2, 10), {'*': block(ANDESITE), 'up': plate(ANDESITE)})
+    for x, sign in ((5.5, '+'), (10.5, '-')):
+        b.box((x - 1.5, 2, 6.5), (x + 1.5, 8, 9.5), {'sides': turned(PORCELAIN, 'v', base=4.6), 'up': block(PORCELAIN)})
+        for y in (3, 6):
+            b.box((x - 2, y, 6), (x + 2, y + 1, 10), {'*': block(PORCELAIN), 'down': block(PORCELAIN, base=3)})
+        b.terminal(x, 10, 8, sign, base=0)
     m.save()
 
 
@@ -310,7 +313,7 @@ def tape_recorder():
     b.box((7, 4.6, 0.5), (9, 7, 2), {'*': block(BRASS), 'north': block(BRASS, base=5)})
     for x in (13.35, 2.65):
         b.box((x - 0.5, 4.6, 0.5), (x + 0.5, 5.6, 2), block(ZINC))
-    for x, pol in ((12, '+'), (8, '+'), (4, '-')):
+    for x, pol in ((12, '+'), (8, '0'), (4, '-')):
         b.terminal(x, 17, 12, pol, size=2, base=0)
     item = m.model('item/tape_recorder', like='tape_recorder')
     item.boxes = list(b.boxes)
