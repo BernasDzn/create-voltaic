@@ -226,22 +226,22 @@ public final class ConnectingHandler {
                 continue;
             }
             if (aimed != null && aimed.term() == t) {
-                OUTLINES.aim(box(level, pos, t), block.terminalTint(level, pos, state, t), lineWidth(block, state, 1 / 48f));
+                OUTLINES.aim(box(level, pos, t), block.terminalTint(level, pos, state, t), lineWidth(block, state, t, 1 / 48f));
             } else {
-                OUTLINES.terminal(pos, t, box(level, pos, t), block.terminalTint(level, pos, state, t), lineWidth(block, state, 1 / 128f));
+                OUTLINES.terminal(pos, t, box(level, pos, t), block.terminalTint(level, pos, state, t), lineWidth(block, state, t, 1 / 128f));
             }
         }
     }
 
     /** Thinner on a board's pins, which are a pixel wide. */
-    private static float lineWidth(ElectricalBlock block, BlockState state, float width) {
-        return (float) (width * Math.min(1, block.terminalWidth(state) / 3 + 0.15));
+    private static float lineWidth(ElectricalBlock block, BlockState state, int term, float width) {
+        return (float) (width * Math.min(1, block.terminalWidth(state, term) / 3 + 0.15));
     }
 
     private static AABB box(ClientLevel level, BlockPos pos, int term) {
         BlockState state = level.getBlockState(pos);
         ElectricalBlock block = (ElectricalBlock) state.getBlock();
-        return block.terminalBox(level, pos, state, term).inflate(block.terminalWidth(state) * 0.004).move(pos);
+        return block.terminalBox(level, pos, state, term).inflate(block.terminalWidth(state, term) * 0.004).move(pos);
     }
 
     /** The wire that is being strung, or could be begun. */
@@ -263,7 +263,7 @@ public final class ConnectingHandler {
         BlockState state = level.getBlockState(from);
         ElectricalBlock block = (ElectricalBlock) state.getBlock();
         OUTLINES.terminal(from, fromTerm, box(level, from, fromTerm), block.terminalTint(level, from, state, fromTerm),
-            lineWidth(block, state, 1 / 64f));
+            lineWidth(block, state, fromTerm, 1 / 64f));
         if (aimed != null && aimed.pos().equals(from) && aimed.term() == fromTerm) {
             say.add(new Line(Component.translatable("voltaic.wire.hint.cancel", Component.keybind("key.use")), LABEL));
             return;

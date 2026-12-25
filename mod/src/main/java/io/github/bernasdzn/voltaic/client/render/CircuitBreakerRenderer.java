@@ -33,7 +33,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public class CircuitBreakerRenderer extends SafeBlockEntityRenderer<CircuitBreakerBlockEntity> {
     private static final float PIVOT_X = 0.5f;
     private static final float PIVOT_Y = 5f / 16;
-    private static final float PIVOT_Z = 5.25f / 16;
+    private static final float PIVOT_Z = 4f / 16;
 
     public CircuitBreakerRenderer(BlockEntityRendererProvider.Context context) {}
 

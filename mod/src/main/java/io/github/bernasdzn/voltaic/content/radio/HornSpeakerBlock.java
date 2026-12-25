@@ -63,23 +63,23 @@ public class HornSpeakerBlock extends Block implements IBE<HornSpeakerBlockEntit
     /** The coil power at full volume. */
     public static final double LOUD_WATTS = 1;
 
-    /** Terminal posts on the casing top, model pixels (art/tools/create_style/gen_radio.py). */
-    private static final Vec3 POST_POS = new Vec3(5, 14.75, 13);
-    private static final Vec3 POST_NEG = new Vec3(11, 14.75, 13);
+    /** Terminal posts on the casing top, model pixels (art/tools/kit). */
+    private static final Vec3 POST_POS = new Vec3(5, 14, 13);
+    private static final Vec3 POST_NEG = new Vec3(11, 14, 13);
     /** The middle of the horn's mouth, where the sound comes from. */
     static final Vec3 MOUTH = new Vec3(8, 8, 0.5);
 
     /** The horn, driver and posts, whatever the mount. */
     private static final double[][] HORN = {
-        {3, 1, 10, 13, 13, 16},
-        {1, 1, 0, 15, 15, 3},
-        {3, 3, 3, 13, 13, 8},
-        {5, 5, 8, 11, 11, 10},
-        {3.75, 13, 11.75, 12.25, 14.75, 14.25}};
-    private static final Placement.ShapeCache FLOOR_SHAPES = shapes(new double[] {1.5, 0, 0.5, 14.5, 1, 16});
-    private static final Placement.ShapeCache WALL_SHAPES = shapes(new double[] {4, 3, 15.5, 12, 11, 16});
-    private static final Placement.ShapeCache CEILING_SHAPES = shapes(new double[] {7.25, 13, 11.5, 8.75, 16, 13},
-        new double[] {6, 15.5, 10, 10, 16, 14.5});
+        {3, 2, 10, 13, 12, 15},
+        {1, 1, 0, 15, 15, 5},
+        {3, 3, 5, 13, 13, 8},
+        {5, 4, 8, 11, 10, 10},
+        {3.5, 12, 11.5, 12.5, 14, 14.5}};
+    private static final Placement.ShapeCache FLOOR_SHAPES = shapes(new double[] {2, 0, 3, 14, 1, 15});
+    private static final Placement.ShapeCache WALL_SHAPES = shapes(new double[] {4, 3, 15, 12, 11, 16});
+    private static final Placement.ShapeCache CEILING_SHAPES = shapes(new double[] {7, 12, 11, 9, 16, 13},
+        new double[] {6, 15, 10, 10, 16, 14});
 
     private static Placement.ShapeCache shapes(double[]... mount) {
         double[][] all = java.util.Arrays.copyOf(HORN, HORN.length + mount.length);
@@ -135,7 +135,7 @@ public class HornSpeakerBlock extends Block implements IBE<HornSpeakerBlockEntit
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        return Placement.UPRIGHT.pixel(state, 8, 14.75, 13);
+        return Placement.UPRIGHT.pixel(state, 8, 14, 13);
     }
 
     @Override

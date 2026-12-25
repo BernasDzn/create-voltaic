@@ -1,3 +1,22 @@
 {
-  "parent": "voltaic:block/lead_acid_battery"
+  "parent": "voltaic:block/lead_acid_battery",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0.0,
+        0.27,
+        0
+      ],
+      "scale": [
+        0.625,
+        0.625,
+        0.625
+      ]
+    }
+  }
 }

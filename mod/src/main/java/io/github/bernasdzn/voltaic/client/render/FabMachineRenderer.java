@@ -112,15 +112,18 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
                 case CNC_ROUTER -> y = 9.1f;
                 case TEST_FIXTURE -> {
                     y = 8.8f;
-                    z = 7.5f;
+                    z = 6.5f;
                     scale = 0.5f;
                 }
                 case ASSEMBLY_BENCH -> {
-                    y = 11.8f;
-                    z = 5.25f;
+                    y = 12.2f;
+                    z = 5f;
                     scale = 0.375f;
                 }
-                default -> y = 6.05f;
+                default -> {
+                    y = 5.1f; // on the glass over the lamps, under the lid
+                    z = 7f;
+                }
             }
             ms.pushPose();
             ms.translate(x / 16, y / 16, z / 16);
@@ -159,9 +162,9 @@ public class FabMachineRenderer<T extends SmartBlockEntity & FabMachine> extends
                     .light(light)
                     .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
                 CachedBuffers.partial(VoltaicPartialModels.TEST_FIXTURE_LEVER, state)
-                    .translate(8 / 16f, 15.625f / 16, 13.25f / 16)
+                    .translate(8 / 16f, 1, 13 / 16f)
                     .rotateXDegrees(clamped ? -15.1f : 0)
-                    .translate(-8 / 16f, -15.625f / 16, -13.25f / 16)
+                    .translate(-8 / 16f, -1, -13 / 16f)
                     .light(light)
                     .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
                 TestFixtureBlock.Result result = state.getValue(TestFixtureBlock.RESULT);

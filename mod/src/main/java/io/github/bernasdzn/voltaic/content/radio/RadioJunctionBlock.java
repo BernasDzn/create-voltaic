@@ -100,9 +100,9 @@ public class RadioJunctionBlock extends Block implements IBE<WireConnectorBlockE
         return new AerialInsulatorBlock(p);
     }
 
-    /** A copper earth stake: clamp post at (8, 7, 8) px. It only goes into the ground. */
+    /** A copper earth stake: clamp post at (8, 8, 8) px. It only goes into the ground. */
     public static RadioJunctionBlock earthStake(Properties p) {
-        return new RadioJunctionBlock(p, box(5, 0, 5, 11, 8, 11), new Vec3(0.5, 7 / 16.0, 0.5), true);
+        return new RadioJunctionBlock(p, box(5, 0, 5, 11, 8, 11), new Vec3(0.5, 0.5, 0.5), true);
     }
 
     public boolean isEarthStake() {
@@ -147,12 +147,12 @@ public class RadioJunctionBlock extends Block implements IBE<WireConnectorBlockE
 
     @Override
     public net.minecraft.core.Direction terminalDirection(BlockGetter level, net.minecraft.core.BlockPos pos, BlockState state, int terminal) {
-        return null; // the wire is tied round it
+        return isEarthStake() ? net.minecraft.core.Direction.UP : null; // an insulator has the wire tied round it
     }
 
     @Override
-    public double terminalWidth(BlockState state) {
-        return 5;
+    public double terminalWidth(BlockState state, int terminal) {
+        return isEarthStake() ? 3 : 5;
     }
 
     @Override

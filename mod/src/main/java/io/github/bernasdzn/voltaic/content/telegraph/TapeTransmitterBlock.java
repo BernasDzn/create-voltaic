@@ -51,7 +51,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class TapeTransmitterBlock extends HorizontalKineticBlock implements IBE<TapeTransmitterBlockEntity> {
     /** The contact is closed. */
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
-    private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 10, 15);
+    private static final VoxelShape SHAPE = Block.box(0, 0, 1, 16, 13, 16);
 
     public TapeTransmitterBlock(Properties properties) {
         super(properties);

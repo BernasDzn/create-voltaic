@@ -36,7 +36,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * The tape recorder's moving parts: the keys, the reels with the tape wound off the left one and onto the
- * right one, and its half shaft (art/tools/create_style/gen_tape_recorder.py has the geometry).
+ * right one, and its half shaft (art/tools/kit has the geometry).
  */
 public class TapeRecorderRenderer extends SafeBlockEntityRenderer<TapeRecorderBlockEntity> {
     private static final float LEFT_X = 11.75f, RIGHT_X = 4.25f, REEL_Y = 9.75f;

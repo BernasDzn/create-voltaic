@@ -188,7 +188,7 @@ public final class MountGameTests {
             + turned);
         h.assertTrue(grid.findCable(horn, 0, src, 0) != null, "the wire survives the turn");
         Vec3 after = WireGeometry.anchor(h.getLevel(), horn, 0);
-        Vec3 want = Vec3.atLowerCornerOf(horn).add(Placement.UPRIGHT.pixel(turned, 5, 14.75, 13));
+        Vec3 want = Vec3.atLowerCornerOf(horn).add(Placement.UPRIGHT.pixel(turned, 5, 14, 13));
         h.assertTrue(after.distanceTo(want) < 1e-9 && after.distanceTo(before) > 0.1,
             "the wire end follows the + post: " + before + " -> " + after);
 

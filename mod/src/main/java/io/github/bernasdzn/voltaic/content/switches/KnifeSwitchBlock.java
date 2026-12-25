@@ -152,9 +152,14 @@ public class KnifeSwitchBlock extends Block implements IBE<KnifeSwitchBlockEntit
     }
 
     @Override
+    public double terminalWidth(BlockState state, int terminal) {
+        return 2;
+    }
+
+    @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        // brass posts on the copper straps at either end of the base (art/tools/create_style/gen_andesite.py)
-        return placement().pixel(state, 8, 4.75, port == 0 ? 15 : 1);
+        // brass posts on the copper straps at either end of the base (art/tools/kit)
+        return placement().pixel(state, 8, 5, port == 0 ? 15 : 1);
     }
 
     @Override

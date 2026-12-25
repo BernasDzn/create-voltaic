@@ -76,7 +76,7 @@ public class ThermopileBlock extends Block implements IBE<ThermopileBlockEntity>
     public static final int REPAIR_ZINC = 2;
 
     private static final Placement.ShapeCache SHAPES = new Placement.ShapeCache(Placement.HORIZONTAL,
-        new double[] {0, 0, 0, 16, 2, 16}, new double[] {1, 2, 1, 15, 14, 15});
+        new double[] {0, 0, 0, 16, 2, 16}, new double[] {0, 2, 0, 16, 14, 16});
 
     public ThermopileBlock(Properties properties) {
         super(properties);
@@ -127,15 +127,15 @@ public class ThermopileBlock extends Block implements IBE<ThermopileBlockEntity>
         return new ThermopileDevice(id, state.getValue(SERIES));
     }
 
-    /** The posts on the bridge across the fins (art/tools/create_style/gen_thermopile.py). */
+    /** The posts on the bridge across the fins (art/tools/kit). */
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
-        return placement().pixel(state, terminal == 0 ? 4 : 12, 16.25, 8);
+        return placement().pixel(state, terminal == 0 ? 3 : 13, 17, 8);
     }
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        return placement().pixel(state, 8, 15, 8);
+        return placement().pixel(state, 8, 17, 8);
     }
 
     // ---- by hand --------------------------------------------------------------------

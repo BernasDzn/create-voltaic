@@ -3,10 +3,9 @@
 
 Create's icons are chunky, lit from the top left, and edged with a darker shade of each material rather
 than a black ink line (see item_outline.py). This file paints the icons that did not follow that:
-the tape perforator, the three tape items, the acetate film and the wire cutter. gen_telegraph.py writes the tape
-icons through it; it also fixes the near-black outlines of two older icons painted by the stale
-gen_pcb_a / gen_pcb_b scripts (kelp ash, photoresist roll), which must not be rerun because they
-overwrite the restyled PCB machine models.
+the tape perforator, the paper tapes, the reel of magnetic tape, the acetate film, the wire cutter and the
+scope probe. It also softens the near-black outlines of two older icons (kelp ash, photoresist roll) and
+paints the strip of paper the telegraph instruments draw their tape with.
 
 Run from the repo root:  python3 art/tools/create_style/gen_item_redraws.py
 """
@@ -20,7 +19,7 @@ from PIL import Image  # noqa: E402
 
 ITEM_TEX = os.path.join(ASSETS, 'textures/item')
 
-PAPER = ['#f2ead2', '#e9dfc2', '#ddd0ad', '#c9b98e']   # as gen_telegraph.py
+PAPER = ['#f2ead2', '#e9dfc2', '#ddd0ad', '#c9b98e']   # paper tape
 PAL = {
     'A': ANDESITE[0], 'B': ANDESITE[1], 'C': ANDESITE[2], 'D': ANDESITE[3], 'E': ANDESITE[4],
     '1': BRASS[0], '2': BRASS[1], '3': BRASS[2], '4': BRASS[3], '5': BRASS[4],
@@ -162,10 +161,70 @@ CUTTER = [
 ]
 
 
+# a reel of recording tape: brown tape through the windows of its flange
+REEL = [
+"................",
+".....AAAAAA.....",
+"...AABBBBBBBB...",
+"..ABBttttttBBC..",
+"..ABBttttttBBC..",
+".ABBBButtuBBBBC.",
+".ABBBBBBBBBBBBC.",
+".ABuBBB12BBBuBC.",
+".ABttuB23ButtBC.",
+".ABtttuBButttBC.",
+".ABtttuBButttBC.",
+"..ABttuBButtBC..",
+"..BBBBBBBBBBCC.t",
+"...BBBBBBBBCC.tt",
+".....CCCCCC..tt.",
+"...........ttt..",
+]
+
+
+def scope_probe():
+    """A red tip and a dark ground clip on coiled leads."""
+    it = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    p = it.load()
+    RED_M, RED_D, RED_L = (200, 62, 52, 255), (124, 36, 32, 255), (236, 112, 96, 255)
+    BLK, BLK_D = (54, 58, 70, 255), (32, 34, 42, 255)
+    BR, BR_D, BR_L = (206, 160, 90, 255), (114, 71, 49, 255), (247, 203, 108, 255)
+    CREAM = (243, 233, 198, 255)
+    # red probe body, diagonal from (9,2) to (14,7)
+    for i in range(5):
+        x, y = 9 + i, 2 + i
+        p[x, y] = RED_M; p[x - 1, y] = RED_L; p[x, y + 1] = RED_D
+    p[8, 1] = BR_L; p[7, 0] = CREAM  # tip
+    p[13, 7] = RED_D; p[14, 8] = RED_D
+    # red lead coil down-left
+    for x, y in [(14, 9), (13, 10), (12, 11), (11, 11), (10, 10), (9, 10), (8, 11), (7, 12), (6, 12)]:
+        p[x, y] = RED_D
+    # ground clip (crocodile) bottom-left
+    for x, y in [(1, 9), (2, 9), (3, 9), (4, 10), (5, 11)]:
+        p[x, y] = BLK
+    for x, y in [(1, 11), (2, 11), (3, 11), (4, 11)]:
+        p[x, y] = BLK_D
+    p[1, 10] = BR_L; p[2, 10] = BR; p[3, 10] = BR_D
+    for x, y in [(6, 13), (7, 14), (8, 14), (9, 13), (10, 13), (11, 14)]:
+        p[x, y] = BLK
+    return it
+
+
+def telegraph_paper():
+    """The strip the tape instruments' renderer draws: barely speckled, so it reads as paper."""
+    im = Image.new('RGBA', (16, 16))
+    for y in range(16):
+        for x in range(16):
+            c = PAPER[0] if (x * 3 + y * 7) % 11 else PAPER[1]
+            im.putpixel((x, y), tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) + (255,))
+    return im
+
+
 def icons():
     return {'tape_punch': draw(PUNCH), 'paper_tape': draw(ROLL), 'punched_tape': draw(strip(punched)),
             'inked_tape': draw(strip(inked)), 'acetate_film': draw(ACETATE, edge=False),
-            'wire_cutter': draw(CUTTER)}
+            'wire_cutter': draw(CUTTER), 'magnetic_tape': draw(REEL, {**PAL, 't': '#6b4a35', 'u': '#46301f'}),
+            'scope_probe': scope_probe()}
 
 
 # Older icons whose silhouette is a near-black line: recolour it the Create way.
@@ -178,6 +237,7 @@ def main():
     for name, ink in DARK_OUTLINES.items():
         p = os.path.join(ITEM_TEX, name + '.png')
         create_outline(Image.open(p).convert('RGBA'), {ink}).save(p)
+    telegraph_paper().save(os.path.join(ASSETS, 'textures/block/style/telegraph_paper.png'))
     print('wrote', len(icons()) + len(DARK_OUTLINES), 'item icons')
 
 

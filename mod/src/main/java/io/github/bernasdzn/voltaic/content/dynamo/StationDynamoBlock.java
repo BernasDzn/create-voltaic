@@ -131,20 +131,26 @@ public class StationDynamoBlock extends HorizontalKineticBlock
         return new WoundDcMachineDevice(id, RATING);
     }
 
+    @Override
+    public double terminalWidth(BlockState state, int terminal) {
+        return terminal < 2 ? 3 : 2;
+    }
+
     /** The + and - bushings on the terminal board, and the field posts F+ and F- behind them. */
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
         Direction facing = state.getValue(HORIZONTAL_FACING);
         if (terminal >= 2) {
-            return Facing.pixel(terminal == 2 ? 4.5 : 11.5, 32, 19, facing);
+            return Facing.pixel(terminal == 2 ? 5 : 11, 31, 19, facing);
         }
-        return terminal == 0 ? Facing.pixel(4.5, 32, 13.5, facing) : Facing.pixel(11.5, 32, 13.5, facing);
+        return terminal == 0 ? Facing.pixel(4.5, 32, 14.5, facing) : Facing.pixel(11.5, 32, 14.5, facing);
     }
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         // the terminal board on top of the yoke
-        return Facing.pixel(8, 32, port == 1 ? 19 : 16, state.getValue(HORIZONTAL_FACING));
+        return port == 1 ? Facing.pixel(8, 31, 19, state.getValue(HORIZONTAL_FACING))
+            : Facing.pixel(8, 32, 14.5, state.getValue(HORIZONTAL_FACING));
     }
 
     /** The shunt field rheostat, while the field terminals are free. */

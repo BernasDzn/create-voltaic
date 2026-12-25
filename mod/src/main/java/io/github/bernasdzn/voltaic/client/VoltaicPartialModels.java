@@ -43,7 +43,6 @@ public final class VoltaicPartialModels {
     public static final PartialModel WATT_HOUR_METER_GLASS = block("watt_hour_meter/glass");
     public static final PartialModel CIRCUIT_BREAKER_LEVER = block("circuit_breaker/lever");
     public static final PartialModel BATTERY_BUSBAR = block("lead_acid_battery/busbar_south");
-    public static final PartialModel BATTERY_GAUGE = block("lead_acid_battery/gauge");
     public static final PartialModel CNC_ROUTER_SPINDLE = block("cnc_router_spindle");
     public static final PartialModel CNC_ROUTER_GANTRY = block("cnc_router_gantry");
     public static final PartialModel CNC_ROUTER_SHAFT = block("cnc_router_shaft");

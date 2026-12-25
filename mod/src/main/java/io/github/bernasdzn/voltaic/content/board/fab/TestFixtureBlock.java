@@ -106,7 +106,7 @@ public class TestFixtureBlock extends Block implements IBE<TestFixtureBlockEntit
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        return Facing.pixel(8, 3, 16, state.getValue(FACING));
+        return Facing.pixel(8, 4, 16, state.getValue(FACING));
     }
 
     @Override

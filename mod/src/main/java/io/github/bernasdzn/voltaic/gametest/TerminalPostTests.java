@@ -68,13 +68,14 @@ public final class TerminalPostTests {
     /** How far the middle of a cap may be from the block's anchor, in pixels. */
     private static final double OFF = 0.3;
 
-    private record Cap(Vec3 middle, Direction out) {}
+    /** One face of a part of a model; {@code name} is the part's own, terminal_ and its sign for a cap. */
+    private record Cap(Vec3 middle, Direction out, String name) {}
 
     /**
      * In every state of every electrical block, each terminal's anchor is the middle of the outer
-     * face of a part of the model, on the side the block says the terminal points. (Boards draw
-     * their pins themselves; an earth terminal on a frame may be a screw in its casing, and an old
-     * card frame has two terminals to a post.)
+     * face of a cap of the model, on the side the block says the terminal points, and the cap has
+     * the colour the terminal is marked with. (Boards draw their pins themselves; an earth terminal
+     * on a frame may be a screw in its casing, and an old card frame has two terminals to a post.)
      */
     @GameTest(template = "bench", timeoutTicks = 100)
     public static void terminalsSitOnPosts(GameTestHelper h) throws IOException {
@@ -100,18 +101,21 @@ public final class TerminalPostTests {
                     caps = caps == null ? caps(variants, state) : caps;
                     looked++;
                     Vec3 at = eb.terminalAnchor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, state, t);
+                    int tint = eb.terminalTint(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, state, t);
+                    String sign = tint == ElectricalBlock.TINT_POSITIVE ? "+" : tint == ElectricalBlock.TINT_NEGATIVE ? "-"
+                        : tint == ElectricalBlock.TINT_INLINE ? "0" : "";
                     String there = "";
                     boolean good = false;
                     for (Cap c : caps) {
                         if (c.middle().distanceTo(at) * 16 <= OFF) {
-                            good |= c.out() == out;
-                            there += " " + c.out();
+                            good |= c.out() == out && c.name().startsWith("terminal_" + sign);
+                            there += " " + c.out() + (c.name().isEmpty() ? "" : " " + c.name());
                         }
                     }
                     if (!good) {
                         wrong.add(id.getPath() + " terminal " + t + (there.isEmpty() ? ": no part of the model ends at its anchor"
-                            : ": points out of its block the wrong way"));
-                        Voltaic.LOGGER.info("post: {} terminal {} says {} at {}, model has{}", state, t, out, at.scale(16), there);
+                            : ": points the wrong way or has another sign than its cap"));
+                        Voltaic.LOGGER.info("post: {} terminal {} says {} {} at {}, model has{}", state, t, out, sign, at.scale(16), there);
                     }
                 }
             }
@@ -136,7 +140,7 @@ public final class TerminalPostTests {
             for (Cap c : model(variant.get("model").getAsString())) {
                 Vector3f p = turn.transform(c.middle().subtract(0.5, 0.5, 0.5).toVector3f());
                 Vector3f n = turn.transform(new Vector3f(c.out().getStepX(), c.out().getStepY(), c.out().getStepZ()));
-                out.add(new Cap(new Vec3(p.x + 0.5, p.y + 0.5, p.z + 0.5), Direction.getNearest(n.x, n.y, n.z)));
+                out.add(new Cap(new Vec3(p.x + 0.5, p.y + 0.5, p.z + 0.5), Direction.getNearest(n.x, n.y, n.z), c.name()));
             }
         }
         return out;
@@ -193,10 +197,11 @@ public final class TerminalPostTests {
             JsonObject m = json("models/" + id.getPath());
             if (m.has("elements")) {
                 for (JsonElement e : m.getAsJsonArray("elements")) {
+                    String called = e.getAsJsonObject().has("name") ? e.getAsJsonObject().get("name").getAsString() : "";
                     Vec3 a = vec(e.getAsJsonObject().getAsJsonArray("from")), b = vec(e.getAsJsonObject().getAsJsonArray("to"));
                     for (Direction d : Direction.values()) {
                         Vec3 half = b.subtract(a).scale(0.5);
-                        out.add(new Cap(a.add(half).add(half.x * d.getStepX(), half.y * d.getStepY(), half.z * d.getStepZ()).scale(1 / 16.0), d));
+                        out.add(new Cap(a.add(half).add(half.x * d.getStepX(), half.y * d.getStepY(), half.z * d.getStepZ()).scale(1 / 16.0), d, called));
                     }
                 }
             } else if (m.has("parent")) {
