@@ -127,7 +127,7 @@ public final class BoardHost {
             if (e != null && e.inRound()) {
                 continue;
             }
-            if (e != null && b.waitsForGrid()) {
+            if (e != null && b.waitsForGrid(e.keepsStep())) {
                 e.setMains(0, 0);
                 continue;
             }

@@ -105,6 +105,11 @@ public final class LockstepSimulator {
             return team != null ? !team.over : left > 0;
         }
 
+        /** Whether it runs in rounds with other boards. */
+        public boolean keepsStep() {
+            return team != null;
+        }
+
         /**
          * What stopped the board for good, or null: its circuit threw (a part's law gone
          * non-finite). The board stands still from then on instead of taking the server down.

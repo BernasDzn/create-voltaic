@@ -307,6 +307,11 @@ public final class Network {
         share.none();
     }
 
+    /** Whether it had no time to run last tick, or not for a single step: with some, it would go on. */
+    public boolean satOut() {
+        return lastAdvance != null && lastAdvance.ok() && !(lastAdvance.covered() > 0);
+    }
+
     /** A tick this network stood still. Its clock keeps up with the others', for the scopes. */
     void skip(double dt) {
         timeOffset += dt;

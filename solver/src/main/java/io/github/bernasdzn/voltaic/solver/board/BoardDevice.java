@@ -312,14 +312,25 @@ public final class BoardDevice extends Device {
     }
 
     /**
-     * Whether it has had all the mains there was, but for a scrap: it waits, with its pins as they are, for the
-     * grid to go on. A scrap is less than a cycle, or a tick if that is shorter. In a millisecond of a wave
-     * no mains can be seen: a power supply was given the volts it ended at as if they stood still, and the
-     * direct current they drove through its transformer tripped its fuse for good.
+     * Whether it is to wait, with its pins as they are, for the grid to go on. One that keeps step with
+     * others waits on a grid that had no time to run at all since they swapped: there is nothing at its pins yet
+     * of what the others told it. A calculator read its keys' wires as they stood a tick before, while a key's own
+     * delay went on on the board behind, and took in the digit too soon.
+     *
+     * <p>And one on mains waits when it has had all there was of it, but for a scrap. A scrap is less than a cycle,
+     * or a tick if that is shorter. In a millisecond of a wave no mains can be seen: a power supply was given the
+     * volts it ended at as if they stood still, and the direct current they drove through its transformer tripped
+     * its fuse for good.
      */
-    boolean waitsForGrid() {
+    boolean waitsForGrid(boolean keepsStep) {
         Network n = network();
-        if (!onMains || n == null || !running()) {
+        if (n == null || !running()) {
+            return false;
+        }
+        if (keepsStep && heardFor == 0 && exchanges > 0 && n.satOut()) {
+            return true;
+        }
+        if (!onMains) {
             return false;
         }
         double cycle = n.frequency() > 0 ? 1 / n.frequency() : 0;

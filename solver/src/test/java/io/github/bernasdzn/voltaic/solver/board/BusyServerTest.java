@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.solver.board;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -147,6 +148,57 @@ class BusyServerTest {
             high = now;
         }
         assertTrue(beats == 30, beats + " beats");
+    }
+
+    /**
+     * However often the wires between them get no time at all, an answer comes back after as many ticks of the
+     * boards' own. They went on without the wires, with what they had last heard: a calculator's key had
+     * long been told to its register when the digit that went with it was still on its way, and 12 - 34 made 24.
+     */
+    @Test
+    void anAnswerTakesAsLongWhateverTimeTheWiresGet() {
+        assertEquals(answerTimes(0), answerTimes(0.5), "ticks from each turn of Q to that of BACK");
+    }
+
+    /** How many of its own ticks {@link #ASKS} waits for each answer, when the wires get no time in {@code none} of the game's. */
+    private static List<Long> answerTimes(double none) {
+        ElectricalGrid grid = new ElectricalGrid();
+        BoardDevice asks = new BoardDevice(1, BoardDesign.decode(ASKS), false);
+        BoardDevice answers = new BoardDevice(2, BoardDesign.decode(ANSWERS), false);
+        SignalSourceDevice supply = new SignalSourceDevice(3, Waveform.dc(5), 0.01, Device.Domain.DC);
+        grid.addDevice(supply);
+        for (BoardDevice b : List.of(asks, answers)) {
+            grid.addDevice(b);
+            grid.connect(supply.terminal(0), pin(b, "VCC"), Wire.Gauge.LIGHT, 2);
+            grid.connect(supply.terminal(1), pin(b, "GND"), Wire.Gauge.LIGHT, 2);
+        }
+        grid.connect(pin(asks, "Q"), pin(answers, "Q"), Wire.Gauge.LIGHT, 2);
+        grid.connect(pin(answers, "BACK"), pin(asks, "BACK"), Wire.Gauge.LIGHT, 2);
+        BoardHost host = new BoardHost(grid);
+        long plenty = 1_000_000_000_000L;
+        host.simulator().setBudgetNanos(plenty);
+        Random part = new Random(12);
+        List<Long> times = new ArrayList<>();
+        boolean q = false, back = false;
+        long asked = 0;
+        for (int t = 0; t < 2000 && times.size() < 24; t++) {
+            grid.beginTick();
+            host.beginTick();
+            boolean qNow = asks.pinVoltage(pin(asks, "Q").index()) > 2.5, backNow = asks.pinVoltage(pin(asks, "BACK").index()) > 2.5;
+            if (qNow != q) {
+                asked = asks.exchangeCount();
+            }
+            if (backNow != back) {
+                times.add(asks.exchangeCount() - asked);
+            }
+            q = qNow;
+            back = backNow;
+            grid.setBudgetNanos(part.nextDouble() < none ? 0 : plenty);
+            grid.endTick(DT, Runnable::run);
+            host.endTick(DT, Runnable::run);
+        }
+        assertEquals(24, times.size(), "answers");
+        return times;
     }
 
     /**
