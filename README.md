@@ -62,7 +62,7 @@ Twenty finished machines come with the mod. The front has only the keys, knobs a
 <table>
 <tr>
 <td width="33%" valign="top"><img src="docs/readme/voltaic16.jpg" alt="A wooden desk calculator with three rows of red digits and a keypad"><br><b>Voltaic-16</b>: a four-digit calculator that adds, subtracts, multiplies and divides, built from 37 boards</td>
-<td width="33%" valign="top"><img src="docs/readme/vault.jpg" alt="A steel wall with a keypad beside a vault door"><br><b>Vault</b>: four digits open the door, and three wrong ones sound the alarm</td>
+<td width="33%" valign="top"><img src="docs/readme/vault.jpg" alt="A steel wall with a keypad beside an open vault door"><br><b>Vault</b>: four digits open the door, and three wrong ones sound the alarm</td>
 <td width="33%" valign="top"><img src="docs/readme/slots.jpg" alt="A red slot machine showing three digits"><br><b>Slot machine</b>: three reels that stop one after another, and pay in coins</td>
 </tr>
 <tr>
