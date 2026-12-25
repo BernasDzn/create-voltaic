@@ -1899,7 +1899,7 @@ tell:   stx PTR
 @r:     rts
 help:   .byte "10 PRINT ", '"', "HI", '"', "  A LINE WITH A NUMBER IS KEPT", 13
         .byte "RUN  LIST 10-50  NEW  LOAD  SAVE  FREE", 13
-        .byte "ESC STOPS A PROGRAM", 13, 13
+        .byte "CTRL+C STOPS A PROGRAM", 13, 13
         .byte "PRINT INPUT IF THEN ELSE GOTO GOSUB RETURN", 13
         .byte "FOR TO STEP NEXT ON DIM DATA READ RESTORE", 13
         .byte "CLS AT COLOR PUT PLOT WAIT OUT POKE REM END", 13

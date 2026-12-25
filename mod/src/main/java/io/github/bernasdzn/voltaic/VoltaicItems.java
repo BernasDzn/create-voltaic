@@ -279,6 +279,10 @@ public final class VoltaicItems {
             case JOHNSON_COUNTER -> "johnson_counter_chip";
             case RIPPLE_COUNTER -> "ripple_counter_chip";
             case OSCILLATOR_COUNTER -> "oscillator_counter_chip";
+            case PROCESSOR -> "processor_chip";
+            case RAM -> "ram_chip";
+            case EPROM -> "eprom_chip";
+            case CLOCK -> "clock_chip";
             default -> null;
         };
     }

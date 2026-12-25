@@ -179,61 +179,63 @@ final class SwitchedGates {
 
     // ---- kinds of cells ----------------------------------------------------------------
 
-    /** What comes of a cell's situation: for its {@code i}th moving output, the edges {@code from[i]} to {@code from[i + 1]}. */
+    /** What comes of an edge on an input of a cell, as it is put together. */
     private static final class Act {
         long state;
-        int[] output, from, delay;
-        byte[] level, slew;
-        double charge, amps;
+        double charge;
+        /** By output: the edges on it, each its time, level and slew. */
+        List<List<long[]>> edges;
     }
 
-    /** What has been seen of one kind of cell on one supply. */
-    private static final class Seen {
-        final GateKind[] kinds;
-        long[] keys = new long[32];
-        Act[] acts = new Act[32];
-        int size;
+    /** Numbers by number, 0 for none. */
+    private static final class Ways {
+        /** A key and its number, side by side. */
+        private long[] table = new long[64];
+        private int size;
 
-        Seen(GateKind[] kinds) {
-            this.kinds = kinds;
-        }
-
-        Act get(long key) {
-            for (int i = hash(key) & keys.length - 1;; i = i + 1 & keys.length - 1) {
-                Act a = acts[i];
-                if (a == null || keys[i] == key) {
-                    return a;
+        long get(long key) {
+            for (int i = hash(key) & table.length - 2;; i = i + 2 & table.length - 2) {
+                if (table[i] == key || table[i + 1] == 0) {
+                    return table[i + 1];
                 }
             }
         }
 
-        void put(long key, Act act) {
-            if (++size * 2 > keys.length) {
-                long[] was = keys;
-                Act[] had = acts;
-                keys = new long[2 * was.length];
-                acts = new Act[2 * was.length];
-                for (int i = 0; i < was.length; i++) {
-                    if (had[i] != null) {
-                        set(was[i], had[i]);
+        void put(long key, long to) {
+            if (++size * 4 > table.length) {
+                long[] was = table;
+                table = new long[2 * was.length];
+                for (int i = 0; i < was.length; i += 2) {
+                    if (was[i + 1] != 0) {
+                        set(was[i], was[i + 1]);
                     }
                 }
             }
-            set(key, act);
+            set(key, to);
         }
 
-        private void set(long key, Act act) {
-            int i = hash(key) & keys.length - 1;
-            while (acts[i] != null) {
-                i = i + 1 & keys.length - 1;
+        private void set(long key, long to) {
+            int i = hash(key) & table.length - 2;
+            while (table[i + 1] != 0) {
+                i = i + 2 & table.length - 2;
             }
-            keys[i] = key;
-            acts[i] = act;
+            table[i] = key;
+            table[i + 1] = to;
         }
 
         private static int hash(long key) {
             key *= 0x9E3779B97F4A7C15L;
             return (int) (key >>> 32);
+        }
+    }
+
+    /** The situations one kind of cell has been seen in on one supply: by its state and inputs, where its row in {@link #ways} is. */
+    private static final class Seen {
+        final GateKind[] kinds;
+        final Ways rows = new Ways();
+
+        Seen(GateKind[] kinds) {
+            this.kinds = kinds;
         }
     }
 
@@ -274,20 +276,45 @@ final class SwitchedGates {
 
     // by cell
     private CellKind[] kind;
-    private long[] in, state;
-    private int[][] cellNodes, cellInputs, cellOutputs;
-    private int[] cellChip;
-    private double[] amps;
+    /** By cell: the row in {@link #ways} of the situation it is in, its chip, and where its outputs are in {@link #outputs}. */
+    private int[] row, cellChip, outputAt;
+    private int[][] cellNodes, cellInputs;
+    private int[] outputs;
     private Map<String, CellKind> kinds;
     /** By node: its cell and bit there, for nodes in circuits. */
     private final int[] cellOf, bitOf;
-    private int[][] fan;
+    /**
+     * By node, from where to where in {@link #fan}: the cells that see it ({@code >> 9}), each with {@link #COMMON} times the
+     * input it is there.
+     */
+    private int[] fanAt, fan;
 
-    // by node
+    /**
+     * What is known of the cells' situations, a row each: before it the state, the inputs and the amps at rest, then by
+     * input and slew what an edge there does, or 0 if none has come yet. Nearly all edges have one of the {@link #COMMON}
+     * slews from {@link #FASTEST} on, so only those are here, close together for the processor's sake; the others are in
+     * {@link #rare}. The low half is the charge it takes, as a float. The high half is where in the {@link #book} the rest
+     * is, or, with the top bit set, just the row it leads to, if nothing moves on the outputs and the amps stay as they
+     * are: so it is with most.
+     */
+    private long[] ways;
+    private int waysSize;
+    private static final int STATE = -3, IN = -2, AMPS = -1, COMMON = 8, FASTEST = 8;
+    private Ways rare = new Ways();
+    /**
+     * What edges do that move something, one after another: the row it leads to, above it {@link #RESTS} if that takes other
+     * amps, and above that how many outputs move; then edge by edge how long after the one before, its level, its slew,
+     * whether it is the last on that output, and which output. The first ones are the lone edges {@link #drive} makes.
+     */
+    private long[] book;
+    private int bookSize;
+    private static final int LEVEL = 32, SLEW = 33, OUTPUT = 39;
+    private static final long LAST = 1L << 38, RESTS = 1L << 32;
+    private static final int LONE = 2 * GateKind.SLEWS, MOST = 1 << 22;
+
+    // by node: its level, where it is in the queue or -1, and the edge in the book that is next
     private final byte[] level;
-    private final Act[] pending;
-    private final int[] pendingEdge, pendingEnd, place;
-    private final long[] pendingFrom;
+    private final int[] place, edge;
     private final byte[] role;
     private final Store[] storeOf;
     private static final byte ADDRESS = 1, ENABLE = 2, LINE = 4, FOLLOWED = 8, APART = 16;
@@ -307,6 +334,7 @@ final class SwitchedGates {
     private final double[] chipCharge, chipAmps;
     private double restingAmps;
     private long restingSince;
+    private final long[] chipSince;
     long edges, looks, composed;
 
     /**
@@ -321,10 +349,8 @@ final class SwitchedGates {
         cellOf = new int[nodes];
         bitOf = new int[nodes];
         level = new byte[nodes];
-        pending = new Act[nodes];
-        pendingEdge = new int[nodes];
-        pendingEnd = new int[nodes];
-        pendingFrom = new long[nodes];
+        edge = new int[nodes];
+        lone();
         place = new int[nodes];
         Arrays.fill(place, -1);
         role = new byte[nodes];
@@ -334,6 +360,7 @@ final class SwitchedGates {
         heldAt = new double[nodes];
         chipCharge = new double[chips];
         chipAmps = new double[chips];
+        chipSince = new long[chips];
         this.volts = bin(volts);
         stores = net.stores.toArray(Store[]::new);
         for (Store s : stores) {
@@ -538,31 +565,42 @@ final class SwitchedGates {
         }
         int size = cells.size();
         kind = new CellKind[size];
-        in = new long[size];
-        state = new long[size];
-        amps = new double[size];
+        row = new int[size];
+        cellChip = new int[size];
+        outputAt = new int[size];
         cellNodes = new int[size][];
         cellInputs = new int[size][];
-        cellOutputs = new int[size][];
-        cellChip = new int[size];
+        IntList outs = new IntList();
         kinds = new HashMap<>();
+        ways = new long[1 << 14];
+        waysSize = 1;
         Arrays.fill(cellOf, -1);
         IntList[] fans = new IntList[nodes];
         for (int c = 0; c < size; c++) {
             kind[c] = describe(c, cells.get(c), seenBy, of);
             cellChip[c] = circuitChip[cells.get(c).get(0)];
+            outputAt[c] = outs.size;
+            for (int i : kind[c].outputs) {
+                outs.add(cellNodes[c][i]);
+            }
             for (int i = 0; i < cellInputs[c].length; i++) {
                 int n = cellInputs[c][i];
                 if (fans[n] == null) {
                     fans[n] = new IntList();
                 }
-                fans[n].add(c << 6 | i);
+                fans[n].add((c << 6 | i) * COMMON);
             }
         }
-        fan = new int[nodes][];
+        outputs = outs.toArray();
+        IntList all = new IntList();
+        fanAt = new int[nodes + 1];
         for (int n = 0; n < nodes; n++) {
-            fan[n] = fans[n] == null ? new int[0] : fans[n].toArray();
+            for (int k = 0; fans[n] != null && k < fans[n].size; k++) {
+                all.add(fans[n].at[k]);
+            }
+            fanAt[n + 1] = all.size;
         }
+        fan = all.toArray();
     }
 
     /** The one cell that sees the nodes of cell {@code c}, or -1 if there are more, or none, or something outside does. */
@@ -671,7 +709,6 @@ final class SwitchedGates {
         k.outputs = outs.toArray();
         cellNodes[c] = ns.toArray();
         cellInputs[c] = is.toArray();
-        cellOutputs[c] = Arrays.stream(k.outputs).map(i -> cellNodes[c][i]).toArray();
         if (!GateKind.fits(Math.min(k.nodes, 24), k.inputs) || k.nodes + k.inputs > 52) {
             throw new IllegalStateException("a cell of " + k.nodes + " nodes and " + k.inputs + " inputs");
         }
@@ -730,7 +767,7 @@ final class SwitchedGates {
 
     /** Whether node {@code n} stands at the supply, or is last known to have. */
     boolean high(int n) {
-        return cellOf[n] < 0 || kind[cellOf[n]].outputOf[bitOf[n]] >= 0 ? level[n] != 0 : (state[cellOf[n]] >> bitOf[n] & 1) != 0;
+        return cellOf[n] < 0 || kind[cellOf[n]].outputOf[bitOf[n]] >= 0 ? level[n] != 0 : (state(cellOf[n]) >> bitOf[n] & 1) != 0;
     }
 
     /** What was written is gone: each cell falls to one side or the other, as its transistors happen to be matched. */
@@ -778,12 +815,12 @@ final class SwitchedGates {
         for (int c = 0; c < kind.length; c++) {
             CellKind k = kind[c];
             GateKind[] kinds = k.now.kinds;
-            long was = state[c], rest = was;
+            long was = state(c), rest = was;
             for (int round = 0; round < 60; round++) {
                 long before = rest;
                 for (int g = 0; g < kinds.length; g++) {
                     int[] own = k.circuitNodes[g];
-                    long to = kinds[g].settled(own(own, rest), of(k.circuitInputs[g], rest, in[c]));
+                    long to = kinds[g].settled(own(own, rest), of(k.circuitInputs[g], rest, ways[row[c] + IN]));
                     for (int j = 0; j < own.length; j++) {
                         rest = rest & ~(1L << own[j]) | (to >> j & 1) << own[j];
                     }
@@ -795,11 +832,7 @@ final class SwitchedGates {
             if (rest == was) {
                 continue;
             }
-            state[c] = rest;
-            double now = restAmps(k, rest, in[c]);
-            restingAmps += now - amps[c];
-            chipAmps[cellChip[c]] += now - amps[c];
-            amps[c] = now;
+            goTo(c, rowOf(k, rest, ways[row[c] + IN]));
             for (int i = 0; i < k.nodes; i++) {
                 if (k.outputOf[i] >= 0 && ((was ^ rest) >> i & 1) != 0) {
                     drive(cellNodes[c][i], (rest >> i & 1) != 0, 7, this.now + 1000);
@@ -813,7 +846,7 @@ final class SwitchedGates {
         clearPending();
         for (int c = 0; c < kind.length; c++) {
             for (int k = 0; k < cellNodes[c].length; k++) {
-                level[cellNodes[c][k]] = (byte) (state[c] >> k & 1);
+                level[cellNodes[c][k]] = (byte) (state(c) >> k & 1);
             }
         }
         for (Store s : stores) {
@@ -838,6 +871,9 @@ final class SwitchedGates {
             }
         }
         rested();
+        for (int chip = 0; chip < chipAmps.length; chip++) {
+            rested(chip);
+        }
     }
 
     /** Takes every circuit to where it comes to rest from the levels its nodes have. */
@@ -872,11 +908,10 @@ final class SwitchedGates {
         restingAmps = 0;
         Arrays.fill(chipAmps, 0);
         for (int c = 0; c < kind.length; c++) {
-            in[c] = bits(cellInputs[c]);
-            state[c] = bits(cellNodes[c]);
-            amps[c] = restAmps(kind[c], state[c], in[c]);
-            restingAmps += amps[c];
-            chipAmps[cellChip[c]] += amps[c];
+            row[c] = rowOf(kind[c], bits(cellNodes[c]), bits(cellInputs[c]));
+            double amps = Double.longBitsToDouble(ways[row[c] + AMPS]);
+            restingAmps += amps;
+            chipAmps[cellChip[c]] += amps;
         }
     }
 
@@ -909,7 +944,6 @@ final class SwitchedGates {
     private void clearPending() {
         heapSize = 0;
         Arrays.fill(place, -1);
-        Arrays.fill(pending, null);
     }
 
     /** The supply is at {@code to} volts now. */
@@ -927,8 +961,16 @@ final class SwitchedGates {
                 m.held = Arrays.stream(m.heldNodes).mapToDouble(n -> heldAt[n]).toArray();
             }
         }
+        long[] state = new long[row.length], in = new long[row.length];
+        for (int c = 0; c < row.length; c++) {
+            state[c] = ways[row[c] + STATE];
+            in[c] = ways[row[c] + IN];
+        }
         for (CellKind k : kinds.values()) {
             k.at(volts);
+        }
+        for (int c = 0; c < row.length; c++) {
+            goTo(c, rowOf(kind[c], state[c], in[c]));
         }
     }
 
@@ -963,7 +1005,10 @@ final class SwitchedGates {
                 if (make[g].heldNodes[k] == n) {
                     make[g].held = make[g].held.clone();
                     make[g].held[k] = at;
-                    kind[cellOf[circuitNodes[g][0]]].at(volts);
+                    int c = cellOf[circuitNodes[g][0]]; // (the one of its kind)
+                    long state = ways[row[c] + STATE], in = ways[row[c] + IN];
+                    kind[c].at(volts);
+                    goTo(c, rowOf(kind[c], state, in));
                 }
             }
         }
@@ -991,15 +1036,8 @@ final class SwitchedGates {
         if (level[n] != 0 == up) {
             return;
         }
-        Act a = new Act();
-        a.delay = new int[] {0};
-        a.level = new byte[] {(byte) (up ? 1 : 0)};
-        a.slew = new byte[] {(byte) slew};
-        pending[n] = a;
-        pendingEdge[n] = 0;
-        pendingEnd[n] = 1;
-        pendingFrom[n] = Math.max(now, when);
-        push(n, pendingFrom[n]);
+        edge[n] = 2 * slew + (up ? 1 : 0);
+        push(n, Math.max(now, when));
     }
 
     /** What made a node followed from outside move: which node, and the {@link GateKind#slew} of its swing. */
@@ -1013,16 +1051,14 @@ final class SwitchedGates {
         while (heapSize > 0 && heapTime[0] <= until) {
             int n = heapNode[0];
             now = heapTime[0];
-            Act a = pending[n];
-            int e = pendingEdge[n];
-            byte to = a.level[e], slew = a.slew[e];
-            if (e + 1 < pendingEnd[n]) {
-                pendingEdge[n] = e + 1;
-                down(0, n, pendingFrom[n] + a.delay[e + 1]);
+            long e = book[edge[n]];
+            int slew = (int) (e >>> SLEW) & 31;
+            if ((e & LAST) == 0) {
+                down(0, n, now + (int) book[++edge[n]]);
             } else {
                 drop(n);
             }
-            cross(n, to, slew);
+            cross(n, (byte) (e >>> LEVEL & 1), slew);
             if ((role[n] & FOLLOWED) != 0) {
                 lastSlew = slew;
                 return n;
@@ -1040,70 +1076,94 @@ final class SwitchedGates {
         if ((as & OF_STORE) != 0) {
             before(n, as, to, slew);
         }
-        for (int at : fan[n]) {
-            tell(at >> 6, at & 63, slew);
+        for (int k = fanAt[n], end = fanAt[n + 1]; k < end; k++) {
+            int c = fan[k] >> 9, place = row[c] + (fan[k] & 0x1F8);
+            looks++;
+            long way = (slew & -COMMON) == FASTEST ? ways[place + slew - FASTEST] : rare.get((long) place << 5 | slew);
+            if (way == 0) {
+                way = firstTime(c, fan[k] >> 3 & 63, slew);
+            }
+            double q = Float.intBitsToFloat((int) way);
+            charge += q;
+            chipCharge[cellChip[c]] += q;
+            int to2 = (int) (way >> 32);
+            if (to2 < 0) {
+                row[c] = to2 & Integer.MAX_VALUE;
+            } else {
+                move(c, to2);
+            }
         }
         if ((as & OF_STORE) != 0) {
             after(n, as, to, slew);
         }
     }
 
-    /** Input {@code i} of cell {@code c} crosses over now. */
-    private void tell(int c, int i, int slew) {
-        CellKind k = kind[c];
-        Seen seen = k.now;
-        long key = ((state[c] << k.inputs | in[c]) << 6 | i) << 5 | slew;
-        looks++;
-        Act a = seen.get(key);
-        if (a == null) {
-            a = compose(k, state[c], in[c], i, slew);
-            if (seen.size > 1 << 16) { // (a cell that keeps finding new ones: start over rather than keep them all)
-                k.seen.values().remove(seen);
-                k.at(volts);
-                seen = k.now;
-            }
-            seen.put(key, a);
+    /** Cell {@code c} does what is at {@code p} in the book. */
+    private void move(int c, int p) {
+        long head = book[p++];
+        if ((head & RESTS) != 0) {
+            goTo(c, (int) head);
+        } else {
+            row[c] = (int) head;
         }
-        in[c] ^= 1L << i;
-        state[c] = a.state;
-        charge += a.charge;
-        chipCharge[cellChip[c]] += a.charge;
-        if (a.amps != amps[c]) {
-            rested();
-            restingAmps += a.amps - amps[c];
-            chipAmps[cellChip[c]] += a.amps - amps[c];
-            amps[c] = a.amps;
-        }
-        int[] outs = a.output;
-        for (int q = 0; q < outs.length; q++) {
-            int x = cellOutputs[c][outs[q]];
-            int e = a.from[q], end = a.from[q + 1];
+        int first = outputAt[c];
+        for (int left = (int) (head >> 33); left > 0; left--) {
+            long e = book[p];
+            int x = outputs[first + (int) (e >>> OUTPUT)];
+            long t = now + (int) e;
             if (place[x] >= 0) {
                 drop(x);
             }
-            if (a.level[e] == level[x]) {
-                e++; // it had not come as far as this takes it back from
+            boolean moves = true;
+            if ((e >>> LEVEL & 1) == level[x]) { // it had not come as far as this takes it back from
+                moves = (e & LAST) == 0;
+                if (moves) {
+                    e = book[++p];
+                    t += (int) e;
+                }
             }
-            if (e < end) {
-                pending[x] = a;
-                pendingEdge[x] = e;
-                pendingEnd[x] = end;
-                pendingFrom[x] = now;
-                push(x, now + a.delay[e]);
+            if (moves) {
+                edge[x] = p;
+                push(x, t);
             }
+            while ((e & LAST) == 0) {
+                e = book[++p];
+            }
+            p++;
+        }
+    }
+
+    private long state(int c) {
+        return ways[row[c] + STATE];
+    }
+
+    /** Cell {@code c} is in the situation of row {@code r} now. */
+    private void goTo(int c, int r) {
+        long was = ways[row[c] + AMPS], is = ways[r + AMPS];
+        row[c] = r;
+        if (was != is) {
+            double more = Double.longBitsToDouble(is) - Double.longBitsToDouble(was);
+            int chip = cellChip[c];
+            rested();
+            rested(chip);
+            restingAmps += more;
+            chipAmps[chip] += more;
         }
     }
 
     /** Adds what flowed at rest since last time to the charge. */
     private void rested() {
-        double dt = (now - restingSince) * 1e-12;
-        if (dt > 0) {
-            charge += restingAmps * dt;
-            for (int c = 0; c < chipAmps.length; c++) {
-                chipCharge[c] += chipAmps[c] * dt;
-            }
+        if (now > restingSince) {
+            charge += restingAmps * ((now - restingSince) * 1e-12);
         }
         restingSince = now;
+    }
+
+    private void rested(int chip) {
+        if (now > chipSince[chip]) {
+            chipCharge[chip] += chipAmps[chip] * ((now - chipSince[chip]) * 1e-12);
+        }
+        chipSince[chip] = now;
     }
 
     /** Coulombs the supply gave since this was last asked. */
@@ -1116,7 +1176,7 @@ final class SwitchedGates {
 
     /** The same of one chip. */
     double takeCharge(int chip) {
-        rested();
+        rested(chip);
         double q = chipCharge[chip];
         chipCharge[chip] = 0;
         return q;
@@ -1171,7 +1231,6 @@ final class SwitchedGates {
     private void drop(int n) {
         int p = place[n];
         place[n] = -1;
-        pending[n] = null;
         int last = --heapSize;
         if (p < last) {
             int l = heapNode[last];
@@ -1248,34 +1307,110 @@ final class SwitchedGates {
             who = k.nodeCircuits[next];
             as = k.nodeAs[next];
         }
-        int edges = 0, moving = 0;
-        for (List<long[]> l : out) {
-            edges += l.size();
-            moving += l.isEmpty() ? 0 : 1;
-        }
-        a.output = new int[moving];
-        a.from = new int[moving + 1];
-        a.delay = new int[edges];
-        a.level = new byte[edges];
-        a.slew = new byte[edges];
-        int e = 0, m = 0;
-        for (int i = 0; i < out.size(); i++) {
-            if (!out.get(i).isEmpty()) {
-                a.output[m] = i;
-                a.from[m++] = e;
-                for (long[] x : out.get(i)) {
-                    a.delay[e] = (int) Math.min(Integer.MAX_VALUE, x[0]);
-                    a.level[e] = (byte) x[1];
-                    a.slew[e++] = (byte) x[2];
-                }
-            }
-        }
-        a.from[m] = e;
+        a.edges = out;
         for (int i = 0; i < k.nodes; i++) {
             a.state |= (long) at[i] << i;
         }
-        a.amps = restAmps(k, a.state, in ^ 1L << moved);
         return a;
+    }
+
+    /** The start of the book: a lone edge at once for each level and slew. */
+    private void lone() {
+        book = new long[1 << 12];
+        for (bookSize = 0; bookSize < LONE; bookSize++) {
+            book[bookSize] = LAST | (long) (bookSize >> 1) << SLEW | (long) (bookSize & 1) << LEVEL;
+        }
+    }
+
+    /** The row of a situation: a new one if there is none yet. */
+    private int rowOf(CellKind k, long state, long in) {
+        long key = state << k.inputs | in;
+        int r = (int) k.now.rows.get(key);
+        if (r == 0) {
+            r = waysSize - STATE;
+            waysSize = r + k.inputs * COMMON;
+            if (waysSize > ways.length) {
+                ways = Arrays.copyOf(ways, Math.max(waysSize, 2 * ways.length));
+            }
+            ways[r + STATE] = state;
+            ways[r + IN] = in;
+            ways[r + AMPS] = Double.doubleToRawLongBits((float) restAmps(k, state, in));
+            k.now.rows.put(key, r);
+        }
+        return r;
+    }
+
+    /** Works out and writes down what an edge on input {@code i} of cell {@code c} does in the situation it is in. */
+    private long firstTime(int c, int i, int slew) {
+        if (waysSize > MOST || bookSize > MOST) {
+            startOver();
+        }
+        CellKind k = kind[c];
+        long in = ways[row[c] + IN];
+        Act a = compose(k, state(c), in, i, slew);
+        int to = rowOf(k, a.state, in ^ 1L << i), at = bookSize, moving = 0;
+        note(0);
+        for (int o = 0; o < a.edges.size(); o++) {
+            List<long[]> on = a.edges.get(o);
+            long before = 0;
+            for (long[] x : on) {
+                note(Math.min(Integer.MAX_VALUE, x[0] - before) | x[1] << LEVEL | x[2] << SLEW | (long) o << OUTPUT);
+                before = x[0];
+            }
+            if (!on.isEmpty()) {
+                book[bookSize - 1] |= LAST;
+                moving++;
+            }
+        }
+        long way = Float.floatToRawIntBits((float) a.charge) & 0xFFFFFFFFL;
+        boolean rests = ways[to + AMPS] != ways[row[c] + AMPS];
+        if (moving == 0 && !rests) {
+            bookSize = at;
+            way |= (long) (to | 1 << 31) << 32;
+        } else {
+            book[at] = to | (rests ? RESTS : 0) | (long) moving << 33;
+            way |= (long) at << 32;
+        }
+        int place = row[c] + i * COMMON;
+        if ((slew & -COMMON) == FASTEST) {
+            ways[place + slew - FASTEST] = way;
+        } else {
+            rare.put((long) place << 5 | slew, way);
+        }
+        return way;
+    }
+
+    private void note(long what) {
+        if (bookSize == book.length) {
+            book = Arrays.copyOf(book, 2 * bookSize);
+        }
+        book[bookSize++] = what;
+    }
+
+    /** It is full: all is forgotten but where things stand and what is on its way. */
+    private void startOver() {
+        long[] was = book;
+        lone();
+        for (int h = 0; h < heapSize; h++) {
+            int n = heapNode[h], from = edge[n];
+            if (from >= LONE) {
+                edge[n] = bookSize;
+                do {
+                    note(was[from]);
+                } while ((was[from++] & LAST) == 0);
+            }
+        }
+        long[] old = ways;
+        ways = new long[1 << 14];
+        waysSize = 1;
+        rare = new Ways();
+        for (CellKind k : kinds.values()) {
+            k.seen.clear();
+            k.at(volts);
+        }
+        for (int c = 0; c < row.length; c++) {
+            row[c] = rowOf(kind[c], old[row[c] + STATE], old[row[c] + IN]);
+        }
     }
 
     /** A ring inside one cell: it has no rest to be remembered by. */
@@ -1370,8 +1505,15 @@ final class SwitchedGates {
         }
         for (int b = 0; b < cell.length; b++) {
             boolean one = s.bit(w, b);
-            set(cell[b], one);
-            set(s.mirror[slot][b], !one);
+            int a = cell[b], z = s.mirror[slot][b], c = cellOf[a];
+            if (cellOf[z] == c) {
+                stand(c, state(c) & ~(1L << bitOf[a] | 1L << bitOf[z]) | 1L << bitOf[one ? a : z]);
+            } else {
+                stand(c, state(c) & ~(1L << bitOf[a]) | (one ? 1L : 0) << bitOf[a]);
+                stand(cellOf[z], state(cellOf[z]) & ~(1L << bitOf[z]) | (one ? 0L : 1) << bitOf[z]);
+            }
+            level[a] = (byte) (one ? 1 : 0);
+            level[z] = (byte) (one ? 0 : 1);
         }
     }
 
@@ -1392,7 +1534,7 @@ final class SwitchedGates {
             int v = 0;
             for (int b = 0; b < 8; b++) {
                 int n = cell[8 * i + b];
-                v |= (int) (state[cellOf[n]] >> bitOf[n] & 1) << b;
+                v |= (int) (state(cellOf[n]) >> bitOf[n] & 1) << b;
             }
             changed |= s.data[w * bytes + i] != (byte) v;
             s.data[w * bytes + i] = (byte) v;
@@ -1402,10 +1544,10 @@ final class SwitchedGates {
         }
     }
 
-    private void set(int node, boolean up) {
-        int c = cellOf[node];
-        long bit = 1L << bitOf[node];
-        state[c] = up ? state[c] | bit : state[c] & ~bit;
-        level[node] = (byte) (up ? 1 : 0);
+    /** Cell {@code c} has the state {@code to}, set from here. */
+    private void stand(int c, long to) {
+        if (state(c) != to) {
+            goTo(c, rowOf(kind[c], to, ways[row[c] + IN]));
+        }
     }
 }

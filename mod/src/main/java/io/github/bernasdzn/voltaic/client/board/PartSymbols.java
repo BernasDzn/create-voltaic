@@ -612,6 +612,10 @@ public final class PartSymbols {
             case JOHNSON_COUNTER -> "1 OF 10";
             case RIPPLE_COUNTER -> "12 BITS";
             case OSCILLATOR_COUNTER -> "OSC + 14 BITS";
+            case PROCESSOR -> "PROCESSOR";
+            case RAM -> "32 K RAM";
+            case EPROM -> "EPROM";
+            case CLOCK -> "CLOCK";
             default -> "";
         };
     }

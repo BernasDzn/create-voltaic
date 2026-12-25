@@ -120,7 +120,7 @@ public class KeyboardBlockEntity extends SmartBlockEntity implements IHaveGoggle
             return;
         }
         if (pasted) {
-            k.feed(text);
+            k.feed(struck(text));
         } else {
             text.chars().forEach(k::strike);
         }
@@ -128,6 +128,15 @@ public class KeyboardBlockEntity extends SmartBlockEntity implements IHaveGoggle
             level.playSound(player, worldPosition, SoundEvents.WOODEN_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.12f, 1.8f + 0.2f * level.random.nextFloat());
         }
         hold(player, holding);
+    }
+
+    /** The keys to press for a text: a letter's key alone gives the capital, as on any home computer, and with SHIFT the small one. */
+    private static String struck(String text) {
+        StringBuilder keys = new StringBuilder(text.length());
+        for (char c : text.toCharArray()) {
+            keys.append(c < 128 && Character.isLetter(c) ? (char) (c ^ 32) : c);
+        }
+        return keys.toString();
     }
 
     private void hold(@Nullable ServerPlayer player, int holding) {

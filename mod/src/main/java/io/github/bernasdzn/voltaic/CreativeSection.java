@@ -94,7 +94,8 @@ public enum CreativeSection {
         VoltaicItems.ETCHED_CORE, VoltaicItems.INNER_CORE, VoltaicItems.MULTILAYER_BLANK, VoltaicItems.DRILLED_PANEL,
         VoltaicItems.ASSEMBLED_CARD, VoltaicItems.CIRCUIT_CARD)),
 
-    COMPUTERS(s -> s.add(VoltaicBlocks.BACKPLANE, VoltaicBlocks.BUS_DUCT, VoltaicBlocks.LED_SCREEN, VoltaicBlocks.KEYBOARD)),
+    COMPUTERS(s -> s.add(VoltaicBlocks.BACKPLANE, VoltaicBlocks.BUS_DUCT, VoltaicBlocks.LED_SCREEN, VoltaicBlocks.KEYBOARD)
+        .parts(PROCESSOR, RAM, EPROM, CLOCK)),
 
     PASSIVES(s -> s.parts(RESISTOR, POT, RESISTOR_NETWORK, VARISTOR, CAPACITOR, ELECTROLYTIC, INDUCTOR, FERRITE,
         TRANSFORMER, QUARTZ, COIN_CELL, FUSE, POLYFUSE, JUMPER)),
@@ -130,10 +131,11 @@ public enum CreativeSection {
     private static final class Contents {
         private final List<Item> items = new ArrayList<>();
 
-        void add(ItemLike... more) {
+        Contents add(ItemLike... more) {
             for (ItemLike item : more) {
                 items.add(item.asItem());
             }
+            return this;
         }
 
         void parts(Kind... kinds) {

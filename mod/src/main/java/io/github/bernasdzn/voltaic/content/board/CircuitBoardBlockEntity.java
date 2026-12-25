@@ -38,6 +38,7 @@ import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.Placement;
 import io.github.bernasdzn.voltaic.util.Units;
 import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
 import java.util.Locale;
@@ -50,6 +51,7 @@ import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -130,6 +132,9 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     @Nullable
     private BoardDesign design;
     private boolean designRead;
+    /** The most pins the goggles list with a line each. */
+    private static final int MOST_PIN_LINES = 14;
+
     /** What the world's mesh shows on the board, a client's BoardLook, or null. */
     @Nullable
     private Object look;
@@ -1234,13 +1239,22 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
                 .withStyle(ChatFormatting.GOLD)));
         }
         if (d != null) {
+            List<Component> signals = new ArrayList<>();
+            boolean many = d.pins().size() > MOST_PIN_LINES;
             for (int i = 0; i < Math.min(d.pins().size(), pinVoltage.length); i++) {
                 BoardDesign.Pin pin = d.pins().get(i);
                 if (!pinPlugged(i) && (pin.kind() == BoardDesign.PinKind.IN || pin.kind() == BoardDesign.PinKind.OUT)) {
-                    tooltip.add(line(Component.translatable("voltaic.goggles.board_pin", pin.title(),
-                        Units.si(pinVoltage[i], "V"))
-                        .withStyle(pin.kind() == BoardDesign.PinKind.IN ? ChatFormatting.GRAY : ChatFormatting.GOLD)));
+                    signals.add(Component.translatable("voltaic.goggles.board_pin",
+                        many && !pin.name().isEmpty() ? pin.name() : pin.title(), Units.si(pinVoltage[i], "V"))
+                        .withStyle(pin.kind() == BoardDesign.PinKind.IN ? ChatFormatting.GRAY : ChatFormatting.GOLD));
                 }
+            }
+            for (int i = 0; i < signals.size(); i += many ? 4 : 1) { // a board of a bus has more than fit on the screen one a line
+                MutableComponent row = signals.get(i).copy();
+                for (int j = i + 1; many && j < Math.min(i + 4, signals.size()); j++) {
+                    row.append("   ").append(signals.get(j));
+                }
+                tooltip.add(line(row));
             }
         }
         if (d != null) {

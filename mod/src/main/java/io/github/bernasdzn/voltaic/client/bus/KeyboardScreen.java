@@ -236,7 +236,7 @@ public class KeyboardScreen extends PanelScreen {
         }
         c.g.flush();
         c.sprite("hood", gx - 7, gy - 7, gw + 14, gh + 14);
-        keys(x + RAIL + 9, y + h - RAIL - 19, w - 2 * RAIL - 18);
+        keys(x + RAIL + 13, y + h - RAIL - 19, w - 2 * RAIL - 26); // (clear of the rivets)
     }
 
     /** STOP, what there is to know, and the key that has the menu step aside. */
@@ -253,6 +253,6 @@ public class KeyboardScreen extends PanelScreen {
         c.sprite("shadow", x - 5, y - 3, w + 10, h + 10);
         c.sprite("case_brass", x, y, w, h);
         c.sprite("plate_brass", x + RAIL, y + RAIL, w - 2 * RAIL, h - 2 * RAIL);
-        keys(x + RAIL + 5, y + RAIL + 4, w - 2 * RAIL - 10);
+        keys(x + RAIL + 13, y + RAIL + 4, w - 2 * RAIL - 26);
     }
 }

@@ -25,6 +25,7 @@ import io.github.bernasdzn.voltaic.solver.element.Capacitor;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
 import io.github.bernasdzn.voltaic.solver.element.Switch;
 import java.util.ArrayDeque;
+import java.util.Iterator;
 import java.util.function.ToIntFunction;
 
 /**
@@ -41,22 +42,32 @@ public final class Keyboard implements BoardBus.Fitting {
     public static final int HELD_UP = 1, HELD_DOWN = 2, HELD_LEFT = 4, HELD_RIGHT = 8, HELD_SPACE = 16, HELD_RETURN = 32,
         HELD_SHIFT = 64, HELD_OTHER = 128;
     private static final double PULL = 10_000, CONTACT = 1, OPEN = 1e10;
-    /** Keys waiting to be struck; more are lost, as fingers would be. */
-    private static final int MOST_WAITING = 4096;
+    /** The most keys that wait while the machine is busy, when they are fed in and when fingers strike them. */
+    private static final int MOST_WAITING = 4096, MOST_AHEAD = 64;
+    /** Of one key held down, so many wait: whoever lets go of it is obeyed soon. */
+    private static final int MOST_SAME = 3;
 
     private final Switch[] code = new Switch[7], held = new Switch[8];
     private Switch strobe, stop;
     private Circuit circuit;
     private int full, vcc;
-    /** Struck in the game and not yet here; a code above 255 waits until the last one has been taken. */
+    /** Struck and not yet taken: each key waits until the machine has read the one before. */
     private final ArrayDeque<Integer> waiting = new ArrayDeque<>();
     private int down;
 
     /** Strikes the key with code {@code c}. From any thread. */
     public void strike(int c) {
+        c &= 127;
         synchronized (waiting) {
-            if (waiting.size() < MOST_WAITING) {
-                waiting.add(c & 127);
+            if (c == ESCAPE) { // goes ahead of all there is
+                waiting.clear();
+            }
+            int same = 0;
+            for (Iterator<Integer> it = waiting.descendingIterator(); it.hasNext() && it.next() == c; ) {
+                same++;
+            }
+            if (waiting.size() < MOST_AHEAD && same < MOST_SAME) {
+                waiting.add(c);
             }
         }
     }
@@ -65,7 +76,7 @@ public final class Keyboard implements BoardBus.Fitting {
     public void feed(String text) {
         synchronized (waiting) {
             for (int i = 0; i < text.length() && waiting.size() < MOST_WAITING; i++) {
-                waiting.add(text.charAt(i) & 127 | 256);
+                waiting.add(text.charAt(i) & 127);
             }
         }
     }
@@ -128,7 +139,7 @@ public final class Keyboard implements BoardBus.Fitting {
                 return;
             }
             Integer next = waiting.peek();
-            if (!on || next == null || next > 255 && circuit.nodeVoltage(full) > circuit.nodeVoltage(vcc) / 2) {
+            if (!on || next == null || next != ESCAPE && circuit.nodeVoltage(full) > circuit.nodeVoltage(vcc) / 2) {
                 return;
             }
             waiting.poll();
@@ -136,7 +147,7 @@ public final class Keyboard implements BoardBus.Fitting {
                 code[i].setClosed((next >> i & 1) != 0);
             }
             strobe.setClosed(true);
-            stop.setClosed((next & 127) == ESCAPE);
+            stop.setClosed(next == ESCAPE);
         }
     }
 }

@@ -5,7 +5,8 @@ Twenty components (electrolytic, resistor network, bridge, triac, seven-segment 
 each drawn as the part it is; three-lead power and small-signal packages; and the dual in-line
 chips. A chip lies on its side so that the last digits of its type number read across its
 back, as they do on a real one, over a band in the colour of its family (blue gates, violet
-decoders, green registers, amber counters, copper analog, red power).
+decoders, green registers, amber counters, copper analog, red power). The big ones of a computer
+look as they did in their day: white ceramic with a gold lid, a window over the die, a can.
 
 Same palettes and lighting as gen_pcb_parts2.py: light from the top left, Create-style edges
 (create_outline: a darker shade of the material, never black ink), opaque texels only.
@@ -36,6 +37,7 @@ FAMILY = {
     "analog": ["#6b3416", "#8f4a20", "#b3622c", "#cf7d3d"],
     "power": ["#6e1a18", "#9a2a24", "#c43e34", "#dc6a5c"],
     "sensors": ["#1a5a5e", "#26787c", "#3a9a9c", "#66bcba"],
+    "computer": ["#8a775a", "#b5a27c", "#d9caa0", "#efe3bf"],
 }
 
 DIGITS = {
@@ -106,6 +108,57 @@ def chip(text, family, leads):
         for v in (y0 - 1, y1 + 1):
             if not im.getpixel((u, v))[3]:
                 put(im, u, v, hexc("#141008"))
+    return im
+
+
+def big_chip(pal):
+    """A chip as wide as the slot, legs above and below: what its package shows is drawn on top."""
+    im = blank()
+    for u in range(1, 15, 2):
+        for v, t in ((1, 0.95), (2, 0.7), (13, 0.55), (14, 0.3)):
+            put(im, u, v, ramp(TIN, t))
+    epoxy(im, 0, 15, 3, 12, pal)
+    for v in (7, 8):   # the notch at pin 1's end
+        put(im, 0, v, ramp(EPOXY, 0.0))
+    return im
+
+
+CERAMIC = ["#8d897f", "#b5b1a4", "#d6d2c5", "#f3f0e6"]
+CERDIP = ["#2b3346", "#414e63", "#58677d", "#7c8ba0"]
+GOLD = ["#8a5a2c", "#b98a45", "#e6bb64", "#ffe695"]
+
+
+def processor():
+    im = big_chip(CERAMIC)
+    epoxy(im, 5, 11, 5, 10, GOLD)
+    for k in range(4):
+        put(im, 6 + k, 9 - k, hexc("#fff3bf"))
+    for u in (2, 3, 4):
+        put(im, u, 11, ramp(GOLD, 0.6))
+    return im
+
+
+def eprom():
+    im = big_chip(CERDIP)
+    for v, (a, b) in zip(range(4, 12), ((6, 9), (5, 10), (4, 11), (4, 11), (4, 11), (4, 11), (5, 10), (6, 9))):
+        for u in range(a, b + 1):
+            edge = u in (a, b) or v in (4, 11)
+            put(im, u, v, hexc("#cfcbbd" if edge else "#2a686e"))
+    for u, v, c in ((6, 6, "#d0a055"), (7, 6, "#d0a055"), (6, 7, "#d0a055"), (9, 7, "#5cb4ac"), (9, 8, "#5cb4ac"), (7, 9, "#7748ac"),
+                    (8, 9, "#7748ac"), (8, 5, "#c2f0f2"), (9, 5, "#c2f0f2")):
+        put(im, u, v, hexc(c))
+    return im
+
+
+def clock_can():
+    im = blank()
+    for u in (2, 6, 9, 13):
+        for v, t in ((10, 0.8), (11, 0.7), (12, 0.55), (13, 0.4)):
+            put(im, u, v, ramp(TIN, t))
+    epoxy(im, 0, 15, 8, 9, TIN)
+    epoxy(im, 1, 14, 2, 8, SILVER)
+    for u, v in ((4, 6), (5, 6), (5, 5), (5, 4), (6, 4), (7, 4), (7, 5), (7, 6), (8, 6), (9, 6), (9, 5), (9, 4), (10, 4), (11, 4)):
+        put(im, u, v, hexc("#304c84"))
     return im
 
 
@@ -509,6 +562,9 @@ COMPONENTS = {
     "seven_segment_display": seven_segment,
     "slide_switch": slide_switch,
     "coin_cell": coin_cell,
+    "processor_chip": processor,
+    "eprom_chip": eprom,
+    "clock_chip": clock_can,
 }
 
 PACKAGES = {
@@ -549,6 +605,7 @@ CHIPS = {
     "counter_4bit_chip": ("161", "counters", 16), "decade_counter_chip": ("090", "counters", 14),
     "johnson_counter_chip": ("017", "counters", 16), "ripple_counter_chip": ("040", "counters", 16),
     "oscillator_counter_chip": ("060", "counters", 16),
+    "ram_chip": ("256", "computer", 28),
 }
 
 WAFERS = {"cmos_wafer": cmos_wafer, "bipolar_wafer": bipolar_wafer}

@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixels import *  # noqa: E402,F401,F403
 
 SMALL, CHIPS, LARGE, LIGHT = Sheet('small', 128), Sheet('chips', 128), Sheet('large', 128), Sheet('light', 64, '#ffffff')
+COMPUTER = Sheet('computer', 128)
 GLASS_T = Sheet('glass', 64, '#9ab4bc')
 
 INK = '#e4dcc2'         # printed on a package
@@ -402,6 +403,69 @@ oscillator_counter 16 counters VT14060"""
 for line in CHIP.strip().replace('\n', '|').split('|'):
     name, leads, family, text = line.split()
     dip(name, int(leads) // 2, EPOXY, INK, text, FAMILY[family])
+
+
+# the big ones of a computer: rows six apart, each as it was in its day
+
+def wide(name, half, r, lid):
+    p = Part(name, COMPUTER)
+    x1 = half - 1 + 0.25
+    for z0, z1, foot, near in ((-0.25, 0.5, 'n', False), (5.5, 6.25, 's', True)):
+        p.box(-0.25, 0, z0, x1, 0.75, z1, {'u': leg_strip, foot: leg_strip}, 'u' + foot)
+        for i in range(half):
+            p.box(i - 0.25, 0, z0, i + 0.25, 0.75, z1, {'w': leg_side(near), 'e': cut_flip(leg_side(near))}, 'ew')
+
+    def side(w, h, face):
+        return Px(w, h, r[2]).row(0, r[1]).row(2, r[3]).row(3, r[4])
+
+    def top(w, h, face):
+        q = solid(r)(w, h, face)
+        for y in (8, 9, 10, 11):                                                # the notch
+            q.put(0, y, r[4]).put(1, y, r[3] if y in (8, 11) else r[4])
+        return lid(q, w, h)
+    p.box(-0.25, 0.25, 0.5, x1, 1.25, 5.5, on_top(side, top))
+    return p
+
+
+def gold_lid(q, w, h):
+    """White ceramic with a gold lid over the die, and gold run into the first corner."""
+    q.rect(21, 3, 40, 16, BRASS[2]).rect(21, 3, 39, 3, BRASS[0]).rect(21, 3, 21, 15, BRASS[1])
+    q.rect(22, 4, 39, 15, mix(BRASS[1], BRASS[2], 0.5)).rect(21, 16, 40, 16, BRASS[3]).rect(40, 4, 40, 16, BRASS[3])
+    for i in range(9):
+        q.put(25 + i, 13 - i, BRASS[0]).put(26 + i, 13 - i, BRASS[0])
+    q.rect(3, 14, 20, 14, BRASS[1]).rect(3, 15, 3, 17, BRASS[1])
+    return q.text('65', 6, 7, NAVY).text('C02', 45, 7, NAVY)
+
+
+def memory_lid(q, w, h):
+    return q.text('VT62256', 8, 5, INK).rect(8, 13, w - 5, 13, CREAM[2]).rect(8, 14, w - 5, 14, CREAM[3])
+
+
+def window_lid(q, w, h):
+    """The die shows through a round window of quartz."""
+    wide_at = [6, 8, 10, 12, 12, 14, 14, 14, 14, 14, 14, 12, 12, 10, 8, 6]
+    for j, n in enumerate(wide_at):
+        x = 27 - n // 2
+        q.rect(x, 2 + j, x + n - 1, 2 + j, WHITE[2] if j < 8 else WHITE[3])
+    for j, n in enumerate(wide_at[2:-2]):
+        n -= 2
+        q.rect(27 - n // 2, 4 + j, 27 + n // 2 - 1, 4 + j, SMOKE[4])
+    q.rect(23, 6, 30, 13, TEAL[2]).rect(24, 7, 26, 9, BRASS[2]).rect(28, 7, 29, 12, TEAL[1]).rect(24, 11, 26, 12, PURPLE[2])
+    q.put(23, 5, SKY[0]).put(24, 5, SKY[0]).put(22, 6, SKY[0]).put(22, 7, SKY[1])
+    return q.text('VT', 7, 7, INK).text('256', 40, 7, INK)
+
+
+NAVY = BLUE[4]
+wide('processor', 16, WHITE, gold_lid)
+wide('ram', 14, EPOXY, memory_lid)
+wide('eprom', 14, SLATE, window_lid)
+
+p = Part('clock', COMPUTER)          # an oscillator in its can, on four leads in a row
+for x in range(4):
+    leg(p, x, 0, 0.25)
+p.box(-0.5, 0.125, -0.875, 3.5, 0.25, 0.875, lambda w, h, f: Px(w, h, STEEL[1] if f == 'up' else STEEL[3]))
+p.box(-0.375, 0.25, -0.75, 3.375, 1.25, 0.75, on_top(solid(STEEL, False), lambda w, h, f: solid(STEEL, False)(w, h, f)
+      .text('1799', (w - text_width('1799')) // 2, 1, BLUE[4]).put(1, h - 2, EPOXY[3])))
 
 
 def opto():

@@ -175,9 +175,12 @@ public final class Buses {
             for (int i = 0; i < b.boards.size(); i++) {
                 BoardDevice d = b.circuit.devices().get(i);
                 if (d.burnt() || grid.device(d.id()) != d) { // it burnt, or was mended, or has other copper now
-                    touch(d.id());
-                    if (!b.carriers.isEmpty()) {
-                        touch(b.carriers.iterator().nextLong());
+                    if (!touched.contains(d.id())) { // (once: each touch puts the look at it off)
+                        touch(d.id());
+                    }
+                    long carrier = b.carriers.isEmpty() ? d.id() : b.carriers.iterator().nextLong();
+                    if (!touched.contains(carrier)) {
+                        touch(carrier);
                     }
                     break;
                 }
