@@ -431,6 +431,10 @@ public final class Buses {
                 machines.add(m);
             });
             t.put("Machines", machines);
+            byte[] standing = b.circuit.standing();
+            if (standing != null) {
+                t.putByteArray("Standing", standing);
+            }
             list.add(t);
         }
         tag.put("List", list);
@@ -455,6 +459,9 @@ public final class Buses {
                     machines.put(((CompoundTag) m).getLong("At"), BusFitting.load((CompoundTag) m));
                 }
                 Bus b = new Bus(carriers, t.getDouble("Volts"), boards, designs, machines);
+                if (t.contains("Standing") && !b.circuit.goOnFrom(t.getByteArray("Standing"))) {
+                    Voltaic.LOGGER.warn("What is on the bus at {} isn't what it was: it starts afresh", BlockPos.of(boards.get(0)).toShortString());
+                }
                 plugIn(b);
                 carriers.forEach((long c) -> byBlock.put(c, b));
             } catch (RuntimeException e) {

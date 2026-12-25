@@ -93,6 +93,7 @@ public final class BigDies {
         java.util.function.ToIntFunction<String> node = (name) -> nodes.computeIfAbsent(name, (n) -> ic.node(false));
         String clock = null;
         List<int[]> tied = new ArrayList<>();
+        java.util.Set<Integer> given = new java.util.HashSet<>();
         for (String[] g : lines) {
             clock = clock == null ? g[2] : clock;
             if (inner.containsKey(g[1]) && (g[0].equals("IN") || g[0].equals("OUT"))) {
@@ -109,6 +110,7 @@ public final class BigDies {
                         int n = ic.node(g[1].endsWith("_n"));
                         nodes.put(g[2 + i], n);
                         p[i] = die.in(n);
+                        given.add(n);
                     } else {
                         p[i] = die.out(node.applyAsInt(g[2 + i]));
                     }
@@ -151,7 +153,9 @@ public final class BigDies {
                 }
                 case "DFF" -> {
                     int clkN = ic.inverter(g[4].equals(clock) ? straight : n[4], true);
-                    int[] q = ic.flop(n[3], ic.inverter(clkN), clkN, LogicIc.NONE, LogicIc.NONE, LogicIc.NONE, LogicIc.NONE);
+                    // (whoever sets a port drives gates here, never the inside of a flip-flop)
+                    int d = given.contains(n[3]) ? ic.inverter(ic.inverter(n[3], true)) : n[3];
+                    int[] q = ic.flop(d, ic.inverter(clkN), clkN, LogicIc.NONE, LogicIc.NONE, LogicIc.NONE, LogicIc.NONE);
                     if (n[1] >= 0) {
                         ic.inverter(q[1], n[1], LogicIc.BETA);
                     }

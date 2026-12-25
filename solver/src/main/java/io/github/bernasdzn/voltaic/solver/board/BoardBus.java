@@ -21,6 +21,12 @@ import io.github.bernasdzn.voltaic.solver.Circuit;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.Connection;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -43,7 +49,7 @@ public final class BoardBus {
     /** The copper of a bus's supply and ground from one board to another, in metres of heavy wire. */
     private static final double RAIL_LENGTH = 0.5;
     /** Of its volts, what the supply has to reach for fittings to do anything. */
-    private static final double ALIVE = 0.8;
+    static final double ALIVE = 0.8;
 
     /** Something other than a board that works on a bus's wires (a screen, a keyboard). */
     public interface Fitting {
@@ -176,6 +182,55 @@ public final class BoardBus {
     /** Watts everything on it took over the last tick. */
     public double watts() {
         return watts;
+    }
+
+    // ---- while the game is off ----------------------------------------------------------
+
+    /** Ticks it stands still for after {@link #goOnFrom} until its supply is there again. */
+    private static final int MOST_WAIT = 100;
+    private int waits;
+    /** What it is to go on from, while it waits. */
+    private byte[] stood;
+
+    /** Where everything on it stands, for {@link #goOnFrom}; null if its power is off. Between ticks. */
+    public byte[] standing() {
+        if (stood != null) {
+            return stood;
+        }
+        if (!powered() || circuit() == null) {
+            return null;
+        }
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (DataOutputStream out = new DataOutputStream(bytes)) {
+            circuit().giveState(out);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return bytes.toByteArray();
+    }
+
+    /**
+     * Has it go on, once its supply is there, from where one with the same on it stood. Not for one that has run already.
+     * Returns whether it will: not from what a bus with anything else on it left.
+     */
+    public boolean goOnFrom(byte[] standing) {
+        try {
+            circuit().takeState(new DataInputStream(new ByteArrayInputStream(standing)));
+        } catch (IOException e) {
+            return false;
+        }
+        waits = MOST_WAIT;
+        stood = standing;
+        return true;
+    }
+
+    /** Once a tick: whether it is still to stand where it stood, for want of a supply. */
+    boolean waits() {
+        if (stood != null && waits-- > 0 && devices.stream().noneMatch(b -> b.board().supplied())) {
+            return true;
+        }
+        stood = null;
+        return false;
     }
 
     /** Swaps every board's values with the grid (see {@link BoardDevice#exchange()}); then the fittings have their turn. */

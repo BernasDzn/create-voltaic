@@ -729,6 +729,7 @@ public final class LevelGrid extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         grid.beginTick(); // never read devices while a solver thread is writing them
+        boards.simulator().beginTick();
         ListTag devices = new ListTag();
         for (Device d : grid.devices()) {
             CompoundTag dt = DeviceCodecs.save(d);

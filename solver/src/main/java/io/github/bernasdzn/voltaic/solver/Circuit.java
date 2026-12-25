@@ -355,8 +355,12 @@ public final class Circuit {
         private final DieLead[] leads;
         /** Where its nodes start in {@link #switched}, and its first memory there. */
         private int base, firstMemory;
+        /** Which node here or in {@link #switched} each of its nodes is, once there is one. */
+        private int[] at;
         /** What its memories hold: what {@link #switched} reads and writes, once there is one. */
         private final byte[][] memories;
+        /** Which of its nodes are high as it starts, for one that goes on from where another stood; else null. */
+        private java.util.BitSet stood;
 
         private PlacedDie(Die die, Object chip, int[] ports, DieLead[] leads) {
             this.die = die;
@@ -503,7 +507,7 @@ public final class Circuit {
                 }
                 for (int i = 2; i < on.nodes; i++) {
                     if (to[i] < 0) {
-                        to[i] = net.node(on.farads[i], on.high.get(i));
+                        to[i] = net.node(on.farads[i], (d.stood == null ? on.high : d.stood).get(i));
                     }
                     if (on.apart.get(i)) {
                         net.apart.set(to[i]);
@@ -511,10 +515,11 @@ public final class Circuit {
                     if (on.held.get(i)) {
                         net.held.set(to[i]);
                     }
-                    if (on.high.get(i) && to[i] < n && edged[to[i]]) {
+                    if (d.stood == null && on.high.get(i) && to[i] < n && edged[to[i]]) {
                         net.high.set(to[i]);
                     }
                 }
+                d.at = to;
                 int chip = chipNumber.get(d.chip);
                 for (int f = 0; f < on.gate.size; f++) {
                     net.transistor(on.pChannel.get(f), to[on.gate.at[f]], to[on.drain.at[f]], to[on.source.at[f]],
@@ -526,6 +531,8 @@ public final class Circuit {
                     s.changed = d.listeners[k];
                     net.stores.add(s);
                 }
+                net.atWork = d.stood != null;
+                d.stood = null;
             }
             for (Mosfet m : of) {
                 Element e = m;
@@ -551,6 +558,108 @@ public final class Circuit {
         switched.goOn(outside, up);
         switched.takeCharge();
         return switched;
+    }
+
+    // ---- standing still while the game is off -------------------------------------------
+
+    /** Whether its big chips are at work, so that there is more to it than the volts of its nodes. */
+    public boolean diesRun() {
+        return !dies.isEmpty() && gates != null && gates.switched() != null;
+    }
+
+    /**
+     * Writes down where everything on it stands, for {@link #takeState}. Between advances; it goes on for up to a tenth of a
+     * millisecond first, until no signal is on its way between the gates.
+     */
+    public void giveState(java.io.DataOutput out) throws java.io.IOException {
+        for (int i = 0; i < 1000 && diesRun() && !switched.isQuiet(); i++) {
+            advance(1e-7, Long.MAX_VALUE);
+        }
+        double[] volts = Arrays.copyOf(nodeVoltages, nodeCount);
+        if (gates != null) {
+            gates.showAll(volts);
+        }
+        out.writeInt(nodeCount);
+        for (double v : volts) {
+            out.writeFloat((float) v);
+        }
+        out.writeInt(diesRun() ? dies.size() : 0);
+        for (int k = 0; diesRun() && k < dies.size(); k++) {
+            PlacedDie d = dies.get(k);
+            java.util.BitSet high = new java.util.BitSet();
+            for (int i = 2; i < d.at.length; i++) {
+                high.set(i, switched.high(d.at[i]));
+            }
+            byte[] bits = Arrays.copyOf(high.toByteArray(), (d.at.length + 7) / 8);
+            out.writeInt(bits.length);
+            out.write(bits);
+            for (int m = 0; m < d.memories.length; m++) {
+                if (d.die.net.stores.get(m).mirror != null) { // (what can be written)
+                    out.writeInt(d.memories[m].length);
+                    out.write(d.memories[m]);
+                }
+            }
+        }
+    }
+
+    /**
+     * Has everything stand where {@link #giveState} of a circuit like this one found it, before this one's first step. Its
+     * supplies must be there when it goes on: chips that find none forget. Leaves it as it is and throws if that was
+     * another circuit.
+     */
+    public void takeState(java.io.DataInput in) throws java.io.IOException {
+        if (in.readInt() != nodeCount) {
+            throw new java.io.IOException("the state of another circuit");
+        }
+        double[] volts = new double[nodeCount];
+        for (int i = 0; i < nodeCount; i++) {
+            volts[i] = in.readFloat();
+        }
+        int count = in.readInt();
+        if (count != 0 && count != dies.size() || switched != null) {
+            throw new java.io.IOException("the state of other chips");
+        }
+        java.util.BitSet[] high = new java.util.BitSet[count];
+        List<byte[]> written = new ArrayList<>();
+        for (int k = 0; k < count; k++) {
+            PlacedDie d = dies.get(k);
+            byte[] bits = new byte[(d.die.net.nodes + 7) / 8];
+            if (in.readInt() != bits.length) {
+                throw new java.io.IOException("the state of another chip");
+            }
+            in.readFully(bits);
+            high[k] = java.util.BitSet.valueOf(bits);
+            for (int m = 0; m < d.memories.length; m++) {
+                if (d.die.net.stores.get(m).mirror != null) {
+                    byte[] data = new byte[d.memories[m].length];
+                    if (in.readInt() != data.length) {
+                        throw new java.io.IOException("the state of another memory");
+                    }
+                    in.readFully(data);
+                    written.add(data);
+                }
+            }
+        }
+        nodeVoltages = volts;
+        lastGoodNodeVoltages = volts.clone();
+        for (Element e : elements) {
+            if (e instanceof Capacitor c) {
+                c.setVoltage(volts[e.node(0)] - volts[e.node(1)]);
+            }
+        }
+        for (int k = 0, w = 0; k < count; k++) {
+            PlacedDie d = dies.get(k);
+            d.stood = high[k];
+            for (int m = 0; m < d.memories.length; m++) {
+                if (d.die.net.stores.get(m).mirror != null) {
+                    System.arraycopy(written.get(w++), 0, d.memories[m], 0, d.memories[m].length);
+                    if (d.listeners[m] != null) {
+                        d.listeners[m].accept(-1);
+                    }
+                }
+            }
+        }
+        discontinuity();
     }
 
     /** The chips by their numbers in {@link #switched}. */

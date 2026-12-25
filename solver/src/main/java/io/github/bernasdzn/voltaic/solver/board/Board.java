@@ -2140,6 +2140,18 @@ public final class Board {
         return held;
     }
 
+    /** Whether something holds this board's supply pin up, as far as it has heard. */
+    boolean supplied() {
+        for (int p = 0; p < pinNet.length; p++) {
+            if (design.pins().get(p).kind() == BoardDesign.PinKind.VCC && pinEdge[p] >= 0
+                && edgeResistors.get(pinEdge[p]).resistance() <= STIFF_OHMS
+                && edgeSources.get(pinEdge[p]).voltage() > BoardBus.ALIVE * design.supplyOf(design.pins().get(p))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public double pinDriveVoltage(int pin) {
         return pinEdge[pin] < 0 || circuit == null ? 0 : edgeSources.get(pinEdge[pin]).voltage();
     }

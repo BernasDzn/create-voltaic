@@ -75,6 +75,8 @@ final class SwitchedGates {
         /** Nodes at a voltage in between that hardly moves against the supply: a current source's gate. */
         final java.util.BitSet held = new java.util.BitSet();
         final List<Store> stores = new ArrayList<>();
+        /** Whether {@link #high} is not how nodes stand when the power comes on, but where they stood at work. */
+        boolean atWork;
 
         int node(double capacitance, boolean up) {
             int n = nodes++;
@@ -790,11 +792,13 @@ final class SwitchedGates {
         }
         for (Store s : stores) {
             s.word[0] = s.word[1] = word(s);
-            level[s.match[0]] = 1;
-            level[s.match[1]] = 0;
+            if (!net.atWork) {
+                level[s.match[0]] = 1;
+                level[s.match[1]] = 0;
+            }
             s.waiting = false;
         }
-        settle();
+        settle(!net.atWork);
         for (Store s : stores) {
             for (int slot = 0; slot < 2; slot++) {
                 if (level[s.line[slot]] != 0) {
@@ -802,7 +806,8 @@ final class SwitchedGates {
                 }
             }
         }
-        settle();
+        settle(!net.atWork);
+        net.atWork = false; // (the next time is when the power comes on)
         takeLevels();
         kick();
     }
@@ -859,10 +864,11 @@ final class SwitchedGates {
      * {@code up} has them.
      */
     void goOn(java.util.BitSet outside, java.util.BitSet up) {
+        clearPending(); // (what set off as the power came on: it is seen to afresh, from where the nodes are now)
         for (int n = outside.nextSetBit(0); n >= 0; n = outside.nextSetBit(n + 1)) {
             level[n] = (byte) (up.get(n) ? 1 : 0);
         }
-        settle();
+        settle(false);
         takeLevels();
         kick();
         for (Store s : stores) {
@@ -876,11 +882,18 @@ final class SwitchedGates {
         }
     }
 
-    /** Takes every circuit to where it comes to rest from the levels its nodes have. */
-    private void settle() {
+    /**
+     * Takes every circuit to where it comes to rest from the levels its nodes have. With {@code rings} those of rings
+     * too, which only go round and round: that leaves one edge under way in each, but whatever counts their rounds
+     * counts these.
+     */
+    private void settle(boolean rings) {
         for (int round = 0; round < 60; round++) {
             boolean moved = false;
             for (int g = 0; g < circuitNodes.length; g++) {
+                if (!rings && Arrays.stream(circuitNodes[g]).anyMatch(net.apart::get)) {
+                    continue;
+                }
                 long s = bits(circuitNodes[g]), to = make[g].at(volts * VOLTS).settled(s, bits(circuitInputs[g]));
                 if (to != s) {
                     moved = true;
@@ -1018,6 +1031,16 @@ final class SwitchedGates {
 
     long now() {
         return now;
+    }
+
+    /** Whether nothing is on its way but in the rings, which never rest. */
+    boolean isQuiet() {
+        for (int h = 0; h < heapSize; h++) {
+            if ((role[heapNode[h]] & APART) == 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** When the next edge comes, or {@link Long#MAX_VALUE}. */

@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.solver.board;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -43,14 +44,23 @@ class BoardBusTest {
     private static final Path COMPUTER = Path.of("..", "docs", "layouts", "voltaic65");
     private static final int SUPPLY = 1000;
 
-    private final ElectricalGrid grid = new ElectricalGrid();
-    private final BoardHost host = new BoardHost(grid);
-    private final Device supply = add(new SignalSourceDevice(SUPPLY, Waveform.dc(5), 0.02, Device.Domain.DC));
+    private ElectricalGrid grid;
+    private BoardHost host;
+    private Device supply;
     private final List<BoardDevice> on = new ArrayList<>();
     private BoardBus bus;
 
     BoardBusTest() {
+        world();
+    }
+
+    /** An empty world but for a supply of 5 V. */
+    private void world() {
+        grid = new ElectricalGrid();
+        host = new BoardHost(grid);
         host.simulator().setBudgetNanos(Long.MAX_VALUE);
+        supply = add(new SignalSourceDevice(SUPPLY, Waveform.dc(5), 0.02, Device.Domain.DC));
+        on.clear();
     }
 
     /** A transistor that turns {@code in} over: 1k up to the supply. */
@@ -242,6 +252,47 @@ class BoardBusTest {
         keyboard.feed("run\r");
         waitFor(screen, "42");
         on.forEach(b -> assertFalse(b.burnt(), () -> b.design().name() + ": " + b.burnCause()));
+    }
+
+    /** The game is saved and left while a program runs, and it goes on where it was when the world is there again. */
+    @Test
+    void theComputerGoesOnWhereItWasSaved() throws IOException {
+        List<BoardDesign> boards = new ArrayList<>();
+        for (String n : List.of("processor", "memory", "program", "clock", "outputs")) {
+            boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve(n + ".pcb")).trim()));
+        }
+        LedScreen screen = new LedScreen(2, 1, Programs.font());
+        Keyboard keyboard = new Keyboard();
+        plugIn(boards, screen, keyboard);
+        wire(supply, 0, on.get(1), "VCC");
+        wire(supply, 1, on.get(1), "GND");
+        waitFor(screen, "READY.");
+        keyboard.feed("10 out 5:for i=1 to 300:next:print i\rrun\r");
+        waitFor(screen, "RUN");
+        run(20);
+        assertEquals(5, on.get(4).pinVoltage(pin(on.get(4), "OUT 1")), 0.3);
+        byte[] standing = bus.standing();
+        String text = screen.text();
+        run(3);
+        assertTrue(standing.length > 32768, "its memory is in it");
+
+        world();
+        screen = new LedScreen(2, 1, Programs.font());
+        plugIn(boards, screen, new Keyboard());
+        assertTrue(bus.goOnFrom(standing));
+        run(10); // (what feeds it isn't there at once)
+        assertArrayEquals(standing, bus.standing(), "saved again before it went on");
+        wire(supply, 0, on.get(1), "VCC");
+        wire(supply, 1, on.get(1), "GND");
+        run(2);
+        assertEquals(text, screen.text());
+        waitFor(screen, "301");
+        assertTrue(screen.text().contains("RUN\n301\n"), "it didn't start over");
+        assertEquals(5, on.get(4).pinVoltage(pin(on.get(4), "OUT 1")), 0.3);
+
+        world();
+        plugIn(boards.subList(0, 4), new LedScreen(2, 1, Programs.font()), new Keyboard());
+        assertFalse(bus.goOnFrom(standing), "another computer");
     }
 
     /** Runs until {@code text} is a line on the screen. */

@@ -91,10 +91,12 @@ public final class BoardHost {
 
     private void swap() {
         List<BoardDevice> present = new ArrayList<>();
+        Map<BoardBus, Boolean> waiting = new IdentityHashMap<>();
         for (Device d : grid.devices()) {
             if (d instanceof BoardDevice b && !paused(b)) {
                 present.add(b);
-                if (b.running() && !running.containsKey(b)) {
+                if (b.running() && !running.containsKey(b)
+                    && !(b.bus() != null && waiting.computeIfAbsent(b.bus(), BoardBus::waits))) {
                     running.put(b, start(b));
                 }
             }
