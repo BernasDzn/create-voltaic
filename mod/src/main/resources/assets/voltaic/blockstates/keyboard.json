@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "voltaic:block/keyboard"
+    },
+    "facing=east": {
+      "model": "voltaic:block/keyboard",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "voltaic:block/keyboard",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voltaic:block/keyboard",
+      "y": 270
+    }
+  }
+}

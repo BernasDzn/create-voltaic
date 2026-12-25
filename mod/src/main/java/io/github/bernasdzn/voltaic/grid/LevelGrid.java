@@ -23,6 +23,8 @@ import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.network.CableHeatPayload;
 import io.github.bernasdzn.voltaic.network.CableNewsPayload;
 import io.github.bernasdzn.voltaic.network.CableSyncPayload;
+import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
+import io.github.bernasdzn.voltaic.solver.board.Board;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
 import io.github.bernasdzn.voltaic.solver.board.BoardHost;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
@@ -91,6 +93,7 @@ public final class LevelGrid extends SavedData {
 
     private final ElectricalGrid grid = new ElectricalGrid();
     private final BoardHost boards = new BoardHost(grid);
+    private final Buses buses = new Buses(grid);
     private final List<CableLink> cables = new ArrayList<>();
     /** The same by the blocks they end at: a big base has thousands of wires. */
     private final Map<Long, List<CableLink>> cablesByBlock = new HashMap<>();
@@ -142,6 +145,7 @@ public final class LevelGrid extends SavedData {
                     Frame.fit(d, eb.frameRating(state));
                 }
                 grid.addDevice(d);
+                touchBus(d);
             }
             setDirty();
         }
@@ -224,8 +228,50 @@ public final class LevelGrid extends SavedData {
         }
         dropped.forEach(this::takeOff);
         grid.replaceDevice(device); // drops the grid side of those wires
+        touchBus(device);
         setDirty();
         return dropped;
+    }
+
+    // ---- buses -----------------------------------------------------------------
+
+    /** The boards, screens and keyboards that are plugged together. */
+    public Buses buses() {
+        return buses;
+    }
+
+    private void touchBus(Device device) {
+        if (device instanceof BoardDevice) {
+            buses.touch(device.id());
+        }
+    }
+
+    /** Plugs together what has come to a bus, and takes the wires off posts that are inside one now. */
+    private void serviceBuses() {
+        if (level == null) {
+            return;
+        }
+        for (long id : buses.tick(level)) {
+            BlockPos pos = BlockPos.of(id);
+            Board board = grid.device(id) instanceof BoardDevice d ? d.board() : null;
+            for (CableLink c : cablesAt(pos)) {
+                if (board != null && (c.a() == id && board.pinPlugged(c.termA()) || c.b() == id && board.pinPlugged(c.termB()))) {
+                    disconnect(c);
+                    dropCable(c, pos);
+                }
+            }
+            if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof CircuitBoardBlockEntity be) {
+                be.deviceReplaced();
+            }
+            setDirty();
+        }
+    }
+
+    /** Drops the wire of a cable that came off at {@code pos} (a busbar is part of the structure). */
+    void dropCable(CableLink cable, BlockPos pos) {
+        if (level != null && !cable.busbar()) {
+            Block.popResource(level, pos, new ItemStack(VoltaicItems.spool(cable.gauge()), VoltaicItems.spoolsFor(cable.length())));
+        }
     }
 
     /** Removes the device at {@code pos}; returns the cables that were attached (for drops). */
@@ -235,9 +281,11 @@ public final class LevelGrid extends SavedData {
         if (aux != null) {
             grid.removeDevice(aux);
         }
-        if (grid.removeDevice(id) == null) {
+        Device gone = grid.removeDevice(id);
+        if (gone == null) {
             return List.of();
         }
+        touchBus(gone);
         List<CableLink> removed = cablesAt(pos);
         removed.forEach(this::takeOff);
         setDirty();
@@ -541,6 +589,7 @@ public final class LevelGrid extends SavedData {
     /** Starts the networks. {@code spareNanos}: how long from now the server will not wait for them (see {@link TickClock}). */
     void endTick(long spareNanos) {
         long t0 = System.nanoTime();
+        serviceBuses();
         servicePending();
         sendCables();
         if (!grid.devices().isEmpty()) {
@@ -688,6 +737,7 @@ public final class LevelGrid extends SavedData {
             }
         }
         tag.put("Devices", devices);
+        tag.put("Buses", buses.save());
         ListTag cableTags = new ListTag();
         for (CableLink c : cables) {
             CompoundTag ct = new CompoundTag();
@@ -747,6 +797,7 @@ public final class LevelGrid extends SavedData {
             }
         }
         DeviceCodecs.finishLoading();
+        lg.buses.load(tag.getCompound("Buses")); // (before the wires: they go on its boards' posts)
         for (Tag t : tag.getList("Wires", Tag.TAG_COMPOUND)) {
             CompoundTag ct = (CompoundTag) t;
             if (!legacyBoards.isEmpty() && !remapLegacyBoardWire(ct, legacyBoards)) {

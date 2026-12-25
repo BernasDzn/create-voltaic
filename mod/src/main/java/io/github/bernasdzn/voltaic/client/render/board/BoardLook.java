@@ -50,6 +50,8 @@ public final class BoardLook {
     private final BitSet failed;
     private final boolean burnt;
     private final List<String> melted;
+    /** The pins that are plugged into a bus. */
+    private final BitSet plugged;
     private final String faceKey;
     /** Where each part stands. */
     private final List<Matrix4f> places;
@@ -57,13 +59,14 @@ public final class BoardLook {
     private final List<Part> labels = new ArrayList<>();
     @Nullable private FaceAtlas.Tile face;
 
-    private BoardLook(BoardDesign design, String code, BitSet failed, boolean burnt, List<String> melted) {
+    private BoardLook(BoardDesign design, String code, BitSet failed, boolean burnt, List<String> melted, BitSet plugged) {
         this.design = design;
         this.code = code;
         this.failed = failed;
         this.burnt = burnt;
         this.melted = List.copyOf(melted);
-        faceKey = code + (burnt ? "|burnt|" : "|") + this.melted;
+        this.plugged = plugged;
+        faceKey = code + (burnt ? "|burnt|" : "|") + this.melted + plugged;
         places = BoardScene.places(design);
         for (int i = 0; i < design.parts().size(); i++) {
             Part p = design.parts().get(i);
@@ -89,7 +92,8 @@ public final class BoardLook {
         if (before != null) {
             // the design is read anew each time the board is sent
             code = before.design == d ? before.code : d.encode();
-            if (code.equals(before.code) && burnt == before.burnt && melted.equals(before.melted) && before.failedAs(be)) {
+            if (code.equals(before.code) && burnt == before.burnt && melted.equals(before.melted) && before.failedAs(be)
+                && before.plugged.equals(pluggedPins(be, d))) {
                 return before;
             }
         }
@@ -97,7 +101,15 @@ public final class BoardLook {
         for (int i = 0; i < d.parts().size(); i++) {
             failed.set(i, be.partFailed(i));
         }
-        return new BoardLook(d, code == null ? d.encode() : code, failed, burnt, melted);
+        return new BoardLook(d, code == null ? d.encode() : code, failed, burnt, melted, pluggedPins(be, d));
+    }
+
+    private static BitSet pluggedPins(CircuitBoardBlockEntity be, BoardDesign d) {
+        BitSet pins = new BitSet();
+        for (int i = 0; i < d.pins().size(); i++) {
+            pins.set(i, be.pinPlugged(i));
+        }
+        return pins;
     }
 
     private boolean failedAs(CircuitBoardBlockEntity be) {
@@ -128,7 +140,7 @@ public final class BoardLook {
         for (int i = 0; i < parts.size(); i++) {
             BoardScene.body(parts.get(i), failed(i), places.get(i), stage);
         }
-        BoardScene.fittings(design, stage);
+        BoardScene.fittings(design, plugged::get, stage);
     }
 
     /** Where the board's painted face is in the atlas, or null if it has no room this frame. Render thread only. */

@@ -17,6 +17,8 @@
  */
 package io.github.bernasdzn.voltaic;
 
+import io.github.bernasdzn.voltaic.content.bus.KeyboardBlockEntity;
+import io.github.bernasdzn.voltaic.content.bus.LedScreenBlockEntity;
 import io.github.bernasdzn.voltaic.content.electrolysis.ElectrodeBlockEntity;
 import io.github.bernasdzn.voltaic.content.legacy.LegacyMachineBlockEntity;
 
@@ -100,6 +102,17 @@ public final class VoltaicBlockEntityTypes {
         .blockEntity("circuit_board", CircuitBoardBlockEntity::new)
         .validBlocks(VoltaicBlocks.CIRCUIT_BOARD)
         .renderer(() -> io.github.bernasdzn.voltaic.client.render.CircuitBoardRenderer::new)
+        .register();
+
+    public static final BlockEntityEntry<LedScreenBlockEntity> LED_SCREEN = REGISTRATE
+        .blockEntity("led_screen", LedScreenBlockEntity::new)
+        .validBlocks(VoltaicBlocks.LED_SCREEN)
+        .renderer(() -> io.github.bernasdzn.voltaic.client.render.LedScreenRenderer::new)
+        .register();
+
+    public static final BlockEntityEntry<KeyboardBlockEntity> KEYBOARD = REGISTRATE
+        .blockEntity("keyboard", KeyboardBlockEntity::new)
+        .validBlocks(VoltaicBlocks.KEYBOARD)
         .register();
 
     public static final BlockEntityEntry<DraftingTableBlockEntity> DRAFTING_TABLE = REGISTRATE

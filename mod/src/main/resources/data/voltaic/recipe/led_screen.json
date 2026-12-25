@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "LLL",
+    "LRL",
+    "DCD"
+  ],
+  "key": {
+    "L": {
+      "item": "voltaic:rgb_led"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "D": {
+      "item": "voltaic:bus_duct"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    }
+  },
+  "result": {
+    "id": "voltaic:led_screen",
+    "count": 2
+  }
+}

@@ -17,11 +17,8 @@
  */
 package io.github.bernasdzn.voltaic.grid;
 
-import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
@@ -78,13 +75,7 @@ public final class GridBlockEntityHelper {
         if (!(be.getLevel() instanceof ServerLevel level)) {
             return;
         }
-        for (CableLink cable : cables) {
-            if (cable.busbar()) {
-                continue;
-            }
-            int count = VoltaicItems.spoolsFor(cable.length());
-            Block.popResource(level, be.getBlockPos(), new ItemStack(VoltaicItems.spool(cable.gauge()), count));
-        }
+        cables.forEach(c -> LevelGrid.get(level).dropCable(c, be.getBlockPos()));
     }
 
     /** The block's device (server only), or null. */

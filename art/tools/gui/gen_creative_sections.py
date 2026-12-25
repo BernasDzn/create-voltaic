@@ -234,6 +234,15 @@ def stages(b):
     b.ring(124, 12, 1.5), b.ring(128, 5, 1.5)
 
 
+def computers(b):
+    b.box(112, 2, 131, 13), b.line(117, 15, 126, 15), b.line(121, 14, 122, 14)
+    b.path((115, 5), (117, 7), (115, 9)), b.rect(119, 9, 122, 9)
+    for y, x0 in ((6, 136), (9, 135)):
+        for x in range(x0, 152, 3):
+            b.rect(x, y, x + 1, y + 1)
+    b.rect(139, 12, 147, 13)
+
+
 def passives(b):
     b.line(LEFT, MID, 114, MID), zigzag(b, 115, MID), b.line(125, MID, 131, MID)
     b.line(131, 5, 131, 13), b.line(134, 5, 134, 13), b.line(134, MID, 138, MID)
@@ -337,7 +346,7 @@ def counters(b):
 SECTIONS = [
     (brass, generators), (brass, wiring), (brass, switches), (brass, loads), (brass, instruments),
     (brass, creative), (panel, radio),
-    (board, fabrication), (board, stages), (board, passives), (board, semiconductors), (board, indicators),
+    (board, fabrication), (board, stages), (panel, computers), (board, passives), (board, semiconductors), (board, indicators),
     (board, controls), (board, sensors), (panel, valves), (panel, radio_parts),
     (chip, analog), (chip, power), (chip, gates), (chip, routing), (chip, registers), (chip, counters),
 ]

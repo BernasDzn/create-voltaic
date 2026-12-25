@@ -36,7 +36,7 @@ import java.util.function.ToIntFunction;
  */
 public final class Keyboard implements BoardBus.Fitting {
     /** Codes of the keys that aren't characters. */
-    public static final int UP = 28, DOWN = 29, LEFT = 30, RIGHT = 31, RETURN = 13, BACKSPACE = 8, ESCAPE = 27, TAB = 9;
+    public static final int UP = 28, DOWN = 29, LEFT = 30, RIGHT = 31, RETURN = 13, BACKSPACE = 8, ESCAPE = 27, TAB = 9, DELETE = 127;
     /** Bits of the keys held down. */
     public static final int HELD_UP = 1, HELD_DOWN = 2, HELD_LEFT = 4, HELD_RIGHT = 8, HELD_SPACE = 16, HELD_RETURN = 32,
         HELD_SHIFT = 64, HELD_OTHER = 128;

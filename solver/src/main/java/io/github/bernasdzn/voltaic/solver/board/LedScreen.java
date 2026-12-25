@@ -42,7 +42,7 @@ public final class LedScreen implements BoardBus.Fitting {
     /** The most blocks across and down. */
     public static final int MOST_ACROSS = 6, MOST_DOWN = 4;
     /** Characters in the memories from one row to the next. */
-    static final int ROW = 128;
+    public static final int ROW = 128;
     /** Amps of one LED at full brightness, at the volts the screen is made for. */
     private static final double FULL = 20e-6;
     /** What red, green and blue LEDs drop, volts. */
@@ -58,6 +58,9 @@ public final class LedScreen implements BoardBus.Fitting {
     private byte[] cells;
     private LedBank bank;
     private final BitSet changed = new BitSet();
+    /** The places as they stood at the last {@link #tick}, for whoever looks while the circuit runs, and what of them is news. */
+    private final byte[] seen;
+    private final BitSet news = new BitSet();
     private volatile float brightness;
 
     public LedScreen(int across, int down, byte[] font) {
@@ -65,6 +68,7 @@ public final class LedScreen implements BoardBus.Fitting {
         this.down = down;
         this.font = font;
         shown = new byte[places() * PLACE];
+        seen = new byte[shown.length];
         for (int k = 0; k < 9; k++) {
             drop[k] = DROPS[k / 3];
             amps[k] = FULL * (k % 3 + 1) / 3;
@@ -158,6 +162,11 @@ public final class LedScreen implements BoardBus.Fitting {
             bank.light(k, lit[k]);
         }
         brightness = on ? (float) (bank.each(5) / FULL) : 0;
+        for (int at = changed.nextSetBit(0); at >= 0; at = changed.nextSetBit(at + 1)) {
+            System.arraycopy(shown, at * PLACE, seen, at * PLACE, PLACE);
+        }
+        news.or(changed);
+        changed.clear();
     }
 
     /** The characters on it, a line a row without the spaces at its end; '?' for a place that shows none of its font. */
@@ -170,7 +179,7 @@ public final class LedScreen implements BoardBus.Fitting {
         for (int row = 0; row < rows(); row++) {
             StringBuilder line = new StringBuilder();
             for (int column = 0; column < columns(); column++) {
-                line.append(of.getOrDefault(pixels(shown, (row * ROW + column) * PLACE), '?'));
+                line.append(of.getOrDefault(pixels(seen, (row * ROW + column) * PLACE), '?'));
             }
             out.append(line.toString().stripTrailing()).append('\n');
         }
@@ -200,18 +209,15 @@ public final class LedScreen implements BoardBus.Fitting {
         return bank.current() * bank.voltageDiff();
     }
 
-    /**
-     * The places that changed since the last call, each its number ({@link #ROW} a row) and then its {@link #PLACE}
-     * bytes. Only between advances.
-     */
+    /** The places that changed since the last call, by number: {@link #ROW} a row. */
     public BitSet takeChanged() {
-        BitSet b = (BitSet) changed.clone();
-        changed.clear();
+        BitSet b = (BitSet) news.clone();
+        news.clear();
         return b;
     }
 
-    /** The bytes of all places, {@link #ROW} places a row: read between advances only. */
-    public byte[] places(boolean copy) {
-        return copy ? shown.clone() : shown;
+    /** The {@link #PLACE} bytes of every place, {@link #ROW} places a row, as they were when the bus was last looked at. */
+    public byte[] picture() {
+        return seen;
     }
 }

@@ -141,9 +141,9 @@ class BoardBusTest {
         BoardDesign five = inverter("A", "B", 5), twelve = inverter("B", "C", 12);
         assertEquals(5, BoardBus.volts(List.of(five, twelve, five)));
         assertEquals(12, BoardBus.volts(List.of(five, twelve, twelve)));
-        assertTrue(BoardBus.fits(five, 5));
-        assertFalse(BoardBus.fits(twelve, 5));
-        assertFalse(BoardBus.fits(new BoardDesign(), 5), "no ground");
+        assertTrue(BoardBus.fits(new Board(five), 5));
+        assertFalse(BoardBus.fits(new Board(twelve), 5));
+        assertFalse(BoardBus.fits(new Board(new BoardDesign()), 5), "no ground");
     }
 
     @Test

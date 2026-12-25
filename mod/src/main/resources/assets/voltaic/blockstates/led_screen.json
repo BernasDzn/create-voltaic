@@ -1,0 +1,367 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/body"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "top": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/top"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bottom": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/bottom"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "left": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/left"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "right": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/right"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "left": "true",
+        "top": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/left_high"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "left": "true",
+        "bottom": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/left_low"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "right": "true",
+        "top": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/right_high"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "right": "true",
+        "bottom": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/right_low"
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "top": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/top",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bottom": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/bottom",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "left": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "right": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "left": "true",
+        "top": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/left_high",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "left": "true",
+        "bottom": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/left_low",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "right": "true",
+        "top": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/right_high",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "right": "true",
+        "bottom": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/right_low",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "top": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/top",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bottom": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/bottom",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "left": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "right": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "left": "true",
+        "top": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/left_high",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "left": "true",
+        "bottom": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/left_low",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "right": "true",
+        "top": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/right_high",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "right": "true",
+        "bottom": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/right_low",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "top": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/top",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bottom": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/bottom",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "left": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "right": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "left": "true",
+        "top": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/left_high",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "left": "true",
+        "bottom": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/left_low",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "right": "true",
+        "top": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/right_high",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "right": "true",
+        "bottom": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/led_screen/right_low",
+        "y": 270
+      }
+    }
+  ]
+}

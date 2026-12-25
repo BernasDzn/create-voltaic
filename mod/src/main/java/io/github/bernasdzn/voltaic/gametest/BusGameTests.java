@@ -1,0 +1,182 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.gametest;
+
+import io.github.bernasdzn.voltaic.Voltaic;
+import io.github.bernasdzn.voltaic.VoltaicBlocks;
+import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlock;
+import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
+import io.github.bernasdzn.voltaic.content.board.CircuitCardItem;
+import io.github.bernasdzn.voltaic.content.bus.LedScreenBlock;
+import io.github.bernasdzn.voltaic.grid.Buses;
+import io.github.bernasdzn.voltaic.grid.LevelGrid;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
+import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
+import io.github.bernasdzn.voltaic.solver.board.Keyboard;
+import io.github.bernasdzn.voltaic.solver.board.LedScreen;
+import io.github.bernasdzn.voltaic.solver.element.Wire;
+import io.github.bernasdzn.voltaic.util.Placement;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * Boards that plug into a bus: the six of the Voltaic-65 (docs/layouts/voltaic65) round three
+ * backplanes, a duct to a screen of four blocks, and a keyboard on that duct.
+ */
+@GameTestHolder(Voltaic.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class BusGameTests {
+    private static final String[] CARDS = {"clock", "processor", "memory", "program", "outputs", "inputs"};
+
+    private BusGameTests() {}
+
+    static BoardDesign layout(String name) {
+        Path dir = Path.of(System.getProperty("voltaic.layouts", "docs/layouts/radio")).resolveSibling("voltaic65");
+        try {
+            return BoardDesign.decode(Files.readString(dir.resolve(name + ".pcb")).trim());
+        } catch (IOException e) {
+            throw new IllegalStateException("can't read layout " + name + " in " + dir, e);
+        }
+    }
+
+    /** A computer round backplanes, its supply switched on. */
+    private static final class Computer {
+        final GameTestHelper h;
+        final LevelGrid grid;
+        final List<BlockPos> boards = new ArrayList<>();
+        final BlockPos duct, screen, keys, supply;
+
+        Computer(GameTestHelper h) {
+            this.h = h;
+            grid = LevelGrid.get(h.getLevel());
+            for (int i = 0; i < CARDS.length; i++) {
+                BlockPos carrier = new BlockPos(5 + i / 2, 4, 9);
+                Direction side = i % 2 == 0 ? Direction.NORTH : Direction.SOUTH;
+                put(carrier, VoltaicBlocks.BACKPLANE.getDefaultState());
+                BlockPos at = put(carrier.relative(side), VoltaicBlocks.CIRCUIT_BOARD.getDefaultState()
+                    .setValue(CircuitBoardBlock.FACE, AttachFace.WALL).setValue(CircuitBoardBlock.FACING, side));
+                ((CircuitBoardBlockEntity) h.getLevel().getBlockEntity(at)).setCard(CircuitCardItem.make(layout(CARDS[i])));
+                grid.ensureDevice(at, h.getLevel().getBlockState(at));
+                boards.add(at);
+            }
+            put(new BlockPos(8, 4, 9), VoltaicBlocks.BUS_DUCT.getDefaultState());
+            duct = put(new BlockPos(9, 4, 9), VoltaicBlocks.BUS_DUCT.getDefaultState());
+            for (int i = 0; i < 4; i++) {
+                put(new BlockPos(10 + i % 2, 4 + i / 2, 9), VoltaicBlocks.LED_SCREEN.getDefaultState()
+                    .setValue(LedScreenBlock.FACING, Direction.NORTH));
+            }
+            screen = h.absolutePos(new BlockPos(10, 4, 9));
+            keys = put(new BlockPos(9, 5, 9), VoltaicBlocks.KEYBOARD.getDefaultState().setValue(Placement.HORIZONTAL_FACING, Direction.NORTH));
+            supply = ComputerGameTests.source(h, grid, new BlockPos(5, 2, 9), false, s -> s.putDouble("voltage", 5));
+            wire(BoardDesign.PinKind.VCC, 0);
+            wire(BoardDesign.PinKind.GND, 1);
+        }
+
+        private void wire(BoardDesign.PinKind kind, int pole) {
+            BlockPos clock = boards.get(0);
+            grid.connect(supply, pole, clock, ComputerGameTests.pin(layout(CARDS[0]), kind, 1), Wire.Gauge.HEAVY, 3);
+        }
+
+        private BlockPos put(BlockPos rel, BlockState state) {
+            BlockPos at = h.absolutePos(rel);
+            TestCleanup.removeOnFinish(h, at);
+            h.getLevel().setBlock(at, Block.updateFromNeighbourShapes(state, h.getLevel(), at), Block.UPDATE_ALL);
+            return at;
+        }
+
+        LedScreen screen() {
+            Buses.Bus bus = grid.buses().at(duct);
+            return bus == null || bus.screen() == null ? null : (LedScreen) grid.buses().fitting(bus.screen());
+        }
+
+        String shows() {
+            LedScreen s = screen();
+            return s == null ? "" : s.text();
+        }
+
+        Keyboard keyboard() {
+            return (Keyboard) grid.buses().fitting(keys);
+        }
+
+        /** Why the boards aren't one bus yet, or null. */
+        String apart() {
+            for (int i = 0; i < boards.size(); i++) {
+                if (grid.buses().place(boards.get(i)) != Buses.Place.PLUGGED) {
+                    return CARDS[i] + " is " + grid.buses().place(boards.get(i));
+                }
+                if (grid.device(boards.get(i)) instanceof BoardDevice d && d.burnt()) {
+                    return CARDS[i] + " burnt: " + d.burnCause();
+                }
+            }
+            return screen() == null ? "no screen" : keyboard() == null ? "no keyboard" : null;
+        }
+    }
+
+    /** It starts, runs what is typed, and is boards again when the duct to its screen is cut. */
+    @GameTest(template = "machine_hall", timeoutTicks = 1200, batch = "bus")
+    public static void computerStartsOnABus(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "computerStartsOnABus")) {
+            return;
+        }
+        Computer c = new Computer(h);
+        long[] typed = {0, 0};
+        h.onEachTick(() -> {
+            long t = h.getTick();
+            if (t % 50 == 0) {
+                RadioGameTests.log(h, c.apart() + " |" + c.shows().stripTrailing().replaceAll(" *\n", "\n").replace("\n", "/"));
+            }
+            if (t < 10) {
+                return;
+            }
+            if (c.apart() != null) {
+                h.fail(c.apart());
+            }
+            if (typed[0] == 0) {
+                if (c.shows().contains("READY")) {
+                    RadioGameTests.log(h, "ready");
+                    typed[0] = t;
+                    c.keyboard().feed("PRINT 6*7\r");
+                }
+                return;
+            }
+            if (typed[1] == 0) {
+                if (c.shows().contains("42")) {
+                    typed[1] = t;
+                    RadioGameTests.log(h, "answered after " + (t - typed[0]) + " ticks");
+                    LevelGrid back = LevelGrid.reloaded(c.grid, h.getLevel().registryAccess());
+                    h.assertTrue(back.buses().at(c.duct) != null && back.buses().at(c.duct).boards() == CARDS.length,
+                        "the bus is saved with the world");
+                    h.succeed();
+                }
+            }
+        });
+    }
+}

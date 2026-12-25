@@ -28,6 +28,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import org.jetbrains.annotations.Nullable;
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
+import io.github.bernasdzn.voltaic.grid.BusBlock;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
@@ -76,11 +77,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * on a knob to turn it. The comparator reads the first OUT pin as a fraction of the
  * supply.
  *
+ * <p>On a backplane, or anywhere with a bus at its back, the pins that have a name another board there uses too are
+ * plugged into it instead (see {@link io.github.bernasdzn.voltaic.grid.Buses}).
+ *
  * <p>A click with one of Create's casings covers the board (see {@link BoardCover}): only what
  * a hand or an eye needs still shows, and its wires leave through the back.
  */
 public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEntity>, ElectricalBlock, PlacedBlock,
-    SpecialBlockItemRequirement, Tunable {
+    SpecialBlockItemRequirement, Tunable, BusBlock {
     public static final DirectionProperty FACING = Placement.HORIZONTAL_FACING;
     public static final EnumProperty<AttachFace> FACE = Placement.FACE;
     public static final EnumProperty<BoardCover> COVER = EnumProperty.create("cover", BoardCover.class);
@@ -240,6 +244,22 @@ public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEnt
         return getBlockEntityOptional(level, pos).map(CircuitBoardBlockEntity::comparatorLevel).orElse(0);
     }
 
+    // ---- the bus at its back ----------------------------------------------------------------
+
+    /** The side it lies on. */
+    public static Direction back(BlockState state) {
+        return switch (state.getValue(FACE)) {
+            case FLOOR -> Direction.DOWN;
+            case CEILING -> Direction.UP;
+            case WALL -> state.getValue(FACING).getOpposite();
+        };
+    }
+
+    @Override
+    public boolean busAt(BlockState state, Direction side) {
+        return side == back(state);
+    }
+
     // ---- grid ----------------------------------------------------------------------------
 
     @Override
@@ -286,7 +306,8 @@ public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEnt
 
     @Override
     public boolean hasTerminal(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
-        return pinAt(level, pos, terminal) != null;
+        return pinAt(level, pos, terminal) != null
+            && !(level.getBlockEntity(pos) instanceof CircuitBoardBlockEntity be && be.pinPlugged(terminal));
     }
 
     @Override

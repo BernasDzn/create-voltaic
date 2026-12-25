@@ -28,6 +28,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.IntPredicate;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -163,9 +164,13 @@ public final class BoardScene {
         return gap <= 0 ? 100 : gap < 1 ? 10 : gap < 1.5 ? 1 : 0;
     }
 
-    /** The pins, and a screw at every corner that has the room. */
-    public static void fittings(BoardDesign d, Stage stage) {
-        for (Pin pin : d.pins()) {
+    /** The pins but the {@code plugged} ones, which have no post, and a screw at every corner that has the room. */
+    public static void fittings(BoardDesign d, IntPredicate plugged, Stage stage) {
+        for (int i = 0; i < d.pins().size(); i++) {
+            if (plugged.test(i)) {
+                continue;
+            }
+            Pin pin = d.pins().get(i);
             stage.put("pin_" + pin.kind().name().toLowerCase(Locale.ROOT), new Matrix4f().translation(
                 (float) BoardLayout.x(pin.x()), (float) BoardLayout.PLATE_TOP, (float) BoardLayout.z(pin.y())));
         }

@@ -17,6 +17,10 @@
  */
 package io.github.bernasdzn.voltaic;
 
+import io.github.bernasdzn.voltaic.content.bus.BackplaneBlock;
+import io.github.bernasdzn.voltaic.content.bus.BusDuctBlock;
+import io.github.bernasdzn.voltaic.content.bus.KeyboardBlock;
+import io.github.bernasdzn.voltaic.content.bus.LedScreenBlock;
 import io.github.bernasdzn.voltaic.content.board.CardFrameBlock;
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlock;
 import io.github.bernasdzn.voltaic.content.board.CreativePcbTableBlock;
@@ -483,6 +487,44 @@ public final class VoltaicBlocks {
                 .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY))
             .blockstate((c, p) -> {})
             .loot((lt, b) -> {})
+            .register();
+
+    // ---- computers ----
+
+    public static final BlockEntry<BackplaneBlock> BACKPLANE =
+        REGISTRATE.block("backplane", BackplaneBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.TERRACOTTA_BROWN).strength(1.5f))
+            .transform(axeOrPickaxe())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<BusDuctBlock> BUS_DUCT =
+        REGISTRATE.block("bus_duct", BusDuctBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.TERRACOTTA_BROWN).noOcclusion().strength(1.0f))
+            .transform(axeOrPickaxe())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<LedScreenBlock> LED_SCREEN =
+        REGISTRATE.block("led_screen", LedScreenBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.COLOR_BLACK).strength(1.5f))
+            .transform(axeOrPickaxe())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<KeyboardBlock> KEYBOARD =
+        REGISTRATE.block("keyboard", KeyboardBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.TERRACOTTA_BROWN).noOcclusion().strength(1.0f))
+            .transform(axeOrPickaxe())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
             .register();
 
     public static final BlockEntry<DraftingTableBlock> DRAFTING_TABLE =

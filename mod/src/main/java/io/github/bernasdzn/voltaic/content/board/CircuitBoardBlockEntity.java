@@ -26,16 +26,19 @@ import io.github.bernasdzn.voltaic.guide.Numbers;
 import io.github.bernasdzn.voltaic.network.BoardIndicatorsPayload;
 import io.github.bernasdzn.voltaic.network.BoardReadingsPayload;
 import io.github.bernasdzn.voltaic.sound.SoundStreams;
+import io.github.bernasdzn.voltaic.grid.Buses;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.solver.board.Board;
+import io.github.bernasdzn.voltaic.solver.board.BoardBus;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
 import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.Placement;
 import io.github.bernasdzn.voltaic.util.Units;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
@@ -119,6 +122,10 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     private boolean redstone;
     /** The device's exchange count when saved state was last pushed into it: before that, its own state is stale. */
     private long restoredAt = Long.MAX_VALUE;
+    /** How the board stands to the bus at its back, how many boards there are on that, and the pins that are plugged into it: these have no post. Synced. */
+    private Buses.Place onBus = Buses.Place.ALONE;
+    private int boardsOnBus;
+    private BitSet plugged = new BitSet();
     // client cache
     @Nullable
     private BoardDesign design;
@@ -309,6 +316,37 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             d.has(BoardDesign.Kind::sensesLight),
             d.partCount(BoardDesign.Kind.SEARCH_COIL) > 0);
         device.setSurroundings(around);
+    }
+
+    /** The board has another device than before: it went on a bus, or off it. */
+    public void deviceReplaced() {
+        syncDevice(false);
+        lookAtBus();
+    }
+
+    /** Whether pin {@code index} is plugged into a bus: it has no post then. */
+    public boolean pinPlugged(int index) {
+        return plugged.get(index);
+    }
+
+    private void lookAtBus() {
+        if (!(level instanceof ServerLevel serverLevel) || !(GridBlockEntityHelper.device(this) instanceof BoardDevice device)) {
+            return;
+        }
+        Buses buses = LevelGrid.get(serverLevel).buses();
+        Buses.Place place = buses.place(worldPosition);
+        Buses.Bus bus = buses.at(worldPosition);
+        int boards = bus == null ? 0 : bus.boards();
+        BitSet pins = new BitSet();
+        for (int i = 0; i < device.design().pins().size(); i++) {
+            pins.set(i, device.board().pinPlugged(i));
+        }
+        if (place != onBus || boards != boardsOnBus || !pins.equals(plugged)) {
+            onBus = place;
+            boardsOnBus = boards;
+            plugged = pins;
+            sendData();
+        }
     }
 
     /** Hands the device what the parts remember: failures and digits, matched by place. */
@@ -715,8 +753,9 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         }
         device = running;
         hotCopper(serverLevel, device);
-        supplyVoltage = (float) device.supplyVoltage();
-        supplyPower = (float) device.supplyPower();
+        BoardBus bus = device.bus(); // (one supply feeds all that is on it, by way of any)
+        supplyVoltage = (float) (bus == null ? device.supplyVoltage() : bus.supplyVoltage());
+        supplyPower = (float) (bus == null ? device.supplyPower() : bus.watts());
         int pins = device.design().pins().size();
         if (pinVoltage.length != pins) {
             pinVoltage = new float[pins];
@@ -735,6 +774,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         }
         if ((level.getGameTime() + worldPosition.asLong()) % 10 == 0) {
             senseWorld(serverLevel, device);
+            lookAtBus();
         }
         playAudio(serverLevel, device);
         if (level.getGameTime() % 10 == 3) {
@@ -1100,6 +1140,9 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
                 pins.add(FloatTag.valueOf(v));
             }
             tag.put("PinVolts", pins);
+            tag.putString("OnBus", onBus.name());
+            tag.putInt("BoardsOnBus", boardsOnBus);
+            tag.putLongArray("Plugged", plugged.toLongArray());
             tag.putFloat("Realtime", realtime);
             tag.putString("Problem", problem);
         }
@@ -1151,6 +1194,9 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             for (int i = 0; i < pinVoltage.length; i++) {
                 pinVoltage[i] = pins.getFloat(i);
             }
+            onBus = tag.contains("OnBus") ? Buses.Place.valueOf(tag.getString("OnBus")) : Buses.Place.ALONE;
+            boardsOnBus = tag.getInt("BoardsOnBus");
+            plugged = BitSet.valueOf(tag.getLongArray("Plugged"));
             realtime = tag.getFloat("Realtime");
             problem = tag.getString("Problem");
         }
@@ -1175,13 +1221,22 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             return true;
         }
         double rated = d == null ? 0 : d.supplyVoltage();
-        tooltip.add(line(Component.translatable("voltaic.goggles.card_supply", Units.si(supplyVoltage, "V"),
-            Units.si(rated, "V"), Units.si(supplyPower, "W"))
-            .withStyle(supplyVoltage < rated * 0.8 ? ChatFormatting.RED : ChatFormatting.AQUA)));
+        if (onBus == Buses.Place.PLUGGED) {
+            tooltip.add(line(Component.translatable("voltaic.goggles.on_bus", boardsOnBus, Units.si(supplyVoltage, "V"),
+                Units.si(supplyPower, "W")).withStyle(supplyVoltage < rated * 0.8 ? ChatFormatting.RED : ChatFormatting.AQUA)));
+        } else {
+            tooltip.add(line(Component.translatable("voltaic.goggles.card_supply", Units.si(supplyVoltage, "V"),
+                Units.si(rated, "V"), Units.si(supplyPower, "W"))
+                .withStyle(supplyVoltage < rated * 0.8 ? ChatFormatting.RED : ChatFormatting.AQUA)));
+        }
+        if (onBus != Buses.Place.PLUGGED && onBus != Buses.Place.ALONE) {
+            tooltip.add(line(Component.translatable("voltaic.goggles.off_bus." + onBus.name().toLowerCase(Locale.ROOT))
+                .withStyle(ChatFormatting.GOLD)));
+        }
         if (d != null) {
             for (int i = 0; i < Math.min(d.pins().size(), pinVoltage.length); i++) {
                 BoardDesign.Pin pin = d.pins().get(i);
-                if (pin.kind() == BoardDesign.PinKind.IN || pin.kind() == BoardDesign.PinKind.OUT) {
+                if (!pinPlugged(i) && (pin.kind() == BoardDesign.PinKind.IN || pin.kind() == BoardDesign.PinKind.OUT)) {
                     tooltip.add(line(Component.translatable("voltaic.goggles.board_pin", pin.title(),
                         Units.si(pinVoltage[i], "V"))
                         .withStyle(pin.kind() == BoardDesign.PinKind.IN ? ChatFormatting.GRAY : ChatFormatting.GOLD)));

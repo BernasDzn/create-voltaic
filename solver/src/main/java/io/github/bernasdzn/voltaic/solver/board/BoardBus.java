@@ -19,6 +19,7 @@ package io.github.bernasdzn.voltaic.solver.board;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
+import io.github.bernasdzn.voltaic.solver.grid.Connection;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -61,8 +62,11 @@ public final class BoardBus {
     private final Board bus;
     private final List<Fitting> fittings;
     private final List<BoardDevice> devices = new ArrayList<>();
+    private final List<Connection> rails = new ArrayList<>();
     private double heat;
-    private double watts;
+    private volatile double watts;
+    /** Volts of its supply at the last exchange. */
+    private volatile double supply;
 
     /** The volts most of {@code boards} are made for: what a bus with them on it runs at. The lower of two as common. */
     public static double volts(List<BoardDesign> boards) {
@@ -76,8 +80,9 @@ public final class BoardBus {
     }
 
     /** Whether a board can work on a bus of {@code volts}: a sound one, without radio on it, made for those volts. */
-    public static boolean fits(BoardDesign d, double volts) {
-        return !Board.wantsCarrierBand(d) && (!usesSupply(d) || d.supplyVoltage() == volts) && new Board(d).runnable();
+    public static boolean fits(Board board, double volts) {
+        BoardDesign d = board.design();
+        return board.runnable() && !Board.wantsCarrierBand(d) && (!usesSupply(d) || d.supplyVoltage() == volts);
     }
 
     /** {@code boards} must all {@linkplain #fits fit} on one of {@code volts}. */
@@ -141,10 +146,16 @@ public final class BoardBus {
                 if (lead == null) {
                     firstPin.put(wire, i);
                 } else if (lead != b) {
-                    grid.connect(lead.terminal(firstPin.get(wire)), b.terminal(i), Wire.Gauge.HEAVY, RAIL_LENGTH);
+                    rails.add(grid.connect(lead.terminal(firstPin.get(wire)), b.terminal(i), Wire.Gauge.HEAVY, RAIL_LENGTH));
                 }
             }
         }
+    }
+
+    /** Takes the copper {@link #joinRails} put in out of the grid again: the bus is no more. */
+    public void leaveRails(ElectricalGrid grid) {
+        rails.forEach(grid::disconnect);
+        rails.clear();
     }
 
     /** Volts on a wire, by the name its pins have. Between ticks. */
@@ -152,9 +163,14 @@ public final class BoardBus {
         return bus.wireVoltage(name);
     }
 
-    /** Whether its boards have the volts they are made for, or nearly. */
+    /** Volts its boards had when they last met the grid. */
+    public double supplyVoltage() {
+        return supply;
+    }
+
+    /** Whether those are the volts they are made for, or nearly. */
     public boolean powered() {
-        return wireVoltage(supplyWire(bus.supplyVoltage())) > ALIVE * bus.supplyVoltage();
+        return supply > ALIVE * bus.supplyVoltage();
     }
 
     /** Watts everything on it took over the last tick. */
@@ -179,6 +195,7 @@ public final class BoardBus {
             (hot.isEmpty() ? present.subList(0, 1) : hot).forEach(b -> b.burn(String.format(Locale.ROOT, "%.3g W on its bus", own)));
             heat = 0;
         }
+        supply = wireVoltage(supplyWire(bus.supplyVoltage()));
         boolean on = powered();
         fittings.forEach(f -> f.tick(on));
     }

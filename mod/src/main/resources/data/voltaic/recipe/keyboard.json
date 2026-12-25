@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "PPP",
+    "PPP",
+    "SDS"
+  ],
+  "key": {
+    "P": {
+      "item": "voltaic:push_button"
+    },
+    "S": {
+      "item": "minecraft:dark_oak_slab"
+    },
+    "D": {
+      "item": "voltaic:bus_duct"
+    }
+  },
+  "result": {
+    "id": "voltaic:keyboard",
+    "count": 1
+  }
+}

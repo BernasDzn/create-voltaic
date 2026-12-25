@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "BWB",
+    "WWW",
+    "BWB"
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_nugget"
+    },
+    "W": {
+      "item": "voltaic:copper_wire_light"
+    }
+  },
+  "result": {
+    "id": "voltaic:bus_duct",
+    "count": 8
+  }
+}
