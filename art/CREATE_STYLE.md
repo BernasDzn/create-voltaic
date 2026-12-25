@@ -44,6 +44,8 @@ Shading like Create: flat fill, 1 px light top-left edge, 1 px dark bottom-right
   The PCB/radio/logic part generators run `create_outline` before saving, so reruns stay on-style.
 - Hand-placed icons live as pixel maps in `gen_item_redraws.py`; copy that pattern for new ones.
 - Flat fills, no per-texel noise; material palettes come from `style.py` (ANDESITE, BRASS, COPPER, PORCELAIN, BAKELITE).
+- **Centered in the slot**, 3D icons too. Choose a `gui` rotation and scale, leave the translation at 0, and run
+  `python3 art/tools/center_icons.py` after changing any model or icon: it measures the picture and centers it.
 
 ## 7. Circuit boards
 Placed boards and the parts on them are drawn at four texels to a model pixel, a quarter of a pixel each. Parts are a

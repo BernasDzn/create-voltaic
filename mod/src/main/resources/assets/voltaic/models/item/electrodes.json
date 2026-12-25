@@ -1,3 +1,22 @@
 {
-  "parent": "voltaic:block/electrodes"
+  "parent": "voltaic:block/electrodes",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0.0,
+        3.15,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    }
+  }
 }

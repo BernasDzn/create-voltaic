@@ -1,3 +1,22 @@
 {
-  "parent": "voltaic:block/contactor"
+  "parent": "voltaic:block/contactor",
+  "display": {
+    "gui": {
+      "rotation": [
+        20,
+        160,
+        0
+      ],
+      "translation": [
+        -1.81,
+        -1.8,
+        0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    }
+  }
 }

@@ -22,7 +22,8 @@ part's direction, +z across it. Moving pieces have their pivot there instead.
    only needs a line in `CHIP`.
 2. Add the name to `BoardScene.models()` (chips are there by themselves). If anything on it moves, lights or is glass, give
    it a case in `BoardScene.live()` and take it out of `BoardScene.isStill()`.
-3. Look at it with the preview below, then in the game.
+3. Run `python3 art/tools/defight.py` and `python3 art/tools/center_icons.py`, as after any change to models or icons.
+4. Look at it with the preview below, then in the game.
 
 ## The preview
 `BoardPreview.java` lays out `.pcb` files with the game's own classes and `preview.mjs` renders them, without the game:
