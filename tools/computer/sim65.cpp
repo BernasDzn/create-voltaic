@@ -241,7 +241,7 @@ static bool step() {
 int main(int n, char **a) {
     FILE *f = fopen(a[1], "rb");
     if (!f || !fread(mem + 0x8000, 1, 32768, f)) return 1;
-    const char *profile = 0;
+    const char *profile = 0, *dump = 0;
     bool trace = false, measure = false;
     long long done = 0, since = 0; // instructions in all, and up to the last RETURN
     for (int i = 2; i + 1 < n; i += 2) {
@@ -254,6 +254,7 @@ int main(int n, char **a) {
             case 't': trace = v; break;
             case 'm': measure = v; break;
             case 'p': profile = a[i + 1]; break;
+            case 'd': dump = a[i + 1]; break;
             default: ;
         }
     }
@@ -294,7 +295,7 @@ int main(int n, char **a) {
             if (c == '\\' && k < keys.size()) {
                 c = keys[k++];
                 if (c == 's') { show(stdout); continue; }
-                if (c == 'w') { start = count + 6000; continue; }
+                if (c == 'w') { start = count + 6000; held = 0; continue; }
                 if (c == 'b') { waiting = false; interrupt(0xFFFA); start = count + 3000; continue; }
                 c = c == 'e' ? 27 : c == 'u' ? 28 : c == 'd' ? 29 : c == 'l' ? 30 : c == 'r' ? 31 : c == 'h' ? 8 : c;
             }
@@ -302,8 +303,14 @@ int main(int n, char **a) {
             key = (c == '\n' ? 13 : c) & 127;
             waits = true;
             start = count;
+            held = key >= 28 && key < 32 ? 1 << key - 28 : key == 32 ? 16 : key == 13 ? 32 : 128; // until the next one
             if (key == 13) since = done;
         }
+    }
+    if (dump) {
+        FILE *d = fopen(dump, "wb");
+        fwrite(mem, 1, 32768, d);
+        fclose(d);
     }
     if (profile) {
         FILE *p = fopen(profile, "w");

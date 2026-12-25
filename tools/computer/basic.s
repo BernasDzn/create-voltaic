@@ -1840,6 +1840,7 @@ g_g:     ldy ET
 ; ---- functions ---------------------------------------------------------------------------------------------------------
 
 functions: .word f_abs, f_sgn, f_rnd, f_peek, f_key, f_held, f_time, f_in, f_char, f_not, f_len, f_asc, f_val, f_sqr
+        .word f_sin, f_cos, f_width, f_height
 
 .macro onearg routine
         jsr arg
@@ -1857,6 +1858,18 @@ f_sgn:  onearg sign
 f_rnd:  onearg random
 f_sqr:  onearg root
 f_in:   onearg wirein
+f_sin:  onearg sine
+f_cos:  onearg cosine
+f_width: lda #COLS
+        bra f_size
+f_height: lda #ROWS
+f_size: pha
+        lda #$A5
+        jsr emit
+        pla
+        jsr emit
+        tpl T_ZX
+        jmp isnum
 f_not:  lda #4
         jsr exprp
         jsr toax
@@ -2072,7 +2085,7 @@ t_mid:  lda #'('                ; MID$(text, from) or MID$(text, from, length)
 ; ---- statements --------------------------------------------------------------------------------------------------------
 
 statements: .word let, s_print, s_input, s_if, s_goto, s_gosub, s_return, s_for, s_next, s_rem, s_end, s_cls, s_at, s_color
-        .word s_plot, s_poke, s_out, s_wait, s_dim, s_data, s_read, s_restore, s_on, s_sys, s_end
+        .word s_plot, s_poke, s_out, s_wait, s_dim, s_data, s_read, s_restore, s_on, s_sys, s_end, s_put
 
 s_let:
 let:    jsr peek
@@ -2550,6 +2563,19 @@ s_plot: jsr two                 ; PLOT x, y or PLOT x, y, colour
         rts
 @p:     call plot
         rts
+s_put:  jsr two                 ; PUT x, y, character or PUT x, y, character, colour
+        call putat
+        jsr comma
+        jsr exprax
+        jsr peek
+        cmp #','
+        bne @p
+        inc TI
+        jsr twomore
+        call put2
+        rts
+@p:     call put
+        rts
 s_poke: jsr expr
         jsr comma
         lda ET
@@ -2760,16 +2786,17 @@ S_RESTORE = 22
 S_ON    = 23
 S_SYS   = 24
 S_STOP  = 25
-S_LAST  = 25
-C_FIRST = 26
-C_RUN   = 26
-C_LIST  = 27
-C_NEW   = 28
-C_LOAD  = 29
-C_SAVE  = 30
-C_HELP  = 31
-C_FREE  = 32
-C_LAST  = 32
+S_PUT   = 26
+S_LAST  = 26
+C_FIRST = 27
+C_RUN   = 27
+C_LIST  = 28
+C_NEW   = 29
+C_LOAD  = 30
+C_SAVE  = 31
+C_HELP  = 32
+C_FREE  = 33
+C_LAST  = 33
 K_THEN  = 34
 K_ELSE  = 35
 K_TO    = 36
@@ -2793,6 +2820,10 @@ F_LEN   = 60
 F_ASC   = 61
 F_VAL   = 62
 F_SQR   = 63
+F_SIN   = 64
+F_COS   = 65
+F_WIDTH = 66
+F_HEIGHT = 67
 F_TEXT  = 70
 F_CHR   = 70
 F_STR   = 71
@@ -2805,26 +2836,26 @@ F_END   = 76
 keywords: .word ka, kn, kc, kd, ke, kf, kg, kh, ki, kn, kk, kl, km, kn, ko, kp, kn, kr, ks, kt, kn, kv, kw, kx, kn, kn
 ; the rest of the word, and its token with the highest bit
 ka:     .byte "ND", K_AND+128, "BS", F_ABS+128, "T", S_AT+128, "SC", F_ASC+128, 0
-kc:     .byte "LS", S_CLS+128, "OLOR", S_COLOR+128, "OLOUR", S_COLOR+128, "HAR", F_CHAR+128, "HR$", F_CHR+128, 0
+kc:     .byte "OS", F_COS+128, "LS", S_CLS+128, "OLOR", S_COLOR+128, "OLOUR", S_COLOR+128, "HAR", F_CHAR+128, "HR$", F_CHR+128, 0
 kd:     .byte "IM", S_DIM+128, "ATA", S_DATA+128, 0
 ke:     .byte "LSE", K_ELSE+128, "ND", S_END+128, 0
 kf:     .byte "OR", S_FOR+128, "REE", C_FREE+128, 0
 kg:     .byte "OTO", S_GOTO+128, "OSUB", S_GOSUB+128, 0
-kh:     .byte "ELD", F_HELD+128, "ELP", C_HELP+128, 0
+kh:     .byte "EIGHT", F_HEIGHT+128, "ELD", F_HELD+128, "ELP", C_HELP+128, 0
 ki:     .byte "F", S_IF+128, "NPUT", S_INPUT+128, "N", F_IN+128, 0
 kk:     .byte "EY", F_KEY+128, "EY$", F_KEYT+128, 0
 kl:     .byte "ET", S_LET+128, "IST", C_LIST+128, "OAD", C_LOAD+128, "EN", F_LEN+128, "EFT$", F_LEFT+128, 0
 km:     .byte "OD", K_MOD+128, "ID$", F_MID+128, 0
 kn:     .byte "EXT", S_NEXT+128, "OT", F_NOT+128, "EW", C_NEW+128, 0
 ko:     .byte "R", K_OR+128, "UT", S_OUT+128, "N", S_ON+128, 0
-kp:     .byte "RINT", S_PRINT+128, "LOT", S_PLOT+128, "OKE", S_POKE+128, "EEK", F_PEEK+128, 0
+kp:     .byte "UT", S_PUT+128, "RINT", S_PRINT+128, "LOT", S_PLOT+128, "OKE", S_POKE+128, "EEK", F_PEEK+128, 0
 kr:     .byte "ETURN", S_RETURN+128, "ND", F_RND+128, "EM", S_REM+128, "EAD", S_READ+128, "UN", C_RUN+128
         .byte "ESTORE", S_RESTORE+128, "IGHT$", F_RIGHT+128, 0
-ks:     .byte "TEP", K_STEP+128, "GN", F_SGN+128, "TOP", S_STOP+128, "YS", S_SYS+128, "QR", F_SQR+128, "TR$", F_STR+128
+ks:     .byte "IN", F_SIN+128, "TEP", K_STEP+128, "GN", F_SGN+128, "TOP", S_STOP+128, "YS", S_SYS+128, "QR", F_SQR+128, "TR$", F_STR+128
         .byte "AVE", C_SAVE+128, 0
 kt:     .byte "HEN", K_THEN+128, "O", K_TO+128, "IME", F_TIME+128, 0
 kv:     .byte "AL", F_VAL+128, 0
-kw:     .byte "AIT", S_WAIT+128, 0
+kw:     .byte "IDTH", F_WIDTH+128, "AIT", S_WAIT+128, 0
 kx:     .byte "OR", K_XOR+128, 0
 
 strlocs: .byte <(STRS+0*48), <(STRS+1*48), <(STRS+2*48), <(STRS+3*48), <(STRS+4*48), <(STRS+5*48), <(STRS+6*48)
@@ -2837,6 +2868,8 @@ strlocs: .byte <(STRS+0*48), <(STRS+1*48), <(STRS+2*48), <(STRS+3*48), <(STRS+4*
         .byte >(STRS+21*48), >(STRS+22*48), >(STRS+23*48), >(STRS+24*48), >(STRS+25*48)
 
         .include "basic_run.s"
+programs: .include "programs.s"
+        .byte 0
 
         .org $FFFA
         .word break, reset, break

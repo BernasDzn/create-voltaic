@@ -221,6 +221,52 @@ plotat: stz PM
         sta PM
 @r:     rts
 
+; PUT: a character somewhere, without moving the cursor
+putat:  stz PM
+        cpx #0
+        bne @r
+        cmp COLS
+        bcs @r
+        sta GX
+        lda T0+1
+        bne @r
+        lda T0
+        cmp ROWS
+        bcs @r
+        sta GY
+        inc PM
+@r:     rts
+put2:   tax
+        lda T0
+        and #15
+        sta N0
+        lda INKV
+        and #$F0
+        ora N0
+        jsr settle
+        sta INK
+        txa
+        jsr put
+        lda INKV
+        sta INK
+        rts
+put:    ldx PM
+        beq @r
+        jsr settle
+        ldx COL
+        ldy ROW
+        pha
+        lda GX
+        ora #$80
+        sta COL
+        lda GY
+        sta ROW
+        pla
+        sta CH
+        sty ROW
+        stx COL
+@r:     rts
+
 plot:   lda #0
         bra plots
 plotc:  and #15                 ; in black: takes it away
@@ -630,6 +676,55 @@ root:   cpx #$80
         ldx #0
         rts
 @no:    jmp e_range
+
+; the sine of A X degrees in hundredths
+cosine: clc
+        adc #90
+        bcc sine
+        inx
+sine:   sta N0
+        stx N0+1
+        cpx #0
+        beq @in
+        dex
+        bne @far
+        cmp #<360
+        bcc @turn
+@far:   ldx #>360               ; somewhere in the first turn
+        stx T0+1
+        ldx #<360
+        stx T0
+        ldx N0+1                ; (its high byte again)
+        jsr modulo
+        sta N0
+        cpx #0
+        beq @in
+@turn:  lda N0                  ; 256 to 359: as far below 360
+        eor #$FF
+        sec
+        adc #<360
+        bra @minus
+@in:    lda N0
+        cmp #181
+        bcc @half
+        sbc #180
+@minus: jsr @half
+        eor #$FF
+        inc a
+        beq @r
+        ldx #$FF
+@r:     rts
+@half:  cmp #91
+        bcc @q
+        eor #$FF
+        sec
+        adc #180
+@q:     tax
+        lda sines,x
+        ldx #0
+        rts
+sines:  .byte 0, 2, 3, 5, 7, 9, 10, 12, 14, 16, 17, 19, 21, 22, 24, 26, 28, 29, 31, 33, 34, 36, 37, 39, 41, 42, 44, 45, 47, 48, 50, 52, 53, 54, 56, 57, 59, 60, 62, 63, 64, 66, 67, 68, 69, 71
+        .byte 72, 73, 74, 75, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 87, 88, 89, 90, 91, 91, 92, 93, 93, 94, 95, 95, 96, 96, 97, 97, 97, 98, 98, 98, 99, 99, 99, 99, 100, 100, 100, 100, 100, 100
 
 ; ---- arrays ----------------------------------------------------------------------------------------------------------------
 
@@ -1787,11 +1882,195 @@ input:  jsr say
 
 ; ---- commands ----------------------------------------------------------------------------------------------------------------------
 
-c_help: jsr say
-        .byte "HELP", 13, 0
+c_help: ldx #<help
+        ldy #>help
+        jsr tell
         jmp ready
-c_load: jmp ready
-c_save: jmp ready
+; the text at X Y up to a 0
+tell:   stx PTR
+        sty PTR+1
+@l:     lda (PTR)
+        beq @r
+        jsr putw
+        inc PTR
+        bne @l
+        inc PTR+1
+        bra @l
+@r:     rts
+help:   .byte "10 PRINT ", '"', "HI", '"', "  A LINE WITH A NUMBER IS KEPT", 13
+        .byte "RUN  LIST 10-50  NEW  LOAD  SAVE  FREE", 13
+        .byte "ESC STOPS A PROGRAM", 13, 13
+        .byte "PRINT INPUT IF THEN ELSE GOTO GOSUB RETURN", 13
+        .byte "FOR TO STEP NEXT ON DIM DATA READ RESTORE", 13
+        .byte "CLS AT COLOR PUT PLOT WAIT OUT POKE REM END", 13
+        .byte "+ - * / MOD AND OR XOR NOT = < >", 13
+        .byte "RND ABS SGN SQR SIN COS TIME KEY HELD IN", 13
+        .byte "WIDTH HEIGHT CHAR PEEK LEN ASC VAL", 13
+        .byte "CHR$ STR$ LEFT$ RIGHT$ MID$ KEY$", 13, 0
+
+; LOAD name, or LOAD alone for the names there are. A program in here is what the memory held once it had been typed in:
+; its name, how long the rest is, then what images says
+c_load: jsr peek
+        beq @names
+        cmp #'"'
+        bne @n
+        inc TI
+@n:     jsr word
+        ldx #<programs
+        ldy #>programs
+@l:     jsr image               ; the next one: its name
+        beq @none
+        ldx #0
+        ldy #1
+@c:     lda (S0),y
+        cmp WORD,x
+        bne @next
+        iny
+        inx
+        txa
+        cmp (S0)
+        bne @c
+        lda WORD,x
+        beq @this
+@next:  jsr after
+        bra @l
+@none:  jsr say
+        .byte "THERE IS NO SUCH PROGRAM", 13, 0
+@names: ldx #<programs
+        ldy #>programs
+@p:     jsr image
+        beq @end
+        lda S0
+        ldx S0+1
+        jsr printtext
+        jsr printtab
+        lda PTR
+        sta S0
+        lda PTR+1
+        sta S0+1
+        jsr after
+        bra @p
+@end:   jmp ready
+@this:  jsr after               ; (PTR is where the rest begins)
+        ldy #0
+@h:     lda (PTR),y
+        ldx heads,y
+        sta $00,x
+        iny
+        cpy #headend-heads
+        bne @h
+        tya
+        ldy PTR+1
+        clc
+        adc PTR
+        bcc @k
+        iny
+@k:     sta S0
+        sty S0+1
+        lda #<NAMES             ; names, jumps, lines
+        ldx #>NAMES
+        sta S1
+        stx S1+1
+        lda NVAR
+        sec
+        sbc #26
+        stz N0+1
+        asl a
+        asl a
+        asl a
+        rol N0+1
+        sta N0
+        jsr copy
+        lda #<REFTAB
+        ldx #>REFTAB
+        ldy #REFS
+        jsr upto
+        lda #<HEAP
+        ldx #>HEAP
+        ldy #HTOP
+        jsr upto
+        lda REFS
+        sta REFB
+        lda REFS+1
+        sta REFB+1
+        lda #HEADB
+        sta PREV
+        stz PREV+1
+        jsr clear
+        jmp ready
+heads:  .byte NVAR, REFS, REFS+1, HTOP, HTOP+1, HEADB, HEADB+1, RUNJ+1, RUNJ+2
+headend:
+; copies what goes from A X up to the address at Y
+upto:   sta S1
+        stx S1+1
+        sec
+        lda $00,y
+        sbc S1
+        sta N0
+        lda $0001,y
+        sbc S1+1
+        sta N0+1
+; N0 bytes from S0 to S1, S0 goes on behind them
+copy:   ldy #0
+        ldx N0+1
+        beq @rest
+@p:     lda (S0),y
+        sta (S1),y
+        iny
+        bne @p
+        inc S0+1
+        inc S1+1
+        dex
+        bne @p
+@rest:  cpy N0
+        beq @e
+        lda (S0),y
+        sta (S1),y
+        iny
+        bra @rest
+@e:     tya
+        clc
+        adc S0
+        sta S0
+        bcc @r
+        inc S0+1
+@r:     rts
+; the program at X Y: S0 is its name, Z set if there is none any more
+image:  stx S0
+        sty S0+1
+        stx PTR
+        sty PTR+1
+        lda (S0)
+        rts
+; past the name: PTR is where the rest begins, X Y where the next program does
+after:  lda (S0)
+        inc a
+        clc
+        adc S0
+        sta S1
+        lda S0+1
+        adc #0
+        sta S1+1
+        lda S1
+        clc
+        adc #2
+        sta PTR
+        lda S1+1
+        adc #0
+        sta PTR+1
+        ldy #1
+        lda (S1)
+        clc
+        adc PTR
+        tax
+        lda (S1),y
+        adc PTR+1
+        tay
+        rts
+
+c_save: jsr say
+        .byte "THERE IS NO TAPE RECORDER", 13, 0
+        jmp ready
 
         .align 256
 squares: .squares 0

@@ -294,7 +294,8 @@ def assemble(text):
 def source(path):
     """A file with those it includes."""
     with open(path) as f:
-        return re.sub(r'(?m)^\s*\.include\s+"(.+)"\s*$', lambda m: source(os.path.join(os.path.dirname(path), m[1])), f.read())
+        return re.sub(r'(?m)^(\w+:)?\s*\.include\s+"(.+)"\s*$',
+                      lambda m: (m[1] or '') + '\n' + source(os.path.join(os.path.dirname(path), m[2])), f.read())
 
 
 if __name__ == '__main__':
