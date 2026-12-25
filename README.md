@@ -57,7 +57,7 @@ With [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) installe
 
 ## Machines to print
 
-Twenty finished machines come with the mod. The front has only the keys, knobs and lamps. The boards and wires are inside, and every number they show is worked out by those boards: no command blocks.
+Twenty-one finished machines come with the mod. The front has only the keys, knobs and lamps. The boards and wires are inside, and every number they show is worked out by those boards: no command blocks.
 
 <table>
 <tr>
@@ -69,6 +69,15 @@ Twenty finished machines come with the mod. The front has only the keys, knobs a
 <td valign="top"><img src="docs/readme/departures.jpg" alt="A station board showing platform numbers and trains"><br><b>Departure board</b>: four platforms, and a desk that writes their train numbers</td>
 <td valign="top"><img src="docs/readme/theatre.jpg" alt="A theatre sign reading VOLTAIC, framed in lamps"><br><b>Theatre sign</b>: twenty-eight bulbs that chase each other round a name</td>
 <td valign="top"><img src="docs/readme/organ.jpg" alt="A cabinet with red, green and blue windows above a row of note blocks"><br><b>Colour organ</b>: play its note blocks, and the windows light up with the pitch and loudness</td>
+</tr>
+</table>
+
+The largest is a home computer in a hall you can walk through. The **Voltaic-65** has a 65C02 processor, 32 KB of memory, a colour screen, a keyboard, and BASIC to write your own games in. It reads and switches redstone, keeps programs on magnetic tape, and has free slots for boards of your own. There is no emulator in it: the processor is a chip made of transistors, like every other chip in the mod.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/voltaic65-hall.jpg" alt="A hall with a cabinet of circuit boards for each job on either side, a bus under glass down the middle, and a screen at the far end"></td>
+<td width="50%"><img src="docs/readme/voltaic65-desk.jpg" alt="A brass-framed colour screen showing a brick-breaking game, above a keyboard on a desk"></td>
 </tr>
 </table>
 
