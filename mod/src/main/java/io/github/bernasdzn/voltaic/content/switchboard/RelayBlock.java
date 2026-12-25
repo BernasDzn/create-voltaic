@@ -265,14 +265,14 @@ public class RelayBlock extends Block implements IBE<RelayBlockEntity>, Electric
         return terminal < 2 || terminal % 2 == 0;
     }
 
-    // Terminal posts (art/tools/create_style/gen_brass_control.py) leave the brass back plate
+    // Terminal posts (art/tools/kit) leave the brass back plate
     // sideways: coil + / - at the bottom, line (left) and load (right) at the top.
     private double postX(boolean left) {
         return kind.heavy() ? (left ? 0 : 16) : (left ? 1 : 15);
     }
 
     private double coilY() {
-        return kind.heavy() ? 2 : 3.5;
+        return kind.heavy() ? 2.5 : 3.5;
     }
 
     private double contactY() {
@@ -282,16 +282,16 @@ public class RelayBlock extends Block implements IBE<RelayBlockEntity>, Electric
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         return switch (port) {
-            case 0 -> placement().pixel(state, 8, coilY(), 15);
-            case 1 -> placement().pixel(state, postX(true), contactY(), 15);
-            default -> placement().pixel(state, postX(false), contactY(), 15);
+            case 0 -> placement().pixel(state, 8, coilY(), 14.5);
+            case 1 -> placement().pixel(state, postX(true), contactY(), 14.5);
+            default -> placement().pixel(state, postX(false), contactY(), 14.5);
         };
     }
 
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
         if (terminal < 2) {
-            return placement().pixel(state, postX(terminal == 0), coilY(), 15);
+            return placement().pixel(state, postX(terminal == 0), coilY(), 14.5);
         }
         return portAnchor(state, terminal / 2);
     }

@@ -40,8 +40,8 @@ import org.joml.Matrix4f;
 public class OscilloscopeRenderer extends SafeBlockEntityRenderer<OscilloscopeBlockEntity> {
     // screen area of the north-facing model, in pixels; the viewer's left is +x
     private static final float X_LEFT = 14f / 16, X_RIGHT = 5f / 16;
-    private static final float Y_BOTTOM = 3f / 16, Y_TOP = 10.2f / 16;
-    private static final float Z = 2.47f / 16;
+    private static final float Y_BOTTOM = 3f / 16, Y_TOP = 10f / 16;
+    private static final float Z = 2.87f / 16;
     private static final float LINE = 0.06f / 16;
 
     public OscilloscopeRenderer(BlockEntityRendererProvider.Context context) {}

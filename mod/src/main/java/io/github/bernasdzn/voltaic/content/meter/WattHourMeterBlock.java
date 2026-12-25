@@ -65,15 +65,15 @@ public class WattHourMeterBlock extends Block implements IBE<WattHourMeterBlockE
     public static final EnumProperty<AttachFace> FACE = Placement.FACE;
 
     /**
-     * Terminal posts in model pixels (art/tools/create_style/gen_watt_hour_meter.py): line +, line −,
+     * Terminal posts in model pixels (art/tools/kit): line +, line −,
      * load +, load −. Within each pair + sits at the lower model x, as on every block.
      */
     private static final Vec3[] POSTS = {
-        new Vec3(9.3333, 3.25, 6.5), new Vec3(12, 3.25, 6.5), new Vec3(4, 3.25, 6.5), new Vec3(6.6667, 3.25, 6.5)};
+        new Vec3(10, 3.5, 5), new Vec3(14, 3.5, 5), new Vec3(2, 3.5, 5), new Vec3(6, 3.5, 5)};
 
-    private static final double[][] CASE = {{1.5, 2, 8.5, 14.5, 15, 16}, {2, 2, 6.5, 14, 4.5, 8.5}};
-    private static final Placement.ShapeCache FLOOR_SHAPES = shapes(new double[] {3, 0, 9.5, 13, 2, 15.5});
-    private static final Placement.ShapeCache WALL_SHAPES = shapes(new double[] {6.5, 15, 15, 9.5, 16, 16});
+    private static final double[][] CASE = {{1, 2, 8, 15, 15, 16}, {1, 2, 5, 15, 5, 8}};
+    private static final Placement.ShapeCache FLOOR_SHAPES = shapes(new double[] {2, 0, 8, 14, 2, 15});
+    private static final Placement.ShapeCache WALL_SHAPES = shapes(new double[] {6, 15, 14, 10, 16, 16});
     private static final Placement.ShapeCache CEILING_SHAPES = shapes(new double[] {6, 15, 10, 10, 16, 14});
 
     private static Placement.ShapeCache shapes(double[] mount) {
@@ -159,6 +159,11 @@ public class WattHourMeterBlock extends Block implements IBE<WattHourMeterBlockE
     }
 
     @Override
+    public double terminalWidth(BlockState state, int terminal) {
+        return 2;
+    }
+
+    @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
         Vec3 p = POSTS[Math.floorMod(terminal, POSTS.length)];
         return Placement.UPRIGHT.pixel(state, p.x, p.y, p.z);
@@ -166,7 +171,7 @@ public class WattHourMeterBlock extends Block implements IBE<WattHourMeterBlockE
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        return Placement.UPRIGHT.pixel(state, port == 0 ? 10.6667 : 5.3333, 3.25, 6.5);
+        return Placement.UPRIGHT.pixel(state, port == 0 ? 12 : 4, 3.5, 5);
     }
 
     @Override

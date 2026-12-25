@@ -127,13 +127,13 @@ public class CapacitorBankBlock extends Block implements IBE<CapacitorBankBlockE
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        // between the two back bushings on the lid (art/tools/create_style)
-        return Placement.HORIZONTAL.pixel(state, 8, 18.75, 11);
+        // between the two back bushings on the lid (art/tools/kit)
+        return Placement.HORIZONTAL.pixel(state, 8, 16, 12);
     }
 
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
-        return Placement.HORIZONTAL.pixel(state, terminal == 0 ? 5 : 11, 18.75, 11);
+        return Placement.HORIZONTAL.pixel(state, terminal == 0 ? 4 : 12, 16, 12);
     }
 
     /** A metal frame round its windings: its earth terminal is on the side of the plinth, at the back. */

@@ -1,5 +1,5 @@
 """Textures for the materials of layered boards: the bonding sheet and the copper plating bath
-(bucket and fluid). The boards themselves: art/tools/board/gen_board_items.py. Run from the repo root."""
+(its fluid; the bucket's model shows it). The boards themselves: art/tools/board/gen_board_items.py. Run from the repo root."""
 import colorsys
 from PIL import Image
 
@@ -44,12 +44,6 @@ def to_blue(p, only=None):
     return (int(r2 * 255), int(g2 * 255), int(b2 * 255), a)
 
 
-def warm(p):
-    r, g, b, a = p
-    return a > 0 and r > b + 25
-
-
 bonding_sheet().save(T + 'item/bonding_sheet.png')
-recolour(load('item/etchant_bucket'), lambda p: to_blue(p, warm)).save(T + 'item/plating_bath_bucket.png')
 for kind in ('still', 'flow'):
     recolour(load('block/fluid/etchant_' + kind), to_blue).save(T + 'block/fluid/plating_bath_' + kind + '.png')

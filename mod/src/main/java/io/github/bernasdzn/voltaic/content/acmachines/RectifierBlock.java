@@ -57,7 +57,7 @@ public class RectifierBlock extends Block implements IBE<RectifierBlockEntity>, 
     public static final double DC_VOLTAGE = 120;
     public static final double RATED_WATTS = 10_000;
 
-    private static final VoxelShape SHAPE = box(0.5, 0, 0.5, 15.5, 16, 15.5);
+    private static final VoxelShape SHAPE = box(0, 0, 0, 16, 16, 16);
 
     public RectifierBlock(Properties properties) {
         super(properties);
@@ -129,16 +129,21 @@ public class RectifierBlock extends Block implements IBE<RectifierBlockEntity>, 
     }
 
     @Override
+    public double terminalWidth(BlockState state, int terminal) {
+        return 2;
+    }
+
+    @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        return placement().pixel(state, 8, 15.25, port == 0 ? 1.75 : 14.25);
+        return placement().pixel(state, 8, 15, port == 0 ? 2 : 14);
     }
 
     /** Terminal posts on the four corner columns: AC on the front pair, DC on the back; + on the lower model X. */
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
-        double x = terminal % 2 == 0 ? 1.75 : 14.25;
-        double z = terminal < 2 ? 1.75 : 14.25;
-        return placement().pixel(state, x, 15.25, z);
+        double x = terminal % 2 == 0 ? 2 : 14;
+        double z = terminal < 2 ? 2 : 14;
+        return placement().pixel(state, x, 15, z);
     }
 
     /** A metal frame round its windings: its earth terminal is on the side of the plinth, at the back. */

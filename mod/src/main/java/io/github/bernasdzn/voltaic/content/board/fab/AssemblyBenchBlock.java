@@ -114,7 +114,7 @@ public class AssemblyBenchBlock extends Block implements IBE<AssemblyBenchBlockE
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        return Facing.pixel(12, 3, 16, state.getValue(FACING));
+        return Facing.pixel(8, 4, 16, state.getValue(FACING));
     }
 
     @Override

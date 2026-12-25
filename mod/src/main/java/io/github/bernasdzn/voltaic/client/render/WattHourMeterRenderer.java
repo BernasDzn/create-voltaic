@@ -32,15 +32,15 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Turns the meter's disc and armature on their spindle, sets the five register pointers, and
- * draws the glass over them (art/tools/create_style/gen_watt_hour_meter.py has the geometry).
+ * draws the glass over them (art/tools/kit/instruments.py has the geometry).
  */
 public class WattHourMeterRenderer extends SafeBlockEntityRenderer<WattHourMeterBlockEntity> {
     private static final float SPINDLE_X = 8 / 16f;
     private static final float SPINDLE_Z = 12 / 16f;
     /** Dial centres, model pixels, left to right from the front: 1000, 100, 10, 1 and 0.1 kWh per division. */
-    private static final float[] DIAL_X = {12.4f, 10.2f, 8.0f, 5.8f, 3.6f};
+    private static final float[] DIAL_X = {13, 10.5f, 8, 5.5f, 3};
     private static final double[] KWH_PER_DIVISION = {1000, 100, 10, 1, 0.1};
-    private static final float DIAL_Y = 12.125f;
+    private static final float DIAL_Y = 12;
     private static final float DIAL_Z = 11.9f;
 
     public WattHourMeterRenderer(BlockEntityRendererProvider.Context context) {}

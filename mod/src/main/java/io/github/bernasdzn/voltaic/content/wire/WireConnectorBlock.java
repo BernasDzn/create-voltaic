@@ -44,8 +44,9 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A porcelain pin insulator. Cables meet here: use it to run lines along walls
- * and poles. It points away from the surface it is mounted on.
+ * A pair of porcelain insulators on one foot, one for + and one for -. Wires meet
+ * here: use it to run lines along walls and poles. It points away from the surface
+ * it is mounted on.
  */
 public class WireConnectorBlock extends Block implements IBE<WireConnectorBlockEntity>, ElectricalBlock {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
@@ -53,12 +54,12 @@ public class WireConnectorBlock extends Block implements IBE<WireConnectorBlockE
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
 
     static {
-        SHAPES.put(Direction.UP, box(5, 0, 5, 11, 10, 11));
-        SHAPES.put(Direction.DOWN, box(5, 6, 5, 11, 16, 11));
-        SHAPES.put(Direction.NORTH, box(5, 5, 6, 11, 11, 16));
-        SHAPES.put(Direction.SOUTH, box(5, 5, 0, 11, 11, 10));
-        SHAPES.put(Direction.WEST, box(6, 5, 5, 16, 11, 11));
-        SHAPES.put(Direction.EAST, box(0, 5, 5, 10, 11, 11));
+        SHAPES.put(Direction.UP, box(4, 0, 6, 12, 10, 10));
+        SHAPES.put(Direction.DOWN, box(4, 6, 6, 12, 16, 10));
+        SHAPES.put(Direction.NORTH, box(4, 6, 6, 12, 10, 16));
+        SHAPES.put(Direction.SOUTH, box(4, 6, 0, 12, 10, 10));
+        SHAPES.put(Direction.WEST, box(6, 6, 4, 16, 10, 12));
+        SHAPES.put(Direction.EAST, box(0, 6, 4, 10, 10, 12));
     }
 
     public WireConnectorBlock(Properties properties) {
@@ -119,9 +120,9 @@ public class WireConnectorBlock extends Block implements IBE<WireConnectorBlockE
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        // the tie-wire groove, 8.5 px out from the mounting surface
+        // between the caps of its two insulators, 10 px out from the mounting surface
         Direction facing = state.getValue(FACING);
-        double out = 8.5 / 16 - 0.5;
+        double out = 10.0 / 16 - 0.5;
         return new Vec3(0.5 + facing.getStepX() * out, 0.5 + facing.getStepY() * out, 0.5 + facing.getStepZ() * out);
     }
 

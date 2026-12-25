@@ -164,13 +164,13 @@ public class VoltageRegulatorBlock extends Block implements IBE<VoltageRegulator
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        return placement().pixel(state, 8, port == 0 ? 3.5 : 12.5, 15);
+        return placement().pixel(state, 8, port == 0 ? 3.5 : 12.5, 14.5);
     }
 
-    /** Sense posts low on the backplate, pile posts high (art/tools/create_style/gen_field_control.py). */
+    /** Sense posts low on the backplate, pile posts high (art/tools/kit). */
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
-        return placement().pixel(state, terminal % 2 == 0 ? 1 : 15, terminal < 2 ? 3.5 : 12.5, 15);
+        return placement().pixel(state, terminal % 2 == 0 ? 1 : 15, terminal < 2 ? 3.5 : 12.5, 14.5);
     }
 
     @Override

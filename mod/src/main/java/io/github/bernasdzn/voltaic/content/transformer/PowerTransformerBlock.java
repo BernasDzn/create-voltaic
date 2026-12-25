@@ -193,8 +193,8 @@ public class PowerTransformerBlock extends Block
         return t;
     }
 
-    /** The tall HV bushings stand mid-lid (model z 14), the short LV ones near the front (z 6.75). */
-    private static final double HV_TOP = 32, LV_TOP = 28, HV_Z = 14, LV_Z = 6.75;
+    /** The tall HV bushings stand mid-lid (model z 14), the short LV ones near the front (z 7). */
+    private static final double HV_TOP = 32, LV_TOP = 28, HV_Z = 14, LV_Z = 7;
 
     @Override
     public int portCount(BlockState state) {
@@ -218,11 +218,11 @@ public class PowerTransformerBlock extends Block
         return port == 0 ? Facing.pixel(16, HV_TOP, HV_Z, facing) : Facing.pixel(16, LV_TOP, LV_Z, facing);
     }
 
-    /** Each winding has a + bushing at model x 12.5 and a - bushing at x 19.5 (art/tools/create_style/gen_iron.py). */
+    /** Each winding has a + bushing at model x 12 and a - bushing at x 20 (art/tools/kit). */
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
         Direction facing = state.getValue(FACING);
-        double x = terminal % 2 == 0 ? 12.5 : 19.5;
+        double x = terminal % 2 == 0 ? 12 : 20;
         return terminal / 2 == 0 ? Facing.pixel(x, HV_TOP, HV_Z, facing) : Facing.pixel(x, LV_TOP, LV_Z, facing);
     }
 
@@ -234,7 +234,7 @@ public class PowerTransformerBlock extends Block
 
     @Override
     public Vec3 frameAnchor(BlockState state) {
-        return Facing.pixel(0.5, 1, 6.5, state.getValue(FACING));
+        return Facing.pixel(0, 1, 7, state.getValue(FACING));
     }
 
     @Override

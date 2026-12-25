@@ -70,14 +70,14 @@ public class ElectromagnetBlock extends Block implements IBE<ElectromagnetBlockE
     public static final int REWIND_SPOOLS = 4;
 
     /** Terminal posts in the hanging (FACING = DOWN) model's pixels. */
-    private static final Vec3 POST_POS = new Vec3(5.5, 14.25, 12.5);
-    private static final Vec3 POST_NEG = new Vec3(10.5, 14.25, 12.5);
-    private static final Vec3 PORT_MID = new Vec3(8, 14.25, 12.5);
+    private static final Vec3 POST_POS = new Vec3(5.5, 14, 12);
+    private static final Vec3 POST_NEG = new Vec3(10.5, 14, 12);
+    private static final Vec3 PORT_MID = new Vec3(8, 14, 12);
 
     /** Terminal posts of the standing (FACING = UP) model, unrotated, in pixels. */
-    private static final Vec3 FLOOR_POST_POS = new Vec3(5.5, 6.5, 13);
-    private static final Vec3 FLOOR_POST_NEG = new Vec3(10.5, 6.5, 13);
-    private static final Vec3 FLOOR_PORT_MID = new Vec3(8, 6.5, 13);
+    private static final Vec3 FLOOR_POST_POS = new Vec3(5.5, 4, 16);
+    private static final Vec3 FLOOR_POST_NEG = new Vec3(10.5, 4, 16);
+    private static final Vec3 FLOOR_PORT_MID = new Vec3(8, 4, 16);
 
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
 
@@ -86,11 +86,11 @@ public class ElectromagnetBlock extends Block implements IBE<ElectromagnetBlockE
             if (d == Direction.UP) {
                 SHAPES.put(d, Shapes.or(
                     Block.box(1, 0, 1, 15, 2, 15), Block.box(4, 2, 3, 12, 8, 10),
-                    Block.box(1, 8, 1, 15, 16, 15), Block.box(3.5, 2, 11, 12.5, 7, 14.5)));
+                    Block.box(1, 8, 1, 15, 16, 15), Block.box(3, 2, 10, 13, 6, 14)));
                 continue;
             }
             Vec3 a = LampBlock.orient(new Vec3(1, 0, 1), d);
-            Vec3 b = LampBlock.orient(new Vec3(15, 15, 15), d);
+            Vec3 b = LampBlock.orient(new Vec3(15, 16, 15), d);
             SHAPES.put(d, Shapes.box(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.min(a.z, b.z),
                 Math.max(a.x, b.x), Math.max(a.y, b.y), Math.max(a.z, b.z)));
         }

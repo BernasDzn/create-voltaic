@@ -56,13 +56,13 @@ public class OscilloscopeBlock extends Block implements IBE<OscilloscopeBlockEnt
     public static final DirectionProperty FACING = Placement.HORIZONTAL_FACING;
     public static final EnumProperty<AttachFace> FACE = Placement.FACE;
     /** The case and handle; on a wall it hangs from a hook by its handle, from a ceiling on a hanger. */
-    private static final double[] CASE = {1, 0, 2, 15, 13, 16};
-    private static final double[] HANDLE = {3, 13, 8.5, 13, 15, 9.5};
+    private static final double[] CASE = {1, 0, 1, 15, 12, 16};
+    private static final double[] HANDLE = {2, 12, 9, 14, 15, 11};
     private static final Placement.ShapeCache FLOOR_SHAPES = new Placement.ShapeCache(Placement.UPRIGHT, CASE, HANDLE);
     private static final Placement.ShapeCache WALL_SHAPES = new Placement.ShapeCache(Placement.UPRIGHT, CASE, HANDLE,
-        new double[] {7.5, 14, 7.5, 8.5, 16, 16}, new double[] {6.5, 12.5, 15.5, 9.5, 16, 16});
+        new double[] {7, 13, 7, 9, 16, 16}, new double[] {6, 12, 15.5, 10, 16, 16});
     private static final Placement.ShapeCache CEILING_SHAPES = new Placement.ShapeCache(Placement.UPRIGHT, CASE,
-        HANDLE, new double[] {7.5, 13.5, 7.75, 8.5, 16, 10.25}, new double[] {6.5, 15.5, 7.5, 9.5, 16, 10.5});
+        HANDLE, new double[] {6, 13, 7, 10, 16, 12});
 
     public OscilloscopeBlock(Properties properties) {
         super(properties);

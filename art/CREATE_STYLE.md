@@ -1,40 +1,53 @@
 # Voltaic × Create style guide
 
-Goal: every Voltaic block should look like it shipped with Create, while still reading as electrical gear.
-This replaces the earlier "early industrial, green cast iron" direction.
+Goal: every Voltaic block looks like it shipped with Create and stands up to a close look: a solid machine in
+Minecraft's own pixels, not a thin model with flat colours. Redone from the ground up on 2026-12-25.
 
-## 1. Borrow Create's materials, don't copy them
-- Casings and plain metals are **referenced** from Create by resource location, never copied into Voltaic:
-  `create:block/andesite_casing`, `create:block/brass_casing`, `create:block/copper_casing`,
-  `create:block/brass_block`, `create:block/industrial_iron_block`, `create:block/railway_casing_side`.
-  Create is a required dependency, so these always exist, and resource packs that retexture Create retexture Voltaic too.
-- UVs are world-aligned (Blockbench auto UV), the way Create maps its casings: a 2 px slab shows the casing's
-  frame band, a hole cut through a plate keeps the pattern continuous.
+All machine models are painted by the scripts in `art/tools/kit/` (see its README). Change a machine there,
+not in the JSON: the next run would undo it. The placed circuit boards have their own scripts and rules: section 7.
 
-## 2. One casing per tier
-| Tier | Casing | Blocks |
+## 1. Pixels
+- **One texel per model pixel**, everywhere, as in vanilla and Create. Sizes are whole pixels. Only a scale or a
+  key's symbol too fine to read may use more, and it says so (`density=`).
+- **Colours come from ramps**, nine tones to a material, and shading is a step along the ramp. Shadows shift in
+  hue as in hand-made Minecraft textures; they never go grey, and there is no pure black.
+- **Light from the top left.** Lit edge on the top and left, dark edge on the bottom and right, a quiet body between.
+- **Parts sit on each other.** The kit darkens the texels round every joint and under every overhang.
+- No noise for its own sake. A surface has a reason for each mark: a rivet, a seam, a louvre, a grain, a winding.
+- Everything in `textures/block/machine/` is painted for Voltaic. Create's textures are a reference and are never copied.
+  A model may name one by its location (particles do).
+
+## 2. A casing for each tier
+| Tier | Look | Blocks |
 |---|---|---|
-| Andesite: basic DC gear | `andesite_casing` | dynamo, DC motor, knife switch, fuse box, resistor bank, heater, wire connector |
-| Brass: precision and control | `brass_casing`, `brass_block` trim | ammeter, voltmeter, frequency meter, synchroscope, relay, contactor, solenoid switch, circuit breaker, oscilloscope, PCB machines and logic |
-| Copper: storage and AC power | `copper_casing` | battery, capacitor bank, rectifier, induction motor, alternator, refinery |
-| Industrial iron: heavy multiblocks | `industrial_iron_block` + `railway_casing_side` | station dynamo, power transformer, arc furnace |
+| Andesite: basic DC gear | andesite frame, spruce panels | dynamo, DC motor, fuse box, resistor bank, heater, telegraph gear, tape recorder |
+| Brass: precision and control | brass frame, dark wood panels | meters, relay, breakers, regulators, oscilloscope, PCB workshop |
+| Copper: storage and AC | copper frame and fins | battery, capacitor bank, rectifier, induction motor, alternator, refinery, thermopile |
+| Iron: heavy machines | blue-black iron, rivets, skids | station dynamo, transformer, arc furnace, magnets |
+| Violet: creative only | violet frame, black panels | creative sources, creative PCB table |
 
-## 3. Voltaic's own textures are only the electrical bits
-Kept in `textures/block/style/`, painted from a palette sampled from Create's casings
-(see the constants in `art/tools/create_style/gen_create_style.py`):
-copper windings (`coil`), porcelain, bakelite, capacitor cans, cream meter dials, step lamps, terminals.
-Shading like Create: flat fill, 1 px light top-left edge, 1 px dark bottom-right edge, no pure black, no fine noise.
+## 3. Shape
+- **Mass first.** A foot or skid, a body, something on top. A frame is 2 to 3 px thick, a panel sits 1 px in,
+  a machine reaches the edges of its block. Nothing hangs in the air; nothing is thinner than 1 px.
+- **Show the working part** through an opening: windings, cells, contacts, coils, glass.
+- Round things are drums of stacked boxes (`shapes.drum`), not a square with round paint.
+- Shaft bores are 5 to 6 px round Create's 4 px shaft. Moving parts keep their pivots, or the renderer changes with them.
+- What glows has `light=`, which also makes it as bright on every side.
 
-## 4. Shape language
-- Full-block machines are a casing shell (2–3 px frame, plinth or lid slabs) with the working part
-  (windings, cans, cells, coils) visible through openings, like Create's encased fan or mechanical press.
-- Shaft bores are 5×5 px (0.5 px around Create's 4×4 shaft). Moving partials and their pivots stay as they are.
-- Wall gear (meters) is a brass-casing back panel with a 1 px brass bezel and corner bolts, like Create's gauges.
+## 4. Wire posts
+- A cap 3×3×1 px (2×2×1 where there are many) on a 2×2×1 brass stem, on an insulating strip or a porcelain collar.
+- **Red +, blue −, bare brass for line and load, green for earth**; yellow and white for L2 and L3. The cap has the colour the
+  terminal is marked with while one holds a spool.
+- The post points along one axis, up or straight sideways, with a pixel of air round it and 2 px between + and −.
+- The middle of the cap's outer face is the block's `terminalAnchor`. The kit names each cap `terminal_` and its sign;
+  `python3 anchors.py` in the kit lists them all, and the GameTest `terminalsSitOnPosts` compares every block
+  state with its model.
 
-## 5. Terminals (shared with every block)
-- 2×2 px brass stem, then a 2.5×2.5×0.75 px cap: **red = +**, **dark blue-black = −** (matches the spool highlight).
-- Floor machines: posts on top. Wall gear: posts leave the case sideways. + always sits at the lower model X, matching ElectricalBlock's default.
-- The cap's outer centre is the block's `terminalAnchor`. The generator prints anchors for each model.
+## 5. After any change to a model
+1. Run its script in `art/tools/kit/`.
+2. `python3 art/tools/defight.py`, then `python3 art/tools/center_icons.py`.
+3. If a post, a pivot or an outline moved, change the block or its renderer too, then
+   `./gradlew :mod:runGameTestServer -Pvoltaic.gametests=terminalsSitOnPosts,mountsOnFloorWallAndCeiling`.
 
 ## 6. Item icons
 - 16×16, chunky, lit from the top left, like Create's own items (electron tube, precision mechanism).
@@ -43,7 +56,7 @@ Shading like Create: flat fill, 1 px light top-left edge, 1 px dark bottom-right
   does this: `rim(im)` edges a freshly painted icon, `create_outline(im, inks)` converts an icon drawn with ink.
   The PCB/radio/logic part generators run `create_outline` before saving, so reruns stay on-style.
 - Hand-placed icons live as pixel maps in `gen_item_redraws.py`; copy that pattern for new ones.
-- Flat fills, no per-texel noise; material palettes come from `style.py` (ANDESITE, BRASS, COPPER, PORCELAIN, BAKELITE).
+- Flat fills, no per-texel noise; material palettes come from `create_style/style.py` (ANDESITE, BRASS, COPPER, PORCELAIN, BAKELITE).
 - **Centered in the slot**, 3D icons too. Choose a `gui` rotation and scale, leave the translation at 0, and run
   `python3 art/tools/center_icons.py` after changing any model or icon: it measures the picture and centers it.
 

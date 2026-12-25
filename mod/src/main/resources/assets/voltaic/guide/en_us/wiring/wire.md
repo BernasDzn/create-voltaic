@@ -16,11 +16,11 @@ see: wiring/wire_cutter, wiring/wire_connector, principles/lines
 
 ## Stringing it
 
-1. Hold a spool and look at a block. Its terminals light up: **+** red, **−** blue, line and load brass, the one you would pick white.
-2. Right-click a terminal. A ghost wire follows you, with its length and cost above your hotbar.
+1. Hold a spool and point at a **terminal**, the post itself. It lights up, with its name above your hotbar: **+** red, **−** blue, line and load brass, earth green. The other terminals of the block get a thin outline.
+2. Right-click it. A ghost of the wire follows your crosshair and snaps to any terminal you point at: **green** if it fits, **red** if not. Above your hotbar are its length, the spools it takes and what is wrong.
 3. Right-click the terminal at the other end. A spool lays 8 m, and one span reaches **24 blocks**.
 
-To give up, right-click the same block again, or sneak-right-click the air. To clear a terminal, sneak-right-click it with a spool: every wire on it comes off and drops its copper. For one wire among many, use a [Wire Cutter](item:voltaic:wire_cutter).
+To give up, right-click the first terminal again, or sneak-right-click the air. To clear a terminal, sneak-right-click it with a spool: every wire on it comes off and drops its copper. For one wire among many, use a [Wire Cutter](item:voltaic:wire_cutter).
 
 > [!NOTE]
 > With a spool or a multimeter in hand you never work a switch or a range knob by accident. Use an **empty hand** for those.

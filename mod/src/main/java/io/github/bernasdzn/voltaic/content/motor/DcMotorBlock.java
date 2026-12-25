@@ -93,18 +93,23 @@ public class DcMotorBlock extends DirectionalKineticBlock implements PlacedBlock
     }
 
     @Override
+    public double terminalWidth(BlockState state, int terminal) {
+        return terminal < 2 ? 3 : 2;
+    }
+
+    @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        // between the two posts on the terminal box (art/tools/create_style), or the field posts behind it
-        return port == 1 ? Placement.DIRECTIONAL.pixel(state, 8, 16.75, 11.25)
-            : Placement.DIRECTIONAL.pixel(state, 8, 18.25, 8);
+        // between the two posts on the terminal box (art/tools/kit), or the field posts behind it
+        return port == 1 ? Placement.DIRECTIONAL.pixel(state, 8, 17, 11)
+            : Placement.DIRECTIONAL.pixel(state, 8, 18, 7.5);
     }
 
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
         if (terminal >= 2) {
-            return Placement.DIRECTIONAL.pixel(state, terminal == 2 ? 6.5 : 9.5, 16.75, 11.25);
+            return Placement.DIRECTIONAL.pixel(state, terminal == 2 ? 6 : 10, 17, 11);
         }
-        return Placement.DIRECTIONAL.pixel(state, terminal == 0 ? 6.5 : 9.5, 18.25, 8);
+        return Placement.DIRECTIONAL.pixel(state, terminal == 0 ? 5.5 : 10.5, 18, 7.5);
     }
 
     /** A metal frame round its windings: its earth terminal is on the side of the base plate, at the back. */

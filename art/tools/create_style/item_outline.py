@@ -15,7 +15,7 @@ from collections import Counter
 
 from PIL import Image
 
-# The flat ink colours the older generators used (gen_pcb, gen_pcb_items, gen_pcb_b).
+# The flat ink colours the older generators used (gen_pcb_items and others now gone).
 INKS = {(20, 16, 8), (27, 28, 30), (20, 18, 16)}
 
 

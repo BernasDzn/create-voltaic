@@ -17,7 +17,6 @@
  */
 package io.github.bernasdzn.voltaic.content.scope;
 
-import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
@@ -28,30 +27,11 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /** Finds block terminals for the probe and maps them onto solver terminals. */
 public final class ProbeTargets {
     private ProbeTargets() {}
-
-    /** A clicked terminal: the block (resolved through multiblock frames) and its terminal number. */
-    public record Target(BlockPos pos, int term) {}
-
-    /** The terminal the player clicked on an electrical block, or null. */
-    @Nullable
-    public static Target targetAt(Level level, BlockPos clicked, Vec3 hit) {
-        BlockPos pos = MachineFrameBlock.resolve(level, clicked);
-        BlockState state = level.getBlockState(pos);
-        if (!(state.getBlock() instanceof ElectricalBlock eb)) {
-            return null;
-        }
-        int term = eb.terminalAt(level, state, pos, hit);
-        if (term < 0 || term >= eb.terminalCount(level, pos, state) || !eb.hasTerminal(level, pos, state, term)) {
-            return null;
-        }
-        return new Target(pos, term);
-    }
 
     /** The solver terminal behind a block terminal, or null if the block has no device. */
     @Nullable

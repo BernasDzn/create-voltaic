@@ -80,15 +80,15 @@ public class LampBlock extends Block implements IBE<LampBlockEntity>, Electrical
     public static final EnumProperty<Filament> FILAMENT = EnumProperty.create("filament", Filament.class);
 
     /** Terminal posts in the hanging model's pixels: + (red) at low x, - (black) at high x. */
-    private static final Vec3 POST_POS = new Vec3(4.5, 13, 8);
-    private static final Vec3 POST_NEG = new Vec3(11.5, 13, 8);
-    private static final Vec3 PORT_MID = new Vec3(8, 13.25, 8);
+    private static final Vec3 POST_POS = new Vec3(3.5, 12, 8);
+    private static final Vec3 POST_NEG = new Vec3(12.5, 12, 8);
+    private static final Vec3 PORT_MID = new Vec3(8, 12, 8);
 
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
 
     static {
         for (Direction d : Direction.values()) {
-            SHAPES.put(d, Shapes.or(shape(d, 3.5, 13, 3.5, 12.5, 16, 12.5), shape(d, 4, 4, 4, 12, 13, 12)));
+            SHAPES.put(d, Shapes.or(shape(d, 2, 12, 2, 14, 16, 14), shape(d, 3, 3, 3, 13, 12, 13)));
         }
     }
 
@@ -237,6 +237,11 @@ public class LampBlock extends Block implements IBE<LampBlockEntity>, Electrical
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         return orient(PORT_MID, state.getValue(FACING));
+    }
+
+    @Override
+    public net.minecraft.core.Direction terminalDirection(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, BlockState state, int terminal) {
+        return state.getValue(FACING);
     }
 
     @Override

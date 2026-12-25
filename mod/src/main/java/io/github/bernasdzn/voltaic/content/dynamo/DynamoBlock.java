@@ -89,22 +89,27 @@ public class DynamoBlock extends DirectionalKineticBlock implements PlacedBlock,
         return new WoundDcMachineDevice(id, RATING);
     }
 
+    @Override
+    public double terminalWidth(BlockState state, int terminal) {
+        return terminal < 2 ? 3 : 2;
+    }
+
     /**
-     * The armature posts on the bakelite box above the commutator (art/tools/create_style/gen_andesite.py)
-     * and the field posts F+ and F- behind them (gen_field_control.py).
+     * The armature posts on the bakelite box above the commutator
+     * and the smaller field posts F+ and F- behind them (art/tools/kit).
      */
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
         if (terminal >= 2) {
-            return Placement.DIRECTIONAL.pixel(state, terminal == 2 ? 6.5 : 9.5, 16.25, 6.5);
+            return Placement.DIRECTIONAL.pixel(state, terminal == 2 ? 6 : 10, 17, 6.5);
         }
-        return Placement.DIRECTIONAL.pixel(state, terminal == 0 ? 6 : 10, 17.25, 3);
+        return Placement.DIRECTIONAL.pixel(state, terminal == 0 ? 5.5 : 10.5, 18, 2.5);
     }
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        return port == 1 ? Placement.DIRECTIONAL.pixel(state, 8, 16.25, 6.5)
-            : Placement.DIRECTIONAL.pixel(state, 8, 17.25, 3);
+        return port == 1 ? Placement.DIRECTIONAL.pixel(state, 8, 17, 6.5)
+            : Placement.DIRECTIONAL.pixel(state, 8, 18, 2.5);
     }
 
     /** The shunt field rheostat, while the field terminals are free. */
