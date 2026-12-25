@@ -290,6 +290,7 @@
     13,
     6
    ],
+   "shade": false,
    "neoforge_data": {
     "block_light": 8,
     "sky_light": 8

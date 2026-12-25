@@ -252,7 +252,7 @@ def test_fixture():
         b.box((2, 8, 1), (14, 8.6, 12), {'*': block(BAKELITE), 'up': nails()}, solid=False)
         b.box((8, 1, 0.6), (15, 8, 1), {'*': block(BRASS), 'north': casing(BRASS, CREAM, frame=1) + verdict()})
         b.box((1, 5, 0), (7, 7, 1), {'*': block(BRASS), 'north': label(0, 0, 6, 2)})
-        for x, on, cols, mat in ((5, tail == '_pass', ('#e9ffd0', '#7fe05a'), GREEN), (2, tail == '_fail', ('#ffd9c8', '#f2543c'), RED)):
+        for x, on, cols, mat in ((2, tail == '_pass', ('#e9ffd0', '#7fe05a'), GREEN), (5, tail == '_fail', ('#ffd9c8', '#f2543c'), RED)):
             b.box((x - 1, 2, 0), (x + 1, 4, 1), {'*': glow(cols[1]), 'north': glow(*cols)} if on else {'*': block(mat, base=2.4)}, light=14 if on else 0)
         for x in (1, 13):
             b.box((x, 8, 12), (x + 2, 16, 14), {'*': block(ZINC, base=4.4)})
@@ -268,8 +268,8 @@ def test_fixture():
 @skin
 def verdict(c):
     for x in range(1, c.w - 1):
-        c.set(x, 1, GREEN if x < c.w / 2 else RED, 5)
-    c.set(1, 2, GREEN, 5), c.set(c.w - 2, 2, RED, 5)
+        c.set(x, 1, RED if x < c.w / 2 else GREEN, 5)  # the needle swings to the right for a pass
+    c.set(1, 2, RED, 5), c.set(c.w - 2, 2, GREEN, 5)
 
 
 # --------------------------------------------------- machines that only old worlds hold

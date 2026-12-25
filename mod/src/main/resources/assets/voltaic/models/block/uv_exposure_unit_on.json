@@ -254,6 +254,7 @@
     3,
     12
    ],
+   "shade": false,
    "neoforge_data": {
     "block_light": 15,
     "sky_light": 15
@@ -281,6 +282,7 @@
     5,
     12
    ],
+   "shade": false,
    "neoforge_data": {
     "block_light": 12,
     "sky_light": 12
@@ -367,6 +369,7 @@
     5,
     0
    ],
+   "shade": false,
    "neoforge_data": {
     "block_light": 12,
     "sky_light": 12

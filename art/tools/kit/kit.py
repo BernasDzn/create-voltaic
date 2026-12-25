@@ -70,7 +70,8 @@ def part_of(sk, W, H, ox, oy, seed):
 class Box:
     def __init__(self, f, t, skins, rot=None, solid=True, shade=True, light=0, cull=True, name=None, ao=True, density=1):
         self.f, self.t = np.array(f, float), np.array(t, float)
-        self.skins, self.rot, self.solid, self.shade, self.light, self.cull = skins, rot, solid, shade, light, cull
+        self.skins, self.rot, self.solid, self.light, self.cull = skins, rot, solid, light, cull
+        self.shade = shade and not light  # what glows is as bright on every side
         self.name, self.ao, self.density = name, ao, density  # density 2 only for scales too fine to read at 1
         if rot:
             axis, angle, origin = rot

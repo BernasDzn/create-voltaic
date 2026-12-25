@@ -80,6 +80,7 @@
     7.5,
     8.5
    ],
+   "shade": false,
    "neoforge_data": {
     "block_light": 9,
     "sky_light": 9
