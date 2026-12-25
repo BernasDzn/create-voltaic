@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Puts the rendered words and props together into the mod's logo, banner and icon.
+"""Puts the rendered words and props together into the mod's logo, banner and icon, and the README's small pictures.
 
     python3 art/tools/branding/compose.py <words_dir> <props_dir> <out_dir>
 
@@ -12,7 +12,7 @@ from PIL import Image, ImageChops, ImageFilter
 
 INK = (14, 11, 16, 255)
 words_dir, props_dir, out = sys.argv[1:4]
-os.makedirs(out, exist_ok=True)
+os.makedirs(os.path.join(out, 'readme'), exist_ok=True)
 
 
 def dilate(mask, r):
@@ -98,3 +98,11 @@ for n, wide, x, y in (('icon_v', 690, 512, 505), ('icon_bolt', 430, 512, 520)):
     im = inked(im.resize((wide, round(im.height * wide / im.width)), Image.LANCZOS), 16)
     icon.alpha_composite(im, (x - im.width // 2, y - im.height // 2))
 save(icon, 'icon.png', 512)
+
+# README: one machine beside each line of the tour, all in pictures of the same size.
+for name in ('power', 'wiring', 'machines', 'instruments', 'radio'):
+    p = prop('readme_' + name, 960, 24)
+    p.thumbnail((236, 236), Image.LANCZOS)
+    im = Image.new('RGBA', (240, 240))
+    im.alpha_composite(p, ((240 - p.width) // 2, (240 - p.height) // 2))
+    save(im, os.path.join('readme', name + '.png'))
