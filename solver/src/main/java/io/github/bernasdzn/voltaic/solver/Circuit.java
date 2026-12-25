@@ -133,6 +133,8 @@ public final class Circuit {
     private double[] markedVolts = new double[0];
     private double[] heldRhs = new double[0];
     private int[] nodeElementStart = new int[1];
+    /** The nodes that have any. */
+    private int[] seenNodes = {};
     private int[] nodeElements = new int[0];
     private int heldGeneration = -1;
     /** A plain step ran since the held stamps were made, so they no longer describe the elements. */
@@ -615,6 +617,11 @@ public final class Circuit {
     public boolean isApart(Mosfet transistor) {
         Element e = transistor;
         return gates != null && (gates.has(e.node(1)) || gates.has(e.node(2)));
+    }
+
+    /** What is solved apart now, as a thing to compare: another one means that other nodes are. Null for none. */
+    public Object apart() {
+        return gates;
     }
 
     /** The mean heat over the last step, watts, of the part of {@code chip} that is solved apart. */
@@ -1918,17 +1925,12 @@ public final class Circuit {
             rhsCopy = new double[matrixSize];
         }
         int nodes = nodeCount - 1;
-        for (int i = 0; i < matrixSize; i++) {
-            held[i] = i < nodes ? nodeVoltages[i + 1] : 0;
-        }
+        System.arraycopy(nodeVoltages, 1, held, 0, nodes); // (what comes after the nodes is never frozen)
         System.arraycopy(rightSide, 0, rhsCopy, 0, matrixSize);
         sparseSystem.solve(rightSide, held);
         boolean woke = false;
         double wake = WAKE * absTolerance;
-        for (int i = 0; i < nodes; i++) {
-            if (!sparseSystem.isFrozen(i) || sparseSystem.isPinned(i)) {
-                continue;
-            }
+        for (int i : sparseSystem.resting()) {
             double ask = sparseSystem.correction(i, rightSide, rhsCopy);
             latentAsk[i + 1] = ask;
             if (!(Math.abs(latentOwed[i + 1] + ask) <= wake)) {
@@ -1956,10 +1958,10 @@ public final class Circuit {
         double still = STILL * absTolerance;
         int ready = 0;
         boolean woken = false;
-        for (int i = 1; i < nodeCount; i++) {
-            int row = i - 1;
-            if (sparseSystem.isPinned(row)) {
-                continue;
+        for (int row : sparseSystem.unpinned()) {
+            int i = row + 1;
+            if (i >= nodeCount) {
+                break;
             }
             if (sparseSystem.isFrozen(row)) {
                 // held through this step: it owes what its equation asked of it
@@ -2122,7 +2124,7 @@ public final class Circuit {
         } else {
             long[] stale = this.stale;
             // elements on nodes that moved are stale
-            for (int i = 1; i < nodeCount; i++) {
+            for (int i : seenNodes) {
                 double v = nodeVoltages[i];
                 if (!(Math.abs(v - markedVolts[i]) <= BYPASS_VOLTS)) {
                     markedVolts[i] = v;
@@ -2469,6 +2471,8 @@ public final class Circuit {
         for (int i = 0; i < nodeCount; i++) {
             nodeElementStart[i + 1] += nodeElementStart[i];
         }
+        int[] start = nodeElementStart;
+        seenNodes = java.util.stream.IntStream.range(1, nodeCount).filter(i -> start[i] < start[i + 1]).toArray();
         nodeElements = new int[nodeElementStart[nodeCount]];
         int[] fill = Arrays.copyOf(nodeElementStart, nodeCount);
         for (int i = 0; i < elementArray.length; i++) {

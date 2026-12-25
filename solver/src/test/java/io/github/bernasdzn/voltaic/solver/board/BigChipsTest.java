@@ -35,12 +35,28 @@ import org.junit.jupiter.api.Test;
 class BigChipsTest {
     /** A circuit wired by the names of its nets. */
     static class Bench {
-        final Circuit c = new Circuit();
-        final Map<String, Integer> nets = new HashMap<>();
+        final Circuit c;
+        final Map<String, Integer> nets;
         final VoltageSource supply;
         final Resistor behind;
 
+        /** What {@code other} stands on, to put more on it; null for one of 5 V. */
+        Bench(Bench other) {
+            this(5, 0.1, other);
+        }
+
         Bench(double volts, double ohms) {
+            this(volts, ohms, null);
+        }
+
+        private Bench(double volts, double ohms, Bench other) {
+            c = other == null ? new Circuit() : other.c;
+            nets = other == null ? new HashMap<>() : other.nets;
+            if (other != null) {
+                supply = other.supply;
+                behind = other.behind;
+                return;
+            }
             c.setLatencyEnabled(false);
             c.setSparseThreshold(Board.SPARSE_THRESHOLD);
             nets.put("GND", Circuit.GROUND);
@@ -157,5 +173,133 @@ class BigChipsTest {
         assertTrue(n > 450 && n < 900, "counted to " + n);
         double amps = c.behind.current();
         assertTrue(amps > 1e-3 && amps < 0.05, "draws " + amps);
+    }
+
+    /** A serial port's leads, held by hand: what a processor does with it a cycle at a time. */
+    static final class Port extends Bench {
+        final String name;
+        private final Map<String, VoltageSource> held;
+
+        Port(Port beside, String name, double set, String rx) {
+            super(beside);
+            this.name = name;
+            held = beside == null ? new HashMap<>() : beside.held;
+            String[] own = {"D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "A0", "R/W", "/CS", "PHI2", "/RES"};
+            for (String lead : own) {
+                int far = c.addNode();
+                held.put(name + lead, c.add(new VoltageSource(Circuit.GROUND, far, lead.startsWith("/") || lead.equals("R/W") ? 5 : 0)));
+                c.add(new Resistor(far, net(name + lead), lead.startsWith("D") ? 10_000 : 100)); // (its own outputs win)
+            }
+            String[] on = new String[own.length + 3];
+            for (int i = 0; i < own.length; i++) {
+                on[i] = own[i] + "=" + name + own[i];
+            }
+            on[own.length] = "SET=" + name + "SET";
+            on[own.length + 1] = "TX=" + name + "TX";
+            on[own.length + 2] = "RX=" + rx;
+            chip(BoardDesign.Kind.SERIAL_PORT, on);
+            resistor(name + "SET", "GND", set);
+        }
+
+        void lead(String lead, boolean high) {
+            held.get(name + lead).setVoltage(high ? 5 : 0);
+        }
+
+        void wait(double seconds) {
+            for (int i = 0; i < 4; i++) { // (the chip hears of a lead that moved when the step that moved it is over)
+                assertTrue(c.advance(seconds / 4, Long.MAX_VALUE).ok());
+            }
+        }
+
+        void write(int at, int value) {
+            for (int i = 0; i < 8; i++) {
+                lead("D" + i, (value >> i & 1) != 0);
+            }
+            lead("A0", at != 0);
+            lead("R/W", false);
+            lead("/CS", false);
+            wait(1e-5);
+            lead("PHI2", true);
+            wait(5e-5);
+            lead("PHI2", false);
+            wait(1e-5);
+            lead("/CS", true);
+            lead("R/W", true);
+            wait(1e-5);
+        }
+
+        int read(int at) {
+            lead("A0", at != 0);
+            lead("/CS", false);
+            wait(1e-5);
+            lead("PHI2", true);
+            wait(5e-5);
+            int value = 0;
+            for (int i = 0; i < 8; i++) {
+                value |= volts(name + "D" + i) > 2.5 ? 1 << i : 0;
+            }
+            lead("PHI2", false);
+            wait(1e-5);
+            lead("/CS", true);
+            wait(1e-5);
+            return value;
+        }
+
+        void reset() {
+            lead("/RES", false);
+            for (int i = 0; i < 100; i++) { // (its clock goes on meanwhile, as on any bus)
+                lead("PHI2", i % 2 == 0);
+                wait(1e-4);
+            }
+            lead("/RES", true);
+            wait(1e-3);
+        }
+
+        /** Waits for a bit of its state. */
+        void until(int bit, String what) {
+            for (int i = 0; i < 200; i++) {
+                if ((read(1) >> bit & 1) != 0) {
+                    return;
+                }
+                wait(1e-3);
+            }
+            throw new AssertionError("never " + what);
+        }
+    }
+
+    /** One port sends to another whose clock is not the same, over a wire that turns everything round. */
+    @Test
+    void aSerialPortHearsAnother() {
+        for (double set : new double[] {33_000, 39_000, 46_000}) {
+            Port from = new Port(null, "S.", 39_000, "GND"), to = new Port(from, "R.", set, "OVER");
+            from.chip(BoardDesign.Kind.QUAD_NAND, "1A=S.TX", "1B=S.TX", "1Y=OVER", "2A=GND", "2B=GND", "2Y=NC2",
+                "3A=GND", "3B=GND", "3Y=NC3", "4A=GND", "4B=GND", "4Y=NC4");
+            from.reset();
+            to.reset();
+            assertEquals(0b0110_0000, from.read(1), "room for a byte, and all is out");
+            assertEquals(0, to.read(1) & 0b1000_1011, "nothing has come, and it isn't listening");
+            to.write(1, 1);
+            from.write(1, 2);
+            from.wait(0.02);
+            assertEquals(0b1001, to.read(1) & 0b1000_1011, "it hears the ones between bytes, and takes them for nothing else");
+            int[] bytes = {0x00, 0xFF, 0x55, 0xA6, 0x01, 0x80};
+            for (int b : bytes) {
+                from.until(6, "room for another");
+                from.write(0, b);
+                // (a byte is on its way while the next one is written)
+                if (b != bytes[0]) {
+                    to.until(7, "a byte");
+                    assertEquals(bytes[java.util.stream.IntStream.range(0, 6).filter(i -> bytes[i] == b).findFirst().getAsInt() - 1],
+                        to.read(0), "with " + set + " ohms");
+                    assertEquals(0, to.read(1) >> 7, "it was taken");
+                }
+            }
+            to.until(7, "the last byte");
+            assertEquals(0x80, to.read(0));
+            from.until(5, "rid of it all");
+            from.write(1, 0);
+            from.wait(0.02);
+            assertEquals(1, to.read(1) & 0b1000_1011, "silence");
+        }
     }
 }

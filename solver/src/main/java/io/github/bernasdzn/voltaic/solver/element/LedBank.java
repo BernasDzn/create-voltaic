@@ -37,6 +37,10 @@ public final class LedBank extends Element {
     private final double[] amps, siemens;
     private static final double KNEE = 2 * Diode.VT;
     private double at = Double.NaN;
+    /** So far, volts, its curve is as good as straight: a hundred-thousandth of the current is all it is off by. */
+    private static final double STRAIGHT = 1e-3;
+    /** How far it has gone along a straight line since it was last worked out. */
+    private double drift;
     private boolean changed;
 
     /**
@@ -76,6 +80,17 @@ public final class LedBank extends Element {
         if (volts == at) {
             return;
         }
+        if (Math.abs(volts - at) < STRAIGHT && at > KNEE) {
+            for (int k = 0; k < amps.length; k++) {
+                amps[k] += siemens[k] * (volts - at);
+            }
+            drift += Math.abs(volts - at);
+            at = volts;
+            if (drift < STRAIGHT) {
+                return;
+            }
+        }
+        drift = 0;
         for (int k = 0; k < amps.length; k++) {
             // volts = KNEE ln(1 + i / leakage) + i ohms, by Newton's method from the side it can't overshoot
             double i = Math.max(0, volts / ohms[k]);

@@ -35,7 +35,7 @@ final class BigChips {
 
     static boolean builds(BoardDesign.Kind kind) {
         return switch (kind) {
-            case PROCESSOR, RAM, EPROM, CLOCK -> true;
+            case PROCESSOR, RAM, EPROM, CLOCK, SERIAL_PORT -> true;
             default -> false;
         };
     }
@@ -49,6 +49,7 @@ final class BigChips {
             case RAM -> BigDies.ram(15);
             case EPROM -> BigDies.rom(15);
             case CLOCK -> BigDies.clock();
+            case SERIAL_PORT -> BigDies.serial();
             default -> throw new IllegalArgumentException(kind.name());
         };
         switch (kind) {
@@ -79,10 +80,22 @@ final class BigChips {
                 pads.threeState("dout", pads.given("oe")[0], pads.given("oe_n_pad")[0], leads("D", 8));
             }
             case CLOCK -> {
-                int set = n[names.indexOf("SET")];
-                ic.fet(true, set, set, ic.vcc, LogicIc.BETA); // carries the resistor's current: its gate is where the ring's must be
-                pads.port("bias", set);
+                pads.pace();
                 pads.out("out", "OUT");
+            }
+            case SERIAL_PORT -> {
+                pads.pace();
+                pads.in("phi2", false, "PHI2");
+                pads.in("res_n", true, "/RES");
+                pads.in("rw", true, "R/W");
+                pads.port("sel", ic.inverter(pads.lead("/CS"), false));
+                pads.in("a", false, "A0");
+                pads.in("d", false, leads("D", 8));
+                // (what comes in may take its time, and wander: between 1.8 and 3.2 V of 5 it stays as it was)
+                pads.port("rx", ic.inverter(ic.schmitt(pads.lead("RX"), 1.5 * LogicIc.INPUT_BETA), false));
+                pads.out("tx", "TX");
+                int drive = ic.inverter(pads.given("q_on")[0], true);
+                pads.threeState("q", ic.inverter(drive), drive, leads("D", 8));
             }
             default -> throw new IllegalArgumentException(kind.name());
         }
@@ -127,6 +140,13 @@ final class BigChips {
                 p[i] = ic.inverter(ic.inverter(lead[names.indexOf(leads[i])], !high), high);
             }
             of.put(port, p);
+        }
+
+        /** The transistor that carries the current of the resistor at SET: its gate is where those of the ring's must be. */
+        void pace() {
+            int set = lead("SET");
+            ic.fet(true, set, set, ic.vcc, LogicIc.BETA);
+            port("bias", set);
         }
 
         /** Nodes that the die sets. */

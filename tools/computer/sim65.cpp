@@ -2,7 +2,9 @@
 // screen, the keyboard and the wires in and out. The transistors are the solver's business.
 //
 //   g++ -O2 -std=c++17 -o sim65 sim65.cpp
-//   sim65 basic.rom [-c columns] [-r rows] [-n instructions] [-i in] [-m 1] < keys
+//   sim65 basic.rom [-c columns] [-r rows] [-n instructions] [-i in] [-m 1] [-w tape] [-l tape] < keys
+//
+// -w keeps what is sent to the tape, -l has it on the tape that is played.
 //
 // Keys come from standard input, each once the one before has been taken; what is not a key: \e escape, \b break, \w a second
 // without one, \u \d \l \r the arrows, \s prints the screen. It ends when the keys have run out and the processor waits.
@@ -27,6 +29,9 @@ static u8 A, X, Y, S = 0xFF, P = 0x34;
 static u16 PC;
 static long long ran[65536];
 static bool waiting;
+static u8 serial;
+static string tapeIn, tapeOut;
+static size_t tapeAt;
 
 static void show(FILE *f) {
     fprintf(f, "+%s+ %lld instructions\n", string(cols, '-').c_str(), count);
@@ -61,7 +66,11 @@ static u8 rd(u16 a) {
         if (r == 2) { beatSeen = beat; return beat; }
         return r == 3 ? held : v;
     }
-    return page == 2 ? inputs : 0xFF;
+    if (page == 3) { // the serial port: what comes in is read from a file, without the time it takes
+        bool more = serial & 1 && tapeAt < tapeIn.size();
+        return r & 1 ? serial | 0x60 | (more ? 0x88 : 0) : more ? tapeIn[tapeAt++] : 0;
+    }
+    return inputs;
 }
 
 static void wr(u16 a, u8 v) {
@@ -88,6 +97,8 @@ static void wr(u16 a, u8 v) {
         if (r == 1) waits = false;
         if (r == 3) control = v & 3;
     } else if (page == 2) outputs = v;
+    else if (r & 1) serial = v & 3;
+    else if (serial & 2) tapeOut += (char) v;
 }
 
 static u8 fetch() { return rd(PC++); }
@@ -241,7 +252,7 @@ static bool step() {
 int main(int n, char **a) {
     FILE *f = fopen(a[1], "rb");
     if (!f || !fread(mem + 0x8000, 1, 32768, f)) return 1;
-    const char *profile = 0, *dump = 0;
+    const char *profile = 0, *dump = 0, *save = 0;
     bool trace = false, measure = false;
     long long done = 0, since = 0; // instructions in all, and up to the last RETURN
     for (int i = 2; i + 1 < n; i += 2) {
@@ -255,6 +266,12 @@ int main(int n, char **a) {
             case 'm': measure = v; break;
             case 'p': profile = a[i + 1]; break;
             case 'd': dump = a[i + 1]; break;
+            case 'w': save = a[i + 1]; break;
+            case 'l': {
+                FILE *t = fopen(a[i + 1], "rb");
+                for (int c; t && (c = fgetc(t)) != EOF; ) tapeIn += (char) c;
+                if (t) fclose(t);
+                break; }
             default: ;
         }
     }
@@ -273,7 +290,7 @@ int main(int n, char **a) {
         bool irq = waits && control & 1 || beat != beatSeen && control & 2;
         if (waiting) {
             if (!irq) {
-                if (control & 2) { count = (long long) next; quiet++; if (k >= keys.size() && !waits && quiet > 40) break; }
+                if (control & 2) { count = (long long) next; quiet++; if (k >= keys.size() && !waits && quiet > 80) break; }
                 else if (k >= keys.size()) break;
                 else count += 100;
             } else waiting = false;
@@ -306,6 +323,11 @@ int main(int n, char **a) {
             held = key >= 28 && key < 32 ? 1 << key - 28 : key == 32 ? 16 : key == 13 ? 32 : 128; // until the next one
             if (key == 13) since = done;
         }
+    }
+    if (save) {
+        FILE *t = fopen(save, "wb");
+        fwrite(tapeOut.data(), 1, tapeOut.size(), t);
+        fclose(t);
     }
     if (dump) {
         FILE *d = fopen(dump, "wb");

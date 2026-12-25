@@ -23,6 +23,7 @@ import io.github.bernasdzn.voltaic.solver.element.Resistor;
 import io.github.bernasdzn.voltaic.solver.element.PlaybackSource;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.Network;
+import io.github.bernasdzn.voltaic.solver.grid.device.TapeHeadDevice;
 
 /**
  * A printed circuit board placed in the world: the grid's view of a {@link Board}.
@@ -500,6 +501,7 @@ public final class BoardDevice extends Device {
                 // such a ramp, or on data replayed a tick late into a held latch, came out
                 // wrong (a computer's registers took values they were never given). Each pin
                 // steps to its new level at the tick, where the board restarts finely
+                // (but what a tape's head writes and reads is nothing but swing, and lasts only as long as the tape runs)
                 // Nor is a swing recorded where nothing takes it: a board's output into a
                 // network with nothing that follows audio on it, or the grid's side
                 // of a chip board's input. Keeping sound-sized steps (8 kHz) for those held a
@@ -507,7 +509,8 @@ public final class BoardDevice extends Device {
                 // microvolts its saturated output transistor wobbled by
                 // But mains that swings into a board swings out of it to anything there is, not only to
                 // what listens: a triac's lamp lives on it, and got a seventh of its volts from the means
-                if (kind == BoardDesign.PinKind.OUT && !board.hasChips() && swingHeard(i) < Double.POSITIVE_INFINITY) {
+                boolean level = board.hasChips() && !tapeRuns(i);
+                if (kind == BoardDesign.PinKind.OUT && !level && swingHeard(i) < Double.POSITIVE_INFINITY) {
                     boardSwing[i] = board.takePinSwing(i, EXCHANGE_SECONDS, swingHeard(i));
                 } else if (kind == BoardDesign.PinKind.OUT && !board.hasChips() && stirred) {
                     // (less than that isn't worth fine steps: a power supply's ripple held it to sound-sized ones)
@@ -515,7 +518,7 @@ public final class BoardDevice extends Device {
                     boardSwing[i] = swing != null && alternates(swing) ? swing : null;
                 } else if (kind == BoardDesign.PinKind.OUT) {
                     board.ignorePinSwing(i);
-                } else if (kind == BoardDesign.PinKind.IN && !board.hasChips() && swingSent(i)) {
+                } else if (kind == BoardDesign.PinKind.IN && !level && swingSent(i)) {
                     gridSwing[i] = gridSources[i].take(EXCHANGE_SECONDS, leastHeard());
                 } else if (kind == BoardDesign.PinKind.IN) {
                     gridSources[i].ignore();
@@ -677,7 +680,7 @@ public final class BoardDevice extends Device {
             if (gridSwing[i] != null && Double.isFinite(span) && !net.hasCoils()) {
                 within(gridSwing[i], vg, -span - refVolts, span - refVolts); // as for the level
             }
-            board.playPinSwing(i, board.hasChips() ? null : gridSwing[i]);
+            board.playPinSwing(i, gridSwing[i]);
             gridOhms[i] = rg < Board.OPEN ? rg : Double.NaN;
             gridSources[i].setOwnResistance(gridOhms[i]);
             double[] swing = boardSwing[i];
@@ -1181,12 +1184,43 @@ public final class BoardDevice extends Device {
         return true;
     }
 
+    /** Whether pin {@code pin} is on the head of a tape that is running: recording what the pin says, or playing to it. */
+    private boolean tapeRuns(int pin) {
+        Network n = network();
+        if (n == null) {
+            return false;
+        }
+        follow(n);
+        if (tapes[pin] == null) {
+            java.util.List<TapeHeadDevice> found = new java.util.ArrayList<>();
+            reaches(n, pin, (d, terminal) -> {
+                if (d instanceof TapeHeadDevice head && terminal == (design().pins().get(pin).kind() == BoardDesign.PinKind.IN
+                    ? TapeHeadDevice.PLAY : TapeHeadDevice.RECORD)) {
+                    found.add(head);
+                }
+                return false;
+            });
+            tapes[pin] = found;
+        }
+        for (TapeHeadDevice head : tapes[pin]) {
+            if (head.isRunning() && head.isRecording() == (design().pins().get(pin).kind() == BoardDesign.PinKind.OUT)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** By pin: the tapes' heads it is wired to; null until followed. */
+    private java.util.List<TapeHeadDevice>[] tapes;
+
     /** A network's wiring never changes (a change makes a new one), so it is followed once. */
+    @SuppressWarnings("unchecked")
     private void follow(Network n) {
         if (n != heardIn) {
             heardIn = n;
             heard = new double[pins];
             java.util.Arrays.fill(heard, Double.NaN);
+            tapes = new java.util.List[pins];
         }
     }
 

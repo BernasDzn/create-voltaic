@@ -71,6 +71,12 @@ final class SparseSystem {
     private double[] sax;
     private double[] sb;
     private SparseLu subLu;
+    /** The entries by which a frozen unknown bears on a solved one: its slot, the solved row, the frozen column. */
+    private int[] tieSlot, tieRow, tieCol;
+    /** The unknowns that are frozen for now, not {@linkplain #pin pinned}. */
+    private int[] resting = {};
+    /** The unknowns that aren't pinned; null until asked for. */
+    private int[] unpinned;
     private long frozenHash;
     /**
      * The solved parts laid out for recent frozen sets, newest first. Nodes on a board wake
@@ -80,7 +86,8 @@ final class SparseSystem {
     private final SubLayout[] layouts = new SubLayout[8];
 
     private record SubLayout(long hash, boolean[] frozen, int m, int[] subOf, int[] fullOf, int[] sap, int[] sai,
-                             int[] sSlot, double[] sax, double[] sb, SparseLu lu) {}
+                             int[] sSlot, double[] sax, double[] sb, SparseLu lu, int[] tieSlot, int[] tieRow,
+                             int[] tieCol, int[] resting) {}
 
     private int generation;
 
@@ -103,6 +110,8 @@ final class SparseSystem {
         }
         pinned = new boolean[size];
         pinnedCount = 0;
+        unpinned = null;
+        resting = new int[0];
         frozenCount = 0;
         frozenChanged = true;
         frozenHash = 0;
@@ -309,6 +318,9 @@ final class SparseSystem {
         if (!pinned[i]) {
             pinned[i] = true;
             pinnedCount++;
+            unpinned = null;
+            frozenChanged = true;
+            Arrays.fill(layouts, null);
             freeze(i);
         }
     }
@@ -316,6 +328,21 @@ final class SparseSystem {
     boolean isPinned(int i) {
         return pinned[i];
     }
+
+    /** The unknowns that aren't pinned, in order. */
+    int[] unpinned() {
+        if (unpinned == null) {
+            unpinned = java.util.stream.IntStream.range(0, n).filter(i -> !pinned[i]).toArray();
+        }
+        return unpinned;
+    }
+
+    /** The unknowns that were frozen, but not pinned, as of the last {@link #factor}, in order. */
+    int[] resting() {
+        return frozenCount > pinnedCount ? resting : NONE;
+    }
+
+    private static final int[] NONE = {};
 
     int pinnedCount() {
         return pinnedCount;
@@ -532,22 +559,17 @@ final class SparseSystem {
         for (int k = 0; k < m; k++) {
             sb[k] = b[fullOf[k]];
         }
-        for (int j = 0; j < n; j++) {
-            if (!frozen[j] || fixedValues[j] == 0) {
-                continue;
-            }
-            double xj = fixedValues[j];
-            for (int e = ap[j]; e < ap[j + 1]; e++) {
-                int si = subOf[ai[e]];
-                if (si >= 0) {
-                    sb[si] -= (val[e] + held[e]) * xj;
-                }
+        for (int k = 0; k < tieSlot.length; k++) {
+            double xj = fixedValues[tieCol[k]];
+            if (xj != 0) {
+                int e = tieSlot[k];
+                sb[tieRow[k]] -= (val[e] + held[e]) * xj;
             }
         }
         subLu.solve(sb);
-        for (int i = 0; i < n; i++) {
-            int k = subOf[i];
-            b[i] = k >= 0 ? sb[k] : fixedValues[i];
+        System.arraycopy(fixedValues, 0, b, 0, n);
+        for (int k = 0; k < m; k++) {
+            b[fullOf[k]] = sb[k];
         }
     }
 
@@ -564,6 +586,10 @@ final class SparseSystem {
                 sax = c.sax;
                 sb = c.sb;
                 subLu = c.lu;
+                tieSlot = c.tieSlot;
+                tieRow = c.tieRow;
+                tieCol = c.tieCol;
+                resting = c.resting;
                 System.arraycopy(layouts, 0, layouts, 1, k);
                 layouts[0] = c;
                 frozenChanged = false;
@@ -572,7 +598,8 @@ final class SparseSystem {
         }
         newSubLayout();
         System.arraycopy(layouts, 0, layouts, 1, layouts.length - 1);
-        layouts[0] = new SubLayout(frozenHash, frozen.clone(), m, subOf, fullOf, sap, sai, sSlot, sax, sb, subLu);
+        layouts[0] = new SubLayout(frozenHash, frozen.clone(), m, subOf, fullOf, sap, sai, sSlot, sax, sb, subLu,
+            tieSlot, tieRow, tieCol, resting);
     }
 
     private void newSubLayout() {
@@ -584,6 +611,28 @@ final class SparseSystem {
             subOf[i] = frozen[i] ? -1 : k;
             if (!frozen[i]) {
                 fullOf[k++] = i;
+            }
+        }
+        resting = java.util.stream.IntStream.range(0, n).filter(i -> frozen[i] && !pinned[i]).toArray();
+        int ties = 0;
+        for (int round = 0; round < 2; round++) {
+            if (round == 1) {
+                tieSlot = new int[ties];
+                tieRow = new int[ties];
+                tieCol = new int[ties];
+                ties = 0;
+            }
+            for (int j = 0; j < n; j++) {
+                for (int e = ap[j]; frozen[j] && e < ap[j + 1]; e++) {
+                    if (subOf[ai[e]] >= 0) {
+                        if (round == 1) {
+                            tieSlot[ties] = e;
+                            tieRow[ties] = subOf[ai[e]];
+                            tieCol[ties] = j;
+                        }
+                        ties++;
+                    }
+                }
             }
         }
         sap = new int[m + 1];

@@ -413,21 +413,8 @@ public final class BigDies {
         if (clock == null) {
             Die.Builder die = new Die.Builder();
             LogicIc ic = new LogicIc(die);
-            int bias = die.node(LogicIc.NODE_CAPACITANCE, true);
-            Map<String, int[]> ports = new HashMap<>(Map.of("bias", new int[] {die.in(bias)}));
-            die.held(bias);
-            int[] stage = new int[3];
-            for (int i = 0; i < 3; i++) {
-                stage[i] = die.node(STAGE_FARADS, i == 1);
-                die.apart(stage[i]);
-            }
-            for (int i = 0; i < 3; i++) {
-                int from = stage[(i + 2) % 3], current = ic.node(true);
-                ic.fet(true, bias, current, ic.vcc, LogicIc.BETA);
-                ic.fet(true, from, stage[i], current, LogicIc.OUT_BETA);
-                ic.fet(false, from, stage[i], ic.gnd, LogicIc.OUT_BETA);
-            }
-            int clkN = ic.inverter(ic.inverter(stage[2], true)), clk = ic.inverter(clkN, true);
+            Map<String, int[]> ports = new HashMap<>();
+            int clkN = ic.inverter(ic.inverter(paced(die, ic, ports, -1), true)), clk = ic.inverter(clkN, true);
             int d = ic.node(true);
             int[] q = ic.flop(d, clk, clkN, LogicIc.NONE, LogicIc.NONE, LogicIc.NONE, LogicIc.NONE);
             ic.inverter(ic.inverter(q[1], false), d, LogicIc.BETA);
@@ -437,8 +424,54 @@ public final class BigDies {
         return clock;
     }
 
-    /** Of each stage of the {@link #clock}'s ring. */
+    /**
+     * A ring that a resistor paces through the port {@code bias}, at 400 megahertz-ohms over its resistance. With an
+     * {@code on} (-1 for none) it goes round only while that is high.
+     *
+     * @return the last of its stages
+     */
+    private static int paced(Die.Builder die, LogicIc ic, Map<String, int[]> ports, int on) {
+        int bias = die.node(LogicIc.NODE_CAPACITANCE, true);
+        ports.put("bias", new int[] {die.in(bias)});
+        die.held(bias);
+        int[] stage = new int[3];
+        for (int i = 0; i < 3; i++) {
+            stage[i] = die.node(STAGE_FARADS, i == 1);
+            die.apart(stage[i]);
+        }
+        for (int i = 0; i < 3; i++) {
+            int from = stage[(i + 2) % 3], current = ic.node(true), ground = ic.gnd;
+            ic.fet(true, bias, current, ic.vcc, LogicIc.BETA);
+            ic.fet(true, from, stage[i], current, LogicIc.OUT_BETA);
+            if (i == 0 && on >= 0) {
+                ground = ic.node(false);
+                ic.fet(false, on, ground, ic.gnd, LogicIc.OUT_BETA);
+                ic.fet(true, on, stage[0], ic.vcc, RING_BETA);
+            }
+            ic.fet(false, from, stage[i], ground, LogicIc.OUT_BETA);
+        }
+        return stage[2];
+    }
+
+    /** Of each stage of such a ring. */
     static final double STAGE_FARADS = 1.2e-9;
+
+    /**
+     * A serial port (tools/computer/serial.v). Its {@link #paced} oscillator goes round sixteen times a bit, and rests while there is
+     * nothing to do. Ports as in the Verilog, and {@code bias}.
+     */
+    static synchronized Drawn serial() {
+        return MEMORIES.computeIfAbsent("serial", (k) -> {
+            Die.Builder die = new Die.Builder();
+            LogicIc ic = new LogicIc(die);
+            Map<String, int[]> ports = new HashMap<>();
+            Map<String, int[]> inner = Map.of("osc", wires(ic, 1), "osc_on", wires(ic, 1));
+            netlist("serial.net", die, ic, ports, inner);
+            int last = paced(die, ic, ports, inner.get("osc_on")[0]);
+            ic.inverter(ic.inverter(last, true), inner.get("osc")[0], LogicIc.BETA);
+            return new Drawn(die.build(), ports);
+        });
+    }
 
     private static int[] in(Die.Builder die, LogicIc ic, Map<String, int[]> ports, String name, int width, boolean high) {
         int[] n = new int[width], p = new int[width];

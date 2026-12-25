@@ -1908,14 +1908,11 @@ help:   .byte "10 PRINT ", '"', "HI", '"', "  A LINE WITH A NUMBER IS KEPT", 13
         .byte "WIDTH HEIGHT CHAR PEEK LEN ASC VAL", 13
         .byte "CHR$ STR$ LEFT$ RIGHT$ MID$ KEY$", 13, 0
 
-; LOAD name, or LOAD alone for the names there are. A program in here is what the memory held once it had been typed in:
-; its name, how long the rest is, then what images says
+; LOAD name, or LOAD alone for the names there are; what isn't in here is looked for on the tape. A program in here is what
+; the memory held once it had been typed in: its name, how long the rest is, then what images says
 c_load: jsr peek
         beq @names
-        cmp #'"'
-        bne @n
-        inc TI
-@n:     jsr word
+        jsr filename
         ldx #<programs
         ldy #>programs
 @l:     jsr image               ; the next one: its name
@@ -1934,8 +1931,7 @@ c_load: jsr peek
         beq @this
 @next:  jsr after
         bra @l
-@none:  jsr say
-        .byte "THERE IS NO SUCH PROGRAM", 13, 0
+@none:  jmp fromtape
 @names: ldx #<programs
         ldy #>programs
 @p:     jsr image
@@ -1950,7 +1946,9 @@ c_load: jsr peek
         sta S0+1
         jsr after
         bra @p
-@end:   jmp ready
+@end:   jsr say
+        .byte "LOAD TAPE FOR ONE FROM A TAPE", 13, 0
+        jmp ready
 @this:  jsr after               ; (PTR is where the rest begins)
         ldy #0
 @h:     lda (PTR),y
@@ -2068,8 +2066,331 @@ after:  lda (S0)
         tay
         rts
 
-c_save: jsr say
-        .byte "THERE IS NO TAPE RECORDER", 13, 0
+; ---- tapes -------------------------------------------------------------------------------------------------------------
+
+; A program goes on tape as its text, so that a machine whose BASIC makes other code of it can read it as well: a while of
+; ones, marks, the name, how long the text is, another while of ones, the lines (number, text, 0), and two sums over them.
+
+tapemarks: .byte $AA, $56, $65
+LEADER  = 40            ; sixteenths of a second
+GAP     = 24
+
+; the name at TI, in quotes or not, goes to WORD
+filename: jsr peek
+        cmp #'"'
+        bne @n
+        inc TI
+@n:     ldx #8
+@z:     stz WORD,x
+        dex
+        bpl @z
+        ldx TI
+        ldy #0
+@l:     lda LINE,x
+        beq @r
+        cmp #'"'
+        beq @r
+        cmp #'a'
+        bcc @k
+        cmp #'z'+1
+        bcs @k
+        eor #$20
+@k:     sta WORD,y
+        inx
+        iny
+        cpy #8
+        bne @l
+@r:     rts
+
+; is there a serial port? It says back what is written there
+hastape: lda #1
+        jsr @is
+        lda #2
+        jsr @is
+        lda #0
+@is:    sta SSET
+        eor SSET
+        and #3
+        bne @no
+        rts
+@no:    jsr say
+        .byte "THERE IS NO TAPE CARD", 13, 0
+        jmp ready
+
+c_save: jsr filename
+        jsr hastape
+        inc RUNS                ; (so that it can be stopped)
+        lda WORD
+        bne @named
+        ldx #7
+@d:     lda @unnamed,x
+        sta WORD,x
+        dex
+        bpl @d
+@named: jsr @first              ; how long is it all?
+        stz N0
+        stz N0+1
+@size:  jsr @more
+        beq @sized
+        ldy #L_TEXT
+@c:     lda (S0),y
+        beq @z
+        iny
+        bra @c
+@z:     tya
+        sec
+        sbc #L_TEXT-3
+        clc
+        adc N0
+        sta N0
+        bcc @k
+        inc N0+1
+@k:     jsr @next
+        bra @size
+@unnamed: .byte "PROGRAM", 0
+@sized: lda N0
+        ora N0+1
+        bne @some
+        jsr say
+        .byte "THERE IS NO PROGRAM", 13, 0
+        jmp ready
+@some:  jsr say
+        .byte "PRESS RECORD, THEN RETURN", 13, 0
+        lda N0                  ; (waiting uses N0)
+        pha
+        lda N0+1
+        pha
+        jsr waitkey
+        lda KEYT
+        jsr say
+        .byte "SAVING ", 0
+        ldx #0
+@w:     lda WORD,x
+        beq @e
+        jsr putw
+        inx
+        cpx #8
+        bne @w
+@e:     jsr newline
+        lda #2
+        sta SSET
+        lda #LEADER
+        jsr waitfor
+        ldx #0
+@m:     lda tapemarks,x
+        jsr send
+        inx
+        cpx #3
+        bne @m
+        ldx #0
+@n:     lda WORD,x
+        jsr send
+        inx
+        cpx #8
+        bne @n
+        plx
+        pla
+        jsr send
+        txa
+        jsr send
+        lda #GAP
+        jsr waitfor
+        stz SUM
+        stz SUM+1
+        jsr @first
+@line:  jsr @more
+        beq @sum
+        ldy #L_NUM
+        lda (S0),y
+        jsr sendsum
+        iny
+        lda (S0),y
+        jsr sendsum
+        ldy #L_TEXT
+@t:     lda (S0),y
+        jsr sendsum
+        iny
+        cmp #0
+        bne @t
+        jsr @next
+        bra @line
+@sum:   lda SUM
+        jsr send
+        lda SUM+1
+        jsr send
+@all:   lda SSET
+        and #$20
+        beq @all
+        lda #8
+        jsr waitfor
+        stz SSET
+        jsr say
+        .byte "SAVED. PRESS STOP", 13, 0
+        jmp ready
+@first: lda HEADB
+        ldx HEADB+1
+        bra @at
+; Z if S0 is past the last line
+@more:  ldy #L_NUM+1
+        lda (S0),y
+        inc a
+        rts
+@next:  ldy #1
+        lda (S0),y
+        tax
+        lda (S0)
+@at:    sta S0
+        stx S0+1
+        rts
+
+; sends A, and counts it in the sums
+sendsum: pha
+        clc
+        adc SUM
+        sta SUM
+        clc
+        adc SUM+1
+        sta SUM+1
+        pla
+send:   bit SSET
+        bvc send
+        sta SDATA
+        rts
+
+waitfor: ldx #0
+        jmp wait
+
+receive: bit SSET
+        bpl receive
+        lda SDATA
+        rts
+
+fromtape: jsr hastape
+        inc RUNS
+        jsr say
+        .byte "PRESS PLAY ON THE TAPE", 13, 0
+        lda #1
+        sta SSET
+@hunt:  jsr receive             ; the marks
+@m1:    cmp tapemarks
+        bne @hunt
+        jsr receive
+        cmp tapemarks+1
+        bne @m1
+        jsr receive
+        cmp tapemarks+2
+        bne @m1
+        ldx #0
+        stz T0                  ; is it another one's name?
+@n:     jsr receive
+        sta TEMPS,x
+        eor WORD,x
+        ora T0
+        sta T0
+        inx
+        cpx #8
+        bne @n
+        jsr receive
+        sta N0
+        jsr receive
+        sta N0+1
+        ldx #4                  ; TAPE is whatever comes
+@a:     lda WORD,x
+        cmp @tape,x
+        bne @o
+        dex
+        bpl @a
+        stz T0
+@o:     jsr say
+        .byte "FOUND ", 0
+        ldx #0
+@p:     lda TEMPS,x
+        beq @q
+        jsr putw
+        inx
+        cpx #8
+        bne @p
+@q:     jsr newline
+        lda T0
+        bne @hunt
+        jsr new
+        sec                     ; its text goes to the end of the memory
+        lda #<RAMEND
+        sbc N0
+        sta S1
+        sta TAPE
+        sta ATOP
+        lda #>RAMEND
+        sbc N0+1
+        sta S1+1
+        sta TAPE+1
+        sta ATOP+1
+        cmp #>HEAP+3
+        bcs @room
+        stz SSET
+        jmp e_mem
+@tape:  .byte "TAPE", 0
+@room:  stz SUM
+        stz SUM+1
+@b:     lda SSET                ; (no more than 46 cycles a byte)
+        bmi @got
+        and #8
+        bne @b
+        bra @bad
+@got:   lda SDATA
+        sta (S1)
+        clc
+        adc SUM
+        sta SUM
+        clc
+        adc SUM+1
+        sta SUM+1
+        inc S1
+        bne @b
+        inc S1+1
+        bpl @b
+        jsr receive
+        cmp SUM
+        bne @bad
+        jsr receive
+        cmp SUM+1
+        bne @bad
+        stz SSET
+        jsr say
+        .byte "LOADING", 0
+@line:  lda TAPE+1              ; line by line it becomes a program
+        bmi @done
+        lda #'.'
+        jsr putw
+        jsr @take
+        sta LN
+        jsr @take
+        sta LN+1
+        ldx #0
+@t:     jsr @take
+        sta LINE,x
+        inx
+        cmp #0
+        bne @t
+        stz TI
+        lda TAPE
+        sta ATOP
+        lda TAPE+1
+        sta ATOP+1
+        jsr enter
+        bra @line
+@done:  jsr clear
+        jsr newline
+        jmp ready
+@take:  lda (TAPE)
+        inc TAPE
+        bne @r
+        inc TAPE+1
+@r:     ora #0
+        rts
+@bad:   jsr new
+        jsr say
+        .byte "TAPE ERROR. TRY AGAIN", 13, 0
         jmp ready
 
         .align 256

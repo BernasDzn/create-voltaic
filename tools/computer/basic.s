@@ -16,6 +16,8 @@ KEYT    = $8101         ; the last key, bit 7 up if it hadn't been taken, and ta
 BEAT    = $8102         ; sixteenths of a second, the low byte
 HELD    = $8103         ; the keys held down; written, what wakes the processor: 1 a key, 2 a sixteenth of a second
 WIRES   = $8200         ; eight wires out, eight in
+SDATA   = $8300         ; the serial port (serial.v), with a tape recorder on it: a byte
+SSET    = $8301         ; written, 1 listens, 2 sends; read, 7 one came, 6 one can go, 5 all went, 3 there is a signal
 
 ; ---- memory ------------------------------------------------------------------------------------------------------------
 
@@ -82,6 +84,8 @@ IFTI    = $6C
 IFFIX   = $6D
 FIXES   = $60           ; five addresses
 RUNJ    = $72           ; a jump to the first line
+TAPE    = $76           ; where the text from a tape is being read
+SUM     = $78           ; its sums
 VARS    = $80           ; 64 numbers: A to Z, then those with names
 
 LINE    = $0201         ; the line being read, its length before it
@@ -131,6 +135,7 @@ reset:  sei
         stz HELD
         stz WIRES
         stz OUTS
+        stz SSET
         stz COL                 ; (a screen that has just been switched on may miss the first)
         jsr settle
         stz COL
@@ -181,7 +186,8 @@ warm:   jsr say
         jsr say
         .byte " BYTES FREE", 13, 0
 
-ready:  jsr fresh
+ready:  stz SSET
+        jsr fresh
         jsr say
         .byte "READY.", 13, 0
 main:   ldx #$FF

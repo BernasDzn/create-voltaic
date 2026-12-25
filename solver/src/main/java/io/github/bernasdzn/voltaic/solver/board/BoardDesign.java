@@ -384,7 +384,9 @@ public final class BoardDesign {
         EPROM("U27256", "VT27256", "computer", rows(28, 6),
             "VPP A12 A7 A6 A5 A4 A3 A2 A1 A0 D0 D1 D2 GND D3 D4 D5 D6 D7 /CE A10 /OE A11 A9 A8 A13 A14 VCC"),
         /** A clock whose speed one resistor from SET to ground sets: 200 megahertz-ohms over the resistance. */
-        CLOCK("U1799", "VT1799", "computer", inLine(4), "VCC GND SET OUT");
+        CLOCK("U1799", "VT1799", "computer", inLine(4), "VCC GND SET OUT"),
+        /** A serial port: bytes in and out over one wire each way, at 25 megahertz-ohms over the resistance from SET to ground. */
+        SERIAL_PORT("U6850", "VT6850", "computer", DIP18, "D0 D1 D2 D3 D4 D5 D6 D7 GND A0 R/W /CS PHI2 /RES SET RX TX VCC");
 
         public final String code;
         public final double defaultValue;

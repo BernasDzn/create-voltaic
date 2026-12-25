@@ -23,12 +23,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.PinKind;
+import io.github.bernasdzn.voltaic.solver.element.MagneticTape;
 import io.github.bernasdzn.voltaic.solver.element.Waveform;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SignalSourceDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.TapeHeadDevice;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -203,6 +205,42 @@ class BoardBusTest {
         assertEquals(5, outputs.pinVoltage(pin(outputs, "OUT 1")), 0.3);
         assertEquals(0, outputs.pinVoltage(pin(outputs, "OUT 2")), 0.2);
         assertEquals(5, inputs.pinVoltage(pin(inputs, "IN 6")), 0.3);
+        on.forEach(b -> assertFalse(b.burnt(), () -> b.design().name() + ": " + b.burnCause()));
+    }
+
+    /** A program goes to a tape recorder's head through the tape board, and comes back: levels out, a coil's millivolts back. */
+    @Test
+    void aProgramComesBackFromATape() throws IOException {
+        List<BoardDesign> boards = new ArrayList<>();
+        for (String n : List.of("processor", "memory", "program", "clock", "tape")) {
+            boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve(n + ".pcb")).trim()));
+        }
+        LedScreen screen = new LedScreen(2, 2, Programs.font());
+        Keyboard keyboard = new Keyboard();
+        plugIn(boards, screen, keyboard);
+        BoardDevice card = on.get(4);
+        wire(supply, 0, on.get(1), "VCC");
+        wire(supply, 1, on.get(1), "GND");
+        TapeHeadDevice head = add(new TapeHeadDevice(SUPPLY + 1));
+        wire(head, TapeHeadDevice.RECORD, card, "TO TAPE");
+        wire(head, TapeHeadDevice.PLAY, card, "FROM TAPE");
+        wire(head, TapeHeadDevice.COMMON, card, "GND");
+        MagneticTape tape = new MagneticTape();
+        waitFor(screen, "READY.");
+        keyboard.feed("10 print 6*7\rsave \"sum\"\r");
+        waitFor(screen, "PRESS RECORD, THEN RETURN");
+        head.run(tape, 0, MagneticTape.CELLS_PER_SECOND, true);
+        keyboard.feed("\r");
+        waitFor(screen, "SAVED. PRESS STOP");
+        head.run(tape, 0, 0, false);
+        keyboard.feed("new\rcls\rrun\rload \"sum\"\r");
+        waitFor(screen, "PRESS PLAY ON THE TAPE");
+        head.run(tape, 0, MagneticTape.CELLS_PER_SECOND, false);
+        waitFor(screen, "LOADING.");
+        head.run(tape, 0, 0, false);
+        assertFalse(screen.text().contains("42"), "it was forgotten");
+        keyboard.feed("run\r");
+        waitFor(screen, "42");
         on.forEach(b -> assertFalse(b.burnt(), () -> b.design().name() + ": " + b.burnCause()));
     }
 

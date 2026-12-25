@@ -124,6 +124,11 @@ public class TapeHeadDevice extends Device {
         return place;
     }
 
+    /** Whether there is a tape and it moves. */
+    public boolean isRunning() {
+        return tape != null && speed > 0;
+    }
+
     public boolean isRecording() {
         return recording;
     }

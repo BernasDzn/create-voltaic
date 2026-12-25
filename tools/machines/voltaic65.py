@@ -121,7 +121,34 @@ def inputs():
     return b
 
 
-CARDS = {'processor': processor, 'memory': memory, 'program': program, 'clock': clock, 'outputs': outputs, 'inputs': inputs}
+def tape():
+    """The serial port at $8300, with what it takes to have a tape recorder's head on it. Going out, 1.2 mA or nothing leaves the
+    tape magnetised all one way or all the other. Coming in, the coil gives a pulse of some 35 mV each time that changes, up or
+    down: a transistor makes volts of it, and the port's own input, which takes a volt and a half to change its mind, the levels."""
+    b = card('Tape Card')
+    b.part('SERIAL_PORT', {f'D{i}': D[i] for i in range(8)}
+           | {'A0': 'a0', 'R/W': 'rw', '/CS': 'cs', 'PHI2': 'phi2', '/RES': 'res', 'SET': 'set', 'RX': 'rx', 'TX': 'tx'})
+    b.r('39k', 'set', 'gnd')
+    b.part('DECODER_3TO8', {'A': 'a8', 'B': 'a9', 'C': 'vcc', 'G1': 'vcc', '/G2A': 'io', '/G2B': 'io', '/Y7': 'cs'}
+           | {f'/Y{i}': None for i in range(7)})
+    b.r('3.9k', 'tx', 'rec')
+    b.c('1u', 'play', 'in')
+    b.r('680k', 'rx', 'in')
+    b.r('4.7k', 'vcc', 'rx')
+    b.part('NPN', {'B': 'in', 'C': 'rx', 'E': 'e'}, 200)
+    b.r('47', 'e', 'gnd')
+    b.c('22n', 'rx', 'gnd')
+    b.r('470', 'on', 'gnd')
+    b.led('yellow', 'tx', 'on', at=(15, 1, 1))
+    b.pin('OUT', 'rec', 'TO TAPE')
+    b.pin('IN', 'play', 'FROM TAPE')
+    for n in D:
+        b.pin('OUT', n)
+    bus(b, 'rw', 'phi2', 'io', 'res', address=(0, 8, 9))
+    return b
+
+
+CARDS = {'processor': processor, 'memory': memory, 'program': program, 'clock': clock, 'outputs': outputs, 'inputs': inputs, 'tape': tape}
 
 if __name__ == '__main__':
     import os

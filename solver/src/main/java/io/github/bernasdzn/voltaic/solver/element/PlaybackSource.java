@@ -353,7 +353,9 @@ public class PlaybackSource extends VoltageSource {
             return null;
         }
         double t0 = recT[0], t1 = recT[n - 1];
-        int count = (int) Math.floor((t1 - t0) * RATE) + 1;
+        // (a tick is a whole number of samples, but for rounding: one short, and a square wave that turned over in the last
+        // would be taken for a jump between ticks and faded out over the next)
+        int count = (int) Math.floor((t1 - t0) * RATE + 1e-3) + 1;
         double[] out = new double[count];
         int j = 0;
         double mean = 0;

@@ -71,6 +71,10 @@ final class LogicIc implements Dissipates {
     final int vcc;
     final int gnd;
     final List<Mosfet> transistors = new ArrayList<>();
+    /** Those of them that are solved in the circuit's own matrix, while {@link Circuit#apart()} was as it is remembered here. */
+    private Mosfet[] here;
+    private Object hereWhile;
+    private int hereOf;
 
     /** The big die behind these pads (see {@link BigChips}), or null. */
     Circuit.PlacedDie inside;
@@ -443,14 +447,7 @@ final class LogicIc implements Dissipates {
         int out = node(true);
         int up = vcc, down = gnd;
         if (in.length == 1) {
-            int p = node(true), n = node(true);
-            fet(true, in[0], p, vcc, INPUT_BETA);
-            fet(true, in[0], out, p, INPUT_BETA);
-            fet(true, out, gnd, p, HOLD_BETA);
-            fet(false, in[0], n, gnd, INPUT_BETA);
-            fet(false, in[0], out, n, INPUT_BETA);
-            fet(false, out, vcc, n, HOLD_BETA);
-            return out;
+            return schmitt(in[0], HOLD_BETA);
         }
         // a NAND of Schmitt triggers: the inputs' pull-ups side by side, their pull-downs in series
         for (int i = 0; i < in.length; i++) {
@@ -470,12 +467,24 @@ final class LogicIc implements Dissipates {
         return out;
     }
 
+    /** An inverting Schmitt trigger whose holding transistors have a gain of {@code hold}: the more, the further apart its thresholds. */
+    int schmitt(int in, double hold) {
+        int out = node(true), p = node(true), n = node(true);
+        fet(true, in, p, vcc, INPUT_BETA);
+        fet(true, in, out, p, INPUT_BETA);
+        fet(true, out, gnd, p, hold);
+        fet(false, in, n, gnd, INPUT_BETA);
+        fet(false, in, out, n, INPUT_BETA);
+        fet(false, out, vcc, n, hold);
+        return out;
+    }
+
     /**
      * Of a Schmitt trigger's transistors: small ones, as its input may take its time. Until it
      * flips, supply current runs through the holding transistors; at the size of the others a
      * slow oscillator on 12 V drew 85 mA there, and the chip died of the heat.
      */
-    private static final double INPUT_BETA = BETA * 0.04;
+    static final double INPUT_BETA = BETA * 0.04;
     /** Of its holding transistors: they set how far apart its thresholds are. */
     private static final double HOLD_BETA = INPUT_BETA * 0.6;
 
@@ -598,10 +607,13 @@ final class LogicIc implements Dissipates {
     @Override
     public double dissipation() {
         double w = 0;
-        for (Mosfet m : transistors) {
-            if (!circuit.isApart(m)) {
-                w += Math.abs(m.power());
-            }
+        if (here == null || circuit.apart() != hereWhile || transistors.size() != hereOf) {
+            hereWhile = circuit.apart();
+            hereOf = transistors.size();
+            here = transistors.stream().filter(m -> !circuit.isApart(m)).toArray(Mosfet[]::new);
+        }
+        for (Mosfet m : here) {
+            w += Math.abs(m.power());
         }
         w += circuit.wattsApart(this);
         for (Element e : others) {
