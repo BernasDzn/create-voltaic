@@ -1,0 +1,12 @@
+fe4c88eedf22e9266e3ed5154ca34937
+gnd vcc
+gnd q5 a5 a6 q6 q1 a1 a0 q0 gnd show q2 a2 a3 q3 q4 a4 a7 q7 vcc
+gnd k7 k6 k5 k4 k0 k3 k1 k2
+q0 k0
+q1 k1
+q2 k2
+q3 k3
+q4 k4
+q5 k5
+q6 k6
+q7 k7

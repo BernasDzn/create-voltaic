@@ -1,0 +1,14 @@
+13e7b99e027abc32c3f136c91a712717
+vcc gnd
+rw a9 phi2 io a8 vcc show gnd - - - - - - - vcc
+show in0 d5 in2 d4 in1 d7 in3 d6 gnd in6 d3 in7 d1 in4 d2 in5 d0 show vcc
+vcc h6 h5 h7 h4 h1 h3 h2 h0
+- in0 h0
+- in1 h1
+- in2 h2
+- in3 h3
+- in4 h4
+- in5 h5
+- in6 h6
+- in7 h7
+h7 in7

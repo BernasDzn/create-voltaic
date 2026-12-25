@@ -19,6 +19,9 @@ package io.github.bernasdzn.voltaic.gametest;
 
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.PanelLayout;
+import io.github.bernasdzn.voltaic.content.bus.KeyboardBlockEntity;
+import io.github.bernasdzn.voltaic.content.bus.LedScreenBlock;
+import io.github.bernasdzn.voltaic.content.bus.LedScreenBlockEntity;
 import io.github.bernasdzn.voltaic.content.recorder.TapeRecorderBlock;
 import io.github.bernasdzn.voltaic.content.recorder.TapeRecorderBlockEntity;
 import io.github.bernasdzn.voltaic.sound.SoundStreams;
@@ -26,10 +29,12 @@ import io.github.bernasdzn.voltaic.sound.Voices;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
+import io.github.bernasdzn.voltaic.solver.board.LedScreen;
 import io.github.bernasdzn.voltaic.util.Placement;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -63,6 +68,8 @@ import net.minecraft.world.phys.Vec3;
  *   state X Y Z PROPERTY VALUE WITHIN           a block state property
  *   block X Y Z BLOCK WITHIN                    what block stands there
  *   put X Y Z ITEM COUNT                        a stack in the first slot of a container
+ *   type X Y Z TEXT                             on a keyboard, \\r for its return key
+ *   screen X Y Z PATTERN  WITHIN                a computer's screen says something this regular expression finds
  *   note X Y Z PITCH                            a note block's harp sounds at a place, pitch 0.5 to 2
  *   loop                                        the lines from here on are played again and again
  * </pre>
@@ -188,7 +195,8 @@ public final class MachineScript {
             }
             case "press" -> {
                 BlockPos p = pos(w, 1);
-                click(p, TapeRecorderBlock.keyAt(level.getBlockState(p), p, TapeRecorderBlockEntity.Key.valueOf(w[4])));
+                BlockState state = level.getBlockState(p);
+                click(p, TapeRecorderBlock.keyAt(state, p, TapeRecorderBlockEntity.Key.valueOf(w[4])), state.getValue(Placement.HORIZONTAL_FACING));
                 return true;
             }
             case "voice" -> {
@@ -215,6 +223,19 @@ public final class MachineScript {
                 double rms = loud == null ? 0 : loud;
                 return check(l, waited, rms >= Double.parseDouble(w[4]) && rms <= Double.parseDouble(w[5]),
                     String.format(Locale.ROOT, "plays at %.3f", rms));
+            }
+            case "type" -> {
+                ((KeyboardBlockEntity) level.getBlockEntity(pos(w, 1))).keys()
+                    .feed(l.substring(String.join(" ", w[0], w[1], w[2], w[3], "").length()).replace("\\r", "\r"));
+                return true;
+            }
+            case "screen" -> {
+                BlockPos p = pos(w, 1);
+                LedScreenBlock.Whole whole = LedScreenBlock.whole(level, p, level.getBlockState(p));
+                LedScreen screen = whole == null ? null : ((LedScreenBlockEntity) level.getBlockEntity(whole.home())).screen();
+                String text = screen == null ? "" : screen.text();
+                String pattern = l.substring(String.join(" ", w[0], w[1], w[2], w[3], "").length(), l.lastIndexOf(' '));
+                return check(l, waited, Pattern.compile(pattern).matcher(text).find(), "says " + text.replaceAll("\\s+", " "));
             }
             case "note" -> {
                 level.playSound(null, pos(w, 1), SoundEvents.NOTE_BLOCK_HARP.value(), SoundSource.RECORDS, 3, Float.parseFloat(w[4]));
@@ -290,8 +311,12 @@ public final class MachineScript {
     }
 
     private void click(BlockPos p, Vec3 hit) {
+        click(p, hit, Direction.NORTH);
+    }
+
+    private void click(BlockPos p, Vec3 hit, Direction side) {
         BlockState state = level.getBlockState(p);
-        state.useWithoutItem(level, player, new BlockHitResult(hit, Direction.NORTH, p, false));
+        state.useWithoutItem(level, player, new BlockHitResult(hit, side, p, false));
     }
 
     private BlockPos pos(String[] w, int i) {

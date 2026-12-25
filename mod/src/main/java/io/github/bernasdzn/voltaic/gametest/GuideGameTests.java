@@ -20,10 +20,12 @@ package io.github.bernasdzn.voltaic.gametest;
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.guide.GuideBook;
 import io.github.bernasdzn.voltaic.guide.GuideCheck;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.minecraft.gametest.framework.GameTest;
@@ -71,6 +73,16 @@ public final class GuideGameTests {
                 + (wrong.isEmpty() ? "" : wrong.get(0)));
         } catch (IOException e) {
             throw new IllegalStateException(e);
+        }
+        h.succeed();
+    }
+
+    /** Every part with a type number on it has its model on a placed board: one without is a magenta cube there. */
+    @GameTest(template = "bench")
+    public static void chipsHaveTheirModels(GameTestHelper h) {
+        for (BoardDesign.Kind kind : BoardDesign.Kind.values()) {
+            String model = "/assets/voltaic/models/block/board/" + kind.name().toLowerCase(Locale.ROOT) + ".json";
+            h.assertTrue(!kind.isIntegrated() || Voltaic.class.getResource(model) != null, "no " + model);
         }
         h.succeed();
     }

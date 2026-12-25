@@ -1,11 +1,12 @@
-"""The Voltaic-65: a home computer that is switched on and programmed in BASIC.
+"""The Voltaic-65: a home computer that is switched on and programmed in BASIC, in a hall one walks about in.
 
 Its boards are plugged into one bus, whose wires join their pins by name, so all of them are one circuit: a processor of the
-65C02's kind, 32 KB of memory from $0000, 24 KB of programs from $A000, a clock with a knob, and eight wires out to the world
-and eight in ($8200). The screen ($8000) and the keyboard ($8100) are plugged into the bus as well.
-
+65C02's kind, 32 KB of memory from $0000, 24 KB of programs from $A000, a clock with a knob, eight wires out to the world
+and eight in ($8200), and a serial port with a tape recorder on it ($8300). The screen ($8000) and the keyboard ($8100) are
+plugged into the bus as well, and so are lamps that show what is on it.
 """
-from pcb import Board
+from pcb import Board, lettering
+from schematic import Schematic
 
 A = [f'a{i}' for i in range(16)]
 D = [f'd{i}' for i in range(8)]
@@ -22,6 +23,49 @@ def bus(b, *nets, address=()):
     for n in [A[i] for i in address] + list(nets):
         b.pin('IN', n, {'res': '/RES', 'irq': '/IRQ', 'nmi': '/NMI', 'io': '/IO'}.get(n))
     b.power()
+
+
+def supply():
+    """Where the bus gets its five volts, with a store for when much is wanted at once, and a meter."""
+    b = card('Power Card')
+    b.part('ELECTROLYTIC', ['vcc', 'gnd'], '220u')
+    b.part('ELECTROLYTIC', ['vcc', 'gnd'], '220u')
+    b.part('TVS', ['vcc', 'gnd'], 6)
+    b.part('VOLTMETER', ['vcc', 'gnd'], 10, at=(6, 4, 0))
+    b.r('470', 'vcc', 'on')
+    b.led('green', 'on', 'gnd', at=(15, 1, 1))
+    b.pin('GND', 'gnd', 'GND', at=(5, 14))
+    b.pin('VCC', 'vcc', 'VCC', at=(10, 14))
+    return b
+
+
+def lamps(name, bits, colour, beats=False):
+    """Eight lamps for eight wires of the bus. They show how those stood when SHOW last went up: an eye can't follow twelve
+    thousand cycles a second, but it can six of them, one in 2048. One of the cards counts."""
+    b = card(name)
+    b.part('OCTAL_FLIP_FLOP', {f'D{i + 1}': n for i, n in enumerate(bits)} | {f'Q{i + 1}': f'q{i}' for i in range(8)}
+           | {'/OE': 'gnd', 'CLK': 'show'})
+    b.part('RESISTOR_NETWORK', ['gnd'] + [f'k{i}' for i in range(8)], 330)
+    for i in range(8):
+        b.led(colour, f'q{i}', f'k{i}', at=(14 - 2 * i, 2, 1))
+    if beats:
+        b.part('RIPPLE_COUNTER', {'CLK': 'phi2', 'Q11': 'show'} | {f'Q{i}': None for i in range(1, 13) if i != 11})
+        b.pin('IN', 'phi2')
+    b.pin('OUT' if beats else 'IN', 'show')
+    bus(b, *bits)
+    return b
+
+
+def lamps_high():
+    return lamps('Address Lamps A15-A8', A[8:], 'red')
+
+
+def lamps_low():
+    return lamps('Address Lamps A7-A0', A[:8], 'red')
+
+
+def lamps_data():
+    return lamps('Data Lamps D7-D0', D, 'yellow', beats=True)
 
 
 def processor():
@@ -72,7 +116,7 @@ def clock():
     b = card('Clock Card')
     b.part('CLOCK', {'SET': 'set', 'OUT': 'phi2'})
     b.r('10k', 'set', 'slow')
-    b.part('POT', ['gnd', 'gnd', 'slow'], '47k', at=(15, 5, 1))
+    b.part('POT', ['gnd', 'gnd', 'slow'], '47k', at=(15, 5, 1))  # (part 2: see machine)
     b.r('10k', 'vcc', 'rc')
     b.part('ELECTROLYTIC', ['rc', 'gnd'], '1u')
     b.r('100', 'rc', 'push')
@@ -104,17 +148,20 @@ def outputs():
 
 
 def inputs():
-    """Eight wires from the world, read at $8200."""
+    """Eight wires from the world, read at $8200, a switch for each on the board, and a reed for the eighth that closes while the
+    board gets redstone."""
     b = card('Input Card')
     b.part('DECODER_3TO8', {'A': 'rw', 'B': 'a9', 'C': 'phi2', 'G1': 'vcc', '/G2A': 'io', '/G2B': 'a8', '/Y7': 'show'}
            | {f'/Y{i}': None for i in range(7)})
     names = ['1A1', '1A2', '1A3', '1A4', '2A1', '2A2', '2A3', '2A4']
     b.part('OCTAL_BUFFER', {n: f'in{i}' for i, n in enumerate(names)} | {n.replace('A', 'Y'): D[i] for i, n in enumerate(names)}
            | {'1/OE': 'show', '2/OE': 'show'})
+    # through a kilohm: whatever is wired to the pin has the last word
+    b.part('RESISTOR_NETWORK', ['vcc'] + [f'h{i}' for i in range(8)], '1k')
     for i in range(8):
+        b.part('SLIDE_SWITCH', [None, f'in{i}', f'h{i}'], at=(2 * i, 3, 3))
         b.pin('IN', f'in{i}', f'IN {i + 1}')
-    b.r('470', 'vcc', 'on')
-    b.led('green', 'on', 'gnd', at=(15, 1, 1))
+    b.part('REDSTONE_RELAY', ['h7', 'in7'])
     for n in D:
         b.pin('OUT', n)
     bus(b, 'rw', 'phi2', 'io', address=(8, 9))
@@ -140,19 +187,255 @@ def tape():
     b.c('22n', 'rx', 'gnd')
     b.r('470', 'on', 'gnd')
     b.led('yellow', 'tx', 'on', at=(15, 1, 1))
-    b.pin('OUT', 'rec', 'TO TAPE')
-    b.pin('IN', 'play', 'FROM TAPE')
+    # by the names of the recorder's posts, in their order
+    b.pin('OUT', 'rec', 'REC', at=(4, 15))
+    b.pin('IN', 'play', 'PLAY', at=(8, 15))
+    b.pin('GND', 'gnd', 'COM', at=(12, 15))
     for n in D:
         b.pin('OUT', n)
     bus(b, 'rw', 'phi2', 'io', 'res', address=(0, 8, 9))
     return b
 
 
-CARDS = {'processor': processor, 'memory': memory, 'program': program, 'clock': clock, 'outputs': outputs, 'inputs': inputs, 'tape': tape}
+def machine(m):
+    for name, drawing in (('power', 'supply'), ('clock', 'clock'), ('high', 'lamps_high'), ('low', 'lamps_low'), ('data', 'lamps_data'),
+                          ('processor', 'processor'), ('memory', 'memory'), ('program', 'program'),
+                          ('tape', 'tape'), ('inputs', 'inputs'), ('outputs', 'outputs')):
+        m.board(name, drawing)
+    # two thirds of the way up: twelve thousand beats a second or so
+    m.controls['clock'] = {m.part('clock', 'T'): 0.8}
+    m.bus(*m.boards)
+    m.deck('deck')
+    for post in ('REC', 'PLAY', 'COM'):
+        m.net(f'tape.{post}', f'deck.{post}')
+    m.spare('processor./IRQ', 'processor./NMI')  # (the keyboard is on them)
+    m.spare(*(f'outputs.OUT {i}' for i in range(1, 9)), *(f'inputs.IN {i}' for i in range(1, 9)))
 
-if __name__ == '__main__':
-    import os
-    import sys
-    for n in sys.argv[1:] or CARDS:
-        f = CARDS[n]
-        f().write(os.path.join(os.path.dirname(os.path.abspath(__file__)), f'../../docs/layouts/voltaic65/{n}.pcb'), 40)
+
+# ---- the hall -----------------------------------------------------------------------
+#
+# One comes in from the north, up three steps, onto a floor with the bus under glass: a duct down the middle and a branch to
+# every cabinet. The cabinets are niches three boards wide and two high, their backs all backplane, with a name over each:
+# to the left what makes it run, to the right how it meets the world. The desk with the screen is at the far end.
+
+WIDE, HIGH, LONG = 13, 11, 25
+FLOOR = 2                       # the layer one walks on
+BAYS = (6, 10, 14, 18)          # the middles of the cabinets
+POSTS = (4, 8, 12, 16, 20)      # what stands between them
+IRON, DARK, STONE = 'create:industrial_iron_block', 'create:polished_cut_deepslate', 'create:cut_deepslate_bricks'
+PANEL, GLASS, WINDOW = 'create:andesite_casing', 'create:framed_glass', 'create:industrial_iron_window'
+LIGHT = 'ochre_froglight'
+
+
+def plaque(*words):
+    """A plate with nothing but words on it: (height, size, text)."""
+    return 'VB2|5.0|Plaque|1|' + ';'.join(lettering((7, y, 0, float(size), text)) for y, size, text in words) + '|'
+
+
+class Side:
+    """One side of the aisle: cells by how far they are from its middle, and cabinets."""
+
+    def __init__(self, s, way):
+        self.s, self.way = s, way
+        self.facing, self.back = ('west', 'east') if way > 0 else ('east', 'west')
+
+    def x(self, out):
+        return 6 + self.way * out
+
+    def slot(self, bay, column, row):
+        """A cabinet's place for a card: column 0 to 2 from the viewer's left, row 0 the upper one."""
+        return self.x(3), FLOOR + 3 - row, bay + self.way * (column - 1)
+
+    def point(self, across, up, out):
+        """A place in a block, from its lower corner to the viewer's left, `out` in from the side that looks at the aisle."""
+        return (out, up, across) if self.way > 0 else (1 - out, up, 1 - across)
+
+    def card(self, m, name, bay, column, row):
+        self.s.board(name, m.text(name), self.slot(bay, column, row), facing=self.facing, controls=m.controls[name])
+
+
+def shell(s):
+    """The building: a plinth with the bus's channel in it, walls with a post between every two cabinets, a nave with windows
+    over them, and a roof with a skylight."""
+    s.fill(0, 0, 3, WIDE - 1, FLOOR, LONG - 1, STONE)
+    s.fill(3, FLOOR, 4, 9, FLOOR, LONG - 2, DARK)
+    for x in (0, 1, 11, 12):
+        for z in range(3, LONG):
+            post = z in (3, *POSTS, LONG - 1)
+            if x in (1, 11):
+                s.fill(x, FLOOR + 1, z, x, 7, z, IRON if post else PANEL)
+            elif post:
+                s.fill(x, FLOOR + 1, z, x, 7, z, IRON)
+    # the ends
+    for z in (3, LONG - 1):
+        s.fill(2, FLOOR + 1, z, 10, 9, z, PANEL)
+        for x in (2, 4, 8, 10):
+            s.fill(x, FLOOR + 1, z, x, 7, z, IRON)
+        s.fill(0, 7, z, 12, 7, z, IRON)
+        s.fill(3, 8, z, 9, 9, z, IRON)
+        s.fill(4, 8, z, 8, 9, z, WINDOW)
+        for x in (2, 10):
+            s.fill(x, 8, z, x, 9, z, 'air')
+    # over the cabinets a low roof, in the middle a high one
+    for z in range(3, LONG):
+        for x in (0, 1, 2, 10, 11, 12):
+            s.set(x, 8, z, 'create:polished_cut_deepslate_slab', type='bottom', waterlogged=False)
+        for x in (3, 9):
+            if z not in (3, LONG - 1):
+                s.fill(x, 8, z, x, 9, z, IRON if z in POSTS else WINDOW)
+        for x in range(2, 11):
+            s.set(x, 10, z, IRON if x in (3, 4, 8, 9) else GLASS if 5 <= x <= 7 and z not in (3, *POSTS, LONG - 1) else IRON)
+        for x in (2, 10):
+            s.set(x, 10, z, 'create:polished_cut_deepslate_slab', type='bottom', waterlogged=False)
+    for z in POSTS:
+        for x in range(4, 9):
+            s.set(x, 9, z, 'create:metal_girder', axis='x', x=True, z=False, top=False, bottom=False, waterlogged=False)
+    # the way in
+    s.fill(5, FLOOR + 1, 3, 7, FLOOR + 3, 3, 'air')
+    for z in range(3):
+        for x in range(4, 9):
+            s.fill(x, 0, z, x, z, z, STONE)
+            s.set(x, z, z, 'create:polished_cut_deepslate_stairs', facing='south', half='bottom', shape='straight', waterlogged=False)
+        for x in (3, 9):
+            s.fill(x, 0, z, x, z, z, IRON)
+    for i, letter in enumerate('VOLTAIC65'):
+        s.board(f'letter{i}', plaque((7, 11, letter)), (10 - i, 7, 2), cover='brass')
+
+
+def channel(s):
+    """The bus: down the middle under the floor, and out to each cabinet and up behind it."""
+    ducts = [(6, 1, z) for z in range(BAYS[0], LONG - 1)]
+    for z in BAYS:
+        for way in (1, -1):
+            ducts += [(6 + way * out, 1, z) for out in (1, 2, 3, 4)] + [(6 + way * 4, y, z) for y in (2, 3)]
+    ducts += [(6, y, LONG - 2) for y in (2, 3, 4)]
+    for x, y, z in ducts:
+        s.set(x, y, z, 'voltaic:bus_duct')
+        if y == 1:
+            s.set(x, 0, z, 'sea_lantern' if z % 2 == 0 or abs(x - 6) in (2, ) else DARK)
+        if y == 1 and abs(x - 6) < 3:
+            s.set(x, FLOOR, z, GLASS)
+    return ducts
+
+
+def cabinet(s, side, bay, title, under=''):
+    """A niche with backplanes behind it, its name over it and a pane in its foot where the bus comes up."""
+    x3, x4 = side.x(3), side.x(4)
+    for z in range(bay - 2, bay + 3):
+        post = abs(z - bay) == 2
+        for y in range(FLOOR + 1, 8):
+            niche = y in (FLOOR + 2, FLOOR + 3) and not post
+            if not niche:
+                s.set(x3, y, z, IRON if post else PANEL)
+            if s.blocks.get((x4, y, z), [''])[0] != 'voltaic:bus_duct':
+                s.set(x4, y, z, 'voltaic:backplane' if niche else LIGHT if y == FLOOR + 1 and abs(z - bay) == 1 else IRON)
+        if not post:
+            s.set(x3, 7, z, WINDOW)
+            s.set(x4, 7, z, LIGHT)
+    s.set(x3, FLOOR + 1, bay, WINDOW)
+    s.board(f'{title} plate', plaque((6 if under else 7, 2.4, title), *([(10, 1.4, under)] if under else [])),
+            (side.x(2), 6, bay), facing=side.facing, cover='brass')
+
+
+def join(s):
+    """Lets every duct go on to whatever has the bus beside it."""
+    sides = {'west': (-1, 0, 0), 'east': (1, 0, 0), 'down': (0, -1, 0), 'up': (0, 1, 0), 'north': (0, 0, -1), 'south': (0, 0, 1)}
+    against = {'west': 'east', 'east': 'west', 'north': 'south', 'south': 'north', 'up': 'down', 'down': 'up'}
+
+    def has(block, props, side):
+        return (block in ('voltaic:bus_duct', 'voltaic:backplane') or block == 'voltaic:led_screen' and side != props['facing']
+                or block == 'voltaic:keyboard' and side != 'up')
+
+    for (x, y, z), b in s.blocks.items():
+        if b[0] == 'voltaic:bus_duct':
+            for side, (dx, dy, dz) in sides.items():
+                n = s.blocks.get((x + dx, y + dy, z + dz))
+                b[1][side] = str(bool(n) and has(n[0], n[1], against[side])).lower()
+
+
+def schematic(m):
+    s = Schematic('voltaic65', (WIDE, HIGH, LONG))
+    shell(s)
+    channel(s)
+    left, right = Side(s, 1), Side(s, -1)
+    for side, titles in ((left, (('POWER', '5 VOLTS'), ('CLOCK', ''), ('PROCESSOR', 'VT65C02'), ('MEMORY', '32 + 24 KB'))),
+                         (right, (('FREE SLOTS', ''), ('OUTPUTS', '$8200'), ('INPUTS', '$8200'), ('TAPE', '$8300')))):
+        for bay, (title, under) in zip(BAYS, titles):
+            cabinet(s, side, bay, title, under)
+    power, beat, brain, store = BAYS
+    free, out, into, tape = BAYS
+    left.card(m, 'power', power, 1, 0)
+    left.card(m, 'clock', beat, 1, 0)
+    for i, name in enumerate(('high', 'low', 'data')):
+        left.card(m, name, brain, i, 0)
+    left.card(m, 'processor', brain, 1, 1)
+    left.card(m, 'memory', store, 0, 0)
+    left.card(m, 'program', store, 2, 0)
+    right.card(m, 'outputs', out, 1, 1)
+    right.card(m, 'inputs', into, 1, 0)
+    right.card(m, 'tape', tape, 1, 0)
+
+    # power: a supply, a switch, and short wires up to the card
+    s.source('ps', left.slot(power, 1, 1), 5, redstone=False, facing='west')
+    s.anchor('ps', {'+': left.point(0.75, 0.81, 0.25), '-': left.point(0.25, 0.81, 0.25)})
+    s.device('main', 'voltaic:knife_switch', left.slot(power, 2, 1), terminals={'line': 0, 'load': 2}, face='wall', facing='west')
+    s.anchor('main', {'line': left.point(0.5, 0.94, 0.69), 'load': left.point(0.5, 0.06, 0.69)})
+    for ends in (('ps.+', 'main.load'), ('main.line', 'power.VCC'), ('ps.-', 'power.GND')):
+        s.taut(*ends)
+
+    # the first of the outputs lights a lamp, a lever closes the last of the inputs
+    x, y, z = right.slot(out, 1, 1)
+    s.comparator((x, y, z + 1), 'north')
+    lamp, lever = (x, y, z + 2), right.slot(into, 0, 0)
+    s.set(*lamp, 'redstone_lamp', lit=False)
+    s.set(*lever, 'lever', face='wall', facing='east', powered=False)
+
+    # tape: the recorder under its card, a motor behind it, and the duct goes round that
+    x, y, z = right.slot(tape, 1, 1)
+    s.deck('deck', (x, y, z), facing='east')
+    s.set(x - 1, y, z, 'create:creative_motor', {'id': 'create:creative_motor', 'ScrollValue': 64}, facing='east')
+    s.set(x - 1, y - 1, z + 1, 'voltaic:bus_duct')
+    for n in m.nets:
+        s.taut(*n)
+
+    # the desk
+    z = LONG - 2
+    s.fill(3, FLOOR + 1, z - 1, 9, FLOOR + 1, z - 1, PANEL)
+    for x in range(3, 10):
+        for y in range(FLOOR + 1, 8):
+            if (x, y, z) not in s.blocks:
+                s.set(x, y, z, IRON)
+    for x in (5, 6, 7):
+        for y in (5, 6):
+            s.set(x, y, z, 'voltaic:led_screen', facing='north', top=y == 6, bottom=y == 5, left=x == 7, right=x == 5)
+    s.named['screen'] = ((6, 5, z), {})
+    s.device('keys', 'voltaic:keyboard', (6, FLOOR + 2, z - 1), terminals={}, facing='north')
+    s.set(6, FLOOR + 1, z - 2, 'create:red_seat', waterlogged=False)
+    join(s)
+
+    s.use('main')
+    s.says('screen', r'READY\.', 200)
+    s.type_in('keys', 'print 6*7')
+    s.says('screen', r'42\s+READY', 100)
+    s.type_in('keys', 'out 1')
+    s.state(lamp, 'lit', True)
+    s.use(lever)
+    s.type_in('keys', 'print in(0)+1000')
+    s.says('screen', r'1128\s+READY', 100)
+    s.put('deck', 'voltaic:magnetic_tape', 1)
+    s.type_in('keys', '10 print "hi there"', 'save "hi"')
+    s.says('screen', 'PRESS RECORD', 100)
+    s.press('deck', 'RECORD')
+    s.wait(10)
+    s.type_in('keys', '')
+    s.says('screen', r'PRESS STOP\s+READY', 200)
+    s.press('deck', 'REWIND')
+    s.wait(60)
+    s.press('deck', 'STOP')
+    s.type_in('keys', 'new', 'load tape')
+    s.says('screen', 'PRESS PLAY', 100)
+    s.press('deck', 'PLAY')
+    s.says('screen', r'FOUND HI\s+LOADING\.*\s+READY', 300)
+    s.type_in('keys', 'run')
+    s.says('screen', r'RUN\s+HI THERE\s+READY', 100)
+    return s

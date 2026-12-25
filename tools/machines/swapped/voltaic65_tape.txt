@@ -1,14 +1,14 @@
-f4ca158a06e483ad1a0ae7fcff21821a
-gnd vcc
+6e0cdf14bd8fa1321bda6f4567b2289f
+vcc gnd
 d0 d1 d2 d3 d4 d5 d6 d7 gnd a0 rw cs phi2 res set rx tx vcc
-gnd set
+set gnd
 a8 a9 vcc io io vcc cs gnd - - - - - - - vcc
 tx rec
-play in
-rx in
-vcc rx
+in play
+in rx
+rx vcc
 in rx e
-gnd e
+e gnd
 gnd rx
 gnd on
 tx on

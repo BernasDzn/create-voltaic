@@ -48,7 +48,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Boards that plug into a bus: the six of the Voltaic-65 (docs/layouts/voltaic65) round three
+ * Boards that plug into a bus: the six of the Voltaic-65 (docs/layouts/machines/voltaic65_*.pcb) round three
  * backplanes, a duct to a screen of four blocks, and a keyboard on that duct.
  */
 @GameTestHolder(Voltaic.MOD_ID)
@@ -59,9 +59,9 @@ public final class BusGameTests {
     private BusGameTests() {}
 
     static BoardDesign layout(String name) {
-        Path dir = Path.of(System.getProperty("voltaic.layouts", "docs/layouts/radio")).resolveSibling("voltaic65");
+        Path dir = Path.of(System.getProperty("voltaic.layouts", "docs/layouts/radio")).resolveSibling("machines");
         try {
-            return BoardDesign.decode(Files.readString(dir.resolve(name + ".pcb")).trim());
+            return BoardDesign.decode(Files.readString(dir.resolve("voltaic65_" + name + ".pcb")).trim());
         } catch (IOException e) {
             throw new IllegalStateException("can't read layout " + name + " in " + dir, e);
         }

@@ -41,7 +41,7 @@ import org.junit.jupiter.api.Test;
 
 /** Boards on a bus are one circuit: pins of one name are one wire, with no tick between them, and the rest are posts. */
 class BoardBusTest {
-    private static final Path COMPUTER = Path.of("..", "docs", "layouts", "voltaic65");
+    private static final Path COMPUTER = Path.of("..", "docs", "layouts", "machines");
     private static final int SUPPLY = 1000;
 
     private ElectricalGrid grid;
@@ -187,7 +187,7 @@ class BoardBusTest {
     void theComputerRunsItsBasic() throws IOException {
         List<BoardDesign> boards = new ArrayList<>();
         for (String n : List.of("processor", "memory", "program", "clock", "outputs", "inputs")) {
-            boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve(n + ".pcb")).trim()));
+            boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve("voltaic65_" + n + ".pcb")).trim()));
         }
         LedScreen screen = new LedScreen(2, 1, Programs.font());
         Keyboard keyboard = new Keyboard();
@@ -223,7 +223,7 @@ class BoardBusTest {
     void aProgramComesBackFromATape() throws IOException {
         List<BoardDesign> boards = new ArrayList<>();
         for (String n : List.of("processor", "memory", "program", "clock", "tape")) {
-            boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve(n + ".pcb")).trim()));
+            boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve("voltaic65_" + n + ".pcb")).trim()));
         }
         LedScreen screen = new LedScreen(2, 2, Programs.font());
         Keyboard keyboard = new Keyboard();
@@ -232,8 +232,8 @@ class BoardBusTest {
         wire(supply, 0, on.get(1), "VCC");
         wire(supply, 1, on.get(1), "GND");
         TapeHeadDevice head = add(new TapeHeadDevice(SUPPLY + 1));
-        wire(head, TapeHeadDevice.RECORD, card, "TO TAPE");
-        wire(head, TapeHeadDevice.PLAY, card, "FROM TAPE");
+        wire(head, TapeHeadDevice.RECORD, card, "REC");
+        wire(head, TapeHeadDevice.PLAY, card, "PLAY");
         wire(head, TapeHeadDevice.COMMON, card, "GND");
         MagneticTape tape = new MagneticTape();
         waitFor(screen, "READY.");
@@ -259,7 +259,7 @@ class BoardBusTest {
     void theComputerGoesOnWhereItWasSaved() throws IOException {
         List<BoardDesign> boards = new ArrayList<>();
         for (String n : List.of("processor", "memory", "program", "clock", "outputs")) {
-            boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve(n + ".pcb")).trim()));
+            boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve("voltaic65_" + n + ".pcb")).trim()));
         }
         LedScreen screen = new LedScreen(2, 1, Programs.font());
         Keyboard keyboard = new Keyboard();

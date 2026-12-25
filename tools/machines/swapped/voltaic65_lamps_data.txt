@@ -1,0 +1,13 @@
+08f8ecea09b1c3f941bb9118ef6e7028
+gnd vcc
+gnd q7 d7 d3 q3 q1 d1 d0 q0 gnd show q2 d2 d4 q4 q5 d5 d6 q6 vcc
+gnd k7 k6 k4 k5 k3 k0 k2 k1
+q0 k0
+q1 k1
+q2 k2
+q3 k3
+q4 k4
+q5 k5
+q6 k6
+q7 k7
+- - - - - - - gnd - phi2 gnd - - - show vcc

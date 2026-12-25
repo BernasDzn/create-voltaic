@@ -1,0 +1,25 @@
+use 9 4 7
+screen 6 5 23 READY\. 200
+type 6 4 22 print 6*7\r
+screen 6 5 23 42\s+READY 100
+type 6 4 22 out 1\r
+state 3 4 12 lit true 100
+use 3 5 15
+type 6 4 22 print in(0)+1000\r
+screen 6 5 23 1128\s+READY 100
+put 3 4 18 voltaic:magnetic_tape 1
+type 6 4 22 10 print "hi there"\rsave "hi"\r
+screen 6 5 23 PRESS RECORD 100
+press 3 4 18 RECORD
+wait 10
+type 6 4 22 \r
+screen 6 5 23 PRESS STOP\s+READY 200
+press 3 4 18 REWIND
+wait 60
+press 3 4 18 STOP
+type 6 4 22 new\rload tape\r
+screen 6 5 23 PRESS PLAY 100
+press 3 4 18 PLAY
+screen 6 5 23 FOUND HI\s+LOADING\.*\s+READY 300
+type 6 4 22 run\r
+screen 6 5 23 RUN\s+HI THERE\s+READY 100

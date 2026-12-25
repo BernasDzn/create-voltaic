@@ -97,7 +97,7 @@ class Schematic:
             'Card': {'id': 'voltaic:circuit_card', 'count': 1, 'components': {'voltaic:board_design': text.strip()}},
         }, face=face, facing=facing, cover=cover)
         terms, height = {}, 3.2 if cover == 'none' else 0.2
-        for i, q in enumerate(f[5].split(';')):
+        for i, q in enumerate(filter(None, f[5].split(';'))):
             w = q.split(',')
             label = w[5] if len(w) > 5 else w[0] + w[1]
             terms[label] = (i, turn(((15.5 - int(w[2])) / 16, height / 16, (15.5 - int(w[3])) / 16), face, facing))
@@ -271,6 +271,16 @@ class Schematic:
             self.shown += self.in_sight(a, b)
             self.wire(a, b, math.dist(a[2], b[2]), gauge)
 
+    def anchor(self, name, points):
+        """Where a block's terminals are, in parts of a block from its corner, if not in its middle."""
+        pos, terms = self.named[name]
+        self.named[name] = pos, {t: (i, points.get(t, a)) for t, (i, a) in terms.items()}
+
+    def taut(self, a, b, gauge='LIGHT'):
+        """One wire from end to end, in sight and as straight as it goes."""
+        a, b = self.end(a), self.end(b)
+        self.wire(a, b, math.dist(a[2], b[2]) * 0.93, gauge)
+
     def wire(self, a, b, length, gauge):
         assert length < 23.5, (self.name, a, b)
         # taut wire, as from the spool: a tenth more than the span
@@ -324,6 +334,14 @@ class Schematic:
     def voice(self, at, seconds):
         """Somebody talks right in front of this block."""
         self.script.append(f'voice {self.where(at)} {seconds}')
+
+    def type_in(self, keyboard, *lines):
+        """Lines on a computer's keyboard, the return key after each."""
+        self.script.append(f'type {self.where(keyboard)} ' + ''.join(l + '\\r' for l in lines))
+
+    def says(self, screen, pattern, ticks=100):
+        """A computer's screen must come to show something that this regular expression finds."""
+        self.script.append(f'screen {self.where(screen)} {pattern} {ticks}')
 
     def hear(self, board, low, high, ticks=100):
         """The board's loudspeaker must come to be this loud (RMS over a tick, of full volume)."""

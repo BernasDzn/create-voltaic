@@ -350,8 +350,8 @@ def leg_side(near):
     return q
 
 
-def dip(name, half, r, ink, text, stripe):
-    p = Part(name, CHIPS)
+def dip(name, half, r, ink, text, stripe, sheet=CHIPS):
+    p = Part(name, sheet)
     x1 = half - 1 + 0.25
     # legs, a whole row to a picture
     for z0, z1, foot, near in ((-0.25, 0.5, 'n', False), (2.5, 3.25, 's', True)):
@@ -459,6 +459,7 @@ NAVY = BLUE[4]
 wide('processor', 16, WHITE, gold_lid)
 wide('ram', 14, EPOXY, memory_lid)
 wide('eprom', 14, SLATE, window_lid)
+dip('serial_port', 9, EPOXY, INK, 'VT6850', BRASS, COMPUTER)
 
 p = Part('clock', COMPUTER)          # an oscillator in its can, on four leads in a row
 for x in range(4):

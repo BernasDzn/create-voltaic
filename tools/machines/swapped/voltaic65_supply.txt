@@ -1,0 +1,8 @@
+0e190f8c181fce82ab73b344c7cbd386
+gnd vcc
+vcc gnd
+vcc gnd
+vcc gnd
+vcc gnd
+on vcc
+on gnd

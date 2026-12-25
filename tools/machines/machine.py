@@ -28,6 +28,7 @@ class Machine:
         self.spares = set()  # pins nobody needs
         self.others = {}    # supplies besides 'ps', always on: {name: volts}
         self.decks = []     # tape recorders
+        self.buses = []     # boards on one bus, which joins their pins by name: lists of names
         self.loads = {}     # lamps, motors and coils by name, with ends '+' and '-': what the bench puts there, in ohms
 
     def design(self, drawing):
@@ -76,6 +77,23 @@ class Machine:
                 assert self.has(b, p), f'{e}: no such pin'
         self.nets.append(list(ends))
 
+    def bus(self, *names):
+        """These boards are plugged into one bus. The supply goes to the first."""
+        self.buses.append(list(names))
+        for r in self.rails.values():
+            r[:] = [e for e in r if e.split('.')[0] not in names[1:]]
+
+    def plugged(self):
+        """{pin name: [the 'name.PIN' that a bus joins]}, for each bus."""
+        out = []
+        for names in self.buses:
+            by = {}
+            for b in names:
+                for _, _, p in self.pins(b):
+                    by.setdefault(p, []).append(f'{b}.{p}')
+            out.append({p: e for p, e in by.items() if len(e) > 1})
+        return out
+
     def high(self, *ends):
         self.rails['vcc'] += ends
 
@@ -99,7 +117,7 @@ class Machine:
         self.spares |= set(ends)
 
     def unwired(self):
-        wired = self.spares | {e for n in self.nets for e in n} | {e for r in self.rails.values() for e in r}
+        wired = self.spares | {e for bus in self.plugged() for ends in bus.values() for e in ends} | {e for n in self.nets for e in n} | {e for r in self.rails.values() for e in r}
         return [f'{b}.{p}' for b in self.boards for k, _, p in self.pins(b) if f'{b}.{p}' not in wired]
 
     def bench(self, **k):
