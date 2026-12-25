@@ -52,6 +52,10 @@ import java.util.TreeSet;
  * step's end, or until a gate they drive over there has moved enough to matter; the circuit then
  * solves its step with them at that time, and shows them where its nodes went.
  * Times in here count from the start of the circuit's advance.
+ *
+ * <p>Where a circuit has big chips on it ({@link Circuit#addDie}), a group that only ever sees nodes at one rail or
+ * the other is not stepped: {@link SwitchedGates} solves it, with the chips' insides, from edge to edge. What is left
+ * here are the groups that see something in between: a slow ramp, a pin with a resistor on it.
  */
 final class GateGroups {
     /** Error a step may make at a node, volts. */
@@ -198,6 +202,22 @@ final class GateGroups {
     private final double[] rhs;
     private final double[] x;
     private final double[] siemens;
+    /** The gates that are solved from edge to edge, or null; and the rail they are on. */
+    private final SwitchedGates switched;
+    private final int switchedRail;
+    /** The nodes they set, by node. */
+    private final boolean[] edged;
+    /** By node: how long its last swing takes, where it goes, for the nodes of {@link #edged}. {@link #v} is where it comes from, {@link #at} when it starts. */
+    private final double[] span;
+    private final double[] goal;
+    /** The nodes solved here that they see, and those of the circuit's own; and how they last saw them. */
+    private final boolean[] shownTo;
+    private final boolean[] up;
+    private final int[] circuitShown;
+    private final int[] held;
+    /** The time {@link #switched} gives to the start of the circuit's advance, picoseconds. */
+    private long epoch;
+
     private double[] railNow = new double[4];
     private double[] chipNow = new double[4];
     long steps;
@@ -228,7 +248,11 @@ final class GateGroups {
         }
         boolean[] rail = outside.clone();
         boolean[] channel = new boolean[n];
+        java.util.BitSet byDie = circuit.dieNodes();
         for (Element e : circuit.elements()) {
+            if (e instanceof DieLead) {
+                continue;
+            }
             if (e instanceof Mosfet m && gates.containsKey(m)) {
                 int d = e.node(1), s = e.node(2);
                 channel[d] = true;
@@ -258,6 +282,11 @@ final class GateGroups {
         int count = 0;
         for (int i = 0; i < n; i++) {
             group[i] = -1;
+            if (byDie.get(i)) {
+                own[i] = true;
+                count++;
+                continue;
+            }
             if (rail[i] || kept[find(joined, i)]) {
                 continue;
             }
@@ -281,6 +310,23 @@ final class GateGroups {
                 owned[k++] = i;
             }
         }
+        edged = new boolean[n];
+        switchedRail = circuit.dieRail();
+        if (switchedRail > 0) {
+            findEdged(gates, members, byDie);
+            // the groups that are left close up
+            List<List<Integer>> left = new ArrayList<>();
+            for (List<Integer> m : members) {
+                if (!edged[m.get(0)]) {
+                    left.add(m);
+                }
+                for (int i : m) {
+                    group[i] = edged[i] ? -1 : left.size() - 1;
+                }
+            }
+            members.clear();
+            members.addAll(left);
+        }
         int groups = members.size();
         nodes = new int[groups][];
         int biggest = 0;
@@ -302,7 +348,16 @@ final class GateGroups {
         TreeSet<Integer> listened = new TreeSet<>();
         List<Integer> chipOfFet = new ArrayList<>();
         for (Element e : circuit.elements()) {
+            if (e instanceof DieLead) {
+                elements.add(e);
+                continue;
+            }
             if (e instanceof Mosfet m && gates.containsKey(m)) {
+                if (edged[e.node(1)] || edged[e.node(2)]) {
+                    elements.add(e);
+                    switchedTransistors.add(m);
+                    continue;
+                }
                 int g = Math.max(group[e.node(1)], group[e.node(2)]);
                 if (g >= 0) {
                     fetsOf.get(g).add(transistors.size());
@@ -457,6 +512,47 @@ final class GateGroups {
             Element e = c;
             v[e.node(0)] = v[farPlate[e.node(0)]] + c.voltageDiff();
         }
+        span = new double[switchedRail > 0 ? n : 0];
+        goal = new double[span.length];
+        shownTo = new boolean[n];
+        up = new boolean[n];
+        if (switchedRail > 0) {
+            java.util.BitSet seen = new java.util.BitSet();
+            for (int i = 0; i < n; i++) {
+                if (edged[i] && (fan[i].length > 0 || outputOf[i] >= 0)) {
+                    seen.set(i);
+                }
+            }
+            switched = circuit.switched(v, edged, farads, switchedTransistors, gates, seen);
+            java.util.BitSet sees = circuit.seenBySwitched(edged, switchedTransistors);
+            List<Integer> loose = new ArrayList<>();
+            for (int i = sees.nextSetBit(0); i >= 0; i = sees.nextSetBit(i + 1)) {
+                if (edged[i] || i == Circuit.GROUND || i == switchedRail) {
+                    continue;
+                }
+                up[i] = v[i] > v[switchedRail] / 2;
+                if (own[i]) {
+                    shownTo[i] = true;
+                } else {
+                    loose.add(i);
+                }
+            }
+            circuitShown = ints(loose);
+            held = circuit.heldByDies();
+            for (int i : held) {
+                switched.hold(i, v[switchedRail] - v[i]);
+            }
+            epoch = switched.now();
+            for (int i = 0; i < n; i++) {
+                if (edged[i]) {
+                    v[i] = goal[i] = switched.high(i) ? v[switchedRail] : 0;
+                }
+            }
+        } else {
+            switched = null;
+            circuitShown = new int[0];
+            held = new int[0];
+        }
         for (int k = 0; k < loaded.length; k++) {
             stood[k] = v[loaded[k]];
         }
@@ -469,6 +565,49 @@ final class GateGroups {
             wake(g, 0, RESTART);
         }
         settleTrails(0);
+    }
+
+    private final List<Mosfet> switchedTransistors = new ArrayList<>();
+
+    /** Finds the groups that see nothing but rails, chips' insides and each other's nodes: their nodes are {@link #edged}. */
+    private void findEdged(Map<Mosfet, Object> gates, List<List<Integer>> members, java.util.BitSet byDie) {
+        int groups = members.size();
+        List<TreeSet<Integer>> seen = new ArrayList<>();
+        boolean[] no = new boolean[groups];
+        for (int g = 0; g < groups; g++) {
+            seen.add(new TreeSet<>());
+            for (int i : members.get(g)) {
+                no[g] |= farPlate[i] != Circuit.GROUND && farPlate[i] != switchedRail;
+            }
+        }
+        for (Mosfet m : gates.keySet()) {
+            Element e = m;
+            int g = Math.max(group[e.node(1)], group[e.node(2)]);
+            if (g < 0) {
+                continue;
+            }
+            for (int k = 0; k < 3; k++) {
+                int node = e.node(k);
+                if (group[node] != g && node != Circuit.GROUND && node != switchedRail) {
+                    if (k > 0) {
+                        no[g] = true; // on another supply
+                    }
+                    seen.get(g).add(node);
+                }
+            }
+        }
+        for (int g = 0; g < groups; g++) {
+            no[g] |= !GateKind.fits(members.get(g).size(), seen.get(g).size());
+            for (int i : seen.get(g)) {
+                no[g] |= !own[i]; // something of the circuit's own, which may stand anywhere
+            }
+            for (int i : members.get(g)) {
+                edged[i] = !no[g];
+            }
+        }
+        for (int i = byDie.nextSetBit(0); i >= 0; i = byDie.nextSetBit(i + 1)) {
+            edged[i] = true;
+        }
     }
 
     private static int[] ints(java.util.Collection<Integer> list) {
@@ -492,7 +631,7 @@ final class GateGroups {
 
     /** The circuit's nodes that gates here are on, or are supplied from. */
     int[] inputs() {
-        return inputs;
+        return java.util.stream.IntStream.concat(Arrays.stream(inputs), Arrays.stream(circuitShown)).toArray();
     }
 
     /** The nodes solved here. */
@@ -510,6 +649,7 @@ final class GateGroups {
         if (t == 0) {
             return;
         }
+        epoch += Math.round(t * 1e12);
         for (int k = 0; k < activeCount; k++) {
             from[active[k]] -= t;
             next[active[k]] -= t;
@@ -548,8 +688,25 @@ final class GateGroups {
                     slot = k;
                 }
             }
+            if (switched != null) {
+                long edge = epoch + (long) (Math.min(t, until) * 1e12);
+                if (switched.next() <= edge) {
+                    int i = switched.run(edge);
+                    if (i >= 0) {
+                        now = Math.max(now, (switched.now() - epoch) * 1e-12);
+                        swing(i);
+                        if (outputOf[i] >= 0) {
+                            stop = Math.min(stop, nextMove());
+                        }
+                    }
+                    continue;
+                }
+            }
             if (!(t <= until)) {
                 now = Math.max(now, until);
+                if (switched != null) {
+                    switched.run(epoch + (long) (until * 1e12));
+                }
                 return until;
             }
             now = Math.max(now, t);
@@ -572,6 +729,36 @@ final class GateGroups {
             }
         }
         return Math.min(stop, until);
+    }
+
+    /** Node {@code i}, solved from edge to edge and seen here or by the circuit, has just crossed over. */
+    private void swing(int i) {
+        double was = foretell(i, now);
+        v[i] = was;
+        at[i] = now;
+        goal[i] = switched.high(i) ? v[switchedRail] : 0;
+        // (its middle is now: what little it moved before that comes as late at the end)
+        span[i] = GateKind.swing(switched.lastSlew);
+        slope[i] = (goal[i] - was) / span[i];
+        if (outputOf[i] >= 0) {
+            addToTrail(outputOf[i], now, was);
+            addToTrail(outputOf[i], now + span[i], goal[i]);
+        }
+        for (int g : fan[i]) {
+            wake(g, now, RESTART);
+        }
+    }
+
+    /** Shows the gates solved from edge to edge that node {@code i} went from {@code before} to {@code after} by {@code t}. */
+    private void showSwitched(int i, double before, double after, double from, double t) {
+        double middle = v[switchedRail] / 2;
+        // (a node that hangs about the middle is not to switch them to and fro with every millivolt)
+        if (up[i] ? after < middle - NOISE : after > middle + NOISE) {
+            up[i] = !up[i];
+            double speed = Math.abs(after - before) / (t - from);
+            double when = Math.max(from, Math.min(t, from + (t - from) * (middle - before) / (after - before)));
+            switched.drive(i, up[i], GateKind.slew(v[switchedRail] / Math.max(speed, 1)), epoch + Math.round(when * 1e12));
+        }
     }
 
     /** Where the circuit's next step is to end for what its outputs do, as far as that is known. */
@@ -661,6 +848,19 @@ final class GateGroups {
             meanWatts[c] = joules[c] / dt;
             joules[c] = 0;
         }
+        if (switched != null) {
+            for (int i : circuitShown) {
+                showSwitched(i, v[i], volts[i], circuitTime, t);
+            }
+            v[switchedRail] = volts[switchedRail];
+            switched.supply(v[switchedRail]);
+            for (int i : held) {
+                switched.hold(i, volts[switchedRail] - volts[i]);
+            }
+        }
+        for (int i : circuitShown) {
+            v[i] = volts[i];
+        }
         for (int k = 0; k < inputs.length; k++) {
             int i = inputs[k];
             if (Math.abs(slope[i] * (now - at[i])) > WAKE / 5) {
@@ -711,12 +911,21 @@ final class GateGroups {
     /** Puts every node as it is now into the circuit's node voltages. */
     void showAll(double[] volts) {
         for (int i : owned) {
-            volts[i] = foretell(i, circuitTime);
+            volts[i] = edged[i] && fan[i].length == 0 && outputOf[i] < 0 ? switched.high(i) ? v[switchedRail] : 0 : foretell(i, circuitTime);
         }
     }
 
     /** Hands everything back: from here on the circuit solves it all. */
     void handBack(double[] volts) {
+        if (switched != null) {
+            switched.standStill();
+            for (int i = 0; i < edged.length; i++) {
+                if (edged[i]) {
+                    v[i] = goal[i] = switched.high(i) ? v[switchedRail] : 0;
+                    slope[i] = 0;
+                }
+            }
+        }
         showAll(volts);
         for (Capacitor c : capacitors) {
             Element e = c;
@@ -725,12 +934,20 @@ final class GateGroups {
         for (Mosfet m : transistors) {
             m.takeAsIs();
         }
+        for (Mosfet m : switchedTransistors) {
+            m.takeAsIs();
+        }
     }
 
     /** The mean heat, watts, of what is solved here of {@code chip} over the circuit's last step. */
     double watts(Object chip) {
         Integer c = chips.get(chip);
         return c == null ? 0 : meanWatts[c];
+    }
+
+    /** What is solved from edge to edge, or null. */
+    SwitchedGates switched() {
+        return switched;
     }
 
     /** Groups that are in the middle of something. */
@@ -801,6 +1018,10 @@ final class GateGroups {
     private double foretell(int i, double t) {
         if (slope[i] == 0) {
             return v[i];
+        }
+        if (edged[i]) {
+            double part = (t - at[i]) / span[i];
+            return part >= 1 ? goal[i] : v[i] + (goal[i] - v[i]) * Math.max(0, part);
         }
         double move = slope[i] * (t - at[i]);
         if (!own[i]) {
@@ -908,6 +1129,13 @@ final class GateGroups {
             left = Math.max(left, Math.abs(x[i] - v[node]) * farads[node] / (h * siemens[i]));
         }
         account(g, h);
+        if (switched != null) {
+            for (int i = 0; i < n; i++) {
+                if (shownTo[ns[i]]) {
+                    showSwitched(ns[i], v[ns[i]], x[i], from[g], t);
+                }
+            }
+        }
         for (int i = 0; i < n; i++) {
             int node = ns[i];
             slope[node] = (x[i] - v[node]) / h;
@@ -924,7 +1152,7 @@ final class GateGroups {
         for (int j = 0; j < seen.length; j++) {
             int i = seen[j];
             saw[g][j] = foretell(i, t);
-            still &= !own[i] || Math.abs(slope[i]) * h < STILL;
+            still &= !own[i] || (edged[i] ? !(t < at[i] + span[i]) : Math.abs(slope[i]) * h < STILL);
         }
         if (still) {
             rest(g, t);

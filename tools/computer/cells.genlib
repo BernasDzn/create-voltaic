@@ -1,0 +1,16 @@
+GATE INV    2   Y=!A;               PIN * INV 1 999 1 0.1 1 0.1
+GATE BUF    4   Y=A;                PIN * NONINV 1 999 2 0.1 2 0.1
+GATE ND2    4   Y=!(A*B);           PIN * INV 1 999 1.2 0.1 1.2 0.1
+GATE ND3    6.6 Y=!(A*B*C);         PIN * INV 1 999 1.5 0.1 1.5 0.1
+GATE ND4    9.5 Y=!(A*B*C*D);       PIN * INV 1 999 2 0.1 2 0.1
+GATE NR2    4   Y=!(A+B);           PIN * INV 1 999 1.2 0.1 1.2 0.1
+GATE NR3    6.6 Y=!(A+B+C);         PIN * INV 1 999 1.5 0.1 1.5 0.1
+GATE NR4    9.5 Y=!(A+B+C+D);       PIN * INV 1 999 2 0.1 2 0.1
+GATE AOI21  6.6 Y=!((A*B)+C);       PIN * INV 1 999 1.5 0.1 1.5 0.1
+GATE OAI21  6.6 Y=!((A+B)*C);       PIN * INV 1 999 1.5 0.1 1.5 0.1
+GATE AOI22  9.5 Y=!((A*B)+(C*D));   PIN * INV 1 999 2 0.1 2 0.1
+GATE OAI22  9.5 Y=!((A+B)*(C+D));   PIN * INV 1 999 2 0.1 2 0.1
+GATE XOR2   9   Y=(A*!B)+(!A*B);    PIN * UNKNOWN 1 999 2 0.1 2 0.1
+GATE XNR2   9   Y=(A*B)+(!A*!B);    PIN * UNKNOWN 1 999 2 0.1 2 0.1
+GATE ZERO   0   Y=CONST0;
+GATE ONE    0   Y=CONST1;

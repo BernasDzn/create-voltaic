@@ -369,7 +369,22 @@ public final class BoardDesign {
         RIPPLE_COUNTER("U14040", "VT14040", "counters", DIP16, "Q12 Q6 Q5 Q7 Q4 Q3 Q2 GND Q1 CLK RST Q9 Q8 Q10 Q11 VCC"),
         /** A 14-stage binary ripple counter with its own oscillator: a resistor and a capacitor make it a slow clock. */
         OSCILLATOR_COUNTER("U14060", "VT14060", "counters", DIP16,
-            "Q12 Q13 Q14 Q6 Q5 Q7 Q4 GND CTC RTC RS RST Q9 Q8 Q10 VCC");
+            "Q12 Q13 Q14 Q6 Q5 Q7 Q4 GND CTC RTC RS RST Q9 Q8 Q10 VCC"),
+
+        // ---- a computer's chips (see BigChips) -----------------------------------------------------
+
+        /** An 8-bit processor that runs the 65C02's instructions, one bus cycle a clock. */
+        PROCESSOR("U6502", "VT65C02", "computer", rows(32, 6),
+            "A0 A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11 A12 A13 A14 GND"
+                + " A15 D0 D1 D2 D3 D4 D5 D6 D7 R/W PHI2 SYNC /IRQ /NMI /RES VCC"),
+        /** 32 kilobytes of static memory: what is written stays while there is power. */
+        RAM("U62256", "VT62256", "computer", rows(28, 6),
+            "A14 A12 A7 A6 A5 A4 A3 A2 A1 A0 D0 D1 D2 GND D3 D4 D5 D6 D7 /CE A10 /OE A11 A9 A8 A13 /WE VCC"),
+        /** 32 kilobytes of program memory under a quartz window. Its text names the program burnt into it. */
+        EPROM("U27256", "VT27256", "computer", rows(28, 6),
+            "VPP A12 A7 A6 A5 A4 A3 A2 A1 A0 D0 D1 D2 GND D3 D4 D5 D6 D7 /CE A10 /OE A11 A9 A8 A13 A14 VCC"),
+        /** A clock whose speed one resistor from SET to ground sets: 200 megahertz-ohms over the resistance. */
+        CLOCK("U1799", "VT1799", "computer", inLine(4), "VCC GND SET OUT");
 
         public final String code;
         public final double defaultValue;
@@ -433,7 +448,7 @@ public final class BoardDesign {
 
         /** Whether the part carries text (a label's words, a PROM's program). */
         public boolean hasText() {
-            return this == LABEL || this == PROM;
+            return this == LABEL || this == PROM || this == EPROM;
         }
 
         /** What is printed on a chip's package. */
@@ -541,7 +556,7 @@ public final class BoardDesign {
         /** Whether the part is a logic chip (a die of CMOS gates that switches rail to rail). */
         public boolean isChip() {
             return switch (category) {
-                case "logic", "decoders", "registers", "counters" -> true;
+                case "logic", "decoders", "registers", "counters", "computer" -> true;
                 default -> false;
             };
         }

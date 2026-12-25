@@ -1280,6 +1280,10 @@ public final class Board {
                     LogicIc ic = LogicDies.build(circuit, p.kind(), n, design.supplyVoltage());
                     yield chip(index, ic, ic.vcc, ic.gnd);
                 }
+                if (BigChips.builds(p.kind())) {
+                    LogicIc ic = BigChips.build(p.kind(), circuit, n, design.supplyVoltage());
+                    yield chip(index, ic, ic.vcc, ic.gnd);
+                }
                 yield AnalogDies.builds(p.kind()) ? AnalogDies.build(this, p.kind(), index, n)
                     : PowerDies.builds(p.kind()) ? PowerDies.build(this, p.kind(), index, n)
                     : Components.build(this, p.kind(), index, n, v, ctl);

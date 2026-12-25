@@ -24,6 +24,7 @@ import io.github.bernasdzn.voltaic.solver.element.Bjt;
 import io.github.bernasdzn.voltaic.solver.element.Capacitor;
 import io.github.bernasdzn.voltaic.solver.element.Inductor;
 import io.github.bernasdzn.voltaic.solver.element.Mosfet;
+import io.github.bernasdzn.voltaic.solver.element.Resistor;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -203,6 +204,7 @@ public final class Circuit {
     public int addNode() {
         dirty = true;
         structureDirty = true;
+        layout++;
         return nodeCount++;
     }
 
@@ -226,6 +228,7 @@ public final class Circuit {
         elements.add(element);
         dirty = true;
         structureDirty = true;
+        layout++;
         return element;
     }
 
@@ -273,6 +276,7 @@ public final class Circuit {
         this.sparseThreshold = sparseThreshold;
         dirty = true;
         structureDirty = true;
+        layout++;
     }
 
     /** Whether the last build chose the sparse solver. */
@@ -338,9 +342,254 @@ public final class Circuit {
         railsApart = java.util.Map.copyOf(rails);
     }
 
+    // ---- big chips (see Die, SwitchedGates) --------------------------------------
+
+    /** A big chip's inside in this circuit. */
+    public final class PlacedDie {
+        private final Die die;
+        private final Object chip;
+        /** The circuit's nodes its ports are on. */
+        private final int[] ports;
+        private final DieLead[] leads;
+        /** Where its nodes start in {@link #switched}, and its first memory there. */
+        private int base, firstMemory;
+        /** What its memories hold: what {@link #switched} reads and writes, once there is one. */
+        private final byte[][] memories;
+
+        private PlacedDie(Die die, Object chip, int[] ports, DieLead[] leads) {
+            this.die = die;
+            this.chip = chip;
+            this.ports = ports;
+            this.leads = leads;
+            memories = new byte[die.net.stores.size()][];
+            for (int k = 0; k < memories.length; k++) {
+                memories[k] = new byte[die.memoryBytes(k)];
+            }
+        }
+
+        /** What memory {@code k} holds: the array itself, to be read and changed between advances. */
+        public byte[] memory(int k) {
+            return memories[k];
+        }
+
+        /** Has {@code told} hear of every word of memory {@code k} that is written, as it is written. */
+        public void whenWritten(int k, java.util.function.IntConsumer told) {
+            listeners[k] = told;
+            if (switched != null) {
+                switched.whenWritten(firstMemory + k, told);
+            }
+        }
+
+        private final java.util.function.IntConsumer[] listeners = new java.util.function.IntConsumer[8];
+    }
+
+    private final List<PlacedDie> dies = new ArrayList<>();
+    /** The rail the dies are on, or 0 for none. */
+    private int dieRail;
+    /** Everything solved from edge to edge; kept while the gates are taken back, for what its latches and memories hold. */
+    private SwitchedGates switched;
+    private int switchedFor = -1;
+    /** Counts the times nodes or elements came or went. */
+    private int layout;
+    /** What the dies draw, as a resistor: its value follows what they drew lately. */
+    private Resistor dieLoad;
+    /** Below this nothing on a die conducts, volts, and what stands in it is lost. */
+    private static final double DIE_DEAD = 1;
+    /** How far the dies' rail may be from its supply's volts, as a part of them, for them to run, and to go on. */
+    private static final double DIES_THERE = 0.25, DIES_OFF = 0.4;
+
+    /**
+     * Adds the inside of a big chip, supplied from {@code vcc} against ground, with its ports on the nodes {@code ports}.
+     * It runs while {@link #setGatesApart} has {@code vcc} among its rails; all dies of a circuit are on one.
+     */
+    public PlacedDie addDie(Die die, Object chip, int vcc, int[] ports) {
+        if (dieRail != 0 && dieRail != vcc) {
+            throw new IllegalArgumentException("big chips on two supplies");
+        }
+        if (ports.length != die.ports()) {
+            throw new IllegalArgumentException(ports.length + " nodes for " + die.ports() + " ports");
+        }
+        takeBackGates();
+        if (dieRail == 0) {
+            dieRail = vcc;
+            dieLoad = add(new Resistor(vcc, GROUND, 1e9));
+        }
+        double farads = 0;
+        for (double c : die.net.farads) {
+            farads += c / 2;
+        }
+        add(new Capacitor(vcc, GROUND, farads, 0));
+        DieLead[] leads = new DieLead[ports.length];
+        for (int k = 0; k < ports.length; k++) {
+            if (die.isDriven(k)) {
+                leads[k] = add(new DieLead(ports[k], vcc));
+            }
+        }
+        PlacedDie d = new PlacedDie(die, chip, ports.clone(), leads);
+        dies.add(d);
+        return d;
+    }
+
+    /** The nodes that dies set. */
+    java.util.BitSet dieNodes() {
+        java.util.BitSet b = new java.util.BitSet();
+        for (PlacedDie d : dies) {
+            for (int k = 0; k < d.ports.length; k++) {
+                if (d.leads[k] != null) {
+                    b.set(d.ports[k]);
+                }
+            }
+        }
+        return b;
+    }
+
+    int dieRail() {
+        return dieRail;
+    }
+
+    /** The nodes at dies' ports that stand somewhere in between and hardly move. */
+    int[] heldByDies() {
+        return dies.stream().flatMapToInt(d -> java.util.stream.IntStream.range(0, d.ports.length)
+            .filter(k -> d.die.net.held.get(d.die.ports[k])).map(k -> d.ports[k])).distinct().toArray();
+    }
+
+    /** The nodes that dies and the given transistors see. */
+    java.util.BitSet seenBySwitched(boolean[] edged, List<Mosfet> transistors) {
+        java.util.BitSet b = new java.util.BitSet();
+        for (Mosfet m : transistors) {
+            Element e = m;
+            b.set(e.node(0));
+        }
+        for (PlacedDie d : dies) {
+            for (int k = 0; k < d.ports.length; k++) {
+                if (d.leads[k] == null && !d.die.net.held.get(d.die.ports[k])) {
+                    b.set(d.ports[k]);
+                }
+            }
+        }
+        return b;
+    }
+
+    /**
+     * What solves the dies and the transistors {@code of} (on the nodes {@code edged}) from edge to edge, set going from
+     * {@code volts}; {@code seen}: the nodes of theirs that something else follows.
+     */
+    SwitchedGates switched(double[] volts, boolean[] edged, double[] farads, List<Mosfet> of, java.util.Map<Mosfet, Object> chips,
+        java.util.BitSet seen) {
+        int n = nodeCount;
+        double rail = volts[dieRail];
+        if (switched == null || switchedFor != layout) {
+            SwitchedGates.Net net = new SwitchedGates.Net();
+            net.vcc = dieRail;
+            for (int i = 1; i < n; i++) {
+                net.node(edged[i] ? farads[i] : 0, volts[i] > rail / 2);
+            }
+            chipNumber.clear();
+            for (PlacedDie d : dies) {
+                chipNumber.computeIfAbsent(d.chip, c -> chipNumber.size());
+                d.base = net.nodes;
+                SwitchedGates.Net on = d.die.net;
+                int[] to = new int[on.nodes];
+                to[Die.GROUND] = GROUND;
+                to[Die.SUPPLY] = dieRail;
+                for (int k = 0; k < d.ports.length; k++) {
+                    to[d.die.ports[k]] = d.ports[k];
+                }
+                for (int i = 2; i < on.nodes; i++) {
+                    if (to[i] == 0) {
+                        to[i] = net.node(on.farads[i], on.high.get(i));
+                    }
+                    if (on.apart.get(i)) {
+                        net.apart.set(to[i]);
+                    }
+                    if (on.held.get(i)) {
+                        net.held.set(to[i]);
+                    }
+                    if (on.high.get(i) && to[i] < n && edged[to[i]]) {
+                        net.high.set(to[i]);
+                    }
+                }
+                int chip = chipNumber.get(d.chip);
+                for (int f = 0; f < on.gate.size; f++) {
+                    net.transistor(on.pChannel.get(f), to[on.gate.at[f]], to[on.drain.at[f]], to[on.source.at[f]],
+                        on.beta[f], on.threshold[f], on.lambda[f], chip);
+                }
+                d.firstMemory = net.stores.size();
+                for (int k = 0; k < d.memories.length; k++) {
+                    SwitchedGates.Store s = on.stores.get(k).moved(i -> to[i], d.memories[k]);
+                    s.changed = d.listeners[k];
+                    net.stores.add(s);
+                }
+            }
+            for (Mosfet m : of) {
+                Element e = m;
+                int chip = chipNumber.computeIfAbsent(chips.get(m), c -> chipNumber.size());
+                net.transistor(m.isPChannel(), e.node(0), e.node(1), e.node(2), m.beta(), m.threshold(), m.lambda(), chip);
+            }
+            net.seen.or(seen);
+            SwitchedGates made = new SwitchedGates(net, chipNumber.size(), Math.max(rail, SwitchedGates.VOLTS));
+            switched = made;
+            switchedFor = layout;
+        } else if (switched.takeOut()) {
+            switched.supply(rail);
+            switched.forget();
+            switched.powerUp();
+        }
+        java.util.BitSet outside = new java.util.BitSet(), up = new java.util.BitSet(), mine = dieNodes();
+        for (int i = 1; i < n; i++) {
+            if (i != dieRail && !mine.get(i)) {
+                outside.set(i);
+                up.set(i, volts[i] > rail / 2);
+            }
+        }
+        switched.goOn(outside, up);
+        switched.takeCharge();
+        return switched;
+    }
+
+    /** The chips by their numbers in {@link #switched}. */
+    private final java.util.Map<Object, Integer> chipNumber = new java.util.IdentityHashMap<>();
+    private double[] dieWatts = new double[0];
+
+    /** The dies ran for {@code dt}: what they drew in it is what they are taken to draw next. */
+    private void loadDies(double dt) {
+        if (gates == null || gates.switched() == null || !(dt > 0)) {
+            return;
+        }
+        double volts = nodeVoltage(dieRail);
+        double amps = switched.takeCharge() / dt;
+        double ohms = Math.max(1e-2, Math.min(1e9, volts / Math.max(amps, 1e-12)));
+        double was = dieLoad.resistance();
+        if (Math.abs(ohms - was) > 0.02 * was) {
+            // (half way there each time: a burst of work spreads over the charge the board has at hand)
+            dieLoad.setResistance(was > 1e8 ? ohms : 2 / (1 / ohms + 1 / was));
+        }
+        if (dieWatts.length != chipNumber.size()) {
+            dieWatts = new double[chipNumber.size()];
+        }
+        for (int c = 0; c < dieWatts.length; c++) {
+            dieWatts[c] = switched.takeCharge(c) * volts / dt;
+        }
+    }
+
+    /** Edges the dies and the gates about them have been through (for benchmarks). */
+    public long edges() {
+        return switched == null ? 0 : switched.edges;
+    }
+
     /** Whether every rail in {@link #railsApart} is within {@code off} volts of its supply. */
     private boolean railsWithin(double off) {
+        if (dieRail != 0) {
+            Double volts = railsApart.get(dieRail);
+            if (volts == null || !(nodeVoltage(dieRail) > DIE_DEAD)
+                || !(Math.abs(nodeVoltage(dieRail) - volts) <= Math.max(off, (off == RAIL_THERE ? DIES_THERE : DIES_OFF) * volts))) {
+                return false;
+            }
+        }
         for (var rail : railsApart.entrySet()) {
+            if (rail.getKey() == dieRail) {
+                continue;
+            }
             if (!(Math.abs(nodeVoltage(rail.getKey()) - rail.getValue()) <= off)) {
                 return false;
             }
@@ -366,12 +615,26 @@ public final class Circuit {
 
     /** The mean heat over the last step, watts, of the part of {@code chip} that is solved apart. */
     public double wattsApart(Object chip) {
-        return gates == null ? 0 : gates.watts(chip);
+        if (gates == null) {
+            return 0;
+        }
+        Integer c = chipNumber.get(chip);
+        return gates.watts(chip) + (c == null || c >= dieWatts.length ? 0 : dieWatts[c]);
     }
 
     private void takeBackGates() {
         if (gates != null) {
             gates.handBack(nodeVoltages);
+            for (PlacedDie d : dies) {
+                for (int k = 0; k < d.leads.length; k++) {
+                    if (d.leads[k] != null) {
+                        d.leads[k].set(switched.high(d.ports[k]));
+                    }
+                }
+            }
+            if (dieLoad != null) {
+                dieLoad.setResistance(1e9);
+            }
             gates = null;
             solvedHere = elements;
             errorControl.forget();
@@ -392,7 +655,7 @@ public final class Circuit {
                 of.put(g.transistor, g.chip);
             }
         }
-        if (of.isEmpty()) {
+        if (of.isEmpty() && dies.isEmpty()) {
             railsApart = java.util.Map.of();
             return;
         }
@@ -1037,6 +1300,22 @@ public final class Circuit {
         if (!(duration >= 0)) {
             throw new IllegalArgumentException("duration must not be negative: " + duration);
         }
+        AdvanceResult r = advanceOnce(duration, deadlineNanos);
+        // a big chip goes to work as soon as its supply is there, and stops as it goes: a computer's reset is over
+        // milliseconds after it is switched on, long before the next call
+        while (r.ok() && powerTurned && duration - r.covered() > minStep) {
+            AdvanceResult s = advanceOnce(duration - r.covered(), deadlineNanos);
+            r = new AdvanceResult(r.covered() + s.covered(), r.steps() + s.steps(), r.iterations() + s.iterations(),
+                r.failures() + s.failures(), s.ok());
+        }
+        return r;
+    }
+
+    /** Whether {@link #advanceOnce} stopped because the dies' supply had come, or gone. */
+    private boolean powerTurned;
+
+    private AdvanceResult advanceOnce(double duration, long deadlineNanos) {
+        powerTurned = false;
         if (gates == null && railsWithin(RAIL_THERE)) {
             separateGates();
         } else if (gates != null && !railsWithin(RAIL_OFF)) {
@@ -1196,10 +1475,17 @@ public final class Circuit {
                 dampNext = true;
             }
             h = next;
+            if (dieRail != 0 && (gates == null ? railsWithin(RAIL_THERE) : !railsWithin(RAIL_OFF))) {
+                powerTurned = true;
+                break;
+            }
         }
         nextStep = Math.max(minStep, Math.min(h, longest));
         if (gates != null) {
+            loadDies(time - start);
             gates.showAll(nodeVoltages);
+        } else if (switched != null && Math.abs(nodeVoltage(dieRail)) < DIE_DEAD) {
+            switched.powerDown();
         }
         return new AdvanceResult(time - start, steps, iterations, failures, ok);
     }

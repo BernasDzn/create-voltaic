@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.solver.board;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.Die;
 import io.github.bernasdzn.voltaic.solver.Element;
 import io.github.bernasdzn.voltaic.solver.element.Capacitor;
 import io.github.bernasdzn.voltaic.solver.element.Diode;
@@ -44,6 +45,8 @@ final class LogicIc implements Dissipates {
     static final double BETA = 2e-3;
     /** Of the output buffers, which drive the leads: a few times wider. */
     static final double OUT_BETA = 1e-2;
+    /** Channel-length modulation of the die's transistors, 1/V: a {@link Mosfet}'s own. */
+    static final double LAMBDA = 0.01;
     /**
      * Capacitance of each node on the die, to the chip's ground. Real nodes have
      * femtofarads; more here only slows the chip from nanoseconds to microseconds, which
@@ -61,20 +64,35 @@ final class LogicIc implements Dissipates {
     static final double MAX_SUPPLY = 18;
 
     private final Circuit circuit;
+    /** Where the transistors go in place of {@link #circuit}: the inside of a chip too big for it. */
+    private final Die.Builder die;
     /** The supply the board is drawn for: what charged nodes start at. */
     private final double supply;
     final int vcc;
     final int gnd;
     final List<Mosfet> transistors = new ArrayList<>();
 
+    /** The big die behind these pads (see {@link BigChips}), or null. */
+    Circuit.PlacedDie inside;
+
     LogicIc(Circuit circuit, int vcc, int gnd, double supply) {
         this.circuit = circuit;
+        this.die = null;
         this.supply = supply;
         this.vcc = vcc;
         this.gnd = gnd;
         // the die's own supply rail: wells and wiring hold it like a small capacitor, so a chip
         // whose supply isn't there yet keeps a rail, not a node a few transistors can fling
         circuit.add(new Capacitor(vcc, gnd, DIE_CAPACITANCE, 0));
+    }
+
+    /** Builds on {@code die}. */
+    LogicIc(Die.Builder die) {
+        this.circuit = null;
+        this.die = die;
+        this.supply = RATED_SUPPLY;
+        this.vcc = Die.SUPPLY;
+        this.gnd = Die.GROUND;
     }
 
     /** Capacitance of the die between its supply and ground leads. */
@@ -547,6 +565,10 @@ final class LogicIc implements Dissipates {
     }
 
     void fet(boolean p, int gate, int drain, int source, double beta) {
+        if (die != null) {
+            die.transistor(p, gate, drain, source, Board.THRESHOLD, beta, LAMBDA);
+            return;
+        }
         Mosfet m = p ? Mosfet.pChannel(gate, drain, source, Board.THRESHOLD, beta)
             : Mosfet.nChannel(gate, drain, source, Board.THRESHOLD, beta);
         transistors.add(circuit.add(m));
@@ -564,6 +586,9 @@ final class LogicIc implements Dissipates {
      * can balance a latch on its knife edge forever, so each latch starts cleared.
      */
     int node(boolean high) {
+        if (die != null) {
+            return die.node(NODE_CAPACITANCE, high);
+        }
         int n = circuit.addNode();
         circuit.add(new Capacitor(n, gnd, NODE_CAPACITANCE, high ? supply : 0));
         return n;
