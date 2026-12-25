@@ -865,6 +865,9 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         if (range == 0) {
             return false;
         }
+        if (SoundStreams.tap != null) {
+            return true; // a test does, and what a board makes that nobody hears is too coarse to judge by
+        }
         double r = range + 8;
         Vec3 c = Vec3.atCenterOf(worldPosition);
         for (var player : serverLevel.players()) {
