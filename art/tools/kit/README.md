@@ -11,7 +11,7 @@ then `defight.py` and `center_icons.py` from the folder above. All families take
 
 | File | What is in it |
 |---|---|
-| `paint.py` | materials (nine-tone ramps), the canvas, and skins: `plate`, `casing`, `rivets`, `louvres`, `wound`, `glass`, ... |
+| `paint.py` | materials (nine-tone ramps), the canvas, and skins: `plate`, `casing`, `rivets`, `grille`, `winding`, `glass`, ... |
 | `kit.py` | `Machine` and `Model`: boxes with skins, packed into one texture per machine; hidden faces, shading and cullfaces by itself |
 | `shapes.py` | drums, rings and other round things |
 | `rotating.py` | dynamos, motors, alternator |
