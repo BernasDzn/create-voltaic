@@ -21,31 +21,25 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.bernasdzn.voltaic.client.ClientCables;
 import io.github.bernasdzn.voltaic.client.ConnectingHandler;
-import io.github.bernasdzn.voltaic.content.wire.WireCutterItem;
-import io.github.bernasdzn.voltaic.content.wire.WireSpoolItem;
-import io.github.bernasdzn.voltaic.grid.WireGeometry;
-import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
+import io.github.bernasdzn.voltaic.client.CuttingHandler;
 import io.github.bernasdzn.voltaic.network.CableSyncPayload;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.network.chat.Component;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /**
- * Draws every wire in the dimension as a sagging line between the two terminals it joins,,
- * and the ghost of the one being strung (see {@link ConnectingHandler}).
+ * Draws every wire in the dimension as a sagging line between the two terminals it joins,
+ * the light on those about to be cut (see {@link CuttingHandler}) and the ghost of the one being
+ * strung (see {@link ConnectingHandler}).
  */
 public final class CableRenderer {
     private static final double MAX_DISTANCE_SQR = 160 * 160;
@@ -73,7 +67,6 @@ public final class CableRenderer {
         PoseStack ms = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         PoseStack.Pose pose = ms.last();
-        int marked = markedWire(mc, level, event.getPartialTick().getGameTimeDeltaPartialTick(false));
         hang(cables);
         long tick = level.getGameTime();
         BlockPos eye = BlockPos.containing(cam);
@@ -82,7 +75,7 @@ public final class CableRenderer {
         for (int g = 0; g < TEXTURES.length; g++) {
             VertexConsumer vc = null;
             for (int index = 0; index < cables.size(); index++) {
-                if (gaugeOf(cables.get(index)) != g || index == marked) {
+                if (gaugeOf(cables.get(index)) != g) {
                     continue;
                 }
                 HungWire w = hung[index];
@@ -101,18 +94,15 @@ public final class CableRenderer {
                 w.draw(vc, pose, cam, pixels, THICKNESS[g], colour(glow), glow > 0.4f); // charring insulation shines by itself
             }
         }
-        if (marked >= 0) {
-            // drawn plain white, tinted cutter-yellow, whatever the cable's own covering
-            CableSyncPayload.Entry c = cables.get(marked);
-            new HungWire(level, anchor(level, BlockPos.of(c.a()), c.termA()), anchor(level, BlockPos.of(c.b()), c.termB()))
-                .draw(buffers.getBuffer(RenderType.entitySolid(MARK_TEXTURE)), pose, cam, pixels, THICKNESS[gaugeOf(c)] * 1.35f,
-                    0xFF000000 | MARK_RGB, true);
-        }
         for (ResourceLocation tex : TEXTURES) {
             buffers.endBatch(RenderType.entitySolid(tex));
         }
-        buffers.endBatch(RenderType.entitySolid(MARK_TEXTURE));
-        renderPreview(level, pose, buffers, cam, pixels, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        // these lie over wires: a little nearer to the eye, so that they win
+        ms.pushPose();
+        ms.scale(NEARER, NEARER, NEARER);
+        renderLit(ms.last(), buffers, cam, pixels);
+        renderPreview(level, ms.last(), buffers, cam, pixels, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        ms.popPose();
     }
 
     /** The wires as they hang, in the order of {@link ClientCables#get()}, and the list they are of. */
@@ -157,14 +147,27 @@ public final class CableRenderer {
         buffers.endBatch(type);
     }
 
-    private static Vec3 anchor(ClientLevel level, BlockPos pos, int term) {
-        return WireGeometry.anchor(level, pos, term);
+    /** The light on the wires that wire cutters would cut. */
+    private static void renderLit(PoseStack.Pose pose, MultiBufferSource.BufferSource buffers, Vec3 cam, double pixels) {
+        List<CuttingHandler.Strip> strips = CuttingHandler.strips();
+        if (strips.isEmpty()) {
+            return;
+        }
+        // shines by itself, the same from every side
+        RenderType type = RenderType.beaconBeam(LIGHT_TEXTURE, true);
+        VertexConsumer vc = buffers.getBuffer(type);
+        for (CuttingHandler.Strip s : strips) {
+            int g = Math.max(0, Math.min(TEXTURES.length - 1, s.gauge()));
+            new HungWire(null, s.a(), s.b()).draw(vc, pose, cam, pixels, THICKNESS[g] * s.thicker(), s.colour(), true, s.from(), s.to());
+        }
+        buffers.endBatch(type);
     }
 
-    /** The colour of the wire the cutters would cut. */
-    private static final int MARK_RGB = 0xFFD65C;
+    private static final float NEARER = 0.997f;
     private static final ResourceLocation MARK_TEXTURE =
         ResourceLocation.withDefaultNamespace("textures/block/white_concrete.png");
+
+    private static final ResourceLocation LIGHT_TEXTURE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
 
     /** Temperature where the glow starts, and where it is at its brightest (about the burnout point). */
     private static final float GLOW_START_C = 120;
@@ -173,38 +176,6 @@ public final class CableRenderer {
     /** How strongly an overheated cable glows, 0 to 1. */
     static float glow(float temperatureC) {
         return Math.max(0, Math.min(1, (temperatureC - GLOW_START_C) / (GLOW_FULL_C - GLOW_START_C)));
-    }
-
-    /**
-     * While the player holds wire cutters, the index of the wire their crosshair is on (lit up and
-     * named on the action bar), or -1.
-     */
-    private static int markedWire(Minecraft mc, ClientLevel level, float partialTick) {
-        LocalPlayer player = mc.player;
-        if (player == null || !WireCutterItem.holding(player)) {
-            return -1;
-        }
-        WireGeometry.Hit hit = WireCutterItem.aim(level, player, ClientCables.spans(), partialTick);
-        if (hit == null) {
-            return -1;
-        }
-        if (level.getGameTime() % 4 == 0) {
-            CableSyncPayload.Entry c = ClientCables.get().get(hit.index());
-            mc.gui.setOverlayMessage(Component.translatable("voltaic.wire_cutter.target",
-                endName(level, BlockPos.of(c.a()), c.termA()), endName(level, BlockPos.of(c.b()), c.termB()))
-                .withStyle(ChatFormatting.YELLOW), false);
-        }
-        return hit.index();
-    }
-
-    /** "Dynamo +" for one end of a wire. */
-    private static Component endName(ClientLevel level, BlockPos pos, int term) {
-        BlockState state = level.getBlockState(pos);
-        if (!(state.getBlock() instanceof ElectricalBlock eb)) {
-            return state.getBlock().getName();
-        }
-        return state.getBlock().getName().copy().append(" ")
-            .append(WireSpoolItem.terminalName(level, pos, state, eb, term));
     }
 
     /** A wire in a picture of its own (the guide's), in full light. */

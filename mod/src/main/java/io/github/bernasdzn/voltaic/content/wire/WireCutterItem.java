@@ -21,13 +21,12 @@ import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
 import io.github.bernasdzn.voltaic.grid.CableLink;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
-import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
+import io.github.bernasdzn.voltaic.grid.TerminalTool;
 import io.github.bernasdzn.voltaic.grid.WireGeometry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -48,32 +47,28 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Insulated wire cutters. Aim at any point along a hanging wire and use them to snip that one
- * wire; its copper comes back as spools. While they are held, the wire they would cut is lit up.
- * Used on a block's terminal with no wire in the way, they cut every wire on that terminal.
+ * wire; its copper comes back as spools. While they are held, the wire they would cut is lit up,
+ * and a click cuts exactly that one. Used on a terminal while sneaking, or with no wire in the way,
+ * they cut every wire on it.
  * The handles are insulated, so cutting a live wire only throws a spark.
  */
-public class WireCutterItem extends Item implements ElectricalTool {
+public class WireCutterItem extends Item implements TerminalTool {
     /** How close the crosshair must pass to a wire to catch it, in blocks. */
     public static final double CATCH_RADIUS = 0.16;
 
     /** Above this current (A) a cut draws a visible spark. */
     private static final double SPARK_AMPS = 0.5;
 
-    /** The wires the client knows about; set by the client so it can mark the one in the crosshair. */
-    public static volatile Supplier<List<WireGeometry.Span>> clientSpans = List::of;
+    /** How much further than their reach a player may be from the point they cut at: they may have moved since. */
+    private static final double SPARE = 1.5;
 
     public WireCutterItem(Properties properties) {
         super(properties);
-    }
-
-    /** Whether either hand holds wire cutters. */
-    public static boolean holding(Player player) {
-        return player.getMainHandItem().getItem() instanceof WireCutterItem
-            || player.getOffhandItem().getItem() instanceof WireCutterItem;
     }
 
     /**
@@ -115,64 +110,77 @@ public class WireCutterItem extends Item implements ElectricalTool {
         return out;
     }
 
-    /** Whether the player is aiming at a wire, on either side (the client uses its synced wires). */
-    public static boolean aimingAtWire(Level level, Player player) {
-        if (level instanceof ServerLevel server) {
-            return aim(level, player, spans(cuttable(LevelGrid.get(server))), 1) != null;
-        }
-        return aim(level, player, clientSpans.get(), 1) != null;
-    }
-
+    /**
+     * Players' clicks go to what is lit up for them (see the client's CuttingHandler), by
+     * {@link #cutWire} and {@link #useOnTerminal}; this is for deployers.
+     */
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!(level instanceof ServerLevel server)) {
-            return aim(level, player, clientSpans.get(), 1) != null
-                ? InteractionResultHolder.success(stack) : InteractionResultHolder.pass(stack);
-        }
-        return snip(server, player, hand) ? InteractionResultHolder.success(stack)
-            : InteractionResultHolder.pass(stack);
+        return player instanceof FakePlayer && level instanceof ServerLevel server && snip(server, player, hand)
+            ? InteractionResultHolder.success(stack) : InteractionResultHolder.pass(stack);
     }
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
-        Player player = context.getPlayer();
-        if (player == null) {
+        if (!(context.getPlayer() instanceof FakePlayer player) || !(context.getLevel() instanceof ServerLevel level)) {
             return InteractionResult.PASS;
         }
-        Level level = context.getLevel();
-        BlockPos pos = MachineFrameBlock.resolve(level, context.getClickedPos());
-        BlockState state = level.getBlockState(pos);
-        boolean electrical = state.getBlock() instanceof ElectricalBlock;
-        if (!(level instanceof ServerLevel server)) {
-            return electrical || aim(level, player, clientSpans.get(), 1) != null
-                ? InteractionResult.SUCCESS : InteractionResult.PASS;
-        }
-        if (snip(server, player, context.getHand())) {
+        if (snip(level, player, context.getHand())) {
             return InteractionResult.SUCCESS;
         }
+        BlockPos pos = MachineFrameBlock.resolve(level, context.getClickedPos());
+        BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof ElectricalBlock block)) {
             return InteractionResult.PASS;
         }
-        // nothing in the crosshair: cut whatever is on the terminal clicked
-        int term = block.terminalAt(level, state, pos, context.getClickLocation());
-        LevelGrid grid = LevelGrid.get(server);
-        int cut = 0;
-        for (CableLink c : grid.cablesAt(pos)) {
-            if (c.endsAt(pos.asLong(), term) && !c.busbar()) {
-                cut(server, grid, c, player, context.getHand(),
-                    WireGeometry.anchor(level, pos, term));
-                cut++;
-            }
-        }
-        if (cut == 0) {
-            message(player, Component.translatable("voltaic.wire_cutter.nothing",
-                WireSpoolItem.terminalName(level, pos, state, block, term)), ChatFormatting.GRAY);
-        }
+        // nothing in front: whatever is on the terminal clicked
+        useOnTerminal(level, player, context.getItemInHand(), pos, block.terminalAt(level, state, pos, context.getClickLocation()));
         return InteractionResult.SUCCESS;
     }
 
-    /** Cuts the wire in the player's crosshair; false when there is none. */
+    /** Cuts every wire on a terminal. */
+    @Override
+    public void useOnTerminal(ServerLevel level, Player player, ItemStack stack, BlockPos pos, int term) {
+        InteractionHand hand = player.getOffhandItem() == stack ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        LevelGrid grid = LevelGrid.get(level);
+        int cut = 0;
+        for (CableLink c : grid.cablesAt(pos)) {
+            if (c.endsAt(pos.asLong(), term) && !c.busbar()) {
+                cut(level, grid, c, player, hand, WireGeometry.anchor(level, pos, term));
+                cut++;
+            }
+        }
+        if (cut > 1) {
+            message(player, Component.translatable("voltaic.wire.cut", cut), ChatFormatting.GRAY);
+        }
+    }
+
+    /**
+     * Cuts the wire between these two terminals, {@code along} of its length from the first; false
+     * when there is none, or that point is out of the player's reach.
+     */
+    public static boolean cutWire(ServerLevel level, Player player, InteractionHand hand, WireGeometry.Span wire, double along) {
+        BlockPos a = BlockPos.of(wire.a()), b = BlockPos.of(wire.b());
+        if (!level.isLoaded(a) || !level.isLoaded(b)) {
+            return false;
+        }
+        LevelGrid grid = LevelGrid.get(level);
+        CableLink link = grid.findCable(a, wire.termA(), b, wire.termB());
+        if (link == null || link.busbar()) {
+            return false;
+        }
+        Vec3 from = WireGeometry.anchor(level, a, wire.termA()), to = WireGeometry.anchor(level, b, wire.termB());
+        Vec3 at = WireGeometry.pointAt(from, to, Math.clamp(along, 0, 1), WireGeometry.sag(from.distanceTo(to)));
+        if (at.distanceTo(player.getEyePosition()) > player.blockInteractionRange() + SPARE
+            || !level.mayInteract(player, BlockPos.containing(at))) {
+            return false;
+        }
+        cut(level, grid, link, player, hand, at);
+        return true;
+    }
+
+    /** Cuts the wire in front of the player; false when there is none. */
     private static boolean snip(ServerLevel level, Player player, InteractionHand hand) {
         LevelGrid grid = LevelGrid.get(level);
         List<CableLink> links = cuttable(grid);
