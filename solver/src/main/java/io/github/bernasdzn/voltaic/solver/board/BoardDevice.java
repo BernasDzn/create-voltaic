@@ -97,6 +97,8 @@ public final class BoardDevice extends Device {
     private static final double RESTAMP_FRACTION = 0.01;
 
     private final Board board;
+    /** The bus the board is plugged into, or null. */
+    private final BoardBus bus;
     private boolean burnt;
     /** What burnt the board, for reports and logs; empty while it's whole or when it was loaded burnt. */
     private String burnCause = "";
@@ -165,8 +167,18 @@ public final class BoardDevice extends Device {
     private final java.util.Map<Integer, float[]> audio = new java.util.HashMap<>();
 
     public BoardDevice(long id, BoardDesign design, boolean burnt) {
+        this(id, null, new Board(design), burnt);
+    }
+
+    /** The board at {@code place} of {@code bus} (see {@link BoardBus#device}). */
+    BoardDevice(long id, BoardBus bus, int place) {
+        this(id, bus, bus.board(place), false);
+    }
+
+    private BoardDevice(long id, BoardBus bus, Board board, boolean burnt) {
         super(id);
-        this.board = new Board(design);
+        this.board = board;
+        this.bus = bus;
         this.burnt = burnt;
         pins = board.pinCount();
         terminals = Math.max(2, pins + (pins & 1));
@@ -202,6 +214,28 @@ public final class BoardDevice extends Device {
     public Board board() {
         return board;
     }
+
+    /** The bus the board is plugged into, or null. */
+    public BoardBus bus() {
+        return bus;
+    }
+
+    /** Whether any part of the board had failed at the last exchange. */
+    boolean anyPartFailed() {
+        for (boolean f : partFailed) {
+            if (f) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** What the board is to the grid at its pins, for the next {@link #exchange}. */
+    void takeBoardSide() {
+        boardSide = running() ? board.takePinEquivalents(EXCHANGE_SECONDS) : null;
+    }
+
+    private double[][] boardSide;
 
     public BoardDesign design() {
         return board.design();
@@ -440,7 +474,11 @@ public final class BoardDevice extends Device {
             return;
         }
         // both sides' equivalents first, from the tick just solved, before either changes
-        double[][] boardSide = board.takePinEquivalents(EXCHANGE_SECONDS);
+        if (boardSide == null) {
+            takeBoardSide();
+        }
+        double[][] boardSide = this.boardSide;
+        this.boardSide = null;
         if (!gridRead) {
             if (network() != null) {
                 network().prepareDrivingPoints(network().timeCovered(EXCHANGE_SECONDS));
@@ -561,7 +599,7 @@ public final class BoardDevice extends Device {
         // the board's own time this tick: the period its mean currents cover
         double period = board.runnable() ? board.lastPeriod() : EXCHANGE_SECONDS;
         heat = heat * Math.exp(-period / THERMAL_SECONDS) + Math.max(0, total) * period;
-        if (over || heat > MAX_POWER * THERMAL_SECONDS) {
+        if (over || bus == null && heat > MAX_POWER * THERMAL_SECONDS) { // (a bus sees to its boards' heat itself)
             if (!over) {
                 StringBuilder sb = new StringBuilder(String.format(java.util.Locale.ROOT, "dissipating %.3g W", total));
                 for (int i = 0; i < pins; i++) {
@@ -943,6 +981,11 @@ public final class BoardDevice extends Device {
     /** What burnt the board (a pin's over-voltage or too much power), or empty. */
     public String burnCause() {
         return burnCause;
+    }
+
+    void burn(String cause) {
+        burnCause = cause;
+        burn();
     }
 
     /** Burns the board out: from now on it is an open circuit. */

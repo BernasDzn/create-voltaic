@@ -770,18 +770,39 @@ final class SwitchedGates {
         kick();
     }
 
-    /** What has no rest (a ring) goes on its way: whatever stands where its inputs don't leave it crosses over next. */
+    /**
+     * What has no rest (a ring) goes on its way, and what it turns with it: a cell that doesn't stand where its inputs leave
+     * it comes to rest there, and its outputs cross over next.
+     */
     private void kick() {
-        for (int g = 0; g < circuitNodes.length; g++) {
-            int[] ns = circuitNodes[g];
-            long s = bits(ns), to = make[g].at(volts * VOLTS).settled(s, bits(circuitInputs[g]));
-            for (int k = 0; k < ns.length; k++) {
-                if (((s ^ to) >> k & 1) != 0) {
-                    boolean up = (to >> k & 1) != 0;
-                    drive(ns[k], up, 7, now + 1000);
-                    int c = cellOf[ns[k]];
-                    long bit = 1L << bitOf[ns[k]];
-                    state[c] = up ? state[c] | bit : state[c] & ~bit;
+        for (int c = 0; c < kind.length; c++) {
+            CellKind k = kind[c];
+            GateKind[] kinds = k.now.kinds;
+            long was = state[c], rest = was;
+            for (int round = 0; round < 60; round++) {
+                long before = rest;
+                for (int g = 0; g < kinds.length; g++) {
+                    int[] own = k.circuitNodes[g];
+                    long to = kinds[g].settled(own(own, rest), of(k.circuitInputs[g], rest, in[c]));
+                    for (int j = 0; j < own.length; j++) {
+                        rest = rest & ~(1L << own[j]) | (to >> j & 1) << own[j];
+                    }
+                }
+                if (rest == before) {
+                    break;
+                }
+            }
+            if (rest == was) {
+                continue;
+            }
+            state[c] = rest;
+            double now = restAmps(k, rest, in[c]);
+            restingAmps += now - amps[c];
+            chipAmps[cellChip[c]] += now - amps[c];
+            amps[c] = now;
+            for (int i = 0; i < k.nodes; i++) {
+                if (k.outputOf[i] >= 0 && ((was ^ rest) >> i & 1) != 0) {
+                    drive(cellNodes[c][i], (rest >> i & 1) != 0, 7, this.now + 1000);
                 }
             }
         }

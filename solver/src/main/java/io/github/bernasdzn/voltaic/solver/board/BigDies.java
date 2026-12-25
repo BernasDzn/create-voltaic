@@ -400,7 +400,7 @@ public final class BigDies {
 
     /** The narrow transistors of a {@link #ring}. */
     private static final double RING_BETA = 2e-5;
-    private static final double BEAT_FARADS = 40e-9;
+    private static final double BEAT_FARADS = 17.6e-9;
 
     private static Drawn clock;
 

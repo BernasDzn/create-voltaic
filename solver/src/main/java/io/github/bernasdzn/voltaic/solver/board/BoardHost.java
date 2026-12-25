@@ -95,7 +95,7 @@ public final class BoardHost {
             if (d instanceof BoardDevice b && !paused(b)) {
                 present.add(b);
                 if (b.running() && !running.containsKey(b)) {
-                    running.put(b, simulator.add(b.board().circuit(), !b.board().streamsPerTick(), b::settle));
+                    running.put(b, start(b));
                 }
             }
         }
@@ -109,8 +109,11 @@ public final class BoardHost {
                 b.burn();
             }
             if (!b.running() || grid.device(b.id()) != b || paused(b)) {
-                simulator.remove(e.getValue());
+                LockstepSimulator.Board entry = e.getValue();
                 it.remove();
+                if (!running.containsValue(entry)) { // (none is left of the boards on its bus)
+                    simulator.remove(entry);
+                }
                 dropStations(b);
             }
         }
@@ -122,8 +125,13 @@ public final class BoardHost {
             }
             b.readGrid();
         }
+        Map<BoardBus, List<BoardDevice>> buses = new IdentityHashMap<>();
         for (BoardDevice b : present) {
             LockstepSimulator.Board e = running.get(b);
+            if (b.bus() != null && e != null) {
+                buses.computeIfAbsent(b.bus(), k -> new ArrayList<>()).add(b);
+                continue;
+            }
             if (e != null && e.inRound()) {
                 continue;
             }
@@ -136,8 +144,35 @@ public final class BoardHost {
                 e.setMains(b.mains(), b.network() == null ? 0 : b.network().frequency());
             }
         }
+        buses.forEach((bus, boards) -> {
+            LockstepSimulator.Board e = running.get(boards.get(0));
+            if (e.inRound()) {
+                return;
+            }
+            if (boards.stream().anyMatch(b -> b.waitsForGrid(e.keepsStep()))) {
+                e.setMains(0, 0);
+                return;
+            }
+            bus.exchange(boards);
+            BoardDevice b = boards.stream().min(java.util.Comparator.comparingDouble(BoardDevice::mains)).get();
+            e.setMains(b.mains(), b.network() == null ? 0 : b.network().frequency());
+        });
         syncStations(present);
         radio.exchange(time, lastDt);
+    }
+
+    /** Has the simulator run a board's circuit, which for one on a bus is that of all boards there. */
+    private LockstepSimulator.Board start(BoardDevice b) {
+        BoardBus bus = b.bus();
+        if (bus == null) {
+            return simulator.add(b.board().circuit(), !b.board().streamsPerTick(), b::settle);
+        }
+        for (BoardDevice other : bus.devices()) {
+            if (running.containsKey(other)) {
+                return running.get(other);
+            }
+        }
+        return simulator.add(bus.circuit(), !b.board().streamsPerTick(), bus::settle);
     }
 
     /** The boards that ran when the teams were last made up, each with the network it was on. */
@@ -174,11 +209,27 @@ public final class BoardHost {
         }
         List<LockstepSimulator.Team> teams = new ArrayList<>();
         onNetwork.forEach((n, boards) -> {
+            // (two machines that both have a board on one bus are one)
+            Map<Set<LockstepSimulator.Board>, Boolean> found = new java.util.HashMap<>();
             for (Wired w : Wired.in(n, boards)) {
                 Set<LockstepSimulator.Board> members = new java.util.HashSet<>();
                 w.boards().forEach(b -> members.add(running.get(b)));
-                teams.add(new LockstepSimulator.Team(members, w.live() ? LIVE_STRETCH : 0));
+                boolean live = w.live();
+                for (var it = found.entrySet().iterator(); it.hasNext(); ) {
+                    var f = it.next();
+                    if (!Collections.disjoint(f.getKey(), members)) {
+                        members.addAll(f.getKey());
+                        live |= f.getValue();
+                        it.remove();
+                    }
+                }
+                found.put(members, live);
             }
+            found.forEach((members, live) -> {
+                if (members.size() > 1) {
+                    teams.add(new LockstepSimulator.Team(members, live ? LIVE_STRETCH : 0));
+                }
+            });
         });
         simulator.setTeams(teams);
     }

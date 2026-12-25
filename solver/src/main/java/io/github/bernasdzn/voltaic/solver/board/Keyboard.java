@@ -28,13 +28,13 @@ import java.util.ArrayDeque;
 import java.util.function.ToIntFunction;
 
 /**
- * A keyboard on the wires of a rack: contacts, and one chip that remembers which key was struck last (see
+ * A keyboard on the wires of a bus: contacts, and one chip that remembers which key was struck last (see
  * {@link BigDies#keyboard}). It listens at $8100 to $81FF.
  *
  * <p>A key struck puts its code on seven wires, by the diodes under it, and closes a strobe a moment later. The keys
  * games are played with also have a wire each, for as long as they are down.
  */
-public final class Keyboard implements Board.Fitting {
+public final class Keyboard implements BoardBus.Fitting {
     /** Codes of the keys that aren't characters. */
     public static final int UP = 28, DOWN = 29, LEFT = 30, RIGHT = 31, RETURN = 13, BACKSPACE = 8, ESCAPE = 27, TAB = 9;
     /** Bits of the keys held down. */

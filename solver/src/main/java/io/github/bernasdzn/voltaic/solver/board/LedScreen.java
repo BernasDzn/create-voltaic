@@ -28,13 +28,13 @@ import java.util.BitSet;
 import java.util.function.ToIntFunction;
 
 /**
- * A screen of coloured LEDs on the wires of a rack: a memory cell behind every LED and one chip that writes them (see
+ * A screen of coloured LEDs on the wires of a bus: a memory cell behind every LED and one chip that writes them (see
  * {@link BigDies#screen}). It listens at $8000 to $80FF.
  *
  * <p>A place on it holds one character of 8 by 8 pixels; a pixel is a red, a green and a blue LED, each at one of three
  * currents or off.
  */
-public final class LedScreen implements Board.Fitting {
+public final class LedScreen implements BoardBus.Fitting {
     /** Characters across and down one block of screen. */
     public static final int CHARACTERS = 16;
     /** Bytes a place takes: a byte of pixels a line, its lowest bit on the left, then the colours, ground and light. */
@@ -160,6 +160,31 @@ public final class LedScreen implements Board.Fitting {
         brightness = on ? (float) (bank.each(5) / FULL) : 0;
     }
 
+    /** The characters on it, a line a row without the spaces at its end; '?' for a place that shows none of its font. */
+    public String text() {
+        java.util.Map<Long, Character> of = new java.util.HashMap<>();
+        for (int c = 127; c >= ' '; c--) {
+            of.put(pixels(font, 8 * c), (char) c);
+        }
+        StringBuilder out = new StringBuilder();
+        for (int row = 0; row < rows(); row++) {
+            StringBuilder line = new StringBuilder();
+            for (int column = 0; column < columns(); column++) {
+                line.append(of.getOrDefault(pixels(shown, (row * ROW + column) * PLACE), '?'));
+            }
+            out.append(line.toString().stripTrailing()).append('\n');
+        }
+        return out.toString();
+    }
+
+    private static long pixels(byte[] of, int at) {
+        long p = 0;
+        for (int i = 0; i < 8; i++) {
+            p |= (of[at + i] & 255L) << 8 * i;
+        }
+        return p;
+    }
+
     /** How bright its LEDs are, 1 as they are made to be. */
     public float brightness() {
         return brightness;
@@ -168,6 +193,11 @@ public final class LedScreen implements Board.Fitting {
     /** Amps through all its LEDs now. */
     public double amps() {
         return bank.current();
+    }
+
+    @Override
+    public double watts() {
+        return bank.current() * bank.voltageDiff();
     }
 
     /**

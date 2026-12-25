@@ -1,0 +1,219 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.solver.board;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign.PinKind;
+import io.github.bernasdzn.voltaic.solver.element.Waveform;
+import io.github.bernasdzn.voltaic.solver.element.Wire;
+import io.github.bernasdzn.voltaic.solver.grid.Device;
+import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
+import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.SignalSourceDevice;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/** Boards on a bus are one circuit: pins of one name are one wire, with no tick between them, and the rest are posts. */
+class BoardBusTest {
+    private static final Path COMPUTER = Path.of("..", "docs", "layouts", "voltaic65");
+    private static final int SUPPLY = 1000;
+
+    private final ElectricalGrid grid = new ElectricalGrid();
+    private final BoardHost host = new BoardHost(grid);
+    private final Device supply = add(new SignalSourceDevice(SUPPLY, Waveform.dc(5), 0.02, Device.Domain.DC));
+    private final List<BoardDevice> on = new ArrayList<>();
+    private BoardBus bus;
+
+    BoardBusTest() {
+        host.simulator().setBudgetNanos(Long.MAX_VALUE);
+    }
+
+    /** A transistor that turns {@code in} over: 1k up to the supply. */
+    private static BoardDesign inverter(String in, String out, double volts) {
+        BoardDesign d = new BoardDesign();
+        d.setSupplyVoltage(volts);
+        d.addPart(new BoardDesign.Part(Kind.NMOS, 4, 4, 0, 0.5)); // gate, drain, source
+        int[][] t = d.parts().get(0).terminals();
+        d.addPin(new BoardDesign.Pin(PinKind.IN, 1, t[0][0], t[0][1], 0, in));
+        d.addPin(new BoardDesign.Pin(PinKind.OUT, 1, t[1][0], t[1][1], 0, out));
+        d.addPin(new BoardDesign.Pin(PinKind.GND, 1, t[2][0], t[2][1]));
+        int[][] r = new BoardDesign.Part(Kind.RESISTOR, 8, 8, 0, 1000).terminals(); // its first lead goes on the drain
+        BoardDesign.Part pull = new BoardDesign.Part(Kind.RESISTOR, 8 + t[1][0] - r[0][0], 8 + t[1][1] - r[0][1], 0, 1000);
+        d.addPart(pull);
+        d.addPin(new BoardDesign.Pin(PinKind.VCC, 1, pull.terminals()[1][0], pull.terminals()[1][1]));
+        return d;
+    }
+
+    private <D extends Device> D add(D device) {
+        grid.addDevice(device);
+        return device;
+    }
+
+    private static int pin(BoardDevice b, String name) {
+        List<BoardDesign.Pin> pins = b.design().pins();
+        for (int i = 0; i < pins.size(); i++) {
+            if (pins.get(i).name().equals(name) || pins.get(i).label().equals(name) || pins.get(i).kind().name().equals(name)) {
+                return i;
+            }
+        }
+        throw new AssertionError(name);
+    }
+
+    private void plugIn(List<BoardDesign> boards, BoardBus.Fitting... fittings) {
+        bus = new BoardBus(BoardBus.volts(boards), boards, List.of(fittings));
+        for (int i = 0; i < boards.size(); i++) {
+            on.add(add(bus.device(i + 1, i)));
+        }
+        bus.joinRails(grid);
+    }
+
+    private void wire(Device a, int terminal, BoardDevice b, String pin) {
+        grid.connect(a.terminal(terminal), b.terminal(pin(b, pin)), Wire.Gauge.LIGHT, 2);
+    }
+
+    private void run(int ticks) {
+        for (int i = 0; i < ticks; i++) {
+            host.tick(BoardDevice.EXCHANGE_SECONDS);
+        }
+    }
+
+    @Test
+    void aSignalCrossesABusAtOnce() {
+        List<BoardDesign> boards = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            boards.add(inverter(i == 0 ? "" : "S" + i, "S" + (i + 1), 5));
+        }
+        plugIn(boards);
+        // the supply on the third board, the input on the first and the output on the last: none of them has another wire
+        wire(supply, 0, on.get(2), "VCC");
+        wire(supply, 1, on.get(2), "GND");
+        SignalSourceDevice low = add(new SignalSourceDevice(SUPPLY + 1, Waveform.dc(0), 10, Device.Domain.DC));
+        SignalSourceDevice high = add(new SignalSourceDevice(SUPPLY + 2, Waveform.dc(5), 10, Device.Domain.DC));
+        wire(low, 1, on.get(0), "GND");
+        wire(high, 1, on.get(0), "GND");
+        var wire = grid.connect(low.terminal(0), on.get(0).terminal(pin(on.get(0), "IN 1")), Wire.Gauge.LIGHT, 2);
+        run(6);
+        BoardDevice last = on.get(5);
+        assertEquals(0, last.pinVoltage(pin(last, "S6")), 0.2, "six times over is what went in");
+        assertEquals(5, on.get(5).supplyVoltage(), 0.05, "one supply feeds them all");
+        grid.disconnect(wire);
+        wire(high, 0, on.get(0), "IN 1");
+        run(4); // in, across, out, and read: as for one board by itself
+        assertEquals(5, last.pinVoltage(pin(last, "S6")), 0.2);
+    }
+
+    @Test
+    void aPinThatOnlyOneBoardHasStaysAPost() {
+        plugIn(List.of(inverter("GO", "BOTH", 5), inverter("both", "", 5)));
+        assertFalse(on.get(0).board().pinPlugged(pin(on.get(0), "GO")));
+        assertTrue(on.get(0).board().pinCoupled(pin(on.get(0), "GO")));
+        assertTrue(on.get(0).board().pinPlugged(pin(on.get(0), "BOTH")), "whatever the letters' case");
+        assertFalse(on.get(0).board().pinCoupled(pin(on.get(0), "BOTH")));
+        assertTrue(on.get(1).board().pinPlugged(pin(on.get(1), "both")));
+        assertFalse(on.get(1).board().pinPlugged(pin(on.get(1), "OUT 1")), "a pin of no name is no wire of the bus");
+    }
+
+    @Test
+    void aBusHasTheVoltsOfMostOfItsBoards() {
+        BoardDesign five = inverter("A", "B", 5), twelve = inverter("B", "C", 12);
+        assertEquals(5, BoardBus.volts(List.of(five, twelve, five)));
+        assertEquals(12, BoardBus.volts(List.of(five, twelve, twelve)));
+        assertTrue(BoardBus.fits(five, 5));
+        assertFalse(BoardBus.fits(twelve, 5));
+        assertFalse(BoardBus.fits(new BoardDesign(), 5), "no ground");
+    }
+
+    @Test
+    void tooManyVoltsBurnWhatIsOnTheBus() {
+        plugIn(List.of(inverter("", "A", 5), inverter("A", "", 5)));
+        SignalSourceDevice more = add(new SignalSourceDevice(SUPPLY + 1, Waveform.dc(24), 0.1, Device.Domain.DC));
+        wire(more, 0, on.get(0), "VCC");
+        wire(more, 1, on.get(0), "GND");
+        run(5);
+        assertTrue(on.get(0).burnt());
+        assertTrue(on.get(1).burnt());
+    }
+
+    @Test
+    void aBoardThatLeavesTakesNothingWithIt() {
+        plugIn(List.of(inverter("", "A", 5), inverter("A", "", 5), inverter("X", "Y", 5)));
+        wire(supply, 0, on.get(0), "VCC");
+        wire(supply, 1, on.get(0), "GND");
+        run(4);
+        assertEquals(0, on.get(1).pinVoltage(pin(on.get(1), "OUT 1")), 0.2);
+        grid.removeDevice(on.get(2).id());
+        run(4);
+        assertFalse(on.get(0).burnt());
+        assertEquals(0, on.get(1).pinVoltage(pin(on.get(1), "OUT 1")), 0.2);
+    }
+
+    /** The Voltaic-65 as it stands in the world: six boards, a screen and a keyboard, a supply on one, a wire from an output to an input. */
+    @Test
+    void theComputerRunsItsBasic() throws IOException {
+        List<BoardDesign> boards = new ArrayList<>();
+        for (String n : List.of("processor", "memory", "program", "clock", "outputs", "inputs")) {
+            boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve(n + ".pcb")).trim()));
+        }
+        LedScreen screen = new LedScreen(2, 1, Programs.font());
+        Keyboard keyboard = new Keyboard();
+        plugIn(boards, screen, keyboard);
+        BoardDevice clock = on.get(3), outputs = on.get(4), inputs = on.get(5);
+        for (int i = 0; i < clock.design().parts().size(); i++) {
+            if (clock.design().parts().get(i).kind() == Kind.POT) {
+                clock.setControl(i, 1);
+            }
+        }
+        wire(supply, 0, on.get(1), "VCC");
+        wire(supply, 1, on.get(1), "GND");
+        grid.connect(outputs.terminal(pin(outputs, "OUT 3")), inputs.terminal(pin(inputs, "IN 6")), Wire.Gauge.LIGHT, 2);
+        ResistorDevice lamp = add(new ResistorDevice(SUPPLY + 1, 1000));
+        wire(lamp, 0, outputs, "OUT 1");
+        wire(lamp, 1, outputs, "GND");
+        waitFor(screen, "READY.");
+        // (letters come out as capitals, without SHIFT)
+        keyboard.feed("print 6*7\r");
+        waitFor(screen, "42");
+        keyboard.feed("t=time: wait 16: print (time-t)/4;\" quarters\"\r"); // (its clock is the keyboard's)
+        waitFor(screen, "4 QUARTERS");
+        keyboard.feed("out 5: wait 4: print \"in \";in(0)\r");
+        waitFor(screen, "IN 32");
+        assertEquals(5, outputs.pinVoltage(pin(outputs, "OUT 1")), 0.3);
+        assertEquals(0, outputs.pinVoltage(pin(outputs, "OUT 2")), 0.2);
+        assertEquals(5, inputs.pinVoltage(pin(inputs, "IN 6")), 0.3);
+        on.forEach(b -> assertFalse(b.burnt(), () -> b.design().name() + ": " + b.burnCause()));
+    }
+
+    /** Runs until {@code text} is a line on the screen. */
+    private void waitFor(LedScreen screen, String text) {
+        for (int i = 0; i < 200; i++) {
+            run(1);
+            if (screen.text().lines().anyMatch(text::equals)) {
+                return;
+            }
+        }
+        throw new AssertionError("no \"" + text + "\" on the screen:\n" + screen.text());
+    }
+}

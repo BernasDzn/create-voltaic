@@ -1,10 +1,9 @@
 """The Voltaic-65: a home computer that is switched on and programmed in BASIC.
 
-Its cards stand side by side in a rack, whose wires join their pins by name, so all of them are one circuit: a processor of the
+Its boards are plugged into one bus, whose wires join their pins by name, so all of them are one circuit: a processor of the
 65C02's kind, 32 KB of memory from $0000, 24 KB of programs from $A000, a clock with a knob, and eight wires out to the world
-and eight in ($8200). The screen ($8000) and the keyboard ($8100) stand against the rack and are on the same wires.
+and eight in ($8200). The screen ($8000) and the keyboard ($8100) are plugged into the bus as well.
 
-A card's right edge is its front: what sits there can be seen and turned with the card in the rack.
 """
 from pcb import Board
 
@@ -19,7 +18,7 @@ def card(name):
 
 
 def bus(b, *nets, address=()):
-    """Pins on the rack's wires."""
+    """Pins on the bus's wires."""
     for n in [A[i] for i in address] + list(nets):
         b.pin('IN', n, {'res': '/RES', 'irq': '/IRQ', 'nmi': '/NMI', 'io': '/IO'}.get(n))
     b.power()
@@ -28,7 +27,7 @@ def bus(b, *nets, address=()):
 def processor():
     b = card('Processor Card')
     chip = {f'A{i}': A[i] for i in range(16)} | {f'D{i}': D[i] for i in range(8)}
-    b.part('PROCESSOR', chip | {'R/W': 'rw', 'PHI2': 'phi2', 'SYNC': 'sync', '/IRQ': 'irq', '/NMI': 'nmi', '/RES': 'res'})
+    b.part('PROCESSOR', chip | {'R/W': 'rw', 'PHI2': 'phi2', 'SYNC': None, '/IRQ': 'irq', '/NMI': 'nmi', '/RES': 'res'})
     # whoever wants the processor pulls /IRQ down
     b.r('10k', 'irq', 'vcc')
     b.r('10k', 'nmi', 'vcc')
@@ -37,7 +36,6 @@ def processor():
     for n in A + D:
         b.pin('OUT', n)
     b.pin('OUT', 'rw')
-    b.pin('OUT', 'sync')
     bus(b, 'phi2', 'res', 'irq', 'nmi')
     return b
 

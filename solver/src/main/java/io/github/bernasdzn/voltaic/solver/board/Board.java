@@ -280,9 +280,7 @@ public final class Board {
         /** A VCC pin is on the GND net. */
         SUPPLY_SHORTED,
         /** No longer raised: every pin meets the outside through its own equivalent, so tied inputs are just copper. */
-        INPUT_SHORTED,
-        /** A radio set as a card in a rack: its carrier band is its own circuit, so it needs a board by itself. */
-        RADIO_CARD
+        INPUT_SHORTED
     }
 
     private final BoardDesign design;
@@ -319,7 +317,7 @@ public final class Board {
     private final List<Resistor> edgeResistors = new ArrayList<>();
     private final List<Integer> edgeNodes = new ArrayList<>();
     /** The nodes between those edges' resistors and sources: what the outside is said to come to. */
-    private final java.util.BitSet edgeFar = new java.util.BitSet();
+    private final java.util.BitSet edgeFar;
     private final List<Integer> edgeNets = new ArrayList<>();
     private double[] meanEdgeCurrent = new double[0];
     private double[] meanEdgePower = new double[0];
@@ -331,91 +329,68 @@ public final class Board {
     /** The aerial on each AERIAL pin, by pin index; null elsewhere. */
     private Aerial[] aerials = new Aerial[0];
 
-    // ---- cards in a rack -----------------------------------------------------------------------
+    // ---- boards on a bus (see BoardBus) --------------------------------------------------------
 
-    /**
-     * What a part of the card in slot {@code k} (from 0) is known by where the parts of a rack's own board are asked
-     * for by number: {@code (k + 1) * CARD} more than its number on the card.
-     */
-    public static final int CARD = 10_000;
-    /** The boards plugged into this one, by slot, null for an empty slot: all of them and this one are one circuit. */
+    /** The boards plugged into this bus: all of them are one circuit. None on any other board. */
     private final Board[] cards;
-    /** The board this one is plugged into, or null. */
-    private final Board rack;
-    /** The nodes of a rack's wires by name (see {@link #wireOf}). */
+    /** The bus this board is plugged into, or null. */
+    private final Board bus;
+    /** The nodes of a bus's wires by name (see {@link BoardBus#wireOf}). */
     private Map<String, Integer> wires;
+    /** By pin of a board on a bus: whether it meets the other boards and not the world. */
+    private boolean[] plugged = new boolean[0];
 
-    /** The name of the rack's wire that pin {@code pin} of a card plugs into: what the player called it, or its label. */
-    public static String wireOf(BoardDesign.Pin pin) {
-        return switch (pin.kind()) {
-            case GND -> "GND";
-            case VCC -> "VCC";
-            default -> (pin.name().isEmpty() ? pin.label() : pin.name()).toUpperCase(java.util.Locale.ROOT);
-        };
+    /** The node of the wire {@code name} of this bus, made when first asked for. */
+    private int wire(String name) {
+        return wires.computeIfAbsent(name, k -> circuit.addNode());
     }
 
-    /** The node of the wire {@code name} of this rack, made when first asked for. */
-    int wire(String name) {
-        return wires.computeIfAbsent(name, (k) -> circuit.addNode());
+    /** Volts on the wire {@code name} of this bus; 0 if nothing is on it. */
+    double wireVoltage(String name) {
+        Integer node = wires.get(name);
+        return node == null ? 0 : circuit.nodeVoltage(node);
     }
 
-    /** What is plugged into slot {@code slot}, or null. */
-    public Board card(int slot) {
-        return slot >= 0 && slot < cards.length ? cards[slot] : null;
+    /** What is plugged in at {@code place}. */
+    Board card(int place) {
+        return cards[place];
     }
 
-    /** The slots of a rack; 0 for any other board. */
-    public int slots() {
-        return cards.length;
+    /** The board that has the circuit: the bus, for one that is plugged in. */
+    private Board whole() {
+        return bus == null ? this : bus;
     }
 
-    private boolean onCard(int index) {
-        return index >= CARD && card(index / CARD - 1) != null;
-    }
-
-    /** Built into a rack beside its cards, on its wires (a screen, a keyboard). */
-    public interface Fitting {
-        void build(Circuit circuit, java.util.function.ToIntFunction<String> wires, double supply);
-
-        /** Between advances, once a tick. */
-        default void tick(boolean on) {}
-    }
-
-    /** Does {@code what} with this board, and with every card in it. */
+    /** Does {@code what} with this board, and with every board on it. */
     private void each(java.util.function.Consumer<Board> what) {
         what.accept(this);
         for (Board c : cards) {
-            if (c != null && c.runnable()) {
-                what.accept(c);
-            }
+            what.accept(c);
         }
     }
 
     private boolean any(java.util.function.Predicate<Board> what) {
-        for (Board c : cards) {
-            if (c != null && c.runnable() && what.test(c)) {
-                return true;
-            }
-        }
-        return what.test(this);
+        return what.test(this) || Arrays.stream(cards).anyMatch(what);
+    }
+
+    /** Whether pin {@code pin} is plugged into a bus, on a wire of it that other boards are on too: no wire of the world's can reach it. */
+    public boolean pinPlugged(int pin) {
+        return pin >= 0 && pin < plugged.length && plugged[pin];
     }
 
     public Board(BoardDesign design) {
-        this(design, null, new BoardDesign[0], List.of());
+        this(design, null, List.of(), List.of());
     }
 
-    /**
-     * A rack: {@code frame}'s pins are its posts to the world, and every pin of the cards goes to the rack's wire of
-     * its name (see {@link #wireOf}), which is a post's too if the post has that name. A card meets the world
-     * only through those.
-     */
-    public Board(BoardDesign frame, BoardDesign[] cards, List<Fitting> fittings) {
-        this(frame, null, cards, fittings);
+    /** A bus with these boards and fittings on it; {@code design} has its ground and says its volts. */
+    Board(BoardDesign design, List<BoardDesign> cards, List<BoardBus.Fitting> fittings) {
+        this(design, null, cards, fittings);
     }
 
-    private Board(BoardDesign design, Board rack, BoardDesign[] plugged, List<Fitting> fittings) {
-        this.rack = rack;
-        cards = new Board[plugged.length];
+    private Board(BoardDesign design, Board bus, List<BoardDesign> plugIn, List<BoardBus.Fitting> fittings) {
+        this.bus = bus;
+        cards = new Board[plugIn.size()];
+        edgeFar = bus == null ? new java.util.BitSet() : bus.edgeFar;
         this.design = design.copy();
         BoardDesign d = this.design;
         int w = BoardDesign.WIDTH;
@@ -532,15 +507,12 @@ public final class Board {
             controls[i] = d.parts().get(i).kind().isContinuousControl() ? 0.5 : 0;
         }
         nodeOfNet = new int[netCount];
-        if (rack != null && wantsCarrierBand(d)) {
-            problems.add(Problem.RADIO_CARD);
-        }
         if (!problems.isEmpty()) {
             circuit = null;
             return;
         }
-        if (rack != null) {
-            circuit = rack.circuit;
+        if (bus != null) {
+            circuit = bus.circuit;
             plugIn(gnd);
             return;
         }
@@ -572,21 +544,21 @@ public final class Board {
             }
         }
         List<BoardDesign> all = new ArrayList<>(List.of(d));
-        if (plugged.length > 0) {
+        List<String> fitted = new ArrayList<>();
+        if (cards.length > 0) {
             wires = new HashMap<>(Map.of("GND", Circuit.GROUND));
-            for (int i = 0; i < pins.size(); i++) {
-                wires.putIfAbsent(wireOf(pins.get(i)), nodeOfNet[pinNet[i]]);
+            for (int k = 0; k < cards.length; k++) {
+                cards[k] = new Board(plugIn.get(k), this, List.of(), List.of());
+                all.add(cards[k].design);
             }
-            for (int k = 0; k < plugged.length; k++) {
-                if (plugged[k] != null) {
-                    cards[k] = new Board(plugged[k], this, new BoardDesign[0], List.of());
-                    if (cards[k].runnable()) {
-                        all.add(cards[k].design);
-                    }
-                }
-            }
-            for (Fitting f : fittings) {
-                f.build(circuit, this::wire, d.supplyVoltage());
+            for (BoardBus.Fitting f : fittings) {
+                java.util.Set<String> on = new java.util.HashSet<>();
+                f.build(circuit, asked -> {
+                    String name = asked.equals("VCC") ? BoardBus.supplyWire(d.supplyVoltage()) : asked;
+                    on.add(name);
+                    return wire(name);
+                }, d.supplyVoltage());
+                fitted.addAll(on);
             }
         }
         pushSurroundings();
@@ -619,7 +591,7 @@ public final class Board {
                 // (latency), as on the grid. A looser step tolerance would let latency hold a
                 // node that a gate is slowly pulling across (an adder's sum stuck at 4.3 V)
                 circuit.setStepTolerance(LogicIc.STEP_TOLERANCE, 0.02);
-                latencyAllowed = chipsWired(gnd) && Arrays.stream(cards).allMatch(c -> c == null || !c.runnable() || c.chipsWired(c.gndNet));
+                latencyAllowed = !any(b -> !b.chipsWired(b.gndNet));
                 // see updateLatency, once the pins' edges are in
             }
         }
@@ -628,62 +600,33 @@ public final class Board {
         }
         pendingGaps.clear();
         PartModel[] modelled = java.util.stream.Stream.concat(Arrays.stream(models),
-            Arrays.stream(cards).filter(c -> c != null && c.runnable()).flatMap(c -> Arrays.stream(c.models)))
+            Arrays.stream(cards).flatMap(c -> Arrays.stream(c.models)))
             .filter(m -> m != null).toArray(PartModel[]::new);
         circuit.addStepListener((time, dt) -> {
             for (PartModel m : modelled) {
                 m.stepped(dt);
             }
-            if (copper != null) {
-                sinceSample += dt;
-                if (sinceSample >= Copper.SAMPLE_INTERVAL) {
-                    copper.accumulate(portCurrents(), sinceSample);
-                    sinceSample = 0;
-                }
+            sinceSample += dt;
+            if (sinceSample >= Copper.SAMPLE_INTERVAL) {
+                each(Board::sampleCopper);
+                sinceSample = 0;
             }
         });
-        meanEdgeCurrent = new double[0];
-        meanEdgePower = new double[0];
-        for (int i = 0; i < pins.size(); i++) {
-            if (i == referencePin || isRadioPin(pins.get(i).kind())) {
-                continue;
-            }
-            int net = pinNet[i];
-            if (net == gnd) {
-                pinTie[i] = referencePin;
-                continue;
-            }
-            int lead = -1;
-            for (int j = 0; j < i; j++) {
-                if (pinNet[j] == net && !isRadioPin(pins.get(j).kind())) {
-                    lead = j;
-                    break;
-                }
-            }
-            if (lead >= 0) {
-                pinTie[i] = lead;
-                continue;
-            }
-            // the net's lead pin: its edge
-            boolean input = false;
-            for (int j = i; j < pins.size(); j++) {
-                input |= pinNet[j] == net && pins.get(j).kind() == BoardDesign.PinKind.IN;
-            }
-            if (input) {
-                circuit.add(new Resistor(nodeOfNet[net], Circuit.GROUND, INPUT_PULLDOWN));
-            }
-            int node = nodeOfNet[net];
-            BoardDesign.PinKind kind = pins.get(i).kind();
-            if (kind == BoardDesign.PinKind.OUT) {
-                node = circuit.addNode();
-                circuit.add(new Resistor(nodeOfNet[net], node, OUTPUT_RESISTANCE));
-            }
-            pinEdge[i] = edgeSources.size();
-            boolean driven = kind == BoardDesign.PinKind.VCC || kind == BoardDesign.PinKind.IN;
-            addEdge(node, net, d.supplyOf(pins.get(i)), driven ? SHORT : OPEN);
+        // which of a bus's wires more than one of what is on it uses, and which supplies have their edge
+        Map<String, Integer> users = new HashMap<>();
+        for (Board c : cards) {
+            c.design.pins().stream().map(p -> BoardBus.wireOf(c.design, p)).distinct()
+                .forEach(name -> users.merge(name, 1, Integer::sum));
         }
-        meanEdgeCurrent = new double[edgeSources.size()];
-        meanEdgePower = new double[edgeSources.size()];
+        fitted.forEach(name -> users.merge(name, 1, Integer::sum));
+        java.util.Set<String> fed = new java.util.HashSet<>();
+        for (Board c : cards) {
+            c.chips = chips;
+            c.plain = plain;
+            c.fets = fets;
+            c.meetWorld(users, fed);
+        }
+        meetWorld(Map.of(), fed);
         if (latencyAllowed) {
             // what the chips' own gates do between edges may be held; the rest of the board
             // may be anything, an amplifier's input among it, or the film of an electrolytic
@@ -695,7 +638,7 @@ public final class Board {
         } else {
             circuit.setLatencyEnabled(false);
         }
-        buildCopper();
+        each(Board::buildCopper);
         aerials = new Aerial[pins.size()];
         if (plane != null) {
             int earthNode = Circuit.GROUND;
@@ -715,17 +658,79 @@ public final class Board {
         }
     }
 
-    /** Makes this card's circuit part of its rack's. */
+    /**
+     * Gives every net with pins on it its edge to the world, but for the ones that only meet other boards.
+     *
+     * @param users on a bus: how many of what is on it use each wire
+     * @param fed the supply wires that have their edge already
+     */
+    private void meetWorld(Map<String, Integer> users, java.util.Set<String> fed) {
+        List<BoardDesign.Pin> pins = design.pins();
+        plugged = new boolean[bus == null ? 0 : pins.size()];
+        for (int i = 0; i < pins.size(); i++) {
+            if (i == referencePin || isRadioPin(pins.get(i).kind())) {
+                continue;
+            }
+            int net = pinNet[i];
+            if (net == gndNet) {
+                pinTie[i] = referencePin;
+                continue;
+            }
+            BoardDesign.PinKind kind = pins.get(i).kind();
+            if (bus != null) {
+                String wire = BoardBus.wireOf(design, pins.get(i));
+                plugged[i] = kind != BoardDesign.PinKind.VCC && !wire.isEmpty() && users.get(wire) > 1;
+                if (plugged[i] || kind == BoardDesign.PinKind.VCC && !fed.add(wire)) {
+                    continue; // (one edge a supply: the world side of a bus has all its supply pins on one copper)
+                }
+            }
+            int lead = -1;
+            for (int j = 0; j < i; j++) {
+                if (pinNet[j] == net && !isRadioPin(pins.get(j).kind()) && (pinEdge[j] >= 0 || pinTie[j] >= 0)) {
+                    lead = j;
+                    break;
+                }
+            }
+            if (lead >= 0) {
+                pinTie[i] = lead;
+                continue;
+            }
+            // the net's lead pin: its edge
+            boolean input = false;
+            for (int j = i; j < pins.size(); j++) {
+                input |= pinNet[j] == net && pins.get(j).kind() == BoardDesign.PinKind.IN;
+            }
+            if (input) {
+                circuit.add(new Resistor(nodeOfNet[net], Circuit.GROUND, INPUT_PULLDOWN));
+            }
+            int node = nodeOfNet[net];
+            if (kind == BoardDesign.PinKind.OUT) {
+                node = circuit.addNode();
+                circuit.add(new Resistor(nodeOfNet[net], node, OUTPUT_RESISTANCE));
+            }
+            pinEdge[i] = edgeSources.size();
+            boolean driven = kind == BoardDesign.PinKind.VCC || kind == BoardDesign.PinKind.IN;
+            addEdge(node, net, design.supplyOf(pins.get(i)), driven ? SHORT : OPEN);
+        }
+        meanEdgeCurrent = new double[edgeSources.size()];
+        meanEdgePower = new double[edgeSources.size()];
+    }
+
+    /** Makes this board's circuit part of its bus's. */
     private void plugIn(int gnd) {
         Arrays.fill(nodeOfNet, -1);
         nodeOfNet[gnd] = Circuit.GROUND;
         List<BoardDesign.Pin> pins = design.pins();
         for (int i = 0; i < pins.size(); i++) {
-            int net = pinNet[i], node = rack.wire(wireOf(pins.get(i)));
+            String wire = BoardBus.wireOf(design, pins.get(i));
+            if (wire.isEmpty()) {
+                continue;
+            }
+            int net = pinNet[i], node = bus.wire(wire);
             if (nodeOfNet[net] < 0) {
                 nodeOfNet[net] = node;
             } else if (nodeOfNet[net] != node) {
-                circuit.add(new Resistor(nodeOfNet[net], node, SHORT)); // two of the rack's wires, joined by the card
+                circuit.add(new Resistor(nodeOfNet[net], node, SHORT)); // two wires of the bus, joined by the board
             }
         }
         for (int n = 0; n < netCount; n++) {
@@ -740,8 +745,6 @@ public final class Board {
         }
         pendingGaps.clear();
         pushSurroundings();
-        chips = hasChip(design);
-        plain = isPlain(design);
         aerials = new Aerial[pins.size()];
     }
 
@@ -807,6 +810,12 @@ public final class Board {
      * copper. Parts whose lead currents the solver doesn't report one by one (valves, the
      * stepper, radio couplers) are left out: their currents are small.
      */
+    private void sampleCopper() {
+        if (copper != null) {
+            copper.accumulate(portCurrents(), whole().sinceSample);
+        }
+    }
+
     private void buildCopper() {
         portOfPoint = new int[PLANE];
         Arrays.fill(portOfPoint, -1);
@@ -930,19 +939,6 @@ public final class Board {
      * from end to end only, for its wiper can be turned to either end.
      */
     double guardResistance(int pin) {
-        if (cards.length > 0) {
-            // a rack's post leads to whatever the cards have on its wire
-            String wire = wireOf(design.pins().get(pin));
-            double least = Double.POSITIVE_INFINITY;
-            for (Board c : cards) {
-                for (int i = 0; c != null && c.runnable() && i < c.pinCount(); i++) {
-                    if (wireOf(c.design.pins().get(i)).equals(wire)) {
-                        least = Math.min(least, c.guardResistance(i));
-                    }
-                }
-            }
-            return least;
-        }
         double[] ohms = new double[netCount];
         Arrays.fill(ohms, Double.POSITIVE_INFINITY);
         boolean[] target = new boolean[netCount];
@@ -1669,14 +1665,11 @@ public final class Board {
         if (plane != null) {
             return true;
         }
-        return any(b -> Arrays.stream(b.models).anyMatch(m -> m instanceof PartModel.Transducer));
+        return whole().any(b -> Arrays.stream(b.models).anyMatch(m -> m instanceof PartModel.Transducer));
     }
 
     /** What part {@code index} (headphones, a speaker) played since the last call, at {@link Audio#RATE}; else null. */
     public float[] takeAudio(int index) {
-        if (onCard(index)) {
-            return card(index / CARD - 1).takeAudio(index % CARD);
-        }
         return index >= 0 && index < models.length && models[index] instanceof PartModel.Transducer t
             ? t.audio.take() : null;
     }
@@ -1719,10 +1712,6 @@ public final class Board {
      * first end. Ignored for other parts. Only between advances.
      */
     public void setControl(int index, double value) {
-        if (onCard(index)) {
-            card(index / CARD - 1).setControl(index % CARD, value);
-            return;
-        }
         if (index < 0 || index >= controls.length) {
             return;
         }
@@ -1779,9 +1768,6 @@ public final class Board {
 
     /** Where hand control {@code index} stands (see {@link #setControl}). */
     public double control(int index) {
-        if (onCard(index)) {
-            return card(index / CARD - 1).control(index % CARD);
-        }
         return index < 0 || index >= controls.length ? 0 : controls[index];
     }
 
@@ -1817,34 +1803,21 @@ public final class Board {
 
     /** Whether part {@code index} has failed (burnt, blown, melted). */
     public boolean partFailed(int index) {
-        if (onCard(index)) {
-            return card(index / CARD - 1).partFailed(index % CARD);
-        }
         return index >= 0 && index < models.length && models[index] != null && models[index].failed();
     }
 
     /** What part {@code index} remembers besides failing (a display's digit), else 0. */
     public double partMemory(int index) {
-        if (onCard(index)) {
-            return card(index / CARD - 1).partMemory(index % CARD);
-        }
         return index >= 0 && index < models.length && models[index] != null ? models[index].memory : 0;
     }
 
     /** Whether part {@code index} can fail or remember anything, so its state is worth saving. */
     public boolean partHasState(int index) {
-        if (onCard(index)) {
-            return card(index / CARD - 1).partHasState(index % CARD);
-        }
         return index >= 0 && index < models.length && models[index] != null;
     }
 
     /** Puts back a part's saved state (see {@link #partFailed}, {@link #partMemory}). Before the board first runs. */
     public void restorePart(int index, boolean failed, double memory) {
-        if (onCard(index)) {
-            card(index / CARD - 1).restorePart(index % CARD, failed, memory);
-            return;
-        }
         if (index >= 0 && index < models.length && models[index] != null) {
             models[index].restore(failed, memory);
         }
@@ -1852,10 +1825,6 @@ public final class Board {
 
     /** Fails part {@code index} now, as it fails in life. Between advances only. */
     public void failPart(int index) {
-        if (onCard(index)) {
-            card(index / CARD - 1).failPart(index % CARD);
-            return;
-        }
         if (index >= 0 && index < models.length && models[index] != null) {
             models[index].fail();
         }
@@ -1865,11 +1834,6 @@ public final class Board {
     public void setRedstone(boolean powered) {
         if (powered == redstone) {
             return;
-        }
-        for (Board c : cards) {
-            if (c != null && c.runnable()) {
-                c.setRedstone(powered);
-            }
         }
         redstone = powered;
         for (PartModel m : models) {
@@ -2016,9 +1980,6 @@ public final class Board {
     }
 
     public double partCurrent(int index) {
-        if (onCard(index)) {
-            return card(index / CARD - 1).partCurrent(index % CARD);
-        }
         Element e = partElements[index];
         return e == null ? 0 : e.current();
     }
@@ -2095,8 +2056,8 @@ public final class Board {
         if (Math.abs(ohms - old) > 1e-3 * old) { // a new resistance means refactoring the board
             r.setResistance(ohms);
         }
-        if (latencyAllowed && design.pins().get(pin).kind() == BoardDesign.PinKind.VCC) {
-            updateLatency();
+        if (whole().latencyAllowed && design.pins().get(pin).kind() == BoardDesign.PinKind.VCC) {
+            whole().updateLatency();
         }
     }
 
@@ -2153,8 +2114,20 @@ public final class Board {
      * before their supply) and the chips failed short.
      */
     private void updateLatency() {
-        boolean held = true;
         Map<Integer, Double> stiff = new HashMap<>();
+        boolean held = !any(b -> !b.suppliesHeld(stiff));
+        if (held && !stiff.isEmpty()) {
+            stiff.put(Circuit.GROUND, 0.0);
+        } else {
+            stiff.clear();
+        }
+        circuit.setLatencyEnabled(held);
+        circuit.setGatesApart(stiff);
+    }
+
+    /** Whether every supply pin is held by a supply; those that something stiff holds go into {@code stiff}, node and volts. */
+    private boolean suppliesHeld(Map<Integer, Double> stiff) {
+        boolean held = true;
         for (int p = 0; p < pinNet.length; p++) {
             if (design.pins().get(p).kind() == BoardDesign.PinKind.VCC && pinEdge[p] >= 0) {
                 double ohms = edgeResistors.get(pinEdge[p]).resistance();
@@ -2164,13 +2137,7 @@ public final class Board {
                 }
             }
         }
-        if (held && !stiff.isEmpty()) {
-            stiff.put(Circuit.GROUND, 0.0);
-        } else {
-            stiff.clear();
-        }
-        circuit.setLatencyEnabled(held);
-        circuit.setGatesApart(stiff);
+        return held;
     }
 
     public double pinDriveVoltage(int pin) {
