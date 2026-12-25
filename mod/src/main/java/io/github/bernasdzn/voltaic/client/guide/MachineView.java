@@ -34,7 +34,10 @@ import io.github.bernasdzn.voltaic.solver.element.Wire;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
@@ -66,9 +69,11 @@ final class MachineView extends Element {
     private final MachineFile machine;
     private final int tall;
     private final Scene whole;
-    private final Scene inside;
-    private final List<Strand> strands = new ArrayList<>();
-    private boolean open;
+    /** What "Look inside" shows: the machine without its case; or a building without roof, front and left wall, and without the right one. */
+    private final Scene[] inside;
+    private final Map<Scene, List<Strand>> strands = new IdentityHashMap<>();
+    /** The one it shows now. */
+    private Scene shown;
     private Component saved;
     private boolean moved;
     private boolean held;
@@ -82,25 +87,32 @@ final class MachineView extends Element {
         machine = MachineFile.read(fields.get("file", ""));
         tall = (int) fields.number("tall", 210);
         // its front is its north side
-        whole = scene(fields, false);
-        inside = scene(fields, true);
-        inside.frameAs(whole);
+        shown = whole = scene(fields, p -> false, false);
+        int[] room = fields.list("room").stream().mapToInt(Integer::parseInt).toArray();
+        inside = room.length == 0 ? new Scene[] {scene(fields, p -> isCase(p.state()), true)} : new Scene[] {
+            scene(fields, p -> cut(p.pos(), room) || p.pos().getY() >= room[1] && p.pos().getX() > room[3], false),
+            scene(fields, p -> cut(p.pos(), room) || p.pos().getY() >= room[1] && p.pos().getX() < room[0], false)};
+        for (Scene s : inside) {
+            s.frameAs(whole);
+        }
         above = 8;
     }
 
-    private Scene scene(Fields fields, boolean opened) {
-        Scene scene = new Scene((float) fields.number("yaw", 26), (float) fields.number("pitch", 18),
-            (float) fields.number("zoom", 1));
+    /** Whether a block is of a building's roof or front wall. */
+    private static boolean cut(BlockPos p, int[] room) {
+        return p.getY() > room[4] || p.getY() >= room[1] && p.getZ() < room[2];
+    }
+
+    private Scene scene(Fields fields, Predicate<MachineFile.Placed> off, boolean opened) {
+        Scene scene = new Scene((float) fields.number("yaw", 26), (float) fields.number("pitch", 18), (float) fields.number("zoom", 1));
         List<MachineFile.Placed> kept = new ArrayList<>();
         for (MachineFile.Placed p : machine.blocks) {
             BlockState state = p.state();
-            if (opened) {
-                if (isCase(state)) {
-                    continue;
-                }
-                if (state.hasProperty(CircuitBoardBlock.COVER)) {
-                    state = state.setValue(CircuitBoardBlock.COVER, BoardCover.NONE);
-                }
+            if (off.test(p)) {
+                continue;
+            }
+            if (opened && state.hasProperty(CircuitBoardBlock.COVER)) {
+                state = state.setValue(CircuitBoardBlock.COVER, BoardCover.NONE);
             }
             scene.put(p.pos(), state);
             kept.add(p);
@@ -114,8 +126,8 @@ final class MachineView extends Element {
         if (!opened) {
             scene.floor(slab(Blocks.SMOOTH_STONE_SLAB.defaultBlockState()),
                 slab(Blocks.POLISHED_ANDESITE_SLAB.defaultBlockState()));
-            strands(scene);
         }
+        strands.put(scene, strands(scene));
         return scene;
     }
 
@@ -132,7 +144,8 @@ final class MachineView extends Element {
     }
 
     /** Reads the wires its blocks carry; each is on both of its ends, and drawn from one. */
-    private void strands(Scene scene) {
+    private List<Strand> strands(Scene scene) {
+        List<Strand> out = new ArrayList<>();
         for (MachineFile.Placed p : machine.blocks) {
             if (p.data() == null) {
                 continue;
@@ -143,10 +156,11 @@ final class MachineView extends Element {
                 int side = p.pos().compareTo(far);
                 Vec3 a = anchor(scene, p.pos(), w.getInt("Term")), b = anchor(scene, far, w.getInt("FarTerm"));
                 if ((side < 0 || side == 0 && w.getInt("Term") < w.getInt("FarTerm")) && a != null && b != null) {
-                    strands.add(new Strand(a, b, Wire.Gauge.valueOf(w.getString("Gauge"))));
+                    out.add(new Strand(a, b, Wire.Gauge.valueOf(w.getString("Gauge"))));
                 }
             }
         }
+        return out;
     }
 
     @Nullable
@@ -157,8 +171,10 @@ final class MachineView extends Element {
             ? block.terminalAnchor(scene.level, pos, state, terminal).add(at.getX(), at.getY(), at.getZ()) : null;
     }
 
-    private Scene shown() {
-        return open ? inside : whole;
+    private void show(boolean open) {
+        Scene from = shown;
+        shown = !open ? whole : inside.length == 1 || Math.sin(Math.toRadians(from.yaw)) > 0 ? inside[0] : inside[1];
+        shown.turnAs(from);
     }
 
     @Override
@@ -182,7 +198,7 @@ final class MachineView extends Element {
 
     @Override
     void draw(Canvas c) {
-        Scene scene = shown();
+        Scene scene = shown;
         c.sprite("well", x, y, w, h);
         boolean in = c.over(x + 1, y + 1, w - 2, stage());
         BlockHitResult hit = in && !moved ? scene.pick(c.mx, c.my) : null;
@@ -196,7 +212,7 @@ final class MachineView extends Element {
         if (!scene.atHome()) {
             Live.iconButton(c, "turn", home(), "voltaic.guide.home_view");
         }
-        button(c, button(0), Component.translatable(open ? "voltaic.guide.machine.close" : "voltaic.guide.machine.open"));
+        button(c, button(0), Component.translatable(shown != whole ? "voltaic.guide.machine.close" : "voltaic.guide.machine.open"));
         button(c, button(1), Component.translatable("voltaic.guide.machine.diagram"));
         button(c, button(2), saved != null ? saved : Component.translatable("voltaic.guide.machine.save"));
         if (saved != null && in(button(2), c.mx, c.my)) {
@@ -224,7 +240,7 @@ final class MachineView extends Element {
     }
 
     private void wires(PoseStack ms, MultiBufferSource.BufferSource buffers) {
-        for (Strand s : strands) {
+        for (Strand s : strands.get(shown)) {
             CableRenderer.drawCable(buffers, ms.last(), s.from(), s.to(), s.gauge(), 20);
         }
         buffers.endBatch();
@@ -268,9 +284,7 @@ final class MachineView extends Element {
     boolean click(double mx, double my, int button) {
         if (in(button(0), mx, my)) {
             Live.press();
-            Scene from = shown();
-            open = !open;
-            shown().turnAs(from);
+            show(shown == whole);
             return true;
         }
         if (in(button(1), mx, my)) {
@@ -285,14 +299,15 @@ final class MachineView extends Element {
         if (my >= y + 1 + stage()) {
             return false;
         }
-        if (!shown().atHome() && in(home(), mx, my)) {
-            shown().home();
+        if (!shown.atHome() && in(home(), mx, my)) {
+            shown.home();
+            show(shown != whole);
             return true;
         }
         if (button == 1) {
-            BlockHitResult hit = shown().pick(mx, my);
+            BlockHitResult hit = shown.pick(mx, my);
             GuidePage p = hit == null ? null
-                : page(shown().level.getBlockState(GuideLevel.ORIGIN.offset(hit.getBlockPos())));
+                : page(shown.level.getBlockState(GuideLevel.ORIGIN.offset(hit.getBlockPos())));
             if (p != null) {
                 maker.follow("guide:" + p.id);
                 return true;
@@ -309,7 +324,8 @@ final class MachineView extends Element {
     void drag(double mx, double my, int button) {
         if (held && (moved || Math.hypot(mx - pressX, my - pressY) > 3)) {
             moved = true;
-            shown().turn(mx - lastX, my - lastY);
+            shown.turn(mx - lastX, my - lastY);
+            show(shown != whole);
             lastX = mx;
             lastY = my;
         }
@@ -320,8 +336,8 @@ final class MachineView extends Element {
         boolean clicked = held && !moved;
         held = moved = false; // first, as a screen that opens lets go of this one once more
         if (clicked) {
-            BlockHitResult hit = shown().pick(pressX, pressY);
-            if (hit != null && shown().level.getBlockState(GuideLevel.ORIGIN.offset(hit.getBlockPos())).getBlock()
+            BlockHitResult hit = shown.pick(pressX, pressY);
+            if (hit != null && shown.level.getBlockState(GuideLevel.ORIGIN.offset(hit.getBlockPos())).getBlock()
                 instanceof CircuitBoardBlock) {
                 diagram(hit.getBlockPos());
             }
@@ -331,7 +347,7 @@ final class MachineView extends Element {
     @Override
     boolean wheel(double mx, double my, double by) {
         if (Screen.hasControlDown() && inside(mx, my)) {
-            shown().zoom(by);
+            shown.zoom(by);
             return true;
         }
         return false;

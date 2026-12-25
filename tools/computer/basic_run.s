@@ -1421,7 +1421,11 @@ break:  pha
         jsr where
         lda #0
         sta HELD
-        jsr fresh
+        lda CPHASE              ; INPUT was waiting
+        beq @c
+        jsr settle
+        jsr flip
+@c:     jsr fresh
         jsr say
         .byte "STOPPED", 0
         jsr inline
@@ -1561,10 +1565,7 @@ editkeys: .byte 13, 8, 27, 28, 29, 30, 31, 127
 editdo: .word k_return, k_back, k_escape, k_up, k_down, k_left, k_right, k_delete
 
 ; the character under the cursor changes its colours with its ground
-flip:   lda CPHASE
-        eor #1
-        sta CPHASE
-        lda COL
+flip:   lda COL
         pha
         ora #$80
         sta COL
@@ -1578,6 +1579,9 @@ flip:   lda CPHASE
         sta INK
         lda CH
         sta CH
+        lda CPHASE
+        eor #1
+        sta CPHASE
         pla
         sta COL
         lda INKV

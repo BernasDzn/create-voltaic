@@ -302,6 +302,11 @@ public final class Circuit {
         return node < nodeVoltages.length ? nodeVoltages[node] : 0;
     }
 
+    /** The same from inside an advance ({@link Element#stepFinished}), where the nodes of chips that are solved apart run ahead. */
+    public double voltageNow(int node) {
+        return gates != null && gates.has(node) ? gates.volts(node) : nodeVoltage(node);
+    }
+
     /** Copies the solved voltage of every node into {@code into}, by node index. */
     public void copyVoltages(double[] into) {
         System.arraycopy(nodeVoltages, 0, into, 0, Math.min(into.length, nodeVoltages.length));

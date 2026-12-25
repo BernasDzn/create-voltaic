@@ -240,6 +240,44 @@ class BigChipsTest {
         }
     }
 
+    /**
+     * A gate with one input on a memory's lead and one on a resistor, so that it is solved in steps while the memory goes
+     * from edge to edge. Whenever the memory's edge comes, also right at the end of one of the gate's steps, it sees it.
+     */
+    @Test
+    void aGateBesideAMemorySeesEveryEdge() {
+        Bench b = new Bench(5, 0.05);
+        int far = b.c.addNode();
+        VoltageSource address = b.c.add(new VoltageSource(Circuit.GROUND, far, 0));
+        b.c.add(new Resistor(far, b.net("A0"), 100));
+        String[] on = new String[17];
+        for (int i = 1; i < 15; i++) {
+            on[i - 1] = "A" + i + "=GND";
+        }
+        on[14] = "/CE=GND";
+        on[15] = "/OE=GND";
+        on[16] = "VPP=VCC";
+        b.chip(BoardDesign.Kind.EPROM, on).inside.memory(0)[1] = 1;
+        b.chip(BoardDesign.Kind.TRIPLE_NAND3, "1A=D0", "1B=UP", "1C=UP", "1Y=Y", "2A=Y", "2B=Y", "2C=Y", "2Y=Z", "3A=GND", "3B=GND", "3C=GND");
+        b.resistor("UP", "VCC", 10_000);
+        b.go(0.05);
+        java.util.function.BiConsumer<Double, Double> go = (volts, seconds) -> {
+            address.setVoltage(volts);
+            b.c.discontinuity();
+            assertTrue(b.c.advance(seconds, Long.MAX_VALUE).ok());
+        };
+        int late = 0;
+        for (int i = 0; i < 600; i++) {
+            go.accept(5.0, 2e-6 + i * 3e-9);
+            assertTrue(b.volts("D0") > 4 && b.volts("Y") < 1);
+            go.accept(0.0, 1e-6);
+            assertTrue(b.volts("D0") < 1);
+            late += b.volts("Y") < 4 ? 1 : 0;
+            go.accept(0.0, 5e-6);
+        }
+        assertEquals(0, late, "edges it was late to see");
+    }
+
     /** A serial port's leads, held by hand: what a processor does with it a cycle at a time. */
     static final class Port extends Bench {
         final String name;

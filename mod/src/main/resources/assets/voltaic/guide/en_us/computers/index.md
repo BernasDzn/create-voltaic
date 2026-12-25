@@ -10,7 +10,7 @@ groups:
 The mod has a whole computer of the kind that stood in living rooms in 1983: an 8-bit processor, 32 kilobytes of memory, a colour screen, a keyboard, and [BASIC](guide:computers/basic) from the moment it is switched on. It isn't a block that pretends. Its chips are made of transistors like all the others, and the processor runs real 65C02 code.
 
 ```view
-block: led_screen[facing=south,left=true,right=false,top=true,bottom=true], led_screen[facing=south,left=false,right=true,top=true,bottom=true], keyboard[facing=south]
+block: led_screen[facing=south,left=true,right=true,top=true,bottom=true], keyboard[facing=south], backplane
 ```
 
 ## To begin

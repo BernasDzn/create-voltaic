@@ -934,7 +934,13 @@ public final class PartSymbols {
                 line(q[0], q[1], q[0] + sgn * ax * cell / 3, q[1] + sgn * ay * cell / 3,
                     pointColor.applyAsInt(pt[0], pt[1]));
             }
-            int[] a = at(p.point(0, 0)[0], p.point(0, 0)[1]), b = at(p.point(half - 1, 3)[0], p.point(half - 1, 3)[1]);
+            int[] o = p.point(0, 0);
+            int apart = 0; // the rows; three holes, or six for a wide chip
+            for (int[] pt : t) {
+                apart = Math.max(apart, (pt[0] - o[0]) * ax + (pt[1] - o[1]) * ay);
+            }
+            int[] far = p.point(half - 1, apart), end = p.point(0, apart);
+            int[] a = at(o[0], o[1]), b = at(far[0], far[1]);
             int x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
             int inset = cell / 3, pad = cell / 3;
             // inset across the rows, padded past the end leads along them
@@ -942,8 +948,8 @@ public final class PartSymbols {
             g.fill(x0 + ix, y0 + iy, x1 - ix + 1, y1 - iy + 1, EDGE);
             g.fill(x0 + ix + 1, y0 + iy + 1, x1 - ix, y1 - iy, failed ? 0xFF3A1C18 : 0xFF202428);
             // the notch, at the end with leads 1 and 14
-            int[] n0 = at(p.point(0, 0)[0], p.point(0, 0)[1]), n1 = at(p.point(0, 3)[0], p.point(0, 3)[1]);
-            int nx = (n0[0] + n1[0]) / 2 - vx * pad, ny = (n0[1] + n1[1]) / 2 - vy * pad;
+            int[] n1 = at(end[0], end[1]);
+            int nx = (a[0] + n1[0]) / 2 - vx * pad, ny = (a[1] + n1[1]) / 2 - vy * pad;
             g.fill(nx - 1, ny - 1, nx + 2, ny + 2, EDGE);
             int[] c = {(x0 + x1) / 2, (y0 + y1) / 2};
             // both lines need a chip lying down, or one long enough; else the number alone

@@ -911,8 +911,17 @@ final class GateGroups {
     /** Puts every node as it is now into the circuit's node voltages. */
     void showAll(double[] volts) {
         for (int i : owned) {
-            volts[i] = edged[i] && fan[i].length == 0 && outputOf[i] < 0 ? switched.high(i) ? v[switchedRail] : 0 : foretell(i, circuitTime);
+            volts[i] = volts(i, circuitTime);
         }
+    }
+
+    /** Where node {@code i} is now, as far as it has come within the circuit's step. */
+    double volts(int i) {
+        return volts(i, now);
+    }
+
+    private double volts(int i, double t) {
+        return edged[i] && fan[i].length == 0 && outputOf[i] < 0 ? switched.high(i) ? v[switchedRail] : 0 : foretell(i, t);
     }
 
     /** Hands everything back: from here on the circuit solves it all. */
@@ -1152,7 +1161,13 @@ final class GateGroups {
         for (int j = 0; j < seen.length; j++) {
             int i = seen[j];
             saw[g][j] = foretell(i, t);
-            still &= !own[i] || (edged[i] ? !(t < at[i] + span[i]) : Math.abs(slope[i]) * h < STILL);
+            if (edged[i] && t < at[i] + span[i]) {
+                // (it was told of this swing as it began, and won't be again: no long step goes on past the end of it)
+                length[g] = Math.min(length[g], Math.max(RESTART, at[i] + span[i] - t));
+                still = false;
+            } else {
+                still &= !own[i] || edged[i] || Math.abs(slope[i]) * h < STILL;
+            }
         }
         if (still) {
             rest(g, t);

@@ -132,6 +132,8 @@ block: lead_acid_battery[facing=south], fuse_box      # blocks standing still, s
 
 ```machine
 file: voltaic16                                       # structure/machines/voltaic16.nbt: to turn, open and save
+room: 5, 3, 4, 7, 7                                   # only for a building: where one walks in it, from x, y, z to x, y. "Look inside"
+                                                      # then takes off its roof, its front and the side wall one looks at
 ```
 
 Its *Circuit diagram* button wants `guide/diagrams/voltaic16.json` beside the pages. Nobody draws that by hand:

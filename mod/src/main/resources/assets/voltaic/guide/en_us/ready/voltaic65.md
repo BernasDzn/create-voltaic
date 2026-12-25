@@ -9,6 +9,8 @@ see: computers/index, computers/basic, computers/own_cards
 ---
 ```machine
 file: voltaic65
+room: 5, 3, 4, 7, 7
+yaw: 38
 ```
 
 A small hall with the computer in its walls. Under the glass in the floor runs the bus, and each cabinet on the way has one job.
@@ -52,4 +54,4 @@ Try `OUT 1` and look at the lamp. Then throw the lever by the inputs and type `P
 
 ## Inside
 
-Eleven boards, a screen, a keyboard and a bus between them. The processor alone is made of about ten thousand transistors, and it works through every one of its beats. Point at a chip in the **Circuit diagram** to see what each of its leads does.
+Eleven boards, a screen, a keyboard and a bus between them. The processor alone is made of some 8,500 transistors, and it works through every one of its beats. Point at a chip in the **Circuit diagram** to see what each of its leads does.

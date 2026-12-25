@@ -136,6 +136,7 @@ reset:  sei
         stz WIRES
         stz OUTS
         stz SSET
+        stz CPHASE
         stz COL                 ; (a screen that has just been switched on may miss the first)
         jsr settle
         stz COL

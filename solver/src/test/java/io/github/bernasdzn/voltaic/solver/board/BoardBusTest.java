@@ -225,6 +225,42 @@ class BoardBusTest {
         on.forEach(b -> assertFalse(b.burnt(), () -> b.design().name() + ": " + b.burnCause()));
     }
 
+    /** On a server that has next to no time for it the computer is slow, but every key arrives, once and in its turn. */
+    @Test
+    void noKeyIsLostOnABusyServer() throws IOException {
+        List<BoardDesign> boards = new ArrayList<>();
+        for (String n : List.of("processor", "memory", "program", "clock")) {
+            boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve("voltaic65_" + n + ".pcb")).trim()));
+        }
+        LedScreen screen = new LedScreen(2, 1, Programs.font());
+        Keyboard keyboard = new Keyboard();
+        plugIn(boards, screen, keyboard);
+        wire(supply, 0, on.get(1), "VCC");
+        wire(supply, 1, on.get(1), "GND");
+        waitFor(screen, "READY.");
+        host.simulator().setBudgetNanos(1);
+        keyboard.feed("print \"sphinx of quartz\"\r");
+        for (int i = 0; i < 400; i++) {
+            run(1);
+            keyboard.tick(true); // (an exchange in which it got no further at all)
+        }
+        host.simulator().setBudgetNanos(Long.MAX_VALUE);
+        waitFor(screen, "SPHINX OF QUARTZ");
+        // with time enough it takes them as fast as BASIC reads them
+        keyboard.feed("print \"judge my vow, black sphinx\"\r");
+        int ticks = 0;
+        while (!screen.text().contains("\nJUDGE MY VOW, BLACK SPHINX\n")) {
+            run(1);
+            assertTrue(++ticks < 60, screen.text());
+        }
+        byte[] picture = screen.picture();
+        int cursors = 0;
+        for (int colours = LedScreen.PLACE - 1; colours < picture.length; colours += LedScreen.PLACE) {
+            cursors += picture[colours] == (byte) 0xA0 ? 1 : 0;
+        }
+        assertTrue(cursors <= 1, "the cursor leaves nothing behind: " + cursors);
+    }
+
     /** A program goes to a tape recorder's head through the tape board, and comes back: levels out, a coil's millivolts back. */
     @Test
     void aProgramComesBackFromATape() throws IOException {

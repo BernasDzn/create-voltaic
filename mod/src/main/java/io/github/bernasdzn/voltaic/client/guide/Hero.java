@@ -26,6 +26,7 @@ import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +47,9 @@ import org.jetbrains.annotations.Nullable;
  */
 final class Hero extends Prose.Linked {
     private static final int VIEW = 184;
+    /** A hole of a part's symbol, and the room beside one for names. */
+    private static final int CELL = 12;
+    private static final int SPARE = 60;
 
     /** A terminal or lead in the list: what it is called, and what for. */
     private record Entry(String key, Component name, int color, String text) {}
@@ -137,8 +141,8 @@ final class Hero extends Prose.Linked {
     @Override
     protected int layout(int width) {
         boolean pictured = scene != null || symbol != null;
-        // where there is no room for the picture beside the words, it stands under the summary
-        boolean beside = pictured && width >= VIEW + 12 + 170;
+        // where there is no room for the picture beside the words, it stands under the summary; so does one with a long row of leads
+        boolean beside = pictured && width >= VIEW + 12 + 170 && (symbol == null || across() * CELL + SPARE <= VIEW);
         leftWidth = beside ? width - VIEW - 12 : width;
         viewWide = beside || !pictured ? VIEW : width;
         int head = (leftWidth - 38) / 2;
@@ -147,7 +151,7 @@ final class Hero extends Prose.Linked {
         int y = Math.max(36, 10 + titleFlow.lines().size() * 19) + 6 + summary.height();
         viewTop = pictured && !beside ? y + 6 : 0;
         if (viewTop > 0) {
-            viewHeight = scene != null ? 158 : 104;
+            viewHeight = scene != null ? 158 : Math.max(104, down() * CELL + 52);
             y = viewTop + viewHeight + (ponder ? 20 : 0);
         }
         nameWidth = 0;
@@ -273,6 +277,20 @@ final class Hero extends Prose.Linked {
             : font().plainSubstrByWidth(s, 38) + "…");
     }
 
+    /** How many holes the part's symbol is wide, and how many high. */
+    private int across() {
+        return holes(0);
+    }
+
+    private int down() {
+        return holes(1);
+    }
+
+    private int holes(int axis) {
+        int[] x = Arrays.stream(symbol.parts().get(0).terminals()).mapToInt(q -> q[axis]).sorted().toArray();
+        return x[x.length - 1] - x[0] + 1;
+    }
+
     private void symbol(Canvas c, int vx, int vy, @Nullable String was) {
         int vw = viewWide - 2, vh = viewHeight - 2;
         Part p = symbol.parts().get(0);
@@ -284,8 +302,8 @@ final class Hero extends Prose.Linked {
             hx = Math.max(hx, q[0]);
             hy = Math.max(hy, q[1]);
         }
-        int cell = 12;
-        double most = Math.min((vw - 60.0) / ((hx - lx + 1) * cell), (vh - 44.0) / ((hy - ly + 1) * cell));
+        int cell = CELL;
+        double most = Math.min((vw - (double) SPARE) / ((hx - lx + 1) * cell), (vh - 44.0) / ((hy - ly + 1) * cell));
         float k = (float) Math.max(1, Math.floor(Math.min(4, most) * maker.scale()) / maker.scale());
         c.clip(vx, vy, vw, vh);
         double ox = vx + vw / 2.0 - ((lx + hx) / 2.0 + 0.5) * cell * k;
@@ -299,6 +317,8 @@ final class Hero extends Prose.Linked {
         String[] names = page.part.leadNames();
         double mx = (lx + hx) / 2.0, my = (ly + hy) / 2.0;
         double pad = Math.max(5, 3 * k);
+        // names that would run into each other go in two rows
+        boolean crowded = t.length > 8 && Arrays.stream(names).anyMatch(n -> n != null && font().width(n) * 0.5 > cell * k - 2);
         for (int i = 0; i < t.length && i < names.length; i++) {
             if (names[i] == null || t.length == 2 && names[i].equals(String.valueOf(i + 1))) {
                 continue;
@@ -310,6 +330,9 @@ final class Hero extends Prose.Linked {
             float small = t.length > 8 && !side && nw > cell * k - 2 ? 0.5f : 1;
             double nx = side ? dx < 0 ? px - nw - pad - 1 : px + pad + 2 : px - nw * small / 2.0;
             double ny = side ? py - 4 : dy < 0 ? py - pad - 9 : py + pad + 2;
+            if (crowded && !side && (t[i][0] - lx) % 2 == 1) {
+                ny += dy < 0 ? -6 : 6;
+            }
             boolean on = c.over(nx - 2, ny - 2, nw * small + 4, 12) || Math.hypot(c.mx - px, c.my - py) < pad && c.over(vx, vy, vw, vh);
             if (on) {
                 over = names[i];

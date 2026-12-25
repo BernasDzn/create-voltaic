@@ -21,6 +21,7 @@
 package io.github.bernasdzn.voltaic.solver.board;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.Element;
 import io.github.bernasdzn.voltaic.solver.element.Capacitor;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
 import io.github.bernasdzn.voltaic.solver.element.Switch;
@@ -49,6 +50,10 @@ public final class Keyboard implements BoardBus.Fitting {
     private static final int MOST_WAITING = 4096, MOST_AHEAD = 64;
     /** Of one key held down, so many wait: whoever lets go of it is obeyed soon. */
     private static final int MOST_SAME = 3;
+    /** How long a key is down, and how long none is before the next, seconds: many times what the strobe's delay takes. */
+    private static final double STROKE = 1e-3;
+    /** How soon after a key it is looked whether the machine has read it, and how long is waited at most to look again, seconds. */
+    private static final double SOON = 2e-3, SELDOM = 50e-3;
 
     private final Switch[] code = new Switch[7], held = new Switch[8];
     private Switch strobe, stop;
@@ -57,6 +62,8 @@ public final class Keyboard implements BoardBus.Fitting {
     /** Struck and not yet taken: each key waits until the machine has read the one before. */
     private final ArrayDeque<Integer> waiting = new ArrayDeque<>();
     private int down;
+    private Fingers fingers;
+    private boolean on;
 
     /** Strikes the key with code {@code c}. From any thread. */
     public void strike(int c) {
@@ -121,6 +128,7 @@ public final class Keyboard implements BoardBus.Fitting {
         BusPads.answer(ic, pads);
         BigDies.Drawn die = BigDies.keyboard();
         ic.inside = c.addDie(die.die(), ic, vcc, pads.nodes(die));
+        fingers = c.add(new Fingers());
     }
 
     /** Fills {@code of} with open contacts to the supply; returns what follows each, on the chip. */
@@ -137,25 +145,81 @@ public final class Keyboard implements BoardBus.Fitting {
 
     @Override
     public void tick(boolean on) {
+        this.on = on;
         synchronized (waiting) {
             for (int i = 0; i < 8; i++) {
                 held[i].setClosed((down >> i & 1) != 0);
             }
+            if (!waiting.isEmpty()) {
+                fingers.start();
+            }
+        }
+    }
+
+    /**
+     * What strikes the keys, in the circuit's own time: an advance of it can be a whole tick or, on a busy server, next to
+     * none of one, and a key has to be down for as long either way.
+     */
+    private final class Fingers extends Element {
+        /** When they next do something, or never. */
+        private double at = Double.POSITIVE_INFINITY;
+        private double patience = SOON;
+
+        Fingers() {
+            super(vcc, Circuit.GROUND);
+        }
+
+        void start() {
+            if (at == Double.POSITIVE_INFINITY) {
+                at = circuit.time() + STROKE;
+            }
+        }
+
+        @Override
+        public double current() {
+            return 0;
+        }
+
+        @Override
+        protected double nextBreakpoint(double time) {
+            return at > time ? at : Double.POSITIVE_INFINITY;
+        }
+
+        @Override
+        protected void stepFinished(double dt) {
+            double t = stepTime();
+            if (t >= at - 1e-12) {
+                at = t + move();
+            }
+        }
+
+        /** Does what is next; returns how long to wait after it. */
+        private double move() {
             if (strobe.isClosed()) {
                 strobe.setClosed(false);
                 stop.setClosed(false);
-                return;
+                return STROKE;
             }
-            Integer next = waiting.peek();
-            if (!on || next == null || next != ESCAPE && circuit.nodeVoltage(full) > circuit.nodeVoltage(vcc) / 2) {
-                return;
+            synchronized (waiting) {
+                Integer next = waiting.peek();
+                if (next == null || !on) {
+                    patience = SOON;
+                    return Double.POSITIVE_INFINITY;
+                }
+                if (next != ESCAPE && circuit.voltageNow(full) > circuit.nodeVoltage(vcc) / 2) {
+                    double wait = patience;
+                    patience = Math.min(SELDOM, 1.5 * patience);
+                    return wait;
+                }
+                patience = SOON;
+                waiting.poll();
+                for (int i = 0; i < 7; i++) {
+                    code[i].setClosed((next >> i & 1) != 0);
+                }
+                strobe.setClosed(true);
+                stop.setClosed(next == ESCAPE);
+                return STROKE;
             }
-            waiting.poll();
-            for (int i = 0; i < 7; i++) {
-                code[i].setClosed((next >> i & 1) != 0);
-            }
-            strobe.setClosed(true);
-            stop.setClosed(next == ESCAPE);
         }
     }
 }
