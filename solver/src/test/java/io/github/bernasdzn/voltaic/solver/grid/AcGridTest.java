@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.bernasdzn.voltaic.solver.element.Waveform;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.device.AlternatorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.ArcFurnaceDevice;
@@ -32,6 +33,7 @@ import io.github.bernasdzn.voltaic.solver.grid.device.LampDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.RectifierLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.SignalSourceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SynchroscopeDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.TransformerDevice;
 import org.junit.jupiter.api.Test;
@@ -441,5 +443,23 @@ class AcGridTest {
         g.endTick(0.05, Runnable::run, Long.MAX_VALUE / 4);
         g.beginTick();
         assertEquals(0.05, n.lastAdvance().covered(), 1e-12, "time to spare: the whole tick");
+    }
+
+    /** A window that isn't a whole number of cycles must not bend a resistor's power (at 10 Hz it read -4 W for 10). */
+    @Test
+    void resistorPowerAtAnyFrequency() {
+        for (double hz : new double[] {10, 12, 17, 30, 50}) {
+            ElectricalGrid g = new ElectricalGrid();
+            ResistorDevice load = new ResistorDevice(1, 10);
+            g.addDevice(load);
+            g.addDevice(new SignalSourceDevice(2, Waveform.sineRms(10, hz, 0), 0.1, Device.Domain.ANY));
+            g.connectPorts(1, 0, 2, 0, Wire.Gauge.HEAVY, 1);
+            for (int i = 0; i < 40; i++) {
+                g.tick(0.05);
+                if (i > 5) {
+                    assertEquals(load.voltage() * load.current(), load.power(), 0.03, hz + " Hz, tick " + i);
+                }
+            }
+        }
     }
 }

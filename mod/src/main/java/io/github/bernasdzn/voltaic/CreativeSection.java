@@ -44,7 +44,7 @@ import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
  */
 public enum CreativeSection {
     GENERATORS(s -> s.add(VoltaicBlocks.DYNAMO, VoltaicBlocks.STATION_DYNAMO, VoltaicBlocks.ALTERNATOR,
-        VoltaicBlocks.DC_MOTOR, VoltaicBlocks.INDUCTION_MOTOR,
+        VoltaicBlocks.THERMOPILE, VoltaicBlocks.DC_MOTOR, VoltaicBlocks.INDUCTION_MOTOR,
         VoltaicBlocks.VOLTAGE_REGULATOR, VoltaicBlocks.FIELD_CONTROLLER)),
     WIRING(s -> s.add(VoltaicItems.COPPER_WIRE_LIGHT, VoltaicItems.COPPER_WIRE_MEDIUM, VoltaicItems.COPPER_WIRE_HEAVY,
         VoltaicItems.WIRE_CUTTER, VoltaicBlocks.WIRE_CONNECTOR, VoltaicBlocks.EARTH_STAKE,

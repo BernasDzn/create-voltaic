@@ -55,6 +55,7 @@ import io.github.bernasdzn.voltaic.content.dynamo.DynamoBlockEntity;
 import io.github.bernasdzn.voltaic.content.fuse.FuseBoxBlockEntity;
 import io.github.bernasdzn.voltaic.content.motor.DcMotorBlockEntity;
 import io.github.bernasdzn.voltaic.content.heater.ElectricHeaterBlockEntity;
+import io.github.bernasdzn.voltaic.content.thermopile.ThermopileBlockEntity;
 import io.github.bernasdzn.voltaic.content.lamp.LampBlockEntity;
 import io.github.bernasdzn.voltaic.content.lamp.LedPilotLightBlockEntity;
 import io.github.bernasdzn.voltaic.content.meter.MeterBlockEntity;
@@ -114,6 +115,11 @@ public final class VoltaicBlockEntityTypes {
     public static final BlockEntityEntry<ResistorBankBlockEntity> RESISTOR_BANK = REGISTRATE
         .blockEntity("resistor_bank", ResistorBankBlockEntity::new)
         .validBlocks(VoltaicBlocks.RESISTOR_BANK)
+        .register();
+
+    public static final BlockEntityEntry<ThermopileBlockEntity> THERMOPILE = REGISTRATE
+        .blockEntity("thermopile", ThermopileBlockEntity::new)
+        .validBlocks(VoltaicBlocks.THERMOPILE)
         .register();
 
     public static final BlockEntityEntry<ElectricHeaterBlockEntity> ELECTRIC_HEATER = REGISTRATE

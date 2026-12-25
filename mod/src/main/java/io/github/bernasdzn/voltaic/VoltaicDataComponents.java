@@ -90,6 +90,11 @@ public final class VoltaicDataComponents {
         () -> DataComponentType.<Float>builder().persistent(Codec.FLOAT).networkSynchronized(ByteBufCodecs.FLOAT)
             .build());
 
+    /** How much of a thermopile's cells is gone, 0 to 1, molten (absent on a new one). */
+    public static final Supplier<DataComponentType<Float>> THERMOPILE_WEAR = REGISTER.register("thermopile_wear",
+        () -> DataComponentType.<Float>builder().persistent(Codec.FLOAT).networkSynchronized(ByteBufCodecs.FLOAT)
+            .build());
+
     /** Set on a stack of ore that has been through a magnet's field on a belt or depot once. */
     public static final Supplier<DataComponentType<net.minecraft.util.Unit>> MAGNETICALLY_SEPARATED =
         REGISTER.register("magnetically_separated", () -> DataComponentType.<net.minecraft.util.Unit>builder()

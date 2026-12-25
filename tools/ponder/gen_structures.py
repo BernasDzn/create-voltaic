@@ -152,6 +152,14 @@ def _():
             (1, 1, 2): V + 'electric_heater[facing=south]', (1, 2, 2): C + 'basin',
             (1, 4, 2): C + 'mechanical_mixer', (1, 4, 3): C + 'cogwheel[axis=y]'}
 
+@scene('generation/thermopile', (7, 4, 5))
+def _():
+    return {(3, 1, 2): 'minecraft:campfire[lit=true,signal_fire=false,waterlogged=false,facing=north]',
+            (3, 2, 2): V + 'thermopile[facing=north,series=false,burnt=false]',
+            (1, 1, 2): V + 'incandescent_lamp[facing=up,bulb=12v_10w]',
+            (5, 1, 2): 'minecraft:andesite', (5, 2, 2): C + 'encased_fan[facing=west]',
+            (6, 2, 2): C + 'creative_motor[facing=west]'}
+
 @scene('machines/electrodes', (7, 4, 5))
 def _():
     return {(3, 1, 2): 'minecraft:andesite', (3, 2, 2): C + 'basin[facing=west]', (3, 3, 2): V + 'electrodes[facing=south]',

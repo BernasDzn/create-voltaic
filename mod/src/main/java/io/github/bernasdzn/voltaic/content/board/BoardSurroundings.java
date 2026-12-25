@@ -117,7 +117,7 @@ public final class BoardSurroundings {
     }
 
     /** The air at the board with no heat source near: biome, day and night, rain. */
-    static double ambientAir(ServerLevel level, BlockPos pos) {
+    public static double ambientAir(ServerLevel level, BlockPos pos) {
         double base = level.getBiome(pos).value().getBaseTemperature();
         double t = 20 + (base - 0.8) * 20;
         if (level.dimensionType().hasSkyLight() && level.canSeeSky(pos.above())) {

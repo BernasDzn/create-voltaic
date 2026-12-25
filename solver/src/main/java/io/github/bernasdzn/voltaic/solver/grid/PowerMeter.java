@@ -32,11 +32,11 @@ public final class PowerMeter {
         if (voltage.measuredAc()) {
             Complex s = voltage.fundamental().times(current.fundamental().conj());
             // whole-cycle power of DC and fundamental, plus whatever the harmonics carry
-            double harmonics = product.mean() - metering.meanOfProduct(voltage, current);
+            double harmonics = product.timeMean() - metering.meanOfProduct(voltage, current);
             power = voltage.mean() * current.mean() + s.re() + harmonics;
             reactive = s.im();
         } else {
-            power = product.mean();
+            power = product.timeMean();
             reactive = 0;
         }
     }

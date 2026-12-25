@@ -41,6 +41,7 @@ import io.github.bernasdzn.voltaic.content.motor.DcMotorBlock;
 import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlock;
 import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlockEntity;
 import io.github.bernasdzn.voltaic.content.switchboard.CircuitBreakerBlock;
+import io.github.bernasdzn.voltaic.content.thermopile.ThermopileBlock;
 import io.github.bernasdzn.voltaic.content.switchboard.RelayBlock;
 import io.github.bernasdzn.voltaic.content.switchboard.SolenoidSwitchBlock;
 import io.github.bernasdzn.voltaic.content.switches.KnifeSwitchBlock;
@@ -73,6 +74,7 @@ import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SynchroscopeDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.ThermopileDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.TransformerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.TwoTerminalDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.VoltageRegulatorDevice;
@@ -365,6 +367,21 @@ public final class RigPart {
                 case "slip" -> d.slip() * 100;
                 default -> null;
             };
+            case ThermopileDevice d -> switch (key) {
+                case "amps" -> -d.current();
+                case "watts" -> d.outputPower();
+                case "hot" -> d.hotTemperature();
+                case "cold" -> d.coldTemperature();
+                case "emf" -> d.emf();
+                case "ohms" -> d.internalResistance();
+                case "heat" -> d.heatIn();
+                case "source" -> d.hotReservoir();
+                case "cooling" -> d.coldConductance();
+                case "wear" -> d.wear() * 100;
+                case "burnt" -> d.isBurnt() ? 1.0 : 0.0;
+                case "series" -> d.isSeries() ? 1.0 : 0.0;
+                default -> null;
+            };
             case BatteryDevice d -> switch (key) {
                 case "charge" -> d.stateOfCharge() * 100;
                 case "volts" -> d.terminalVoltage();
@@ -530,6 +547,11 @@ public final class RigPart {
             case AlternatorDevice d when key.equals("excitation") -> d.setExcitation(v);
             case InductionMotorDevice d when key.equals("load") -> load = v;
             case BatteryDevice d when key.equals("charge") -> d.setStateOfCharge(v / 100);
+            case ThermopileDevice d when key.equals("source") -> // a fire of that temperature underneath
+                d.setSurroundings(v < 30 ? 0.3 : 1, v, d.coldConductance(), d.coldReservoir());
+            case ThermopileDevice d when key.equals("cooling") ->
+                d.setSurroundings(d.hotConductance(), d.hotReservoir(), v, d.coldReservoir());
+            case ThermopileDevice d when key.equals("series") -> d.setSeries(on);
             case BreakerDevice d when key.equals("closed") -> close(on);
             case BreakerDevice d when key.equals("rating") -> swap(new BreakerDevice(d.id(), v, d.isClosed()));
             case SwitchDevice d when key.equals("closed") -> close(on);
@@ -609,6 +631,7 @@ public final class RigPart {
             case LedDevice d -> d.isBurnt();
             case FuseDevice d -> d.isBlown();
             case FaceMagnetDevice d -> d.isBurnt();
+            case ThermopileDevice d -> d.isBurnt();
             case RelayLink.Coil d -> d.link().contact().isWelded();
             default -> false;
         };
@@ -625,6 +648,7 @@ public final class RigPart {
             case FuseDevice d -> d.isBlown() ? "fuse" : null;
             case LampDevice d -> d.isBurnt() ? "bulb" : null;
             case LedDevice d -> d.isBurnt() ? "led" : null;
+            case ThermopileDevice d -> d.isBurnt() ? "cells" : "setting";
             case ResistorDevice d when block instanceof ResistorBankBlock -> "setting";
             case CapacitorBankDevice d -> "setting";
             case VoltageRegulatorDevice d -> "setting";
@@ -652,6 +676,8 @@ public final class RigPart {
                 state = state.setValue(LedPilotLightBlock.BURNT, false);
                 swap(block.createDevice(d.id(), state));
             }
+            case ThermopileDevice d when d.isBurnt() -> d.repair();
+            case ThermopileDevice d -> d.setSeries(!d.isSeries());
             case ResistorDevice d when block instanceof ResistorBankBlock ->
                 d.setResistance(ResistorBankBlock.nextSetting(d.resistance()));
             case CapacitorBankDevice d -> d.setSteps((d.steps() + 1) % (CapacitorBankBlock.MAX_STEPS + 1));
@@ -747,6 +773,8 @@ public final class RigPart {
                 heat += (steady - heat) * (1 - Math.exp(-dt / ResistorBankBlockEntity.TIME_CONSTANT));
                 state = state.setValue(ResistorBankBlock.HOT, heat > ResistorBankBlockEntity.GLOW_C);
             }
+            case ThermopileDevice d -> state = state.setValue(ThermopileBlock.SERIES, d.isSeries())
+                .setValue(ThermopileBlock.BURNT, d.isBurnt());
             case CapacitorBankDevice d -> state = state.setValue(CapacitorBankBlock.STEPS, d.steps());
             case FieldControllerDevice d -> {
                 d.setTarget(notch / FieldControllerBlock.NOTCHES);
@@ -793,6 +821,15 @@ public final class RigPart {
             case InductionMotorDevice d -> {
                 t.putFloat("Slip", (float) d.slip());
                 t.putFloat("PowerFactor", (float) d.powerFactor());
+            }
+            case ThermopileDevice d -> {
+                t.putFloat("Current", (float) -d.current());
+                t.putDouble("Hot", d.hotTemperature());
+                t.putDouble("Cold", d.coldTemperature());
+                t.putDouble("Wear", d.wear());
+                t.putFloat("Emf", (float) d.emf());
+                t.putFloat("Own", (float) d.internalResistance());
+                t.putFloat("Heat", (float) d.heatIn());
             }
             case BatteryDevice d -> {
                 t.putDouble("Charge", d.stateOfCharge());
