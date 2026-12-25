@@ -46,7 +46,7 @@ Every volt is worked out by a circuit simulator, not read from a table.
 <td><b>Instruments</b><br>Multimeter, panel meters, a watt-hour meter, a synchroscope and a four-channel oscilloscope.</td>
 </tr>
 <tr>
-<td><img src="docs/readme/boards.png" width="80" alt="Circuit card"></td>
+<td><img src="docs/readme/boards.png" width="80" alt="Thermostat board"></td>
 <td><b>Circuit boards</b><br>More than a hundred parts, from resistors and vacuum tubes to timers, op-amps, logic chips and PROMs, on boards of up to four copper layers.</td>
 <td><img src="docs/readme/radio.png" width="80" alt="Horn speaker"></td>
 <td><b>Radio</b><br>Transmitters and receivers you draw yourself, with aerials, tuning, static, Morse tape and data links between machines.</td>

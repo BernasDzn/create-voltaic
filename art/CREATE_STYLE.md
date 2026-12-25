@@ -4,7 +4,7 @@ Goal: every Voltaic block looks like it shipped with Create and stands up to a c
 Minecraft's own pixels, not a thin model with flat colours. Redone from the ground up on 2026-12-25.
 
 All machine models are painted by the scripts in `art/tools/kit/` (see its README). Change a machine there,
-not in the JSON: the next run would undo it. The placed circuit boards have their own scripts and rules.
+not in the JSON: the next run would undo it. The placed circuit boards have their own scripts and rules: section 7.
 
 ## 1. Pixels
 - **One texel per model pixel**, everywhere, as in vanilla and Create. Sizes are whole pixels. Only a scale or a
@@ -59,3 +59,21 @@ not in the JSON: the next run would undo it. The placed circuit boards have thei
 - Flat fills, no per-texel noise; material palettes come from `create_style/style.py` (ANDESITE, BRASS, COPPER, PORCELAIN, BAKELITE).
 - **Centered in the slot**, 3D icons too. Choose a `gui` rotation and scale, leave the translation at 0, and run
   `python3 art/tools/center_icons.py` after changing any model or icon: it measures the picture and centers it.
+
+## 7. Circuit boards
+Placed boards and the parts on them are drawn at four texels to a model pixel, a quarter of a pixel each. Parts are a
+pixel or two across, so at the density of a block they would be flat swatches. Everything else keeps them a part of
+the world round them:
+- The bare mask has blotches a model pixel wide, as large as the texels of the block next to it. Nothing smaller than
+  that is only noise: each finer texel is an edge, a mark or a shadow.
+- Five tones a material, from light to dark, the hue turning with them (green goes to blue in the shade, brass to red).
+  Light from the drawing's top left. No pure black, no pure white but in glints.
+- The mask is a dark blue-green (`#2f604b`), the copper under it a lighter green of the same family, the laminate brown
+  paper (`#9d7446`); layered boards have straw-coloured glass. Icons of boards use the same colours.
+- A part is recognised by its shape first (a can, a DIL package, a barrel on two legs), then by the one mark its icon
+  has too: a chip's number and the stripe of its family, a resistor's rings, which are its real value.
+- A covered board is a plate of the machines' metals in a raised frame at the density of blocks; only what a hand or
+  an eye needs comes through it.
+- What lights is drawn by itself, bright in the dark, with a pool of light on the board round it.
+
+How they are made and looked at: `art/tools/board/README.md`.

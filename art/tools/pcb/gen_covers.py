@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """The casings over placed circuit boards: four front plates, their models and the board's block states.
 
-A cover is a flat instrument panel, so that digits, lamps and key caps read well on it and a
-wall of covered boards reads as one front: a thin rim lit from the top left, a quiet plate and a
-screw in each corner. Palettes from create_style/style.py; original art, nothing sampled from
-Create's pictures but the colours.
+A cover is an instrument panel, so that digits, lamps and key caps read well on it: a quiet
+plate of rolled metal set in a raised frame lit from the top left, a rivet in each of its corners.
+The colours are the shared metals of the machines (BRASS, COPPER, ANDESITE below, dark to
+light); original art, nothing sampled from Create's pictures.
 
 Run from the repo root:  python3 art/tools/pcb/gen_covers.py
 """
@@ -12,37 +12,67 @@ import json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '../create_style'))
-from style import ANDESITE, ASSETS, BRASS, COPPER, canvas, put  # noqa: E402
+from style import ASSETS, canvas, put  # noqa: E402
 
-TOP = 3.5   # PanelLayout.TOP
-SLATE = ['#566068', '#3b444b', '#333b41', '#2b3237', '#1e2428']
-# name: (rim light, rim, rim dark, plate tones from light to dark, screw light, screw dark)
+TOP = 3.5     # PanelLayout.TOP
+FRAME = 3.75  # PanelLayout.FRAME
+
+
+def ramp(s):
+    return ['#' + c for c in s.split()]
+
+
+BRASS = ramp('3d2018 623a28 8a563a b07f4b d0a055 e5b963 f4d078 ffe695 fff6c0')
+COPPER = ramp('3a1a18 5e2c25 833f30 a5523d c0674d d47c5e e59677 f3b496 fbd6be')
+ANDESITE = ramp('262b29 3b413e 4f5552 646b67 7b837e 8f9893 a4aea8 bac4bd d3dbd4')
+
+# name: (frame, tone of the frame, plate, its tones: shadow, dark, plain, light)
 COVERS = {
-    'andesite': (ANDESITE[0], ANDESITE[1], ANDESITE[3], ['#6c706d', '#676b68', '#60635f'], ANDESITE[0], ANDESITE[4]),
-    'brass': (BRASS[0], BRASS[1], BRASS[3], ['#e3b765', '#dbac5f', '#d2a45b'], BRASS[0], BRASS[4]),
-    'copper': (COPPER[0], COPPER[1], COPPER[3], ['#cf7558', '#c86e52', '#bf684c'], '#f0a184', COPPER[4]),
-    'railway': (BRASS[1], BRASS[2], BRASS[4], [SLATE[1], SLATE[2], '#30373d'], SLATE[0], SLATE[4]),
+    'andesite': (ANDESITE, 5, ('#4f5552', '#626966', '#6a716d', '#737a76')),
+    'brass': (BRASS, 5, ('#a87745', '#c79850', '#d0a055', '#d9aa5a')),
+    'copper': (COPPER, 5, ('#974a37', '#b86148', '#c0674d', '#c96f54')),
+    'railway': (BRASS, 4, ('#1c2226', '#2a3136', '#30383d', '#363e44')),
 }
 
 
-def plate(rim_light, rim, rim_dark, tones, screw_light, screw_dark):
+def plate(frame, tone, tones):
     im = canvas()
+    shadow, dark, plain, light = tones
     for y in range(16):
         for x in range(16):
-            # brushed along x: short streaks a tone apart, none long enough to read as a line
+            # rolled along x: short streaks a tone apart, none long enough to read as a line
             streak = (x // 5 * 7 + y * 11 + (y * y) % 5) % 6
-            c = tones[0] if streak == 0 else tones[2] if streak == 3 else tones[1]
+            c = light if streak == 0 else dark if streak == 3 else plain
+            if x == 1 or y == 1:        # in the shade of the frame
+                c = shadow
             if x == 0 or y == 0:
-                c = rim_light if x + y < 16 else rim
+                c = frame[tone + 1] if (x + y) % 7 else frame[tone + 2]
             if x == 15 or y == 15:
-                c = rim_dark
+                c = frame[tone - 1] if (x + y) % 7 else frame[tone - 2]
             put(im, x, y, c)
-    for x in (1, 13):
-        for y in (1, 13):
-            put(im, x, y, screw_light)
-            put(im, x + 1, y, rim)
-            put(im, x, y + 1, rim)
-            put(im, x + 1, y + 1, screw_dark)
+    for x, dx in ((0, 1), (15, -1)):    # on the frame, where no label is printed over them
+        for y, dy in ((0, 1), (15, -1)):
+            put(im, x, y, frame[8] if x + y < 30 else frame[7])
+            put(im, x + dx, y, frame[tone - 2])
+            put(im, x, y + dy, frame[tone - 2])
+    return im
+
+
+def edge(frame, tone, tones):
+    """The sides: the frame's lip over the casing, a rivet near each corner."""
+    im = canvas()
+    shadow, dark, plain, light = tones
+    for x in range(16):
+        ends = x in (0, 15)
+        put(im, x, 0, frame[tone])
+        put(im, x, 1, frame[tone - 2])
+        put(im, x, 2, shadow if ends else plain if (x * 3) % 7 else light)
+        put(im, x, 3, shadow if ends else dark)
+        for y in range(4, 16):
+            put(im, x, y, dark)
+    for x in (2, 13):
+        put(im, x, 2, frame[6])
+        put(im, x, 3, shadow)
     return im
 
 
@@ -54,21 +84,35 @@ def write(path, data):
         f.write('\n')
 
 
+SIDES = ('north', 'south', 'east', 'west')
+
+
 def model(name):
     tex = f'voltaic:block/circuit_board/cover_{name}'
-    side = {'uv': [0, 0, 16, TOP], 'texture': '#cover'}
+
+    def lip(x0, z0, x1, z1, inner):
+        return {'name': 'frame', 'from': [x0, TOP, z0], 'to': [x1, FRAME, z1], 'faces': {
+            'up': {'uv': [16 - x1, 16 - z1, 16 - x0, 16 - z0], 'rotation': 180, 'texture': '#cover'},
+            inner: {'uv': [2, 0, 14, 0.25], 'texture': '#cover'}}}
+
     return {
+        'credit': 'Create: Voltaic, generated by art/tools/pcb/gen_covers.py',
         'parent': 'minecraft:block/block',
-        'textures': {'particle': tex, 'cover': tex, 'bottom': 'voltaic:block/circuit_board/plate_bottom'},
-        'elements': [{'from': [0, 0, 0], 'to': [16, TOP, 16], 'faces': {
-            'up': {'uv': [0, 0, 16, 16], 'texture': '#cover'},
+        'textures': {'particle': tex, 'cover': tex, 'side': tex + '_side', 'bottom': 'voltaic:block/circuit_board/plate_bottom'},
+        # the picture's top left is at x 16, z 16, as the drawing of the board under it
+        'elements': [{'name': 'plate', 'from': [0, 0, 0], 'to': [16, TOP, 16], 'faces': {
+            'up': {'uv': [0, 0, 16, 16], 'rotation': 180, 'texture': '#cover'},
             'down': {'uv': [0, 0, 16, 16], 'texture': '#bottom', 'cullface': 'down'},
-            **{d: dict(side) for d in ('north', 'south', 'east', 'west')}}}],
+            **{d: {'uv': [0, FRAME - TOP, 16, FRAME], 'texture': '#side'} for d in SIDES}}},
+            {'name': 'lip', 'from': [0, TOP, 0], 'to': [16, FRAME, 16], 'faces': {
+                d: {'uv': [0, 0, 16, FRAME - TOP], 'texture': '#side'} for d in SIDES}},
+            lip(0, 15, 16, 16, 'north'), lip(0, 0, 16, 1, 'south'), lip(15, 1, 16, 15, 'west'), lip(0, 1, 1, 15, 'east')],
     }
 
 
 for name, colours in COVERS.items():
     plate(*colours).save(os.path.join(ASSETS, f'textures/block/circuit_board/cover_{name}.png'))
+    edge(*colours).save(os.path.join(ASSETS, f'textures/block/circuit_board/cover_{name}_side.png'))
     write(f'models/block/circuit_board_{name}.json', model(name))
 
 variants = {}

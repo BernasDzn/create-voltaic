@@ -123,6 +123,9 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     @Nullable
     private BoardDesign design;
     private boolean designRead;
+    /** What the world's mesh shows on the board, a client's BoardLook, or null. */
+    @Nullable
+    private Object look;
 
     public CircuitBoardBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -183,6 +186,25 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     /** What an RGB LED or a display shows: its LEDs' brightness, packed (see {@link BoardDesign.Kind#showsPacked}). */
     public int packedIndicator(int index) {
         return 2 * index + 1 < indicators.length ? indicators[2 * index] & 0x7FFF | indicators[2 * index + 1] << 15 : 0;
+    }
+
+    /** Client: what the world's mesh shows on the board. */
+    @Nullable
+    public Object look() {
+        return look;
+    }
+
+    /** Client: has the mesh show it as {@code look} (a BoardLook) when it is next made, or bare when null. */
+    public void look(@Nullable Object look) {
+        this.look = look;
+        requestModelDataUpdate();
+    }
+
+    @Override
+    public net.neoforged.neoforge.client.model.data.ModelData getModelData() {
+        return look instanceof io.github.bernasdzn.voltaic.client.render.board.BoardLook l
+            ? net.neoforged.neoforge.client.model.data.ModelData.of(io.github.bernasdzn.voltaic.client.render.board.BoardModel.LOOK, l)
+            : net.neoforged.neoforge.client.model.data.ModelData.EMPTY;
     }
 
     /** Client: what the parts show now, from the server. */
@@ -410,7 +432,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             if (VoltaicItems.component(p.kind()) == null) {
                 continue;
             }
-            double[] c = bodyCentre(p);
+            double[] c = BoardLayout.bodyCentre(p);
             AABB box = Placement.SURFACE_FLAT.box(state, c[0] - 1.2, 0, c[1] - 1.2, c[0] + 1.2, 5, c[1] + 1.2).bounds();
             if (box.inflate(0.01).contains(local)) {
                 double dist = box.getCenter().distanceToSqr(local);
@@ -421,20 +443,6 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             }
         }
         return best;
-    }
-
-    /** Model pixel x, z of the middle of a part's body. */
-    public static double[] bodyCentre(BoardDesign.Part p) {
-        int[][] t = p.terminals();
-        if (p.kind().hasBody() || t.length == 0) {
-            return new double[] {BoardLayout.x(p.x()), BoardLayout.z(p.y())};
-        }
-        double gx = 0, gy = 0;
-        for (int[] pt : t) {
-            gx += pt[0];
-            gy += pt[1];
-        }
-        return new double[] {BoardLayout.x(gx / t.length), BoardLayout.z(gy / t.length)};
     }
 
     /**
@@ -834,7 +842,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             if (samples.length == 0) {
                 continue;
             }
-            double[] c = bodyCentre(parts.get(i));
+            double[] c = BoardLayout.bodyCentre(parts.get(i));
             Vec3 at = Placement.SURFACE_FLAT.pixel(getBlockState(), c[0], 2, c[1])
                 .add(Vec3.atLowerCornerOf(worldPosition));
             SoundStreams.send(serverLevel, SoundStreams.key(worldPosition, i),
@@ -924,7 +932,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             if (device.partFailed(made) && !failed[i]) {
                 failed[i] = true;
                 changed = saved = true;
-                double[] at = bodyCentre(d.parts().get(i));
+                double[] at = BoardLayout.bodyCentre(d.parts().get(i));
                 Vec3 c = Placement.SURFACE_FLAT.pixel(getBlockState(), at[0], 2, at[1]).add(Vec3.atLowerCornerOf(worldPosition));
                 serverLevel.sendParticles(ParticleTypes.SMOKE, c.x, c.y, c.z, 6, 0.03, 0.02, 0.03, 0.01);
                 serverLevel.playSound(null, worldPosition, kind == BoardDesign.Kind.FUSE ? SoundEvents.FIRE_EXTINGUISH

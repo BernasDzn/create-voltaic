@@ -86,9 +86,9 @@ public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEnt
     public static final EnumProperty<BoardCover> COVER = EnumProperty.create("cover", BoardCover.class);
 
     private static final Placement.ShapeCache SHAPES = new Placement.ShapeCache(Placement.SURFACE_FLAT,
-        new double[] {0, 0, 0, 16, 1.5, 16});
+        new double[] {0, 0, 0, 16, BoardLayout.PLATE_TOP, 16});
     private static final Placement.ShapeCache COVERED_SHAPES = new Placement.ShapeCache(Placement.SURFACE_FLAT,
-        new double[] {0, 0, 0, 16, PanelLayout.TOP, 16});
+        new double[] {0, 0, 0, 16, PanelLayout.FRAME, 16});
 
     public CircuitBoardBlock(Properties properties) {
         super(properties);

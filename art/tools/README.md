@@ -7,7 +7,8 @@
   game does and moves it to the middle (`display.gui` of a 3D item, whole pixels of a sprite), and shrinks an icon
   that would spill over the slot. `--check` only lists the ones that are off, `--sheet icons.png` draws them all.
   Needs numpy and Pillow.
-- `circuit_board/`, `pcb/`: the placed circuit boards, their parts and covers, the icons of parts and boards, the fluids.
+- `board/`: the placed circuit boards, the parts on them and the icons of boards. See its README.
+- `pcb/`: the covers of placed boards, the icons of parts, the fluids.
 - `create_style/`: item icons (tools, tapes, bulbs) and the palette and edge painter they share. See its README.
 - `gen_instruments.py`: colours and paths the scripts in `pcb/` share.
 - `gui/`: the guide's and the creative menu's sprites. `branding/`: logo, banner and promo pictures; it also renders any model.
