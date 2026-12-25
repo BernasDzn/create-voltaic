@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import io.github.bernasdzn.voltaic.client.board.look.BoardScene;
 import io.github.bernasdzn.voltaic.client.board.look.BoardSurface;
 import io.github.bernasdzn.voltaic.content.board.BoardLayout;
+import io.github.bernasdzn.voltaic.content.board.PanelLayout;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
@@ -24,7 +25,7 @@ import org.joml.Vector3f;
 /**
  * Lays boards out as the game would (BoardScene, BoardSurface) and writes them down for preview.mjs:
  * see README.md here. Each argument is a .pcb file; boards stand side by side, everything at work
- * with --on, half burnt with --burnt.
+ * with --on, half burnt with --burnt, under brass casings with --covered.
  */
 public class BoardPreview {
     static final Map<String, JsonObject> MODELS = new HashMap<>();
@@ -41,7 +42,8 @@ public class BoardPreview {
 
     public static void main(String[] args) throws Exception {
         String out = args[0];
-        boolean on = List.of(args).contains("--on"), burnt = List.of(args).contains("--burnt");
+        boolean on = List.of(args).contains("--on"), burnt = List.of(args).contains("--burnt"),
+            covered = List.of(args).contains("--covered");
         JsonObject scene = new JsonObject();
         JsonArray things = new JsonArray(), planes = new JsonArray();
         int n = 0;
@@ -72,20 +74,32 @@ public class BoardPreview {
                 if (finish == BoardScene.Finish.LIGHT) {
                     t.addProperty("add", true);
                 }
+                if (finish == BoardScene.Finish.GLASS) {
+                    t.addProperty("glass", true);
+                }
                 things.add(t);
                 if (finish == BoardScene.Finish.SOLID) {
                     shades(m, at, shades);
                 }
             };
-            for (Part p : d.parts()) {
-                BoardScene.body(p, burnt && p.x() % 3 == 0, BoardScene.place(p), stage);
+            if (covered) {
+                for (PanelLayout.Item item : PanelLayout.of(d).items()) {
+                    Part p = d.parts().get(item.index());
+                    BoardScene.onPanel(item, p, state(p, on), stage);
+                }
+                things.add(block("block/circuit_board_brass", base));
+                n++;
+                continue;
+            }
+            List<Matrix4f> places = BoardScene.places(d);
+            for (int i = 0; i < places.size(); i++) {
+                Part p = d.parts().get(i);
+                BoardScene.body(p, burnt && p.x() % 3 == 0, places.get(i), stage);
             }
             BoardScene.fittings(d, stage);
             List<BoardSurface.Shade> still = new ArrayList<>(shades);
-            for (Part p : d.parts()) {
-                int packed = p.kind() == Kind.SEVEN_SEGMENT ? 0b000_111_111_000_111_111_000_111 : 0x3050FF;
-                BoardScene.live(p, on ? new BoardScene.State(0.7, 0.9f, 0.3f, packed, false, 0) : new BoardScene.State(0.3, 0, 0, 0, false, 0),
-                    BoardScene.place(p), stage);
+            for (int i = 0; i < places.size(); i++) {
+                BoardScene.live(d.parts().get(i), state(d.parts().get(i), on), places.get(i), stage);
             }
             int[] face = BoardSurface.top(d, p -> burnt && p.kind() == Kind.WIRE && p.x() % 5 == 0 && p.y() % 4 == 0, burnt, still);
             BufferedImage im = new BufferedImage(BoardSurface.SIZE, BoardSurface.SIZE, BufferedImage.TYPE_INT_ARGB);
@@ -98,16 +112,25 @@ public class BoardPreview {
             // seen from above with the drawing's top left at x 16, z 16
             plane.add("quads", new Gson().toJsonTree(new double[][] {{ox + 16, y, 16, ox, y, 16, ox, y, 0, ox + 16, y, 0, 0, 0, 1, 0, 1, 1, 0, 1, 1}}));
             planes.add(plane);
-            JsonObject plate = new JsonObject();
-            plate.addProperty("model", "block/circuit_board");
-            plate.add("at", new Gson().toJsonTree(new Matrix4f(base).get(new float[16])));
-            plate.add("origin", new Gson().toJsonTree(new int[3]));
-            things.add(plate);
+            things.add(block("block/circuit_board", base));
             n++;
         }
         scene.add("things", things);
         scene.add("planes", planes);
         Files.writeString(Path.of(out), new Gson().toJson(scene));
+    }
+
+    static BoardScene.State state(Part p, boolean on) {
+        int packed = p.kind() == Kind.SEVEN_SEGMENT ? 0b000_111_111_000_111_111_000_111 : 0x3050FF;
+        return on ? new BoardScene.State(0.7, 0.9f, 0.3f, packed, false, 0) : new BoardScene.State(0.3, 0, 0, 0, false, 0);
+    }
+
+    static JsonObject block(String model, Matrix4f at) {
+        JsonObject o = new JsonObject();
+        o.addProperty("model", model);
+        o.add("at", new Gson().toJsonTree(at.get(new float[16])));
+        o.add("origin", new Gson().toJsonTree(new int[3]));
+        return o;
     }
 
     /** What a model covers of the board under it. */

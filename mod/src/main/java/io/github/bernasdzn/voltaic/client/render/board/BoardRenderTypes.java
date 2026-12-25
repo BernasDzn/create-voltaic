@@ -42,8 +42,11 @@ public final class BoardRenderTypes extends RenderType {
         super(name, format, mode, size, crumbling, sort, setup, clear);
     }
 
-    /** Light lies on the board's face, which lies on the plate. */
-    private static final LayeringStateShard ON_THE_BOARD = new LayeringStateShard("voltaic_on_the_board", () -> {
+    /**
+     * A little nearer to the eye than it is: light lies on the board's face, which lies on the plate, and a lit
+     * lens is drawn over the dark one.
+     */
+    private static final LayeringStateShard NEARER = new LayeringStateShard("voltaic_nearer", () -> {
         com.mojang.blaze3d.systems.RenderSystem.polygonOffset(-2, -20);
         com.mojang.blaze3d.systems.RenderSystem.enablePolygonOffset();
     }, () -> {
@@ -63,11 +66,11 @@ public final class BoardRenderTypes extends RenderType {
     private static final RenderType CLEAR = create("voltaic_board_clear", DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 1 << 16, false,
         false, CompositeState.builder().setLightmapState(LIGHTMAP).setShaderState(RENDERTYPE_TRANSLUCENT_SHADER)
             .setTextureState(BLOCK_SHEET_MIPPED).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setWriteMaskState(COLOR_WRITE)
-            .createCompositeState(false));
+            .setLayeringState(NEARER).createCompositeState(false));
     private static final RenderType LIGHT = create("voltaic_board_light", DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 1 << 16, false,
         false, CompositeState.builder().setLightmapState(LIGHTMAP).setShaderState(RENDERTYPE_TRANSLUCENT_SHADER)
             .setTextureState(BLOCK_SHEET_MIPPED).setTransparencyState(LIGHTNING_TRANSPARENCY).setWriteMaskState(COLOR_WRITE)
-            .setLayeringState(ON_THE_BOARD).createCompositeState(false));
+            .setLayeringState(NEARER).createCompositeState(false));
 
     /** In the order they are drawn. */
     private static final List<RenderType> ALL = List.of(FACE, SOLID, LIGHT, CLEAR);

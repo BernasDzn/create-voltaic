@@ -308,6 +308,14 @@ class Part:
             z = e
         return self
 
+    def over(self, cx, cz, wide=1.12, up=0.03):
+        """Makes this a shell round a like part whose middle is (cx, cz): wider than it and up a little higher, so
+        that no face of the one lies in a plane with one of the other, which would flicker."""
+        def moved(p, top):
+            return cx + (p[0] - cx) * wide, p[1] + (up if top or p[1] > 0 else 0), cz + (p[2] - cz) * wide
+        self.els = [(moved(a, False), moved(b, True), faces, rot) for a, b, faces, rot in self.els]
+        return self
+
     def cutout(self, cx, cy, cz, picture, thick, axis='x', rim=None):
         """A pixel picture stood up and given thickness, as the game does to an item: its width runs along axis."""
         w, h = picture.w / T, picture.h / T

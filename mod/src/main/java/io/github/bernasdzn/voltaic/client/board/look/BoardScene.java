@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.client.board.look;
 
 import io.github.bernasdzn.voltaic.content.board.BoardLayout;
+import io.github.bernasdzn.voltaic.content.board.PanelLayout;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
@@ -28,6 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
  * What stands on a circuit board, where, and how its moving and shining parts are just now, as a
@@ -50,6 +52,11 @@ public final class BoardScene {
         SHINING,
         /** Light on something: added to what is behind it. */
         LIGHT
+    }
+
+    /** How bright a side of a {@link Finish#SHINING} thing is that faces {@code normal} on the board: half as shaded as a block's. */
+    public static float glowing(Vector3f normal) {
+        return normal.y > -0.5f ? 1 - 0.3f * normal.x * normal.x - 0.15f * normal.z * normal.z : 0.7f;
     }
 
     /** Takes a scene, a model at a time; {@code at} is only lent. */
@@ -95,10 +102,65 @@ public final class BoardScene {
     // ---- where -----------------------------------------------------------------------------------------------------
 
     /** A part's place on a bare board: its own frame to the board's model pixels. */
-    public static Matrix4f place(Part p) {
+    private static Matrix4f place(Part p) {
         return new Matrix4f()
             .translation((float) BoardLayout.x(p.x()), (float) BoardLayout.PLATE_TOP, (float) BoardLayout.z(p.y()))
             .rotateY((float) Math.toRadians(180 - 90 * p.dir()));
+    }
+
+    /** How far apart faces are that would else lie in one plane, which flickers: enough for the depth buffer. */
+    private static final float APART = 0.03f;
+    /** More would bring a face near the next step of the parts' own measures, an eighth of a pixel. */
+    private static final int STEPS = 4;
+
+    /**
+     * Where each part stands, in the order of the design's. Parts that touch are moved a hair apart, up and
+     * sideways: they are drawn in the same few heights and widths, so their faces would lie in one plane.
+     */
+    public static List<Matrix4f> places(BoardDesign d) {
+        List<Part> parts = d.parts();
+        List<Matrix4f> at = new ArrayList<>();
+        int[] step = new int[parts.size()];
+        double[][] reach = new double[parts.size()][];
+        for (int i = 0; i < parts.size(); i++) {
+            Part p = parts.get(i);
+            Matrix4f m = place(p);
+            at.add(m);
+            if (body(p) == null) {
+                continue;
+            }
+            double[] r = {p.x(), p.y(), p.x(), p.y()};
+            for (int[] t : p.terminals()) {
+                r[0] = Math.min(r[0], t[0]);
+                r[1] = Math.min(r[1], t[1]);
+                r[2] = Math.max(r[2], t[0]);
+                r[3] = Math.max(r[3], t[1]);
+            }
+            int[] touching = new int[STEPS];
+            for (Pin pin : d.pins()) { // they stay where the wires expect them
+                touching[0] += touch(r, new double[] {pin.x(), pin.y(), pin.x(), pin.y()});
+            }
+            for (int j = 0; j < i; j++) {
+                if (reach[j] != null) {
+                    touching[step[j]] += touch(r, reach[j]);
+                }
+            }
+            for (int k = 1; k < STEPS; k++) {
+                if (touching[k] < touching[step[i]]) {
+                    step[i] = k;
+                }
+            }
+            reach[i] = r;
+            float by = APART * step[i];
+            m.translateLocal(by, by, by);
+        }
+        return at;
+    }
+
+    /** How much parts between these points are in each other's way: a lot if one crosses the other. */
+    private static int touch(double[] a, double[] b) {
+        double gap = Math.max(Math.max(a[0] - b[2], b[0] - a[2]), Math.max(a[1] - b[3], b[1] - a[3]));
+        return gap <= 0 ? 100 : gap < 1 ? 10 : gap < 1.5 ? 1 : 0;
     }
 
     /** The pins, and a screw at every corner that has the room. */
@@ -204,6 +266,23 @@ public final class BoardScene {
 
     // ---- covered boards ------------------------------------------------------------------------------------------------
 
+    /** A part that comes through the casing of a covered board, grown to the room it has: see {@link PanelLayout}. */
+    public static void onPanel(PanelLayout.Item item, Part p, State s, Stage stage) {
+        float x = (float) item.x(), z = (float) item.z();
+        // a hair off, so that nothing at the edge lies in one plane with the frame
+        Matrix4f at = new Matrix4f().translation(x + APART, (float) PanelLayout.TOP + APART, z + APART);
+        switch (p.kind()) {
+            case BUTTON -> keyCap(Cap.of(item.label()), item.halfX(), item.halfZ(), s.control >= 0.5, at, stage);
+            case LED, RGB_LED -> pilotLamp(p, s, 2 * Math.min(item.halfX(), item.halfZ()), at, stage);
+            default -> {
+                float wide = (float) item.scale(), high = 1 + (wide - 1) * 0.5f;
+                at.scale(wide, high, wide).translate(-x, (float) -BoardLayout.PLATE_TOP, -z).mul(place(p));
+                body(p, s.failed, at, stage);
+                live(p, s, at, stage);
+            }
+        }
+    }
+
     /** A key cap's colours: its lit edge, its top, its sides and its shaded edge. */
     public enum Cap {
         IVORY(0xFBF6E8, 0xE9E0CB, 0xC6B79A, 0x9B8A70), RED(0xE0644C, 0xBC3A2F, 0x8E2623, 0x641B1D), DARK(0x5D4A40, 0x3F312B, 0x2B211D, 0x1B1412);
@@ -232,7 +311,7 @@ public final class BoardScene {
     }
 
     /** A key cap in its well, its middle at the origin of {@code at}, {@code hx} by {@code hz} pixels to each side. */
-    public static void keyCap(Cap cap, double hx, double hz, boolean pressed, Matrix4f at, Stage stage) {
+    private static void keyCap(Cap cap, double hx, double hz, boolean pressed, Matrix4f at, Stage stage) {
         double top = capTop(pressed), e = 0.25;
         slab(stage, at, -hx, 0, -hz, hx, 0.125, hz, 0x23282B);
         slab(stage, at, -hx + e, 0.1, -hz + e, hx - e, top - e, hz - e, cap.side);
@@ -249,7 +328,7 @@ public final class BoardScene {
      * An LED or RGB LED that looks out of a casing: a pilot lamp, {@code wide} pixels across, its
      * middle on the casing at the origin of {@code at}.
      */
-    public static void pilotLamp(Part p, State s, double wide, Matrix4f at, Stage stage) {
+    private static void pilotLamp(Part p, State s, double wide, Matrix4f at, Stage stage) {
         Matrix4f m = new Matrix4f(at).scale((float) wide / 2.5f, 1, (float) wide / 2.5f);
         boolean rgb = p.kind() == Kind.RGB_LED;
         stage.put("lamp", m);
@@ -340,7 +419,7 @@ public final class BoardScene {
                         light(stage, "haze", moved(at, 0, 0.5, 0).scale(1.4f, (float) h - 1, 1.4f), VIOLET, 0.9 * f);
                         pool(stage, at, 0, 0, 1.1, VIOLET, 0.45 * f);
                     } else { // the anode red hot
-                        light(stage, "haze", moved(at, 0, 0.8, 0).scale(0.8f, (float) h - 1.7f, 0.6f), EMBER, f);
+                        light(stage, "haze", moved(at, 0, 0.8, 0).scale(0.8f, (float) h - 1.76f, 0.6f), EMBER, f);
                     }
                 }
                 stage.put(name(p.kind()) + "_glass", at, Finish.GLASS, tint, 1);

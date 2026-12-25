@@ -29,8 +29,11 @@ part's direction, +z across it. Moving pieces have their pivot there instead.
 `BoardPreview.java` lays out `.pcb` files with the game's own classes and `preview.mjs` renders them, without the game:
 
     javac -d /tmp/board -cp gson.jar:joml.jar -sourcepath solver/src/main/java:mod/src/main/java art/tools/board/BoardPreview.java
-    java -cp /tmp/board:gson.jar:joml.jar BoardPreview /tmp/scene.json docs/layouts/sensors/thermostat.pcb [--on] [--burnt]
+    java -cp /tmp/board:gson.jar:joml.jar BoardPreview /tmp/scene.json docs/layouts/sensors/thermostat.pcb [--on] [--burnt] [--covered]
     THREE=.../three.module.js REF_ASSETS=<unpacked assets of Minecraft and Create> node art/tools/board/preview.mjs /tmp/scene.json out.png
+
+`python3 art/tools/board/fights.py /tmp/scene.json` lists faces of such a scene that lie in one plane, or nearly, and would
+flicker; run it with `--on`, and once more with `--on --covered`. BoardScene.places keeps parts that touch a hair apart.
 
 ## In the game
 The bodies of the parts are quads of the block's own model (`client/render/board/BoardModel`), so the world's mesh holds

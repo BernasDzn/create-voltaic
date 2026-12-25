@@ -60,6 +60,7 @@ for (const t of scene.things ?? []) {
       const l = Math.hypot(...n) || 1;
       let s = t.lit ? 1 : (n[0] ** 2 * 0.6 + n[2] ** 2 * 0.8 + n[1] ** 2 * (n[1] > 0 ? 1 : 0.5)) / l / l;
       if (!t.lit) s *= scene.light ?? 1;
+      else if (!t.add) s = (n[0] ** 2 * 0.7 + n[2] ** 2 * 0.85 + n[1] ** 2) / l / l; // BoardScene.glowing
       const [u1, v1, u2, v2] = f.uv.map((v) => v / 16);
       const tint = t.tint ?? 0xffffff;
       const blend = t.add ? 'add' : (t.alpha !== undefined || ref.endsWith('/glass')) ? 'mix' : 'cut';
@@ -102,6 +103,7 @@ window.draw = async (scene, batches, files) => {
     g.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 4));
     const m = new THREE.MeshBasicMaterial({map: tex[b.img], vertexColors: true, transparent: b.blend !== 'cut',
       alphaTest: b.blend === 'cut' ? 0.5 : 0, depthWrite: b.blend === 'cut',
+      polygonOffset: b.blend !== 'cut', polygonOffsetFactor: -2, polygonOffsetUnits: -20,
       blending: b.blend === 'add' ? THREE.AdditiveBlending : THREE.NormalBlending});
     const mesh = new THREE.Mesh(g, m); mesh.renderOrder = order[b.blend]; mesh.frustumCulled = false; s.add(mesh);
   }

@@ -51,6 +51,8 @@ public final class BoardLook {
     private final boolean burnt;
     private final List<String> melted;
     private final String faceKey;
+    /** Where each part stands. */
+    private final List<Matrix4f> places;
     private final List<Live> live = new ArrayList<>();
     private final List<Part> labels = new ArrayList<>();
     @Nullable private FaceAtlas.Tile face;
@@ -62,10 +64,11 @@ public final class BoardLook {
         this.burnt = burnt;
         this.melted = List.copyOf(melted);
         faceKey = code + (burnt ? "|burnt|" : "|") + this.melted;
+        places = BoardScene.places(design);
         for (int i = 0; i < design.parts().size(); i++) {
             Part p = design.parts().get(i);
             if (!BoardScene.isStill(p.kind())) {
-                live.add(new Live(i, p, BoardScene.place(p)));
+                live.add(new Live(i, p, places.get(i)));
             }
             if (p.kind() == Kind.LABEL && !p.text().isEmpty()) {
                 labels.add(p);
@@ -123,7 +126,7 @@ public final class BoardLook {
     public void bodies(BoardScene.Stage stage) {
         List<Part> parts = design.parts();
         for (int i = 0; i < parts.size(); i++) {
-            BoardScene.body(parts.get(i), failed(i), BoardScene.place(parts.get(i)), stage);
+            BoardScene.body(parts.get(i), failed(i), places.get(i), stage);
         }
         BoardScene.fittings(design, stage);
     }
