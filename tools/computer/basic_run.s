@@ -2088,28 +2088,15 @@ loadit: jsr after               ; (PTR is where the rest begins)
         iny
 @k:     sta S0
         sty S0+1
-        lda #<NAMES             ; names, jumps, lines
-        ldx #>NAMES
-        sta S1
-        stx S1+1
-        lda NVAR
-        sec
-        sbc #26
-        stz N0+1
-        asl a
-        asl a
-        asl a
-        rol N0+1
-        sta N0
-        jsr copy
-        lda #<REFTAB
-        ldx #>REFTAB
-        ldy #REFS
-        jsr upto
-        lda #<HEAP
-        ldx #>HEAP
-        ldy #HTOP
-        jsr upto
+        lda #<(NAMES-1)         ; names, jumps, lines
+        ldx #>(NAMES-1)
+        jsr unpack
+        lda #<(REFTAB-1)
+        ldx #>(REFTAB-1)
+        jsr unpack
+        lda #<(HEAP-1)
+        ldx #>(HEAP-1)
+        jsr unpack
         lda REFS
         sta REFB
         lda REFS+1
@@ -2120,39 +2107,71 @@ loadit: jsr after               ; (PTR is where the rest begins)
         jmp clear
 heads:  .byte NVAR, REFS, REFS+1, HTOP, HTOP+1, HEADB, HEADB+1, RUNJ+1, RUNJ+2
 headend:
-; copies what goes from A X up to the address at Y
-upto:   sta S1
+; What programs.py packed goes from S0 to behind A X. A byte n first: 0 is the end; up to 127 so many bytes follow; from 128 on
+; the n - 126 bytes come again that stand as far back as the next byte says (0 is 256), from 192 on the n - 189 as far as the
+; next two do. A point on the screen for each page.
+unpack: sta S1
         stx S1+1
-        sec
-        lda $00,y
-        sbc S1
+@next:  lda (S0)
+        beq @end
+        bmi @again
+        ldy S0                  ; from right behind it
+        sty PTR
+        ldy S0+1
+        sty PTR+1
         sta N0
-        lda $0001,y
-        sbc S1+1
-        sta N0+1
-; N0 bytes from S0 to S1, S0 goes on behind them
-copy:   ldy #0
-        ldx N0+1
-        beq @rest
-@p:     lda (S0),y
-        sta (S1),y
-        iny
-        bne @p
-        inc S0+1
-        inc S1+1
-        dex
-        bne @p
-@rest:  cpy N0
-        beq @e
+        bra @skip
+@again: cmp #192
+        bcs @far
+        sbc #125                ; (the carry is clear)
+        sta N0
+        ldy #1
+        lda S1
+        sec
+        sbc (S0),y
+        sta PTR
+        lda S1+1
+        sbc #0
+        sta PTR+1
         lda (S0),y
-        sta (S1),y
+        bne @one
+        dec PTR+1
+        bra @one
+@far:   sbc #189
+        sta N0
+        ldy #1
+        lda S1
+        sec
+        sbc (S0),y
+        sta PTR
         iny
-        bra @rest
-@e:     tya
-        clc
+        lda S1+1
+        sbc (S0),y
+        sta PTR+1
+        lda #2
+        bra @skip
+@one:   lda #1
+@skip:  sec                     ; so many bytes of S0, and the first
         adc S0
         sta S0
-        bcc @r
+        bcc @c
+        inc S0+1
+@c:     ldy N0
+@l:     lda (PTR),y
+        sta (S1),y
+        dey
+        bne @l
+        lda N0
+        clc
+        adc S1
+        sta S1
+        bcc @next
+        inc S1+1
+        lda #'.'
+        sta CH
+        bra @next
+@end:   inc S0
+        bne @r
         inc S0+1
 @r:     rts
 ; the program at X Y: S0 is its name, Z set if there is none any more

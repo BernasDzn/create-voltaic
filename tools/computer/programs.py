@@ -15,7 +15,7 @@ import asm
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESOURCES = os.path.join(HERE, '../../solver/src/main/resources/io/github/bernasdzn/voltaic/solver/board')
 OUT = os.path.join(RESOURCES, 'basic.rom')
-IMAGES = {'factory': ['factory', 'panel'], 'basic': ['snake', 'bricks', 'guess', 'curves', 'maze', 'panel']}
+IMAGES = {'factory': ['factory'], 'basic': ['snake', 'bricks', 'guess', 'curves', 'maze', 'panel']}
 
 
 def rom(programs, starts=False):
@@ -55,23 +55,63 @@ def typed(exe, image, names, text):
         return m[names[n]] | m[names[n] + 1] << 8
     heads = [names['NVAR'], names['REFS'], names['REFS'] + 1, names['HTOP'], names['HTOP'] + 1, names['HEADB'], names['HEADB'] + 1,
              names['RUNJ'] + 1, names['RUNJ'] + 2]
-    return bytes(m[a] for a in heads) + m[names['NAMES']:names['NAMES'] + 8 * (m[names['NVAR']] - 26)] \
-        + m[names['REFTAB']:word('REFS')] + m[names['HEAP']:word('HTOP')]
+    return bytes(m[a] for a in heads), m[names['NAMES']:names['NAMES'] + 8 * (m[names['NVAR']] - 26)], \
+        m[names['REFTAB']:word('REFS')], m[names['HEAP']:word('HTOP')]
+
+
+def packed(data, piece):
+    """The data as `unpack` in basic_run.s wants it. The more bytes a `piece` counts for, the fewer there are, and the sooner it is done."""
+    n = len(data)
+    before, came = {}, [()] * n                 # where else what begins here has stood before: far back, and near
+    for i in range(n - 2):
+        near = far = (0, 0)
+        for j in reversed(before.setdefault(data[i:i + 3], [])[-500:]):
+            most = min(66, n - i, i - j)        # (they mustn't overlap)
+            size = next((k for k in range(3, most) if data[j + k] != data[i + k]), most)
+            if size > 2 and i - j <= 256:
+                near = max(near, (min(size, 65), j - i))
+            if size > 2:
+                far = max(far, (size, j - i))
+        before[data[i:i + 3]].append(i)
+        came[i] = near, far
+    cost, step = [0] * (n + 1), [None] * n      # the cheapest way to go on from here
+    for i in range(n - 1, -1, -1):
+        ways = [(piece + 1 + k + cost[i + k], k, 0) for k in range(1, min(127, n - i) + 1)]
+        for (size, back), more in zip(came[i], (2, 3)):
+            ways += [(piece + more + cost[i + k], k, back if more == 2 else back - 65536) for k in range(3, size + 1)]
+        cost[i], *step[i] = min(ways)
+    out, i = bytearray(), 0
+    while i < n:
+        k, back = step[i]
+        if not back:
+            out += bytes([k]) + data[i:i + k]
+        elif back >= -256:
+            out += bytes([k + 126, -back & 255])
+        else:
+            back = -back - 65536
+            out += bytes([k + 189, back & 255, back >> 8])
+        i += k
+    return bytes(out) + b'\0'
 
 
 if __name__ == '__main__':
-    image, names, _, size = rom([])
+    bare, names, _, size = rom([])
     exe = bench()
     print(f'{size} bytes of BASIC')
     for image_name, order in IMAGES.items():
-        done = []
+        parts = []
         for n in order:
             with open(os.path.join(HERE, 'programs', n + '.bas')) as f:
-                done.append((n, typed(exe, image, names, f.read())))
+                parts.append(typed(exe, bare, names, f.read()))
+        # as fast as there is room for
+        for piece in (99, 20, 10, 6, 4, 3, 2, 1, 0):
+            done = [(n, heads + b''.join(packed(p, piece) for p in rest)) for n, (heads, *rest) in zip(order, parts)]
+            if size + sum(len(n) + 3 + len(d) for n, d in done) <= 24576:
+                break
         made, _, listing, whole = rom(done, starts=image_name != 'basic')
         with open(os.path.join(RESOURCES, image_name + '.rom'), 'wb') as f:
             f.write(made)
-        print(f'{image_name}: {whole} of 24576 bytes, ' + ', '.join(f'{n} {len(d)}' for n, d in done))
+        print(f'{image_name}: {whole} of 24576 bytes, ' + ', '.join(f'{n} {sum(map(len, p))} in {len(d)}' for (n, d), p in zip(done, parts)), f'({piece})')
         if len(sys.argv) > 1 and image_name == 'basic':
             with open(sys.argv[1], 'w') as f:
                 for pc, data, line, _ in listing:

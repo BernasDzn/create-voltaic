@@ -5,10 +5,13 @@
 //   sim65 basic.rom [-c columns] [-r rows] [-n instructions] [-i in] [-m 1] [-w tape] [-l tape] < keys
 //
 // -u 1 leaves the ports out. With them, what goes out on a channel comes in on it, and there is a little in stock.
+// -f 64 has the factory behind them (plant.h), with so much of everything in stock.
+// -s writes what the screen shows, a byte a character, then their colours, for picture.py.
 // -w keeps what is sent to the tape, -l has it on the tape that is played.
 //
 // Keys come from standard input, each once the one before has been taken; what is not a key: \e escape, \b break, \w a second
 // without one, \u \d \l \r the arrows, \s prints the screen. It ends when the keys have run out and the processor waits.
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -53,11 +56,16 @@ static void showMeter(int line, int value, string t) {
     putText(at + 2, t);
 }
 
+#include "plant.h"
+static Plant *plant;
+
 /** The counter answers at once. */
 static void serve() {
     u8 *c = ports[2].cells;
     int many = c[1] | c[2] << 8, answer = 0;
-    string thing = text(c + 64);
+    string thing;
+    for (char l : text(c + 64)) if (l != ' ' || !thing.empty() && thing.back() != ' ') thing += l; // (as StockPortBlockEntity.spoken)
+    while (!thing.empty() && thing.back() == ' ') thing.pop_back();
     if (c[0] == 3) {
         putText(c + 64, many >= 1 && many <= (int) stock.size() ? stock[many - 1].first : "");
     } else for (auto &s : stock) {
@@ -65,6 +73,7 @@ static void serve() {
         answer = s.second;
         if (c[0] == 2) {
             s.second -= answer = min(answer, many);
+            if (plant) plant->order(thing, answer, text(c + 128));
             sent.push_back(to_string(answer) + " " + thing + " TO " + text(c + 128));
         }
     }
@@ -301,7 +310,7 @@ static bool step() {
 int main(int n, char **a) {
     FILE *f = fopen(a[1], "rb");
     if (!f || !fread(mem + 0x8000, 1, 32768, f)) return 1;
-    const char *profile = 0, *dump = 0, *save = 0;
+    const char *profile = 0, *dump = 0, *picture = 0, *save = 0;
     bool trace = false, measure = false;
     long long done = 0, since = 0; // instructions in all, and up to the last RETURN
     for (int i = 2; i + 1 < n; i += 2) {
@@ -314,6 +323,8 @@ int main(int n, char **a) {
             case 't': trace = v; break;
             case 'm': measure = v; break;
             case 'u': plugged = !v; break;
+            case 'f': plant = new Plant; stock = {{"RAW IRON", v}, {"RAW COPPER", v}, {"RAW ZINC", v}, {"CHARCOAL", v}}; break;
+            case 's': picture = a[i + 1]; break;
             case 'p': profile = a[i + 1]; break;
             case 'd': dump = a[i + 1]; break;
             case 'w': save = a[i + 1]; break;
@@ -341,7 +352,8 @@ int main(int n, char **a) {
         if (count >= next) {
             beat++;
             next += PER_BEAT;
-            memcpy(ports[1].cells, ports[1].cells + 16, 16);
+            if (plant) plant->beat(ports[1].cells, ports[1].cells + 16, stock);
+            else memcpy(ports[1].cells, ports[1].cells + 16, 16);
         }
         bool irq = waits && control & 1 || beat != beatSeen && control & 2;
         if (waiting) {
@@ -383,6 +395,12 @@ int main(int n, char **a) {
     if (save) {
         FILE *t = fopen(save, "wb");
         fwrite(tapeOut.data(), 1, tapeOut.size(), t);
+        fclose(t);
+    }
+    if (picture) {
+        FILE *t = fopen(picture, "wb");
+        for (int r = 0; r < rows; r++) fwrite(chars[r], 1, cols, t);
+        for (int r = 0; r < rows; r++) fwrite(attr[r], 1, cols, t);
         fclose(t);
     }
     if (dump) {

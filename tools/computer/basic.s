@@ -202,6 +202,8 @@ warm:   jsr say
         .byte " BYTES FREE", 13, 0
         lda AUTO
         bne ready
+        jsr say
+        .byte "LOADING", 0
         ldx #<programs
         ldy #>programs
         jsr image
