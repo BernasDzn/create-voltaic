@@ -13,7 +13,7 @@ from schematic import HERE, Schematic
 with open(os.path.join(HERE, 'terminals.json')) as f:
     TERMINALS = json.load(f)
 # by what the game calls them
-SHORT = {'armature_pos': 'a+', 'armature_neg': 'a-', 'field_pos': 'f+', 'field_neg': 'f-', 'frame': 'earth', 'coil_pos': 'c+', 'coil_neg': 'c-',
+SHORT = {'armature_pos': 'a+', 'armature_neg': 'a-', 'field_pos': 'f+', 'field_neg': 'f-', 'frame': 'earth', 'coil_pos': '+', 'coil_neg': '-',
          'sense_pos': 's+', 'sense_neg': 's-', 'pile_a': 'p1', 'pile_b': 'p2', 'line_positive': 'line+', 'line_negative': 'line-',
          'load_positive': 'load+', 'load_negative': 'load-'}
 # the reach of a span, in blocks, with some left for the tenth that a wire is longer than it
@@ -37,6 +37,8 @@ class Works(Schematic):
         super().__init__(name, size)
         self.family = family
         self.port = {}   # 'meter', 'link', 'stock': where the computer's ports stand, for the links
+        # for the circuit diagram: {an end of a net that goes everywhere: (what its signs say, up or down)}, and [(what, beside what)]
+        self.signs, self.beside = {}, []
 
     # ---- electrical gear ----
 
@@ -60,6 +62,7 @@ class Works(Schematic):
     def post(self, name, pos, facing='up'):
         """A connector: both wires of a line go over it, as ends + and -."""
         self.gear(name, 'wire_connector', pos, facing=facing)
+        self.hubs[name] = ()
 
     def lay(self, *ends, gauge='LIGHT', slack=1.0):
         """Wires from end to end, one after the other."""

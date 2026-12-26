@@ -10,7 +10,7 @@ Two belts run the length of the hall, level with the floor. The northern one bri
 cell whose name is on them, the southern one takes home what comes out. One shaft under the floor drives every belt.
 """
 import voltaic65
-from voltaic65 import KEYS, SCREEN, clock, join, lamps_data, lamps_high, lamps_low, memory, plaque, processor, regulators  # noqa: F401
+from voltaic65 import KEYS, PORT, SCREEN, clock, join, lamps_data, lamps_high, lamps_low, memory, plaque, processor, regulators  # noqa: F401
 from works import NETWORK, Works, item
 
 F = 3                       # the layer one walks on; under it is room for wires
@@ -230,8 +230,8 @@ def hydro(s):
     s.lay('hydro dynamo.a+', 'hydro.+', 'charger.line', gauge='MEDIUM')
     s.lay('charger.load', 'hydro contactor.line', gauge='MEDIUM')
     s.lay('hydro dynamo.a-', 'hydro.-', 'house east.-', gauge='MEDIUM')
-    s.lay('charger.line', 'hydro contactor.c+')
-    s.lay('hydro contactor.c-', 'house east.-')
+    s.lay('charger.line', 'hydro contactor.+')
+    s.lay('hydro contactor.-', 'house east.-')
     s.lay('hydro contactor.load', 'hydro breaker.line', gauge='MEDIUM')
     s.lay('hydro breaker.load', 'house east.+', gauge='MEDIUM')
     s.pair('low dynamo.f*', 'hydro')
@@ -268,8 +268,8 @@ def house(s):
     s.lay('ballast.line', 'conveyor motor.f+')
     s.lay('house east.-', 'belts.-', 'conveyor motor.a-', gauge='MEDIUM')
     s.lay('conveyor motor.f-', 'conveyor motor.a-')
-    s.lay('ballast.load', 'belt contactor.c+')
-    s.lay('belt contactor.c-', 'house.-')
+    s.lay('ballast.load', 'belt contactor.+')
+    s.lay('belt contactor.-', 'house.-')
 
 
 def lamps(s):
@@ -428,6 +428,7 @@ def computer(s, m):
     for column, (name, nbt) in enumerate((('meter', None), ('link', {'Filter': item(s.family), 'FilterAmount': 64, 'UpTo': True}), ('stock', {'Freq': NETWORK}))):
         s.port[name] = slot(ports, column, 1)
         s.set(*s.port[name], f'voltaic:{name}_port', {'id': f'voltaic:{name}_port', **nbt} if nbt else None, facing='south')
+        s.named[name] = s.port[name], {w: (i, (0.5, 0.5, 0.5)) for i, w in enumerate(PORT)}
         plate(s, {'meter': 'METERS', 'link': 'LINKS', 'stock': 'STOCK'}[name], '', slot(ports, column, 0), 'south')
     bus(s)
     # its volts come from the slow dynamo, through a switch, to the two cards that make five of them
@@ -544,8 +545,8 @@ def machine(m):
                           ('data', 'lamps_data'), ('processor', 'processor'), ('memory', 'memory'), ('program', 'program')):
         m.board(name, drawing)
     m.controls['clock'] = {m.part('clock', 'T'): 0.8}
-    m.bus(*m.boards, screen=SCREEN, keys=KEYS)
-    m.spare('raw left.RAW', 'raw right.RAW', 'program./EXT')
+    m.bus(*m.boards, screen=SCREEN, keys=KEYS, meter=PORT, link=PORT, stock=PORT)
+    m.spare('raw left.RAW', 'raw right.RAW')
 
 
 def schematic(m):
@@ -561,6 +562,16 @@ def schematic(m):
     steam(s)
     computer(s, m)
     s.connect_links()
+    s.signs = {'battery breaker.load': ('+120V', 'up'), 'battery 2.-': ('0V', 'down'), 'works breaker.load': ('WORKS', 'up'),
+               'refinery feeder.load': ('FEEDER', 'up')}
+    s.beside = [('house volts', 'battery breaker'), ('steam volts', 'steam dynamo')]
     shell(s)
     join(s)
+
+    # nobody touches it, and it goes to work
+    s.says('screen', 'VOLTAIC WORKS', 2400)
+    s.says('screen', 'RAW IRON TO THE CRUSHER', 2400)
+    s.says('screen', 'CRUSHED RAW IRON TO THE REFINERY', 3000)
+    s.script.append(f'type {s.where("keys")} t')
+    s.says('screen', 'CRUSHED RAW IRON TO THE COUNTER', 400)
     return s

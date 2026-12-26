@@ -20,6 +20,7 @@ package io.github.bernasdzn.voltaic.guide;
 import io.github.bernasdzn.voltaic.VoltaicBlocks;
 import io.github.bernasdzn.voltaic.content.bus.KeyboardBlock;
 import io.github.bernasdzn.voltaic.content.bus.LedScreenBlock;
+import io.github.bernasdzn.voltaic.content.bus.PortBlock;
 import io.github.bernasdzn.voltaic.grid.BusBlock;
 import io.github.bernasdzn.voltaic.grid.Buses;
 import io.github.bernasdzn.voltaic.guide.Diagram.Drawing;
@@ -32,6 +33,7 @@ import io.github.bernasdzn.voltaic.guide.Diagram.Sign;
 import io.github.bernasdzn.voltaic.solver.board.Board;
 import io.github.bernasdzn.voltaic.solver.board.BoardBus;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
+import io.github.bernasdzn.voltaic.solver.board.BusPort;
 import io.github.bernasdzn.voltaic.solver.board.Keyboard;
 import io.github.bernasdzn.voltaic.solver.board.LedScreen;
 import java.util.ArrayDeque;
@@ -375,9 +377,10 @@ final class DiagramCheck {
         differ("between the boards", drawn.among(keys), there.among(keys));
     }
 
-    /** The wires of a screen or a keyboard by the numbers that a diagram has for them; empty for any other block. */
+    /** The wires of a screen, a keyboard or a port by the numbers that a diagram has for them; empty for any other block. */
     private static List<String> fitting(BlockState state) {
-        List<String> own = state.getBlock() instanceof LedScreenBlock ? LedScreen.WIRES : state.getBlock() instanceof KeyboardBlock ? Keyboard.WIRES : List.of();
+        List<String> own = state.getBlock() instanceof LedScreenBlock ? LedScreen.WIRES : state.getBlock() instanceof KeyboardBlock ? Keyboard.WIRES
+            : state.getBlock() instanceof PortBlock<?> ? BusPort.WIRES : List.of();
         return own.isEmpty() ? own : Stream.concat(Stream.of("VCC", "GND"), own.stream()).toList();
     }
 

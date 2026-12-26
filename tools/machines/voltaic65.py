@@ -15,6 +15,7 @@ D = [f'd{i}' for i in range(8)]
 # what a screen and a keyboard use of the bus, in the game's order (BusPads.java)
 SCREEN = ['VCC', 'GND', 'A0', 'A1', 'A8', 'A9', '/IO', 'PHI2', 'RW'] + [f'D{i}' for i in range(8)]
 KEYS = SCREEN + ['/RES', '/IRQ', '/NMI']
+PORT = ['VCC', 'GND'] + [f'A{i}' for i in range(12) if i != 7] + ['/EXT', 'PHI2', 'RW'] + [f'D{i}' for i in range(8)]
 
 
 def card(name):

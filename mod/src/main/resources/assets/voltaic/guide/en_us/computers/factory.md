@@ -5,9 +5,9 @@ order: 3
 icon: create:mechanical_arm
 summary: Eight wires out, eight in, and a program between them.
 tags: factory, automation, output, input, relay, redstone, out, in, control, sensor, switch, plc, contactor
-see: create/redstone, wiring/solenoid_switch, builds/sensor_boards
+see: computers/running_a_factory, create/redstone, wiring/solenoid_switch
 ---
-The Voltaic-65 has two boards for the world outside: **Outputs** and **Inputs**. Their posts are free for your wires.
+The Voltaic-65 has two boards for the world outside: **Outputs** and **Inputs**. Their posts are free for your wires. For more than a machine or two, take the [three ports](guide:computers/running_a_factory) instead: they need no wires, and they know your stock.
 
 | Word | Does |
 |---|---|

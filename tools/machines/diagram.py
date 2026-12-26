@@ -36,6 +36,7 @@ LETTER = {'RESISTOR': 'R', 'CAPACITOR': 'C', 'ELECTROLYTIC': 'C', 'VARCAP': 'C',
           'NPN': 'Q', 'PNP': 'Q', 'NMOS': 'Q', 'PMOS': 'Q', 'JFET': 'Q', 'DARLINGTON': 'Q', 'IGBT': 'Q', 'SCR': 'Q', 'PHOTOTRANSISTOR': 'Q',
           'BUTTON': 'S', 'SLIDE_SWITCH': 'S', 'REDSTONE_RELAY': 'S', 'POT': 'R', 'TRANSFORMER': 'T', 'QUARTZ': 'X', 'COIN_CELL': 'B',
           'POLYFUSE': 'F', 'VOLTMETER': 'M', 'RF_AMMETER': 'M', 'BUZZER': 'B', 'SPEAKER': 'B', 'MICROPHONE': 'B', 'SEVEN_SEGMENT': 'D',
+          'DYNAMO': 'G', 'BREAKER': 'Q', 'SOLENOID_SWITCH': 'S', 'RESISTOR_BANK': 'R', 'HEATER': 'R', 'ELECTRODES': 'E', 'BATTERY': 'B', 'PANEL_METER': 'M',
           'SOURCE': 'V', 'AC_SOURCE': 'V', 'MOTOR': 'M', 'TAPE': 'P', 'CONTACTOR': 'K', 'AERIAL': 'A', 'EARTH': 'E', 'LAMP': 'H', 'KNIFE_SWITCH': 'S'}
 WITH_VALUE = {'RESISTOR', 'CAPACITOR', 'ELECTROLYTIC', 'INDUCTOR', 'POT', 'VARCAP', 'COIL', 'RESISTOR_NETWORK'}
 
@@ -567,9 +568,11 @@ def board_drawing(m, drawing, seconds=6, least=0):
 
 LAMPS = {'red': '1', 'yellow': '2', 'amber': '2', 'green': '3', 'blue': '4', 'white': '5'}
 DEVICES = {'creative_dc_source': 'SOURCE', 'creative_ac_source': 'AC_SOURCE', 'dc_motor': 'MOTOR', 'tape_recorder': 'TAPE', 'contactor': 'CONTACTOR',
-           'aerial_insulator': 'AERIAL', 'earth_stake': 'EARTH', 'knife_switch': 'KNIFE_SWITCH'}
+           'aerial_insulator': 'AERIAL', 'earth_stake': 'EARTH', 'knife_switch': 'KNIFE_SWITCH', 'dynamo': 'DYNAMO', 'station_dynamo': 'DYNAMO',
+           'circuit_breaker': 'BREAKER', 'solenoid_switch': 'SOLENOID_SWITCH', 'resistor_bank': 'RESISTOR_BANK', 'electric_heater': 'HEATER',
+           'electrodes': 'ELECTRODES', 'lead_acid_battery': 'BATTERY', 'voltmeter': 'PANEL_METER'}
 # what is plugged into a bus and is no board: what it is called, and its leads left and right
-FITTINGS = {'led_screen': 'LED Screen', 'keyboard': 'Keyboard'}
+FITTINGS = {'led_screen': 'LED Screen', 'keyboard': 'Keyboard', 'meter_port': 'Meter Port', 'link_port': 'Link Port', 'stock_port': 'Stock Port'}
 
 
 class Net:
@@ -577,6 +580,7 @@ class Net:
         self.ends = []      # (block's name, terminal's name)
         self.rail = None
         self.bus = False    # whether a bus joins these, not wires
+        self.apart = False  # whether what it joins may stand in frames of its own
 
 
 def nets_of(s):
@@ -619,6 +623,9 @@ def wiring(m):
                 n.rail = (f'+{m.volts}V', UP) if wire == 'VCC' else ('GND', DOWN)
             nets.append(n)
     nets = [n for n in nets if len(n.ends) > 1]
+    for end, sign in getattr(s, 'signs', {}).items():
+        n = next(n for n in nets if tuple(end.split('.', 1)) in n.ends)
+        n.rail, n.apart = (sign[0], UP if sign[1] == 'up' else DOWN), True
     devices = {}
     for name, (pos, _) in s.named.items():
         block, props, nbt = s.blocks[pos]
@@ -711,8 +718,10 @@ def sheet(m, seconds):
             a = group[a]
         return a
     for n in nets:
-        for e in n.ends[1:] if not n.bus else ():
+        for e in n.ends[1:] if not n.bus and not n.apart else ():
             group[of(e[0])] = of(n.ends[0][0])
+    for a, b in getattr(s, 'beside', ()):
+        group[of(a)] = of(b)
     frames, drawings = [], {}
     where = {}                  # (block's name, terminal's name): Net
     for n in nets:
@@ -755,6 +764,7 @@ def world(m, s, g, devices, where, seconds):
             symbol = Y.SINGLE['LAMP' + (LAMPS[props['color']] if 'color' in props else 'y')]
         else:
             symbol = Y.SINGLE[DEVICES[block]]
+        nets = {t: n for t, n in nets.items() if n or t in symbol.pins}     # (few machines have their frame earthed)
         letter = LETTER.get(symbol.name, 'H')
         count[letter] = count.get(letter, 0) + 1
         said = '' if name[-1].isdigit() else 'ON' if name == 'pilot' else name.upper().removesuffix('LAMP')
@@ -763,6 +773,10 @@ def world(m, s, g, devices, where, seconds):
             said = f"{v['voltage_rms']:g} V {v['frequency']:g} Hz" if 'voltage_rms' in v else f"{v['voltage']:g} V"
         elif block in ('earth_stake', 'aerial_insulator', 'tape_recorder'):
             said = ''
+        elif block == 'circuit_breaker':
+            said = f"{nbt['VoltaicSettings']['Rating']:g} A"
+        elif block == 'resistor_bank':
+            said = f"{nbt['Setting']:g}"
         circuit.append(stand(symbol, nets, rails, f'{letter}{count[letter]}', said, block=pos, kind='voltaic:' + block,
                              terms={t: i for t, (i, _) in s.named[name][1].items()}))
     for shape in circuit:

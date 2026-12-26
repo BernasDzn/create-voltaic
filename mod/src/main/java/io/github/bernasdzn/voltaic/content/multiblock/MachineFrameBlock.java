@@ -18,7 +18,9 @@
 package io.github.bernasdzn.voltaic.content.multiblock;
 
 import com.simibubi.create.api.equipment.goggles.IProxyHoveringInformation;
+import com.simibubi.create.api.schematic.requirement.SpecialBlockItemRequirement;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -32,6 +34,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -45,7 +48,7 @@ import org.jetbrains.annotations.Nullable;
  * draws the whole machine; this block gives it collision, forwards clicks, and breaks
  * the machine when broken. Its state records where the controller is.
  */
-public class MachineFrameBlock extends Block implements IProxyHoveringInformation, IWrenchable {
+public class MachineFrameBlock extends Block implements IProxyHoveringInformation, IWrenchable, SpecialBlockItemRequirement {
     /** Set while a machine turns ({@link MultiblockController#turn}): frames it leaves don't break it. */
     static final ThreadLocal<Boolean> TURNING = ThreadLocal.withInitial(() -> false);
 
@@ -101,6 +104,12 @@ public class MachineFrameBlock extends Block implements IProxyHoveringInformatio
     private static BlockPos liveController(BlockGetter level, BlockPos pos, BlockState state) {
         BlockPos c = controllerOf(pos, state);
         return level.getBlockState(c).getBlock() instanceof MultiblockController ? c : null;
+    }
+
+    /** A schematicannon prints it for nothing: the machine's own block is the whole machine. */
+    @Override
+    public ItemRequirement getRequiredItems(BlockState state, @Nullable BlockEntity be) {
+        return ItemRequirement.NONE;
     }
 
     /** Goggles looking at any part of a machine show the controller's readout. */

@@ -4,8 +4,8 @@ group: use
 order: 1
 icon: eprom_chip
 summary: The language of the Voltaic-65: every word it knows, and what it says when something is wrong.
-tags: basic, program, code, language, print, input, goto, for, next, if, then, variable, line number, run, list, load, new, error, commodore
-see: computers/pictures, computers/factory, computers/tape
+tags: basic, meter, link, stock, order, program, code, language, print, input, goto, for, next, if, then, variable, line number, run, list, load, new, error, commodore
+see: computers/pictures, computers/running_a_factory, computers/tape
 ---
 Type a line and press Return, and the computer does it at once: `PRINT 6*7`. Begin the line with a **number** and it keeps it instead. The numbers say in which order the lines are run.
 
@@ -65,7 +65,7 @@ A name for a number has up to eight letters: `X`, `SCORE`. You can have 38 long 
 | `END` | that's all |
 | `REM` | a note to yourself |
 
-`:` puts several on one line. Whatever draws is under [Pictures and games](guide:computers/pictures), whatever goes out on wires under [A factory on wires](guide:computers/factory).
+`:` puts several on one line. Whatever draws is under [Pictures and games](guide:computers/pictures), whatever goes out on wires under [A factory on wires](guide:computers/factory). `METER`, `LINK`, `STOCK` and `ORDER` are under [A factory that runs itself](guide:computers/running_a_factory).
 
 ## Its functions
 

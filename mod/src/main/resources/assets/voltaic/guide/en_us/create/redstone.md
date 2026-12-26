@@ -32,4 +32,4 @@ see: wiring/solenoid_switch, wiring/relay
 | Watt-hour meter | a pulse for each kilowatt-hour |
 | Circuit board | the first OUT pin against the supply, or its panel meter |
 
-Redstone Links work for all of them, so a control panel can be anywhere.
+Redstone Links work for all of them, so a control panel can be anywhere. With a [Link Port](guide:computers/link_port) it can be a computer.

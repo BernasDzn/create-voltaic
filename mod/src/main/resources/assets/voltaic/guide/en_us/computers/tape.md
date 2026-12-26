@@ -1,7 +1,7 @@
 ---
 title: Programs on tape
 group: use
-order: 4
+order: 5
 icon: magnetic_tape
 summary: SAVE and LOAD with the Tape Recorder, at sixty letters a second.
 tags: save, load, tape, cassette, recorder, storage, keep, program, tape error

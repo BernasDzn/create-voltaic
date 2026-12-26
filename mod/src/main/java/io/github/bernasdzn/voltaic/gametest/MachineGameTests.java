@@ -70,7 +70,8 @@ public final class MachineGameTests {
                     };
                 }
                 String test = "machine_" + name;
-                out.add(new TestFunction("machines", test, Voltaic.MOD_ID + ":machine_hall", Rotation.NONE, ticks, 0, true, false, 1, 1,
+                String ground = name.equals("factory") ? ":machine_yard" : ":machine_hall"; // (it is 70 blocks long)
+                out.add(new TestFunction("machines", test, Voltaic.MOD_ID + ground, Rotation.NONE, ticks, 0, true, false, 1, 1,
                     true, h -> run(h, test, name, script)));
             }
         } catch (IOException e) {

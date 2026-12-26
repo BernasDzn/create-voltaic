@@ -38,7 +38,7 @@ public abstract class BusPort implements BoardBus.Fitting {
     static final int PAGE = 64, PAGES = 32;
     /** The most letters of a text: what a text of BASIC holds. */
     public static final int LETTERS = 47;
-    private static final List<String> WIRES = wiresOf();
+    public static final List<String> WIRES = wiresOf();
 
     private final int number;
     private Circuit.PlacedDie chip;

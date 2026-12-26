@@ -18,7 +18,7 @@ A computer is a row of boards on one [bus](guide:computers/backplane). Where the
 | Memory | a [RAM](guide:parts/ram), chosen while A15 is low and PHI2 high |
 | Program | an [EPROM](guide:parts/eprom) with `BASIC` in it, and a [decoder](guide:parts/decoder_3to8) that pulls /IO low for $8000 to $8FFF, and /EXT for $9000 to $9FFF |
 
-With a [screen](guide:computers/led_screen), a [keyboard](guide:computers/keyboard) and 5 V it says `READY.` The boards for outputs, inputs, tape and lamps are extra. BASIC looks which screen there is, and does without a tape board.
+With a [screen](guide:computers/led_screen), a [keyboard](guide:computers/keyboard) and 5 V it says `READY.` For the 5 V, the **Regulator Card** among the saved layouts takes anything from 8 to 15 V, such as a [dynamo](item:voltaic:dynamo) that turns slowly, and gives three amperes. The boards for outputs, inputs, tape and lamps are extra. BASIC looks which screen there is, and does without a tape board.
 
 All of the Voltaic-65's boards are in the drafting table's saved layouts, under *Machines*, to use as they are or to change.
 
@@ -34,7 +34,8 @@ All of the Voltaic-65's boards are in the drafting table's saved layouts, under 
 | $8103 | the keys that are held |
 | $8200 | write the eight outputs, read the eight inputs |
 | $8300, $8301 | the [serial port](guide:parts/serial_port) for the tape |
-| $9000 to $9FFF | nothing: this is for you |
+| $9000 to $97FF | nothing: this is for you |
+| $9800, $9900, $9A00 | the [Meter Port](guide:computers/meter_port), the [Link Port](guide:computers/link_port) and the [Stock Port](guide:computers/stock_port), if there are any |
 | $A000 to $FFFF | the program memory |
 
 Between $8000 and $8FFF only A8 and A9 are looked at, so the same four things come again at $8400, and so on.
@@ -48,7 +49,7 @@ Draw it for 5 V, and give its pins the names of the bus's wires: `A0` to `A15`, 
 
 It has two things to do.
 
-**Know when it is meant.** The program board pulls **/EXT** low from $9000 to $9FFF. For a single board that is all there is to know. For more of them, a [3-to-8 decoder](guide:parts/decoder_3to8) with A8, A9 and A10 on A, B and C tells eight pages apart.
+**Know when it is meant.** The program board pulls **/EXT** low from $9000 to $9FFF. For a single board that is all there is to know, or with one of the ports on the bus, that A11 is low too. For more of them, a [3-to-8 decoder](guide:parts/decoder_3to8) with A8, A9 and A10 on A, B and C tells eight pages apart.
 
 **Keep quiet otherwise.** Only one board may drive D0 to D7 at a time. To give a byte, put an [octal buffer](guide:parts/octal_buffer) between your signals and the bus, and open it only while /EXT is low, and PHI2 and RW are high. To take one, let an [octal flip-flop](guide:parts/octal_flip_flop) catch D0 to D7 as PHI2 falls, while /EXT and RW are low.
 

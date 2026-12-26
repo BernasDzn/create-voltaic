@@ -90,7 +90,8 @@ class Machine:
             by = {}
             for b in names:
                 for kind, _, p in self.pins(b):
-                    by.setdefault({'G': 'GND', 'V': 'VCC'}.get(kind, p), []).append(f'{b}.{p}')
+                    # (a supply of other volts than the bus's is a wire of its own)
+                    by.setdefault('GND' if kind == 'G' else 'VCC' if kind == 'V' and p != 'RAW' else p, []).append(f'{b}.{p}')
             for f, wires in fittings.items():
                 for p in wires:
                     by.setdefault(p, []).append(f'{f}.{p}')

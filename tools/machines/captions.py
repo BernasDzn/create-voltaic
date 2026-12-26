@@ -251,6 +251,33 @@ CAPTIONS = {
         'screen': ('Screen', '48 x 32 letters at $8000. Its chip keeps the letters and their colours, and lights the LEDs.'),
         'keys': ('Keyboard', 'The code of the last key at $8100. It pulls /IRQ low when there is one, and STOP pulls /NMI low.'),
     },
+    'factory': {
+        '': ('Voltaic Works',
+             'Two networks with one 0 V. The river feeds +120V and its batteries, and that runs the press, the belts, the lamps and the slow '
+             'dynamo that the computer lives on. Steam feeds WORKS and FEEDER for the heavy cells, as soon as the computer gives its dynamo '
+             'a field. Every cell has a breaker, a switch, and a resistor bank that lets it start gently, both worked by Redstone Links. The '
+             'computer is on a bus of its own, and its three ports are its way out.'),
+        'raw left': ('Power, left half', 'Three regulators side by side make five volts of the eight to fifteen that come from the slow dynamo. Large '
+                     'capacitors on both sides, and a TVS diode that cuts off what is too much.'),
+        'raw right': ('Power, right half', 'The same once more. Two cards share what the screen draws.'),
+        'meter': ('Meter Port', 'Display Links write on its 32 lines, METER reads them.'),
+        'link': ('Link Port', 'LINK sends on its 16 channels and hears on them: 1 to 4 switch the cells, 5 to 8 say that one is at work.'),
+        'stock': ('Stock Port', 'Asks the warehouse for its stock and orders packages from it.'),
+        'screen': ('Screen', '64 x 48 letters at $8000. Its chip keeps the letters and their colours, and lights the LEDs.'),
+        'press breaker': ('Press', 'The switch gives the motor its field first, all of it. Its armature comes in through the bank, whose ohms fall as the '
+                          "computer's signal rises, so that the current stays within what the breaker bears."),
+        'mixer breaker': ('Mixer', 'A motor for the whisk, and under the basin a heater that melts copper and zinc into brass.'),
+        'crusher breaker': ('Crusher', 'A wheel to a motor. One armature is wired the other way round, so the wheels turn towards each other.'),
+        'refinery breaker': ('Refinery', 'Copper, iron and zinc leave the anode and settle on the cathode as ingots. The bank sets how fast.'),
+        'battery breaker': ('Batteries', 'Ten kilowatts and more when the press starts. The river fills them again. The voltmeter shows the house '
+                            'its volts, and the computer reads them there.'),
+        'belt breaker': ('Belts', 'The motor starts by itself through the ballast. Once it turns, its own voltage pulls the contactor in, and that takes the ballast away.'),
+        'lamp breaker': ('Hall lamps', 'Two rows of six, on one switch.'),
+        'hydro dynamo': ('River', 'The first dynamo feeds its own field, and joins the house once its volts can hold the contactor. The second turns ten times '
+                         'slower on the same field: fourteen volts for the computer, behind the main switch.'),
+        'steam dynamo': ('Steam', "The computer's field: the more redstone, the fewer ohms from the house to the field winding, and the more volts "
+                         'the big dynamo makes. One breaker for the mixer and the crusher, one for the refinery.'),
+    },
     'radiobell': {
         '': ('Radio call bell',
              'Two circuits with nothing but air between them. The button makes the sender swing 620,000 times a second. Its aerial throws '
@@ -276,3 +303,7 @@ def blocks(m, devices):
     names = ['supply'] * any('source' in k for k in kinds) + ['motor'] * ('dc_motor' in kinds) + ['tape recorder'] * ('tape_recorder' in kinds) \
         + ['aerial'] * ('aerial_insulator' in kinds) + ['lamps'] * (lamps > 1)
     return ' and '.join(names).capitalize(), CAPTIONS[m.module].get('blocks', 'Blocks that stand in the case beside the boards.')
+
+
+# the factory's computer has the same cards
+CAPTIONS['factory'].update({k: v for k, v in CAPTIONS['voltaic65'].items() if k in ('clock', 'high', 'low', 'data', 'processor', 'memory', 'program', 'keys')})

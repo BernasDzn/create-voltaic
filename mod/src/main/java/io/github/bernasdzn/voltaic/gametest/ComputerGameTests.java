@@ -436,7 +436,8 @@ public final class ComputerGameTests {
         for (BlockPos p : order) {
             BlockState state = schem.getBlockState(p);
             BlockEntity be = schem.getBlockEntity(p);
-            h.assertTrue(!ItemRequirement.of(state, be).isInvalid(), "the cannon can print " + state.getBlock());
+            // (water it leaves out, and whoever prints with it brings a bucket)
+            h.assertTrue(state.is(Blocks.WATER) || !ItemRequirement.of(state, be).isInvalid(), "the cannon can print " + state.getBlock());
             CompoundTag data = BlockHelper.prepareBlockEntityData(h.getLevel(), state, be);
             Runnable place = () -> {
                 BlockHelper.placeSchematicBlock(h.getLevel(), state, p, ItemStack.EMPTY, data);

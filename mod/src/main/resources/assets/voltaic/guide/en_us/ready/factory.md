@@ -1,0 +1,64 @@
+---
+title: The Voltaic Works
+group: work
+order: 0
+icon: stock_port
+summary: A whole factory, run by its own computer: river and steam power, four production cells, a warehouse, and a control room.
+tags: factory, automation, computer, dashboard, press, crusher, mixer, refinery, warehouse, boiler, steam, water wheel, control room, stock, big, hall
+see: computers/running_a_factory, computers/stock_port, ready/voltaic65
+---
+```machine
+file: factory
+room: 3, 4, 4, 58, 7
+yaw: 24
+```
+
+Raw metal and charcoal go in. The computer has ingots, sheets and brass made of them, as much of each as you say, and nobody has to switch anything on. It is 70 blocks long and 30 deep, and it wants flat ground.
+
+## Place it and watch
+
+1. `/place template voltaic:machines/factory`, with the door to the north. An operator can do that. Or print its schematic, and mind that this empties the warehouse.
+2. Go up the steps and turn left into the **control room**. The river wheels make power at once, and the computer loads its program from its own memory. After a minute the big screen has its first numbers.
+3. It orders charcoal for the boiler. When steam is up, it starts the crusher, then the refinery, the press and the mixer, one after the other, so that their motors don't all pull at once.
+4. Look through the windows under the screen: packages ride the front belt to the cell whose name is on them, and what is made comes back on the other.
+
+## At the keyboard
+
+| Key | Does |
+|---|---|
+| arrows | choose a thing |
+| **+** and **-** | keep more of it, or less |
+| **T** | have 64 of it brought to the **COUNTER**, the barrel behind the first funnel on the belt |
+| **1** to **4** | a cell off, and on again. That also closes its breaker if it tripped |
+| **L** | the hall's lamps |
+| Ctrl+C | stops the program. `RUN` goes on, and `LIST` shows you how it is done |
+
+Bring ore, charcoal or anything else to the **warehouse**: right-click the funnel on it with a stack in your hand.
+
+## The building
+
+| Room | There is |
+|---|---|
+| Control room | five cabinets: power, processor, memory, six free slots, and the [three ports](guide:computers/running_a_factory). Under the glass runs the bus |
+| Switch room | batteries, and a breaker with a meter for everything that leaves here |
+| Power house | the river's two dynamos, and one steam engine with a [station dynamo](item:voltaic:station_dynamo) |
+| Hall | the warehouse, then PRESS, MIXER, CRUSHER and REFINERY between the two belts |
+
+**The river** gives 120 V for all that has to run always: belts, lamps, press and batteries. A second dynamo on the same wheels turns slowly and makes the 14 V that the computer lives on. So it starts by itself, with nothing from outside.
+
+**Steam** drives the heavy cells. The computer sets the big dynamo's field through a [resistor bank](item:voltaic:resistor_bank) and keeps it near 125 V. When no heavy cell has work, it orders no more charcoal, and the fire burns down.
+
+## Try this
+
+- Open the **main switch** in the first cabinet. Without the computer there are no signals, and the cells stop. Close it, and all of it starts again.
+- Trip a breaker by hand. The screen says which cell it was. Press its number, and it goes on.
+- Set the sheets to 0 and the ingots to 320, and see what it does first.
+
+## Making it yours
+
+- The program is plain BASIC. Stop it, `LIST 2050` shows what is made where and how much of it, and a [tape](guide:computers/tape) keeps your own version once you put a tape board in a free slot.
+- Every cell is a funnel with a package filter, a packager that unpacks, a machine and a [solenoid switch](item:voltaic:solenoid_switch) on a Redstone Link. Copy one for a cell of your own.
+- To run it off your own grid, bring 120 V to the switch room.
+
+> [!NOTE]
+> The computer thinks all the time here, and costs the server more than one that waits for a key. If your game slows down, turn down the knob on its clock board.
