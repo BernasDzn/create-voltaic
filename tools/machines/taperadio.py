@@ -264,7 +264,11 @@ def _station(s, m, n, x0, wall, trim):
 
 
 COVER = 'copper'
-SEND_AT, HEAR_AT = 0.41, 0.23      # where the knobs of the two stations are in tune with a mast like theirs
+SEND_AT, HEAR_AT = 0.39, 0.28      # where the knobs of the two stations are in tune with a mast like theirs
+
+
+def clutch(n):
+    return 3 if n == 'a' else 20, 2, 2
 
 
 def schematic(m):
@@ -277,4 +281,32 @@ def schematic(m):
     s.put('a_deck', 'voltaic:magnetic_tape', 1)
     s.put('b_deck', 'voltaic:magnetic_tape', 1)
     s.wait(40)
+    # a tape of data goes over: the reels stand still over there until it comes
+    s.record('a_deck', 1, 4)
+    s.press('b_deck', 'RECORD')
+    s.state(clutch('b'), 'powered', 'true')
+    s.wait(20)
+    s.press('a_deck', 'PLAY')
+    s.state(clutch('b'), 'powered', 'false', 60)
+    s.copied('b_deck', 1, 4, 200)
+    # and another comes back, as soon as the first is through: only one can talk at a time
+    s.press('b_deck', 'STOP')
+    s.press('b_deck', 'REWIND')
+    s.wait(60)
+    s.record('b_deck', 2, 4)
+    s.press('b_deck', 'STOP')
+    s.press('a_deck', 'STOP')
+    s.wait(20)
+    s.press('a_deck', 'REWIND')
+    s.wait(60)
+    s.press('a_deck', 'STOP')
+    s.press('a_deck', 'PLAY')
+    s.wait(20)
+    s.press('b_deck', 'PLAY')
+    s.wait(20)
+    s.state(clutch('b'), 'powered', 'true')
+    s.press('a_deck', 'STOP')
+    s.state(clutch('b'), 'powered', 'false', 60)
+    s.press('a_deck', 'RECORD')
+    s.copied('a_deck', 2, 4, 200)
     return s

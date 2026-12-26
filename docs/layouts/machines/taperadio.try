@@ -3,3 +3,29 @@ use 18 2 0
 put 3 2 1 voltaic:magnetic_tape 1
 put 20 2 1 voltaic:magnetic_tape 1
 wait 40
+record 3 2 1 1 4
+press 20 2 1 RECORD
+state 20 2 2 powered true 100
+wait 20
+press 3 2 1 PLAY
+state 20 2 2 powered false 60
+copied 20 2 1 1 4 200
+press 20 2 1 STOP
+press 20 2 1 REWIND
+wait 60
+record 20 2 1 2 4
+press 20 2 1 STOP
+press 3 2 1 STOP
+wait 20
+press 3 2 1 REWIND
+wait 60
+press 3 2 1 STOP
+press 3 2 1 PLAY
+wait 20
+press 20 2 1 PLAY
+wait 20
+state 20 2 2 powered true 100
+press 3 2 1 STOP
+state 20 2 2 powered false 60
+press 3 2 1 RECORD
+copied 3 2 1 2 4 200
