@@ -234,8 +234,8 @@ public final class MachineBench {
             }
             case "band" -> {
                 BoardDevice b = board(w[1]);
-                return b.board().startupReport() + String.format(Locale.ROOT, " carrier=%.4g steps=%d hears=%.3g", b.board().largestCarrier(),
-                    host.entry(b).lastAdvance().steps(), b.aerialEmf(end(w[1] + ".AERIAL").terminal));
+                return b.board().startupReport() + String.format(Locale.ROOT, " carrier=%.4g steps=%d iterations=%d failures=%d hears=%.3g", b.board().largestCarrier(),
+                    host.entry(b).lastAdvance().steps(), host.entry(b).lastAdvance().iterations(), host.entry(b).lastAdvance().failures(), b.design().pins().stream().anyMatch(q -> q.kind() == BoardDesign.PinKind.AERIAL) ? b.aerialEmf(end(w[1] + ".AERIAL").terminal) : 0);
             }
             case "run" -> run(Integer.parseInt(w[1]), pool);
             case "until" -> {

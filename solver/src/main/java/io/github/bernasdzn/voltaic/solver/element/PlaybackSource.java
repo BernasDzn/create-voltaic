@@ -205,6 +205,16 @@ public class PlaybackSource extends VoltageSource {
         s.updateVoltageSource(vs(0), voltageAt(stepTime()));
     }
 
+    /** Whether steps are to be no longer than its samples next: something swings on either side. */
+    public boolean isSampled() {
+        return maxStep() < Double.POSITIVE_INFINITY;
+    }
+
+    /** Whether what it records is sound: sampled as finely as there is, by whoever listens. */
+    public boolean recordsSound() {
+        return quietFor < HOLD && recordStep == STEP;
+    }
+
     @Override
     protected double maxStep() {
         return Math.min(quietFor < HOLD ? recordStep : Double.POSITIVE_INFINITY,

@@ -2421,6 +2421,21 @@ public final class Board {
         }
     }
 
+    /**
+     * Has the board's steps end where the samples do of a sound it gives, from the next advance on: a straight line
+     * between two steps that don't takes off the treble. Call once a tick, after its pins' swings are taken.
+     */
+    public void stepBySamples() {
+        if (circuit == null || hasChips()) {
+            return;
+        }
+        boolean sound = false;
+        for (PlaybackSource e : edgeSources) {
+            sound |= e.recordsSound();
+        }
+        circuit.setStepLadder(sound ? 1.0 / PlaybackSource.RATE : 0);
+    }
+
     /** The outside at a port: a voltage source that also counts the charge it delivers. */
     private static final class EdgeSource extends PlaybackSource {
         double charge;

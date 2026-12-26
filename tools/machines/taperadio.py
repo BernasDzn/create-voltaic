@@ -11,8 +11,9 @@ from schematic import Schematic
 
 
 def sender():
-    """A JFET keeps the quartz swinging and a transistor drives the aerial with it. That one's supply is MOD, which swings with
-    the sound: amplitude modulation. At rest the relay has the aerial, and the supply, off it."""
+    """A JFET keeps the quartz swinging and a transistor drives the aerial with it. That one gets its supply through another,
+    whose base swings with what the recorder's head plays: amplitude modulation. At rest the relay has the aerial, and the
+    supply, off it."""
     b = Board('Tape Sender', 12, 4, ('gnd', None))
     b.part('RELAY_DPDT', ['vcc', 'coil', 'aer', 'a', None, 'vcc', 'on', None], 12)
     b.part('NPN', {'B': 'kb', 'C': 'coil', 'E': 'gnd'}, 200)
@@ -27,18 +28,20 @@ def sender():
     b.c('1n', 'd', 'b')
     b.r('470', 'b', 'gnd')
     b.part('NPN', {'B': 'b', 'C': 'pa', 'E': 'gnd'}, 200)
-    b.part('INDUCTOR', ['mod', 'pa'], '1m')
+    b.part('INDUCTOR', ['mod', 'pa'], '330u')
     b.c('10n', 'mod', 'gnd')
+    b.part('NPN', {'B': 'sound', 'C': 'on', 'E': 'mod'}, 200)      # some 50 mA
     b.c('100n', 'on', 'gnd')
     b.c('100n', 'vcc', 'gnd')        # (a carrier finds no way out through a pin: without this it goes round)
-    b.c('10n', 'pa', 't')
+    b.c('2.2n', 'pa', 't')
+    b.r('1k', 't', 'gnd')            # (keeps the sound itself, which the aerial has no use for, off it)
     b.part('COIL', ['t', 'm'], '2.2m', at=(11, 4, 0))
     b.label(12, 8, 'TUNE', size=1.6)
     b.r('27', 'm', 'wide')           # without it the aerial rings on for so long that the treble is lost
     b.part('RF_AMMETER', ['wide', 'a'], 1, at=(4, 4, 0))
     b.led('red', 'on', 'l', at=(4, 11, 0))
     b.r('2.2k', 'l', 'gnd')
-    b.ins('mod', 'send')
+    b.ins('sound', 'send')
     b.pin('AERIAL', 'aer', 'AERIAL')
     b.pin('EARTH', 'gnd', 'EARTH')
     b.power()
@@ -85,12 +88,15 @@ def receiver():
     # two followers that are alike: what one loses, the other loses too
     b.part('NPN', {'B': 'd', 'C': 'vcc', 'E': 'det'}, 200)
     b.r('10k', 'det', 'gnd')
+    b.r('4.7k', 'det', 'dout')
     b.r('10k', 'half', 'h')
     b.part('NPN', {'B': 'h', 'C': 'vcc', 'E': 'ref'}, 200)
     b.r('10k', 'ref', 'gnd')
+    b.r('4.7k', 'ref', 'rout')
     b.c('100n', 'vcc', 'gnd')
     b.ins('send')
-    b.outs('det', 'ref')
+    b.pin('OUT', 'dout', 'DET')
+    b.pin('OUT', 'rout', 'REF')
     b.pin('AERIAL', 'aer', 'AERIAL')
     b.pin('EARTH', 'gnd', 'EARTH')
     b.power()
@@ -98,45 +104,43 @@ def receiver():
 
 
 def sound():
-    """What the recorder's head needs: an amplifier for what it plays, and one with its bias for what it records."""
+    """What the recorder's head needs to record: an amplifier, and the steady current that tape records best with. And whoever
+    has to know hears of a carrier from here."""
     b = Board('Tape Amplifier', 12, 4, ('gnd', None))
     b.r('100', 'vcc', 'quiet')
     b.part('ELECTROLYTIC', ['quiet', 'gnd'], '220u')
-    # playing: the head gives how fast the tape's magnetism changes. This adds it up again: an octave higher, half as much
-    b.r('22k', 'quiet', 'half')
-    b.r('22k', 'half', 'gnd')
-    b.part('ELECTROLYTIC', ['half', 'gnd'], '10u')
-    b.c('100n', 'play', 'off')
-    b.r('100k', 'off', 'half')
-    b.part('ELECTROLYTIC', ['low', 'half'], '10u')
-    b.r('1k', 'low', 'fb')
-    b.r('150k', 'fb', 'sound')
-    b.c('2.2n', 'fb', 'sound')
-    # receiving: a JFET takes away the more of the signal the stronger it is, so that the carrier is always the same 2.5 V
-    b.r('22k', 'det', 'j')
-    b.part('JFET', {'G': 'gate', 'D': 'j', 'S': 'ref'}, 2.5)
-    b.r('1M', 'gate', 'j')
-    b.r('1M', 'gate', 'level')
-    b.r('1k', 'ref', 'n')
-    b.r('220', 'ref', 'high')        # more of the treble, which the head's 0.75 H lets less of through
-    b.c('1u', 'high', 'n')
-    b.r('47k', 'n', 'out')
-    b.r('1k', 'out', 'gnd')        # (it lets go of its load for a moment where it would go from giving current to taking it)
-    b.r('470k', 'out', 'mean')
-    b.c('1u', 'mean', 'level')
-    b.r('10k', 'quiet', 'aim')
-    b.r('4.7k', 'aim', 'gnd')
-    b.r('100k', 'det', 'dc')
-    b.c('100n', 'dc', 'gnd')
-    b.r('1k', 'ref', 'under')
-    b.r('100k', 'under', 'gnd')      # 60 mV below REF
-    b.part('NPN', {'B': 'sound', 'C': 'vcc', 'E': 'mod'}, 200)     # the modulator: some 50 mA
-    b.part('OPAMP_QUAD', {'1IN+': 'off', '1IN-': 'fb', '1OUT': 'sound', '2IN+': 'j', '2IN-': 'n', '2OUT': 'out',
-                          '3IN+': 'aim', '3IN-': 'mean', '3OUT': 'level', '4IN+': 'under', '4IN-': 'dc', '4OUT': 'heard', 'VCC': 'vcc'})
-    b.part('ELECTROLYTIC', ['out', 'w'], '10u')
-    b.r('1k', 'w', 'rec')
+    # playing: the head gives how fast the tape's magnetism changes. The 4.7 n adds that up again
+    b.part('ELECTROLYTIC', ['off', 'play'], '10u')
+    b.r('100', 'off', 'p')
+    b.part('NPN', {'B': 'p', 'C': 'loud', 'E': 'pe'}, 200)
+    b.r('22', 'pe', 'gnd')
+    b.r('4.7k', 'quiet', 'loud')
+    b.r('1M', 'loud', 'p')
+    b.c('4.7n', 'loud', 'p')
+    b.r('1k', 'loud', 'sound')
+    # recording: more of the treble, which the head's 0.75 H lets less of through
+    b.c('1u', 'det', 'r')
+    b.r('150k', 'quiet', 'r')
+    b.r('39k', 'r', 'gnd')
+    b.part('NPN', {'B': 'r', 'C': 'out', 'E': 're'}, 200)
+    b.r('1.5k', 'quiet', 'out')
+    b.r('470', 're', 'gnd')
+    b.r('22', 're', 'high')
+    b.c('4.7u', 'high', 'gnd')
+    b.part('ELECTROLYTIC', ['out', 'rec'], '10u')
     b.r('20k', 'quiet', 'rec')       # 0.6 mA of bias
-    b.outs('rec', 'mod', 'heard')
+    # is there a carrier? One of two transistors has the current: the one whose base is higher
+    b.r('22k', 'det', 'dc')
+    b.c('470n', 'dc', 'gnd')
+    b.r('1k', 'ref', 'under')
+    b.r('68k', 'under', 'gnd')       # 80 mV below REF
+    b.part('NPN', {'B': 'dc', 'C': 'quiet', 'E': 'tail'}, 200)
+    b.part('NPN', {'B': 'under', 'C': 'lit', 'E': 'tail'}, 200)
+    b.r('100k', 'tail', 'gnd')
+    b.r('47k', 'quiet', 'lit')
+    b.part('PNP', {'B': 'lit', 'C': 'heard', 'E': 'quiet'}, 200)
+    b.r('10k', 'heard', 'gnd')
+    b.outs('rec', 'sound', 'heard')
     b.ins('play', 'det', 'ref')
     b.pin('GND', 'gnd', 'COM')
     b.power()
@@ -191,9 +195,9 @@ def machine(m):
         m.net(f'{n}_sound.COM', f'{n}_deck.COM')
         m.net(f'{n}_deck.REC', f'{n}_sound.REC', f'{n}_switch.REC')
         m.net(f'{n}_deck.PLAY', f'{n}_sound.PLAY', f'{n}_switch.PLAY')
+        m.net(f'{n}_sound.SOUND', f'{n}_sender.SOUND')
         for p in ('DET', 'REF'):
             m.net(f'{n}_receiver.{p}', f'{n}_sound.{p}')
         m.net(f'{n}_sound.HEARD', f'{n}_switch.HEARD')
-        m.net(f'{n}_sound.MOD', f'{n}_sender.MOD')
         m.net(f'{n}_switch.SEND', f'{n}_sender.SEND', f'{n}_receiver.SEND')
         m.spare(f'{n}_switch.HOLD', *(f'{n}_{b}.{p}' for b in ('sender', 'receiver') for p in ('AERIAL', 'EARTH')))
