@@ -5,7 +5,7 @@ order: 5
 icon: aerial_mast
 summary: Two stations, no wires between them. Talk into one and it comes out of the other, both ways at the same time.
 tags: radio, voice, full duplex, two way, telephone, phone, walkie talkie, intercom, wireless, talk, speak, microphone, transceiver, transmitter, receiver
-see: ready/taperadio, ready/intercom, parts/microphone, parts/quartz, radio/aerials
+see: ready/voicerelay, ready/taperadio, ready/intercom, parts/microphone, parts/quartz, radio/aerials
 ---
 ```machine
 file: voiceradio
@@ -31,13 +31,13 @@ file: voiceradio_red
 file: voiceradio_blue
 ```
 
-They work from right beside each other to about 3,000 blocks apart. Both ends have to be loaded, as with everything in Minecraft. If you are alone, or far from one of them, keep its chunk loaded, with `/forceload add` for one.
+They reach each other over 5,000 blocks, and 9,000 with a [relay](guide:ready/voicerelay) half way. Nearer than about 100 blocks a loud voice comes out hoarse: turn **TUNE** away from the highest needle, as it is on the pair above. Both ends have to be loaded, as with everything in Minecraft. If you are alone, or far from one of them, keep its chunk loaded, with `/forceload add` for one.
 
 > [!TIP]
 > **Trying it alone.** Put a [Jukebox](item:minecraft:jukebox) with a disc beside one station, or a [voice recorder](guide:ready/recorder) with something you said, and walk to the other.
 
 > [!NOTE]
-> There are only these two frequencies. A second pair within reach talks into the first: everybody hears everybody of the other colour, the strongest best.
+> Red and blue have only these two frequencies. A second pair within reach talks into the first: everybody hears everybody of the other colour, the strongest best.
 
 ## If you change a mast
 

@@ -50,6 +50,7 @@ class Schematic:
     def __init__(self, name, size):
         self.name, self.size = name, size
         self.blocks = {}   # (x, y, z): [id, props, nbt]
+        self.near = {}     # the same of machines that stand beside it when it is tried
         self.named = {}    # name: (pos, {terminal name: (index, anchor)})
         self.hubs = {}     # insulators, by name: the ends whose nets go over them
         self.wires = {}    # (pos, index) of an end: what its wires lead to
@@ -320,8 +321,14 @@ class Schematic:
     # schematic as Create does and works through these lines.
 
     def where(self, name):
-        p = self.named[name][0] if isinstance(name, str) else name
+        p = (self.named.get(name) or self.near[name])[0] if isinstance(name, str) else name
         return ' '.join(map(str, p))
+
+    def neighbour(self, other, x, y, z):
+        """Another machine's schematic, which is printed so far from this one when this is tried. The script can name what is in it."""
+        self.script.append(f'print {other.name} {x} {y} {z}')
+        for name, (at, terms) in other.named.items():
+            self.near[name] = tuple(p + q for p, q in zip(at, (x, y, z))), terms
 
     def wait(self, ticks):
         self.script.append(f'wait {ticks}')
@@ -385,7 +392,7 @@ class Schematic:
     def level(self, end, low, high, ticks=100):
         """A terminal must come to stand between two voltages, against the board's ground."""
         b, t = end.split('.', 1)
-        self.script.append(f'level {self.where(b)} {self.named[b][1][t][0]} {low} {high} {ticks}')
+        self.script.append(f'level {self.where(b)} {(self.named.get(b) or self.near[b])[1][t][0]} {low} {high} {ticks}')
 
     def state(self, at, prop, value, ticks=100):
         """A block must come to have this block state property."""

@@ -150,6 +150,7 @@ def sound():
     b.r('20k', 'quiet', 'rec')       # 0.6 mA of bias
     # is there a carrier? One of two transistors has the current: the one whose base is higher
     b.r('22k', 'det', 'dc')
+    b.r('270k', 'dc', 'gnd')         # 0.4 V below DET, so that a carrier from 3,000 blocks away is one too
     b.c('470n', 'dc', 'gnd')
     b.r('1k', 'ref', 'under')
     b.r('47k', 'under', 'gnd')       # 0.1 V below REF
@@ -266,7 +267,7 @@ def _station(s, m, n, x0, wall, trim):
 
 
 COVER = 'copper'
-SEND_AT, HEAR_AT = 0.39, 0.28      # where the knobs of the two stations are in tune with a mast like theirs
+SEND_AT, HEAR_AT = 0.41, 0.28      # where the knobs of the two stations are in tune with a mast like theirs
 
 
 def clutch(n):

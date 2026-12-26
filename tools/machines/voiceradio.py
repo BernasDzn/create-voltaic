@@ -35,10 +35,10 @@ def voice():
     b.part('ELECTROLYTIC', ['swing', 'gnd'], '22u')
     # is the other one there? DET rises above REF by as much as its carrier is strong
     b.r('47k', 'det', 'dc')
-    b.r('1M', 'dc', 'gnd')             # 0.2 V less than DET
+    b.r('2.2M', 'dc', 'gnd')           # an eighth of a volt less than DET: a carrier from 5,000 blocks away is worth it
     b.c('220n', 'dc', 'gnd')
     b.r('47k', 'ref', 'rest')
-    b.r('4.7M', 'rest', 'alone')
+    b.r('10M', 'rest', 'alone')
     b.part('OPAMP_JFET', {'1IN+': 'half', '1IN-': 'neg', '1OUT': 'full', '2IN+': 'rest', '2IN-': 'dc', '2OUT': 'alone', 'V+': 'vcc', 'V-': 'gnd'})
     b.r('2.2k', 'vcc', 'l')
     b.led('green', 'l', 'alone', at=(8, 10, 0))
@@ -94,7 +94,7 @@ def sender(name, hertz, coil):
     return b
 
 
-def receiver(name, hertz, coil):
+def receiver(name, hertz, coil, less='47'):
     """The quartz lets one station through, and nothing of the own one a few blocks away. Two crystals take the sound off the
     carrier: DET rises above REF by as much as that is strong. The stronger it gets, the more of it a JFET takes off to the side."""
     b = Board(name, 12, 4, ('gnd', None))
@@ -118,7 +118,7 @@ def receiver(name, hertz, coil):
     b.r('82k', 'f', 'gnd')
     b.part('NPN', {'B': 'f', 'C': 'c', 'E': 'e'}, 200)
     b.r('2.2k', 'vcc', 'c')
-    b.r('47', 'e', 's')
+    b.r(less, 'e', 's')
     b.r('1k', 's', 'gnd')
     b.c('100n', 's', 'gnd')
     b.c('1n', 'c', 'x')
@@ -185,11 +185,12 @@ def machine(m):
 
 
 MAST = 12       # blocks of mast on the roof, each two of them
-TUNE = {'red': 0.40, 'blue': 0.36}      # where a sender's knob is in tune with a mast like that
+TUNE = {'red': 0.30, 'blue': 0.26, 'green': 0.22}      # where a sender's knob is in tune with a mast like that
+BESIDE = {'red': 0.40, 'blue': 0.36}    # and where it is turned down, for one right beside it, who would hear it hoarse
 APART = 17
 
 
-def station(s, m, n, x0):
+def station(s, m, n, x0, tune=TUNE):
     """A case with the sender, the voice and the switch on its front. The receiver is inside, and a stake in clay. One mast talks and
     the other listens, on the roof."""
     s.cabinet(x0, 0, 1, x0 + 4, 3, 4, wall='create:copper_casing', trim='polished_deepslate')
@@ -200,7 +201,7 @@ def station(s, m, n, x0):
     for x in (left, mid, right):
         s.set(x, 0, 2, 'clay')
         s.set(x, 0, 3, 'clay')
-    s.board(f'{n}_sender', m.text(f'{n}_sender'), (left, 2, 0), cover='copper', controls={m.part(f'{n}_sender', 'TC'): TUNE[n]})
+    s.board(f'{n}_sender', m.text(f'{n}_sender'), (left, 2, 0), cover='copper', controls={m.part(f'{n}_sender', 'TC'): tune[n]})
     s.board(f'{n}_voice', m.text(f'{n}_voice'), (mid, 2, 0), cover='copper')
     s.pilot(f'{n}_pilot', (right, 2, 0), 'amber', m.volts)
     s.set(right, 1, 0, 'lever', face='wall', facing='north', powered=False)
@@ -226,7 +227,7 @@ def station(s, m, n, x0):
 def schematic(m):
     """Both, to try them; voiceradio_red and voiceradio_blue are one each, to put where one wants them."""
     s = Schematic('voiceradio', (APART + 5, 5 + MAST, 5))
-    red, blue = (station(s, m, n, x) for n, x in (('red', 0), ('blue', APART)))
+    red, blue = (station(s, m, n, x, BESIDE) for n, x in (('red', 0), ('blue', APART)))
     s.use(red)
     s.wait(60)
     s.hear('red_voice', 0, 0.002)       # nobody there: not even a hiss

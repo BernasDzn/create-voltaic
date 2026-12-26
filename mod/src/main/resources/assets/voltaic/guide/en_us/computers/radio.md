@@ -5,9 +5,9 @@ order: 6
 icon: loop_aerial
 summary: STATION, SEND and HEARD$: one Voltaic-65 tells another something, a thousand blocks away.
 tags: radio, wireless, network, message, station, send, heard, from, sent, remote, outpost, telemetry, modem, packet, control
-see: ready/radio65, ready/outpost, radio/aerials
+see: ready/radio65, ready/outpost, ready/relay65, radio/range
 ---
-Two computers with a radio talk to each other, however far apart. One can stand at your mine and report, and do what the one at home tells it.
+Two computers with a radio talk to each other over 5,000 blocks, and further with a [relay](guide:ready/relay65) between them. One can stand at your mine and report, and do what the one at home tells it.
 
 To try it, print the [Voltaic-65 with a radio](guide:ready/radio65) and, some way off, the [outpost](guide:ready/outpost). Then `LOAD RADIO` and `RUN`.
 

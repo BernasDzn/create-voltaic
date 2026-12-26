@@ -1,0 +1,6 @@
+screen 5 3 5 RELAY: IT SAYS AGAIN WHAT IT 200
+print outpost 40 0 8
+screen 45 3 13 STATION 2\s+ORDERS 100
+wait 40
+use 46 2 13
+screen 5 3 5 2: IN 8 IS ON 200

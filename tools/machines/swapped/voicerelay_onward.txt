@@ -1,0 +1,24 @@
+04d8f4dc2f3684d3e9fc1aac46c24674
+vcc quiet
+quiet gnd
+quiet half
+gnd half
+half gnd
+in det
+neg in
+neg full
+full neg
+say full
+say swing
+swing gnd
+dc det
+gnd dc
+dc gnd
+rest ref
+alone rest
+alone dc rest gnd half neg full vcc
+l vcc
+l alone
+mute alone
+mute gnd
+mute say gnd

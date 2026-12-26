@@ -7,7 +7,7 @@ group: basics
 order: 1
 summary: Get a wire up high, and a rod in the ground. Half of a station's range is here.
 tags: antenna, mast, insulator, height, range, ground
-see: wiring/earthing, radio/loop_aerial
+see: radio/range, wiring/earthing, radio/loop_aerial
 ---
 Every radio board has an **AERIAL** and an **EARTH** post.
 
@@ -27,4 +27,4 @@ block: aerial_mast, aerial_insulator[facing=up], earth_stake
 
 Insulators also go on walls and ceilings: the lead-in of a house, the end of a wire under a beam. The mast itself carries nothing.
 
-Goggles on the board show what its aerial hears.
+How far that carries is under [How far it reaches](guide:radio/range). Goggles on the board show what its aerial hears.

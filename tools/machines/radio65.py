@@ -172,7 +172,7 @@ def receiver():
 # ---- the machine: the hall of the Voltaic-65, with a radio where its free slots are -----------------
 
 MAST = 12                           # blocks of mast on the roof
-SEND_AT, HEAR_AT = 0.32, 0.37       # where the knobs of the two radio boards are in tune with the hall's aerial
+SEND_AT, HEAR_AT = 0.34, 0.345      # where the knobs of the two radio boards are in tune with the hall's aerial
 
 
 def radio_boards(m, send_at, hear_at):
@@ -242,7 +242,7 @@ def schematic(m):
 
     # tried with an outpost at some distance
     import outpost
-    o = outpost.build(make.load('outpost'))
+    o = outpost.lamp_and_lever(outpost.build(make.load('outpost')))
     far = 40, 0, 8
 
     def there(name):

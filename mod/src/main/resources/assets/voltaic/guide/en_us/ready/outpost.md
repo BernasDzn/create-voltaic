@@ -42,6 +42,10 @@ It keeps that as long as it has power. To give it another program altogether, ty
 > [!NOTE]
 > It works while its place in the world is loaded. When nobody is near, an operator can keep it so with `/forceload add` at its coordinates.
 
+## Too far away?
+
+It answers from up to 5,000 blocks. For more, put a [relay](guide:ready/relay65) half way.
+
 ## Inside
 
 It is the [Voltaic-65](guide:ready/voltaic65) without the hall: the same boards, a program of its own in the [EPROM](guide:parts/eprom), and the [radio](guide:ready/radio65) on the right. One source of 12 V feeds all of it, through a **Regulator Card** for the 5 V of the chips.

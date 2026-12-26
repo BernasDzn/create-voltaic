@@ -133,6 +133,7 @@ LOOPS   = $0520         ; the loops under way
 NAMES   = $0540         ; 38 names of eight letters
 SNDP    = $0670         ; the text SEND has
 RFROM   = $0672         ; whom the message that was read last is from
+RSAID   = $0674         ; a relay: when it last said something
 STRS    = $0680         ; A$ to Z$, 48 bytes each: length, letters
 TEMPS   = $0C00         ; four texts being put together, 64 bytes each
 REFTAB  = $0D00         ; jumps: where the address goes, the line it means

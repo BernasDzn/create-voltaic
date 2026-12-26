@@ -1,0 +1,21 @@
+982ae6609345adaf187c4d9beaf767fe
+vcc d
+g d gnd
+d g
+gnd d
+g gnd
+gnd g
+b d
+b gnd
+b pa gnd
+pa mod
+mod gnd
+say vcc mod
+vcc gnd
+t pa
+gnd t
+t m
+m wide
+wide aer
+vcc l
+l gnd

@@ -4,34 +4,34 @@ m gnd
 gnd vol top
 quiet vcc
 quiet gnd
-quiet m
+m quiet
 half quiet
 gnd half
 half gnd
-in m
+m in
 in neg
 treble in
 neg treble
 neg full
-full neg
+neg full
 say full
 say swing
 swing gnd
 det dc
-dc gnd
 gnd dc
+dc gnd
 rest ref
-alone rest
-full neg half gnd rest dc alone vcc
+rest alone
+alone dc rest gnd half neg full vcc
 l vcc
 l alone
-faint det
+det faint
 top faint
 alone wait
 wait alone
 vcc wait
-mute wait
-gnd mute
+wait mute
+mute gnd
 mute top gnd
 - gnd vol gnd amp vcc byp -
 byp gnd

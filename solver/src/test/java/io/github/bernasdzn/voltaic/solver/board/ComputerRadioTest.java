@@ -59,8 +59,12 @@ class ComputerRadioTest {
     }
 
     private static BoardDesign design(String name) throws IOException {
+        return design(name, "BASIC");
+    }
+
+    private static BoardDesign design(String name, String program) throws IOException {
         String of = List.of("radio", "sender", "receiver").contains(name) ? "radio65_" : "voltaic65_";
-        return BoardDesign.decode(Files.readString(BOARDS.resolve(of + name + ".pcb")).trim());
+        return BoardDesign.decode(Files.readString(BOARDS.resolve(of + name + ".pcb")).trim().replace("BASIC", program));
     }
 
     private <D extends Device> D add(D device) {
@@ -90,10 +94,14 @@ class ComputerRadioTest {
         final BoardDevice card, sender, receiver;
 
         Computer(double x, int mast) throws IOException {
+            this(x, mast, "BASIC");
+        }
+
+        Computer(double x, int mast, String program) throws IOException {
             all.add(this);
             List<BoardDesign> boards = new ArrayList<>();
             for (String n : List.of("processor", "memory", "program", "clock", "radio")) {
-                boards.add(design(n));
+                boards.add(design(n, program));
             }
             BoardBus bus = new BoardBus(5, boards, List.of(screen, keyboard));
             for (int i = 0; i < boards.size(); i++) {
@@ -235,5 +243,29 @@ class ComputerRadioTest {
         run(20);
         assertEquals(2, a.screen.text().lines().filter(l -> l.equals(text.substring(0, 32))).count(), a.screen::text);
         a.whole();
+    }
+
+    /**
+     * Two too far apart to hear each other, and one between them that hands on what it hears: the first is told that its message
+     * got there, and the second reads it once.
+     */
+    @Test
+    void aRelayHandsOn() throws IOException {
+        Computer a = new Computer(0, 12), b = new Computer(9000, 12), relay = new Computer(4500, 12, "RELAY");
+        until(a, "READY.", 100);
+        until(b, "READY.", 100);
+        until(relay, "RELAY: IT SAYS AGAIN WHAT IT", 200);
+        a.type("cls:station 1");
+        b.type("station 2", "10 a$=heard$:if from then n=n+1:print n;from;\" says \";a$", "20 goto 10", "run");
+        run(60);
+        a.type("send 2,\"hello\":print \"sent \";sent");
+        until(a, "SENT 1", 300);
+        until(b, "11 SAYS HELLO", 20);
+        run(100);
+        assertTrue(relay.shows("1: HELLO") && relay.shows("2 ANSWERS"), relay.screen::text);
+        assertEquals(1, b.screen.text().lines().filter(l -> l.contains("HELLO")).count(), b.screen::text);
+        for (Computer c : all) {
+            c.whole();
+        }
     }
 }

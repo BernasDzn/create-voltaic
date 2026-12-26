@@ -38,4 +38,4 @@ Your own programs do the same with a few words: see [Computers by radio](guide:c
 The needle on the sender shows what goes up the mast. Both boards have a **TUNE** knob, set for this mast. How to set them for another one is under [What it needs](guide:computers/radio).
 
 > [!TIP]
-> The masts are twelve blocks high. That carries several thousand blocks.
+> The masts are twelve blocks high. That carries 5,000 blocks, and 9,000 with a [relay](guide:ready/relay65) half way.

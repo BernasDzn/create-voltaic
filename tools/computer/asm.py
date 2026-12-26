@@ -3,7 +3,8 @@
     python3 tools/computer/asm.py basic.s basic.rom [listing]     32 KB image, $8000 to $FFFF
 
 A line is `label: op operand ; comment`. Labels that start with @ belong to the last one that doesn't. `name = value` names a
-number. Directives: .org, .byte (numbers and "text"), .word, .res n, .align n, .include "file", .squares 0 or 1, .macro name a b ... / .endm (\\a in the body).
+number. Directives: .org, .byte (numbers and "text"), .word, .res n, .align n, .include "file", .squares 0 or 1, .macro name a b ... / .endm (\\a in the body),
+.if name / .endif (what is between counts unless the name stands for 0).
 Numbers: 12, $0C, %1100, 'c'. Operators: + - * / & | ^ << >> ( ), < and > for the low and high byte, * for here. A branch to somewhere too
 far becomes one over a jump; $00FF, with all four digits, isn't taken for the zero page.
 """
@@ -180,6 +181,7 @@ class Assembler:
         self.listing = []
         self.sizes = getattr(self, 'sizes', {})
         here = set()
+        skips = False
 
         def val(t, or_else=0x1234):
             try:
@@ -190,6 +192,11 @@ class Assembler:
         for index, (n, line) in enumerate(source):
             try:
                 l = line.strip()
+                if l.startswith('.if ') or l == '.endif':
+                    skips = l != '.endif' and not val(l[4:])
+                    continue
+                if skips:
+                    continue
                 m = re.match(r'([A-Za-z_]\w*)\s*=\s*(.+)$', l)
                 if m:
                     self.names[m[1]] = val(m[2])

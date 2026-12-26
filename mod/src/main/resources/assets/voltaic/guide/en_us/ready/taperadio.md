@@ -28,7 +28,7 @@ To answer, do it the other way round. Press play while the other one is still se
 
 ## Setting them apart
 
-Both come in one schematic. Print it, then copy one station with Create's *Schematic and Quill* and put it where you want it. With masts of twelve blocks, programs arrive whole from a thousand blocks away.
+Both come in one schematic. Print it, then copy one station with Create's *Schematic and Quill* and put it where you want it. With masts of twelve blocks, programs arrive whole from 3,500 blocks away.
 
 If you change a mast, tune again:
 

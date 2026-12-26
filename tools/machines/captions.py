@@ -299,7 +299,7 @@ CAPTIONS = {
              "Two stations that are never off the air. A voice goes from the red Voice board over SAY to the Red Sender, through the air on "
              "2.8 million swings a second, and from the Blue Receiver over DET to the blue loudspeaker. The other voice comes back the same "
              'way on 3.4 million, at the same time.'),
-        **{f'{n}_{b}': c for n, own, other in (('red', '2.8', '3.4'), ('blue', '3.4', '2.8')) for b, c in {
+        **{f'{n}_{b}': c for n, own, other in (('red', '2.8', '3.4'), ('blue', '3.4', '2.8'), ('green', '5.2', '4.2')) for b, c in {
             'voice': ('Voice', 'The upper half of the op-amp makes the microphone 100 times louder. SAY rests at 5.5 volts and swings with the voice. '
                       'The lower half compares DET with REF: without a carrier its transistor shorts the hiss out. The amplifier drives the speaker.'),
             'sender': (f'{n.capitalize()} Sender', f'The quartz makes the JFET swing {own} million times a second, and a transistor drives the aerial with it. '
@@ -356,7 +356,26 @@ CAPTIONS['outpost'] = {k: v for k, v in CAPTIONS['radio65'].items() if k not in 
     'power': ('Power', 'Three regulators side by side make five volts of the twelve that also feed the radio.'),
 }
 # each station of the voice radio, by itself
-for _n, _other in (('red', 'blue'), ('blue', 'red')):
+for _n, _other in (('red', 'blue'), ('blue', 'red'), ('green', 'red')):
     CAPTIONS[f'voiceradio_{_n}'] = {k: v for k, v in CAPTIONS['voiceradio'].items() if k.startswith(_n)} | {
         '': (f'Voice radio, {_n} station', f'The voice goes over SAY to the sender and its aerial. The voice of the {_other} station comes in at the other aerial, and from '
              'the receiver over DET to the loudspeaker. Both all the time.')}
+CAPTIONS['voiceradio_green'][''] = (
+    'Voice radio, green station', "It hears the red station by way of the relay, on 4.2 million swings a second, and answers on 5.2 million. The voice goes over SAY to "
+    "the sender. The red station's comes from the receiver over DET to the loudspeaker.")
+# and what stands between stations that are too far apart
+CAPTIONS['voicerelay'] = {
+    '': ('Voice relay', "Two ways through one house. Above, what the red station says comes in on 2.8 million swings a second and goes out on 4.2 million, for the "
+         'green one. Below, what the green one says comes in on 5.2 million and goes out on 3.4 million, which the red one listens to.'),
+    **{f'{way}_{b}': c for way, who, own, to in (('out', 'red', '2.8', '4.2'), ('back', 'green', '5.2', '3.4')) for b, c in {
+        'receiver': ('Receiver', f'Its quartz lets only {own} million swings a second through, the {who} station. Two crystals take the voice off them.'),
+        'relay': ('Relay', 'The upper half of the op-amp makes the voice as large as the sender needs it, around half the supply. The lower half compares DET with REF: '
+                  'without a carrier its transistor holds SAY down, and the sender sends nothing.'),
+        'sender': ('Sender', f'The quartz makes the JFET swing {to} million times a second, and a transistor drives the aerial with it. SAY is the supply of that one, so the '
+                   'carrier grows and shrinks with the voice.')}.items()},
+}
+CAPTIONS['relay65'] = {k: v for k, v in CAPTIONS['outpost'].items() if k not in ('inputs', 'outputs')} | {
+    '': ('Relay for computers',
+         'The outpost without its inputs and outputs, and with another program. The bits of a message come in at the Receiver as SOUND and go to the Radio Card. Once '
+         'the air is free the same bits go out again over TALK and the Sender.'),
+}

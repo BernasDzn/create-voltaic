@@ -482,7 +482,7 @@ radio:  stz RCARD
 ; whatever it does is over, and there is no message
 hush:   stz RHEAD
         stz RTAIL
-        ldx #15
+forget: ldx #15
 @l:     stz LASTS,x
         dex
         bpl @l
@@ -510,7 +510,7 @@ open:   lda RCARD
 p_r3:   rts
 e_range3: jmp e_range
 e_radio: jsr error
-        .byte "NO RADIO CARD", 0
+        .byte "NO RADIO", 0
 
 ; the oldest message, taken away, or an empty text. RFROM is whom it is from, or 0
 heard:  lda RCARD
@@ -566,6 +566,8 @@ sendto: cpx #0
         rts
 sendtext: sta SNDP
         stx SNDP+1
+        sta S0
+        stx S0+1
         stz SENT
         stz SENT+1
         lda RCARD
@@ -573,13 +575,9 @@ sendtext: sta SNDP
         lda STATION
         bne @on
         jsr error
-        .byte "STATION FIRST", 0
+        .byte "NO STATION", 0
 @long:  jmp e_long
-@on:    lda SNDP
-        sta S0
-        lda SNDP+1
-        sta S0+1
-        lda (S0)
+@on:    lda (S0)
         cmp #STRLEN+1
         bcs @long
         lda RNEXT
@@ -604,8 +602,8 @@ sendtext: sta SNDP
         jsr onair
         lda RDEST
         beq @ok
-        ldx #20                 ; an answer? (it has half a second to begin: the air, the receivers and the other one take their time)
-        lda #5
+        ldx #28                 ; an answer? (it has a second and a half to begin: a relay lets the other one go first)
+@wait:  lda #5
         jsr listen
         bcs @next
         lda (RP)
@@ -620,7 +618,15 @@ sendtext: sta SNDP
         eor RNEXT
         cmp #$80
         beq @ok
-@other: jsr keepit              ; (something else)
+@other: ldy #1
+        lda (RP),y
+        cmp STATION
+        bne @else
+        dec RTRY                ; its own message, from a relay that passes it on: that takes time, there and back
+        beq @done
+        ldx #80
+        bra @wait
+@else:  jsr keepit              ; (something else)
 @next:  dec RTRY
         bne @try
         bra @done
@@ -816,7 +822,12 @@ listen: sta RPAT
         rts
 
 ; a message has come: is it for this one, and is it new? Then it is kept, if there is room, and answered
-keepit: lda (RP)
+keepit:
+.if RELAYS
+        lda STATION
+        beq @r
+.endif
+        lda (RP)
         beq @mine
         cmp STATION
         bne @r
@@ -870,19 +881,125 @@ called: pha
 @is:    inc RCAME
         stz RCTL                ; (that ends the call)
         lda STATION
-        beq @out
+.if RELAYS
+        beq relay
+.endif
+        beq answered
         phx
         phy
         ldx #8                  ; (the receiver takes a moment to find out how strong it is)
         lda #4
         jsr listen
-        bcs @no
+        bcs over
         jsr keepit
-@no:    jsr quit
+over:   jsr quit
         ply
         plx
-@out:   pla
+answered: pla
         rti
+
+.if RELAYS
+; Station 0 of a relay hears what is for others, and says it again for those too far away to have heard it: once, and not what they
+; have answered already. It hands on the answers the same way, and whoever sent the message hears both.
+
+AGAIN   = 40            ; sixteenths of a second after which the same message is somebody's next try, and not another relay's echo
+
+relay:  phx
+        phy
+        ldx #8
+        lda #4
+        jsr listen
+        bcs over
+        lda BEAT                ; LASTS has the last eight here: whom from, what number
+        sec
+        sbc RSAID
+        tax
+        lda HOURS
+        sbc RSAID+1
+        bne @old
+        cpx #AGAIN
+        bcc @still
+@old:   jsr forget
+@still: ldy #1
+        lda (RP),y
+        sta RDEST
+        iny
+        lda (RP),y
+        sta RSEQ
+        ldx #14
+@look:  lda LASTS,x
+        cmp RDEST
+        bne @n
+        lda LASTS+1,x
+        cmp RSEQ
+        beq over
+@n:     dex
+        dex
+        bpl @look
+        lda RNEXT
+        inc a
+        inc a
+        and #14
+        sta RNEXT
+        tax
+        lda RDEST
+        sta LASTS,x
+        lda RSEQ
+        sta LASTS+1,x
+        lda (RP)
+        sta RTO
+        lda RP                  ; it stays in MAIL, where HEARD$ finds it. If nobody reads those the oldest goes
+        ora #3
+        sta SNDP
+        lda RP+1
+        sta SNDP+1
+        lda RTAIL
+        inc a
+        and #7
+        sta RTAIL
+        cmp RHEAD
+        bne @room
+        inc a
+        and #7
+        sta RHEAD
+@room:  lda RSEQ
+        bmi @say
+        lda RTO
+        beq @say
+        ldx #13                 ; does the one it is for answer by itself?
+        lda #8
+        jsr listen
+        bcs @say
+        lda (RP)
+        cmp RDEST
+        bne @say
+        ldy #1
+        lda (RP),y
+        cmp RTO
+        bne @say
+        iny
+        lda (RP),y
+        eor RSEQ
+        cmp #$80
+        beq @over
+@say:   lda #1
+        sta RTRY
+        jsr quiet
+        bcs @over
+        lda SNDP
+        sta RP
+        lda SNDP+1
+        sta RP+1
+        lda RDEST
+        sta STATION             ; (it speaks for that one)
+        jsr onair
+        stz STATION
+        lda BEAT
+        sta RSAID
+        lda HOURS
+        sta RSAID+1
+@over:  jmp over
+.endif
 
 calls:  ldx RCARD
         beq @r
