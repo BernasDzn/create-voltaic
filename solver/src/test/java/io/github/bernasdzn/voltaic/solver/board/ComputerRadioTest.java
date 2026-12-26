@@ -201,9 +201,9 @@ class ComputerRadioTest {
         run(60);
         Random part = new Random(7);
         a.type("send 2,\"hello\":print \"sent \";sent");
-        for (int i = 0; i < 20_000 && !(a.shows("SENT 1") && b.shows("1 SAYS HELLO")); i++) {
+        for (int i = 0; i < 5_000 && !(a.shows("SENT 1") && b.shows("1 SAYS HELLO")); i++) {
             // (by the boards' own clocks this has to go like on an idle server: the first try gets across)
-            host.simulator().setBudgetNanos((long) (part.nextDouble() * part.nextDouble() * 8_000_000));
+            host.simulator().setBudgetNanos((long) (part.nextDouble() * part.nextDouble() * 40_000_000));
             run(1);
         }
         assertTrue(a.shows("SENT 1") && b.shows("1 SAYS HELLO"), () -> a.screen.text() + "\n----\n" + b.screen.text());

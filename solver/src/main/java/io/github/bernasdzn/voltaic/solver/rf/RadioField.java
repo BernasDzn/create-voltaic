@@ -383,7 +383,7 @@ public final class RadioField {
         r.sources = sources.toArray(new Source[0]);
         // step often enough to follow what it hears: BEAT_POINTS times a cycle of a carrier's
         // offset from the band, once for each sample of the sound that rides on it, and a step
-        // landing on each side of every jump in a record (a key closing, a spark's burst), so
+        // landing where each jump in a record starts (a key closing, a spark's burst), so
         // none is stepped over; between them the step control follows the envelope as it does
         // any other waveform
         // A carrier fainter than the atmospheric hiss on this aerial is lost in it: it still
@@ -398,7 +398,10 @@ public final class RadioField {
             CarrierRecord rec = src.record;
             int jumps = rec.jumps(jumpScratch);
             for (int k = 0; k < jumps; k++) {
-                for (int m = jumpScratch[k] - 1; m <= jumpScratch[k]; m++) {
+                // where it starts: from there the steps grow from microseconds, so none of it is passed over, and a computer
+                // that keys a carrier does so a thousand times a second
+                if (k == 0 || jumpScratch[k - 1] != jumpScratch[k] - 1) {
+                    int m = jumpScratch[k] - 1;
                     // sample m plays at game time start + m dt + lag
                     double t = r.tickStartBoard + rec.start() + m * rec.dt() + src.lag - r.tickStartGame;
                     if (t > r.tickStartBoard && t < r.tickStartBoard + 2 * tickLength) {

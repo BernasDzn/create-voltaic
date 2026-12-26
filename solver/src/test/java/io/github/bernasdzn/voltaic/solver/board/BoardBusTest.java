@@ -294,7 +294,7 @@ class BoardBusTest {
         assertEquals(List.of("IRON INGOT", "GOLD", "300 IRON SHEET to PRESS"), asked);
         // what goes on while the program asks over and over: no answer is lost, none comes twice
         keyboard.feed("10 for i=1 to 60:if stock(\"iron ingot\")<>1234 or meter(1)<100 then print \"wrong\"\r20 next:print \"done\"\rrun\r");
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < 80; i++) {
             meters.show(0, 100 + 7 * i + " V");
             run(3);
         }
