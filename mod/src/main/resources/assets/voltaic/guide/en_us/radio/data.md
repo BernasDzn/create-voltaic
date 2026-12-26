@@ -5,7 +5,7 @@ order: 4
 icon: shift_register_chip
 summary: Send four-bit words from one board to another, by radio.
 tags: serial, digital, tone, word, computer, wireless
-see: builds/voltaic4, radio/transmitting, radio/receiving
+see: ready/taperadio, builds/voltaic4, radio/transmitting, radio/receiving
 ---
 All of these are among the drafting table's saved layouts, group *Radio*. Join the [grounds](term:ground) of boards that stand together.
 

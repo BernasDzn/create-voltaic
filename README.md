@@ -57,7 +57,7 @@ With [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) installe
 
 ## Machines to print
 
-Twenty-one finished machines come with the mod. The front has only the keys, knobs and lamps. The boards and wires are inside, and every number they show is worked out by those boards: no command blocks.
+Twenty-two finished machines come with the mod. The front has only the keys, knobs and lamps. The boards and wires are inside, and every number they show is worked out by those boards: no command blocks.
 
 <table>
 <tr>

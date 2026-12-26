@@ -218,7 +218,7 @@ final class DiagramCheck {
             Map<String, Integer> twice = new HashMap<>();
             for (int k = 0; k < at.length; k++) {
                 String name = k < names.length && names[k] != null ? names[k] : String.valueOf(k + 1);
-                if (name.equals("~")) {
+                if (name.equals("~") || p.kind() == BoardDesign.Kind.RELAY_DPDT && k > 1) {
                     name += twice.merge(name, 1, Integer::sum);
                 }
                 int net = board.netAt(0, at[k][0], at[k][1]);

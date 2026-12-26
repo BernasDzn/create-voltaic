@@ -251,6 +251,22 @@ CAPTIONS = {
         'screen': ('Screen', '48 x 32 letters at $8000. Its chip keeps the letters and their colours, and lights the LEDs.'),
         'keys': ('Keyboard', 'The code of the last key at $8100. It pulls /IRQ low when there is one, and STOP pulls /NMI low.'),
     },
+    'taperadio': {
+        '': ('Tape radio',
+             "Two stations, both the same: follow one's tape to the other's. PLAY goes from the recorder to its Amplifier, SOUND from there "
+             "to the Sender, and that throws it out of the aerial on 1.8 million swings a second. The other station's Receiver catches it as "
+             'DET, and its Amplifier writes it on the tape over REC. The Switch says who may talk, and when the tape has to wait.'),
+        **{f'{n}_{b}': c for n in 'ab' for b, c in {
+            'sender': ('Sender', "The quartz makes the JFET swing, and a transistor drives the aerial with it. Another in that one's supply follows the "
+                       'tape, so the carrier grows and shrinks with the sound. The relay has all of it off until SEND.'),
+            'receiver': ('Receiver', 'Coil and capacitor pick the carrier out, a JFET makes it larger, and two crystals take the sound off it. If it is '
+                         'too strong the PNP opens the other JFET, which lets some of it out to the side. The relay takes the aerial away while this station sends.'),
+            'sound': ('Amplifier', "Playing, two transistors make 40 times more of the head's millivolts, and a capacitor adds them up to what was on the "
+                      'tape. Recording, two more drive the head, with diodes to say how hard. The last three light HEARD when there is a carrier.'),
+            'switch': ('Switch', "The head's 320 ohms pull down the wire of the key that is pressed, and a comparator sees it. SEND comes only when nothing "
+                       'is heard. HOLD stops the reels until the station is on the air, or until somebody else is.'),
+            'deck': ('Tape recorder', 'Its one head is a coil. The keys switch it between the two wires, and a motor behind a clutch turns the reels.')}.items()},
+    },
     'radiobell': {
         '': ('Radio call bell',
              'Two circuits with nothing but air between them. The button makes the sender swing 620,000 times a second. Its aerial throws '

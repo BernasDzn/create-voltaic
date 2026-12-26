@@ -1,0 +1,14 @@
+# taperadio kept at work, for the benchmark: read by MachineScript, `loop` on
+use 1 2 0
+use 18 2 0
+put 3 2 1 voltaic:magnetic_tape 1
+put 20 2 1 voltaic:magnetic_tape 1
+record 3 2 1 1 20
+wait 40
+press 20 2 1 RECORD
+wait 20
+loop
+press 3 2 1 PLAY
+wait 440
+press 3 2 1 REWIND
+wait 60

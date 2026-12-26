@@ -96,7 +96,7 @@ public final class WorldBench {
 
     private static final List<String> MACHINES = List.of("voltaic16", "crossing", "quiz", "vault", "stopwatch", "slots", "alarm",
         "weather", "beats", "supply", "packing", "link", "departures", "theatre", "hoist", "lighthouse", "organ", "intercom",
-        "radiobell");
+        "radiobell", "taperadio");
 
     private static List<String> scenes;
     private static Onlooker onlooker;

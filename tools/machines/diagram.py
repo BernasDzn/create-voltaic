@@ -34,7 +34,7 @@ OUT = os.path.join(ROOT, 'mod/src/main/resources/assets/voltaic/guide/diagrams')
 LETTER = {'RESISTOR': 'R', 'CAPACITOR': 'C', 'ELECTROLYTIC': 'C', 'VARCAP': 'C', 'INDUCTOR': 'L', 'COIL': 'L', 'FERRITE': 'L',
           'DIODE': 'D', 'SCHOTTKY': 'D', 'LED': 'D', 'RGB_LED': 'D', 'TVS': 'D', 'CRYSTAL': 'D', 'BRIDGE': 'D',
           'NPN': 'Q', 'PNP': 'Q', 'NMOS': 'Q', 'PMOS': 'Q', 'JFET': 'Q', 'DARLINGTON': 'Q', 'IGBT': 'Q', 'SCR': 'Q', 'PHOTOTRANSISTOR': 'Q',
-          'BUTTON': 'S', 'SLIDE_SWITCH': 'S', 'REDSTONE_RELAY': 'S', 'POT': 'R', 'TRANSFORMER': 'T', 'QUARTZ': 'X', 'COIN_CELL': 'B',
+          'BUTTON': 'S', 'SLIDE_SWITCH': 'S', 'REDSTONE_RELAY': 'S', 'RELAY': 'K', 'RELAY_DPDT': 'K', 'POT': 'R', 'TRANSFORMER': 'T', 'QUARTZ': 'X', 'COIN_CELL': 'B',
           'POLYFUSE': 'F', 'VOLTMETER': 'M', 'RF_AMMETER': 'M', 'BUZZER': 'B', 'SPEAKER': 'B', 'MICROPHONE': 'B', 'SEVEN_SEGMENT': 'D',
           'SOURCE': 'V', 'AC_SOURCE': 'V', 'MOTOR': 'M', 'TAPE': 'P', 'CONTACTOR': 'K', 'AERIAL': 'A', 'EARTH': 'E', 'LAMP': 'H', 'KNIFE_SWITCH': 'S'}
 WITH_VALUE = {'RESISTOR', 'CAPACITOR', 'ELECTROLYTIC', 'INDUCTOR', 'POT', 'VARCAP', 'COIL', 'RESISTOR_NETWORK'}
@@ -298,7 +298,7 @@ def shapes(board, rails, words):
         names_ = [n for _, _, n in LEADS[p.kind]]
         nets, seen = {}, {}
         for lead, n in zip(names_, p.nets):
-            if names_.count(lead) > 1 and lead == '~':
+            if names_.count(lead) > 1 and (lead == '~' or p.kind == 'RELAY_DPDT'):
                 seen[lead] = seen.get(lead, 0) + 1
                 lead += str(seen[lead])
             if lead in nets and lead != 'NC':

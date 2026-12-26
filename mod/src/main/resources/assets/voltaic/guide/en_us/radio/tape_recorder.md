@@ -6,7 +6,7 @@ group: sound
 order: 2
 summary: Magnetises a moving tape with any small current, and gives it back as millivolts.
 tags: record, magnetic, tape, reel, voice, playback, head, sound, cassette
-see: ready/recorder, parts/microphone, parts/opamp_jfet
+see: ready/recorder, ready/taperadio, parts/microphone, parts/opamp_jfet
 terminals:
   head_record: The head while it records. It wants 0.6 mA, with the sound on top.
   head_play: The head while it plays. Millivolts.
@@ -17,7 +17,9 @@ A shaft at its back turns the reels. At 64 RPM a tape lasts five minutes. It has
 1. Use a [Magnetic Tape](item:voltaic:magnetic_tape) on it. An empty hand takes the reel off again, and what is on it stays on it.
 2. Press a key on its front: **record** (red), **rewind**, **play**, **fast forward**, **stop**.
 
-Recording wipes what was there. Winding is ten times faster than playing.
+Recording wipes what was there. Winding is ten times faster than playing. Play stops by itself a second after the last thing recorded.
+
+To send a tape to somebody far away, there is the [tape radio](guide:ready/taperadio).
 
 ## With redstone
 
