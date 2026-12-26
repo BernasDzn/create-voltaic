@@ -692,11 +692,26 @@ public final class Circuit {
     private final java.util.Map<Object, Integer> chipNumber = new java.util.IdentityHashMap<>();
     private double[] dieWatts = new double[0];
 
-    /** The dies ran for {@code dt}: what they drew in it is what they are taken to draw next. */
-    private void loadDies(double dt) {
-        if (gates == null || gates.switched() == null || !(dt > 0)) {
+    /**
+     * What the dies draw is told over no less than this, s: tens of a processor's cycles. On a busy server an advance may be over
+     * after microseconds, with the charge of a clock's edge in it; taken for the current from there on, that was a short
+     * circuit across the supply, and a computer started over in the middle of its work.
+     */
+    private static final double DIES_TOLD = 5e-3;
+    /** How long they ran since that was last told, s. */
+    private double diesRan;
+
+    /** The dies ran for {@code ran} more: what they drew lately is what they are taken to draw next. */
+    private void loadDies(double ran) {
+        if (gates == null || gates.switched() == null) {
             return;
         }
+        diesRan += ran;
+        if (diesRan < DIES_TOLD) {
+            return;
+        }
+        double dt = diesRan;
+        diesRan = 0;
         double volts = nodeVoltage(dieRail);
         double amps = switched.takeCharge() / dt;
         double ohms = Math.max(1e-2, Math.min(1e9, volts / Math.max(amps, 1e-12)));
