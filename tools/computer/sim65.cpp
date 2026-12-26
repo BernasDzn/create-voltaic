@@ -8,15 +8,21 @@
 // -f 64 has the factory behind them (plant.h), with so much of everything in stock.
 // -s writes what the screen shows, a byte a character, then their colours, for picture.py.
 // -w keeps what is sent to the tape, -l has it on the tape that is played.
+// -a has a second computer with the keys in that file, and a radio card in each; -b loses every so many-th byte on the air.
 //
 // Keys come from standard input, each once the one before has been taken; what is not a key: \e escape, \b break, \w a second
 // without one, \u \d \l \r the arrows, \s prints the screen. It ends when the keys have run out and the processor waits.
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <sys/mman.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#include <sched.h>
 #include <vector>
 using namespace std;
 typedef uint8_t u8;
@@ -54,6 +60,62 @@ static void showMeter(int line, int value, string t) {
     u8 *at = ports[0].cells + 64 * line;
     at[0] = value; at[1] = value >> 8;
     putText(at + 2, t);
+}
+
+// ---- the radio card (radio65.py): the two computers are two processes, which keep step ----
+static struct Station {
+    atomic<long long> now, events;
+    long long when[65536];
+    int what[65536]; // a byte that has gone out, or 256 and 257: the sender went off, and on
+} *air;
+static int self, losing;
+static const long long LATE = 1200, SETTLES = 480, A_BYTE = 120; // instructions
+static struct {
+    u8 set, sends, in;
+    bool came, call, carrier;
+    long long last = -1, outAt, onAt, listensAt, taken;
+} radio;
+
+static void say(long long at, int what) {
+    Station &s = air[self];
+    long long n = s.events;
+    s.when[n & 65535] = at;
+    s.what[n & 65535] = what;
+    s.events = n + 1;
+}
+
+static void onAir() {
+    air[self].now = count;
+    Station &o = air[1 - self];
+    while (o.now < count - LATE / 2) sched_yield();
+    while (radio.taken < o.events && o.when[radio.taken & 65535] + LATE <= count) {
+        int w = o.what[radio.taken++ & 65535];
+        if (w == 257 && !radio.sends) { radio.call = radio.carrier = true; radio.onAt = count; }
+        if (w == 256) radio.carrier = false;
+        if (w < 256 && radio.carrier && radio.set & 1 && radio.listensAt < count - A_BYTE && radio.onAt + SETTLES < count - A_BYTE
+            && !(losing && rand() % losing == 0)) { radio.in = w; radio.came = true; }
+    }
+}
+
+static u8 heardOnAir(int r) {
+    if (r == 0) { radio.came = false; return radio.in; }
+    return radio.set | (radio.came ? 0x80 : 0) | (count >= radio.last ? 0x40 : 0) | (count >= radio.outAt ? 0x20 : 0)
+        | (radio.set & 1 && radio.carrier && count > radio.onAt + SETTLES ? 8 : 0);
+}
+
+static void toAir(int r, u8 v) {
+    if (r == 0) {
+        radio.last = max(count, radio.outAt);
+        radio.outAt = radio.last + A_BYTE;
+        if (radio.sends && radio.set & 2) say(radio.outAt, v);
+    } else if (r == 1) {
+        if (v & 1 && !(radio.set & 1)) radio.listensAt = count;
+        radio.set = v & 3;
+    } else {
+        radio.call = false;
+        if ((v & 1) != radio.sends) say(count, 256 + (radio.sends = v & 1));
+        if (radio.sends) radio.carrier = false;
+    }
 }
 
 #include "plant.h"
@@ -106,6 +168,7 @@ static void newline() {
 
 static u8 rd(u16 a) {
     if ((a & 0xE000) != 0x8000) return mem[a];
+    if (air && a >= 0x9000 && a < 0x9800) return heardOnAir(a & 1);
     if (a >= 0x9000) return port(a) && !(a & 64) ? port(a)[64 * ports[a - 0x9800 >> 8].page + (a & 63)] : a >> 8;
     int page = a >> 8 & 3, r = a & 3;
     if (page == 0) return r == 0 ? chars[row][col] : r == 1 ? col : r == 2 ? row : attr[row][col];
@@ -126,6 +189,7 @@ static u8 rd(u16 a) {
 static void wr(u16 a, u8 v) {
     if (a < 0x8000) { mem[a] = v; return; }
     if (a >= 0xA000) { fprintf(stderr, "write of $%02X to $%04X at $%04X\n", v, a, PC); return; }
+    if (air && a >= 0x9000 && a < 0x9800) { toAir(a & 3, v); return; }
     if (a >= 0x9000) {
         if (!port(a)) return;
         Port &p = ports[a - 0x9800 >> 8];
@@ -310,7 +374,7 @@ static bool step() {
 int main(int n, char **a) {
     FILE *f = fopen(a[1], "rb");
     if (!f || !fread(mem + 0x8000, 1, 32768, f)) return 1;
-    const char *profile = 0, *dump = 0, *picture = 0, *save = 0;
+    const char *profile = 0, *dump = 0, *picture = 0, *save = 0, *other = 0;
     bool trace = false, measure = false;
     long long done = 0, since = 0; // instructions in all, and up to the last RETURN
     for (int i = 2; i + 1 < n; i += 2) {
@@ -328,6 +392,8 @@ int main(int n, char **a) {
             case 'p': profile = a[i + 1]; break;
             case 'd': dump = a[i + 1]; break;
             case 'w': save = a[i + 1]; break;
+            case 'a': other = a[i + 1]; break;
+            case 'b': losing = v; break;
             case 'l': {
                 FILE *t = fopen(a[i + 1], "rb");
                 for (int c; t && (c = fgetc(t)) != EOF; ) tapeIn += (char) c;
@@ -337,8 +403,13 @@ int main(int n, char **a) {
         }
     }
     string keys;
-    for (int c; (c = getchar()) != EOF; ) keys += (char) c;
-    srand(1);
+    if (other) {
+        air = (Station *) mmap(0, 2 * sizeof(Station), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+        if (!fork()) self = 1;
+    }
+    FILE *typed = self ? fopen(other, "rb") : stdin;
+    for (int c; (c = fgetc(typed)) != EOF; ) keys += (char) c;
+    srand(1 + self);
     for (int i = 0; i < 0x8000; i++) mem[i] = rand();
     for (int i = 0; i < 0x2000; i++) mem[i + 0x8000] = 0xFF;
     memset(chars, 'x', sizeof chars);
@@ -355,9 +426,12 @@ int main(int n, char **a) {
             if (plant) plant->beat(ports[1].cells, ports[1].cells + 16, stock);
             else memcpy(ports[1].cells, ports[1].cells + 16, 16);
         }
-        bool irq = waits && control & 1 || beat != beatSeen && control & 2;
+        if (air) onAir();
+        bool irq = waits && control & 1 || beat != beatSeen && control & 2 || radio.call;
         if (waiting) {
-            if (!irq) {
+            if (!irq && air) {
+                count++; // (the other one goes on)
+            } else if (!irq) {
                 if (control & 2) { count = (long long) next; quiet++; if (k >= keys.size() && !waits && quiet > 80) break; }
                 else if (k >= keys.size()) break;
                 else count += 100;
@@ -412,6 +486,10 @@ int main(int n, char **a) {
         FILE *p = fopen(profile, "w");
         for (int i = 0; i < 65536; i++) if (ran[i]) fprintf(p, "%04X %lld\n", i, ran[i]);
         fclose(p);
+    }
+    if (air) {
+        air[self].now = 1LL << 60;
+        if (!self) wait(0); // (the other one's screen first)
     }
     show(stdout);
     for (auto &l : sent) printf("sent %s\n", l.c_str());

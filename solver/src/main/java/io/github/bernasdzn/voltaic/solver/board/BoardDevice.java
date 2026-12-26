@@ -538,7 +538,8 @@ public final class BoardDevice extends Device {
                 // such a ramp, or on data replayed a tick late into a held latch, came out
                 // wrong (a computer's registers took values they were never given). Each pin
                 // steps to its new level at the tick, where the board restarts finely
-                // (but what a tape's head writes and reads is nothing but swing, and lasts only as long as the tape runs)
+                // (but what a tape's head writes and reads is nothing but swing, and lasts only as long as the tape runs;
+                // and so is what a serial port says to a radio and hears from one, hundreds of bits a second)
                 // Nor is a swing recorded where nothing takes it: a board's output into a
                 // network with nothing that follows audio on it, or the grid's side
                 // of a chip board's input. Keeping sound-sized steps (8 kHz) for those held a
@@ -546,7 +547,7 @@ public final class BoardDevice extends Device {
                 // microvolts its saturated output transistor wobbled by
                 // But mains that swings into a board swings out of it to anything there is, not only to
                 // what listens: a triac's lamp lives on it, and got a seventh of its volts from the means
-                boolean level = board.hasChips() && !tapeRuns(i);
+                boolean level = board.hasChips() && !tapeRuns(i) && !onAir(i);
                 if (kind == BoardDesign.PinKind.OUT && !level && swingHeard(i) < Double.POSITIVE_INFINITY) {
                     boardSwing[i] = board.takePinSwing(i, EXCHANGE_SECONDS, swingHeard(i));
                 } else if (kind == BoardDesign.PinKind.OUT && !board.hasChips() && stirred) {
@@ -1177,7 +1178,8 @@ public final class BoardDevice extends Device {
         }
         follow(n);
         if (Double.isNaN(heard[pin])) {
-            heard[pin] = reaches(n, pin, (d, terminal) -> d.hearsSwings() && !(d instanceof BoardDevice b && b.board.isPlain()))
+            heard[pin] = reaches(n, pin, (d, terminal) -> d.hearsSwings() && !(d instanceof BoardDevice b && b.board.isPlain())
+                || d instanceof BoardDevice b && terminal < b.pins && b.onAir(terminal))
                 ? PlaybackSource.MIN_SWING
                 : reaches(n, pin, (d, terminal) -> d.hearsSwings()) ? PLAIN_SWING : Double.POSITIVE_INFINITY;
         }
@@ -1198,7 +1200,7 @@ public final class BoardDevice extends Device {
         follow(n);
         if (Double.isNaN(heard[pin])) {
             heard[pin] = reaches(n, pin, (d, terminal) -> !(d instanceof BoardDevice b) ? !onlyJoins(d)
-                : !b.board.hasChips() && terminal < b.pins && b.design().pins().get(terminal).kind() != BoardDesign.PinKind.IN)
+                : (!b.board.hasChips() || b.hasSerialPort()) && terminal < b.pins && b.design().pins().get(terminal).kind() != BoardDesign.PinKind.IN)
                 ? leastHeard() : Double.POSITIVE_INFINITY;
         }
         return heard[pin] < Double.POSITIVE_INFINITY;
@@ -1258,6 +1260,28 @@ public final class BoardDevice extends Device {
         return false;
     }
 
+    private boolean hasSerialPort() {
+        return design().parts().stream().anyMatch(p -> p.kind() == Kind.SERIAL_PORT);
+    }
+
+    /** Whether pin {@code pin} of a board with a serial port is wired to a radio's: an output to an input there, or the other way round. */
+    private boolean onAir(int pin) {
+        Network n = network();
+        BoardDesign.PinKind own = design().pins().get(pin).kind();
+        if (n == null || own != BoardDesign.PinKind.IN && own != BoardDesign.PinKind.OUT || !hasSerialPort()) {
+            return false;
+        }
+        follow(n);
+        if (radios[pin] == null) {
+            BoardDesign.PinKind other = own == BoardDesign.PinKind.OUT ? BoardDesign.PinKind.IN : BoardDesign.PinKind.OUT;
+            radios[pin] = reaches(n, pin, (d, terminal) -> d instanceof BoardDevice b && terminal < b.pins
+                && b.design().pins().get(terminal).kind() == other && b.board.isRadio() && !b.board.hasChips());
+        }
+        return radios[pin];
+    }
+
+    /** By pin: whether it is {@link #onAir}; null until followed. */
+    private Boolean[] radios;
     /** By pin: the tapes' heads it is wired to; null until followed. */
     private java.util.List<TapeHeadDevice>[] tapes;
 
@@ -1269,6 +1293,7 @@ public final class BoardDevice extends Device {
             heard = new double[pins];
             java.util.Arrays.fill(heard, Double.NaN);
             tapes = new java.util.List[pins];
+            radios = new Boolean[pins];
         }
     }
 

@@ -106,7 +106,7 @@ if __name__ == '__main__':
         # as fast as there is room for
         for piece in (99, 20, 10, 6, 4, 3, 2, 1, 0):
             done = [(n, heads + b''.join(packed(p, piece) for p in rest)) for n, (heads, *rest) in zip(order, parts)]
-            if size + sum(len(n) + 3 + len(d) for n, d in done) <= 24576:
+            if names['programs'] + sum(len(n) + 3 + len(d) for n, d in done) < names['AUTO']:
                 break
         made, _, listing, whole = rom(done, starts=image_name != 'basic')
         with open(os.path.join(RESOURCES, image_name + '.rom'), 'wb') as f:

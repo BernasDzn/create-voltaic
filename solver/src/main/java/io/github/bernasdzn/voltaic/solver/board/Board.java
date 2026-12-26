@@ -1668,6 +1668,11 @@ public final class Board {
         return whole().any(b -> Arrays.stream(b.models).anyMatch(m -> m instanceof PartModel.Transducer));
     }
 
+    /** Whether the board has a carrier on it. */
+    public boolean isRadio() {
+        return plane != null;
+    }
+
     /** What part {@code index} (headphones, a speaker) played since the last call, at {@link Audio#RATE}; else null. */
     public float[] takeAudio(int index) {
         return index >= 0 && index < models.length && models[index] instanceof PartModel.Transducer t

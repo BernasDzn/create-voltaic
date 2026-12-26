@@ -1,0 +1,13 @@
+1ea559f64a58e6348c29e06ed8dffc71
+vcc gnd
+ext a1 a11 cs ours - - gnd - take - - phi2 rw ours vcc
+d0 d1 d2 d3 d4 d5 d6 d7 gnd a0 rw cs phi2 res set sound tx vcc
+set gnd
+gnd d0 take - send - gnd - call - heard vcc done vcc
+take done gnd
+vcc done
+call irq gnd
+on gnd
+send on
+gnd yes
+heard yes

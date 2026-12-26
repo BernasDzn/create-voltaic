@@ -462,6 +462,437 @@ stockname: phx
         bpl @c
         jmp made
 
+; ---- the radio ---------------------------------------------------------------------------------------------------------------
+;
+; All computers are on one frequency and take turns. A message is: ones for LEAD beats, the two marks, whom it is for (0 for all),
+; whom it is from, its number, how long it is, its letters, two sums. Whom it is for answers with the same number and the highest
+; bit up. Who hears no answer sends it again, and who has it already only answers again.
+
+LEAD    = 4             ; sixteenths of a second
+TAIL    = 3
+MARK1   = $AA
+MARK2   = $4D
+
+; is there a radio card? One that has just been reset can take a byte and has none
+radio:  stz RCARD
+        lda RSET
+        cmp #$60
+        bne quit
+        inc RCARD
+; whatever it does is over, and there is no message
+hush:   stz RHEAD
+        stz RTAIL
+        ldx #15
+@l:     stz LASTS,x
+        dex
+        bpl @l
+quit:   stz RON
+        lda RCARD
+        beq @r
+        stz RSET
+        stz RCTL
+@r:     rts
+
+station: tay
+        txa
+        bne e_range3
+        lda RCARD
+        beq e_radio
+        sty STATION
+        lda BEAT                ; (so that others don't take its next message for one from before it was switched off)
+        and #$7F
+        sta RNEXT
+        jsr hush
+; from now on a call finds the processor
+open:   lda RCARD
+        beq p_r3
+        cli
+p_r3:   rts
+e_range3: jmp e_range
+e_radio: jsr error
+        .byte "NO RADIO CARD", 0
+
+; the oldest message, taken away, or an empty text. RFROM is whom it is from, or 0
+heard:  lda RCARD
+        beq e_radio
+        jsr temp
+        lda #0
+        sta (S1)
+        stz RFROM
+        stz RFROM+1
+        lda RHEAD
+        cmp RTAIL
+        beq @r
+        jsr place
+        ldy #1
+        lda (S0),y
+        sta RFROM
+        lda S0
+        ora #3
+        sta S0
+        lda (S0)
+        tay
+@c:     lda (S0),y
+        sta (S1),y
+        dey
+        bpl @c
+        lda RHEAD
+        inc a
+        and #7
+        sta RHEAD
+@r:     jmp made
+; S0 = where place A of MAIL is
+place:  jsr where64
+        sta S0
+        stx S0+1
+        rts
+where64: tay                    ; A times 64
+        lsr a
+        lsr a
+        clc
+        adc #>MAIL
+        tax
+        tya
+        lsr a
+        ror a
+        ror a
+        and #$C0
+        rts
+
+; SEND: whom to, then the text. SENT says whether it got there
+sendto: cpx #0
+        bne e_range3
+        sta RDEST
+        rts
+sendtext: sta SNDP
+        stx SNDP+1
+        stz SENT
+        stz SENT+1
+        lda RCARD
+        beq e_radio
+        lda STATION
+        bne @on
+        jsr error
+        .byte "STATION FIRST", 0
+@long:  jmp e_long
+@on:    lda SNDP
+        sta S0
+        lda SNDP+1
+        sta S0+1
+        lda (S0)
+        cmp #STRLEN+1
+        bcs @long
+        lda RNEXT
+        inc a
+        and #$7F
+        bne @n
+        inc a
+@n:     sta RNEXT
+        sei
+        lda #5
+        sta RTRY
+@try:   jsr quiet
+        bcs @done
+        lda SNDP
+        sta RP
+        lda SNDP+1
+        sta RP+1
+        lda RDEST
+        sta RTO
+        lda RNEXT
+        sta RSEQ
+        jsr onair
+        lda RDEST
+        beq @ok
+        ldx #20                 ; an answer? (it has half a second to begin: the air, the receivers and the other one take their time)
+        lda #5
+        jsr listen
+        bcs @next
+        lda (RP)
+        cmp STATION
+        bne @other
+        ldy #1
+        lda (RP),y
+        cmp RDEST
+        bne @other
+        iny
+        lda (RP),y
+        eor RNEXT
+        cmp #$80
+        beq @ok
+@other: jsr keepit              ; (something else)
+@next:  dec RTRY
+        bne @try
+        bra @done
+@ok:    inc SENT
+@done:  jsr quit
+        bra open
+
+; waits until nobody has sent for a moment, which is never the same; what is sent until then is heard. C set if it takes too long
+quiet:  lda #8
+        sta RWAIT
+@a:     lda #1
+        sta RSET
+        ldx RTRY
+        lda BEAT
+@m:     clc
+        adc STATION
+        dex
+        bne @m
+        and #7
+        inc a
+        inc a
+        tax
+@l:     lda #1
+        phx
+        jsr beats
+        plx
+        lda RSET
+        and #8
+        bne @busy
+        dex
+        bne @l
+        clc
+        rts
+@busy:  dec RWAIT
+        beq @no
+        ldx #8
+        lda #4
+        jsr listen
+        bcs @a
+        jsr keepit
+        bra @a
+@no:    sec
+        rts
+
+; waits A sixteenths of a second, the first of them short
+beats:  tax
+@l:     lda BEAT
+@s:     cmp BEAT
+        beq @s
+        dex
+        bne @l
+        rts
+
+; sends the text at RP to RTO, as number RSEQ
+onair:  lda #2
+        sta RSET
+        dec a
+        sta RON
+        sta RCTL
+        lda #LEAD
+        jsr beats
+        lda #MARK1
+        jsr rput
+        lda #MARK2
+        jsr rput
+        stz RS1
+        stz RS2
+        lda RTO
+        jsr rput
+        lda STATION
+        jsr rput
+        lda RSEQ
+        jsr rput
+        lda (RP)
+        tax
+        jsr rput
+        ldy #1
+@c:     dex
+        bmi @e
+        lda (RP),y
+        jsr rput
+        iny
+        bra @c
+@e:     lda RS1
+        ldx RS2
+        jsr rput
+        txa
+        jsr rput
+@w:     lda RSET
+        and #$20
+        beq @w
+        lda #TAIL               ; (the last of it is still on its way to the sender)
+        jsr beats
+        stz RON
+        stz RCTL
+        stz RSET
+        rts
+rput:   bit RSET
+        bvc rput
+        sta RDATA
+        clc
+        adc RS1
+        sta RS1
+        clc
+        adc RS2
+        sta RS2
+        rts
+
+; a byte that comes, or C set if the signal goes
+rbyte:  lda RSET
+        bmi @g
+        and #8
+        bne rbyte
+        sec
+        rts
+@g:     lda RDATA
+        clc
+        rts
+
+; Listens for a message for X sixteenths of a second, until A of them are left without needing a signal. It is put into the next
+; place of MAIL. C set if none came, or not whole
+listen: sta RPAT
+        phx
+        lda RTAIL
+        jsr where64
+        sta RP
+        stx RP+1
+        plx
+        lda #1
+        sta RSET
+@hunt:  lda RSET
+        bmi @got
+        ldy BEAT
+        cpy RLIM
+        beq @hunt
+        sty RLIM
+        dex
+        beq @no
+        cpx RPAT
+        bcs @hunt
+        and #8
+        bne @hunt
+@no:    sec
+        rts
+@got:   lda RDATA
+@m1:    cmp #MARK1
+        bne @hunt
+        jsr rbyte
+        bcs @no
+        cmp #MARK2
+        bne @m1
+        ldy #0
+        sty RS1
+        sty RS2
+        lda #4
+        sta RLEN
+@b:     lda RSET                ; (no more than 46 cycles a byte)
+        bmi @in
+        and #8
+        bne @b
+        bra @no
+@in:    lda RDATA
+        sta (RP),y
+        clc
+        adc RS1
+        sta RS1
+        clc
+        adc RS2
+        sta RS2
+        iny
+        cpy RLEN
+        bne @b
+        cpy #4
+        bne @sum
+        dey
+        lda (RP),y              ; now it says how much there is
+        beq @sum
+        iny
+        cmp #STRLEN+1
+        bcs @no
+        adc #4
+        sta RLEN
+        bra @b
+@sum:   jsr rbyte
+        bcs @no
+        cmp RS1
+        bne @no
+        jsr rbyte
+        bcs @no
+        cmp RS2
+        bne @no
+        clc
+        rts
+
+; a message has come: is it for this one, and is it new? Then it is kept, if there is room, and answered
+keepit: lda (RP)
+        beq @mine
+        cmp STATION
+        bne @r
+@mine:  ldy #1
+        lda (RP),y
+        sta RTO
+        and #15
+        tax
+        iny
+        lda (RP),y
+        sta RSEQ
+        bmi @r                  ; (an answer nobody waits for any more)
+        cmp LASTS,x
+        beq @again
+        lda RTAIL
+        inc a
+        and #7
+        cmp RHEAD
+        beq @r                  ; no room: whoever sent it will do so again
+        sta RTAIL
+        lda RSEQ
+        sta LASTS,x
+@again: lda (RP)
+        beq @r
+        ldy #20                 ; once the other one is off the air
+@g:     lda #1
+        jsr beats
+        dey
+        beq @r
+        lda RSET
+        and #8
+        bne @g
+        lda #<@none
+        sta RP
+        lda #>@none
+        sta RP+1
+        lda RSEQ
+        ora #$80
+        sta RSEQ
+        jmp onair
+@none:  .byte 0
+@r:     rts
+
+; A carrier has come up, and the processor is called (/IRQ). While it waits for a key or a sixteenth of a second, which call it in
+; the same way, it asks for this with `calls`, and A is what it waits for
+called: pha
+        lda RCARD
+        bne @is
+        pla
+        jmp break
+@is:    inc RCAME
+        stz RCTL                ; (that ends the call)
+        lda STATION
+        beq @out
+        phx
+        phy
+        ldx #8                  ; (the receiver takes a moment to find out how strong it is)
+        lda #4
+        jsr listen
+        bcs @no
+        jsr keepit
+@no:    jsr quit
+        ply
+        plx
+@out:   pla
+        rti
+
+calls:  ldx RCARD
+        beq @r
+        stz HELD
+        cli
+        nop
+        sei
+        sta HELD
+@r:     rts
+
 ; ---- keys and time ---------------------------------------------------------------------------------------------------------
 
 ; the key struck, or 0
@@ -483,10 +914,18 @@ caps:   and #$7F
 @f:     eor #$20
 @r:     rts
 
-waitkey: lda #1
+waitkey: php
+        sei
+        lda #1
         sta HELD
+@w:     stz RCAME
         wai
+        lda #1
+        jsr calls
+        lda RCAME
+        bne @w
         stz HELD
+        plp
         rts
 
 time:   ldx HOURS
@@ -499,10 +938,17 @@ wait:   sta N0
         stx N0+1
         ora N0+1
         beq @r
+        php
+        sei
         lda #2
         sta HELD
         lda BEAT
-@l:     wai
+@l:     stz RCAME
+        wai
+        lda #2
+        jsr calls
+        lda RCAME
+        bne @l
         lda BEAT
         lda N0
         bne @d
@@ -512,6 +958,7 @@ wait:   sta N0
         lda N0+1
         bne @l
         stz HELD
+        plp
 @r:     rts
 
 ; ---- numbers -------------------------------------------------------------------------------------------------------------
@@ -1635,6 +2082,8 @@ edit:   jsr settle
         jsr settle
         jsr flip
 @wait:  wai
+        lda #3
+        jsr calls
         lda KEYT
         bmi @key
         lda BEAT
@@ -1989,7 +2438,9 @@ upper:  ldx #0
 ; INPUT: a line, as a text
 input:  jsr say
         .byte "? ", 0
+        sei
         jsr edit
+        jsr open
         lda LINE-1
         cmp #STRLEN+1
         bcc @r
@@ -2489,7 +2940,9 @@ fromtape: jsr hastape
         inc S1
         bne @b
         inc S1+1
-        bpl @b
+        ldx S1+1
+        cpx #>RAMEND
+        bne @b
         jsr receive
         cmp SUM
         bne @bad
@@ -2500,7 +2953,8 @@ fromtape: jsr hastape
         jsr say
         .byte "LOADING", 0
 @line:  lda TAPE+1              ; line by line it becomes a program
-        bmi @done
+        cmp #>RAMEND
+        beq @done
         lda #'.'
         jsr putw
         jsr @take
@@ -2533,7 +2987,3 @@ fromtape: jsr hastape
         jsr say
         .byte "TAPE ERROR. TRY AGAIN", 13, 0
         jmp ready
-
-        .align 256
-squares: .squares 0
-squareh: .squares 1

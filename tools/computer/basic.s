@@ -19,6 +19,9 @@ WIRES   = $8200         ; eight wires out, eight in
 SDATA   = $8300         ; the serial port (serial.v), with a tape recorder on it: a byte
 SSET    = $8301         ; written, 1 listens, 2 sends; read, 7 one came, 6 one can go, 5 all went, 3 there is a signal
 
+RDATA   = $9000         ; the radio card's serial port, whose bits a carrier has: as SDATA and SSET
+RSET    = $9001
+RCTL    = $9002         ; written, 1 sends; and the call that a carrier made on /IRQ is over
 METERS  = $9800         ; the ports (port.v): 64 bytes of the page last written to the address PAGE on from there
 LINKS   = $9900         ; what comes in on sixteen channels, what goes out
 STOCKS  = $9A00         ; 1 counts, 2 orders, 3 names, and 0 once that is done; the number asked with and answered
@@ -93,11 +96,30 @@ FIXES   = $60           ; five addresses
 RUNJ    = $72           ; a jump to the first line
 TAPE    = $76           ; where the text from a tape is being read
 SUM     = $78           ; its sums
+RP      = $7A           ; the radio: a message, its sums, how much of it is to come, the last beat seen
+RS1     = $7C
+RS2     = $7D
+RLEN    = $7E
+RLIM    = $7F
+RPAT    = $56           ; how many of the beats it waits for a message may be without a signal
+RTO     = $6F           ; whom the message is for and what number it has
+RSEQ    = $70
+RTRY    = $71
+RDEST   = $75           ; whom SEND is for
 VARS    = $80           ; 64 numbers: A to Z, then those with names
 
 LINE    = $0201         ; the line being read, its length before it
 MOSTIN  = 158
 WRAPS   = $02A0         ; for each of 64 rows, whether it goes on from the one above it
+LASTS   = $02E0         ; for each last digit (of sixteen) of a station's number, the number of the last message from there
+RCARD   = $02F0         ; whether there is a radio card
+STATION = $02F1         ; the computer's number on the air, or 0
+RCAME   = $02F2         ; it was called
+RON     = $02F3         ; what RCTL was last given
+RHEAD   = $02F4         ; which place of MAIL holds the oldest message, and which the next will take
+RTAIL   = $02F5
+RNEXT   = $02F6         ; the number of the message sent last
+RWAIT   = $02F7
 MAGIC   = $02F8
 SENT    = $02FC         ; how many the last ORDER sent
 MANY    = $02FE         ; and was to send
@@ -109,12 +131,15 @@ COUNTS  = $04B4
 SIZES   = $04E8
 LOOPS   = $0520         ; the loops under way
 NAMES   = $0540         ; 38 names of eight letters
+SNDP    = $0670         ; the text SEND has
+RFROM   = $0672         ; whom the message that was read last is from
 STRS    = $0680         ; A$ to Z$, 48 bytes each: length, letters
 TEMPS   = $0C00         ; four texts being put together, 64 bytes each
 REFTAB  = $0D00         ; jumps: where the address goes, the line it means
 REFEND  = $1000
 HEAP    = $1000         ; lines: next, number, code, jump at the end, DATA, text, 0, code
-RAMEND  = $8000
+RAMEND  = $7E00
+MAIL    = $7E00         ; eight places for messages, of 64 bytes: to, from, number, length, letters
 
 L_NEXT  = 0
 L_NUM   = 2
@@ -136,6 +161,8 @@ PUSHED  = 4
 ; ---- start -------------------------------------------------------------------------------------------------------------
 
         .org $A000
+squares: .squares 0             ; (each on a page of its own)
+squareh: .squares 1
 reset:  sei
         cld
         ldx #$FF
@@ -146,6 +173,8 @@ reset:  sei
         stz OUTS
         stz SSET
         stz CPHASE
+        stz STATION
+        jsr radio
         stz LINKS+PAGE
         ldx #15
 @o:     stz LINKS+16,x
@@ -210,7 +239,9 @@ warm:   jsr say
         jsr loadit
         jmp c_run
 
-ready:  stz SSET
+ready:  sei
+        stz SSET
+        jsr quit
         jsr fresh
         jsr say
         .byte "READY.", 13, 0
@@ -281,6 +312,7 @@ start:  ldx #$FF                ; (a RETURN without a GOSUB)
         phx
         sta RUNS
         jsr settle
+        jsr open
         lda (BLK),y
         sta PTR
         iny
@@ -1882,7 +1914,7 @@ g_g:     ldy ET
 ; ---- functions ---------------------------------------------------------------------------------------------------------
 
 functions: .word f_abs, f_sgn, f_rnd, f_peek, f_key, f_held, f_time, f_in, f_char, f_not, f_len, f_asc, f_val, f_sqr
-        .word f_sin, f_cos, f_width, f_height, f_meter, f_link, f_stock, f_sent
+        .word f_sin, f_cos, f_width, f_height, f_meter, f_link, f_stock, f_sent, f_from
 
 .macro onearg routine
         jsr arg
@@ -1990,15 +2022,18 @@ f_stock: jsr textarg
         call stock
         jmp isnum
 f_sent: lda #<SENT
-        sta EV
-        lda #>SENT
-        sta EV+1
+        ldx #>SENT
+f_word: sta EV
+        stx EV+1
         lda #$AD
         jsr absolutely
         inc EV
         lda #$AE
         jsr absolutely
         jmp isnum
+f_from: lda #<RFROM
+        ldx #>RFROM
+        bra f_word
 textarg: lda #'('
         jsr expect
         jsr strexpr
@@ -2096,7 +2131,9 @@ strloc: lda strlocs,x
         sta T0+1
         rts
 
-textfuns: .word t_chr, t_str, t_left, t_right, t_mid, t_key, t_meter, t_stock
+textfuns: .word t_chr, t_str, t_left, t_right, t_mid, t_key, t_meter, t_stock, t_heard
+t_heard: call heard
+        rts
 t_meter: jsr arg
         call metertext
         rts
@@ -2148,7 +2185,7 @@ t_mid:  lda #'('                ; MID$(text, from) or MID$(text, from, length)
 ; ---- statements --------------------------------------------------------------------------------------------------------
 
 statements: .word let, s_print, s_input, s_if, s_goto, s_gosub, s_return, s_for, s_next, s_rem, s_end, s_cls, s_at, s_color
-        .word s_plot, s_poke, s_out, s_wait, s_dim, s_data, s_read, s_restore, s_on, s_sys, s_end, s_put, s_order
+        .word s_plot, s_poke, s_out, s_wait, s_dim, s_data, s_read, s_restore, s_on, s_sys, s_end, s_put, s_order, s_station, s_send
 
 s_let:
 let:    jsr peek
@@ -2686,6 +2723,15 @@ s_order: jsr exprax             ; ORDER how many, what, where to
         jsr strexpr
         call order
         rts
+s_station: jsr exprax           ; STATION this one's number
+        call station
+        rts
+s_send: jsr exprax              ; SEND to whom, what
+        call sendto
+        jsr comma
+        jsr strexpr
+        call sendtext
+        rts
 s_wait: jsr peek
         beq @key
         cmp #':'
@@ -2868,24 +2914,26 @@ S_SYS   = 24
 S_STOP  = 25
 S_PUT   = 26
 S_ORDER = 27
-S_LAST  = 27
-C_FIRST = 28
-C_RUN   = 28
-C_LIST  = 29
-C_NEW   = 30
-C_LOAD  = 31
-C_SAVE  = 32
-C_HELP  = 33
-C_FREE  = 34
-C_LAST  = 34
-K_THEN  = 35
-K_ELSE  = 36
-K_TO    = 37
-K_STEP  = 38
-K_AND   = 39
-K_OR    = 40
-K_XOR   = 41
-K_MOD   = 42
+S_STATION = 28
+S_SEND  = 29
+S_LAST  = 29
+C_FIRST = 30
+C_RUN   = 30
+C_LIST  = 31
+C_NEW   = 32
+C_LOAD  = 33
+C_SAVE  = 34
+C_HELP  = 35
+C_FREE  = 36
+C_LAST  = 36
+K_THEN  = 37
+K_ELSE  = 38
+K_TO    = 39
+K_STEP  = 40
+K_AND   = 41
+K_OR    = 42
+K_XOR   = 43
+K_MOD   = 44
 F_FIRST = 50
 F_ABS   = 50
 F_SGN   = 51
@@ -2909,16 +2957,18 @@ F_METER = 68
 F_LINK  = 69
 F_STOCK = 70
 F_SENT  = 71
-F_TEXT  = 72
-F_CHR   = 72
-F_STR   = 73
-F_LEFT  = 74
-F_RIGHT = 75
-F_MID   = 76
-F_KEYT  = 77
-F_METERT = 78
-F_STOCKT = 79
-F_END   = 80
+F_FROM  = 72
+F_TEXT  = 73
+F_CHR   = 73
+F_STR   = 74
+F_LEFT  = 75
+F_RIGHT = 76
+F_MID   = 77
+F_KEYT  = 78
+F_METERT = 79
+F_STOCKT = 80
+F_HEARDT = 81
+F_END   = 82
 
 keywords: .word ka, kn, kc, kd, ke, kf, kg, kh, ki, kn, kk, kl, km, kn, ko, kp, kn, kr, ks, kt, kn, kv, kw, kx, kn, kn
 ; the rest of the word, and its token with the highest bit
@@ -2926,9 +2976,9 @@ ka:     .byte "ND", K_AND+128, "BS", F_ABS+128, "T", S_AT+128, "SC", F_ASC+128, 
 kc:     .byte "OS", F_COS+128, "LS", S_CLS+128, "OLOR", S_COLOR+128, "OLOUR", S_COLOR+128, "HAR", F_CHAR+128, "HR$", F_CHR+128, 0
 kd:     .byte "IM", S_DIM+128, "ATA", S_DATA+128, 0
 ke:     .byte "LSE", K_ELSE+128, "ND", S_END+128, 0
-kf:     .byte "OR", S_FOR+128, "REE", C_FREE+128, 0
+kf:     .byte "OR", S_FOR+128, "ROM", F_FROM+128, "REE", C_FREE+128, 0
 kg:     .byte "OTO", S_GOTO+128, "OSUB", S_GOSUB+128, 0
-kh:     .byte "EIGHT", F_HEIGHT+128, "ELD", F_HELD+128, "ELP", C_HELP+128, 0
+kh:     .byte "EIGHT", F_HEIGHT+128, "ELD", F_HELD+128, "EARD$", F_HEARDT+128, "ELP", C_HELP+128, 0
 ki:     .byte "F", S_IF+128, "NPUT", S_INPUT+128, "N", F_IN+128, 0
 kk:     .byte "EY", F_KEY+128, "EY$", F_KEYT+128, 0
 kl:     .byte "ET", S_LET+128, "IST", C_LIST+128, "OAD", C_LOAD+128, "EN", F_LEN+128, "EFT$", F_LEFT+128, "INK", F_LINK+128, 0
@@ -2939,7 +2989,7 @@ kp:     .byte "UT", S_PUT+128, "RINT", S_PRINT+128, "LOT", S_PLOT+128, "OKE", S_
 kr:     .byte "ETURN", S_RETURN+128, "ND", F_RND+128, "EM", S_REM+128, "EAD", S_READ+128, "UN", C_RUN+128
         .byte "ESTORE", S_RESTORE+128, "IGHT$", F_RIGHT+128, 0
 ks:     .byte "IN", F_SIN+128, "TEP", K_STEP+128, "GN", F_SGN+128, "TOP", S_STOP+128, "YS", S_SYS+128, "QR", F_SQR+128, "TR$", F_STR+128
-        .byte "AVE", C_SAVE+128, "TOCK", F_STOCK+128, "TOCK$", F_STOCKT+128, "ENT", F_SENT+128, 0
+        .byte "AVE", C_SAVE+128, "TOCK", F_STOCK+128, "TOCK$", F_STOCKT+128, "ENT", F_SENT+128, "END", S_SEND+128, "TATION", S_STATION+128, 0
 kt:     .byte "HEN", K_THEN+128, "O", K_TO+128, "IME", F_TIME+128, 0
 kv:     .byte "AL", F_VAL+128, 0
 kw:     .byte "IDTH", F_WIDTH+128, "AIT", S_WAIT+128, 0
@@ -2960,4 +3010,4 @@ programs: .include "programs.s"
 
         .org $FFF9
 AUTO:   .byte STARTS            ; 0 has the first program start by itself
-        .word break, reset, break
+        .word break, reset, called

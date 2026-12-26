@@ -187,6 +187,7 @@ public class PlaybackSource extends VoltageSource {
         if (pendingStart) {
             pendingStart = false;
             playStart = stepTime() - dt;
+            playEnd = moves() ? playStart + playLength() : Double.NEGATIVE_INFINITY;
             double first = playing == null ? 0 : playing[0];
             jump = moves() ? lastTotal - (voltage() + first) : 0;
             // where it stood behind another resistance is no voltage to come from: a transistor
@@ -217,8 +218,17 @@ public class PlaybackSource extends VoltageSource {
 
     @Override
     protected double maxStep() {
+        // (a tick may be run in several goes: what has started plays on in the next)
         return Math.min(quietFor < HOLD ? recordStep : Double.POSITIVE_INFINITY,
-            pendingStart && moves() ? playStep : Double.POSITIVE_INFINITY);
+            pendingStart ? moves() ? playStep : Double.POSITIVE_INFINITY : finished < playEnd ? playStep : Double.POSITIVE_INFINITY);
+    }
+
+    /** When what plays is over, and what swing there was has faded out; and the end of the last finished step. */
+    private double playEnd = Double.NEGATIVE_INFINITY;
+    private double finished = Double.NEGATIVE_INFINITY;
+
+    private double playLength() {
+        return Math.max(STEP, Math.max(FADE, playing == null ? 0 : (playing.length - 1) * STEP));
     }
 
     /** The longest steps that follow what its own side does, and what it plays: a sample, or a few for mains. */
@@ -261,8 +271,10 @@ public class PlaybackSource extends VoltageSource {
         }
         if (pendingStart && moves()) {
             // fine steps until it stops moving, then a read again
-            double len = Math.max(FADE, playing == null ? 0 : (playing.length - 1) * STEP);
-            return time + Math.max(STEP, len);
+            return time + playLength();
+        }
+        if (!pendingStart && finished < playEnd) {
+            return playEnd;
         }
         return Double.POSITIVE_INFINITY;
     }
@@ -288,6 +300,7 @@ public class PlaybackSource extends VoltageSource {
         lastOffset = offsetAt(t);
         lastTotal = voltage() + lastOffset;
         lastSeries = series == null ? 0 : series.resistance();
+        finished = t;
         appliedSum += lastTotal * dt;
         appliedTime += dt;
         if (!recording || series == null || !(ownResistance > 0) || Double.isInfinite(ownResistance)) {
