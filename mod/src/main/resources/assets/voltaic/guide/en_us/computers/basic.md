@@ -34,7 +34,7 @@ Type a line and press Return, and the computer does it at once: `PRINT 6*7`. Beg
 | `NEW` | forgets it |
 | `LOAD` | says which programs are built in: SNAKE, BRICKS, GUESS, CURVES, MAZE, PANEL, RADIO |
 | `LOAD SNAKE` | fetches one of them |
-| `SAVE "NAME"`, `LOAD TAPE` | keep it on [tape](guide:computers/tape), and fetch it again |
+| `SAVE "NAME"`, `LOAD "NAME"` | keep it on [tape](guide:computers/tape), and fetch it again |
 | `FREE` | how much memory is left |
 | `HELP` | all its words, on the screen |
 

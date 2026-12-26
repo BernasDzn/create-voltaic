@@ -14,16 +14,28 @@ A program is gone when the power goes, or when you type `NEW`. On a [Magnetic Ta
 1. Put a tape on the recorder under the TAPE sign, and wind it to where there is room.
 2. `SAVE "MYGAME"`. A name has up to eight letters.
 3. It says `PRESS RECORD, THEN RETURN`. Press the red key on the recorder, go back to the keyboard and press Return.
-4. Wait for `SAVED. PRESS STOP`, and press stop on the recorder.
+4. It writes a dot for every 64 letters. Wait for `SAVED. PRESS STOP`, and press stop on the recorder.
 
 ## Loading
 
 1. Press rewind. It stops by itself at the start.
 2. `LOAD "MYGAME"`, or `LOAD TAPE` for whatever comes first.
-3. Press play. It says `FOUND` and the name of each program that goes by, and `LOADING` when it is yours.
+3. When it says `PRESS PLAY ON THE TAPE`, do that.
 4. At `READY.` press stop.
 
-Sixty letters a second make half a minute for a game. A tape lasts five minutes, so ten of them fit on one: wind on a little after each.
+| It says | when |
+|---|---|
+| `LISTENING` | there is something on the tape |
+| `FOUND` and a name | a program goes by |
+| `READING` | it is yours. A dot for every 64 letters |
+| `LOADING` | it has all of it, and learns it line by line |
+| `NOT FOUND ON THE TAPE` | nothing more has come for ten seconds |
+
+Ctrl+C gives up sooner.
+
+> In quotes, a name is always one on the tape. `LOAD SNAKE` without them is the SNAKE that is built in, and `LOAD "SNAKE"` the one you saved.
+
+Sixty letters a second make half a minute for a game. A tape lasts five minutes, so ten of them fit on one: wind on a little after each. If the world is too busy for the computer to keep up, the tape turns slower along with it, and nothing is lost.
 
 ## If it says TAPE ERROR
 

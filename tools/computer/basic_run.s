@@ -1983,6 +1983,7 @@ break:  pha
         jsr where
         lda #0
         sta HELD
+        sta SSET
         lda CPHASE              ; INPUT was waiting
         beq @c
         jsr settle
@@ -2480,11 +2481,16 @@ help:   .byte "10 PRINT ", '"', "HI", '"', "  A LINE WITH A NUMBER IS KEPT", 13
         .byte "METER METER$ LINK STOCK STOCK$ ORDER SENT", 13
         .byte "STATION SEND HEARD$ FROM", 13, 0
 
-; LOAD name, or LOAD alone for the names there are; what isn't in here is looked for on the tape. A program in here is what
+; LOAD name, or LOAD alone for the names there are; what isn't in here is looked for on the tape, and so is a name in quotes,
+; which SAVE may have been given for another program than the one in here. A program in here is what
 ; the memory held once it had been typed in: its name, how long the rest is, then what images says
 c_load: jsr peek
         beq @names
+        pha
         jsr filename
+        pla
+        cmp #'"'
+        beq @none
         ldx #<programs
         ldy #>programs
 @l:     jsr image               ; the next one: its name
@@ -2817,6 +2823,7 @@ c_save: jsr filename
         lda #8
         jsr waitfor
         stz SSET
+        jsr fresh
         jsr say
         .byte "SAVED. PRESS STOP", 13, 0
         jmp ready
@@ -2844,19 +2851,49 @@ sendsum: pha
         clc
         adc SUM+1
         sta SUM+1
+        jsr dot
         pla
 send:   bit SSET
         bvc send
         sta SDATA
         rts
 
+; one for every 64 letters: a program takes half a minute, and is to be seen to get on
+dot:    inc N0
+        lda N0
+        and #63
+        bne @r
+        lda #'.'
+        jmp putw
+@r:     rts
+
 waitfor: ldx #0
         jmp wait
 
-receive: bit SSET
-        bpl receive
-        lda SDATA
+; sleeps for a sixteenth of a second. Z if there is nothing on the wire from the tape
+nap:    lda #1
+        jsr waitfor
+        lda SSET
+        and #8
         rts
+
+; the next byte from the tape, or C if there is nothing on the wire
+receive: lda SSET
+        bmi @got
+        and #8
+        bne receive
+        sec
+        rts
+@got:   lda SDATA
+        clc
+        rts
+; the next of a program's, which ends in an error if there is none
+letter: jsr receive
+        bcs @no
+        rts
+@no:    pla
+        pla
+        jmp badtape
 
 fromtape: jsr hastape
         inc RUNS
@@ -2864,18 +2901,25 @@ fromtape: jsr hastape
         .byte "PRESS PLAY ON THE TAPE", 13, 0
         lda #1
         sta SSET
+@play:  jsr nap
+        beq @play
+        jsr say
+        .byte "LISTENING", 13, 0
 @hunt:  jsr receive             ; the marks
+        bcs @quiet
 @m1:    cmp tapemarks
         bne @hunt
         jsr receive
+        bcs @quiet
         cmp tapemarks+1
         bne @m1
         jsr receive
+        bcs @quiet
         cmp tapemarks+2
         bne @m1
         ldx #0
         stz T0                  ; is it another one's name?
-@n:     jsr receive
+@n:     jsr letter
         sta TEMPS,x
         eor WORD,x
         ora T0
@@ -2883,9 +2927,9 @@ fromtape: jsr hastape
         inx
         cpx #8
         bne @n
-        jsr receive
+        jsr letter
         sta N0
-        jsr receive
+        jsr letter
         sta N0+1
         ldx #4                  ; TAPE is whatever comes
 @a:     lda WORD,x
@@ -2905,8 +2949,18 @@ fromtape: jsr hastape
         bne @p
 @q:     jsr newline
         lda T0
+        beq @mine
+        jmp @hunt
+@quiet: ldy #160                ; ten seconds of nothing: that was all
+@still: jsr nap
         bne @hunt
-        jsr new
+        dey
+        bne @still
+        stz SSET
+        jsr say
+        .byte "NOT FOUND ON THE TAPE", 13, 0
+        jmp ready
+@mine:  jsr new
         sec                     ; its text goes to the end of the memory
         lda #<RAMEND
         sbc N0
@@ -2923,13 +2977,15 @@ fromtape: jsr hastape
         stz SSET
         jmp e_mem
 @tape:  .byte "TAPE", 0
-@room:  stz SUM
+@room:  jsr say
+        .byte "READING", 0
+        stz SUM
         stz SUM+1
-@b:     lda SSET                ; (no more than 46 cycles a byte)
+@b:     lda SSET                ; (some 70 cycles a byte, of 156)
         bmi @got
         and #8
         bne @b
-        bra @bad
+        jmp badtape
 @got:   lda SDATA
         sta (S1)
         clc
@@ -2938,19 +2994,21 @@ fromtape: jsr hastape
         clc
         adc SUM+1
         sta SUM+1
+        jsr dot
         inc S1
         bne @b
         inc S1+1
         ldx S1+1
         cpx #>RAMEND
         bne @b
-        jsr receive
+        jsr letter
         cmp SUM
-        bne @bad
-        jsr receive
+        bne badtape
+        jsr letter
         cmp SUM+1
-        bne @bad
+        bne badtape
         stz SSET
+        jsr fresh
         jsr say
         .byte "LOADING", 0
 @line:  lda TAPE+1              ; line by line it becomes a program
@@ -2984,7 +3042,9 @@ fromtape: jsr hastape
         inc TAPE+1
 @r:     ora #0
         rts
-@bad:   jsr new
+badtape: stz SSET
+        jsr new
+        jsr fresh
         jsr say
         .byte "TAPE ERROR. TRY AGAIN", 13, 0
         jmp ready
