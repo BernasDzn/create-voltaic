@@ -1,11 +1,11 @@
-e4ef753aa37edebf15303eb343364a22
-vcc coil aer - a
+f3b9e71c1408fb0b88393c18f828de44
+vcc coil a gnd aer
 kb coil gnd
-kb send
+send kb
 coil vcc
 a gnd
 a gnd
-gnd a
+a gnd
 a j
 half j
 gate j half
@@ -16,23 +16,24 @@ gnd s
 x c
 x half
 d x
-d half
 half d
-vcc half
+half d
+half vcc
 gnd half
 half gnd
 half gnd
-slow d
+d slow
 slow half
 half pe
 slow gate pe
+half gate
 gnd gate
-gnd gate
+gate gnd
 d vcc det
 gnd det
-det dout
-half h
+dout det
+h half
 h vcc ref
-ref gnd
-rout ref
+gnd ref
+ref rout
 vcc gnd

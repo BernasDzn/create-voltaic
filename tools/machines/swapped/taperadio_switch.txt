@@ -1,25 +1,27 @@
-1227bc6e49ffa6e18ac5569dbf6f45fb
+b796526797d7f66b47b62ff57b9e385c
 play vcc
-few vcc
+vcc few
 few gnd
 play p
 p gnd
-rec q
+q rec
 gnd q
-free free vcc soon since few q p few few clear gnd send playing
-vcc playing
+send free vcc soon since few clear p few few q gnd free playing
+playing vcc
 heard q
-playing clear
-send vcc
-busy heard
+clear playing
+vcc send
+heard busy
 busy clear gnd
-send since
+send on
+on busy gnd
+since send
 since gnd
-vcc since
+since vcc
 playing soon
 soon gnd
 free vcc
-free h
+h free
 h hold gnd
 hold vcc
 heard lh

@@ -21,7 +21,7 @@ def sender():
     b.d('coil', 'vcc')
     b.r('470', 'on', 'd')
     b.part('JFET', {'G': 'g', 'D': 'd', 'S': 'gnd'}, 2)
-    b.part('QUARTZ', ['d', 'g'], 620e3)
+    b.part('QUARTZ', ['d', 'g'], 1.8e6)
     b.c('100p', 'd', 'gnd')
     b.c('47p', 'g', 'gnd')
     b.r('1M', 'g', 'gnd')
@@ -35,7 +35,7 @@ def sender():
     b.c('100n', 'vcc', 'gnd')        # (a carrier finds no way out through a pin: without this it goes round)
     b.c('2.2n', 'pa', 't')
     b.r('1k', 't', 'gnd')            # (keeps the sound itself, which the aerial has no use for, off it)
-    b.part('COIL', ['t', 'm'], '2.2m', at=(11, 4, 0))
+    b.part('COIL', ['t', 'm'], '150u', at=(11, 4, 0))
     b.label(12, 8, 'TUNE', size=1.6)
     b.r('27', 'm', 'wide')           # without it the aerial rings on for so long that the treble is lost
     b.part('RF_AMMETER', ['wide', 'a'], 1, at=(4, 4, 0))
@@ -51,13 +51,13 @@ def sender():
 def receiver():
     """A tuned circuit, one stage of gain and two crystals. DET falls below REF by as much as the carrier is strong, and with it
     goes the sound. The stronger that gets, the more of the signal a JFET takes off to the side. While the station sends, the
-    relay keeps its own carrier out."""
+    relay has the tuned circuit off the aerial and on the ground, or its own carrier would get in over the open contact."""
     b = Board('Tape Receiver', 12, 4, ('gnd', None))
-    b.part('RELAY', ['vcc', 'coil', 'aer', None, 'a'], 12)
+    b.part('RELAY', ['vcc', 'coil', 'a', 'gnd', 'aer'], 12)
     b.part('NPN', {'B': 'kb', 'C': 'coil', 'E': 'gnd'}, 200)
     b.r('10k', 'send', 'kb')
     b.d('coil', 'vcc')
-    b.part('INDUCTOR', ['a', 'gnd'], '350u')
+    b.part('INDUCTOR', ['a', 'gnd'], '27u')
     b.part('VARCAP', ['a', 'gnd'], '500p', at=(11, 5, 0))
     b.label(12, 9, 'TUNE', size=1.6)
     b.r('68k', 'a', 'gnd')           # (broad enough for the whole of the sound, and for a hand to find)
@@ -83,8 +83,9 @@ def receiver():
     b.c('100p', 'slow', 'half')
     b.r('100k', 'half', 'pe')
     b.part('PNP', {'B': 'slow', 'C': 'gate', 'E': 'pe'}, 200)
-    b.r('470k', 'gate', 'gnd')
-    b.c('1u', 'gate', 'gnd')
+    b.r('1M', 'half', 'gate')        # (at rest just short of opening it: a gate all the way down there would have to be let up so
+    b.r('1M', 'gate', 'gnd')         # fast in between that the sound's own bass moved it)
+    b.part('ELECTROLYTIC', ['gate', 'gnd'], '2.2u')
     # two followers that are alike: what one loses, the other loses too
     b.part('NPN', {'B': 'd', 'C': 'vcc', 'E': 'det'}, 200)
     b.r('10k', 'det', 'gnd')
@@ -109,35 +110,52 @@ def sound():
     b = Board('Tape Amplifier', 12, 4, ('gnd', None))
     b.r('100', 'vcc', 'quiet')
     b.part('ELECTROLYTIC', ['quiet', 'gnd'], '220u')
-    # playing: the head gives how fast the tape's magnetism changes. The 4.7 n adds that up again
+    # playing: the head, with next to nothing on it, gives how fast the tape's magnetism changes. The 4.7 n adds that up again
     b.part('ELECTROLYTIC', ['off', 'play'], '10u')
-    b.r('100', 'off', 'p')
+    b.part('NPN', {'B': 'off', 'C': 'change', 'E': 'oe'}, 200)
+    b.r('1M', 'change', 'off')
+    b.r('10k', 'quiet', 'change')
+    b.r('1k', 'oe', 'gnd')
+    b.c('1u', 'change', 'by')
+    b.r('4.7k', 'by', 'p')
     b.part('NPN', {'B': 'p', 'C': 'loud', 'E': 'pe'}, 200)
     b.r('22', 'pe', 'gnd')
     b.r('4.7k', 'quiet', 'loud')
     b.r('1M', 'loud', 'p')
-    b.c('4.7n', 'loud', 'p')
+    b.c('4.7n', 'loud', 'z')
+    b.r('8.2k', 'z', 'p')            # (and gives back some of the treble that the way there takes)
     b.r('1k', 'loud', 'sound')
-    # recording: more of the treble, which the head's 0.75 H lets less of through
-    b.c('1u', 'det', 'r')
+    # recording: more of the treble, which the head's 0.75 H lets less of through, and so much of it all that loud passages
+    # take the tape to its limits: the bits of a program come out as square as they went in
+    b.c('1u', 'det', 'faint')
+    b.r('150k', 'quiet', 'faint')
+    b.r('22k', 'faint', 'gnd')
+    b.part('NPN', {'B': 'faint', 'C': 'more', 'E': 'fe'}, 200)
+    b.r('10k', 'quiet', 'more')
+    b.r('1.5k', 'fe', 'gnd')
+    b.c('1u', 'more', 'limit')
+    b.r('4.7k', 'limit', 'lim')
+    b.part('DIODE', ['lim', 'gnd'])   # no more than this, both ways alike
+    b.part('DIODE', ['gnd', 'lim'])
+    b.c('1u', 'lim', 'r')
     b.r('150k', 'quiet', 'r')
     b.r('39k', 'r', 'gnd')
     b.part('NPN', {'B': 'r', 'C': 'out', 'E': 're'}, 200)
     b.r('1.5k', 'quiet', 'out')
     b.r('470', 're', 'gnd')
-    b.r('22', 're', 'high')
-    b.c('4.7u', 'high', 'gnd')
+    b.r('220', 're', 'high')
+    b.c('560n', 'high', 'gnd')
     b.part('ELECTROLYTIC', ['out', 'rec'], '10u')
     b.r('20k', 'quiet', 'rec')       # 0.6 mA of bias
     # is there a carrier? One of two transistors has the current: the one whose base is higher
     b.r('22k', 'det', 'dc')
     b.c('470n', 'dc', 'gnd')
     b.r('1k', 'ref', 'under')
-    b.r('68k', 'under', 'gnd')       # 80 mV below REF
+    b.r('47k', 'under', 'gnd')       # 0.1 V below REF
     b.part('NPN', {'B': 'dc', 'C': 'quiet', 'E': 'tail'}, 200)
     b.part('NPN', {'B': 'under', 'C': 'lit', 'E': 'tail'}, 200)
-    b.r('100k', 'tail', 'gnd')
-    b.r('47k', 'quiet', 'lit')
+    b.r('22k', 'tail', 'gnd')
+    b.r('10k', 'quiet', 'lit')      # (the PNP opens all the way, for whatever hangs on HEARD)
     b.part('PNP', {'B': 'lit', 'C': 'heard', 'E': 'quiet'}, 200)
     b.r('10k', 'heard', 'gnd')
     b.outs('rec', 'sound', 'heard')
@@ -169,6 +187,9 @@ def switch():
     b.r('1k', 'vcc', 'send')
     b.r('100k', 'heard', 'busy')
     b.part('NPN', {'B': 'busy', 'C': 'clear', 'E': 'gnd'}, 200)
+    # (once on the air it stays there until the key comes up, whatever its own carrier makes the receiver say)
+    b.r('100k', 'send', 'on')
+    b.part('NPN', {'B': 'on', 'C': 'busy', 'E': 'gnd'}, 200)
     b.r('330k', 'send', 'since')
     b.part('ELECTROLYTIC', ['since', 'gnd'], '4.7u')
     b.r('10M', 'vcc', 'since')
