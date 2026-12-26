@@ -1806,11 +1806,27 @@ public final class Circuit {
             return (amps > 0 ? amps : coilTolerance) + relTolerance * Math.abs(coil.current());
         }
 
+        /** The largest envelope phasor among the watched nodes. */
+        private double strongest(double[] v) {
+            double most = 0;
+            for (int node : watched) {
+                int p = node < partner.length ? partner[node] : 0;
+                if (p > node && p < v.length) {
+                    most = Math.max(most, size(v[node], v[p]));
+                }
+            }
+            return most;
+        }
+
         /** The node voltages being judged (set in {@link #accept}). */
         private double[] now = new double[0];
         /** The largest envelope phasor among the watched nodes now. */
         private double strongest;
         private static final double ENVELOPE_FLOOR = 0.1;
+        /** What must be left of the band's strongest carrier after a step, for it to be believed. */
+        private static final double VANISHES = 0.1;
+        /** An error, in tolerances, that makes the next try a quarter as long. */
+        private static final double REJECTED = 100;
 
         // the whole solution at the start of the step, and one and two steps before that, to
         // foretell the next from (see predictAll), and how many of the earlier two there are
@@ -1878,16 +1894,26 @@ public final class Circuit {
             }
         }
 
+        /**
+         * An oscillator's equations hold with nothing swinging as well, and a step far longer than its carrier takes to
+         * grow may land there: a transmitter fell silent in the middle of a tick, and the parabola through a short step
+         * and a long one before it saw nothing wrong. So a carrier that vanishes in one step is gone over in shorter
+         * ones. One that really stops takes a few of them, each down to no less than a tenth.
+         */
         @Override
         public boolean accept(double[] v) {
-            now = v;
-            strongest = 0;
-            for (int node : watched) {
-                int p = node < partner.length ? partner[node] : 0;
-                if (p > node && p < v.length) {
-                    strongest = Math.max(strongest, size(v[node], v[p]));
-                }
+            strongest = strongest(v);
+            boolean fits = fits(v);
+            double was = strongest(before);
+            if (!mustAccept && was > absTolerance && strongest < VANISHES * was) {
+                ratio = Math.max(ratio, REJECTED);
+                return false;
             }
+            return fits;
+        }
+
+        private boolean fits(double[] v) {
+            now = v;
             gather(v, sNow);
             double worst = 0;
             order = 2;

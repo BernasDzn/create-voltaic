@@ -32,4 +32,43 @@ public interface Characteristic {
      * voltages {@code v}. The currents sum to zero.
      */
     void evaluate(double[] v, double[] i, double[] g);
+
+    /**
+     * At how many points of a carrier cycle the law must be evaluated to know its mean current and its fundamental:
+     * 4, 8 or 16. {@code b}, {@code i} and {@code q} are the terminals' volts: mean, in phase and in quadrature.
+     *
+     * <p>What n points miss are the harmonics of the current from the (n-1)th up. A law that is a straight line or a
+     * square over the whole cycle has none from the third on, and 4 points are as good as any number.
+     */
+    default int points(double[] b, double[] i, double[] q) {
+        double largest = 0;
+        for (int t = 1; t < b.length; t++) {
+            largest = Math.max(largest, swing(i, q, t, 0));
+        }
+        return forSwing(largest);
+    }
+
+    /**
+     * Whether nothing of it conducts anywhere in the cycle, so that its currents follow its volts in straight lines, the
+     * same ones however those move until it does. The gate of a junction FET is two diodes that never do.
+     */
+    default boolean shut(double[] b, double[] i, double[] q) {
+        return false;
+    }
+
+    /** Peak volts of carrier between terminals {@code s} and {@code t}. */
+    static double swing(double[] i, double[] q, int s, int t) {
+        double di = i[s] - i[t], dq = q[s] - q[t];
+        return Math.sqrt(di * di + dq * dq);
+    }
+
+    /**
+     * Points for a law that bends no sharper than a junction, under {@code volts} of carrier. Its harmonics die away with
+     * their power of the carrier over a junction's 50 mV (two times kT/q): at these limits those left out are under a
+     * thousandth of the fundamental. A board's detector or mixer takes all 16; the transistors around it, which the
+     * carrier hardly reaches, don't.
+     */
+    static int forSwing(double volts) {
+        return volts < 5e-3 ? 4 : volts < 40e-3 ? 8 : 16;
+    }
 }

@@ -27,7 +27,7 @@ import io.github.bernasdzn.voltaic.solver.Stamper;
  * {@code v(theta) = b + i cos theta - q sin theta} across a carrier cycle.
  *
  * <p>Every Newton iteration the device's own {@link Characteristic} (the same law it
- * follows on the baseband) is evaluated at {@value #SAMPLES} points across one cycle of
+ * follows on the baseband) is evaluated at up to {@value #SAMPLES} points across one cycle of
  * that real waveform. Its mean current goes to the baseband nodes and its fundamental to
  * the envelope pair, with the exact derivatives of both, so rectification, grid-leak
  * bias, an oscillator's limiting and a detector's square law all come out of the device
@@ -38,13 +38,6 @@ import io.github.bernasdzn.voltaic.solver.Stamper;
  */
 public class SampledDevice extends Element {
     public static final int SAMPLES = 16;
-    /**
-     * Below these volts of carrier between its terminals, a device is sampled at 4 and at 8 points of the cycle. What n
-     * points miss are the harmonics of its current from the (n-1)th up, which die away with that power of the carrier over a
-     * junction's 50 mV (two times kT/q): at these limits that is under a thousandth of the fundamental. A board's detector or
-     * mixer takes all 16; the transistors around it, which the carrier hardly reaches, don't.
-     */
-    private static final double FAINT = 5e-3, SMALL = 40e-3;
     /** Newton has settled once no node moves more than this between iterations (volts, fraction). */
     private static final double TOL = 1e-4, REL = 1e-4;
     /**
@@ -84,6 +77,8 @@ public class SampledDevice extends Element {
     private double lastScale = -1;
     /** From one sample to the next: 1, 2 or 4 of the 16. */
     private int stride = 1;
+    /** Whether it was {@linkplain Characteristic#shut shut} at the last evaluation. */
+    private boolean shut;
     private double power;
 
     public SampledDevice(Characteristic law, int[] baseband, int[] inPhase, int[] quadrature) {
@@ -136,6 +131,10 @@ public class SampledDevice extends Element {
 
     @Override
     protected boolean stillLinear() {
+        if (shut) {
+            readVolts();
+            return law.shut(vb, vi, vq);
+        }
         for (int k = 0; k < 3; k++) {
             double first = volts(k * n) - last[k * n];
             for (int t = 1; t < n; t++) {
@@ -145,6 +144,14 @@ public class SampledDevice extends Element {
             }
         }
         return true;
+    }
+
+    private void readVolts() {
+        for (int t = 0; t < n; t++) {
+            vb[t] = volts(t);
+            vi[t] = volts(n + t);
+            vq[t] = volts(2 * n + t);
+        }
     }
 
     /** The currents along the lines drawn at the last evaluation, at the volts now. */
@@ -192,10 +199,9 @@ public class SampledDevice extends Element {
     protected void doStep(Stamper s, Iteration it) {
         int n3 = 3 * n;
         boolean moved = false;
+        readVolts();
+        shut = law.shut(vb, vi, vq);
         for (int t = 0; t < n; t++) {
-            vb[t] = volts(t);
-            vi[t] = volts(n + t);
-            vq[t] = volts(2 * n + t);
             moved |= Math.abs(vb[t] - last[t]) > TOL + REL * Math.abs(vb[t])
                 || Math.abs(vi[t] - last[n + t]) > TOL + REL * Math.abs(vi[t])
                 || Math.abs(vq[t] - last[2 * n + t]) > TOL + REL * Math.abs(vq[t]);
@@ -207,7 +213,7 @@ public class SampledDevice extends Element {
             it.notConverged();
         }
         // within a step only ever more of them, so that Newton doesn't chase a law that changes to and fro
-        int fits = stride();
+        int fits = SAMPLES / law.points(vb, vi, vq);
         stride = it.index() == 0 ? fits : Math.min(stride, fits);
         java.util.Arrays.fill(ib, 0);
         java.util.Arrays.fill(ii, 0);
@@ -225,12 +231,12 @@ public class SampledDevice extends Element {
             }
             law.evaluate(v, cur, g);
             double cc = c * c, cs = c * sn, ss = sn * sn;
-            for (int t = 0; t < n; t++) {
+            for (int t = 1; t < n; t++) {
                 double ct = cur[t];
                 ib[t] += ct;
                 ii[t] += 2 * c * ct;
                 iq[t] -= 2 * sn * ct;
-                p += v[t] * ct;
+                p += (v[t] - v[0]) * ct;
             }
             for (int t = 1, o = 0; t < n; t++) {
                 for (int u = 1; u < n; u++, o += 6) {
@@ -263,30 +269,31 @@ public class SampledDevice extends Element {
             }
         }
         // the first terminal's: its column makes each row come to nothing, its row each column
-        for (int r = 0; r < n3; r++) {
-            if (r % n != 0) {
-                for (int k = 0; k < n3; k += n) {
+        for (int k = 0; k < n3; k += n) {
+            for (int j = 0; j < n3; j += n) {
+                int corner = k * n3 + j;
+                double all = 0;
+                for (int u = 1; u < n; u++) {
+                    jac[corner + u] = 0;
+                }
+                for (int t = 1; t < n; t++) {
+                    int row = corner + t * n3;
                     double sum = 0;
                     for (int u = 1; u < n; u++) {
-                        sum += jac[r * n3 + k + u];
+                        double x = jac[row + u];
+                        sum += x;
+                        jac[corner + u] -= x;
                     }
-                    jac[r * n3 + k] = -sum;
+                    jac[row] = -sum;
+                    all += sum;
                 }
+                jac[corner] = all;
             }
         }
-        for (int k = 0; k < n3; k += n) {
-            for (int c = 0; c < n3; c++) {
-                double sum = 0;
-                for (int t = 1; t < n; t++) {
-                    sum += jac[(k + t) * n3 + c];
-                }
-                jac[k * n3 + c] = -sum;
-            }
-        }
-        for (int t = 0; t < n; t++) {
-            ib[t] *= inv;
-            ii[t] *= inv;
-            iq[t] *= inv;
+        for (int t = 1; t < n; t++) {
+            ib[0] -= ib[t] *= inv;
+            ii[0] -= ii[t] *= inv;
+            iq[0] -= iq[t] *= inv;
         }
         power = p * inv;
         double scale = 0;
@@ -336,15 +343,6 @@ public class SampledDevice extends Element {
             filled = java.util.stream.IntStream.range(0, jac.length).filter(k -> seen[k] && rows[k / n3] > 0 && rows[k % n3] > 0).toArray();
         }
         return filled;
-    }
-
-    private int stride() {
-        double largest = 0;
-        for (int t = 1; t < n; t++) {
-            double i = vi[t] - vi[0], q = vq[t] - vq[0];
-            largest = Math.max(largest, i * i + q * q);
-        }
-        return largest < FAINT * FAINT ? 4 : largest < SMALL * SMALL ? 2 : 1;
     }
 
     /** Mean current into terminal {@code t} (baseband). */

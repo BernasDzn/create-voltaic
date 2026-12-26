@@ -21,4 +21,4 @@ You need two boards from the drafting table's saved layouts, group *Radio*.
 4. Hold the transmitter's key down, or give it a redstone signal.
 5. At the receiver, [tune until you hear a whistle](guide:radio/receiving#tuning-a-one-valve-set).
 
-Then go further: [send Morse by tape](guide:radio/tape), [send data between boards](guide:radio/data), [send a whole tape](guide:ready/taperadio), or [find a hidden transmitter](guide:radio/loop_aerial).
+Then go further: [send Morse by tape](guide:radio/tape), [send data between boards](guide:radio/data), [send a whole tape](guide:ready/taperadio), [talk both ways at once](guide:ready/voiceradio), or [find a hidden transmitter](guide:radio/loop_aerial).

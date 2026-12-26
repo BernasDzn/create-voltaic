@@ -49,6 +49,10 @@ public final class RadioField {
     public static final double WINDOW = 3000;
     /** Sub-steps a receiver takes per cycle of the beat between a carrier it hears and its own band. */
     static final int BEAT_POINTS = 16;
+    /** Seconds a step of a receiver may last while it hears sound: a loudspeaker's sample. */
+    static final double SOUND_STEP = 1.0 / 8000;
+    /** What sound changes a carrier by at least, as a part of it. */
+    static final double FAINT_SOUND = 2e-3;
     /** Q of the selectivity used to pick a receiver's station. */
     private static final double PICK_Q = 30;
     /** Atmospheric noise field at 1 MHz, V/m (peak, over a few kHz). */
@@ -336,9 +340,10 @@ public final class RadioField {
         }
         r.sources = sources.toArray(new Source[0]);
         // step often enough to follow what it hears: BEAT_POINTS times a cycle of a carrier's
-        // offset from the band, and a step landing on each side of every jump in a record (a
-        // key closing, a spark's burst), so none is stepped over; between them the step
-        // control follows the envelope as it does any other waveform
+        // offset from the band, once for each sample of the sound that rides on it, and a step
+        // landing on each side of every jump in a record (a key closing, a spark's burst), so
+        // none is stepped over; between them the step control follows the envelope as it does
+        // any other waveform
         // A carrier fainter than the atmospheric hiss on this aerial is lost in it: it still
         // plays, but sets no pace (a transmitter or a receiver hearing the faint oscillation
         // of every regenerative set around it stepped to each one's beat for nothing)
@@ -361,6 +366,9 @@ public final class RadioField {
                         r.breaks[nb++] = t;
                     }
                 }
+            }
+            if (rec.sounds(rec.peak() * Math.max(FAINT_SOUND, r.noise / src.emf))) {
+                follow = Math.min(follow, SOUND_STEP);
             }
             double beat = Math.abs(rec.frequency() - f);
             if (beat > 0) {

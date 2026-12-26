@@ -202,7 +202,8 @@ class DataLinkLayoutsTest {
         g.removeDevice(key.id());
         g.connect(snd.terminal(pinOf(sd, PinKind.OUT, 1)), tx.terminal(pin(td, PinKind.IN)), Wire.Gauge.LIGHT, 2);
         g.connect(snd.terminal(pin(sd, PinKind.GND)), tx.terminal(pin(td, PinKind.GND)), Wire.Gauge.LIGHT, 2);
-        for (int k = 0; k < 20; k++) {
+        // the line's settling can look like a word's start to the receiver: that one has to be over first
+        for (int k = 0; k < 120; k++) {
             host.tick(DT);
         }
         List<Integer> got = sendAll((i, v) -> ins[i - 1].setWaveform(Waveform.dc(v)), () -> host.tick(DT), rcv.board(),

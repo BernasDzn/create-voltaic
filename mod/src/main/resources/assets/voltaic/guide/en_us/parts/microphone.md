@@ -47,4 +47,4 @@ With the **Simple Voice Chat** mod installed, every microphone also hears the pl
 
 Nothing needs setting up. In multiplayer the server needs that mod as well. Muted, you aren't heard.
 
-Try it with the [voice recorder](guide:ready/recorder) or the [intercom](guide:ready/intercom).
+Try it with the [voice recorder](guide:ready/recorder) or the [intercom](guide:ready/intercom). Talk to somebody far away over the [voice radio](guide:ready/voiceradio).

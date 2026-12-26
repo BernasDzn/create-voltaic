@@ -21,6 +21,7 @@ import io.github.bernasdzn.voltaic.solver.Element;
 import io.github.bernasdzn.voltaic.solver.Iteration;
 import io.github.bernasdzn.voltaic.solver.Stamper;
 import io.github.bernasdzn.voltaic.solver.rf.Characteristic;
+import io.github.bernasdzn.voltaic.solver.rf.DiodeLaw;
 
 /**
  * Bipolar junction transistor, Ebers&ndash;Moll transport model (SPICE's Gummel&ndash;Poon
@@ -243,7 +244,17 @@ public class Bjt extends Element {
      */
     public Characteristic law() {
         double xm = Math.log(10 / is);
+        double shut = VT * Math.log(DiodeLaw.NOTHING / is);
         return new Characteristic() {
+            /** Only the junctions that conduct bend its curves: a collector swings by volts and nothing comes of it. */
+            @Override
+            public int points(double[] b, double[] i, double[] q) {
+                double p = pnp ? -1 : 1;
+                double be = Characteristic.swing(i, q, 0, 2), bc = Characteristic.swing(i, q, 0, 1);
+                return Characteristic.forSwing(Math.max(p * (b[0] - b[2]) + be < shut ? 0 : be,
+                    p * (b[0] - b[1]) + bc < shut ? 0 : bc));
+            }
+
             @Override
             public int terminals() {
                 return 3;

@@ -294,6 +294,19 @@ CAPTIONS = {
                        'is heard. HOLD stops the reels until the station is on the air, or until somebody else is.'),
             'deck': ('Tape recorder', 'Its one head is a coil. The keys switch it between the two wires, and a motor behind a clutch turns the reels.')}.items()},
     },
+    'voiceradio': {
+        '': ('Voice radio',
+             "Two stations that are never off the air. A voice goes from the red Voice board over SAY to the Red Sender, through the air on "
+             "2.8 million swings a second, and from the Blue Receiver over DET to the blue loudspeaker. The other voice comes back the same "
+             'way on 3.4 million, at the same time.'),
+        **{f'{n}_{b}': c for n, own, other in (('red', '2.8', '3.4'), ('blue', '3.4', '2.8')) for b, c in {
+            'voice': ('Voice', 'The upper half of the op-amp makes the microphone 100 times louder. SAY rests at 5.5 volts and swings with the voice. '
+                      'The lower half compares DET with REF: without a carrier its transistor shorts the hiss out. The amplifier drives the speaker.'),
+            'sender': (f'{n.capitalize()} Sender', f'The quartz makes the JFET swing {own} million times a second, and a transistor drives the aerial with it. '
+                       "Another in that one's supply follows SAY, so the carrier grows and shrinks with the voice."),
+            'receiver': (f'{n.capitalize()} Receiver', f"Its quartz lets only {other} million swings a second through, the other station's. Two crystals take the voice off "
+                         'them. If the carrier is too strong, it opens two JFETs that lead some of it away.')}.items()},
+    },
     'radiobell': {
         '': ('Radio call bell',
              'Two circuits with nothing but air between them. The button makes the sender swing 620,000 times a second. Its aerial throws '
@@ -323,3 +336,8 @@ def blocks(m, devices):
 
 # the factory's computer has the same cards
 CAPTIONS['factory'].update({k: v for k, v in CAPTIONS['voltaic65'].items() if k in ('clock', 'high', 'low', 'data', 'processor', 'memory', 'program', 'keys')})
+# each station of the voice radio, by itself
+for _n, _other in (('red', 'blue'), ('blue', 'red')):
+    CAPTIONS[f'voiceradio_{_n}'] = {k: v for k, v in CAPTIONS['voiceradio'].items() if k.startswith(_n)} | {
+        '': (f'Voice radio, {_n} station', f'The voice goes over SAY to the sender and its aerial. The voice of the {_other} station comes in at the other aerial, and from '
+             'the receiver over DET to the loudspeaker. Both all the time.')}

@@ -52,11 +52,13 @@ import java.util.concurrent.Executors;
  *   place NAME               which cell is at the head
  *   mast BOARD X HEIGHT      an aerial on the board's AERIAL post, X blocks along the line, and an earth of 25 ohms
  *   band BOARD               how a radio board's start-up watch and carrier are doing, and its steps in the last tick
+ *   wave BOARD PART LEAD     how much of the carrier is at a part's lead, volts peak
  *   run TICKS                runs the whole machine
  *   until BOARD N            runs it until that board has met the grid N times more: N ticks, or more on a busy
  *                            server; answers how many it took
  *   v A.PIN                  volts there, above the board's ground (a load's: across it)
- *   trace BOARD PART LEAD    keeps the volts at a part's lead from now on, step by step
+ *   trace BOARD PART LEAD    keeps the volts at a part's lead from now on, step by step; with "carrier" after it, those
+ *                            of the carrier there
  *   traced BOARD PART LEAD FILE   writes them, as pairs of 64-bit little-endian floats (seconds, volts), and starts afresh
  *   show BOARD PART          the two numbers its part shows
  *   burnt                    boards that burnt, and why, or whose copper melted
@@ -105,7 +107,7 @@ public final class MachineBench {
         }
     }
 
-    private String answer(String line, ExecutorService pool) {
+    String answer(String line, ExecutorService pool) {
         String[] w = line.split(" ", 3);
         switch (w[0]) {
             case "board" -> {
@@ -237,6 +239,12 @@ public final class MachineBench {
                 return b.board().startupReport() + String.format(Locale.ROOT, " carrier=%.4g steps=%d iterations=%d failures=%d hears=%.3g", b.board().largestCarrier(),
                     host.entry(b).lastAdvance().steps(), host.entry(b).lastAdvance().iterations(), host.entry(b).lastAdvance().failures(), b.design().pins().stream().anyMatch(q -> q.kind() == BoardDesign.PinKind.AERIAL) ? b.aerialEmf(end(w[1] + ".AERIAL").terminal) : 0);
             }
+            case "wave" -> {
+                Board b = board(w[1]).board();
+                String[] v = w[2].split(" ");
+                int[] at = b.design().parts().get(Integer.parseInt(v[0])).terminals()[Integer.parseInt(v[1])];
+                return String.format(Locale.ROOT, "%.6g", b.carrierAt(at[0], at[1]));
+            }
             case "run" -> run(Integer.parseInt(w[1]), pool);
             case "until" -> {
                 BoardDevice b = board(w[1]);
@@ -268,12 +276,13 @@ public final class MachineBench {
             case "trace" -> {
                 Board b = board(w[1]).board();
                 String[] v = w[2].split(" ");
+                boolean carrier = v.length > 2;
                 int[] at = b.design().parts().get(Integer.parseInt(v[0])).terminals()[Integer.parseInt(v[1])];
                 int net = b.netAt(at[0], at[1]);
                 java.io.ByteArrayOutputStream to = new java.io.ByteArrayOutputStream();
-                heard.put(w[1] + " " + w[2], to);
+                heard.put(w[1] + " " + v[0] + " " + v[1], to);
                 b.circuit().addStepListener((time, dt) -> to.writeBytes(java.nio.ByteBuffer.allocate(16)
-                    .order(java.nio.ByteOrder.LITTLE_ENDIAN).putDouble(time).putDouble(b.netVoltage(net)).array()));
+                    .order(java.nio.ByteOrder.LITTLE_ENDIAN).putDouble(time).putDouble(carrier ? b.carrierAt(at[0], at[1]) : b.netVoltage(net)).array()));
             }
             case "traced" -> {
                 String[] v = w[2].split(" ");

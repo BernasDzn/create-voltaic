@@ -1,0 +1,44 @@
+8473c82be66f42c50b20acd9f3d5bdb2
+gnd aer
+gnd aer
+aer j
+high j
+gate j high
+aer up down
+up vcc
+down gnd
+u up
+q u
+q high
+gate q high
+q f
+f down
+vcc f
+f gnd
+f c e
+c vcc
+s e
+gnd s
+gnd s
+c x
+half x
+x d
+half d
+d half
+vcc high
+high half
+gnd half
+half gnd
+gnd half
+gnd high
+gate d
+gnd gate
+gate gnd
+d vcc de
+gnd de
+de det
+half h
+h vcc re
+re gnd
+re ref
+vcc gnd
