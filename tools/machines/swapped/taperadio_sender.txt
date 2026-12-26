@@ -1,26 +1,26 @@
-858a5c31ffc00050527830beeadcc949
+cc9759fc2a5583c628ed401a7b7da324
 vcc coil aer a - vcc on -
 kb coil gnd
-kb send
+send kb
 coil vcc
 d on
 g d gnd
 d g
 d gnd
 g gnd
-gnd g
+g gnd
 d b
-b gnd
+gnd b
 b pa gnd
 pa mod
-mod gnd
+gnd mod
 sound on mod
-on gnd
+gnd on
 vcc gnd
-t pa
-t gnd
+pa t
+gnd t
 t m
 m wide
 wide a
 on l
-gnd l
+l gnd

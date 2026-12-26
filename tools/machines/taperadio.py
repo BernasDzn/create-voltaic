@@ -39,7 +39,8 @@ def sender():
     b.label(12, 8, 'TUNE', size=1.6)
     b.r('27', 'm', 'wide')           # without it the aerial rings on for so long that the treble is lost
     b.part('RF_AMMETER', ['wide', 'a'], 1, at=(4, 4, 0))
-    b.led('red', 'on', 'l', at=(4, 11, 0))
+    b.led('red', 'on', 'l', at=(4, 10, 0))
+    b.label(5, 13, 'ON AIR', size=1.6)
     b.r('2.2k', 'l', 'gnd')
     b.ins('sound', 'send')
     b.pin('AERIAL', 'aer', 'AERIAL')
@@ -59,7 +60,7 @@ def receiver():
     b.d('coil', 'vcc')
     b.part('INDUCTOR', ['a', 'gnd'], '27u')
     b.part('VARCAP', ['a', 'gnd'], '500p', at=(11, 5, 0))
-    b.label(12, 9, 'TUNE', size=1.6)
+    b.label(11, 9, 'TUNE', size=1.6)
     b.r('68k', 'a', 'gnd')           # (broad enough for the whole of the sound, and for a hand to find)
     # the stronger the signal, the more of the tuned circuit's swing this one lets out to the side
     b.c('1n', 'a', 'j')
@@ -199,7 +200,8 @@ def switch():
     b.r('22k', 'free', 'h')
     b.part('NPN', {'B': 'h', 'C': 'hold', 'E': 'gnd'}, 200)
     b.r('1k', 'vcc', 'hold')
-    b.led('green', 'heard', 'lh', at=(4, 14, 0))
+    b.led('green', 'heard', 'lh', at=(8, 6, 0))
+    b.label(8, 9, 'HEARD', size=1.6)
     b.r('2.2k', 'lh', 'gnd')
     b.outs('hold', 'send')
     b.ins('play', 'rec', 'heard')
