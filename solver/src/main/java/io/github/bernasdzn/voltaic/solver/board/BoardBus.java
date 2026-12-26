@@ -198,6 +198,8 @@ public final class BoardBus {
     private int waits;
     /** What it is to go on from, while it waits. */
     private byte[] stood;
+    /** Begins what {@link #standing} writes, before the sum of what is burnt in. Older worlds begin with a number above zero. */
+    private static final int BURNT = -1;
     /** What each board was to the grid then (see {@link BoardDevice#side}), by place; null: nothing yet. */
     private final float[][] sides;
 
@@ -211,6 +213,8 @@ public final class BoardBus {
         }
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(bytes)) {
+            out.writeInt(BURNT);
+            out.writeLong(burnt());
             circuit().giveState(out);
             for (BoardDevice d : devices) {
                 for (float x : d.side()) {
@@ -225,11 +229,22 @@ public final class BoardBus {
 
     /**
      * Has it go on, once its supply is there, from where one with the same on it stood. Not for one that has run already.
-     * Returns whether it will: not from what a bus with anything else on it left.
+     * Returns whether it will: not from what a bus with anything else on it left. Nor if a program memory holds something else
+     * now, as after an update that came with a newer BASIC: the processor went on in the middle of what had been there, and hung.
      */
     public boolean goOnFrom(byte[] standing) {
         try {
             DataInputStream in = new DataInputStream(new ByteArrayInputStream(standing));
+            in.mark(Integer.BYTES);
+            long was = 0;
+            if (in.readInt() == BURNT) {
+                was = in.readLong();
+            } else {
+                in.reset();
+            }
+            if (was != burnt()) {
+                return false;
+            }
             circuit().takeState(in);
             for (int place = 0; place < sides.length && in.available() > 0; place++) { // (older worlds have none)
                 float[] side = new float[2 * board(place).pinCount()];
@@ -247,6 +262,19 @@ public final class BoardBus {
         waits = MOST_WAIT;
         stood = standing;
         return true;
+    }
+
+    /** A sum over what the program memories on it hold; 0 if there are none. */
+    private long burnt() {
+        java.util.zip.CRC32 sum = new java.util.zip.CRC32();
+        for (int place = 0; place < sides.length; place++) {
+            for (BoardDesign.Part p : board(place).design().parts()) {
+                if (p.kind() == BoardDesign.Kind.EPROM) {
+                    sum.update(Programs.of(p.text()));
+                }
+            }
+        }
+        return sum.getValue();
     }
 
     /** Once a tick: whether it is still to stand where it stood, for want of a supply. */
