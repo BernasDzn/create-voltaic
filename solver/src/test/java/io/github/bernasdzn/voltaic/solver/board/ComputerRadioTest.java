@@ -19,6 +19,7 @@ package io.github.bernasdzn.voltaic.solver.board;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.PinKind;
@@ -35,6 +36,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Random;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -184,6 +186,27 @@ class ComputerRadioTest {
         a.type("send 2,\"hello\":print \"sent \";sent");
         until(a, "SENT 1", 200);
         until(b, "1 SAYS HELLO", 20);
+        a.whole();
+        b.whole();
+    }
+
+    /** On a server that has no time for all of it the computers and their radios fall behind together, and what they say still comes whole. */
+    @Test
+    void aBusyServerOnlyMakesThemSlower() throws IOException {
+        Computer a = new Computer(0, 12), b = new Computer(300, 12);
+        until(a, "READY.", 100);
+        until(b, "READY.", 100);
+        a.type("cls:station 1");
+        b.type("station 2", "10 a$=heard$:if from then print from;\" says \";a$", "20 goto 10", "run");
+        run(60);
+        Random part = new Random(7);
+        a.type("send 2,\"hello\":print \"sent \";sent");
+        for (int i = 0; i < 20_000 && !(a.shows("SENT 1") && b.shows("1 SAYS HELLO")); i++) {
+            // (by the boards' own clocks this has to go like on an idle server: the first try gets across)
+            host.simulator().setBudgetNanos((long) (part.nextDouble() * part.nextDouble() * 8_000_000));
+            run(1);
+        }
+        assertTrue(a.shows("SENT 1") && b.shows("1 SAYS HELLO"), () -> a.screen.text() + "\n----\n" + b.screen.text());
         a.whole();
         b.whole();
     }

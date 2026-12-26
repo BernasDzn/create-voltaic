@@ -1210,10 +1210,17 @@ public final class BoardDevice extends Device {
      * Whether the board keeps step with the boards it works and is worked by (see
      * {@link io.github.bernasdzn.voltaic.solver.lockstep.LockstepSimulator.Team}): any but those that trade sound, or radio, with the
      * world or with another board. What those hear and say goes by the game's time, and
-     * what they miss of it is gone.
+     * what they miss of it is gone. But a radio that a computer talks through does keep step, with the computer
+     * and with all other such radios (see {@link #worksForComputer}).
      */
     boolean keepsStep() {
-        if (!running() || network() == null || board.streamsPerTick()) {
+        if (!running() || network() == null) {
+            return false;
+        }
+        if (worksForComputer()) {
+            return true;
+        }
+        if (board.streamsPerTick()) {
             return false;
         }
         if (board.hasChips() || board.isPlain()) {
@@ -1280,6 +1287,30 @@ public final class BoardDevice extends Device {
         return radios[pin];
     }
 
+    /**
+     * Whether it is a radio a serial port sends or listens by. Computers that talk by radio go by one clock, like boards joined by a
+     * wire (see {@link BoardHost}): on a server that can't keep up a message takes longer, and arrives. Each left to cover what it
+     * could, the bits came at another pace than they had been sent at, and none of them got across.
+     */
+    boolean worksForComputer() {
+        Network n = network();
+        if (n == null || !board.isRadio() || board.hasChips()) {
+            return false;
+        }
+        follow(n);
+        if (forComputer == null) {
+            forComputer = false;
+            for (int i = 0; i < pins && !forComputer; i++) {
+                BoardDesign.PinKind k = design().pins().get(i).kind();
+                forComputer = (k == BoardDesign.PinKind.IN || k == BoardDesign.PinKind.OUT)
+                    && reaches(n, i, (d, terminal) -> d instanceof BoardDevice b && terminal < b.pins && b.onAir(terminal));
+            }
+        }
+        return forComputer;
+    }
+
+    /** Whether it {@linkplain #worksForComputer works for a computer}; null until followed. */
+    private Boolean forComputer;
     /** By pin: whether it is {@link #onAir}; null until followed. */
     private Boolean[] radios;
     /** By pin: the tapes' heads it is wired to; null until followed. */
@@ -1294,6 +1325,7 @@ public final class BoardDevice extends Device {
             java.util.Arrays.fill(heard, Double.NaN);
             tapes = new java.util.List[pins];
             radios = new Boolean[pins];
+            forComputer = null;
         }
     }
 

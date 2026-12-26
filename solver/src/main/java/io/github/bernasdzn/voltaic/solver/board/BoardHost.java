@@ -210,6 +210,8 @@ public final class BoardHost {
             }
         }
         List<LockstepSimulator.Team> teams = new ArrayList<>();
+        // the computers with a radio, wherever they are: the air joins them as a wire would
+        Set<LockstepSimulator.Board> byAir = new java.util.HashSet<>();
         onNetwork.forEach((n, boards) -> {
             // (two machines that both have a board on one bus are one)
             Map<Set<LockstepSimulator.Board>, Boolean> found = new java.util.HashMap<>();
@@ -228,11 +230,16 @@ public final class BoardHost {
                 found.put(members, live);
             }
             found.forEach((members, live) -> {
-                if (members.size() > 1) {
+                if (boards.stream().anyMatch(b -> b.worksForComputer() && members.contains(running.get(b)))) {
+                    byAir.addAll(members);
+                } else if (members.size() > 1) {
                     teams.add(new LockstepSimulator.Team(members, live ? LIVE_STRETCH : 0));
                 }
             });
         });
+        if (!byAir.isEmpty()) {
+            teams.add(new LockstepSimulator.Team(byAir, 0));
+        }
         simulator.setTeams(teams);
     }
 
@@ -283,6 +290,12 @@ public final class BoardHost {
                     }
                 }
                 b.stations = st;
+            }
+            LockstepSimulator.Board entry = running.get(b);
+            for (var s : b.stations) {
+                if (s != null) {
+                    s.keepStep(entry.keepsStep() && b.worksForComputer(), entry.inRound());
+                }
             }
             if (b.stationsVersion != b.aerialVersion()) {
                 b.stationsVersion = b.aerialVersion();

@@ -89,6 +89,12 @@ public final class RadioField {
         double lastEmf;
         /** Game time less board time when it first listened (see {@link RadioField#listen}). */
         double firstOffset = Double.NaN;
+        /** Whether it goes by {@link RadioField#stepTime} instead of the game's time. */
+        boolean inStep;
+        /** Whether its board is still at work on the last tick it was given. */
+        boolean busy;
+        /** When its record ended, by its own clock. */
+        double recordedTo;
         /** Where this tick's playback jumps, circuit times. */
         double[] breaks = new double[16];
 
@@ -112,6 +118,16 @@ public final class RadioField {
                 impedanceFrequency = Double.NaN;
                 version++;
             }
+        }
+
+        /**
+         * Says whether its board is one of those that all cover a tick together, however long that takes (computers that
+         * talk by radio), and whether that tick isn't over yet. Those go by a clock of their own, which stands still
+         * meanwhile; so what one of them sends, the others hear at the pace it was sent at.
+         */
+        public void keepStep(boolean inStep, boolean busy) {
+            this.inStep = inStep;
+            this.busy = inStep && busy;
         }
 
         /** Tags it with the board pin it sits on (for whoever made it). */
@@ -219,6 +235,8 @@ public final class RadioField {
     private final Map<Long, Mutual> mutuals = new HashMap<>();
     private long nextId;
     private long tick;
+    /** The time by the clock of the stations that keep step: the game's, less what they have fallen behind. */
+    private double stepTime = Double.NaN;
 
     /**
      * Adds a board's aerial. {@code natural}: the frequency the board is tuned to now (its
@@ -247,8 +265,22 @@ public final class RadioField {
      */
     public void exchange(double end, double tickLength) {
         tick++;
+        boolean some = false, over = true;
         for (Station s : stations) {
-            s.record = s.recorder.publish(end, tickLength);
+            some |= s.inStep;
+            over &= !s.busy;
+        }
+        if (!some || Double.isNaN(stepTime)) {
+            stepTime = end;
+        } else if (over) {
+            stepTime += tickLength;
+        }
+        for (Station s : stations) {
+            if (s.busy) {
+                continue;
+            }
+            s.recordedTo = s.inStep ? stepTime : end;
+            s.record = s.recorder.publish(s.recordedTo, tickLength);
             double f = s.band.frequency();
             if (s.geometry == null) {
                 s.aerial.setImpedance(1e-9, 1e-15, 0, 1e6, 1e-15); // a bare post: nothing there
@@ -263,7 +295,9 @@ public final class RadioField {
             }
         }
         for (Station r : stations) {
-            listen(r, end, tickLength);
+            if (!r.busy) {
+                listen(r, r.recordedTo, tickLength);
+            }
         }
     }
 
@@ -344,7 +378,7 @@ public final class RadioField {
             // tank every tick (records join seamlessly in game time, see AerialRecorder)
             double phase0 = Math.IEEEremainder(2 * Math.PI * rec.frequency() * (end - rec.start() - missed)
                 - r.tickStartPhase, 2 * Math.PI);
-            sources.add(new Source(rec, h[2], h[3], phase0, tickLength, h[1]));
+            sources.add(new Source(rec, h[2], h[3], phase0, tickLength + end - x.recordedTo, h[1]));
         }
         r.sources = sources.toArray(new Source[0]);
         // step often enough to follow what it hears: BEAT_POINTS times a cycle of a carrier's
