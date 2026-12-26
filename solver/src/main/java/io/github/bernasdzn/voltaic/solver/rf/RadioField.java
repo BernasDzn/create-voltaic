@@ -55,6 +55,11 @@ public final class RadioField {
     static final double FAINT_SOUND = 2e-3;
     /** Q of the selectivity used to pick a receiver's station. */
     private static final double PICK_Q = 30;
+    /**
+     * A station favoured less than this, some 30 % off a receiver's tune, isn't there for it. Else one next door on another
+     * wave would take the band over whenever the receiver's own station is silent, and keep it while that one calls.
+     */
+    private static final double FAR_OFF = 0.07;
     /** Atmospheric noise field at 1 MHz, V/m (peak, over a few kHz). */
     public static final double NOISE_FIELD = 15e-6;
 
@@ -275,10 +280,14 @@ public final class RadioField {
             return;
         }
         // what reaches it, and how strongly
+        double natural = r.naturalFrequency.getAsDouble();
         List<double[]> heard = new ArrayList<>(); // {station index, |E|, zr, zi}
         for (int j = 0; j < stations.size(); j++) {
             Station x = stations.get(j);
             if (x == r || x.geometry == null || x.record == null || x.record.silent()) {
+                continue;
+            }
+            if (pick(x.record.frequency(), natural) < FAR_OFF) {
                 continue;
             }
             double[] z = mutual(x, r, x.record.frequency());
@@ -295,7 +304,6 @@ public final class RadioField {
             r.crackleAt = end + (hash(r.seed + 1, tick) & 1023) / 1024.0 * tickLength;
         }
         // retune a receiver onto the station it is tuned to, unless it carries its own oscillation
-        double natural = r.naturalFrequency.getAsDouble();
         double inWindow = 0, best = 0;
         double bestF = f;
         for (double[] h : heard) {

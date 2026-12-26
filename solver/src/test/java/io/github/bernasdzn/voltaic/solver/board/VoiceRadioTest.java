@@ -43,7 +43,7 @@ class VoiceRadioTest {
                 tell(pool, "wire " + n + "_receiver.REF " + n + "_voice.REF");
                 tell(pool, "mast " + n + "_sender " + 17 * i + " 12");
                 tell(pool, "mast " + n + "_receiver " + (17 * i + 2) + " 12");
-                tell(pool, "control " + n + "_sender " + part(n + "_sender", BoardDesign.Kind.COIL) + " " + (i == 0 ? 0.40 : 0.36));
+                tell(pool, "control " + n + "_sender " + part("voiceradio_" + n + "_sender", BoardDesign.Kind.COIL) + " " + (i == 0 ? 0.40 : 0.36));
                 tell(pool, "listen " + n + "_voice " + speaker());
             }
             tell(pool, "run 70");
@@ -74,13 +74,55 @@ class VoiceRadioTest {
         }
     }
 
+    /** A tape radio's receiver sixty blocks from a voice radio that is on: silence, until its own other end sends. */
+    @Test
+    void aTapeRadioNearByHearsOnlyItsOwn() throws IOException {
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        try {
+            tell(pool, "source ps 12 0.01");
+            tell(pool, "source half 6 0.01");
+            tell(pool, "wire half.- ps.-");
+            String[] boards = {"taperadio_receiver", "taperadio_sender", "voiceradio_red_sender", "voiceradio_blue_sender"};
+            int[] at = {0, 17, 60, 77};
+            for (int i = 0; i < boards.length; i++) {
+                String b = boards[i];
+                tell(pool, "board " + b + " " + Files.readString(Path.of("../docs/layouts/machines/" + b + ".pcb")).trim());
+                tell(pool, "wire ps.+ " + b + ".VCC");
+                tell(pool, "wire ps.- " + b + ".GND");
+                tell(pool, "mast " + b + " " + at[i] + " 12");
+            }
+            for (String sound : new String[] {"voiceradio_red_sender.SAY", "voiceradio_blue_sender.SAY", "taperadio_sender.SOUND"}) {
+                tell(pool, "wire half.+ " + sound);
+            }
+            tell(pool, "source send 0 0.01");
+            tell(pool, "wire send.- ps.-");
+            tell(pool, "wire send.+ taperadio_sender.SEND");
+            tell(pool, "control taperadio_receiver " + part("taperadio_receiver", BoardDesign.Kind.VARCAP) + " 0.28");
+            tell(pool, "control taperadio_sender " + part("taperadio_sender", BoardDesign.Kind.COIL) + " 0.39");
+            tell(pool, "run 30");
+            double silent = carrier(pool);
+            tell(pool, "set send 12");
+            tell(pool, "run 30");
+            double sending = carrier(pool);
+            assertTrue(silent < 0.05, "it hears the voice radio: " + silent);
+            assertTrue(sending > 0.4, "it hears its other end: " + sending);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    private double carrier(ExecutorService pool) {
+        return Double.parseDouble(bench.answer("v taperadio_receiver.REF", pool))
+            - Double.parseDouble(bench.answer("v taperadio_receiver.DET", pool));
+    }
+
     private void tell(ExecutorService pool, String line) {
         String answer = bench.answer(line, pool);
         assertTrue(!answer.startsWith("error"), line + ": " + answer);
     }
 
     private static int part(String board, BoardDesign.Kind kind) throws IOException {
-        BoardDesign d = BoardDesign.decode(Files.readString(Path.of("../docs/layouts/machines/voiceradio_" + board + ".pcb")).trim());
+        BoardDesign d = BoardDesign.decode(Files.readString(Path.of("../docs/layouts/machines/" + board + ".pcb")).trim());
         int i = 0;
         while (d.parts().get(i).kind() != kind) {
             i++;
@@ -89,7 +131,7 @@ class VoiceRadioTest {
     }
 
     private static int speaker() throws IOException {
-        return part("voice", BoardDesign.Kind.SPEAKER);
+        return part("voiceradio_voice", BoardDesign.Kind.SPEAKER);
     }
 
     /** What a side's loudspeaker has played since this was last asked. */
