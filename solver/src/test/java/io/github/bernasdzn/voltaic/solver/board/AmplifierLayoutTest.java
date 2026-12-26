@@ -300,13 +300,14 @@ class AmplifierLayoutTest {
                 rx.setControl(dial, Math.max(0, Math.min(1, c + Math.signum(miss) * Math.min(0.05, Math.abs(miss) / fTx))));
             }
         }
-        double beat = rx.board().carrierBand().frequency() - tx.board().carrierBand().frequency();
         Tap line = g.tapVoltage(rx.terminal(pin(rd, PinKind.OUT)), rx.terminal(pin(rd, PinKind.GND)));
         Tap tap = g.tapVoltage(speaker.terminal(0), speaker.terminal(1));
         // three ticks for the whistle to cross both boards
         for (int k = 0; k < 4; k++) {
             host.tick(DT);
         }
+        // (read only now: right after a turn of the dial the receiver's own frequency is still being followed)
+        double beat = rx.board().carrierBand().frequency() - tx.board().carrierBand().frequency();
         tap.drain((t, v) -> {});
         line.drain((t, v) -> {});
         List<double[]> s = new ArrayList<>(), l = new ArrayList<>();

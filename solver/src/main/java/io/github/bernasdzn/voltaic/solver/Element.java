@@ -294,6 +294,17 @@ public abstract class Element {
         }
     }
 
+    /**
+     * Asks for the same because the coefficients of this element's step rule changed, which happens after
+     * every change of step size. Nothing in the circuit did: the waveforms run on smoothly, and the next
+     * step isn't damped as it is after {@link #requestRestamp}.
+     */
+    protected final void requestStepRestamp() {
+        if (circuit != null) {
+            circuit.markCoefficientsChanged();
+        }
+    }
+
     // ---- readouts ----------------------------------------------------------
 
     /** Conventional current through the element from terminal 0 to terminal 1, in amps. */

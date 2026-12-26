@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.solver.rf;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
 import io.github.bernasdzn.voltaic.solver.element.Capacitor;
@@ -89,6 +90,32 @@ class EnvelopeAccuracyTest {
         c.setStepBounds(1e-9, maxStep, 1e-7);
         c.setStepTolerance(1e-5, 1e-4);
         c.advance(until - c.time(), Long.MAX_VALUE);
+    }
+
+    /** The voltage of a tank 2 % off tune after 90 us of ringing up, in steps that take turns between the lengths given. */
+    private static double[] ringUpInSteps(double... steps) {
+        Circuit c = new Circuit();
+        c.setIntegration(Circuit.Integration.TRAPEZOIDAL);
+        Band band = new Band(F);
+        int ni = c.addNode(), nq = c.addNode();
+        c.add(new EnvSource(ni, 0, nq, 0, 10_000)).setEmf(1, 0);
+        c.add(new EnvInductor(ni, 0, nq, 0, L, band));
+        c.add(new EnvCapacitor(ni, 0, nq, 0, 1.04 * C, band));
+        for (int k = 0; c.time() < 90e-6 - 1e-12; k++) {
+            c.step(steps[k % steps.length]);
+        }
+        return new double[] {c.nodeVoltage(ni), c.nodeVoltage(nq)};
+    }
+
+    /** A change of step size is no kink in the waveforms: it must not cost a first-order step each time. */
+    @Test
+    void changingTheStepKeepsSecondOrder() {
+        double[] exact = ringUpInSteps(0.002e-6);
+        double[] coarse = ringUpInSteps(0.05e-6, 0.05e-6, 0.1e-6, 0.1e-6);
+        double[] fine = ringUpInSteps(0.025e-6, 0.025e-6, 0.05e-6, 0.05e-6);
+        double off = Math.hypot(coarse[0] - exact[0], coarse[1] - exact[1]);
+        double less = Math.hypot(fine[0] - exact[0], fine[1] - exact[1]);
+        assertTrue(off > 3 * less, "steps half as long err " + off / less + " times less, not four times");
     }
 
     void tankRingUp(double tankFrequency) {

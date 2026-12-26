@@ -113,7 +113,7 @@ public final class EnvQuartz extends Element implements Band.BandElement {
         cr1 = cr;
         cq1 = cq;
         if (gear.finished(dt, trapezoidalStep())) {
-            requestRestamp();
+            requestStepRestamp();
         }
     }
 
