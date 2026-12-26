@@ -110,6 +110,11 @@ public final class LockstepSimulator {
             return team != null;
         }
 
+        /** The boards it runs in rounds with, itself among them. */
+        public Set<Board> inStep() {
+            return team == null ? Set.of(this) : team.members;
+        }
+
         /**
          * What stopped the board for good, or null: its circuit threw (a part's law gone
          * non-finite). The board stands still from then on instead of taking the server down.

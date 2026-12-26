@@ -49,20 +49,27 @@ public class TapeHead extends VoltageSource {
     /** How far from it the current may swing before the tape saturates, A. */
     public static final double SPREAD = 0.3e-3;
     private static final double PERIOD = 1.0 / MagneticTape.CELLS_PER_SECOND;
+    /** Less than this is left of what it was to run only for the rounding, s. */
+    private static final double SCRAP = 1e-9;
+    /** Times its inductance, a coil's current stays as it is for as long as anyone waits. */
+    private static final double HOLDING = 1e9;
     /** Longest a step of the grid's can look ahead, s. */
     private static final double AHEAD = 0.06;
 
     private final Inductor coil;
+    private final double henries;
     private MagneticTape tape;
     private boolean recording;
     private double speed;
     private double place;
+    private double toRun = Double.POSITIVE_INFINITY;
     private double lastCurrent;
 
     /** @param coil the head's inductance, in series with it, its current counted towards here */
     public TapeHead(int negative, int positive, Inductor coil) {
         super(negative, positive, 0);
         this.coil = coil;
+        henries = coil.inductance();
     }
 
     /**
@@ -77,6 +84,26 @@ public class TapeHead extends VoltageSource {
         this.place = place;
         this.speed = tape == null ? 0 : Math.max(0, speed);
         this.recording = recording;
+    }
+
+    /**
+     * Has the tape run for {@code seconds} more, from the start of the next step, and then wait. For the head no time goes by while
+     * it waits: it induces what it did last, and its coil's current stays what it was. So whoever takes the pieces between the
+     * waits one after another finds no seam between them, on the wires or on the tape. Only between advances.
+     */
+    public void letRun(double seconds) {
+        toRun = seconds;
+        hold(false);
+    }
+
+    /** Before an advance ({@code true}) and after it: what is outside goes by the coil as it is, not as it waits. */
+    public void hold(boolean advancing) {
+        coil.setInductance(advancing && !(toRun > 0) ? HOLDING * henries : henries);
+    }
+
+    /** How much longer the tape is to run before it waits, s; infinite when nobody has it wait. */
+    public double toRun() {
+        return toRun;
     }
 
     /** The cell in the gap. */
@@ -94,20 +121,25 @@ public class TapeHead extends VoltageSource {
 
     @Override
     protected void startIteration(double dt) {
-        double e = 0;
-        if (playing()) {
-            double run = speed * dt, end = place + run;
+        if (!playing()) {
+            setVoltage(0);
+        } else if (toRun > 0) {
+            double run = speed * Math.min(dt, toRun), end = place + run;
             // (a step that takes in several cells has what they come to between them, not the last one's slope)
-            e = LINKAGE * (run <= 1.01 ? speed * tape.slope(end) : (tape.at(end) - tape.at(place)) / dt);
+            setVoltage(LINKAGE * (run <= 1.01 ? speed * tape.slope(end) : (tape.at(end) - tape.at(place)) / run * speed));
         }
-        setVoltage(e);
     }
 
     @Override
     protected void stepFinished(double dt) {
         double i = coil.current();
-        if (moving()) {
-            double to = Math.min(MagneticTape.LENGTH, place + speed * dt);
+        double ran = Math.min(dt, toRun);
+        if (toRun > 0) {
+            toRun = toRun - dt > SCRAP ? toRun - dt : 0;
+            hold(true);
+        }
+        if (moving() && ran > 0) {
+            double to = Math.min(MagneticTape.LENGTH, place + speed * ran);
             if (recording) {
                 for (int cell = (int) Math.floor(place) + 1; cell <= to; cell++) {
                     double at = lastCurrent + (i - lastCurrent) * (cell - place) / (to - place);

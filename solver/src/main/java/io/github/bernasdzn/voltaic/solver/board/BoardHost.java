@@ -20,6 +20,7 @@ package io.github.bernasdzn.voltaic.solver.board;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Network;
+import io.github.bernasdzn.voltaic.solver.grid.device.TapeHeadDevice;
 import io.github.bernasdzn.voltaic.solver.lockstep.LockstepSimulator;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -120,13 +121,12 @@ public final class BoardHost {
             }
         }
         keepStep(present);
-        Set<Network> looked = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (BoardDevice b : present) {
-            if (b.running() && b.network() != null && looked.add(b.network())) {
-                b.network().prepareDrivingPoints(b.network().timeCovered(BoardDevice.EXCHANGE_SECONDS));
-            }
-            b.readGrid();
-        }
+        // (in this order a network is looked at once for each time scale that any of them goes by, mostly one)
+        List<BoardDevice> looking = new ArrayList<>(present);
+        looking.sort(java.util.Comparator.comparingDouble(b -> b.running() && b.network() != null ? b.scale() : 0));
+        looking.forEach(BoardDevice::readGrid);
+        Map<TapeHeadDevice, Set<LockstepSimulator.Board>> tapes = runningTapes();
+        Set<LockstepSimulator.Board> held = keepTapesInStep(tapes);
         Map<BoardBus, List<BoardDevice>> buses = new IdentityHashMap<>();
         for (BoardDevice b : present) {
             LockstepSimulator.Board e = running.get(b);
@@ -137,7 +137,7 @@ public final class BoardHost {
             if (e != null && e.inRound()) {
                 continue;
             }
-            if (e != null && b.waitsForGrid(e.keepsStep())) {
+            if (e != null && (held.contains(e) || b.waitsForGrid(e.keepsStep()))) {
                 e.setMains(0, 0);
                 continue;
             }
@@ -151,7 +151,7 @@ public final class BoardHost {
             if (e.inRound()) {
                 return;
             }
-            if (boards.stream().anyMatch(b -> b.waitsForGrid(e.keepsStep()))) {
+            if (held.contains(e) || boards.stream().anyMatch(b -> b.waitsForGrid(e.keepsStep()))) {
                 e.setMains(0, 0);
                 return;
             }
@@ -159,8 +159,80 @@ public final class BoardHost {
             BoardDevice b = boards.stream().min(java.util.Comparator.comparingDouble(BoardDevice::mains)).get();
             e.setMains(b.mains(), b.network() == null ? 0 : b.network().frequency());
         });
+        tapes.forEach((head, boards) -> {
+            if (Collections.disjoint(boards, held)) {
+                boards.forEach(e -> e.setMains(BoardDevice.EXCHANGE_SECONDS, 0));
+            }
+        });
         syncStations(present);
         radio.exchange(time, lastDt);
+    }
+
+    /** The tapes that run past a head on a running board's pins, each with all the boards that are to keep step with it. */
+    private Map<TapeHeadDevice, Set<LockstepSimulator.Board>> runningTapes() {
+        Map<TapeHeadDevice, Set<LockstepSimulator.Board>> tapes = new IdentityHashMap<>();
+        Set<Network> on = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Device d : grid.devices()) {
+            if (d instanceof TapeHeadDevice head && head.network() != null) {
+                if (head.isRunning()) {
+                    on.add(head.network());
+                } else {
+                    head.letRun(Double.POSITIVE_INFINITY);
+                }
+            }
+        }
+        if (on.isEmpty()) {
+            return tapes;
+        }
+        running.forEach((b, e) -> {
+            if (on.contains(b.network())) {
+                b.runningTapes().forEach(head -> tapes.computeIfAbsent(head, k -> new java.util.HashSet<>()).addAll(e.inStep()));
+            }
+        });
+        for (Device d : grid.devices()) {
+            if (d instanceof TapeHeadDevice head && !tapes.containsKey(head)) {
+                head.letRun(Double.POSITIVE_INFINITY);
+            }
+        }
+        return tapes;
+    }
+
+    /**
+     * Has each of those tapes run just as long as its boards do. On a busy server a board covers a part of a tick, and
+     * another time it makes up for that; the tape, which runs by the network's time, went on without it, and what the board
+     * said meanwhile was never written, or what the tape said never heard: a computer saved its programs full of holes,
+     * and when it was to load one it waited for ever for a start that it couldn't make out. So they take turns: all have a tick, and
+     * the next only when all are through with it. Behind the game they fall together.
+     *
+     * @return the boards that are to wait
+     */
+    private Set<LockstepSimulator.Board> keepTapesInStep(Map<TapeHeadDevice, Set<LockstepSimulator.Board>> tapes) {
+        Set<LockstepSimulator.Board> held = new java.util.HashSet<>();
+        if (tapes.isEmpty()) {
+            return held;
+        }
+        running.forEach((b, e) -> {
+            if (e.inRound() || b.waitsForGrid(e.keepsStep())) {
+                held.add(e);
+            }
+        });
+        for (boolean more = true; more; ) {
+            more = false;
+            for (var t : tapes.entrySet()) {
+                double left = t.getKey().toRun();
+                if (left > 0 && left < Double.POSITIVE_INFINITY || !Collections.disjoint(t.getValue(), held)) {
+                    more |= held.addAll(t.getValue());
+                }
+            }
+        }
+        tapes.forEach((head, boards) -> {
+            if (Collections.disjoint(boards, held)) {
+                head.letRun(BoardDevice.EXCHANGE_SECONDS);
+            } else if (head.toRun() == Double.POSITIVE_INFINITY) {
+                head.letRun(0);
+            }
+        });
+        return held;
     }
 
     /** Has the simulator run a board's circuit, which for one on a bus is that of all boards there. */

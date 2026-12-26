@@ -38,6 +38,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /** Boards on a bus are one circuit: pins of one name are one wire, with no tick between them, and the rest are posts. */
@@ -115,9 +116,14 @@ class BoardBusTest {
 
     private void run(int ticks) {
         for (int i = 0; i < ticks; i++) {
+            beforeTick.run();
             host.tick(BoardDevice.EXCHANGE_SECONDS);
         }
     }
+
+    private Runnable beforeTick = () -> {};
+    /** Ticks to wait for a line on the screen. */
+    private int patience = 200;
 
     @Test
     void aSignalCrossesABusAtOnce() {
@@ -350,6 +356,37 @@ class BoardBusTest {
         waitFor(screen, "READY.");
     }
 
+    /** With a newer BASIC than it was saved with, the processor went on in the middle of something else, and the computer hung. */
+    @Test
+    void withAnotherProgramMemoryTheComputerStartsAfresh() throws IOException {
+        List<BoardDesign> boards = new ArrayList<>();
+        for (String n : List.of("processor", "memory", "program", "clock", "regulators")) {
+            boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve("voltaic65_" + n + ".pcb")).trim()));
+        }
+        String program = boards.get(2).encode();
+        BoardDesign other = BoardDesign.decode(program.replace(",BASIC;", ",OUTPOST;"));
+        assertFalse(program.equals(other.encode()));
+        List<BoardDesign> before = new ArrayList<>(boards);
+        before.set(2, other);
+        byte[] standing = null;
+        for (List<BoardDesign> its : List.of(before, boards)) {
+            world();
+            LedScreen screen = new LedScreen(2, 1, Programs.font());
+            plugIn(its, screen, new Keyboard());
+            assertTrue(standing == null || !bus.goOnFrom(standing));
+            ((SignalSourceDevice) supply).setWaveform(Waveform.dc(10));
+            wire(supply, 0, on.get(4), "RAW");
+            wire(supply, 1, on.get(4), "GND");
+            if (standing == null) {
+                run(20);
+                standing = bus.standing();
+                assertTrue(standing.length > 32768, "its memory is in it");
+            } else {
+                waitFor(screen, "READY.");
+            }
+        }
+    }
+
     /** The volts of a factory's computer come from a dynamo, whose armature has a current that won't be stopped: not by a world loaded again either. */
     @Test
     void theComputerGoesOnOnItsDynamo() throws IOException {
@@ -490,29 +527,59 @@ class BoardBusTest {
     /** A program goes to a tape recorder's head through the tape board, and comes back: levels out, a coil's millivolts back. */
     @Test
     void aProgramComesBackFromATape() throws IOException {
-        List<BoardDesign> boards = new ArrayList<>();
-        for (String n : List.of("processor", "memory", "program", "clock", "tape")) {
-            boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve("voltaic65_" + n + ".pcb")).trim()));
+        saveAndLoad(() -> {});
+    }
+
+    /**
+     * Neither the computer nor the wires to the recorder get their tick done in a tick, and each a different part of it every
+     * time: the tape waits for them, and not a bit is lost.
+     */
+    @Test
+    void aBusyServerLosesNothingOfATape() throws IOException {
+        Random chance = new Random(65);
+        patience = 5000;
+        saveAndLoad(() -> {
+            host.simulator().setBudgetNanos(chance.nextInt(4) == 0 ? Long.MAX_VALUE : 1_000_000L * (1 + chance.nextInt(8)));
+            grid.setBudgetNanos(chance.nextInt(4) == 0 ? 1 : Long.MAX_VALUE);
+        });
+    }
+
+    /** A tape that says nothing BASIC can read: it says that it listens, and when that was all, that it found nothing. */
+    @Test
+    void loadingFromATapeWithoutAProgramComesToAnEnd() throws IOException {
+        TapeHeadDevice head = computerWithATape();
+        MagneticTape tone = new MagneticTape();
+        for (int cell = 0; cell < MagneticTape.CELLS_PER_SECOND; cell++) {
+            tone.write(cell, cell / 7 % 2 == 0 ? 1 : -1);
         }
-        LedScreen screen = new LedScreen(2, 2, Programs.font());
-        Keyboard keyboard = new Keyboard();
-        plugIn(boards, screen, keyboard);
-        BoardDevice card = on.get(4);
-        wire(supply, 0, on.get(1), "VCC");
-        wire(supply, 1, on.get(1), "GND");
-        TapeHeadDevice head = add(new TapeHeadDevice(SUPPLY + 1));
-        wire(head, TapeHeadDevice.RECORD, card, "REC");
-        wire(head, TapeHeadDevice.PLAY, card, "PLAY");
-        wire(head, TapeHeadDevice.COMMON, card, "GND");
+        keyboard.feed("load \"sum\"\r");
+        waitFor(screen, "PRESS PLAY ON THE TAPE");
+        run(20);
+        assertFalse(screen.text().contains("LISTENING"));
+        head.run(tone, 0, MagneticTape.CELLS_PER_SECOND, false);
+        waitFor(screen, "LISTENING");
+        run(200);
+        assertFalse(screen.text().contains("NOT FOUND"), "ten seconds are not over");
+        waitFor(screen, "NOT FOUND ON THE TAPE");
+        keyboard.feed("print 6*7\r");
+        waitFor(screen, "42");
+    }
+
+    /**
+     * Has BASIC save a program on a tape, forget it, load it and run it; {@code tick} goes before each of the game's while the tape turns.
+     * There is one of its name among the computer's own, but in quotes the one on the tape is meant.
+     */
+    private void saveAndLoad(Runnable tick) throws IOException {
+        TapeHeadDevice head = computerWithATape();
         MagneticTape tape = new MagneticTape();
-        waitFor(screen, "READY.");
-        keyboard.feed("10 print 6*7\rsave \"sum\"\r");
+        keyboard.feed("10 print 6*7\rsave \"snake\"\r");
         waitFor(screen, "PRESS RECORD, THEN RETURN");
         head.run(tape, 0, MagneticTape.CELLS_PER_SECOND, true);
         keyboard.feed("\r");
+        beforeTick = tick;
         waitFor(screen, "SAVED. PRESS STOP");
         head.run(tape, 0, 0, false);
-        keyboard.feed("new\rcls\rrun\rload \"sum\"\r");
+        keyboard.feed("new\rcls\rrun\rload \"snake\"\r");
         waitFor(screen, "PRESS PLAY ON THE TAPE");
         head.run(tape, 0, MagneticTape.CELLS_PER_SECOND, false);
         waitFor(screen, "LOADING.");
@@ -521,6 +588,53 @@ class BoardBusTest {
         keyboard.feed("run\r");
         waitFor(screen, "42");
         on.forEach(b -> assertFalse(b.burnt(), () -> b.design().name() + ": " + b.burnCause()));
+    }
+
+    private LedScreen screen;
+    private Keyboard keyboard;
+
+    /** The least of the computer's cards that BASIC and the tape need, ready for a line, and the head of a recorder on the tape's. */
+    private TapeHeadDevice computerWithATape() throws IOException {
+        List<BoardDesign> boards = new ArrayList<>();
+        for (String n : List.of("processor", "memory", "program", "clock", "tape")) {
+            boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve("voltaic65_" + n + ".pcb")).trim()));
+        }
+        screen = new LedScreen(2, 2, Programs.font());
+        keyboard = new Keyboard();
+        plugIn(boards, screen, keyboard);
+        BoardDevice card = on.get(4);
+        wire(supply, 0, on.get(1), "VCC");
+        wire(supply, 1, on.get(1), "GND");
+        TapeHeadDevice head = add(new TapeHeadDevice(SUPPLY + 1));
+        wire(head, TapeHeadDevice.RECORD, card, "REC");
+        wire(head, TapeHeadDevice.PLAY, card, "PLAY");
+        wire(head, TapeHeadDevice.COMMON, card, "GND");
+        waitFor(screen, "READY.");
+        return head;
+    }
+
+    /**
+     * In a tick that has no time but for a step, that may be the microsecond of a clock's edge: what the chips draw then is no
+     * measure of what they draw. The supply's volts once fell for it in the next tick, and the computer started over.
+     */
+    @Test
+    void aScrapOfATickIsNoStrainOnTheSupply() throws IOException {
+        TapeHeadDevice head = computerWithATape();
+        keyboard.feed("10 poke $8301,2: goto 10\rrun\r"); // (the port sends its tone)
+        waitFor(screen, "RUN");
+        head.run(new MagneticTape(), 0, MagneticTape.CELLS_PER_SECOND, true); // (which has the board take short steps)
+        run(20);
+        double least = 5;
+        int scraps = 0;
+        for (int i = 0; i < 2500; i++) {
+            if (bus.circuit().advance(BoardDevice.EXCHANGE_SECONDS, System.nanoTime()).covered() < 1e-6) {
+                scraps++;
+                bus.circuit().advance(2e-5, Long.MAX_VALUE);
+                least = Math.min(least, bus.wireVoltage("+5V"));
+            }
+        }
+        assertTrue(scraps > 20, "scraps: " + scraps);
+        assertEquals(5, least, 0.1);
     }
 
     /** The game is saved and left while a program runs, and it goes on where it was when the world is there again. */
@@ -581,7 +695,7 @@ class BoardBusTest {
 
     /** Runs until {@code text} is a line on the screen. */
     private void waitFor(LedScreen screen, String text) {
-        for (int i = 0; i < 200; i++) {
+        for (int i = 0; i < patience; i++) {
             run(1);
             if (screen.text().lines().anyMatch(text::equals)) {
                 return;

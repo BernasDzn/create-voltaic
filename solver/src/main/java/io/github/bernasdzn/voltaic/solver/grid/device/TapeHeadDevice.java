@@ -47,6 +47,7 @@ public class TapeHeadDevice extends Device {
     private double place;
     private double speed;
     private boolean recording;
+    private double toRun = Double.POSITIVE_INFINITY;
     private double square, span;
     private double level, current;
 
@@ -72,6 +73,7 @@ public class TapeHeadDevice extends Device {
         coil = circuit.add(new Inductor(a, b, HENRIES, 0, false));
         head = circuit.add(new TapeHead(t[COMMON], b, coil));
         head.run(tape, place, speed, recording);
+        head.letRun(toRun);
         circuit.keepAwake(hot);
         circuit.keepAwake(a);
         circuit.keepAwake(b);
@@ -98,6 +100,22 @@ public class TapeHeadDevice extends Device {
         }
     }
 
+    /**
+     * Has the tape run for {@code seconds} more of the network's time and then wait, for a circuit on these wires that keeps its
+     * own time and is still busy with what it had of the tape; infinite, it waits for nobody. Only between ticks.
+     */
+    public void letRun(double seconds) {
+        toRun = seconds;
+        if (head != null) {
+            head.letRun(seconds);
+        }
+    }
+
+    /** How much longer it is to run before it waits, s. */
+    public double toRun() {
+        return toRun;
+    }
+
     /** Whether the head is there to be listened to: a tape is on it, moving or not. */
     private boolean playing() {
         return tape != null && !recording;
@@ -116,8 +134,15 @@ public class TapeHeadDevice extends Device {
     }
 
     @Override
+    protected void beforeStep(double dt) {
+        head.hold(true);
+    }
+
+    @Override
     protected void afterStep(double dt) {
+        head.hold(false);
         place = head.place();
+        toRun = head.toRun();
         level = span > 0 ? Math.sqrt(square / span) : 0;
         current = coil.current();
         square = span = 0;

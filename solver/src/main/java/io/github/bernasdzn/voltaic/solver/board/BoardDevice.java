@@ -415,11 +415,23 @@ public final class BoardDevice extends Device {
      * {@link #exchange}: read after a neighbour had swapped, a pin judged a voltage that came
      * through the neighbour's tick-long 3 kohm against the 9 ohm it switched to after, and a
      * data receiver burnt on a tone detector's 8 V that couldn't drive a milliamp into it.
-     * The network has been looked at already ({@link Network#prepareDrivingPoints}).
      */
     void readGrid() {
+        if (running() && network() != null) {
+            network().prepareDrivingPoints(scale());
+        }
         look();
         gridRead = true;
+    }
+
+    /**
+     * The time scale to look at the network with: how long it ran since they last swapped, at most a tick, as the currents
+     * that go with what is seen are means over that. A network that got a hundredth of its last tick done, after whole ones
+     * that a board behind it hadn't answered yet, was judged by that scrap: the coil of a tape's head seemed twenty times what
+     * it is over a tick, and what the tape had said was thrown away as wrong.
+     */
+    double scale() {
+        return heardFor > 0.99 * EXCHANGE_SECONDS ? EXCHANGE_SECONDS : heardFor > 0 ? heardFor : network().timeCovered(EXCHANGE_SECONDS);
     }
 
     @Override
@@ -430,8 +442,11 @@ public final class BoardDevice extends Device {
     /** Reads the grid as soon as it is solved, on the thread that did; {@link #readGrid} then finds it read, if nothing has changed since. */
     @Override
     protected void lookAtNetwork() {
-        network().prepareDrivingPoints(network().timeCovered(EXCHANGE_SECONDS));
-        look();
+        // (the few that go by another time scale on a busy server have their look later: each is as dear as all of the others')
+        if (scale() == network().timeCovered(EXCHANGE_SECONDS)) {
+            network().prepareDrivingPoints(scale());
+            look();
+        }
     }
 
     private void look() {
@@ -518,9 +533,6 @@ public final class BoardDevice extends Device {
         double[][] boardSide = this.boardSide;
         this.boardSide = null;
         if (!gridRead) {
-            if (network() != null) {
-                network().prepareDrivingPoints(network().timeCovered(EXCHANGE_SECONDS));
-            }
             readGrid();
         }
         gridRead = false;
@@ -1243,9 +1255,26 @@ public final class BoardDevice extends Device {
 
     /** Whether pin {@code pin} is on the head of a tape that is running: recording what the pin says, or playing to it. */
     private boolean tapeRuns(int pin) {
+        return runningTape(pin) != null;
+    }
+
+    /** The heads of the running tapes that record what a pin of the board's says, or play to one. */
+    java.util.List<TapeHeadDevice> runningTapes() {
+        java.util.List<TapeHeadDevice> out = new java.util.ArrayList<>();
+        for (int i = 0; i < pins; i++) {
+            BoardDesign.PinKind kind = design().pins().get(i).kind();
+            TapeHeadDevice head = kind == BoardDesign.PinKind.IN || kind == BoardDesign.PinKind.OUT ? runningTape(i) : null;
+            if (head != null && !out.contains(head)) {
+                out.add(head);
+            }
+        }
+        return out;
+    }
+
+    private TapeHeadDevice runningTape(int pin) {
         Network n = network();
         if (n == null) {
-            return false;
+            return null;
         }
         follow(n);
         if (tapes[pin] == null) {
@@ -1261,10 +1290,10 @@ public final class BoardDevice extends Device {
         }
         for (TapeHeadDevice head : tapes[pin]) {
             if (head.isRunning() && head.isRecording() == (design().pins().get(pin).kind() == BoardDesign.PinKind.OUT)) {
-                return true;
+                return head;
             }
         }
-        return false;
+        return null;
     }
 
     private boolean hasSerialPort() {
