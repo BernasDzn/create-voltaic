@@ -13,7 +13,7 @@ room: 3, 4, 4, 58, 7
 yaw: 24
 ```
 
-Raw metal and charcoal go in. The computer has ingots, sheets and brass made of them, as much of each as you say, and nobody has to switch anything on. It is 70 blocks long and 30 deep, and it wants flat ground.
+Raw metal and charcoal go in. The computer has ingots, sheets and brass made of them, as much of each as you say, and nobody has to switch anything on. It is 70 blocks long and 30 deep, and it wants flat ground. One of them is enough for 256 blocks around: two would hear each other's Redstone Links.
 
 ## Place it and watch
 
