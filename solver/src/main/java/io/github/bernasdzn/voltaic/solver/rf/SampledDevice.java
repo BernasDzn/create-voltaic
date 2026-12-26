@@ -38,8 +38,21 @@ import io.github.bernasdzn.voltaic.solver.Stamper;
  */
 public class SampledDevice extends Element {
     public static final int SAMPLES = 16;
+    /**
+     * Below these volts of carrier between its terminals, a device is sampled at 4 and at 8 points of the cycle. What n
+     * points miss are the harmonics of its current from the (n-1)th up, which die away with that power of the carrier over a
+     * junction's 50 mV (two times kT/q): at these limits that is under a thousandth of the fundamental. A board's detector or
+     * mixer takes all 16; the transistors around it, which the carrier hardly reaches, don't.
+     */
+    private static final double FAINT = 5e-3, SMALL = 40e-3;
     /** Newton has settled once no node moves more than this between iterations (volts, fraction). */
     private static final double TOL = 1e-5, REL = 1e-4;
+    /**
+     * Volts between two terminals, mean or carrier, over which the lines drawn at the last evaluation still hold: on an
+     * exponential junction they are then off by a few millionths of its current. A transistor that amplifies microvolts
+     * is drawn once and for all.
+     */
+    private static final double HOLD = 1e-4;
     private static final double[] COS = new double[SAMPLES];
     private static final double[] SIN = new double[SAMPLES];
 
@@ -56,11 +69,15 @@ public class SampledDevice extends Element {
     private final double[] v, cur, g;
     /** Mean (baseband) and fundamental current into each terminal. */
     private final double[] ib, ii, iq;
+    /** The same at the end of the step, and how far the volts are from where those were worked out. */
+    private final double[] nowB, nowI, nowQ, off;
     /** 3n x 3n Jacobian, rows and columns ordered b0..bn-1, i0.., q0... */
     private final double[] jac;
     /** Per conductance entry, its sums over the cycle of g, g cos, g sin, g cos^2, g cos sin, g sin^2. */
     private final double[] mom;
     private double lastScale = -1;
+    /** From one sample to the next: 1, 2 or 4 of the 16. */
+    private int stride = 1;
     private double power;
 
     public SampledDevice(Characteristic law, int[] baseband, int[] inPhase, int[] quadrature) {
@@ -80,6 +97,10 @@ public class SampledDevice extends Element {
         ib = new double[n];
         ii = new double[n];
         iq = new double[n];
+        nowB = new double[n];
+        nowI = new double[n];
+        nowQ = new double[n];
+        off = new double[3 * n];
         jac = new double[9 * n * n];
         mom = new double[6 * n * n];
     }
@@ -102,6 +123,47 @@ public class SampledDevice extends Element {
     }
 
     @Override
+    protected boolean bypassable() {
+        return true;
+    }
+
+    @Override
+    protected boolean stillLinear() {
+        for (int k = 0; k < 3; k++) {
+            double first = volts(k * n) - last[k * n];
+            for (int t = 1; t < n; t++) {
+                if (!(Math.abs(volts(k * n + t) - last[k * n + t] - first) <= HOLD)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** The currents along the lines drawn at the last evaluation, at the volts now. */
+    @Override
+    protected void calculateCurrent() {
+        int n3 = 3 * n;
+        boolean moved = false;
+        for (int c = 0; c < n3; c++) {
+            off[c] = volts(c) - last[c];
+            moved |= off[c] != 0;
+        }
+        for (int t = 0; t < n; t++) {
+            nowB[t] = ib[t];
+            nowI[t] = ii[t];
+            nowQ[t] = iq[t];
+            if (moved) {
+                for (int c = 0; c < n3; c++) {
+                    nowB[t] += jac[t * n3 + c] * off[c];
+                    nowI[t] += jac[(n + t) * n3 + c] * off[c];
+                    nowQ[t] += jac[(2 * n + t) * n3 + c] * off[c];
+                }
+            }
+        }
+    }
+
+    @Override
     protected void doStep(Stamper s, Iteration it) {
         int n3 = 3 * n;
         boolean moved = false;
@@ -119,6 +181,9 @@ public class SampledDevice extends Element {
         if (moved) {
             it.notConverged();
         }
+        // within a step only ever more of them, so that Newton doesn't chase a law that changes to and fro
+        int fits = stride();
+        stride = it.index() == 0 ? fits : Math.min(stride, fits);
         java.util.Arrays.fill(ib, 0);
         java.util.Arrays.fill(ii, 0);
         java.util.Arrays.fill(iq, 0);
@@ -129,7 +194,7 @@ public class SampledDevice extends Element {
         // voltage weights: b -> 1, i -> cos, q -> -sin
         // so every Jacobian entry is a weighted mean of g over the cycle: of g, g cos,
         // g sin, g cos^2, g cos sin and g sin^2 (accumulated here, spread out below)
-        for (int m = 0; m < SAMPLES; m++) {
+        for (int m = 0; m < SAMPLES; m += stride) {
             double c = COS[m], sn = SIN[m];
             for (int t = 0; t < n; t++) {
                 v[t] = vb[t] + vi[t] * c - vq[t] * sn;
@@ -175,7 +240,7 @@ public class SampledDevice extends Element {
                 jac[rq + 2 * n + u] = 2 * gss;
             }
         }
-        double inv = 1.0 / SAMPLES;
+        double inv = (double) stride / SAMPLES;
         for (int t = 0; t < n; t++) {
             ib[t] *= inv;
             ii[t] *= inv;
@@ -209,14 +274,23 @@ public class SampledDevice extends Element {
         }
     }
 
+    private int stride() {
+        double largest = 0;
+        for (int t = 1; t < n; t++) {
+            double i = vi[t] - vi[0], q = vq[t] - vq[0];
+            largest = Math.max(largest, i * i + q * q);
+        }
+        return largest < FAINT * FAINT ? 4 : largest < SMALL * SMALL ? 2 : 1;
+    }
+
     /** Mean current into terminal {@code t} (baseband). */
     public double meanCurrent(int t) {
-        return ib[t];
+        return nowB[t];
     }
 
     /** Envelope of the carrier current into terminal {@code t}: amplitude, peak amps. */
     public double carrierCurrent(int t) {
-        return Math.hypot(ii[t], iq[t]);
+        return Math.hypot(nowI[t], nowQ[t]);
     }
 
     /** Mean power the device takes over a carrier cycle, watts. */
@@ -235,6 +309,6 @@ public class SampledDevice extends Element {
 
     @Override
     public double current() {
-        return ib[reported];
+        return nowB[reported];
     }
 }

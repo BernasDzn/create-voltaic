@@ -665,11 +665,15 @@ abstract class PartModel {
         final double pickup;
         final double dropout;
 
-        Coil(Circuit c, int a, int b, double volts, double watts, double timeConstant) {
+        /**
+         * @param damped on a board with a carrier: a coil whose transistor is off hangs on next to nothing there, and
+         *               the trapezoidal rule rings on it without end, which keeps the whole board at tiny steps
+         */
+        Coil(Circuit c, int a, int b, double volts, double watts, double timeConstant, boolean damped) {
             double r = volts * volts / watts;
             int mid = c.addNode();
             winding = c.add(new Resistor(a, mid, r));
-            inductance = c.add(new Inductor(mid, b, r * timeConstant));
+            inductance = c.add(new Inductor(mid, b, r * timeConstant, 0, damped ? Boolean.FALSE : null));
             pickup = 0.7 * volts / r;
             dropout = 0.25 * volts / r;
         }

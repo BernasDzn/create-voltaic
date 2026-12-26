@@ -564,7 +564,7 @@ public final class Board {
         pushSurroundings();
         chips = !fittings.isEmpty() || all.stream().anyMatch(Board::hasChip);
         plain = all.stream().allMatch(Board::isPlain);
-        circuit.setHoldsLinear(plane == null);
+        circuit.setHoldsLinear(true);
         if (plane == null && !chips && hasTank(d)) {
             circuit.setIntegration(Circuit.Integration.TRAPEZOIDAL);
             circuit.setStepTolerance(TANK_TOLERANCE, 0.0002);
@@ -1290,7 +1290,7 @@ public final class Board {
                 yield model(index, new PartModel.FuseLink(f));
             }
             case RELAY, RELAY_DPDT -> {
-                PartModel.Coil coil = new PartModel.Coil(circuit, n[0], n[1], v, RELAY_COIL_WATTS, 0.005);
+                PartModel.Coil coil = new PartModel.Coil(circuit, n[0], n[1], v, RELAY_COIL_WATTS, 0.005, plane != null);
                 int poles = p.kind() == BoardDesign.Kind.RELAY ? 1 : 2;
                 Switch[] no = new Switch[poles], nc = new Switch[poles];
                 for (int k = 0; k < poles; k++) {
@@ -1315,8 +1315,8 @@ public final class Board {
                 yield model(index, new PartModel.Sounder(contact, winding, BUZZER_COIL_WATTS));
             }
             case DISPLAY -> model(index, new PartModel.Stepper(
-                new PartModel.Coil(circuit, n[0], n[1], v, 1, 0.01),
-                new PartModel.Coil(circuit, n[0], n[2], v, 1, 0.01)));
+                new PartModel.Coil(circuit, n[0], n[1], v, 1, 0.01, plane != null),
+                new PartModel.Coil(circuit, n[0], n[2], v, 1, 0.01, plane != null)));
             case VARCAP -> n[0] == n[1] ? null : cap(n[0], n[1], v * tuned(ctl), index);
             case COIL -> n[0] == n[1] ? null : ind(n[0], n[1], v * tuned(ctl), index);
             case COUPLER -> {
@@ -1429,7 +1429,7 @@ public final class Board {
             case COHERER -> {
                 Resistor filings = res(n[0], n[1], PartModel.Coherer.LOOSE_OHMS);
                 EnvResistor env = plane != null ? plane.lastMirror : null;
-                PartModel.Coil tapper = new PartModel.Coil(circuit, n[2], n[3], v, TAPPER_WATTS, 0.004);
+                PartModel.Coil tapper = new PartModel.Coil(circuit, n[2], n[3], v, TAPPER_WATTS, 0.004, plane != null);
                 yield model(index, new PartModel.Coherer(filings, env, tapper, TAPPER_WATTS));
             }
             default -> {
@@ -2291,10 +2291,12 @@ public final class Board {
             meanEdgePower[e] = src.time > 0 ? (src.energy - src.square * rg) / src.time : 0;
             src.charge = src.time = src.energy = src.square = 0;
             double rb = without(parallel[e], rg);
-            src.setOwnResistance(rb);
             if (Double.isNaN(rb)) {
+                // (nor is it told so: a detector's output, whose lines at the very end of the tick said nothing that makes
+                // sense, was silent for a tick or three every time that happened)
                 continue;
             }
+            src.setOwnResistance(rb);
             // the edge sits at Vg + i Rg; the board alone would hold it at that plus i Rb.
             // A board makes no voltage of its own beyond what its sources and charged parts
             // hold: anything far past them is rounding, magnified by a large Rb

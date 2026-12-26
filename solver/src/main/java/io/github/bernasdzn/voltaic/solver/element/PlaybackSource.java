@@ -42,6 +42,12 @@ public class PlaybackSource extends VoltageSource {
     private static final double STEP = 1.0 / RATE;
     /** Smallest swing (peak, volts) worth sending. */
     public static final double MIN_SWING = 1e-5;
+    /**
+     * And the smallest part of the level it rides on: a circuit is solved to so many digits, and what the last of
+     * them do from step to step is no sound. A detector that stood at 6 V with no station on the air went on in
+     * sound-sized steps for the tenths of a millivolt that this comes to.
+     */
+    private static final double GRAIN = 1e-4;
     /** How long a side keeps stepping finely after its last swing, so the next one is caught whole. */
     private static final double HOLD = 0.25;
 
@@ -93,11 +99,27 @@ public class PlaybackSource extends VoltageSource {
     public void setOwnResistance(double ohms) {
         // what was recorded since the last take counted the branch current through the old
         // resistance: if the side has changed under it (a board powering up, a switch), that
-        // recording is no open-circuit voltage of anything, so it isn't sent
-        if (recN > 0 && !(ohms < 10 * ownResistance && ownResistance < 10 * ohms)) {
+        // recording is no open-circuit voltage of anything, so it isn't sent. Unless it hardly matters: an
+        // emitter follower's few ohms are what the end of the tick made of them, now 0.3 and then 60, but at the
+        // microamps it gives that is nothing beside what it says
+        if (recN > 0 && !(ohms < 10 * ownResistance && ownResistance < 10 * ohms)
+            && !((most - least) * Math.abs(ohms - ownResistance) < 0.1 * recorded())) {
             stale = true;
         }
         ownResistance = ohms;
+    }
+
+    /** The least and the most current in the branch over the recording. */
+    private double least, most;
+
+    /** How many volts there are between the highest and the lowest of the recording. */
+    private double recorded() {
+        double lo = recV[0], hi = lo;
+        for (int k = 1; k < recN; k++) {
+            lo = Math.min(lo, recV[k]);
+            hi = Math.max(hi, recV[k]);
+        }
+        return hi - lo;
     }
 
     /** Whether the recording since the last take was made against a resistance since found wrong. */
@@ -268,6 +290,11 @@ public class PlaybackSource extends VoltageSource {
         if (recN == 0) {
             push(t - dt, v);
         }
+        if (recN <= 1) {
+            least = most = current();
+        }
+        least = Math.min(least, current());
+        most = Math.max(most, current());
         push(t, v);
     }
 
@@ -376,7 +403,7 @@ public class PlaybackSource extends VoltageSource {
         double peak = swing(out);
         // the next recording starts where this one ended
         push(t1, recV[n - 1]);
-        if (!(peak >= least) || !Double.isFinite(peak)) {
+        if (!(peak >= Math.max(least, GRAIN * Math.abs(mean))) || !Double.isFinite(peak)) {
             recordStep = STEP;
             quietFor += tickLength;
             return null;
