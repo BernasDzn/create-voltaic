@@ -305,7 +305,8 @@ def shapes(board, rails, words):
                 assert nets[lead] == n or n is None or nets[lead] is None, (board.name, p.kind, lead)
                 n = nets[lead] if n is None else n
             nets[lead] = n
-        nets.pop('NC', None)
+        if p.kind != 'RELAY':  # (there it is a contact, on chips a lead to nowhere)
+            nets.pop('NC', None)
         r = ref(LETTER.get(p.kind, 'U'))
         val = compact(value(p.val)) if p.kind in WITH_VALUE else ''
         if i in words:
@@ -634,6 +635,9 @@ def wiring(m):
             for pole in '+-':
                 if (name, pole) in n.ends and not n.rail and not m.buses and (name == 'ps' or len(n.ends) > 3):
                     first = name == 'ps'
+                    if name.endswith('_ps'):    # one of several that are alike and have nothing to do with each other: a_ps
+                        n.rail = (('+' + volts if pole == '+' else 'GND') + ' ' + name[:-3].upper(), UP if pole == '+' else DOWN)
+                        continue
                     n.rail = ((volts + '~' if ac else '+' + volts) if pole == '+' else ('0V~' if ac else 'GND') if first else f'0V ({volts})',
                               UP if pole == '+' else DOWN)
     return s, nets, devices
