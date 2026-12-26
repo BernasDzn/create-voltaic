@@ -1,8 +1,8 @@
 ---
-title: The Voltaic-65 with a radio
+title: Voltaic-65 with a radio
 group: sums
 order: 5
-icon: aerial_mast
+icon: loop_aerial
 summary: The computer hall with a mast on its roof. It talks to other computers, and gives orders to an outpost.
 tags: computer, radio, wireless, basic, station, send, message, network, remote, voltaic-65, mast
 see: ready/outpost, computers/radio, ready/voltaic65

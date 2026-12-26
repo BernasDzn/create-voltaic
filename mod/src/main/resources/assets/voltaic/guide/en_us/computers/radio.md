@@ -2,7 +2,7 @@
 title: Computers by radio
 group: use
 order: 6
-icon: aerial_mast
+icon: loop_aerial
 summary: STATION, SEND and HEARD$: one Voltaic-65 tells another something, a thousand blocks away.
 tags: radio, wireless, network, message, station, send, heard, from, sent, remote, outpost, telemetry, modem, packet, control
 see: ready/radio65, ready/outpost, radio/aerials

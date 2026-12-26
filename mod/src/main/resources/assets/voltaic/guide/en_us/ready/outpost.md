@@ -18,7 +18,7 @@ Put it at your mine, your farm or the end of your railway. It starts by itself a
 |---|---|
 | `ON 1` to `ON 8` | switches one of its eight outputs on |
 | `OFF 1` to `OFF 8` | and off |
-| `STATUS` | nothing |
+| `STATUS` | switches nothing, only asks |
 
 After each it answers with all that is on, such as `OUT 1 3 IN 8`. And when one of its eight inputs changes, it reports without being asked: `IN 8 IS ON`. It tells station 1, or whoever gave the last order.
 
