@@ -46,7 +46,7 @@ public class SampledDevice extends Element {
      */
     private static final double FAINT = 5e-3, SMALL = 40e-3;
     /** Newton has settled once no node moves more than this between iterations (volts, fraction). */
-    private static final double TOL = 1e-5, REL = 1e-4;
+    private static final double TOL = 1e-4, REL = 1e-4;
     /**
      * Volts between two terminals, mean or carrier, over which the lines drawn at the last evaluation still hold: on an
      * exponential junction they are then off by a few millionths of its current. A transistor that amplifies microvolts
@@ -73,8 +73,14 @@ public class SampledDevice extends Element {
     private final double[] nowB, nowI, nowQ, off;
     /** 3n x 3n Jacobian, rows and columns ordered b0..bn-1, i0.., q0... */
     private final double[] jac;
-    /** Per conductance entry, its sums over the cycle of g, g cos, g sin, g cos^2, g cos sin, g sin^2. */
+    /**
+     * Its sums over the cycle of g, g cos, g sin, g cos^2, g cos sin, g sin^2, per conductance among the terminals from the
+     * second on. What goes for the first follows: the currents add up to nothing, and only differences of volts count.
+     */
     private final double[] mom;
+    /** Its nodes, and which entries of the Jacobian ever were anything, between nodes that aren't the ground. */
+    private int[] rows, filled = new int[0];
+    private final boolean[] seen;
     private double lastScale = -1;
     /** From one sample to the next: 1, 2 or 4 of the 16. */
     private int stride = 1;
@@ -102,7 +108,8 @@ public class SampledDevice extends Element {
         nowQ = new double[n];
         off = new double[3 * n];
         jac = new double[9 * n * n];
-        mom = new double[6 * n * n];
+        mom = new double[6 * (n - 1) * (n - 1)];
+        seen = new boolean[9 * n * n];
     }
 
     private static int[] concat(int[] a, int[] b, int[] c) {
@@ -143,24 +150,42 @@ public class SampledDevice extends Element {
     /** The currents along the lines drawn at the last evaluation, at the volts now. */
     @Override
     protected void calculateCurrent() {
-        int n3 = 3 * n;
         boolean moved = false;
-        for (int c = 0; c < n3; c++) {
+        for (int c = 0; c < 3 * n; c++) {
             off[c] = volts(c) - last[c];
             moved |= off[c] != 0;
         }
-        for (int t = 0; t < n; t++) {
-            nowB[t] = ib[t];
-            nowI[t] = ii[t];
-            nowQ[t] = iq[t];
-            if (moved) {
-                for (int c = 0; c < n3; c++) {
-                    nowB[t] += jac[t * n3 + c] * off[c];
-                    nowI[t] += jac[(n + t) * n3 + c] * off[c];
-                    nowQ[t] += jac[(2 * n + t) * n3 + c] * off[c];
-                }
-            }
+        System.arraycopy(ib, 0, nowB, 0, n);
+        System.arraycopy(ii, 0, nowI, 0, n);
+        System.arraycopy(iq, 0, nowQ, 0, n);
+        if (moved) {
+            along(off, 1, nowB, nowI, nowQ);
         }
+    }
+
+    /** Adds {@code times} what the Jacobian makes of the volts {@code x} to the currents. */
+    private void along(double[] x, double times, double[] toB, double[] toI, double[] toQ) {
+        int n3 = 3 * n;
+        double b0 = x[0], i0 = x[n], q0 = x[2 * n], sumB = 0, sumI = 0, sumQ = 0;
+        for (int t = 1; t < n; t++) {
+            double b = 0, i = 0, q = 0;
+            int rb = t * n3, ri = (n + t) * n3, rq = (2 * n + t) * n3;
+            for (int u = 1; u < n; u++) {
+                double xb = x[u] - b0, xi = x[n + u] - i0, xq = x[2 * n + u] - q0;
+                b += jac[rb + u] * xb + jac[rb + n + u] * xi + jac[rb + 2 * n + u] * xq;
+                i += jac[ri + u] * xb + jac[ri + n + u] * xi + jac[ri + 2 * n + u] * xq;
+                q += jac[rq + u] * xb + jac[rq + n + u] * xi + jac[rq + 2 * n + u] * xq;
+            }
+            toB[t] += times * b;
+            toI[t] += times * i;
+            toQ[t] += times * q;
+            sumB += b;
+            sumI += i;
+            sumQ += q;
+        }
+        toB[0] -= times * sumB;
+        toI[0] -= times * sumI;
+        toQ[0] -= times * sumQ;
     }
 
     @Override
@@ -189,7 +214,6 @@ public class SampledDevice extends Element {
         java.util.Arrays.fill(iq, 0);
         java.util.Arrays.fill(mom, 0);
         double p = 0;
-        int nn = n * n;
         // current weights: mean -> 1, in-phase -> 2 cos, quadrature -> -2 sin
         // voltage weights: b -> 1, i -> cos, q -> -sin
         // so every Jacobian entry is a weighted mean of g over the cycle: of g, g cos,
@@ -208,39 +232,57 @@ public class SampledDevice extends Element {
                 iq[t] -= 2 * sn * ct;
                 p += v[t] * ct;
             }
-            for (int k = 0; k < nn; k++) {
-                double gk = g[k];
-                if (gk == 0) {
-                    continue;
+            for (int t = 1, o = 0; t < n; t++) {
+                for (int u = 1; u < n; u++, o += 6) {
+                    double gk = g[t * n + u];
+                    mom[o] += gk;
+                    mom[o + 1] += gk * c;
+                    mom[o + 2] += gk * sn;
+                    mom[o + 3] += gk * cc;
+                    mom[o + 4] += gk * cs;
+                    mom[o + 5] += gk * ss;
                 }
-                int o = 6 * k;
-                mom[o] += gk;
-                mom[o + 1] += gk * c;
-                mom[o + 2] += gk * sn;
-                mom[o + 3] += gk * cc;
-                mom[o + 4] += gk * cs;
-                mom[o + 5] += gk * ss;
             }
         }
-        for (int t = 0; t < n; t++) {
-            for (int u = 0; u < n; u++) {
-                int o = 6 * (t * n + u);
-                double g0 = mom[o], gc = mom[o + 1], gs = mom[o + 2], gcc = mom[o + 3], gcs = mom[o + 4],
-                    gss = mom[o + 5];
+        double inv = (double) stride / SAMPLES;
+        for (int t = 1, o = 0; t < n; t++) {
+            for (int u = 1; u < n; u++, o += 6) {
+                double g0 = inv * mom[o], gc = inv * mom[o + 1], gs = inv * mom[o + 2], gcc = 2 * inv * mom[o + 3],
+                    gcs = 2 * inv * mom[o + 4], gss = 2 * inv * mom[o + 5];
                 // rows (b, i, q) by columns (b, i, q): current weight x voltage weight x g
                 int rb = t * n3, ri = (n + t) * n3, rq = (2 * n + t) * n3;
                 jac[rb + u] = g0;
                 jac[rb + n + u] = gc;
                 jac[rb + 2 * n + u] = -gs;
                 jac[ri + u] = 2 * gc;
-                jac[ri + n + u] = 2 * gcc;
-                jac[ri + 2 * n + u] = -2 * gcs;
+                jac[ri + n + u] = gcc;
+                jac[ri + 2 * n + u] = -gcs;
                 jac[rq + u] = -2 * gs;
-                jac[rq + n + u] = -2 * gcs;
-                jac[rq + 2 * n + u] = 2 * gss;
+                jac[rq + n + u] = -gcs;
+                jac[rq + 2 * n + u] = gss;
             }
         }
-        double inv = (double) stride / SAMPLES;
+        // the first terminal's: its column makes each row come to nothing, its row each column
+        for (int r = 0; r < n3; r++) {
+            if (r % n != 0) {
+                for (int k = 0; k < n3; k += n) {
+                    double sum = 0;
+                    for (int u = 1; u < n; u++) {
+                        sum += jac[r * n3 + k + u];
+                    }
+                    jac[r * n3 + k] = -sum;
+                }
+            }
+        }
+        for (int k = 0; k < n3; k += n) {
+            for (int c = 0; c < n3; c++) {
+                double sum = 0;
+                for (int t = 1; t < n; t++) {
+                    sum += jac[(k + t) * n3 + c];
+                }
+                jac[k * n3 + c] = -sum;
+            }
+        }
         for (int t = 0; t < n; t++) {
             ib[t] *= inv;
             ii[t] *= inv;
@@ -248,9 +290,6 @@ public class SampledDevice extends Element {
         }
         power = p * inv;
         double scale = 0;
-        for (int k = 0; k < jac.length; k++) {
-            jac[k] *= inv;
-        }
         for (int r = 0; r < n3; r++) {
             scale += Math.abs(jac[r * n3 + r]);
         }
@@ -259,19 +298,44 @@ public class SampledDevice extends Element {
         }
         lastScale = scale;
         // Newton companion: I(x) ~ I(x0) + J (x - x0): stamp J, inject -(I(x0) - J x0)
-        for (int r = 0; r < n3; r++) {
-            int row = node(r);
-            double i0 = r < n ? ib[r] : r < 2 * n ? ii[r - n] : iq[r - 2 * n];
-            double jx = 0;
-            for (int col = 0; col < n3; col++) {
-                double a = jac[r * n3 + col];
-                if (a != 0) {
-                    s.stampMatrix(row, node(col), a);
-                    jx += a * (col < n ? vb[col] : col < 2 * n ? vi[col - n] : vq[col - 2 * n]);
-                }
-            }
-            s.stampRightSide(row, -(i0 - jx));
+        s.stampBlock(rows(), jac, filled());
+        System.arraycopy(ib, 0, nowB, 0, n);
+        System.arraycopy(ii, 0, nowI, 0, n);
+        System.arraycopy(iq, 0, nowQ, 0, n);
+        along(last, -1, nowB, nowI, nowQ);
+        for (int t = 0; t < n; t++) {
+            s.stampRightSide(rows[t], -nowB[t]);
+            s.stampRightSide(rows[n + t], -nowI[t]);
+            s.stampRightSide(rows[2 * n + t], -nowQ[t]);
         }
+    }
+
+    private int[] rows() {
+        boolean same = rows != null;
+        for (int r = 0; same && r < rows.length; r++) {
+            same = rows[r] == node(r);
+        }
+        if (!same) {
+            rows = java.util.stream.IntStream.range(0, 3 * n).map(this::node).toArray();
+            java.util.Arrays.fill(seen, false);
+            filled = new int[0];
+        }
+        return rows;
+    }
+
+    /** The entries of the Jacobian to stamp: a list of its own whenever there are more. */
+    private int[] filled() {
+        boolean more = false;
+        for (int k = 0; k < jac.length; k++) {
+            if (jac[k] != 0 && !seen[k]) {
+                seen[k] = more = true;
+            }
+        }
+        if (more) {
+            int n3 = 3 * n;
+            filled = java.util.stream.IntStream.range(0, jac.length).filter(k -> seen[k] && rows[k / n3] > 0 && rows[k % n3] > 0).toArray();
+        }
+        return filled;
     }
 
     private int stride() {

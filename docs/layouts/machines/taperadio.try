@@ -1,0 +1,5 @@
+use 1 2 0
+use 18 2 0
+put 3 2 1 voltaic:magnetic_tape 1
+put 20 2 1 voltaic:magnetic_tape 1
+wait 40

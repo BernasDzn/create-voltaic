@@ -201,3 +201,59 @@ def machine(m):
         m.net(f'{n}_sound.HEARD', f'{n}_switch.HEARD')
         m.net(f'{n}_switch.SEND', f'{n}_sender.SEND', f'{n}_receiver.SEND')
         m.spare(f'{n}_switch.HOLD', *(f'{n}_{b}.{p}' for b in ('sender', 'receiver') for p in ('AERIAL', 'EARTH')))
+
+
+MAST = 12       # blocks of mast on the roof
+
+
+def _station(s, m, n, x0, wall, trim):
+    """A cabinet with the two radio boards on its front, under them the recorder and the board that watches its keys. Inside are
+    the motor and the clutch, the amplifier, and a stake in clay; the mast that both radio boards share stands on the roof."""
+    s.cabinet(x0, 0, 1, x0 + 4, 4, 4, wall=wall, trim=trim)
+    for x in (x0 + 1, x0 + 2, x0 + 3):
+        s.set(x, 0, 2, 'clay')
+        s.set(x, 0, 3, 'clay')
+    left, mid, right = x0 + 3, x0 + 2, x0 + 1
+    s.board(f'{n}_sender', m.text(f'{n}_sender'), (left, 3, 0), cover=COVER, controls={m.part(f'{n}_sender', 'TC'): SEND_AT})
+    s.pilot(f'{n}_pilot', (mid, 3, 0), 'amber', m.volts)
+    s.board(f'{n}_receiver', m.text(f'{n}_receiver'), (right, 3, 0), cover=COVER, controls={m.part(f'{n}_receiver', 'VC'): HEAR_AT})
+    s.board(f'{n}_switch', m.text(f'{n}_switch'), (mid, 2, 0), cover=COVER)
+    s.set(right, 2, 0, 'lever', face='wall', facing='north', powered=False)
+    # HOLD, as redstone, parts the clutch between the motor and the reels
+    s.deck(f'{n}_deck', (left, 2, 1))
+    s.set(left, 2, 2, 'create:clutch', axis='z', powered=False)
+    s.set(left, 2, 3, 'create:creative_motor', {'id': 'create:creative_motor', 'ScrollValue': 64}, facing='north')
+    s.comparator((mid, 2, 1), 'north')
+    s.set(mid, 2, 2, wall)
+    s.source(f'{n}_ps', (right, 2, 2), m.volts)
+    s.board(f'{n}_sound', m.text(f'{n}_sound'), (mid, 1, 3))
+    s.device(f'{n}_stake', 'voltaic:earth_stake', (right, 1, 3), terminals={'earth': 0}, waterlogged=False)
+    for k in range(MAST):
+        s.set(right, 5 + k, 3, 'voltaic:aerial_mast', waterlogged=False)
+    s.device(f'{n}_aerial', 'voltaic:aerial_insulator', (right, 5 + MAST, 3), terminals={'eye': 0}, facing='up', waterlogged=False)
+    s.cells = [(x, y, z) for x in (right, mid, left) for y in (1, 2, 3) for z in (2, 3) if (x, y, z) not in s.blocks]
+    own = [[e for e in net if e.startswith(f'{n}_')] for net in (m.rails['vcc'], m.rails['gnd'], *m.nets)]
+    s.net(f'{n}_ps.+', f'{n}_pilot.+', *own[0])
+    s.net(f'{n}_ps.-', f'{n}_pilot.-', *own[1])
+    for net in filter(None, own[2:]):
+        s.net(*net)
+    s.net(f'{n}_aerial.eye', f'{n}_sender.AERIAL', f'{n}_receiver.AERIAL')
+    s.net(f'{n}_stake.earth', f'{n}_sender.EARTH', f'{n}_receiver.EARTH')
+    return right, 2, 0
+
+
+COVER = 'copper'
+SEND_AT, HEAR_AT = 0.41, 0.23      # where the knobs of the two stations are in tune with a mast like theirs
+
+
+def schematic(m):
+    """Two stations, seventeen blocks apart here; they may stand much further."""
+    s = Schematic('taperadio', (22, 6 + MAST, 5))
+    a = _station(s, m, 'a', 0, 'create:copper_casing', 'polished_deepslate')
+    b = _station(s, m, 'b', 17, 'create:copper_casing', 'polished_deepslate')
+    s.use(a)
+    s.use(b)
+    s.put('a_deck', 'voltaic:magnetic_tape', 1)
+    s.put('b_deck', 'voltaic:magnetic_tape', 1)
+    s.wait(40)
+    return s

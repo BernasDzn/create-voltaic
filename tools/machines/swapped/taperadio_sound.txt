@@ -1,0 +1,31 @@
+01e1e89aead7ab73a619000a5f7ddebb
+vcc quiet
+quiet gnd
+off play
+p off
+p loud pe
+gnd pe
+quiet loud
+loud p
+loud p
+loud sound
+det r
+quiet r
+gnd r
+r out re
+out quiet
+re gnd
+re high
+high gnd
+out rec
+quiet rec
+det dc
+gnd dc
+under ref
+under gnd
+dc quiet tail
+under lit tail
+tail gnd
+quiet lit
+lit heard quiet
+heard gnd

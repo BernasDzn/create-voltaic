@@ -1,0 +1,38 @@
+e4ef753aa37edebf15303eb343364a22
+vcc coil aer - a
+kb coil gnd
+kb send
+coil vcc
+a gnd
+a gnd
+gnd a
+a j
+half j
+gate j half
+a c s
+vcc c
+s gnd
+gnd s
+x c
+x half
+d x
+d half
+half d
+vcc half
+gnd half
+half gnd
+half gnd
+slow d
+slow half
+half pe
+slow gate pe
+gnd gate
+gnd gate
+d vcc det
+gnd det
+det dout
+half h
+h vcc ref
+ref gnd
+rout ref
+vcc gnd
