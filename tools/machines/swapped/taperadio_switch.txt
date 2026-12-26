@@ -1,0 +1,28 @@
+8ccb7aa4423f4dd17592b876e46ed9f9
+play vcc
+vcc few
+gnd few
+play p
+gnd p
+q rec
+gnd q
+free free vcc soon since few q p few few clear gnd send playing
+playing vcc
+heard q
+clear playing
+send vcc
+busy heard
+busy clear gnd
+send on
+on busy gnd
+since send
+since gnd
+since vcc
+soon playing
+soon gnd
+vcc free
+free h
+h hold gnd
+hold vcc
+heard lh
+gnd lh

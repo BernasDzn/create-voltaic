@@ -34,7 +34,7 @@ OUT = os.path.join(ROOT, 'mod/src/main/resources/assets/voltaic/guide/diagrams')
 LETTER = {'RESISTOR': 'R', 'CAPACITOR': 'C', 'ELECTROLYTIC': 'C', 'VARCAP': 'C', 'INDUCTOR': 'L', 'COIL': 'L', 'FERRITE': 'L',
           'DIODE': 'D', 'SCHOTTKY': 'D', 'LED': 'D', 'RGB_LED': 'D', 'TVS': 'D', 'CRYSTAL': 'D', 'BRIDGE': 'D',
           'NPN': 'Q', 'PNP': 'Q', 'NMOS': 'Q', 'PMOS': 'Q', 'JFET': 'Q', 'DARLINGTON': 'Q', 'IGBT': 'Q', 'SCR': 'Q', 'PHOTOTRANSISTOR': 'Q',
-          'BUTTON': 'S', 'SLIDE_SWITCH': 'S', 'REDSTONE_RELAY': 'S', 'POT': 'R', 'TRANSFORMER': 'T', 'QUARTZ': 'X', 'COIN_CELL': 'B',
+          'BUTTON': 'S', 'SLIDE_SWITCH': 'S', 'REDSTONE_RELAY': 'S', 'RELAY': 'K', 'RELAY_DPDT': 'K', 'POT': 'R', 'TRANSFORMER': 'T', 'QUARTZ': 'X', 'COIN_CELL': 'B',
           'POLYFUSE': 'F', 'VOLTMETER': 'M', 'RF_AMMETER': 'M', 'BUZZER': 'B', 'SPEAKER': 'B', 'MICROPHONE': 'B', 'SEVEN_SEGMENT': 'D',
           'DYNAMO': 'G', 'BREAKER': 'Q', 'SOLENOID_SWITCH': 'S', 'RESISTOR_BANK': 'R', 'HEATER': 'R', 'ELECTRODES': 'E', 'BATTERY': 'B', 'PANEL_METER': 'M',
           'SOURCE': 'V', 'AC_SOURCE': 'V', 'MOTOR': 'M', 'TAPE': 'P', 'CONTACTOR': 'K', 'AERIAL': 'A', 'EARTH': 'E', 'LAMP': 'H', 'KNIFE_SWITCH': 'S'}
@@ -299,14 +299,15 @@ def shapes(board, rails, words):
         names_ = [n for _, _, n in LEADS[p.kind]]
         nets, seen = {}, {}
         for lead, n in zip(names_, p.nets):
-            if names_.count(lead) > 1 and lead == '~':
+            if names_.count(lead) > 1 and (lead == '~' or p.kind == 'RELAY_DPDT'):
                 seen[lead] = seen.get(lead, 0) + 1
                 lead += str(seen[lead])
             if lead in nets and lead != 'NC':
                 assert nets[lead] == n or n is None or nets[lead] is None, (board.name, p.kind, lead)
                 n = nets[lead] if n is None else n
             nets[lead] = n
-        nets.pop('NC', None)
+        if p.kind != 'RELAY':  # (there it is a contact, on chips a lead to nowhere)
+            nets.pop('NC', None)
         r = ref(LETTER.get(p.kind, 'U'))
         val = compact(value(p.val)) if p.kind in WITH_VALUE else ''
         if i in words:
@@ -641,6 +642,9 @@ def wiring(m):
             for pole in '+-':
                 if (name, pole) in n.ends and not n.rail and not m.buses and (name == 'ps' or len(n.ends) > 3):
                     first = name == 'ps'
+                    if name.endswith('_ps'):    # one of several that are alike and have nothing to do with each other: a_ps
+                        n.rail = (('+' + volts if pole == '+' else 'GND') + ' ' + name[:-3].upper(), UP if pole == '+' else DOWN)
+                        continue
                     n.rail = ((volts + '~' if ac else '+' + volts) if pole == '+' else ('0V~' if ac else 'GND') if first else f'0V ({volts})',
                               UP if pole == '+' else DOWN)
     return s, nets, devices

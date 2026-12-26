@@ -1635,6 +1635,11 @@ public final class Circuit {
 
     private final ErrorControl errorControl = new ErrorControl();
 
+    /** An envelope's size. (Math.hypot, which can't overflow, took a thirtieth of a transmitter's time.) */
+    private static double size(double a, double b) {
+        return Math.sqrt(a * a + b * b);
+    }
+
     /**
      * The longest ladder step no longer than {@code h} that keeps sub-steps aligned to
      * their own multiples, counted from {@code sinceStart} into the advance.
@@ -1789,8 +1794,8 @@ public final class Circuit {
                     // tenth of the band's strongest (a phasor passing near zero in a beat
                     // swings round fast, and following it to millivolts in a circuit ringing
                     // at hundreds of volts buys nothing)
-                    a = Math.max(Math.hypot(now[node], now[p]), ENVELOPE_FLOOR * strongest);
-                    b = Math.hypot(before[node], before[p]);
+                    a = Math.max(size(now[node], now[p]), ENVELOPE_FLOOR * strongest);
+                    b = size(before[node], before[p]);
                 }
             }
             return abs + relTolerance * Math.max(Math.abs(a), Math.abs(b));
@@ -1880,7 +1885,7 @@ public final class Circuit {
             for (int node : watched) {
                 int p = node < partner.length ? partner[node] : 0;
                 if (p > node && p < v.length) {
-                    strongest = Math.max(strongest, Math.hypot(v[node], v[p]));
+                    strongest = Math.max(strongest, size(v[node], v[p]));
                 }
             }
             gather(v, sNow);
@@ -2933,6 +2938,31 @@ public final class Circuit {
             g[8] = cc;
             stamps = e.bypassStamps;
             sparseSystem.replaceHeld(e.bypassSlots, e.bypassValues, stamps, g, e.bypassWhich);
+        }
+
+        @Override
+        public void stampBlock(int[] nodes, double[] block, int[] which) {
+            Element e = recording;
+            if (e == null || stamps > 0) {
+                Stamper.super.stampBlock(nodes, block, which);
+                return;
+            }
+            double size = 0;
+            for (int k = 0; k < block.length; k += nodes.length + 1) {
+                size += Math.abs(block[k]);
+            }
+            if (!Double.isFinite(size)) {
+                throw new IllegalArgumentException("non-finite matrix stamp of " + e);
+            }
+            loud |= !(e.bypassSize < LOUD);
+            e.bypassSize = size;
+            if (e.bypassStamps != which.length || e.bypassWhich != which) {
+                Stamper.super.stampBlock(nodes, block, which);
+                e.bypassWhich = which;
+                return;
+            }
+            stamps = which.length;
+            sparseSystem.replaceHeld(e.bypassSlots, e.bypassValues, stamps, block, which);
         }
 
         private static int[] which(boolean a, boolean b, boolean c) {

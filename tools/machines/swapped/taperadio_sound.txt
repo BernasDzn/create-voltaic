@@ -1,0 +1,47 @@
+574874f1f2076facbc352dcc5164e49d
+vcc quiet
+quiet gnd
+off play
+off change oe
+change off
+quiet change
+oe gnd
+change by
+by p
+p loud pe
+gnd pe
+loud quiet
+p loud
+loud z
+p z
+loud sound
+det faint
+quiet faint
+gnd faint
+faint more fe
+more quiet
+gnd fe
+limit more
+limit lim
+lim gnd
+gnd lim
+r lim
+r quiet
+gnd r
+r out re
+out quiet
+gnd re
+high re
+high gnd
+out rec
+quiet rec
+dc det
+dc gnd
+ref under
+gnd under
+dc quiet tail
+under lit tail
+gnd tail
+quiet lit
+lit heard quiet
+heard gnd

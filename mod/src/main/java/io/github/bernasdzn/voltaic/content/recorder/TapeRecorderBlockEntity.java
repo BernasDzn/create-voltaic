@@ -130,7 +130,9 @@ public class TapeRecorderBlockEntity extends KineticBlockEntity {
                 set(cued ? Key.PLAY : Key.STOP);
             }
         }
-        if (place == MagneticTape.LENGTH && key != Key.REWIND) {
+        // it stops by itself: at the tape's end, and playing, a second past the last that was ever recorded
+        if (place == MagneticTape.LENGTH && key != Key.REWIND
+            || key == Key.PLAY && !reel.isEmpty() && tape(serverLevel).used() > 0 && place > tape(serverLevel).used() + MagneticTape.CELLS_PER_SECOND) {
             set(Key.STOP);
         }
         threaded = !reel.isEmpty() && (key == Key.PLAY || key == Key.RECORD);
@@ -279,6 +281,11 @@ public class TapeRecorderBlockEntity extends KineticBlockEntity {
 
     public ItemStack reel() {
         return reel;
+    }
+
+    /** What is on the reel, which gets its number if it is fresh. */
+    public MagneticTape recorded() {
+        return recording((ServerLevel) level).tape();
     }
 
     public Key key() {

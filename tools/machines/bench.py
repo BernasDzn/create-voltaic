@@ -98,6 +98,33 @@ class Bench:
         """Works it from the start of the tape: stop, record or play."""
         self.ask(f'tape {name} {state}')
 
+    def shaft(self, name, turns):
+        """Stops a recorder's tape where it is, or has it go on from there."""
+        self.ask(f'shaft {name} {int(turns)}')
+
+    def place(self, name):
+        return int(self.ask(f'place {name}'))
+
+    def cells(self, name, way, path):
+        """What is on a recorder's tape, to 'put' there or to 'get': a file of 32-bit floats, -1..1, 8,000 a second."""
+        self.ask(f'cells {name} {way} {path}')
+
+    def trace(self, board, part, lead):
+        """Keeps the volts at a part's lead from now on, at every step of the board's own."""
+        self.ask(f'trace {board} {part} {lead}')
+
+    def traced(self, board, part, lead, path):
+        """Writes them to a file: pairs of 64-bit floats, seconds and volts."""
+        self.ask(f'traced {board} {part} {lead} {path}')
+
+    def mast(self, board, x, height):
+        """An aerial on a radio board, x blocks along a line, and an earth of 25 ohms."""
+        self.ask(f'mast {board} {x} {height}')
+
+    def band(self, board):
+        """How a radio board is doing: its carrier, the steps it took in the last tick, what its aerial hears."""
+        return self.ask(f'band {board}')
+
     def run(self, seconds):
         self.ask(f'run {max(1, round(seconds * 20))}')
 

@@ -76,6 +76,8 @@ final class CarrierPlane {
 
     /** Volts of step error allowed on every node, on top of the relative part. */
     static final double ABS_TOLERANCE = 0.01;
+    /** And the part of what it stands at: with half of this, a sender on its way took half as many steps again for nothing one hears. */
+    static final double REL_TOLERANCE = 0.01;
 
     CarrierPlane(Circuit circuit, double frequency, long seed) {
         this.circuit = circuit;
@@ -84,7 +86,7 @@ final class CarrierPlane {
         tracker.setFloor(TRACK_FLOOR);
         this.seed = seed;
         circuit.setIntegration(Circuit.Integration.TRAPEZOIDAL);
-        circuit.setStepTolerance(ABS_TOLERANCE, 0.005);
+        circuit.setStepTolerance(ABS_TOLERANCE, REL_TOLERANCE);
         // envelope nodes start at microvolts of noise and must grow from there: a node at
         // rest by the volts tolerance is not at rest on the band, so nothing is frozen
         circuit.setLatencyEnabled(false);

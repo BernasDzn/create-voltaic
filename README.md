@@ -57,7 +57,7 @@ Microphones hear what the world really sounds like: footsteps, creatures, jukebo
 
 ## Machines to print
 
-Twenty-one finished machines come with the mod. The front has only the keys, knobs and lamps. The boards and wires are inside, and every number they show is worked out by those boards: no command blocks.
+Twenty-three finished machines come with the mod. The front has only the keys, knobs and lamps. The boards and wires are inside, and every number they show is worked out by those boards: no command blocks.
 
 <table>
 <tr>

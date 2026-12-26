@@ -301,6 +301,23 @@ def spin(strokes, cx, cy, degrees):
             for k, r, p in strokes]
 
 
+
+def relay(name, sets):
+    """A coil and the arms it pulls over, drawn at rest."""
+    pins, strokes = {'+': (-3, -2, UP), '-': (-3, 2, DOWN)}, [('l', 'o', [-24, -5, -12, -5, -12, 5, -24, 5, -24, -5]), ('l', 'o', [-21, 5, -15, -5]),
+                                                              ('l', 'o', [-18, -12, -18, -5]), ('l', 'o', [-18, 5, -18, 12])]
+    for i in range(sets):
+        x, n = 5 * i, str(i + 1) if sets > 1 else ''
+        pins.update({'COM' + n: (x + 1, 2, DOWN), 'NC' + n: (x, -2, UP), 'NO' + n: (x + 2, -2, UP)})
+        a = x * U
+        strokes += [('l', 'o', [a, -12, a, -6]), ('l', 'o', [a + 12, -12, a + 12, -6]), ('l', 'o', [a + 6, 12, a + 6, 5]),
+                    ('l', 'o', circle(a, -4.5, 1.5)), ('l', 'o', circle(a + 12, -4.5, 1.5)), ('l', 'o', [a + 6, 5, a + 0.5, -4])]
+    end = 30 * (sets - 1) + 3
+    strokes += [('l', 'g', [x, 0, min(x + 3, end), 0]) for x in range(-12, end, 5)]
+    return Symbol(name, pins, [(-4, -2, 5 * sets - 3, 2)], strokes, (0, 4))
+
+
+SINGLE['RELAY'], SINGLE['RELAY_DPDT'] = relay('RELAY', 1), relay('RELAY_DPDT', 2)
 # current flows from either ~ up to +, and from - up to either ~
 SINGLE['BRIDGE'] = Symbol(
     'BRIDGE', {'+': (0, -3, UP), '-': (0, 3, DOWN), '~1': (-3, 0, LEFT), '~2': (3, 0, RIGHT)}, [(-3, 0, 3, 0), (-2, -2, 2, 2), (0, -3, 0, 3)],

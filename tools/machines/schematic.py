@@ -331,6 +331,14 @@ class Schematic:
         """Presses a tape recorder's key: RECORD, REWIND, PLAY, FORWARD or STOP."""
         self.script.append(f'press {self.where(deck)} {key}')
 
+    def record(self, deck, seed, seconds):
+        """The tape on it holds that long a piece of data from its start on, another for each seed."""
+        self.script.append(f'record {self.where(deck)} {seed} {seconds}')
+
+    def copied(self, deck, seed, seconds, ticks=100):
+        """Its tape holds a copy of that."""
+        self.script.append(f'copied {self.where(deck)} {seed} {seconds} {ticks}')
+
     def voice(self, at, seconds):
         """Somebody talks right in front of this block."""
         self.script.append(f'voice {self.where(at)} {seconds}')

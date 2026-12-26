@@ -5,7 +5,7 @@ order: 5
 icon: magnetic_tape
 summary: SAVE and LOAD with the Tape Recorder, at sixty letters a second.
 tags: save, load, tape, cassette, recorder, storage, keep, program, tape error
-see: radio/tape_recorder, parts/serial_port, computers/basic
+see: radio/tape_recorder, ready/taperadio, parts/serial_port, computers/basic
 ---
 A program is gone when the power goes, or when you type `NEW`. On a [Magnetic Tape](item:voltaic:magnetic_tape) it stays, in a chest or in a friend's pocket.
 
@@ -37,4 +37,4 @@ Something on the tape wasn't as it was written. Wind back and try again. If it h
 
 The [serial port](guide:parts/serial_port) sends the bits one after another. A bit that is 1 turns the tape's magnetism round twice, a 0 once. Playing, the head gives a pulse of some 35 millivolts at each turn, and a transistor on the tape board makes logic of it. Before the program comes a steady tone, then its name and its length, and at the end two sums. The computer adds up what it reads, and the sums tell it whether every letter came through.
 
-Load a program tape on the [voice recorder](guide:ready/recorder) and you hear it.
+Load a program tape on the [voice recorder](guide:ready/recorder) and you hear it. Put it in a [tape radio](guide:ready/taperadio), and it loads on a computer a thousand blocks away.

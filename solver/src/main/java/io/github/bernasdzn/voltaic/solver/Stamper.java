@@ -75,6 +75,16 @@ public interface Stamper {
         stampMatrix(c, c, cc);
     }
 
+    /**
+     * The whole of an element's part of the matrix, its only stamps there: the entries {@code which} of {@code block}, which has a
+     * row and a column for each of {@code nodes}. The same array for {@code which} has to mean the same entries.
+     */
+    default void stampBlock(int[] nodes, double[] block, int[] which) {
+        for (int k : which) {
+            stampMatrix(nodes[k / nodes.length], nodes[k % nodes.length], block[k]);
+        }
+    }
+
     /** A current source pushing {@code i} amps from {@code n1}, through the source, into {@code n2}. */
     default void stampCurrentSource(int n1, int n2, double i) {
         stampRightSide(n1, -i);

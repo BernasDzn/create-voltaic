@@ -29,11 +29,15 @@ import io.github.bernasdzn.voltaic.sound.Voices;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
+import io.github.bernasdzn.voltaic.solver.element.MagneticTape;
 import io.github.bernasdzn.voltaic.solver.board.LedScreen;
 import io.github.bernasdzn.voltaic.util.Placement;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Random;
 import java.util.UUID;
+import java.util.function.IntToDoubleFunction;
 import java.util.regex.Pattern;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -73,6 +77,8 @@ import net.minecraft.world.phys.Vec3;
  *   type X Y Z TEXT                             on a keyboard, \\r for its return key
  *   screen X Y Z PATTERN  WITHIN                a computer's screen says something this regular expression finds
  *   note X Y Z PITCH                            a note block's harp sounds at a place, pitch 0.5 to 2
+ *   record X Y Z SEED SECONDS                   the tape on a recorder holds that long a piece of data, another for each seed
+ *   copied X Y Z SEED SECONDS WITHIN            and a recorder's tape holds a copy of it: every flip there, none further off than data stands
  *   loop                                        the lines from here on are played again and again
  * </pre>
  */
@@ -213,6 +219,18 @@ public final class MachineScript {
                 click(p, TapeRecorderBlock.keyAt(state, p, TapeRecorderBlockEntity.Key.valueOf(w[4])), state.getValue(Placement.HORIZONTAL_FACING));
                 return true;
             }
+            case "record" -> {
+                boolean[] data = data(Integer.parseInt(w[4]), Integer.parseInt(w[5]));
+                MagneticTape tape = deck(w).recorded();
+                for (int i = 0; i < data.length; i++) {
+                    tape.write(i, data[i] ? 1 : -1);
+                }
+                return true;
+            }
+            case "copied" -> {
+                String worst = compare(data(Integer.parseInt(w[4]), Integer.parseInt(w[5])), deck(w).recorded());
+                return check(l, waited, worst == null, worst);
+            }
             case "voice" -> {
                 Vec3 mouth = Vec3.atCenterOf(pos(w, 1));
                 int said = (int) waited, words = Integer.parseInt(w[4]) * 20;
@@ -294,6 +312,64 @@ public final class MachineScript {
             }
             default -> throw new IllegalStateException("unknown line " + l);
         }
+    }
+
+    private TapeRecorderBlockEntity deck(String[] w) {
+        return (TapeRecorderBlockEntity) level.getBlockEntity(pos(w, 1));
+    }
+
+    /** Cells in half a bit of the Voltaic-65's: it writes 640 of them a second. */
+    private static final double HALF = MagneticTape.CELLS_PER_SECOND / 640.0 / 2;
+
+    /** Which way a tape of random bits is magnetised, as the Voltaic-65 writes them: over at the start of every bit, and in the middle of a 1. */
+    private static boolean[] data(int seed, int seconds) {
+        Random random = new Random(seed);
+        boolean[] out = new boolean[seconds * MagneticTape.CELLS_PER_SECOND];
+        boolean up = false;
+        int cell = 0;
+        for (int half = 0; cell < out.length; half++) {
+            // (ones to begin with, as a program has)
+            up ^= half % 2 == 0 || half < out.length / HALF / 4 || random.nextBoolean();
+            for (; cell < out.length && cell < (half + 1) * HALF; cell++) {
+                out[cell] = up;
+            }
+        }
+        return out;
+    }
+
+    /** The lengths between the flips of a tape, cells; the last one's end isn't on it. */
+    private static List<Double> flips(int cells, IntToDoubleFunction at) {
+        List<Double> out = new ArrayList<>();
+        double last = Double.NaN;
+        int way = 0;
+        for (int i = 1; i < cells; i++) {
+            double m = at.applyAsDouble(i), before = at.applyAsDouble(i - 1);
+            // (past the hiss, and past what is left between two bits that went by without a flip)
+            if (Math.abs(m) > 0.1 && (int) Math.signum(m) != way) {
+                double where = before * m < 0 ? i - m / (m - before) : i;
+                out.add(where - last);
+                last = where;
+                way = (int) Math.signum(m);
+            }
+        }
+        return out;
+    }
+
+    /** What is wrong with a copy of {@code data} that stands somewhere on a tape, or null. */
+    private static String compare(boolean[] data, MagneticTape copy) {
+        List<Double> want = flips(data.length, i -> data[i] ? 1 : -1), got = flips(copy.used(), copy::at);
+        // what goes for a long one there and what for a short is told apart halfway: a third of a half to either side
+        int from = want.size() / 2, best = 0;
+        for (int shift = -from; shift + from < got.size(); shift++) {
+            int same = 0;
+            while (from + same < want.size() - 1 && from + shift + same < got.size() && from + shift + same >= 0
+                && want.get(from + same) > 1.5 * HALF == got.get(from + shift + same) > 1.5 * HALF) {
+                same++;
+            }
+            best = Math.max(best, same);
+        }
+        return from + best >= want.size() - 1 ? null
+            : "holds " + best + " of the " + (want.size() - 1 - from) + " flips in a row, of " + got.size() + " on " + copy.used() + " cells";
     }
 
     private static final UUID VOICE = UUID.randomUUID();

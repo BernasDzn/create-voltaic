@@ -745,6 +745,7 @@ public final class BoardDevice extends Device {
                 }
             }
         }
+        board.stepBySamples();
     }
 
     /**

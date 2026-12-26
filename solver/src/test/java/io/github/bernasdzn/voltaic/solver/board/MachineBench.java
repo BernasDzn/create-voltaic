@@ -47,10 +47,17 @@ import java.util.concurrent.Executors;
  *   heard BOARD PART FILE    writes that, -1..1 at 8 kHz, and starts afresh
  *   deck NAME                a tape recorder with a fresh tape: NAME.1 records, NAME.3 plays, NAME.2 is common
  *   tape NAME STATE          works it: stop, record or play, from the start of the tape
+ *   cells NAME put|get FILE  what is on its tape: 32-bit little-endian floats, -1..1, a cell each
+ *   shaft NAME 0|1           stops the tape where it is, or has it go on from there
+ *   place NAME               which cell is at the head
+ *   mast BOARD X HEIGHT      an aerial on the board's AERIAL post, X blocks along the line, and an earth of 25 ohms
+ *   band BOARD               how a radio board's start-up watch and carrier are doing, and its steps in the last tick
  *   run TICKS                runs the whole machine
  *   until BOARD N            runs it until that board has met the grid N times more: N ticks, or more on a busy
  *                            server; answers how many it took
  *   v A.PIN                  volts there, above the board's ground (a load's: across it)
+ *   trace BOARD PART LEAD    keeps the volts at a part's lead from now on, step by step
+ *   traced BOARD PART LEAD FILE   writes them, as pairs of 64-bit little-endian floats (seconds, volts), and starts afresh
  *   show BOARD PART          the two numbers its part shows
  *   burnt                    boards that burnt, and why, or whose copper melted
  *   cost                     since the last call: ms a tick and worst ms of the grid and of each board, the grid's
@@ -68,6 +75,8 @@ public final class MachineBench {
     private final Map<BoardDevice, Object[]> voices = new LinkedHashMap<>();
     private final Map<String, java.io.ByteArrayOutputStream> heard = new LinkedHashMap<>();
     private final Map<String, MagneticTape> tapes = new LinkedHashMap<>();
+    /** Which key of each recorder is down: stop, record or play. */
+    private final Map<String, String> works = new LinkedHashMap<>();
     private long ids = 1;
     private int ticks;
     private long factored;
@@ -187,8 +196,47 @@ public final class MachineBench {
                 add(w[1], new TapeHeadDevice(ids++));
                 tapes.put(w[1], new MagneticTape());
             }
-            case "tape" -> ((TapeHeadDevice) device(w[1])).run(tapes.get(w[1]), 0,
-                w[2].equals("stop") ? 0 : MagneticTape.CELLS_PER_SECOND, w[2].equals("record"));
+            case "tape" -> {
+                works.put(w[1], w[2]);
+                wind(w[1], 0, MagneticTape.CELLS_PER_SECOND);
+            }
+            case "shaft" -> wind(w[1], ((TapeHeadDevice) device(w[1])).place(), w[2].equals("1") ? MagneticTape.CELLS_PER_SECOND : 0);
+            case "place" -> {
+                return String.format(Locale.ROOT, "%.0f", ((TapeHeadDevice) device(w[1])).place());
+            }
+            case "cells" -> {
+                String[] v = w[2].split(" ");
+                MagneticTape tape = tapes.get(w[1]);
+                java.nio.file.Path file = java.nio.file.Path.of(v[1]);
+                try {
+                    if (v[0].equals("put")) {
+                        var b = java.nio.ByteBuffer.wrap(java.nio.file.Files.readAllBytes(file)).order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer();
+                        for (int i = 0; b.hasRemaining(); i++) {
+                            tape.write(i, b.get());
+                        }
+                    } else {
+                        var b = java.nio.ByteBuffer.allocate(4 * tape.used()).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+                        for (int i = 0; i < tape.used(); i++) {
+                            b.putFloat((float) tape.at(i));
+                        }
+                        java.nio.file.Files.write(file, b.array());
+                    }
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            }
+            case "mast" -> {
+                String[] v = w[2].split(" ");
+                double x = Double.parseDouble(v[0]), top = 1 + Double.parseDouble(v[1]);
+                BoardDevice b = board(w[1]);
+                b.setAerial(end(w[1] + ".AERIAL").terminal, io.github.bernasdzn.voltaic.solver.rf.AerialGeometry.fedAt(x, 1, 0, 0, 1e-3)
+                    .wire(x, 1, 0, x, top, 0).build(), 25, 1e-6);
+            }
+            case "band" -> {
+                BoardDevice b = board(w[1]);
+                return b.board().startupReport() + String.format(Locale.ROOT, " carrier=%.4g steps=%d iterations=%d failures=%d hears=%.3g", b.board().largestCarrier(),
+                    host.entry(b).lastAdvance().steps(), host.entry(b).lastAdvance().iterations(), host.entry(b).lastAdvance().failures(), b.design().pins().stream().anyMatch(q -> q.kind() == BoardDesign.PinKind.AERIAL) ? b.aerialEmf(end(w[1] + ".AERIAL").terminal) : 0);
+            }
             case "run" -> run(Integer.parseInt(w[1]), pool);
             case "until" -> {
                 BoardDevice b = board(w[1]);
@@ -216,6 +264,26 @@ public final class MachineBench {
                 double[] x = b.exchangeOf(e.terminal);
                 return String.format(Locale.ROOT, "%.4g V %.4g ohm, grid %.4g ohm, stands %.4g peak %.4g", x[0], x[1], x[2],
                     b.pinVoltage(e.terminal), b.pinPeak(e.terminal));
+            }
+            case "trace" -> {
+                Board b = board(w[1]).board();
+                String[] v = w[2].split(" ");
+                int[] at = b.design().parts().get(Integer.parseInt(v[0])).terminals()[Integer.parseInt(v[1])];
+                int net = b.netAt(at[0], at[1]);
+                java.io.ByteArrayOutputStream to = new java.io.ByteArrayOutputStream();
+                heard.put(w[1] + " " + w[2], to);
+                b.circuit().addStepListener((time, dt) -> to.writeBytes(java.nio.ByteBuffer.allocate(16)
+                    .order(java.nio.ByteOrder.LITTLE_ENDIAN).putDouble(time).putDouble(b.netVoltage(net)).array()));
+            }
+            case "traced" -> {
+                String[] v = w[2].split(" ");
+                java.io.ByteArrayOutputStream from = heard.get(w[1] + " " + v[0] + " " + v[1]);
+                try {
+                    java.nio.file.Files.write(java.nio.file.Path.of(v[2]), from.toByteArray());
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+                from.reset();
             }
             case "show" -> {
                 float[] s = board(w[1]).indicators();
@@ -260,6 +328,12 @@ public final class MachineBench {
             default -> throw new IllegalArgumentException("unknown command " + w[0]);
         }
         return "ok";
+    }
+
+    /** Has a recorder do what its key says from this place on; stopped, its head is on neither wire. */
+    private void wind(String name, double place, double speed) {
+        String key = works.getOrDefault(name, "stop");
+        ((TapeHeadDevice) device(name)).run(key.equals("stop") ? null : tapes.get(name), place, speed, key.equals("record"));
     }
 
     private void run(int count, ExecutorService pool) {

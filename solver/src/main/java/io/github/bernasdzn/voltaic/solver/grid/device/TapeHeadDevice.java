@@ -27,7 +27,8 @@ import io.github.bernasdzn.voltaic.solver.grid.Device;
 
 /**
  * A tape recorder's electrics: one head, and the switch that its keys throw. Recording, the head is on the
- * {@link #RECORD} terminal; else on {@link #PLAY}. Both work against {@link #COMMON}, which is there twice so
+ * {@link #RECORD} terminal; playing, on {@link #PLAY}; with neither key down on none, so that a circuit on
+ * these wires can tell which it is. Both work against {@link #COMMON}, which is there twice so
  * that each has its pair. What the tape does to
  * the coil and the coil to the tape is {@link TapeHead}'s.
  */
@@ -62,7 +63,7 @@ public class TapeHeadDevice extends Device {
     protected void build(Circuit circuit, int[] t) {
         int hot = circuit.addNode(), a = circuit.addNode(), b = circuit.addNode();
         record = circuit.add(new Switch(t[RECORD], hot, recording, CONTACT_OHMS, Switch.DEFAULT_OFF_RESISTANCE));
-        play = circuit.add(new Switch(t[PLAY], hot, !recording, CONTACT_OHMS, Switch.DEFAULT_OFF_RESISTANCE));
+        play = circuit.add(new Switch(t[PLAY], hot, playing(), CONTACT_OHMS, Switch.DEFAULT_OFF_RESISTANCE));
         circuit.add(new Resistor(t[PLAY_COMMON], t[COMMON], CONTACT_OHMS));
         circuit.add(new Resistor(hot, t[COMMON], CORE_OHMS));
         circuit.add(new Resistor(hot, a, OHMS));
@@ -87,16 +88,19 @@ public class TapeHeadDevice extends Device {
         this.tape = tape;
         this.place = place;
         this.speed = speed;
-        if (recording != this.recording) {
-            this.recording = recording;
-            if (record != null) {
-                record.setClosed(recording);
-                play.setClosed(!recording);
-            }
+        this.recording = recording;
+        if (record != null) {
+            record.setClosed(recording);
+            play.setClosed(playing());
         }
         if (head != null) {
             head.run(tape, place, speed, recording);
         }
+    }
+
+    /** Whether the head is there to be listened to: a tape is on it, moving or not. */
+    private boolean playing() {
+        return tape != null && !recording;
     }
 
     @Override

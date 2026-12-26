@@ -65,7 +65,8 @@ public final class Network {
     private final List<Tap> taps = new ArrayList<>();
     private final List<Device> onlookers = new ArrayList<>();
     private boolean building;
-    private boolean ladderSet;
+    private boolean bounded;
+    private final List<PlaybackSource> swings = new ArrayList<>();
 
     private StepResult lastResult;
     private AdvanceResult lastAdvance;
@@ -159,6 +160,7 @@ public final class Network {
         for (var e : circuit.elements()) {
             if (e instanceof PlaybackSource p) {
                 told.set(p.farNode());
+                swings.add(p);
             } else if (e instanceof CompliantCurrentSource s) {
                 compliance += s.compliance();
             }
@@ -319,11 +321,9 @@ public final class Network {
 
     void step(double dt, long budgetNanos) {
         long t0 = System.nanoTime();
-        if (!ladderSet) {
-            // steps of the tick over powers of two tile every tick exactly
-            circuit.setStepLadder(dt);
+        if (!bounded) {
             circuit.setStepBounds(MIN_STEP, dt, RESTART_STEP);
-            ladderSet = true;
+            bounded = true;
         }
         double sum = 0, weight = 0;
         for (Device d : devices) {
@@ -344,6 +344,14 @@ public final class Network {
         for (Connection c : connections) {
             c.element.followTemperature();
         }
+        // steps of the tick over powers of two tile every tick exactly. But while boards pass sound through, a step is to
+        // end where a sample does: a straight line between two steps that don't takes off the treble (half of it at
+        // 1600 Hz, from one board to the next)
+        boolean sound = false;
+        for (PlaybackSource p : swings) {
+            sound |= p.isSampled();
+        }
+        circuit.setStepLadder(sound ? 1.0 / PlaybackSource.RATE : dt);
         metering.begin(frequency, referencePhase, circuit.time());
         signals.begin();
         AdvanceResult r = circuit.advance(dt, t0 + budgetNanos);
