@@ -28,7 +28,7 @@ public final class VoltaicPackets {
 
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("7")
+        event.registrar("8")
             .playToClient(CableSyncPayload.TYPE, CableSyncPayload.CODEC, CableSyncPayload::handleClient)
             .playToClient(CableNewsPayload.TYPE, CableNewsPayload.CODEC, CableNewsPayload::handleClient)
             .playToClient(CableHeatPayload.TYPE, CableHeatPayload.CODEC, CableHeatPayload::handleClient)
@@ -37,6 +37,9 @@ public final class VoltaicPackets {
             .playToClient(BoardIndicatorsPayload.TYPE, BoardIndicatorsPayload.CODEC, BoardIndicatorsPayload::handleClient)
             .playToClient(BoardReadingsPayload.TYPE, BoardReadingsPayload.CODEC, BoardReadingsPayload::handleClient)
             .playToClient(SoundStreamPayload.TYPE, SoundStreamPayload.CODEC, SoundStreamPayload::handleClient)
+            .playToClient(EarsPayload.TYPE, EarsPayload.CODEC, EarsPayload::handleClient)
+            .playToClient(ListenPayload.TYPE, ListenPayload.CODEC, ListenPayload::handleClient)
+            .playToServer(OverheardPayload.TYPE, OverheardPayload.CODEC, OverheardPayload::handleServer)
             .playToServer(ScopeActionPayload.TYPE, ScopeActionPayload.CODEC, ScopeActionPayload::handleServer)
             .playToServer(CreativeSourcePayload.TYPE, CreativeSourcePayload.CODEC, CreativeSourcePayload::handleServer)
             .playToServer(TapePunchPayload.TYPE, TapePunchPayload.CODEC, TapePunchPayload::handleServer)

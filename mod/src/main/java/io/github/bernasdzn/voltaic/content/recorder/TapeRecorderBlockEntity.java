@@ -28,10 +28,8 @@ import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -166,7 +164,7 @@ public class TapeRecorderBlockEntity extends KineticBlockEntity {
 
     /** Presses a key: the one that was down comes up. */
     public void press(Key pressed, @Nullable Player player) {
-        click(pressed == Key.STOP ? 0.8f : 1.1f);
+        level.playSound(null, worldPosition, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.3f, pressed == Key.STOP ? 0.8f : 1.1f);
         if (reel.isEmpty() && pressed != Key.STOP) {
             if (player != null) {
                 player.displayClientMessage(Component.translatable("voltaic.recorder.no_reel"), true);
@@ -175,16 +173,6 @@ public class TapeRecorderBlockEntity extends KineticBlockEntity {
         }
         cued = false;
         set(pressed);
-    }
-
-    /** For the players only: a sound of the world's would be the first thing on every tape. */
-    private void click(float pitch) {
-        if (level instanceof ServerLevel server) {
-            server.getServer().getPlayerList().broadcast(null, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5,
-                worldPosition.getZ() + 0.5, 16, server.dimension(), new ClientboundSoundPacket(
-                    BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.LEVER_CLICK), SoundSource.BLOCKS, worldPosition.getX() + 0.5,
-                    worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, 0.3f, pitch, server.random.nextLong()));
-        }
     }
 
     private void set(Key next) {

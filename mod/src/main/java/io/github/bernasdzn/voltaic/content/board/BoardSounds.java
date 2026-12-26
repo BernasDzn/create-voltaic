@@ -20,6 +20,7 @@ package io.github.bernasdzn.voltaic.content.board;
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
 import io.github.bernasdzn.voltaic.solver.element.CarbonMicrophone;
+import io.github.bernasdzn.voltaic.sound.Ears;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -33,6 +34,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Carries the sounds of the world to the microphones on boards. A board with a microphone
@@ -47,7 +49,7 @@ public final class BoardSounds {
     /** Metres at which nothing of a voice is left. */
     private static final double VOICE_REACH = 24;
     /** What is quieter than this isn't worth hearing, Pa. */
-    private static final double FAINTEST_PA = 1e-3;
+    public static final double FAINTEST_PA = 1e-3;
     /** Peak pressure of a sound of volume 1 at one metre, pascals. */
     private static final double LOUDNESS_PA = 0.2;
     /** Pitch 1 sounds at this frequency. */
@@ -86,45 +88,58 @@ public final class BoardSounds {
     }
 
     /**
-     * Adds a tick of real sound (a voice) to what every microphone in earshot hears.
+     * Adds a tick of real sound (a voice, a loudspeaker) to what every microphone in earshot hears.
      *
      * @param pascals pressure at one metre from {@code at}, {@link CarbonMicrophone#RATE} samples a second
+     * @param deaf    where a board stands that doesn't hear it, or null
      * @param heard   by board, what its microphone hears so far
      */
-    public static void heard(Level level, Vec3 at, float[] pascals, Map<BoardDevice, float[]> heard) {
-        float peak = 0;
-        for (float p : pascals) {
-            peak = Math.max(peak, Math.abs(p));
-        }
+    public static void heard(Level level, Vec3 at, float[] pascals, @Nullable BlockPos deaf, Map<BoardDevice, float[]> heard) {
         for (CircuitBoardBlockEntity be : microphones()) {
-            if (be.isRemoved() || be.getLevel() != level) {
+            if (be.isRemoved() || be.getLevel() != level || be.getBlockPos().equals(deaf)) {
                 continue;
             }
-            float near = (float) (1 / Math.max(Math.sqrt(at.distanceToSqr(Vec3.atCenterOf(be.getBlockPos()))), 0.5));
-            if (near < 1 / VOICE_REACH || peak * near < FAINTEST_PA || !(be.device() instanceof BoardDevice device)) {
-                continue;
-            }
-            float[] sum = heard.computeIfAbsent(device, d -> new float[pascals.length]);
-            for (int i = 0; i < pascals.length; i++) {
-                sum[i] += near * pascals[i];
+            double near = 1 / Math.max(Math.sqrt(at.distanceToSqr(Vec3.atCenterOf(be.getBlockPos()))), 0.5);
+            if (near >= 1 / VOICE_REACH) {
+                heard(be, pascals, (float) near, heard);
             }
         }
     }
 
-    private static List<CircuitBoardBlockEntity> microphones() {
+    /** Adds {@code share} of a tick of real sound to what one microphone hears. */
+    public static void heard(CircuitBoardBlockEntity microphone, float[] pascals, float share, Map<BoardDevice, float[]> heard) {
+        float peak = 0;
+        for (float p : pascals) {
+            peak = Math.max(peak, Math.abs(p));
+        }
+        if (peak * share < FAINTEST_PA || !(microphone.device() instanceof BoardDevice device)) {
+            return;
+        }
+        float[] sum = heard.computeIfAbsent(device, d -> new float[pascals.length]);
+        for (int i = 0; i < pascals.length; i++) {
+            sum[i] += share * pascals[i];
+        }
+    }
+
+    /** Every loaded board with a microphone. */
+    public static List<CircuitBoardBlockEntity> microphones() {
         synchronized (MICROPHONES) {
             return new ArrayList<>(MICROPHONES.keySet());
         }
     }
 
-    /** Hands a sound of {@code volume} and {@code pitch} at {@code at} to every microphone that can hear it. */
+    /**
+     * Tells every microphone that no player's game listens for (see {@link Ears}) of a sound of {@code volume}
+     * and {@code pitch} at {@code at}. What it really sounds like only a player's game knows: these hear a
+     * struck note of that loudness and pitch.
+     */
     public static void heard(Level level, Vec3 at, float volume, float pitch) {
         if (MICROPHONES.isEmpty()) {
             return;
         }
         double reach = REACH * Math.max(volume, 1);
         for (CircuitBoardBlockEntity be : microphones()) {
-            if (be.isRemoved() || be.getLevel() != level) {
+            if (be.isRemoved() || be.getLevel() != level || Ears.listensFor(be)) {
                 continue;
             }
             BlockPos bp = be.getBlockPos();

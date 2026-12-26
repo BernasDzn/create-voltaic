@@ -32,17 +32,20 @@ public final class SoundStreams {
     /** What plays, and how far it carries. */
     public enum Kind {
         /** Telephone receivers lying on a board: heard only right beside them. */
-        HEADPHONES(5),
+        HEADPHONES(5, 0.02),
         /** A small paper-cone speaker on a board. */
-        BOARD_SPEAKER(28),
+        BOARD_SPEAKER(28, 0.35),
         /** A horn loudspeaker: carries across a town square. */
-        HORN(56);
+        HORN(56, 3);
 
         /** Players further than this, in blocks, aren't sent it. */
         public final double reach;
+        /** Pressure at one metre when it plays as loud as it can, Pa. */
+        final double pascals;
 
-        Kind(double reach) {
+        Kind(double reach, double pascals) {
             this.reach = reach;
+            this.pascals = pascals;
         }
     }
 
@@ -79,6 +82,7 @@ public final class SoundStreams {
         if (peak < SILENCE) {
             return;
         }
+        Voices.played(key, level, at, samples, kind.pascals);
         int n = Math.min(samples.length, SoundStreamPayload.MAX_SAMPLES);
         short[] pcm = new short[n];
         int skip = samples.length - n; // keep the newest if a backlog piled up
