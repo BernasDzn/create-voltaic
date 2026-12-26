@@ -7,7 +7,7 @@ summary: How a signal fades with distance, how far each radio gets, and what to 
 tags: range, distance, reach, far, fade, weak, signal, noise, static, frequency, phase, drift, shift, whistle, interference, tune, extender, booster
 see: radio/aerials, radio/relay_station, ready/voicerelay, ready/relay65
 ---
-**Twice as far, half the signal.** That holds from about a hundred blocks on, for every radio and without an end. Close to a mast it falls faster. Blocks, hills and water make no difference.
+**Twice as far, half the signal.** That holds from about a hundred blocks on, for every radio and without an end. Close to a mast the frequency matters too: a low one falls faster there, a high one slower. Blocks, hills and water make no difference.
 
 What ends it is the static. That is as strong everywhere, so sooner or later the signal is no more than that, or too weak for the receiver to notice.
 
