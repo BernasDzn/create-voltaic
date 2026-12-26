@@ -16,10 +16,12 @@ from works import NETWORK, Works, item
 F = 3                       # the layer one walks on; under it is room for wires
 SUPPLY, RETURN = 19, 25     # the belts (z)
 VAULT = (5, 7)              # the warehouse (x)
+COUNTER = 10
 CELLS = (13, 21, 29, 37)    # the middles of the cells
 EAST = 45                   # where the supply belt turns
 IRON, DARK, STONE = 'create:industrial_iron_block', 'create:polished_cut_deepslate', 'create:cut_deepslate_bricks'
 PANEL, GLASS, WINDOW = 'create:andesite_casing', 'create:framed_glass', 'create:industrial_iron_window'
+STOCK = {'raw_iron': 5, 'raw_copper': 5, 'create:raw_zinc': 4, 'charcoal': 4}     # stacks that are there from the start
 LIGHT, WALK = 'ochre_froglight', 'create:polished_cut_andesite'
 
 # the link port's channels: 1 to 4 switch the cells, 5 to 8 tell of them
@@ -129,6 +131,16 @@ def goods(s):
     """The warehouse, the two belts and the shaft that drives them."""
     a, b = VAULT
     s.fill(a, F + 1, SUPPLY + 1, b, F + 3, SUPPLY + 7, 'create:item_vault', axis='z', large=True)
+    stacks = [name for name, n in STOCK.items() for _ in range(n)]
+    s.set(a, F + 1, SUPPLY + 1, 'create:item_vault', {
+        'id': 'create:item_vault', 'Uninitialized': True, 'Size': 1, 'Length': 1,
+        'Inventory': {'Size': 20, 'Items': [{'Slot': i, **item(name, 64)} for i, name in enumerate(stacks)]},
+    }, axis='z', large=True)
+    # what one brings goes in by hand here, and what one asks the computer for comes to the counter
+    s.set(a + 1, F + 2, SUPPLY, 'create:andesite_funnel', facing='north', extracting=False, powered=False, waterlogged=False)
+    s.funnel((COUNTER, F + 1, SUPPLY), 'north', address='COUNTER')
+    s.packager((COUNTER, F + 1, SUPPLY + 1), 'south')
+    s.store((COUNTER, F + 1, SUPPLY + 2))
     s.set(b + 1, F + 1, SUPPLY + 1, 'create:packager', facing='east', linked=True, powered=False)
     s.set(b + 1, F + 2, SUPPLY + 1, 'create:stock_link', {'id': 'create:packager_link', 'Freq': NETWORK}, face='floor', facing='north', powered=False,
           waterlogged=False)
@@ -258,6 +270,26 @@ def house(s):
     s.lay('conveyor motor.f-', 'conveyor motor.a-')
     s.lay('ballast.load', 'belt contactor.c+')
     s.lay('belt contactor.c-', 'house.-')
+
+
+def lamps(s):
+    """The hall's lamps, two rows under the roof, which the computer switches."""
+    x = 44
+    breaker(s, 'lamp breaker', x, 15)
+    s.gear('lamp switch', 'solenoid_switch', (x, F + 1, BOARDS), face='wall', facing='north', powered=False)
+    s.link((x + 1, F + 1, BOARDS), LAMPS, hears=True)
+    s.link((x + 1, F + 2, BOARDS), RESET, hears=True)
+    s.post('lamps', (x + 2, TOP, BOARDS), facing='down')
+    s.lay('house.+', 'lamp breaker.line')
+    s.lay('lamp breaker.load', 'lamp switch.line')
+    s.lay('lamp switch.load', 'lamps.+')
+    s.lay('house.-', 'lamps.-')
+    for z in (18, 26):
+        row = [f'lamp {x} {z}' for x in range(41, 10, -6)]
+        for name in row:
+            _, x, z = name.split()
+            s.gear(name, 'incandescent_lamp', (int(x), TOP, int(z)), facing='down', bulb='120v_60w')
+        s.pair('lamps', *row)
 
 
 def steam(s):
@@ -483,7 +515,7 @@ def shell(s):
             put(x, F, z, WALK if walk else DARK)
             edge = x in (WEST_WALL, EAST_WALL) or z in (NORTH_WALL, SOUTH_WALL)
             sky = not edge and x % 6 not in (2,) and (z in (21, 22, 23) or z in (10, 11, 12) and 12 < x < 36)
-            put(x, TOP + 1, z, GLASS if sky else LIGHT if not edge and x % 6 == 5 and z in (6, 14, 18, 26) else STONE)
+            put(x, TOP + 1, z, GLASS if sky else LIGHT if not edge and x % 6 == 5 and (z in (6, 14) or x > 47 and z in (18, 26)) else STONE)
     # the chimney, over the boiler
     cx, cz = 52, 21
     for x in range(cx - 1, cx + 3):
@@ -504,6 +536,7 @@ def shell(s):
     for name, x in zip(('PRESS', 'MIXER', 'CRUSHER', 'REFINERY'), CELLS):
         plate(s, name, '', (x, F + 5, FRONT + 1), 'south')
     plate(s, 'WAREHOUSE', '', (5, F + 5, FRONT + 1), 'south')
+    plate(s, 'COUNTER', '', (COUNTER, F + 5, FRONT + 1), 'south')
 
 
 def machine(m):
@@ -523,6 +556,7 @@ def schematic(m):
     conveyors(s)
     river(s)
     house(s)
+    lamps(s)
     hydro(s)
     steam(s)
     computer(s, m)

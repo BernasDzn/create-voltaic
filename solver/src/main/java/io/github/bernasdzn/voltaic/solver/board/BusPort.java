@@ -119,7 +119,8 @@ public abstract class BusPort implements BoardBus.Fitting {
 
     /** A text as a computer that knows nothing but plain letters can have it. */
     static String plain(String text) {
-        String flat = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKD).replaceAll("\\p{M}", "").replaceAll("[^ -~]", " ")
+        String flat = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKD).replaceAll("\\p{M}", "")
+            .replace('\u03bc', 'u').replace("\u03a9", "ohm").replaceAll("[^ -~]", " ")
             .strip().replaceAll(" +", " ");
         return flat.length() > LETTERS ? flat.substring(0, LETTERS) : flat;
     }
