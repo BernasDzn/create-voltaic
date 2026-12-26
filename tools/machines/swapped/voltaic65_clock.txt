@@ -1,10 +1,16 @@
-1db44c5c4a1d43b9c04ee542f52ae70b
-vcc gnd
+c0aa316c9551a486106c54a618ce730b
+gnd vcc
 vcc gnd set phi2
-slow set
+set slow
 gnd gnd slow
-vcc rc
+rc vcc
 rc gnd
+sense vcc
+sense gnd
+enough sense
+enough low gnd
+low vcc
+low push gnd
 rc push
 push gnd
 rc in_reset in_reset res gnd - gnd - gnd - gnd - gnd vcc

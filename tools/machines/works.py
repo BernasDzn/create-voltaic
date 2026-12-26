@@ -96,15 +96,18 @@ class Works(Schematic):
 
     # ---- kinetics ----
 
-    def shaft(self, a, b=None, block='shaft'):
-        """A straight line of shafts."""
+    def shaft(self, a, b=None, axis=None, cased=False):
+        """A straight line of shafts, or a single one along `axis`. cased: in blocks one can walk over."""
         b = b or a
-        axis = next((n for n, p, q in zip('xyz', a, b) if p != q), None)
+        axis = axis or next(n for n, p, q in zip('xyz', a, b) if p != q)
         for x in range(min(a[0], b[0]), max(a[0], b[0]) + 1):
             for y in range(min(a[1], b[1]), max(a[1], b[1]) + 1):
                 for z in range(min(a[2], b[2]), max(a[2], b[2]) + 1):
                     if (x, y, z) not in self.blocks:
-                        self.set(x, y, z, 'create:' + block, axis=axis, waterlogged=False)
+                        if cased:
+                            self.set(x, y, z, 'create:andesite_encased_shaft', axis=axis)
+                        else:
+                            self.set(x, y, z, 'create:shaft', axis=axis, waterlogged=False)
 
     def cog(self, pos, axis, large=False):
         self.set(*pos, 'create:large_cogwheel' if large else 'create:cogwheel', axis=axis, waterlogged=False)
@@ -136,6 +139,12 @@ class Works(Schematic):
             near = path[max(0, i - 1):i] + path[i + 1:i + 2] + beyond.get(at, [])
             way = {tuple(q - p for p, q in zip(at, n)) for n in near}
             self.set(*at, 'create:fluid_pipe', waterlogged=False, **{k: v in way for k, v in STEP.items()})
+
+    def trough(self, pos):
+        """Three water sources in a row (along z) in a tub: what is pumped out of the middle one comes back by itself."""
+        x, y, z = pos
+        self.fill(x - 1, y - 1, z - 2, x + 1, y, z + 2, 'create:cut_deepslate_bricks')
+        self.fill(x, y, z - 1, x, y, z + 1, 'water', level=0)
 
     # ---- goods ----
 

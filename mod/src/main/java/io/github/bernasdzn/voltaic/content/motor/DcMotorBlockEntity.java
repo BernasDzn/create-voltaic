@@ -49,11 +49,16 @@ public class DcMotorBlockEntity extends GeneratingKineticBlockEntity implements 
     private final ReadingNews news = new ReadingNews(this, 10);
     /** Ticks between speed re-announcements; each one rebuilds Create's network. */
     private static final int SPEED_UPDATE_INTERVAL = 10;
+    /** Ticks of a steady speed after which it is announced to the fraction of a turn. */
+    private static final int SETTLE_TICKS = 40;
 
     /** Announced speed in RPM, in the rotor's frame (positive turns clockwise seen from the front). */
     private float announced;
     private float target;
     private int cooldown;
+    /** The speed it last changed to, and for how many ticks it has kept it. */
+    private float settling;
+    private int settled;
     // readouts synced to the client
     private float voltage;
     private float current;
@@ -129,10 +134,21 @@ public class DcMotorBlockEntity extends GeneratingKineticBlockEntity implements 
             target = 0;
         }
 
-        float rounded = Math.round(target);
+        // While the speed changes, the shaft follows in strides. Once it has settled the last little bit counts as
+        // well: a shaft held 3 % below the speed it wants draws half the rated current for nothing.
+        if (Math.abs(target - settling) > 0.1f) {
+            settling = target;
+            settled = 0;
+        } else {
+            settled++;
+        }
+        boolean rest = settled >= SETTLE_TICKS;
+        float rounded = rest ? Math.round(target * 4) / 4f : Math.round(target);
         float drift = Math.abs(rounded - announced);
-        if (--cooldown <= 0 && drift > 0 && (drift >= Math.max(2, 0.03f * Math.abs(announced)) || rounded == 0)) {
+        float stride = rest ? 0.5f : Math.max(2, 0.03f * Math.abs(announced));
+        if (--cooldown <= 0 && drift > 0 && (drift >= stride || rounded == 0)) {
             cooldown = SPEED_UPDATE_INTERVAL;
+            settled = 0;
             announced = rounded;
             updateGeneratedRotation();
         } else if (news.due()) {

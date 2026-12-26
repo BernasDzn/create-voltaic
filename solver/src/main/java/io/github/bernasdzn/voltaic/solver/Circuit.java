@@ -318,6 +318,8 @@ public final class Circuit {
     private record ChipGate(Mosfet transistor, Object chip, int vcc, int gnd) {}
 
     private final List<ChipGate> chipGates = new ArrayList<>();
+    /** The nodes that supply their chips. */
+    private final java.util.BitSet chipRails = new java.util.BitSet();
     /** The supply nodes whose chips are to be solved apart, and the volts each is held at. */
     private java.util.Map<Integer, Double> railsApart = java.util.Map.of();
     /** How near a rail has to be to its supply's volts for its chips' gates to be taken out of the matrix, and to stay out. */
@@ -333,6 +335,8 @@ public final class Circuit {
     public void chipGate(Mosfet transistor, Object chip, int vcc, int gnd) {
         takeBackGates();
         chipGates.add(new ChipGate(transistor, chip, vcc, gnd));
+        chipRails.set(vcc);
+        chipRails.set(gnd);
     }
 
     /**
@@ -705,7 +709,10 @@ public final class Circuit {
         return switched == null ? 0 : switched.edges;
     }
 
-    /** Whether every rail in {@link #railsApart} is within {@code off} volts of its supply. */
+    /**
+     * Whether every rail in {@link #railsApart} is within {@code off} volts of its supply. One that no chip is on (what a
+     * voltage regulator is fed from, whose load may well pull it down) can stand where it likes.
+     */
     private boolean railsWithin(double off) {
         if (dieRail != 0) {
             Double volts = railsApart.get(dieRail);
@@ -715,7 +722,7 @@ public final class Circuit {
             }
         }
         for (var rail : railsApart.entrySet()) {
-            if (rail.getKey() == dieRail) {
+            if (rail.getKey() == dieRail || !chipRails.get(rail.getKey())) {
                 continue;
             }
             if (!(Math.abs(nodeVoltage(rail.getKey()) - rail.getValue()) <= off)) {

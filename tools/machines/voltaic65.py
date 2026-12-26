@@ -59,7 +59,7 @@ def regulators():
     b.led('green', 'on', 'gnd', at=(15, 1, 1))
     b.pin('GND', 'gnd', 'GND', at=(5, 14))
     b.pin('VCC', 'vcc', 'VCC', at=(10, 14))
-    b.pin('VCC', 'raw', 'RAW', at=(14, 14), volts=9)
+    b.pin('VCC', 'raw', 'RAW', at=(14, 14), volts=15)
     return b
 
 
@@ -119,13 +119,13 @@ def memory():
     return b
 
 
-def program():
+def program(text='BASIC'):
     """The upper 24 KB of the program memory from $A000, shown while the processor reads. The board also tells the others when they are
     meant: /IO is low for $8000 to $8FFF, where all that isn't memory is, and /EXT for $9000 to $9FFF, which is left to whoever
     adds a board."""
     b = card('Program Card')
     b.part('EPROM', {f'A{i}': A[i] for i in range(15)} | {f'D{i}': D[i] for i in range(8)} | {'VPP': 'vcc', '/CE': 'ce', '/OE': 'oe'},
-           text='BASIC')
+           text=text)
     b.part('DECODER_3TO8', {'A': 'a12', 'B': 'a13', 'C': 'a14', 'G1': 'a15', '/G2A': 'gnd', '/G2B': 'gnd', '/Y0': 'io', '/Y1': 'ext'}
            | {f'/Y{i}': None for i in range(2, 8)})
     b.part('TRIPLE_NAND3', {'1A': 'a15', '1B': 'io', '1C': 'ext', '1Y': 'ce', '2A': 'rw', '2B': 'rw', '2C': 'rw', '2Y': 'oe', '3Y': None})
@@ -138,13 +138,20 @@ def program():
 
 
 def clock():
-    """The beat, 4 to 20 thousand a second by the knob, and the reset: at power on and by the button."""
+    """The beat, 4 to 20 thousand a second by the knob, and the reset: by the button, and for as long as the bus has less than
+    4.2 volts. Then the Zener diode lets nothing through, the first transistor is off and the second keeps the capacitor empty."""
     b = card('Clock Card')
     b.part('CLOCK', {'SET': 'set', 'OUT': 'phi2'})
     b.r('10k', 'set', 'slow')
     b.part('POT', ['gnd', 'gnd', 'slow'], '47k', at=(15, 5, 1))  # (part 2: see machine)
     b.r('10k', 'vcc', 'rc')
-    b.part('ELECTROLYTIC', ['rc', 'gnd'], '1u')
+    b.part('ELECTROLYTIC', ['rc', 'gnd'], '10u')
+    b.part('DIODE', ['sense', 'vcc'], 3.6)
+    b.r('10k', 'sense', 'gnd')
+    b.r('10k', 'sense', 'enough')
+    b.part('NPN', {'B': 'enough', 'C': 'low', 'E': 'gnd'}, 200)
+    b.r('10k', 'vcc', 'low')
+    b.part('NPN', {'B': 'low', 'C': 'push', 'E': 'gnd'}, 200)
     b.r('100', 'rc', 'push')
     b.part('BUTTON', ['push', 'gnd'], at=(15, 11, 1))
     b.part('HEX_SCHMITT', {'1A': 'rc', '1Y': 'in_reset', '2A': 'in_reset', '2Y': 'res'} | {f'{i}Y': None for i in range(3, 7)})

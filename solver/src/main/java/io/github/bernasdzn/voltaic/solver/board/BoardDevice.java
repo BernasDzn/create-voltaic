@@ -566,7 +566,13 @@ public final class BoardDevice extends Device {
             double rated = pin.kind() == BoardDesign.PinKind.VCC ? design().supplyOf(pin) : highest;
             // the aerial and earth posts carry radio, not the grid's volts: the wire on them is
             // the aerial itself, floating as far as the grid can tell
-            double excess = pinPeak[i] - rated * BURN_FACTOR;
+            Network n = network();
+            boolean coils = n != null && n.hasCoils();
+            // (where a bus's supply is another board's to swap with the grid, it is that one's to try out what a coil does, below:
+            // here only what comes of it counts)
+            boolean met = bus == null || gridResistors[i] != null || board.pinTie(i) >= 0;
+            double peak = met || !coils ? pinPeak[i] : Math.abs(board.pinVoltage(i) - board.pinVoltage(board.referencePin()));
+            double excess = peak - rated * BURN_FACTOR;
             if (excess > 0 && !letGo[i] && !Board.isRadioPin(pin.kind())) {
                 // a pin burns only if what drives it there is stiff enough to push real current
                 // into it (the grid's own resistance there). That holds for VCC too: a board
@@ -578,8 +584,7 @@ public final class BoardDevice extends Device {
                 // speed governor's TACHO, rated 24 V on a 12 V board, meets a 30k divider
                 double path = (rg > 0 ? rg : 0) + (pin.kind() == BoardDesign.PinKind.VCC ? 0 : pinGuard[i]);
                 boolean burns = !(path > 0) || excess / path > BURN_AMPS;
-                Network n = network();
-                if (burns && kick[i] == 0 && n != null && n.hasCoils()) {
+                if (burns && met && kick[i] == 0 && coils) {
                     // a transistor that lets go of a relay's coil: for a tick the grid knows the pin
                     // only as open, and the coil's current shoots up to kilovolts there, whatever
                     // the board has to catch it with (and the third of a milliamp a coil had as its
@@ -591,7 +596,7 @@ public final class BoardDevice extends Device {
                 }
                 if (burns && !over) {
                     burnCause = String.format(java.util.Locale.ROOT, "%s at %.3g V (rated %.3g V, grid %.3g ohm)",
-                        pin.label(), pinPeak[i], rated, rg);
+                        pin.label(), peak, rated, rg);
                 }
                 over |= burns;
             } else if (kick[i] != 0 && board.lastPeriod() > 0) { // (else it hasn't had its tick yet)
@@ -603,6 +608,10 @@ public final class BoardDevice extends Device {
                 }
                 kick[i] = 0;
                 letGo[i] = false;
+                // that was to see whether the board lives through it. What the board is like while a coil's current goes
+                // through its surge arrester (18 V behind next to nothing) is not for the network, whose own coil
+                // let go in the same tick: it took 20 A from an arrester that gives none
+                boardSide[i] = null;
             }
         }
         supplyPower = supply;

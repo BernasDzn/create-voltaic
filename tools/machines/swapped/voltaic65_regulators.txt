@@ -8,5 +8,5 @@ raw gnd vcc
 raw gnd vcc
 raw gnd vcc
 vcc gnd
-vcc on
+on vcc
 on gnd

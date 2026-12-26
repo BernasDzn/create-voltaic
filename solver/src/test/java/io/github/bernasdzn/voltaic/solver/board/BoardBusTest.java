@@ -31,6 +31,7 @@ import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SignalSourceDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.TapeHeadDevice;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -306,16 +307,87 @@ class BoardBusTest {
     @Test
     void theComputerRunsFromRoughVolts() throws IOException {
         List<BoardDesign> boards = new ArrayList<>();
-        for (String n : List.of("processor", "memory", "program", "clock", "regulators")) {
+        for (String n : List.of("processor", "memory", "program", "clock", "regulators", "regulators")) {
             boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve("voltaic65_" + n + ".pcb")).trim()));
         }
         LedScreen screen = new LedScreen(2, 1, Programs.font());
         plugIn(boards, screen, new Keyboard());
+        // (the second of the regulator cards has its supply from the bus)
         ((SignalSourceDevice) supply).setWaveform(Waveform.dc(10));
         wire(supply, 0, on.get(4), "RAW");
         wire(supply, 1, on.get(4), "GND");
         waitFor(screen, "READY.");
         assertEquals(5, bus.supplyVoltage(), 0.05);
+    }
+
+    /** A dynamo takes seconds to build up its voltage: the processor is held until the bus has enough of it. */
+    @Test
+    void theComputerStartsOnASupplyThatRisesSlowly() throws IOException {
+        List<BoardDesign> boards = new ArrayList<>();
+        for (String n : List.of("processor", "memory", "program", "clock", "regulators")) {
+            boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve("voltaic65_" + n + ".pcb")).trim()));
+        }
+        LedScreen screen = new LedScreen(2, 1, Programs.font());
+        plugIn(boards, screen, new Keyboard());
+        wire(supply, 0, on.get(4), "RAW");
+        wire(supply, 1, on.get(4), "GND");
+        for (int i = 0; i <= 60; i++) {
+            ((SignalSourceDevice) supply).setWaveform(Waveform.dc(i / 6.0));
+            run(1);
+        }
+        waitFor(screen, "READY.");
+        // and when it sags, the processor starts again rather than running on at too little
+        ((SignalSourceDevice) supply).setWaveform(Waveform.dc(5));
+        run(10);
+        ((SignalSourceDevice) supply).setWaveform(Waveform.dc(10));
+        run(4);
+        waitFor(screen, "READY.");
+    }
+
+    /** The volts of a factory's computer come from a dynamo, whose armature has a current that won't be stopped: not by a world loaded again either. */
+    @Test
+    void theComputerGoesOnOnItsDynamo() throws IOException {
+        List<BoardDesign> boards = new ArrayList<>();
+        for (String n : List.of("processor", "memory", "program", "clock", "regulators", "regulators")) {
+            boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve("voltaic65_" + n + ".pcb")).trim()));
+        }
+        LedScreen screen = new LedScreen(4, 3, Programs.font());
+        Keyboard keyboard = new Keyboard();
+        plugIn(boards, screen, keyboard);
+        WoundDcMachineDevice dynamo = dynamo(on.get(4));
+        waitFor(screen, "READY.");
+        keyboard.feed("cls:color 15,15:cls:for i=1 to 500:next:cls:print i\r");
+        run(90);
+        assertTrue(screen.amps() > 3, screen::text);
+        byte[] standing = bus.standing();
+        double field = dynamo.machineState().fieldCurrent, armature = dynamo.machineState().armatureCurrent;
+
+        world();
+        screen = new LedScreen(4, 3, Programs.font());
+        plugIn(boards, screen, new Keyboard());
+        assertTrue(bus.goOnFrom(standing));
+        dynamo = dynamo(on.get(4));
+        dynamo.machineState().fieldCurrent = field;
+        dynamo.machineState().armatureCurrent = armature;
+        for (int i = 0; i < 20; i++) {
+            run(1);
+            for (BoardDevice b : on) {
+                assertFalse(b.burnt(), () -> b.design().name() + ": " + b.burnCause());
+            }
+        }
+        waitFor(screen, "501");
+    }
+
+    /** A dynamo that turns slowly, its field on the test's supply, at the RAW pin of a regulator card. */
+    private WoundDcMachineDevice dynamo(BoardDevice card) {
+        ((SignalSourceDevice) supply).setWaveform(Waveform.dc(120));
+        WoundDcMachineDevice dynamo = add(new WoundDcMachineDevice(SUPPLY + 1, new WoundDcMachineDevice.Rating(120, 128, 20, 0.05, 0.03, 0.6, true)));
+        dynamo.setRpm(12);
+        for (int pole = 0; pole < 2; pole++) {
+            grid.connect(supply.terminal(pole), dynamo.terminal(2 + pole), Wire.Gauge.LIGHT, 10);
+            grid.connect(dynamo.terminal(pole), card.terminal(pin(card, pole == 0 ? "RAW" : "GND")), Wire.Gauge.HEAVY, 40);
+        }
+        return dynamo;
     }
 
     @Test

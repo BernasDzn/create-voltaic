@@ -2283,6 +2283,12 @@ public final class Board {
         double margin = inductive() ? hi - lo : 0;
         swingLimit = Math.max(Math.max(hi, -lo), design.highestSupply());
         double[][] byEdge = new double[edges][];
+        boolean[] supplies = new boolean[edges];
+        for (int p = 0; p < pinNet.length; p++) {
+            if (pinEdge[p] >= 0 && design.pins().get(p).kind() == BoardDesign.PinKind.VCC) {
+                supplies[pinEdge[p]] = true;
+            }
+        }
         double period = 0;
         for (int e = 0; e < edges; e++) {
             EdgeSource src = edgeSources.get(e);
@@ -2318,8 +2324,19 @@ public final class Board {
             // the edge sits at Vg + i Rg; the board alone would hold it at that plus i Rb.
             // A board makes no voltage of its own beyond what its sources and charged parts
             // hold: anything far past them is rounding, magnified by a large Rb
-            double v = vg + i * (rg + rb);
-            byEdge[e] = new double[] {Math.max(lo - margin, Math.min(hi + margin, v)), rb};
+            double at = vg + i * rg;
+            double v = Math.max(lo - margin, Math.min(hi + margin, at + i * rb));
+            // but a part that takes the same current whatever its volts (a regulator that has enough
+            // of them) has a large resistance and that current all the same. Bounded volts behind
+            // that resistance told the network of next to none: three regulators giving 6 A took
+            // nothing of the dynamo that fed them, and the end of its current was taken for a coil
+            // let go. What stands for such a part is what takes its current at the volts it has
+            // (not for a chip board's signals, whose mean current says nothing of where they stand)
+            double taking = (v - at) / i;
+            if ((level || supplies[e]) && taking > SHORT && taking < rb) {
+                rb = taking;
+            }
+            byEdge[e] = new double[] {v, rb};
         }
         lastPeriod = period;
         for (int p = 0; p < pinNet.length; p++) {
