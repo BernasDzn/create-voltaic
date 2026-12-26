@@ -19,25 +19,29 @@ package io.github.bernasdzn.voltaic.sound;
 
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.content.board.BoardSounds;
+import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
 import io.github.bernasdzn.voltaic.solver.element.CarbonMicrophone;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import org.jetbrains.annotations.Nullable;
 
 /**
- * Carries what players say to the microphones on boards, sample by sample: whatever hears a player's voice
- * (Simple Voice Chat, see compat/voicechat) hands it over here as it comes in, and each tick every board in
- * earshot gets the next 50 ms of it as pressure on its microphone's diaphragm.
+ * Carries sound to the microphones on boards, sample by sample. What players say (from Simple Voice Chat, see
+ * compat/voicechat) and what loudspeakers play sounds at a place, and every board in earshot gets its share;
+ * what the game itself sounds like comes ready mixed for one microphone (see {@link Ears}). Each tick a board
+ * gets the next 50 ms of all of it as pressure on its microphone's diaphragm. While somebody speaks to a
+ * microphone, everything but voices is turned down there, so that the words stand out.
  */
 @EventBusSubscriber(modid = Voltaic.MOD_ID)
 public final class Voices {
@@ -49,18 +53,33 @@ public final class Voices {
     private static final double FULL_SCALE_PA = 1;
     /** A whisper's share of that. */
     private static final double WHISPER = 0.2;
-    private static final int BLOCK = CarbonMicrophone.RATE / 20;
-    /** Samples in hand before a voice starts, so that a packet that comes late leaves no gap: 100 ms. */
-    private static final int CUSHION = 2 * BLOCK;
-    /** More than this many samples waiting and the server is too slow for the voice: what is oldest goes. */
-    private static final int OVERDUE = 8 * BLOCK;
-    /** Ticks without a word after which a voice that never ended is given up. */
-    private static final int PATIENCE = 40;
 
     /** Where a voice comes from. */
     public record Mouth(ServerLevel level, Vec3 at) {}
 
     private static final Map<UUID, Voice> VOICES = new ConcurrentHashMap<>();
+    /** What each loudspeaker plays, by its stream's key. Only on the server's thread, as the next. */
+    private static final Map<Long, Loudspeaker> LOUDSPEAKERS = new HashMap<>();
+    /** The game's own sounds, by the microphone they were mixed for. */
+    private static final Map<CircuitBoardBlockEntity, Cushion> GAME = new WeakHashMap<>();
+
+    /** What is left of everything else at a microphone while somebody speaks to it. */
+    private static final double BEHIND_A_VOICE = 0.2;
+    /** Somebody speaks to a microphone from this pressure on, Pa. */
+    private static final double SPEAKS_PA = 0.02;
+    /** Ticks that a pause between two words may last. */
+    private static final int PAUSE = 12;
+    /** Seconds, about, in which the rest gives way to a voice, and comes back after it. */
+    private static final double GIVES_WAY = 0.03, COMES_BACK = 0.4;
+    /** The microphones that somebody spoke to a moment ago. */
+    private static final Map<BoardDevice, Speech> SPOKEN_TO = new HashMap<>();
+
+    private static final class Speech {
+        int quiet;
+        double share = 1;
+    }
+
+    private record Loudspeaker(Cushion sound, Mouth mouth) {}
 
     /**
      * A bit more of what somebody says. From any thread.
@@ -76,30 +95,99 @@ public final class Voices {
     public static void fellSilent(UUID who) {
         Voice voice = VOICES.get(who);
         if (voice != null) {
-            voice.end();
+            voice.cushion.end();
+        }
+    }
+
+    /** A loudspeaker plays a tick of sound, {@code pascals} at one metre. The microphone on its own board doesn't hear it. */
+    static void played(long key, ServerLevel level, Vec3 at, float[] samples, double pascals) {
+        if (!BoardSounds.anyMicrophones()) {
+            return;
+        }
+        Loudspeaker from = LOUDSPEAKERS.computeIfAbsent(key, k -> new Loudspeaker(new Cushion(), new Mouth(level, at)));
+        for (float s : samples) {
+            from.sound.add((float) (s * pascals));
+        }
+    }
+
+    /** The next bit of what the game sounds like at a microphone, in pascals; an empty one ends it. */
+    static void overheard(CircuitBoardBlockEntity microphone, float[] pascals) {
+        Cushion sound = GAME.computeIfAbsent(microphone, k -> new Cushion());
+        for (float p : pascals) {
+            sound.add(p);
+        }
+        if (pascals.length == 0) {
+            sound.end();
         }
     }
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Pre event) {
-        if (VOICES.isEmpty()) {
-            return;
-        }
-        Map<BoardDevice, float[]> heard = new HashMap<>();
+        Map<BoardDevice, float[]> voices = new HashMap<>(), heard = new HashMap<>();
         VOICES.values().removeIf(voice -> {
-            float[] said = voice.next();
+            float[] said = voice.cushion.next();
             Mouth mouth = said == null ? null : voice.mouth.get();
             if (mouth != null) {
-                BoardSounds.heard(mouth.level(), mouth.at(), said, heard);
+                BoardSounds.heard(mouth.level(), mouth.at(), said, null, voices);
             }
-            return voice.isOver();
+            return voice.cushion.isOver();
+        });
+        LOUDSPEAKERS.values().removeIf(from -> {
+            float[] played = from.sound.next();
+            if (played != null) {
+                BoardSounds.heard(from.mouth.level(), from.mouth.at(), played, BlockPos.containing(from.mouth.at()), heard);
+            }
+            return from.sound.isOver();
+        });
+        GAME.entrySet().removeIf(e -> {
+            float[] sounds = e.getValue().next();
+            if (sounds != null && !e.getKey().isRemoved()) {
+                BoardSounds.heard(e.getKey(), sounds, 1, heard);
+            }
+            return e.getValue().isOver();
+        });
+        makeWay(voices, heard);
+        voices.forEach((board, said) -> {
+            float[] rest = heard.putIfAbsent(board, said);
+            for (int i = 0; rest != null && i < rest.length; i++) {
+                rest[i] += said[i];
+            }
         });
         heard.forEach(BoardDevice::hearSound);
+    }
+
+    /** Turns down what else is heard where somebody speaks. */
+    private static void makeWay(Map<BoardDevice, float[]> voices, Map<BoardDevice, float[]> rest) {
+        voices.forEach((board, said) -> {
+            for (float p : said) {
+                if (Math.abs(p) >= SPEAKS_PA) {
+                    SPOKEN_TO.computeIfAbsent(board, b -> new Speech()).quiet = 0;
+                    break;
+                }
+            }
+        });
+        SPOKEN_TO.entrySet().removeIf(e -> {
+            Speech speech = e.getValue();
+            boolean speaks = speech.quiet++ < PAUSE;
+            double to = speaks ? BEHIND_A_VOICE : 1;
+            double step = 1 / ((speaks ? GIVES_WAY : COMES_BACK) * CarbonMicrophone.RATE);
+            float[] sounds = rest.get(e.getKey());
+            for (int i = 0; i < Cushion.BLOCK; i++) {
+                speech.share += (to - speech.share) * step;
+                if (sounds != null) {
+                    sounds[i] *= (float) speech.share;
+                }
+            }
+            return !speaks && speech.share > 0.99;
+        });
     }
 
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         VOICES.clear();
+        LOUDSPEAKERS.clear();
+        GAME.clear();
+        SPOKEN_TO.clear();
     }
 
     /** One speaker's words on their way from one clock to the other. */
@@ -113,11 +201,7 @@ public final class Voices {
         private final float[] recent = new float[FILTER.length];
         private int at;
         private int phase;
-        private float[] waiting = new float[OVERDUE + 2 * BLOCK];
-        private int count;
-        private boolean running;
-        private boolean ended;
-        private int idle;
+        final Cushion cushion = new Cushion();
 
         private static float[] lowPass(int taps, double cutoff) {
             float[] h = new float[taps];
@@ -137,8 +221,6 @@ public final class Voices {
 
         synchronized void add(Supplier<Mouth> mouth, short[] samples, double loudness) {
             this.mouth = mouth;
-            ended = false;
-            idle = 0;
             float scale = (float) (FULL_SCALE_PA * loudness / 32767);
             for (short s : samples) {
                 recent[at] = s * scale;
@@ -152,42 +234,8 @@ public final class Voices {
                     sum += FILTER[i] * recent[j];
                     j = j + 1 == recent.length ? 0 : j + 1;
                 }
-                if (count >= OVERDUE) {
-                    drop(count - CUSHION);
-                }
-                waiting[count++] = sum;
+                cushion.add(sum);
             }
-        }
-
-        private void drop(int n) {
-            System.arraycopy(waiting, n, waiting, 0, count - n);
-            count -= n;
-        }
-
-        synchronized void end() {
-            ended = true;
-        }
-
-        /** The next tick's worth, pascals at one metre, or null while there is nothing to hear. */
-        @Nullable
-        synchronized float[] next() {
-            idle++;
-            if (!running && count < CUSHION && !ended) {
-                return null;
-            }
-            running = count >= BLOCK;
-            if (count == 0) {
-                return null;
-            }
-            float[] out = new float[BLOCK];
-            int n = Math.min(count, BLOCK);
-            System.arraycopy(waiting, 0, out, 0, n);
-            drop(n);
-            return out;
-        }
-
-        synchronized boolean isOver() {
-            return ended && count == 0 || idle > PATIENCE;
         }
     }
 }

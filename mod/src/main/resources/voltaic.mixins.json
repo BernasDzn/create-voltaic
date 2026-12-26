@@ -6,11 +6,13 @@
   "mixins": [
     "BasinRecipeMixin",
     "FallingBlockMixin",
-    "FillingBySpoutMixin"
+    "FillingBySpoutMixin",
+    "PlayerListMixin"
   ],
   "client": [
     "client.ClientLevelMixin",
-    "client.CreativeModeInventoryScreenMixin"
+    "client.CreativeModeInventoryScreenMixin",
+    "client.SoundEngineMixin"
   ],
   "injectors": {
     "defaultRequire": 1
