@@ -1,24 +1,24 @@
-e72241dd2f1fe577f5613e5b8b37ff11
+af4f7662d37f1f97fe0c62bcbf099d8d
 vcc coil a gnd aer
 kb coil gnd
-kb send
+send kb
 coil vcc
 gnd a
 a gnd
-gnd a
-j a
-j half
+a gnd
+a j
+half j
 gate j half
 a c s
-c vcc
+vcc c
 gnd s
-gnd s
-c x
+s gnd
+x c
 x half
 d x
 half d
 half d
-vcc half
+half vcc
 gnd half
 half gnd
 gnd half
@@ -26,29 +26,29 @@ slow d
 half slow
 pe half
 slow gate pe
-half gate
+gate half
+gnd gate
 gate gnd
-gate gnd
-d dc
-gnd dc
-under half
+dc d
+dc gnd
+half under
 gnd under
 under yes
 dc vcc tail
 under lit tail
-tail gnd
-vcc lit
+gnd tail
+lit vcc
 lit yes vcc
-heard yes
-gnd heard
+yes heard
+heard gnd
 d vcc det
 det gnd
 det more
 more in
-in loud
+loud in
 yes loud
 gnd loud
 in loud gnd
 loud gnd
 loud sound
-vcc gnd
+gnd vcc

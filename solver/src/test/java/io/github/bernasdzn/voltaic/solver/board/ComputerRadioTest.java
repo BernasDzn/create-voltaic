@@ -57,7 +57,8 @@ class ComputerRadioTest {
     }
 
     private static BoardDesign design(String name) throws IOException {
-        return BoardDesign.decode(Files.readString(BOARDS.resolve("voltaic65_" + name + ".pcb")).trim());
+        String of = List.of("radio", "sender", "receiver").contains(name) ? "radio65_" : "voltaic65_";
+        return BoardDesign.decode(Files.readString(BOARDS.resolve(of + name + ".pcb")).trim());
     }
 
     private <D extends Device> D add(D device) {
@@ -114,7 +115,7 @@ class ComputerRadioTest {
             wire(five, 1, sender, "GND");
             join(card, "TALK", sender);
             join(card, "SEND", sender);
-            join(card, "SEND", receiver);
+            join(card, "HUSH", receiver);
             join(card, "SOUND", receiver);
             join(card, "HEARD", receiver);
             turn(on.get(3), Kind.POT, 0.8);
@@ -199,7 +200,7 @@ class ComputerRadioTest {
             others.get(i).type("station " + (i + 2), "10 a$=heard$:if from then send from,a$:print \"told \";sent", "20 goto 10", "run");
         }
         run(100);
-        a.type("send 0,\"" + text.toLowerCase(Locale.ROOT) + "\":run");
+        a.type("send 0,\"" + text.toLowerCase(Locale.ROOT) + "\"", "run");
         run(200);
         for (Computer c : others) {
             until(c, "TOLD 1", 200);
@@ -208,6 +209,7 @@ class ComputerRadioTest {
         for (String from : List.of("247", "347")) {
             until(a, from, 20);
         }
+        run(20);
         assertEquals(2, a.screen.text().lines().filter(l -> l.equals(text.substring(0, 32))).count(), a.screen::text);
         a.whole();
     }

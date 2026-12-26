@@ -1,4 +1,4 @@
-b9722492f7e86c3350c9c693569fb002
+d14671354f989859f63ca20db86ca6ed
 vcc coil aer a - vcc on -
 kb coil gnd
 kb send
@@ -6,28 +6,28 @@ coil vcc
 on d
 g d gnd
 d g
-gnd d
+d gnd
 g gnd
-g gnd
-d b
+gnd g
+b d
 b gnd
 b pa gnd
 pa mod
-mod gnd
+gnd mod
 level on mod
 level on
 level gnd
-gnd level
+level gnd
 less level
 tb less gnd
 tb talk
 gnd tb
-on gnd
-gnd vcc
+gnd on
+vcc gnd
 pa t
 gnd t
 t m
 wide m
 wide a
 on l
-gnd l
+l gnd

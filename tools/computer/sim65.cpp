@@ -8,7 +8,8 @@
 // -f 64 has the factory behind them (plant.h), with so much of everything in stock.
 // -s writes what the screen shows, a byte a character, then their colours, for picture.py.
 // -w keeps what is sent to the tape, -l has it on the tape that is played.
-// -a has a second computer with the keys in that file, and a radio card in each; -b loses every so many-th byte on the air.
+// -a has a second computer with the keys in that file, and a radio card in each; -b loses every so many-th byte on the air;
+// -o is another image for the second one.
 //
 // Keys come from standard input, each once the one before has been taken; what is not a key: \e escape, \b break, \w a second
 // without one, \u \d \l \r the arrows, \s prints the screen. It ends when the keys have run out and the processor waits.
@@ -372,9 +373,7 @@ static bool step() {
 }
 
 int main(int n, char **a) {
-    FILE *f = fopen(a[1], "rb");
-    if (!f || !fread(mem + 0x8000, 1, 32768, f)) return 1;
-    const char *profile = 0, *dump = 0, *picture = 0, *save = 0, *other = 0;
+    const char *profile = 0, *dump = 0, *picture = 0, *save = 0, *other = 0, *image = a[1];
     bool trace = false, measure = false;
     long long done = 0, since = 0; // instructions in all, and up to the last RETURN
     for (int i = 2; i + 1 < n; i += 2) {
@@ -394,6 +393,7 @@ int main(int n, char **a) {
             case 'w': save = a[i + 1]; break;
             case 'a': other = a[i + 1]; break;
             case 'b': losing = v; break;
+            case 'o': image = a[i + 1]; break;
             case 'l': {
                 FILE *t = fopen(a[i + 1], "rb");
                 for (int c; t && (c = fgetc(t)) != EOF; ) tapeIn += (char) c;
@@ -407,6 +407,8 @@ int main(int n, char **a) {
         air = (Station *) mmap(0, 2 * sizeof(Station), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
         if (!fork()) self = 1;
     }
+    FILE *f = fopen(self || !other ? image : a[1], "rb");
+    if (!f || !fread(mem + 0x8000, 1, 32768, f)) return 1;
     FILE *typed = self ? fopen(other, "rb") : stdin;
     for (int c; (c = fgetc(typed)) != EOF; ) keys += (char) c;
     srand(1 + self);

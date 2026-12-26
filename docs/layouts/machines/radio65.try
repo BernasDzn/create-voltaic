@@ -1,0 +1,13 @@
+print outpost 40 0 8
+use 9 4 7
+screen 6 5 23 READY\. 200
+screen 45 3 13 STATION 2 100
+type 6 4 22 load radio\rrun\r1\r
+screen 6 5 23 CALLS ALL 200
+type 6 4 22 2status\r
+screen 6 5 23 2: OUT IN\s 200
+type 6 4 22 2on 1\r
+screen 6 5 23 2: OUT 1 IN 200
+state 50 2 13 lit true 100
+use 46 2 13
+screen 6 5 23 2: IN 8 IS ON 200

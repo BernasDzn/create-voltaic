@@ -1,5 +1,5 @@
-"""Puts the programs in programs/ into the Voltaic-65's program memories and makes those: basic.rom, with games, and factory.rom, whose
-first program starts by itself. They end up among the solver's resources.
+"""Puts the programs in programs/ into the Voltaic-65's program memories and makes those: basic.rom, with games, and factory.rom and
+outpost.rom, whose first program starts by itself. They end up among the solver's resources.
 
     python3 tools/computer/programs.py [listing]
 
@@ -15,7 +15,7 @@ import asm
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESOURCES = os.path.join(HERE, '../../solver/src/main/resources/io/github/bernasdzn/voltaic/solver/board')
 OUT = os.path.join(RESOURCES, 'basic.rom')
-IMAGES = {'factory': ['factory'], 'basic': ['snake', 'bricks', 'guess', 'curves', 'maze', 'panel']}
+IMAGES = {'factory': ['factory'], 'outpost': ['outpost'], 'basic': ['snake', 'bricks', 'guess', 'curves', 'maze', 'panel', 'radio']}
 
 
 def rom(programs, starts=False):

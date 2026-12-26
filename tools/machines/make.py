@@ -9,7 +9,7 @@ from machine import Machine
 
 MACHINES = ('voltaic16', 'crossing', 'quiz', 'vault', 'stopwatch', 'slots', 'alarm', 'weather', 'beats', 'supply', 'packing', 'link', 'departures', 'theatre', 'hoist',
             'lighthouse', 'organ', 'intercom', 'radiobell', 'recorder', 'taperadio', 'voiceradio', 'voiceradio_red', 'voiceradio_blue',
-            'voltaic65', 'factory')
+            'voltaic65', 'radio65', 'outpost', 'factory')
 
 
 def load(name):

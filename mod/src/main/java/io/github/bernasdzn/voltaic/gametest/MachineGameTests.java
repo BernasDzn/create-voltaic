@@ -71,8 +71,11 @@ public final class MachineGameTests {
                     };
                 }
                 String test = "machine_" + name;
-                String ground = name.equals("factory") ? ":machine_yard" : ":machine_hall"; // (it is 70 blocks long)
-                out.add(new TestFunction("machines", test, Voltaic.MOD_ID + ground, Rotation.NONE, ticks, 0, true, false, 1, 1,
+                // (the factory is 70 blocks long, and the computer's radio is tried with an outpost some way off: by themselves,
+                // for there is one frequency for all of them)
+                boolean pair = script.stream().anyMatch(l -> l.startsWith("print "));
+                String ground = name.equals("factory") || pair ? ":machine_yard" : ":machine_hall";
+                out.add(new TestFunction(pair ? "machines-" + name : "machines", test, Voltaic.MOD_ID + ground, Rotation.NONE, ticks, 0, true, false, 1, 1,
                     true, h -> run(h, test, name, script)));
             }
         } catch (IOException e) {
@@ -86,16 +89,16 @@ public final class MachineGameTests {
             return;
         }
         BlockPos at = h.absolutePos(new BlockPos(3, 2, 3)); // on the hall's floor
-        StructureTemplate t = h.getLevel().getStructureManager().get(ResourceLocation.fromNamespaceAndPath(Voltaic.MOD_ID, "machines/" + name))
-            .orElseThrow(() -> new IllegalStateException("no schematic " + name));
-        ComputerGameTests.print(h, t, at, Rotation.NONE, 0);
         List<BlockPos> boards = new ArrayList<>();
-        for (BlockPos p : BlockPos.betweenClosed(at, at.offset(t.getSize()))) {
-            if (h.getLevel().getBlockEntity(p) instanceof CircuitBoardBlockEntity) {
-                boards.add(p.immutable());
+        print(h, name, at, boards);
+        for (String l : script) {
+            if (l.startsWith("print ")) { // another machine, so far from the first one's corner
+                String[] w = l.split(" ");
+                print(h, w[1], at.offset(Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4])), boards);
             }
         }
-        MachineScript run = new MachineScript(h.getLevel(), h.makeMockPlayer(GameType.SURVIVAL), name, at, script);
+        MachineScript run = new MachineScript(h.getLevel(), h.makeMockPlayer(GameType.SURVIVAL), name, at,
+            script.stream().filter(l -> !l.startsWith("print ")).toList());
         h.onEachTick(() -> {
             for (BlockPos p : boards) {
                 if (LevelGrid.get(h.getLevel()).device(p) instanceof BoardDevice d && d.burnt()) {
@@ -125,5 +128,17 @@ public final class MachineGameTests {
                 h.succeed();
             }
         });
+    }
+
+    /** Prints a machine with its corner {@code at}, and adds its boards to {@code boards}. */
+    private static void print(GameTestHelper h, String name, BlockPos at, List<BlockPos> boards) {
+        StructureTemplate t = h.getLevel().getStructureManager().get(ResourceLocation.fromNamespaceAndPath(Voltaic.MOD_ID, "machines/" + name))
+            .orElseThrow(() -> new IllegalStateException("no schematic " + name));
+        ComputerGameTests.print(h, t, at, Rotation.NONE, 0);
+        for (BlockPos p : BlockPos.betweenClosed(at, at.offset(t.getSize()))) {
+            if (h.getLevel().getBlockEntity(p) instanceof CircuitBoardBlockEntity) {
+                boards.add(p.immutable());
+            }
+        }
     }
 }

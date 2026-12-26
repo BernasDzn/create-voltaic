@@ -7,8 +7,12 @@ the computers of one frequency send reaches all the others, one at a time. When 
     $9000, $9001   the serial port (serial.v)
     $9002          written, bit 0 has the sender on the air; and the call is over
 """
+import make
+import voltaic65
 from pcb import Board
-from voltaic65 import D, bus
+from schematic import Schematic
+from voltaic65 import (BAYS, D, IRON, KEYS, LONG, SCREEN, WIDE, Side, bus, clock, inputs, lamps_data, lamps_high, lamps_low, memory,  # noqa: F401
+                       outputs, processor, program, supply, tape)
 
 HERTZ = 2.25e6
 
@@ -32,10 +36,12 @@ def radio():
     b.led('red', 'send', 'on', at=(15, 1, 1))
     b.r('4.7k', 'yes', 'gnd')
     b.led('yellow', 'heard', 'yes', at=(12, 1, 1))
-    b.pin('OUT', 'tx', 'TALK')
-    b.pin('OUT', 'send', 'SEND')
-    b.pin('IN', 'sound', 'SOUND')
-    b.pin('IN', 'heard', 'HEARD')
+    # to the receiver, which hangs over it, and the sender to the right of that
+    b.pin('OUT', 'send', 'HUSH', at=(3, 0))
+    b.pin('IN', 'sound', 'SOUND', at=(6, 0))
+    b.pin('IN', 'heard', 'HEARD', at=(9, 0))
+    b.pin('OUT', 'send', 'SEND', at=(12, 0))
+    b.pin('OUT', 'tx', 'TALK', at=(14, 0))
     for n in D:
         b.pin('OUT', n)
     b.pin('OUT', 'irq', '/IRQ')
@@ -82,10 +88,12 @@ def sender():
     b.led('red', 'on', 'l', at=(4, 10, 0))
     b.label(5, 13, 'ON AIR', size=1.6)
     b.r('2.2k', 'l', 'gnd')
-    b.ins('talk', 'send')
-    b.pin('AERIAL', 'aer', 'AERIAL')
-    b.pin('EARTH', 'gnd', 'EARTH')
-    b.power()
+    b.pin('IN', 'send', 'SEND', at=(1, 15))
+    b.pin('IN', 'talk', 'TALK', at=(3, 15))
+    b.pin('VCC', 'vcc', 'VCC', at=(8, 15))
+    b.pin('GND', 'gnd', 'GND', at=(11, 15))
+    b.pin('AERIAL', 'aer', 'AERIAL', at=(8, 0))
+    b.pin('EARTH', 'gnd', 'EARTH', at=(15, 6))
     return b
 
 
@@ -151,9 +159,105 @@ def receiver():
     b.c('10n', 'loud', 'gnd')
     b.r('4.7k', 'loud', 'sound')
     b.c('100n', 'vcc', 'gnd')
-    b.ins('send')
-    b.outs('sound', 'heard')
-    b.pin('AERIAL', 'aer', 'AERIAL')
-    b.pin('EARTH', 'gnd', 'EARTH')
-    b.power()
+    b.pin('IN', 'send', 'HUSH', area=(0, 14, 5, 15))
+    b.pin('OUT', 'sound', 'SOUND', area=(3, 14, 9, 15))
+    b.pin('OUT', 'heard', 'HEARD', area=(7, 14, 13, 15))
+    b.pin('VCC', 'vcc', 'VCC', area=(14, 8, 15, 15))
+    b.pin('GND', 'gnd', 'GND', area=(14, 8, 15, 15))
+    b.pin('AERIAL', 'aer', 'AERIAL', area=(3, 0, 13, 1))
+    b.pin('EARTH', 'gnd', 'EARTH', area=(14, 0, 15, 8))
     return b
+
+
+# ---- the machine: the hall of the Voltaic-65, with a radio where its free slots are -----------------
+
+MAST = 12                           # blocks of mast on the roof
+SEND_AT, HEAR_AT = 0.32, 0.37       # where the knobs of the two radio boards are in tune with the hall's aerial
+
+
+def radio_boards(m, send_at, hear_at):
+    """The two boards that aren't on the bus, where their knobs stand, and what joins them to the card on it."""
+    m.board('receiver', 'receiver')
+    m.board('sender', 'sender')
+    m.controls['receiver'] = {m.part('receiver', 'VC'): hear_at}
+    m.controls['sender'] = {m.part('sender', 'TC'): send_at}
+    for post in ('HUSH', 'SOUND', 'HEARD'):
+        m.net(f'radio.{post}', f'receiver.{post}')
+    for post in ('SEND', 'TALK'):
+        m.net(f'radio.{post}', f'sender.{post}')
+    m.spare(*(f'{b}.{p}' for b in ('receiver', 'sender') for p in ('AERIAL', 'EARTH')))
+
+
+def machine(m):
+    voltaic65.computer(m)
+    m.board('radio', 'radio')
+    m.bus(*m.boards, screen=SCREEN, keys=KEYS)
+    radio_boards(m, SEND_AT, HEAR_AT)
+    m.other('air', 12)
+    m.net('air.+', 'sender.VCC', 'receiver.VCC')
+    m.rails['vcc'] = [e for e in m.rails['vcc'] if e.split('.')[0] not in ('sender', 'receiver')]
+    m.low('air.-')
+
+
+def aerial(s, x, y, z, lead, facing):
+    """A mast from here on, and an insulator on top of it, whose eye holds the wire. Another one, at `lead`, is where that comes to the
+    boards: from there on each has its own."""
+    for k in range(MAST):
+        s.set(x, y + k, z, 'voltaic:aerial_mast', waterlogged=False)
+    s.device('aerial', 'voltaic:aerial_insulator', (x, y + MAST, z), terminals={'eye': 0}, facing='up', waterlogged=False)
+    s.device('lead', 'voltaic:wire_connector', lead, terminals={'0': 0}, facing=facing)
+
+
+def radio_wires(s, plus, minus):
+    """What hangs between the two boards, the card under them, the supply and the stake; and the aerial."""
+    for post in ('HUSH', 'SOUND', 'HEARD'):
+        s.taut(f'radio.{post}', f'receiver.{post}')
+    for post in ('SEND', 'TALK'):
+        s.taut(f'radio.{post}', f'sender.{post}')
+    for ends in ((plus, 'sender.VCC'), (minus, 'sender.GND'), ('sender.VCC', 'receiver.VCC'), ('sender.GND', 'receiver.GND'),
+                 ('aerial.eye', 'lead.0')):
+        s.taut(*ends)
+    for b in ('sender', 'receiver'):
+        s.taut('stake.earth', f'{b}.EARTH')
+        s.taut('lead.0', f'{b}.AERIAL')
+
+
+def schematic(m):
+    s = Schematic('radio65', (WIDE, voltaic65.HIGH + MAST + 1, LONG))
+    voltaic65.hall(s, m, free='RADIO')
+    right, bay = Side(s, -1), BAYS[0]
+    for name, *at in (('receiver', 0, 0), ('sender', 1, 0), ('radio', 0, 1)):
+        right.card(m, name, bay, *at)
+    # twelve volts for the two that aren't on the bus, and a stake in clay under the last slot
+    s.source('air', right.slot(bay, 1, 1), 12, redstone=False, facing='east')
+    s.anchor('air', {'+': right.point(0.75, 0.81, 0.25), '-': right.point(0.25, 0.81, 0.25)})
+    x, y, z = right.slot(bay, 2, 1)
+    s.set(x, y - 1, z, 'clay')
+    s.device('stake', 'voltaic:earth_stake', (x, y, z), terminals={'earth': 0}, waterlogged=False)
+    s.set(x, 7, bay, IRON)
+    aerial(s, x, voltaic65.HIGH, bay, (x + 1, 7, bay), 'east')
+    s.taut('air.-', 'radio.GND')
+    radio_wires(s, 'air.+', 'air.-')
+
+    # tried with an outpost at some distance
+    import outpost
+    o = outpost.build(make.load('outpost'))
+    far = 40, 0, 8
+
+    def there(name):
+        return tuple(p + q for p, q in zip(far, o.named[name][0] if isinstance(name, str) else name))
+
+    s.script.append('print outpost ' + ' '.join(map(str, far)))
+    s.use('main')
+    s.says('screen', r'READY\.', 200)
+    s.says(there('screen'), 'STATION 2', 100)
+    s.type_in('keys', 'load radio', 'run', '1')
+    s.says('screen', 'CALLS ALL', 200)
+    s.type_in('keys', '2status')
+    s.says('screen', r'2: OUT IN\s', 200)
+    s.type_in('keys', '2on 1')
+    s.says('screen', '2: OUT 1 IN', 200)
+    s.state(there(o.lamp), 'lit', True)
+    s.use(there(o.lever))
+    s.says('screen', '2: IN 8 IS ON', 200)
+    return s

@@ -2477,7 +2477,8 @@ help:   .byte "10 PRINT ", '"', "HI", '"', "  A LINE WITH A NUMBER IS KEPT", 13
         .byte "RND ABS SGN SQR SIN COS TIME KEY HELD IN", 13
         .byte "WIDTH HEIGHT CHAR PEEK LEN ASC VAL", 13
         .byte "CHR$ STR$ LEFT$ RIGHT$ MID$ KEY$", 13
-        .byte "METER METER$ LINK STOCK STOCK$ ORDER SENT", 13, 0
+        .byte "METER METER$ LINK STOCK STOCK$ ORDER SENT", 13
+        .byte "STATION SEND HEARD$ FROM", 13, 0
 
 ; LOAD name, or LOAD alone for the names there are; what isn't in here is looked for on the tape. A program in here is what
 ; the memory held once it had been typed in: its name, how long the rest is, then what images says

@@ -251,20 +251,26 @@ def own():
     return b
 
 
-def machine(m):
-    m.design('own')     # (these two for the drafting table's saved layouts)
-    m.design('regulators')
+def computer(m):
+    """The boards in the hall, not yet on their bus."""
     for name, drawing in (('power', 'supply'), ('clock', 'clock'), ('high', 'lamps_high'), ('low', 'lamps_low'), ('data', 'lamps_data'),
                           ('processor', 'processor'), ('memory', 'memory'), ('program', 'program'),
                           ('tape', 'tape'), ('inputs', 'inputs'), ('outputs', 'outputs')):
         m.board(name, drawing)
     # two thirds of the way up: twelve thousand beats a second or so
     m.controls['clock'] = {m.part('clock', 'T'): 0.8}
-    m.bus(*m.boards, screen=SCREEN, keys=KEYS)
     m.deck('deck')
     for post in ('REC', 'PLAY', 'COM'):
         m.net(f'tape.{post}', f'deck.{post}')
-    m.spare('program./EXT', *(f'outputs.OUT {i}' for i in range(1, 9)), *(f'inputs.IN {i}' for i in range(1, 9)))
+    m.spare(*(f'outputs.OUT {i}' for i in range(1, 9)), *(f'inputs.IN {i}' for i in range(1, 9)))
+
+
+def machine(m):
+    m.design('own')     # (these two for the drafting table's saved layouts)
+    m.design('regulators')
+    computer(m)
+    m.bus(*m.boards, screen=SCREEN, keys=KEYS)
+    m.spare('program./EXT')
 
 
 # ---- the hall -----------------------------------------------------------------------
@@ -410,17 +416,17 @@ def join(s):
                 b[1][side] = str(bool(n) and has(n[0], n[1], against[side])).lower()
 
 
-def schematic(m):
-    s = Schematic('voltaic65', (WIDE, HIGH, LONG))
+def hall(s, m, free='FREE SLOTS'):
+    """The hall and all that stands in it. free: what is written over the first cabinet on the right. Gives back the lamp and the lever."""
     shell(s)
     channel(s)
     left, right = Side(s, 1), Side(s, -1)
     for side, titles in ((left, (('POWER', '5 VOLTS'), ('CLOCK', ''), ('PROCESSOR', 'VT65C02'), ('MEMORY', '32 + 24 KB'))),
-                         (right, (('FREE SLOTS', ''), ('OUTPUTS', '$8200'), ('INPUTS', '$8200'), ('TAPE', '$8300')))):
+                         (right, ((free, ''), ('OUTPUTS', '$8200'), ('INPUTS', '$8200'), ('TAPE', '$8300')))):
         for bay, (title, under) in zip(BAYS, titles):
             cabinet(s, side, bay, title, under)
     power, beat, brain, store = BAYS
-    free, out, into, tape = BAYS
+    _, out, into, tape = BAYS
     left.card(m, 'power', power, 1, 0)
     left.card(m, 'clock', beat, 1, 0)
     for i, name in enumerate(('high', 'low', 'data')):
@@ -452,8 +458,8 @@ def schematic(m):
     s.deck('deck', (x, y, z), facing='east')
     s.set(x - 1, y, z, 'create:creative_motor', {'id': 'create:creative_motor', 'ScrollValue': 64}, facing='east')
     s.set(x - 1, y - 1, z + 1, 'voltaic:bus_duct')
-    for n in m.nets:
-        s.taut(*n)
+    for post in ('REC', 'PLAY', 'COM'):
+        s.taut(f'tape.{post}', f'deck.{post}')
 
     # the desk, lights on both sides of the screen, and shelves for tapes
     z = LONG - 2
@@ -476,7 +482,12 @@ def schematic(m):
     s.device('keys', 'voltaic:keyboard', (6, FLOOR + 2, z - 1), terminals={w: i for i, w in enumerate(KEYS)}, facing='north')
     s.set(6, FLOOR + 1, z - 2, 'create:red_seat', waterlogged=False)
     join(s)
+    return lamp, lever
 
+
+def schematic(m):
+    s = Schematic('voltaic65', (WIDE, HIGH, LONG))
+    lamp, lever = hall(s, m)
     s.use('main')
     s.says('screen', r'READY\.', 200)
     s.type_in('keys', 'print 6*7')

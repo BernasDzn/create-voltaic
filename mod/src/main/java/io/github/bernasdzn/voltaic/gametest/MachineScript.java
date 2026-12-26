@@ -316,8 +316,12 @@ public final class MachineScript {
             }
             case "carrier" -> {
                 CircuitBoardBlockEntity be = (CircuitBoardBlockEntity) level.getBlockEntity(pos(w, 1));
-                System.out.printf(Locale.ROOT, "[machine-test %s t=%d] %s: %.3g V at %.0f Hz%n", name, now, l,
-                    be.device().board().largestCarrier(), be.device().board().carrierBand().frequency());
+                int aerial = -1;
+                for (int i = 0; i < be.design().pins().size(); i++) {
+                    aerial = be.design().pins().get(i).kind() == BoardDesign.PinKind.AERIAL ? i : aerial;
+                }
+                System.out.printf(Locale.ROOT, "[machine-test %s t=%d] %s: %.3g V at %.0f Hz, hears %.3g V%n", name, now, l,
+                    be.device().board().largestCarrier(), be.device().board().carrierBand().frequency(), aerial < 0 ? 0 : be.device().aerialEmf(aerial));
                 return true;
             }
             case "state" -> {
@@ -412,7 +416,7 @@ public final class MachineScript {
     private boolean check(String l, long waited, boolean holds, String shows) {
         if (holds) {
             if (told) {
-                System.out.println("[machine-test " + name + " t=" + now + "] after " + waited + ": " + l);
+                System.out.println("[machine-test " + name + " t=" + now + "] after " + waited + ": " + l + " (" + shows + ")");
             }
         } else if (waited >= Integer.parseInt(l.substring(l.lastIndexOf(' ') + 1)) * patience) {
             failure = name + ", line " + (line + 1) + " (" + l + "): " + shows;
