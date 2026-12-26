@@ -72,12 +72,21 @@ Twenty-three finished machines come with the mod. The front has only the keys, k
 </tr>
 </table>
 
-The largest is a home computer in a hall you can walk through. The **Voltaic-65** has a 65C02 processor, 32 KB of memory, a colour screen, a keyboard, and BASIC to write your own games in. It reads and switches redstone, keeps programs on magnetic tape, and has free slots for boards of your own. There is no emulator in it: the processor is a chip made of transistors, like every other chip in the mod.
+The largest two belong together. The **Voltaic-65** is a home computer in a hall you can walk through. It has a 65C02 processor, 32 KB of memory, a colour screen, a keyboard, and BASIC to write your own games in. It reads and switches redstone, keeps programs on magnetic tape, and has free slots for boards of your own. There is no emulator in it: the processor is a chip made of transistors, like every other chip in the mod.
 
 <table>
 <tr>
 <td width="50%"><img src="docs/readme/voltaic65-hall.jpg" alt="A hall with a cabinet of circuit boards for each job on either side, a bus under glass down the middle, and a screen at the far end"></td>
 <td width="50%"><img src="docs/readme/voltaic65-desk.jpg" alt="A brass-framed colour screen showing a brick-breaking game, above a keyboard on a desk"></td>
+</tr>
+</table>
+
+The **Voltaic Works** put that computer to use. It is a factory that keeps as many ingots, sheets and brass in stock as you tell it to: its program reads the meters and the warehouse, raises steam when there is work, starts the crusher, refinery, press and mixer one after the other, and sends each its goods by package. River and steam make the power. The program is plain BASIC, yours to change.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/factory-dashboard.jpg" alt="A wide screen with volts, amps, the state of four machines, the stock of each metal and a log, above windows into the hall"></td>
+<td width="50%"><img src="docs/readme/factory-hall.jpg" alt="A long hall with four production cells between two conveyor belts, under a line of lamps"></td>
 </tr>
 </table>
 
