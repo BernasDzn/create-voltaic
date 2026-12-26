@@ -17,11 +17,14 @@
  */
 package io.github.bernasdzn.voltaic.compat.create;
 
+import com.simibubi.create.AllBlocks;
 import com.simibubi.create.api.behaviour.display.DisplaySource;
 import com.simibubi.create.api.behaviour.display.DisplayTarget;
 import com.simibubi.create.api.registry.CreateRegistries;
+import com.simibubi.create.api.schematic.requirement.SchematicRequirementRegistries;
 import com.simibubi.create.content.kinetics.mechanicalArm.ArmInteractionPoint;
 import com.simibubi.create.content.kinetics.mechanicalArm.ArmInteractionPointType;
+import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.VoltaicBlocks;
@@ -31,6 +34,7 @@ import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
@@ -81,6 +85,12 @@ public final class CreateCompat {
     private static void setup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             DisplayTarget.BY_BLOCK_ENTITY.register(VoltaicBlockEntityTypes.METER_PORT.get(), METER_PORT.get());
+            // the shaft a steam engine turns has no item of its own, so schematicannons left it out, and the engine stood still
+            Block driven = AllBlocks.POWERED_SHAFT.get();
+            if (SchematicRequirementRegistries.BLOCKS.get(driven) == null) {
+                SchematicRequirementRegistries.BLOCKS.register(driven,
+                    (state, be) -> new ItemRequirement(ItemRequirement.ItemUseType.CONSUME, AllBlocks.SHAFT.asStack()));
+            }
             // volts, amps and watts for everything that carries current
             for (Supplier<? extends BlockEntityType<?>> type : List.<Supplier<? extends BlockEntityType<?>>>of(
                 VoltaicBlockEntityTypes.DYNAMO, VoltaicBlockEntityTypes.STATION_DYNAMO, VoltaicBlockEntityTypes.DC_MOTOR,

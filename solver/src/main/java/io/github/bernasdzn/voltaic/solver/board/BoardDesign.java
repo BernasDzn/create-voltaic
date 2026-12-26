@@ -46,7 +46,7 @@ public final class BoardDesign {
     private static final String MAGIC_V1 = "VB1";
 
     public enum Kind {
-        WIRE("W", 0, "", 0, 0, "traces", TWO), RESISTOR("R", 10_000, "\u03a9", 1, 1e9, "passive", TWO),
+        WIRE("W", 0, "", 0, 0, "traces", TWO), RESISTOR("R", 10_000, "\u03a9", 0.1, 1e9, "passive", TWO),
         CAPACITOR("C", 1e-6, "F", 1e-12, 1, "passive", TWO),
         INDUCTOR("L", 0.1, "H", 1e-6, 10, "passive", TWO),
         /** Value: breakdown voltage, 0 for an ordinary diode, else a Zener. */

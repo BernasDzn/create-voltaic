@@ -43,6 +43,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -68,6 +69,7 @@ import net.minecraft.world.phys.Vec3;
  *   state X Y Z PROPERTY VALUE WITHIN           a block state property
  *   block X Y Z BLOCK WITHIN                    what block stands there
  *   put X Y Z ITEM COUNT                        a stack in the first slot of a container
+ *   give X Y Z ITEM COUNT                       right-click a block from the north with a stack in the hand; all of it must go in
  *   type X Y Z TEXT                             on a keyboard, \\r for its return key
  *   screen X Y Z PATTERN  WITHIN                a computer's screen says something this regular expression finds
  *   note X Y Z PITCH                            a note block's harp sounds at a place, pitch 0.5 to 2
@@ -191,6 +193,18 @@ public final class MachineScript {
                 } else {
                     ((Container) level.getBlockEntity(pos(w, 1))).setItem(0, stack);
                 }
+                return true;
+            }
+            case "give" -> {
+                BlockPos p = pos(w, 1);
+                ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(w[4])), Integer.parseInt(w[5]));
+                player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                level.getBlockState(p).useItemOn(stack, level, player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(p), Direction.NORTH, p, false));
+                if (!player.getMainHandItem().isEmpty()) {
+                    failure = name + ", line " + (line + 1) + " (" + l + "): " + player.getMainHandItem() + " is left";
+                }
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                 return true;
             }
             case "press" -> {

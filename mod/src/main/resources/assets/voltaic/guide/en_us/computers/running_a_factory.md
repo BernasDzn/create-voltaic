@@ -29,7 +29,7 @@ The least of it is ten lines long. A press has a [funnel](item:create:brass_funn
 10 DATA 64,"IRON", 32,"COPPER"
 20 RESTORE:BUSY=0
 30 FOR I=1 TO 2:READ N,A$
-40 M=N-STOCK(A$+" SHEET"):PRINT A$;M
+40 M=N-STOCK(A$+" SHEET"):PRINT A$;" ";M
 50 IF M>16 THEN M=16
 60 IF M>0 THEN ORDER M,A$+" INGOT","PRESS":BUSY=BUSY+SENT
 70 NEXT

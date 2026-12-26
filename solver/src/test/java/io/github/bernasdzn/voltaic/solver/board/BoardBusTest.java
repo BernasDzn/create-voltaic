@@ -378,6 +378,50 @@ class BoardBusTest {
         waitFor(screen, "501");
     }
 
+    /**
+     * The volts of a warm regulator are a little higher than those of a cold one. So of several side by side one took all the
+     * load, got warmer still, and after some minutes switched itself off, and the computer lost its supply. A small resistor
+     * behind each has them share it.
+     */
+    @Test
+    void regulatorsSideBySideShareTheLoad() throws IOException {
+        BoardDesign card = BoardDesign.decode(Files.readString(COMPUTER.resolve("voltaic65_regulators.pcb")).trim());
+        plugIn(List.of(card, card));
+        dynamo(on.get(0));
+        ResistorDevice load = add(new ResistorDevice(SUPPLY + 2, 3));
+        wire(load, 0, on.get(0), "VCC");
+        wire(load, 1, on.get(0), "GND");
+        run(20 * 60);
+        for (BoardDevice b : on) {
+            assertEquals(5, b.board().pinVoltage(pin(b, "VCC")), 0.1);
+            for (int i = 0; i < card.parts().size(); i++) {
+                if (card.parts().get(i).kind() == Kind.REGULATOR_5V) {
+                    assertEquals(50, 100 * b.indicators()[2 * i], 10, "each of the six has a sixth of 1.6 A");
+                }
+            }
+        }
+    }
+
+    /** The noise in a screen's memory when the power comes on would take six amperes to show. */
+    @Test
+    void aScreenIsDarkUntilSomethingIsWritten() throws IOException {
+        List<BoardDesign> boards = new ArrayList<>();
+        for (String n : List.of("processor", "memory", "program", "clock")) {
+            boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve("voltaic65_" + n + ".pcb")).trim()));
+        }
+        LedScreen screen = new LedScreen(4, 3, Programs.font());
+        plugIn(boards, screen, new Keyboard());
+        wire(supply, 0, on.get(1), "VCC");
+        wire(supply, 1, on.get(1), "GND");
+        int bright = 0;
+        for (int i = 0; i < 400 && !screen.text().contains("READY."); i++) {
+            run(1);
+            bright += screen.amps() > 1 ? 1 : 0;
+        }
+        assertTrue(screen.text().contains("READY."), screen::text);
+        assertTrue(bright <= 1, bright + " ticks of noise");
+    }
+
     /** A dynamo that turns slowly, its field on the test's supply, at the RAW pin of a regulator card. */
     private WoundDcMachineDevice dynamo(BoardDevice card) {
         ((SignalSourceDevice) supply).setWaveform(Waveform.dc(120));

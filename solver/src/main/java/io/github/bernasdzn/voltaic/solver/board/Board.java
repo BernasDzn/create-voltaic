@@ -2144,20 +2144,42 @@ public final class Board {
         return held;
     }
 
-    /** Whether a voltage regulator on this board, or on one of its cards, has its output on {@code node}. */
+    /**
+     * Whether a voltage regulator on this board, or on one of its cards, has its output on {@code node}, or behind no more than
+     * the small resistor there that regulators side by side need to share a load.
+     */
     private boolean makes(int node) {
         return any(b -> {
             for (BoardDesign.Part part : b.design.parts()) {
                 if (part.kind().isRegulator()) {
-                    int[] out = part.terminals()[List.of(part.kind().leadNames()).indexOf("OUT")];
-                    int net = b.netAt(out[0], out[1]);
-                    if (net >= 0 && b.nodeOfNet[net] == node) {
+                    int out = b.nodeOfLead(part, List.of(part.kind().leadNames()).indexOf("OUT"));
+                    if (out >= 0 && (out == node || b.joinedBySmall(out, node))) {
                         return true;
                     }
                 }
             }
             return false;
         });
+    }
+
+    /** Whether a resistor of next to nothing on this board goes from node {@code a} to node {@code b}. */
+    private boolean joinedBySmall(int a, int b) {
+        for (BoardDesign.Part r : design.parts()) {
+            if (r.kind() == BoardDesign.Kind.RESISTOR && r.value() <= STIFF_OHMS) {
+                int one = nodeOfLead(r, 0), other = nodeOfLead(r, 1);
+                if (one == a && other == b || one == b && other == a) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** The circuit's node at lead {@code lead} of a part, or -1. */
+    private int nodeOfLead(BoardDesign.Part part, int lead) {
+        int[] at = part.terminals()[lead];
+        int net = netAt(at[0], at[1]);
+        return net < 0 ? -1 : nodeOfNet[net];
     }
 
     /** Whether something holds this board's supply pin up, as far as it has heard. */

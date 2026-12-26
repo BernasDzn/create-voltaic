@@ -398,7 +398,10 @@ public final class Circuit {
             return switched != null && at != null && switched.open(firstMemory + k, w);
         }
 
-        /** Has {@code told} hear of every word of memory {@code k} that is written, as it is written, and of -1 when all of them may have changed. */
+        /**
+         * Has {@code told} hear of every word of memory {@code k} that is written, as it is written, of -1 when all of them may
+         * have changed, and of -2 when the power came back and all of them hold whatever they fell to.
+         */
         public void whenWritten(int k, java.util.function.IntConsumer told) {
             listeners[k] = told;
             if (switched != null) {

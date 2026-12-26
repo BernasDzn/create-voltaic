@@ -47,14 +47,16 @@ def supply():
 
 def regulators():
     """The power card for a rough supply, 8 to 15 volts from a dynamo that turns slowly: three regulators side by side make the
-    bus's five."""
+    bus's five. A warm regulator gives a little more than a cold one, so without a resistor behind each the warmest takes all of
+    the load, until it is so hot that it switches itself off."""
     b = card('Regulator Card')
     b.part('ELECTROLYTIC', ['raw', 'gnd'], '470u')
     b.part('ELECTROLYTIC', ['vcc', 'gnd'], '220u')
     b.part('ELECTROLYTIC', ['vcc', 'gnd'], '220u')
     b.part('TVS', ['raw', 'gnd'], 18)
-    for _ in range(3):
-        b.part('REGULATOR_5V', {'IN': 'raw', 'GND': 'gnd', 'OUT': 'vcc'})
+    for i in range(3):
+        b.part('REGULATOR_5V', {'IN': 'raw', 'GND': 'gnd', 'OUT': f'five{i}'})
+        b.r('0.22', f'five{i}', 'vcc')
     b.part('VOLTMETER', ['vcc', 'gnd'], 10, at=(6, 4, 0))
     b.r('470', 'vcc', 'on')
     b.led('green', 'on', 'gnd', at=(15, 1, 1))

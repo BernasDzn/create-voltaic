@@ -60,6 +60,11 @@ public final class LedScreen implements BoardBus.Fitting {
     private final byte[] shown;
     private byte[] cells;
     private LedBank bank;
+    /**
+     * Whether its LEDs are held off, as they are from when the power comes on until something is written to it. Else the noise in
+     * its memory takes half of all the current it can, from a supply that is only just coming up.
+     */
+    private boolean dark;
     private final BitSet changed = new BitSet();
     /** The places as they stood at the last {@link #tick}, for whoever looks while the circuit runs, and what of them is news. */
     private final byte[] seen;
@@ -112,7 +117,7 @@ public final class LedScreen implements BoardBus.Fitting {
         System.arraycopy(font, 0, placed.memory(BigDies.FONT), 0, font.length);
         cells = placed.memory(BigDies.PIXELS);
         placed.whenWritten(BigDies.PIXELS, this::written);
-        written(-1);
+        written(-2);
         bank = c.add(new LedBank(vcc, Circuit.GROUND, drop, amps, supply));
         c.add(new Capacitor(vcc, Circuit.GROUND, 100e-6 * across * down, 0));
     }
@@ -125,16 +130,21 @@ public final class LedScreen implements BoardBus.Fitting {
         return n;
     }
 
-    /** The cells of place {@code at} were written (or, below 0, all of them hold whatever they fell to). */
+    /** The cells of place {@code at} were written (see {@link Circuit.PlacedDie#whenWritten} for what is below 0). */
     private void written(int at) {
+        dark = at == -2;
         if (at < 0) {
             Arrays.fill(lit, 0);
             Arrays.fill(shown, (byte) 0);
             for (int i = 0; i < places(); i++) {
-                written(i);
+                show(i);
             }
             return;
         }
+        show(at);
+    }
+
+    private void show(int at) {
         if (at % ROW >= columns()) {
             return;
         }
@@ -167,9 +177,9 @@ public final class LedScreen implements BoardBus.Fitting {
     @Override
     public void tick(boolean on) {
         for (int k = 0; k < 9; k++) {
-            bank.light(k, lit[k]);
+            bank.light(k, dark ? 0 : lit[k]);
         }
-        brightness = on ? (float) (bank.each(5) / FULL) : 0;
+        brightness = on && !dark ? (float) (bank.each(5) / FULL) : 0;
         for (int at = changed.nextSetBit(0); at >= 0; at = changed.nextSetBit(at + 1)) {
             System.arraycopy(shown, at * PLACE, seen, at * PLACE, PLACE);
         }

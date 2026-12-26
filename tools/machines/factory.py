@@ -513,10 +513,23 @@ def shell(s):
         for z in range(NORTH_WALL, SOUTH_WALL + 1):
             put(x, 0, z, STONE)
             walk = z in (17, 18, 26, 27) or z < FRONT and x < 36
-            put(x, F, z, WALK if walk else DARK)
             edge = x in (WEST_WALL, EAST_WALL) or z in (NORTH_WALL, SOUTH_WALL)
+            if not edge:
+                put(x, F, z, WALK if walk else DARK)
             sky = not edge and x % 6 not in (2,) and (z in (21, 22, 23) or z in (10, 11, 12) and 12 < x < 36)
             put(x, TOP + 1, z, GLASS if sky else LIGHT if not edge and x % 6 == 5 and (z in (6, 14) or x > 47 and z in (18, 26)) else STONE)
+    for x in range(WEST_WALL, EAST_WALL + 1):
+        for z in range(NORTH_WALL, SOUTH_WALL + 1):
+            if x in (WEST_WALL, EAST_WALL) or z in (NORTH_WALL, SOUTH_WALL):
+                put(x, TOP + 2, z, 'create:cut_deepslate_brick_slab', type='bottom', waterlogged=False)
+    # what the wheels drive stands on a terrace with a rail round it
+    x0, x1, z0, z1 = EAST_WALL + 1, WHEEL + 3, 3, 8
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            for y in range(F + 1):
+                put(x, y, z, STONE)
+            if x == x1 or z == z0:
+                put(x, F + 1, z, 'iron_bars', north=x == x1 and z > z0, south=x == x1, east=z == z0 and x < x1, west=z == z0, waterlogged=False)
     # the chimney, over the boiler
     cx, cz = 52, 21
     for x in range(cx - 1, cx + 3):
@@ -536,6 +549,7 @@ def shell(s):
             s.fill(x, F + 5, z, x, TOP, z, 'create:copper_casing')
     for name, x in zip(('PRESS', 'MIXER', 'CRUSHER', 'REFINERY'), CELLS):
         plate(s, name, '', (x, F + 5, FRONT + 1), 'south')
+    s.board('name plate', plaque((5, 2.4, 'VOLTAIC'), (10, 2.4, 'WORKS')), (7, F + 5, NORTH_WALL - 1), facing='north', cover='brass')
     plate(s, 'WAREHOUSE', '', (5, F + 5, FRONT + 1), 'south')
     plate(s, 'COUNTER', '', (COUNTER, F + 5, FRONT + 1), 'south')
 
@@ -568,7 +582,9 @@ def schematic(m):
     shell(s)
     join(s)
 
-    # nobody touches it, and it goes to work
+    # nobody touches it, and it goes to work with what is brought (a cannon prints the warehouse empty)
+    hatch = f'{VAULT[0] + 1} {F + 2} {SUPPLY}'
+    s.script += [f'give {hatch} minecraft:charcoal 64', f'give {hatch} minecraft:raw_iron 64']
     s.says('screen', 'VOLTAIC WORKS', 2400)
     s.says('screen', 'RAW IRON TO THE CRUSHER', 2400)
     s.says('screen', 'CRUSHED RAW IRON TO THE REFINERY', 3000)

@@ -778,7 +778,7 @@ final class SwitchedGates {
             if (s.mirror != null) {
                 new java.util.Random(s.words).nextBytes(s.data);
                 if (s.changed != null) {
-                    s.changed.accept(-1);
+                    s.changed.accept(-2);
                 }
             }
         }

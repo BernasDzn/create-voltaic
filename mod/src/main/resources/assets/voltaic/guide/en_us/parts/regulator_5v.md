@@ -66,6 +66,8 @@ IN and OUT each want a capacitor to ground close by: 10 µF does. Ground is the 
 
 **It burns off the difference.** 0.5 A from 12 V down to 5 V is 3.5 W of heat, and the chip warms by 15 °C for each watt. At about 165 °C it cuts back until it has cooled, so an overloaded one flickers rather than dies. It also holds a short to about 2 A.
 
+**Two side by side don't share by themselves.** A warm one gives a few hundredths of a volt more than a cold one. So the warmest takes all of the load and gets warmer still. Put a [resistor](guide:parts/resistor) of 0.22 Ω behind each output, and they carry the same.
+
 ## What kills it
 
 More than 40 V across it. Then it shorts, and the input arrives at everything behind it.
