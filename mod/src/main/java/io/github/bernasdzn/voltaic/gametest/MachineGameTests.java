@@ -74,8 +74,10 @@ public final class MachineGameTests {
                 // (the factory is 70 blocks long, and the computer's radio is tried with an outpost some way off: by themselves,
                 // for there is one frequency for all of them)
                 boolean pair = script.stream().anyMatch(l -> l.startsWith("print "));
+                // the other radios hear each other over the whole world too, and what one's microphone picks up would sound in all of them
+                boolean onAir = pair || name.contains("radio") || name.equals("outpost");
                 String ground = name.equals("factory") || pair ? ":machine_yard" : ":machine_hall";
-                out.add(new TestFunction(pair ? "machines-" + name : "machines", test, Voltaic.MOD_ID + ground, Rotation.NONE, ticks, 0, true, false, 1, 1,
+                out.add(new TestFunction(onAir ? "machines-" + name : "machines", test, Voltaic.MOD_ID + ground, Rotation.NONE, ticks, 0, true, false, 1, 1,
                     true, h -> run(h, test, name, script)));
             }
         } catch (IOException e) {
