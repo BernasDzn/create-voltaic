@@ -32,7 +32,7 @@ Type a line and press Return, and the computer does it at once: `PRINT 6*7`. Beg
 | `RUN` | starts the program |
 | `LIST`, `LIST 100-200` | shows it, or a part of it |
 | `NEW` | forgets it |
-| `LOAD` | says which programs are built in: SNAKE, BRICKS, GUESS, CURVES, MAZE, PANEL |
+| `LOAD` | says which programs are built in: SNAKE, BRICKS, GUESS, CURVES, MAZE, PANEL, RADIO |
 | `LOAD SNAKE` | fetches one of them |
 | `SAVE "NAME"`, `LOAD TAPE` | keep it on [tape](guide:computers/tape), and fetch it again |
 | `FREE` | how much memory is left |
@@ -58,14 +58,14 @@ A name for a number has up to eight letters: `X`, `SCORE`. You can have 38 long 
 | `GOTO 100` | goes on at line 100 |
 | `GOSUB 500`, `RETURN` | goes to 500 and comes back |
 | `ON A GOTO 100,200` | to the first line if A is 1, to the second if it is 2 |
-| `FOR I=1 TO 10 STEP 2`, `NEXT` | does what is between them for each I |
+| `FOR I=1 TO 10 STEP 2`, `NEXT` | does what is between them for each I, and once at least |
 | `DATA 3,5,"X"`, `READ A`, `RESTORE` | a list in the program, the next thing from it, back to its start |
 | `WAIT 16` | waits for 16 sixteenths of a second |
 | `WAIT` | waits for a key |
 | `END` | that's all |
 | `REM` | a note to yourself |
 
-`:` puts several on one line. Whatever draws is under [Pictures and games](guide:computers/pictures), whatever goes out on wires under [A factory on wires](guide:computers/factory). `METER`, `LINK`, `STOCK` and `ORDER` are under [A factory that runs itself](guide:computers/running_a_factory).
+`:` puts several on one line. Whatever draws is under [Pictures and games](guide:computers/pictures), whatever goes out on wires under [A factory on wires](guide:computers/factory). `METER`, `LINK`, `STOCK` and `ORDER` are under [A factory that runs itself](guide:computers/running_a_factory), `STATION`, `SEND` and `HEARD$` under [Computers by radio](guide:computers/radio).
 
 ## Its functions
 

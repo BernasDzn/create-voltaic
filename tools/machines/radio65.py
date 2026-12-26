@@ -206,6 +206,7 @@ def aerial(s, x, y, z, lead, facing):
         s.set(x, y + k, z, 'voltaic:aerial_mast', waterlogged=False)
     s.device('aerial', 'voltaic:aerial_insulator', (x, y + MAST, z), terminals={'eye': 0}, facing='up', waterlogged=False)
     s.device('lead', 'voltaic:wire_connector', lead, terminals={'0': 0}, facing=facing)
+    s.hubs['lead'] = ()
 
 
 def radio_wires(s, plus, minus):

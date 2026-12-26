@@ -83,6 +83,8 @@ The largest two belong together. The **Voltaic-65** is a home computer in a hall
 
 The **Voltaic Works** put that computer to use. It is a factory that keeps as many ingots, sheets and brass in stock as you tell it to: its program reads the meters and the warehouse, raises steam when there is work, starts the crusher, refinery, press and mixer one after the other, and sends each its goods by package. River and steam make the power. The program is plain BASIC, yours to change.
 
+With a radio, one Voltaic-65 talks to another a thousand blocks away. A small **outpost** goes with it, for a mine or a farm: it reports what changes there, and switches what you tell it to from home.
+
 <table>
 <tr>
 <td width="50%"><img src="docs/readme/factory-dashboard.jpg" alt="A wide screen with volts, amps, the state of four machines, the stock of each metal and a log, above windows into the hall"></td>

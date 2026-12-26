@@ -336,6 +336,25 @@ def blocks(m, devices):
 
 # the factory's computer has the same cards
 CAPTIONS['factory'].update({k: v for k, v in CAPTIONS['voltaic65'].items() if k in ('clock', 'high', 'low', 'data', 'processor', 'memory', 'program', 'keys')})
+# the hall with a radio, and the hut that it talks to
+CAPTIONS['radio65'] = CAPTIONS['voltaic65'] | {
+    '': ('Voltaic-65 on the air',
+         "All boards but two are on one bus, as in the plain Voltaic-65. The new one there is the Radio Card at $9000. SEND puts the "
+         'Sender on the air, TALK moves its carrier up and down with the bits, and the Receiver brings the bits of others back as SOUND.'),
+    'radio': ('Radio Card', 'A serial port as on the Tape card, for 450 bits a second. A flip-flop holds SEND at $9002. The other one sees HEARD go up, '
+              'which is a carrier, and calls the processor away from its program with /IRQ.'),
+    'sender': ('Radio Sender', "The quartz makes the JFET swing 2.25 million times a second while SEND is there, and a transistor drives the aerial with it. TALK works "
+               "on that one's supply: while it is down all of the carrier goes out, while it is up a quarter."),
+    'receiver': ('Radio Receiver', 'Coil and capacitor pick the carrier out, a JFET makes it larger, and two crystals take the bits off it. HEARD says that there is '
+                 'one. HUSH turns it deaf while its own computer sends.'),
+    'air': ('Radio supply', 'Twelve volts for the two boards that are not on the bus.'),
+}
+CAPTIONS['outpost'] = {k: v for k, v in CAPTIONS['radio65'].items() if k not in ('high', 'low', 'data', 'tape', 'deck', 'air', 'ps')} | {
+    '': ('Outpost',
+         'A small Voltaic-65 with a program of its own in the Program card, which it starts by itself. The bits of an order come in at the Receiver as '
+         'SOUND and go to the Radio Card. The answer goes back over TALK and the Sender.'),
+    'power': ('Power', 'Three regulators side by side make five volts of the twelve that also feed the radio.'),
+}
 # each station of the voice radio, by itself
 for _n, _other in (('red', 'blue'), ('blue', 'red')):
     CAPTIONS[f'voiceradio_{_n}'] = {k: v for k, v in CAPTIONS['voiceradio'].items() if k.startswith(_n)} | {

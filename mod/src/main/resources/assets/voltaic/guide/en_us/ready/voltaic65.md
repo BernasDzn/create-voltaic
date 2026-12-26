@@ -5,7 +5,7 @@ order: 0
 icon: keyboard
 summary: A home computer you can walk into: screen, keyboard, BASIC, tape, and eight wires each way to your factory.
 tags: computer, basic, cpu, 6502, commodore, game, snake, processor, programmable, hall, walk, terminal
-see: computers/index, computers/basic, ready/factory
+see: computers/index, computers/basic, ready/radio65, ready/factory
 ---
 ```machine
 file: voltaic65
@@ -39,7 +39,7 @@ A small hall with the computer in its walls. Under the glass in the floor runs t
 
 | Cabinet | Does |
 |---|---|
-| FREE SLOTS | room for six [boards of your own](guide:computers/own_cards), or for the [ports](guide:computers/running_a_factory) that run a factory |
+| FREE SLOTS | room for six [boards of your own](guide:computers/own_cards), for the [ports](guide:computers/running_a_factory) that run a factory, or for a [radio](guide:ready/radio65) |
 | OUTPUTS | eight wires out. The first one lights the lamp beside it |
 | INPUTS | eight wires in, each with a switch. The lever closes the eighth |
 | TAPE | the recorder, for [keeping programs](guide:computers/tape). Put a tape on it: it is printed without one |

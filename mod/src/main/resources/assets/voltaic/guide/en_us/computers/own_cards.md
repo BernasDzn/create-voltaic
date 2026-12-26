@@ -34,7 +34,7 @@ All of the Voltaic-65's boards are in the drafting table's saved layouts, under 
 | $8103 | the keys that are held |
 | $8200 | write the eight outputs, read the eight inputs |
 | $8300, $8301 | the [serial port](guide:parts/serial_port) for the tape |
-| $9000 to $97FF | nothing: this is for you |
+| $9000 to $97FF | nothing: this is for you. The [Radio Card](guide:computers/radio) sits here, if there is one |
 | $9800, $9900, $9A00 | the [Meter Port](guide:computers/meter_port), the [Link Port](guide:computers/link_port) and the [Stock Port](guide:computers/stock_port), if there are any |
 | $A000 to $FFFF | the program memory |
 
