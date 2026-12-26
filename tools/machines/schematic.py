@@ -52,6 +52,7 @@ class Schematic:
         self.blocks = {}   # (x, y, z): [id, props, nbt]
         self.named = {}    # name: (pos, {terminal name: (index, anchor)})
         self.hubs = {}     # insulators, by name: the ends whose nets go over them
+        self.wires = {}    # (pos, index) of an end: what its wires lead to
         self.shown = 0.0   # blocks of wire that can be seen from outside, but for the stubs at the ends
         self.script = []   # how the machine is tried in game: lines for MachineGameTests
 
@@ -288,9 +289,23 @@ class Schematic:
             block = self.blocks[p[0]]
             if block[2] is None:
                 block[2] = {'id': ENTITY.get(block[0], block[0])}
+            self.wires.setdefault(p[:2], []).append(q)
             block[2].setdefault('VoltaicWires', []).append({
                 'Term': p[1], 'DX': q[0][0] - p[0][0], 'DY': q[0][1] - p[0][1], 'DZ': q[0][2] - p[0][2], 'FarTerm': q[1],
                 'Gauge': gauge, 'Length': round(max(0.1, length * 1.1), 3), 'Busbar': False})
+
+    def aerial(self, board, stake):
+        """What a radio board's aerial is, as AerialScan finds it in the world: (runs of wire, the height of its earth)."""
+        over = {p[0] for n, p in self.named.items() if self.blocks[p[0]][0] in ('voltaic:aerial_insulator', 'voltaic:wire_connector')}
+        todo, seen, runs = [self.end(f'{board}.AERIAL')], set(), []
+        for a in todo:
+            seen.add(a[:2])
+            for b in self.wires.get(a[:2], ()):
+                if b[:2] not in seen:
+                    runs.append((a[2], b[2]))
+                    if b[0] in over:
+                        todo.append(b)
+        return runs, self.named[stake][0][1]
 
     def wire_machine(self, m, plus='ps.+', minus='ps.-'):
         """Everything a Machine describes, its boards already placed under the same names."""

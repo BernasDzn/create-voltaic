@@ -33,11 +33,16 @@ import io.github.bernasdzn.voltaic.solver.Stamper;
  * bias, an oscillator's limiting and a detector's square law all come out of the device
  * itself. Harmonics of the carrier (2f and up) are what the band leaves out.
  *
+ * <p>The points stand still against the device's own carrier, not against the band's reference: which part of the cycle
+ * they hit must not depend on the phase the carrier happens to have. A valve whose grid conducts for a tenth of the cycle
+ * else gets another current at another phase, and an oscillator came to rest at the phase where that made up for being off
+ * its frequency: up to 15 Hz of it, another one each time it was keyed.
+ *
  * <p>Terminals: baseband nodes of each device terminal, then their in-phase nodes, then
  * their quadrature nodes.
  */
 public class SampledDevice extends Element {
-    public static final int SAMPLES = 16;
+    public static final int SAMPLES = 32;
     /** Newton has settled once no node moves more than this between iterations (volts, fraction). */
     private static final double TOL = 1e-4, REL = 1e-4;
     /**
@@ -75,8 +80,12 @@ public class SampledDevice extends Element {
     private int[] rows, filled = new int[0];
     private final boolean[] seen;
     private double lastScale = -1;
-    /** From one sample to the next: 1, 2 or 4 of the 16. */
+    /** From one sample to the next: 1, 2, 4 or 8 of the 32. */
     private int stride = 1;
+    /** Where in the band's cycle its points begin, as a cosine and a sine: at a crest of its carrier. */
+    private double startC = 1, startS;
+    /** The part of the way to the crest that they go in one step. */
+    private static final double HASTE = 0.5;
     /** Whether it was {@linkplain Characteristic#shut shut} at the last evaluation. */
     private boolean shut;
     private double power;
@@ -215,6 +224,9 @@ public class SampledDevice extends Element {
         // within a step only ever more of them, so that Newton doesn't chase a law that changes to and fro
         int fits = SAMPLES / law.points(vb, vi, vq);
         stride = it.index() == 0 ? fits : Math.min(stride, fits);
+        if (it.index() == 0) {
+            align(); // (once a step: a law that moves with every iteration has no exact derivatives)
+        }
         java.util.Arrays.fill(ib, 0);
         java.util.Arrays.fill(ii, 0);
         java.util.Arrays.fill(iq, 0);
@@ -225,7 +237,7 @@ public class SampledDevice extends Element {
         // so every Jacobian entry is a weighted mean of g over the cycle: of g, g cos,
         // g sin, g cos^2, g cos sin and g sin^2 (accumulated here, spread out below)
         for (int m = 0; m < SAMPLES; m += stride) {
-            double c = COS[m], sn = SIN[m];
+            double c = COS[m] * startC - SIN[m] * startS, sn = SIN[m] * startC + COS[m] * startS;
             for (int t = 0; t < n; t++) {
                 v[t] = vb[t] + vi[t] * c - vq[t] * sn;
             }
@@ -314,6 +326,24 @@ public class SampledDevice extends Element {
             s.stampRightSide(rows[t], -nowB[t]);
             s.stampRightSide(rows[n + t], -nowI[t]);
             s.stampRightSide(rows[2 * n + t], -nowQ[t]);
+        }
+    }
+
+    /**
+     * Has the points begin at the crest of the carrier that works it. Not at that of another terminal, a collector's say,
+     * which itself follows from the currents: those then were a little different ones at each step, back and forth, and the
+     * circuit went on by nanoseconds. A base's volts follow from them a little, too, so it goes there by {@link #HASTE}.
+     */
+    private void align() {
+        int g = law.gate();
+        double di = vi[g] - vi[n - 1], dq = vq[g] - vq[n - 1], size = Math.sqrt(di * di + dq * dq);
+        if (size > 0) {
+            // i cos x - q sin x is largest where x = -arg(i + jq)
+            startC += HASTE * (di / size - startC);
+            startS += HASTE * (-dq / size - startS);
+            double k = Math.sqrt(startC * startC + startS * startS);
+            startC = k > 0 ? startC / k : 1;
+            startS = k > 0 ? startS / k : 0;
         }
     }
 

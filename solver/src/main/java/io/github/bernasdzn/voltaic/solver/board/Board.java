@@ -1748,7 +1748,7 @@ public final class Board {
         }
         controls[index] = v;
         if (plane != null) {
-            plane.watch.wake();
+            plane.changed();
         }
         if (kind == BoardDesign.Kind.SLIDE_SWITCH && partElements[index] instanceof Switch near) {
             near.setClosed(v < 0.5);
@@ -1868,7 +1868,7 @@ public final class Board {
             if (parts.get(i).kind() == BoardDesign.Kind.KEY && partElements[i] instanceof Switch sw) {
                 sw.setClosed(powered || controls[i] >= 0.5);
                 if (plane != null) {
-                    plane.watch.wake();
+                    plane.changed();
                 }
             }
         }

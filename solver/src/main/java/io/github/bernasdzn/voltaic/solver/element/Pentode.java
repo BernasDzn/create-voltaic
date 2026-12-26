@@ -179,6 +179,11 @@ public class Pentode extends VacuumTube {
             }
 
             @Override
+            public int gate() {
+                return 2;
+            }
+
+            @Override
             public void evaluate(double[] v, double[] i, double[] g) {
                 double em = emission();
                 double vp = v[0] - v[3], vs = v[1] - v[3], vg = v[2] - v[3];

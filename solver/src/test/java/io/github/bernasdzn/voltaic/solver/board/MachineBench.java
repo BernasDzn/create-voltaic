@@ -51,6 +51,7 @@ import java.util.concurrent.Executors;
  *   shaft NAME 0|1           stops the tape where it is, or has it go on from there
  *   place NAME               which cell is at the head
  *   mast BOARD X HEIGHT      an aerial on the board's AERIAL post, X blocks along the line, and an earth of 25 ohms
+ *   aerial BOARD Y X1 Y1 Z1 X2 Y2 Z2 ...   one of these runs of wire, the first of them from the board, over earth at Y, blocks
  *   band BOARD               how a radio board's start-up watch and carrier are doing, and its steps in the last tick
  *   wave BOARD PART LEAD     how much of the carrier is at a part's lead, volts peak
  *   run TICKS                runs the whole machine
@@ -233,6 +234,14 @@ public final class MachineBench {
                 BoardDevice b = board(w[1]);
                 b.setAerial(end(w[1] + ".AERIAL").terminal, io.github.bernasdzn.voltaic.solver.rf.AerialGeometry.fedAt(x, 1, 0, 0, 1e-3)
                     .wire(x, 1, 0, x, top, 0).build(), 25, 1e-6);
+            }
+            case "aerial" -> {
+                double[] p = java.util.Arrays.stream(w[2].split(" ")).mapToDouble(Double::parseDouble).toArray();
+                var g = io.github.bernasdzn.voltaic.solver.rf.AerialGeometry.fedAt(p[1], p[2], p[3], p[0], 1e-3);
+                for (int i = 1; i + 5 < p.length; i += 6) {
+                    g.wire(p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5]);
+                }
+                board(w[1]).setAerial(end(w[1] + ".AERIAL").terminal, g.build(), 25, 1e-6);
             }
             case "band" -> {
                 BoardDevice b = board(w[1]);

@@ -788,6 +788,35 @@ class RadioLayoutsTest {
     }
 
     /**
+     * However often it is keyed, a transmitter comes back on the same frequency. It came to rest up to 23 Hz apart from one
+     * press to the next, which a set that whistles beside it turns into another note each time.
+     */
+    @Test
+    void everyKeyPressIsOnTheSameFrequency() {
+        BoardDesign td = valveTransmitter();
+        Board tx = start(td);
+        Link link = new Link();
+        link.add(tx, td, mast(0), 1);
+        tx.setControl(index(td, Kind.VARCAP), 0.5);
+        double least = Double.POSITIVE_INFINITY, most = 0;
+        for (int press = 0; press < 12; press++) {
+            tx.setControl(index(td, Kind.KEY), 1);
+            for (int k = 0; k < 10; k++) {
+                link.tick();
+            }
+            double f = tx.carrierBand().frequency();
+            least = Math.min(least, f);
+            most = Math.max(most, f);
+            tx.setControl(index(td, Kind.KEY), 0);
+            for (int k = 0; k < 10 + press % 5; k++) {
+                link.tick();
+            }
+        }
+        System.out.printf("valve tx, twelve presses: %.1f to %.1f Hz%n", least, most);
+        assertTrue(most - least < 4, "one note: " + least + " to " + most);
+    }
+
+    /**
      * Ten blocks from the transmitter, both dials at half: the station's carrier on the
      * receiver's tank must not stop the set breaking into oscillation; a tap either side of
      * zero beat whistles loud but clean (not a saturated roar); and off the station an

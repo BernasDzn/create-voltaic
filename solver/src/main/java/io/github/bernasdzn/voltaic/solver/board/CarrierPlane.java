@@ -82,7 +82,7 @@ final class CarrierPlane {
     CarrierPlane(Circuit circuit, double frequency, long seed) {
         this.circuit = circuit;
         this.band = new Band(frequency);
-        this.tracker = new CarrierTracker(circuit, band);
+        this.tracker = circuit.add(new CarrierTracker(circuit, band));
         tracker.setFloor(TRACK_FLOOR);
         this.seed = seed;
         circuit.setIntegration(Circuit.Integration.TRAPEZOIDAL);
@@ -215,6 +215,12 @@ final class CarrierPlane {
             out[0] = NOISE_CURRENT * r * Noise.smooth(s, t, 2e-4);
             out[1] = NOISE_CURRENT * r * Noise.smooth(s + 7919, t, 2e-4);
         });
+    }
+
+    /** A hand has turned something on the board: an oscillation may start, or go on at another frequency. */
+    void changed() {
+        watch.wake();
+        tracker.settle();
     }
 
     /**

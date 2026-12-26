@@ -135,6 +135,11 @@ public class Triode extends VacuumTube {
                 return 3;
             }
 
+            @Override
+            public int gate() {
+                return 1;
+            }
+
             private final double[] r = new double[3], grid = new double[2];
 
             @Override

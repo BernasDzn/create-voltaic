@@ -121,6 +121,11 @@ class Bench:
         """An aerial on a radio board, x blocks along a line, and an earth of 25 ohms."""
         self.ask(f'mast {board} {x} {height}')
 
+    def aerial(self, board, runs, ground=0, x=0):
+        """One of these runs of wire, ((x, y, z), (x, y, z)) each, the first from the board, x blocks along the line: see
+        Schematic.aerial for those of a machine."""
+        self.ask(f'aerial {board} {ground} ' + ' '.join(f'{p[0] + x} {p[1]} {p[2]}' for run in runs for p in run))
+
     def band(self, board):
         """How a radio board is doing: its carrier, the steps it took in the last tick, what its aerial hears."""
         return self.ask(f'band {board}')

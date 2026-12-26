@@ -33,9 +33,14 @@ public interface Characteristic {
      */
     void evaluate(double[] v, double[] i, double[] g);
 
+    /** The terminal whose volts, over the last one's, work it: a base or a gate, a valve's grid, a diode's anode. */
+    default int gate() {
+        return 0;
+    }
+
     /**
      * At how many points of a carrier cycle the law must be evaluated to know its mean current and its fundamental:
-     * 4, 8 or 16. {@code b}, {@code i} and {@code q} are the terminals' volts: mean, in phase and in quadrature.
+     * 4, 8, 16 or 32. {@code b}, {@code i} and {@code q} are the terminals' volts: mean, in phase and in quadrature.
      *
      * <p>What n points miss are the harmonics of the current from the (n-1)th up. A law that is a straight line or a
      * square over the whole cycle has none from the third on, and 4 points are as good as any number.
@@ -65,10 +70,11 @@ public interface Characteristic {
     /**
      * Points for a law that bends no sharper than a junction, under {@code volts} of carrier. Its harmonics die away with
      * their power of the carrier over a junction's 50 mV (two times kT/q): at these limits those left out are under a
-     * thousandth of the fundamental. A board's detector or mixer takes all 16; the transistors around it, which the
-     * carrier hardly reaches, don't.
+     * thousandth of the fundamental. What a carrier drives hard, a sender's last stage or the grid of a valve that swings,
+     * conducts in short pulses and takes all 32 (with 16 of them its amplitude came out 3 % wrong); a board's detector
+     * takes 16, and the transistors around it, which the carrier hardly reaches, fewer.
      */
     static int forSwing(double volts) {
-        return volts < 5e-3 ? 4 : volts < 40e-3 ? 8 : 16;
+        return volts < 5e-3 ? 4 : volts < 40e-3 ? 8 : volts < 0.4 ? 16 : 32;
     }
 }

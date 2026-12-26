@@ -283,7 +283,7 @@ public class Mosfet extends Element {
                 }
                 // at each end there is a channel over the whole cycle, or there is none
                 boolean oneCurve = Math.abs(overS) > gs && Math.abs(overD) > gd;
-                return Math.min(oneCurve ? 8 : 16, Characteristic.forSwing(Math.max(gs, Math.max(gd, ds))));
+                return Math.min(oneCurve ? 8 : 32, Characteristic.forSwing(Math.max(gs, Math.max(gd, ds))));
             }
 
             @Override
