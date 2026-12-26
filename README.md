@@ -53,7 +53,7 @@ Every volt is worked out by a circuit simulator, not read from a table.
 </tr>
 </table>
 
-With [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) installed as well, microphones hear the players who talk near them: amplify your voice, put it on tape, or send it by radio.
+Microphones hear what the world really sounds like: footsteps, creatures, jukeboxes, rain. With [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) installed as well, they hear the players who talk near them: amplify your voice, put it on tape, or send it by radio.
 
 ## Machines to print
 

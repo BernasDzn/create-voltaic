@@ -17,7 +17,7 @@ file: recorder
 4. Press **rewind**, the second key. It stops by itself at the start of the tape.
 5. Press **play**, the middle key. **VOL** sets how loud.
 
-To hear your own voice you need the [Simple Voice Chat](guide:parts/microphone#your-own-voice) mod. Without it the recorder still hears the game: note blocks, bells, a cow.
+To hear your own voice you need the [Simple Voice Chat](guide:parts/microphone#your-own-voice) mod. Without it the recorder still hears the world: your steps, a cow, a jukebox, the rain. While you speak it turns all that down.
 
 ## Inside
 

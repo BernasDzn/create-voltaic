@@ -1,39 +1,39 @@
 b2b5a009003bf91237bf6139de1684d9
 m gnd
 f f e2
-vcc m
+m vcc
 g m
-g gnd
+gnd g
 g d s
-vcc d
+d vcc
 gnd s
 s gnd
-b d
+d b
 b loud e2
 loud b
-vcc loud
+loud vcc
 gnd f
 loud lowx
-lowx gnd
+gnd lowx
 lowx lowc
-lowb lowx
-lowb lowc
+lowx lowb
+lowc lowb
 lowb lowc gnd
-gnd lowb
+lowb gnd
 vcc lowc
-lowc lowd
+lowd lowc
 gnd lowd
 lowd lowp
 lowp gnd
 lowp vcc low
-midx loud
-gnd midx
+loud midx
+midx gnd
 midc midx
 midb midx
-midc midb
+midb midc
 midb midc gnd
-gnd midb
-midc vcc
+midb gnd
+vcc midc
 midc midd
 gnd midd
 midd midp
@@ -41,14 +41,14 @@ midp gnd
 midp vcc mid
 highx loud
 highx gnd
-highx highc
+highc highx
 highb highx
-highc highb
+highb highc
 highb highc gnd
-highb gnd
-highc vcc
+gnd highb
+vcc highc
 highd highc
 gnd highd
 highd highp
-gnd highp
+highp gnd
 highp vcc high

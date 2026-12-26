@@ -2,12 +2,12 @@ use 4 3 1
 wait 40
 use 12 1 0
 level 6 3 1 0 3 12 20
-level 6 3 1 0 -1 1 60
+level 6 3 1 0 -1 2 60
 use 6 1 0
 level 6 3 1 1 3 12 20
-level 6 3 1 1 -1 1 60
+level 6 3 1 1 -1 2 60
 use 1 1 0
 level 6 3 1 2 3 12 20
-level 6 3 1 2 -1 1 60
+level 6 3 1 2 -1 2 60
 wait 60
 level 6 3 1 0 -1 1 1
