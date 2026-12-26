@@ -17,7 +17,7 @@ Raw metal and charcoal go in. The computer has ingots, sheets and brass made of 
 
 ## Place it and watch
 
-1. `/place template voltaic:machines/factory`, with the door to the north. An operator can do that. Or print its schematic, and mind that this empties the warehouse.
+1. `/place template voltaic:machines/factory`, with the door to the north. An operator can do that. Or print its schematic. Then the warehouse is empty, and you pour the water yourself: into the gutter above the water wheels, and into the trough under the floor beside the refinery.
 2. Go up the steps and turn left into the **control room**. The river wheels make power at once, and the computer loads its program from its own memory. After a minute the big screen has its first numbers.
 3. It orders charcoal for the boiler. When steam is up, it starts the crusher, then the refinery, the press and the mixer, one after the other, so that their motors don't all pull at once.
 4. Look through the windows under the screen: packages ride the front belt to the cell whose name is on them, and what is made comes back on the other.
@@ -59,6 +59,7 @@ Bring ore, charcoal or anything else to the **warehouse**: right-click the funne
 - The program is plain BASIC. Stop it, `LIST 2050` shows what is made where and how much of it, and a [tape](guide:computers/tape) keeps your own version once you put a tape board in a free slot.
 - Every cell is a funnel with a package filter, a packager that unpacks, a machine and a [solenoid switch](item:voltaic:solenoid_switch) on a Redstone Link. Copy one for a cell of your own.
 - To run it off your own grid, bring 120 V to the switch room.
+- Leave it as long as you like. When you come back, or load the world again, it goes on where it was.
 
 > [!NOTE]
 > The computer thinks all the time here, and costs the server more than one that waits for a key. If your game slows down, turn down the knob on its clock board.
