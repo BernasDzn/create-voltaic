@@ -112,7 +112,7 @@ public class EnvInductor extends Element implements Band.BandElement {
         ir1 = ir;
         iq1 = iq;
         if (gear.finished(dt, trapezoidalStep())) {
-            requestRestamp();
+            requestStepRestamp();
         }
     }
 

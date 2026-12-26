@@ -130,7 +130,7 @@ public class EnvCoupledCoils extends Element implements Band.BandElement {
         System.arraycopy(cir, 0, ir2, 0, 2);
         System.arraycopy(ciq, 0, iq2, 0, 2);
         if (gear.finished(dt, trapezoidalStep())) {
-            requestRestamp();
+            requestStepRestamp();
         }
         System.arraycopy(vr, 0, cvr, 0, 2);
         System.arraycopy(vq, 0, cvq, 0, 2);

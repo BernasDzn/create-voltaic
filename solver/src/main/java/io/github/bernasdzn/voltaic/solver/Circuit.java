@@ -153,6 +153,8 @@ public final class Circuit {
 
     // matrix state
     private boolean dirty = true;
+    /** An element's step coefficients changed, and nothing else (see {@link Element#requestStepRestamp}). */
+    private boolean coefficientsChanged;
     /** Nodes or elements were added since the last build, so the sparsity pattern may differ. */
     private boolean structureDirty = true;
     private double stampedDt = Double.NaN;
@@ -288,6 +290,10 @@ public final class Circuit {
 
     void markDirty() {
         dirty = true;
+    }
+
+    void markCoefficientsChanged() {
+        coefficientsChanged = true;
     }
 
     // ---- solving -------------------------------------------------------------
@@ -842,7 +848,7 @@ public final class Circuit {
             throw new IllegalArgumentException("dt must be positive: " + dt);
         }
         boolean trap = integration == Integration.TRAPEZOIDAL && !dampNext;
-        if (!dirty && trap == stampedTrap && Math.abs(dt - stampedDt) <= 1e-9 * stampedDt) {
+        if (!dirty && !coefficientsChanged && trap == stampedTrap && Math.abs(dt - stampedDt) <= 1e-9 * stampedDt) {
             dt = stampedDt; // a sub-step that lands on a target differs from the ladder by rounding only
         }
         if (dirty) {
@@ -854,7 +860,7 @@ public final class Circuit {
             heldStale = true;
         }
         stepTrap = trap;
-        if (dirty || dt != stampedDt || trap != stampedTrap || strayFor > 0 != strayStamped > 0) {
+        if (dirty || coefficientsChanged || dt != stampedDt || trap != stampedTrap || strayFor > 0 != strayStamped > 0) {
             build(dt);
         }
         if (singular) {
@@ -1509,6 +1515,9 @@ public final class Circuit {
                 }
             }
             h = Math.max(minStep, Math.min(h, longest));
+            if (partner.length > 0 && control.history) {
+                h = Math.min(h, Math.max(minStep, CARRIER_GROWTH * control.prevDt));
+            }
             if (ladder > 0) {
                 h = onLadder(h, time - start);
             }
@@ -1632,6 +1641,13 @@ public final class Circuit {
         }
         return new AdvanceResult(time - start, steps, iterations, failures, ok);
     }
+
+    /**
+     * How much longer than the last a step may be where there are carriers: their second-order rule
+     * (backward differences) grows unstable beyond 2.4 times, and the first-order one that has to
+     * stand in for it errs far more than the error control reckons with.
+     */
+    private static final double CARRIER_GROWTH = 2;
 
     private final ErrorControl errorControl = new ErrorControl();
 
@@ -2686,6 +2702,7 @@ public final class Circuit {
         stampedDt = dt;
         stampedTrap = stepTrap;
         dirty = false;
+        coefficientsChanged = false;
         structureDirty = false;
     }
 

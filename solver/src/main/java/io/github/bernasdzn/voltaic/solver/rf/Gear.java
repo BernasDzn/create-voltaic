@@ -27,10 +27,13 @@ package io.github.bernasdzn.voltaic.solver.rf;
  * is damped in the circuit just as the real mode is, but the trapezoidal rule at steps
  * far longer than a carrier cycle keeps it ringing undamped from step to step, and the
  * ringing then holds the steps short. BDF2 damps what a step can't follow and is second
- * order on what it can. The first step, and every step the circuit damps (after a switch
- * or a breakpoint), is backward Euler.
+ * order on what it can. The first step, one far longer than the last, and every step the
+ * circuit damps (after a switch or a breakpoint), is backward Euler.
  */
 final class Gear {
+    /** Backward differences over a step this much longer than the last let errors grow from step to step. */
+    private static final double STABLE = 1 + Math.sqrt(2);
+
     double a0 = 1, a1 = 1, a2 = 0;
     /** Committed steps of history (0, 1 or 2+). */
     private int history;
@@ -44,7 +47,7 @@ final class Gear {
 
     /** Sets the coefficients for a step of {@code dt}; {@code wanted}: the circuit is not damping this step. */
     void prepare(double dt, boolean wanted) {
-        secondOrder = wanted && history >= 2 && lastDt > 0;
+        secondOrder = wanted && history >= 2 && lastDt > 0 && dt < STABLE * lastDt;
         if (secondOrder) {
             double rho = dt / lastDt;
             a0 = (1 + 2 * rho) / (1 + rho);
