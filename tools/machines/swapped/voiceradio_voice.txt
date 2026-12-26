@@ -1,0 +1,38 @@
+8e90e428c448894fee9a7e94587e49a8
+sp gnd
+m gnd
+gnd vol top
+quiet vcc
+quiet gnd
+quiet m
+half quiet
+gnd half
+half gnd
+in m
+in neg
+treble in
+neg treble
+neg full
+full neg
+say full
+say swing
+swing gnd
+det dc
+dc gnd
+gnd dc
+rest ref
+alone rest
+full neg half gnd rest dc alone vcc
+l vcc
+l alone
+faint det
+top faint
+alone wait
+wait alone
+vcc wait
+mute wait
+gnd mute
+mute top gnd
+- gnd vol gnd amp vcc byp -
+byp gnd
+amp sp

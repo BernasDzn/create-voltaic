@@ -66,6 +66,33 @@ public record CarrierRecord(double frequency, double start, double dt, double[] 
         return n;
     }
 
+    /** Turns of the amplitude in a record from which on they are a sound, and not a key going down or up. */
+    private static final int TURNS = 4;
+
+    /**
+     * Whether sound rides on it: its amplitude goes up and down by more than {@code swing} amps again and again. A
+     * receiver that rests on a steady carrier takes steps of a whole tick, and would step over the first words.
+     */
+    public boolean sounds(double swing) {
+        if (silent) {
+            return false;
+        }
+        int turns = 0;
+        boolean rising = false;
+        double low = Double.POSITIVE_INFINITY, high = Double.NEGATIVE_INFINITY;
+        for (int i = 0; i < re.length && turns < TURNS; i++) {
+            double a = Math.hypot(re[i], im[i]);
+            low = Math.min(low, a);
+            high = Math.max(high, a);
+            if (rising ? a < high - swing : a > low + swing) {
+                turns++;
+                rising = !rising;
+                low = high = a;
+            }
+        }
+        return turns >= TURNS;
+    }
+
     /** Peak |I| over the record. */
     public double peak() {
         double p = 0;

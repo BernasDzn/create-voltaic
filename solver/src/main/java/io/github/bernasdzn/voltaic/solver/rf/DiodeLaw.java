@@ -34,6 +34,10 @@ public final class DiodeLaw implements Characteristic {
     private final boolean zener;
     private final double zmax;
     private final double ezmax;
+    /** Below this it is shut: the exponential's part is under {@link #NOTHING}, and its curve a straight line. */
+    private final double shut, zshut;
+    /** Amps through a shut junction that are nothing to any circuit (a volt across 1 TOhm). */
+    public static final double NOTHING = 1e-12;
 
     public DiodeLaw(double saturationCurrent, double emission, double maxCurrent) {
         this(saturationCurrent, emission, maxCurrent, 0);
@@ -53,6 +57,8 @@ public final class DiodeLaw implements Characteristic {
         this.zoffset = zener ? breakdown - VT * Math.log(5e-3 / saturationCurrent) : 0;
         this.zmax = VT * Math.log(maxCurrent / saturationCurrent + 1);
         this.ezmax = Math.exp(zmax / VT);
+        this.shut = vscale * Math.log(NOTHING / saturationCurrent);
+        this.zshut = VT * Math.log(NOTHING / saturationCurrent);
     }
 
     /** A diode dropping {@code drop} volts at {@code atCurrent} amps with emission coefficient n. */
@@ -72,6 +78,21 @@ public final class DiodeLaw implements Characteristic {
             return is * (Math.exp(vd / vscale) - 1) + gmin * vd;
         }
         return is * (emax * (1 + (vd - vmax) / vscale) - 1) + gmin * vd;
+    }
+
+    @Override
+    public int points(double[] b, double[] i, double[] q) {
+        return shut(b, i, q) ? 4 : Characteristic.forSwing(Characteristic.swing(i, q, 0, 1));
+    }
+
+    @Override
+    public boolean shut(double[] b, double[] i, double[] q) {
+        double vd = b[0] - b[1];
+        if (vd >= shut) {
+            return false;
+        }
+        double swing = Characteristic.swing(i, q, 0, 1);
+        return vd + swing < shut && !(zener && swing - vd - zoffset > zshut);
     }
 
     @Override

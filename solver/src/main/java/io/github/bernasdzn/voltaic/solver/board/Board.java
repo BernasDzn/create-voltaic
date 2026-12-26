@@ -1105,18 +1105,33 @@ public final class Board {
         return false;
     }
 
-    /** The capacitance of the aerials on part {@code a}'s nets (not ground), farads. */
+    /** Whether a relay that has nothing on its coil connects {@code net} to one of part {@code a}'s nets. */
+    private boolean joinedAtRest(BoardDesign.Part a, int net) {
+        for (BoardDesign.Part r : design.parts()) {
+            if (r.kind() != BoardDesign.Kind.RELAY && r.kind() != BoardDesign.Kind.RELAY_DPDT) {
+                continue;
+            }
+            // the coil's two leads, then of each pole the arm, the contact it is pulled to and the one it rests on
+            var leads = r.terminals();
+            for (int k = 2; k + 2 < leads.length; k += 3) {
+                int arm = netAt(leads[k][0], leads[k][1]), rest = netAt(leads[k + 2][0], leads[k + 2][1]);
+                if (arm == net && rest >= 0 && touches(a, rest) || rest == net && arm >= 0 && touches(a, arm)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** The capacitance of the aerials on part {@code a}'s nets (not ground), or on those a relay at rest joins to them, farads. */
     private double aerialLoad(BoardDesign.Part a, int gnd) {
         double c = 0;
         for (int i = 0; i < aerials.length; i++) {
             if (aerials[i] == null || pinNet[i] < 0 || pinNet[i] == gnd) {
                 continue;
             }
-            for (int[] x : a.terminals()) {
-                if (netAt(x[0], x[1]) == pinNet[i]) {
-                    c += aerials[i].capacitance();
-                    break;
-                }
+            if (touches(a, pinNet[i]) || joinedAtRest(a, pinNet[i])) {
+                c += aerials[i].capacitance();
             }
         }
         return c;

@@ -49,8 +49,17 @@ public final class RadioField {
     public static final double WINDOW = 3000;
     /** Sub-steps a receiver takes per cycle of the beat between a carrier it hears and its own band. */
     static final int BEAT_POINTS = 16;
+    /** Seconds a step of a receiver may last while it hears sound: a loudspeaker's sample. */
+    static final double SOUND_STEP = 1.0 / 8000;
+    /** What sound changes a carrier by at least, as a part of it. */
+    static final double FAINT_SOUND = 2e-3;
     /** Q of the selectivity used to pick a receiver's station. */
     private static final double PICK_Q = 30;
+    /**
+     * A station favoured less than this, some 30 % off a receiver's tune, isn't there for it. Else one next door on another
+     * wave would take the band over whenever the receiver's own station is silent, and keep it while that one calls.
+     */
+    private static final double FAR_OFF = 0.07;
     /** Atmospheric noise field at 1 MHz, V/m (peak, over a few kHz). */
     public static final double NOISE_FIELD = 15e-6;
 
@@ -271,10 +280,14 @@ public final class RadioField {
             return;
         }
         // what reaches it, and how strongly
+        double natural = r.naturalFrequency.getAsDouble();
         List<double[]> heard = new ArrayList<>(); // {station index, |E|, zr, zi}
         for (int j = 0; j < stations.size(); j++) {
             Station x = stations.get(j);
             if (x == r || x.geometry == null || x.record == null || x.record.silent()) {
+                continue;
+            }
+            if (pick(x.record.frequency(), natural) < FAR_OFF) {
                 continue;
             }
             double[] z = mutual(x, r, x.record.frequency());
@@ -291,7 +304,6 @@ public final class RadioField {
             r.crackleAt = end + (hash(r.seed + 1, tick) & 1023) / 1024.0 * tickLength;
         }
         // retune a receiver onto the station it is tuned to, unless it carries its own oscillation
-        double natural = r.naturalFrequency.getAsDouble();
         double inWindow = 0, best = 0;
         double bestF = f;
         for (double[] h : heard) {
@@ -336,9 +348,10 @@ public final class RadioField {
         }
         r.sources = sources.toArray(new Source[0]);
         // step often enough to follow what it hears: BEAT_POINTS times a cycle of a carrier's
-        // offset from the band, and a step landing on each side of every jump in a record (a
-        // key closing, a spark's burst), so none is stepped over; between them the step
-        // control follows the envelope as it does any other waveform
+        // offset from the band, once for each sample of the sound that rides on it, and a step
+        // landing on each side of every jump in a record (a key closing, a spark's burst), so
+        // none is stepped over; between them the step control follows the envelope as it does
+        // any other waveform
         // A carrier fainter than the atmospheric hiss on this aerial is lost in it: it still
         // plays, but sets no pace (a transmitter or a receiver hearing the faint oscillation
         // of every regenerative set around it stepped to each one's beat for nothing)
@@ -361,6 +374,9 @@ public final class RadioField {
                         r.breaks[nb++] = t;
                     }
                 }
+            }
+            if (rec.sounds(rec.peak() * Math.max(FAINT_SOUND, r.noise / src.emf))) {
+                follow = Math.min(follow, SOUND_STEP);
             }
             double beat = Math.abs(rec.frequency() - f);
             if (beat > 0) {

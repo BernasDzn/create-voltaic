@@ -343,6 +343,10 @@ class Schematic:
         """Somebody talks right in front of this block."""
         self.script.append(f'voice {self.where(at)} {seconds}')
 
+    def talk(self, at, seconds):
+        """The same, and the script goes on while they do."""
+        self.script.append(f'talk {self.where(at)} {seconds}')
+
     def type_in(self, keyboard, *lines):
         """Lines on a computer's keyboard, the return key after each."""
         self.script.append(f'type {self.where(keyboard)} ' + ''.join(l + '\\r' for l in lines))

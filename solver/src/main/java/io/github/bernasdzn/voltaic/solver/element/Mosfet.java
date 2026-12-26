@@ -265,6 +265,28 @@ public class Mosfet extends Element {
     public Characteristic law() {
         return new Characteristic() {
             @Override
+            public boolean shut(double[] b, double[] i, double[] q) {
+                double pol = pChannel ? -1 : 1;
+                return pol * (b[0] - b[2]) - threshold + Characteristic.swing(i, q, 0, 2) < 0
+                    && pol * (b[0] - b[1]) - threshold + Characteristic.swing(i, q, 0, 1) < 0;
+            }
+
+            /** Its curves are squares, and nearly so with the drain's volts: only going from one to the other bends them. */
+            @Override
+            public int points(double[] b, double[] i, double[] q) {
+                double pol = pChannel ? -1 : 1;
+                double gs = Characteristic.swing(i, q, 0, 2), gd = Characteristic.swing(i, q, 0, 1),
+                    ds = Characteristic.swing(i, q, 1, 2);
+                double overS = pol * (b[0] - b[2]) - threshold, overD = pol * (b[0] - b[1]) - threshold;
+                if (overS + gs < 0 && overD + gd < 0) {
+                    return 4;
+                }
+                // at each end there is a channel over the whole cycle, or there is none
+                boolean oneCurve = Math.abs(overS) > gs && Math.abs(overD) > gd;
+                return Math.min(oneCurve ? 8 : 16, Characteristic.forSwing(Math.max(gs, Math.max(gd, ds))));
+            }
+
+            @Override
             public int terminals() {
                 return 3;
             }

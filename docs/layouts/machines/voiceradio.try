@@ -1,0 +1,24 @@
+use 1 1 0
+wait 60
+hear 2 2 0 0 0.002 100
+use 18 1 0
+wait 60
+talk 2 2 0 3
+wait 20
+hear 19 2 0 0.03 1 100
+hear 2 2 0 0 0.02 100
+wait 80
+hear 19 2 0 0 0.01 100
+talk 2 2 0 5
+talk 19 2 0 5
+wait 20
+hear 19 2 0 0.03 1 100
+hear 2 2 0 0.03 1 100
+hear 19 2 0 0.03 1 100
+hear 2 2 0 0.03 1 100
+hear 19 2 0 0.03 1 100
+hear 2 2 0 0.03 1 100
+wait 100
+use 18 1 0
+wait 40
+hear 2 2 0 0 0.002 100

@@ -109,9 +109,9 @@ class Bench:
         """What is on a recorder's tape, to 'put' there or to 'get': a file of 32-bit floats, -1..1, 8,000 a second."""
         self.ask(f'cells {name} {way} {path}')
 
-    def trace(self, board, part, lead):
-        """Keeps the volts at a part's lead from now on, at every step of the board's own."""
-        self.ask(f'trace {board} {part} {lead}')
+    def trace(self, board, part, lead, carrier=False):
+        """Keeps the volts at a part's lead from now on, at every step of the board's own, or those of the carrier there."""
+        self.ask(f'trace {board} {part} {lead}' + ' carrier' * carrier)
 
     def traced(self, board, part, lead, path):
         """Writes them to a file: pairs of 64-bit floats, seconds and volts."""
@@ -124,6 +124,10 @@ class Bench:
     def band(self, board):
         """How a radio board is doing: its carrier, the steps it took in the last tick, what its aerial hears."""
         return self.ask(f'band {board}')
+
+    def wave(self, board, part, lead):
+        """How much of its carrier a radio board has at a part's lead, in volts peak."""
+        return float(self.ask(f'wave {board} {part} {lead}'))
 
     def run(self, seconds):
         self.ask(f'run {max(1, round(seconds * 20))}')

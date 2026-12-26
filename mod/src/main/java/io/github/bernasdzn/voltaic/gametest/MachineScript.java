@@ -76,6 +76,9 @@ import net.minecraft.world.phys.Vec3;
  *   give X Y Z ITEM COUNT                       right-click a block from the north with a stack in the hand; all of it must go in
  *   type X Y Z TEXT                             on a keyboard, \\r for its return key
  *   screen X Y Z PATTERN  WITHIN                a computer's screen says something this regular expression finds
+ *   voice X Y Z SECONDS                         somebody talks at a place, and the script waits for them to finish
+ *   talk X Y Z SECONDS                          the same, but it goes on meanwhile
+ *   hear X Y Z LOW HIGH WITHIN                  how loud a board's loudspeaker plays: RMS over a tick, of full volume
  *   note X Y Z PITCH                            a note block's harp sounds at a place, pitch 0.5 to 2
  *   record X Y Z SEED SECONDS                   the tape on a recorder holds that long a piece of data, another for each seed
  *   copied X Y Z SEED SECONDS WITHIN            and a recorder's tape holds a copy of it: every flip there, none further off than data stands
@@ -101,6 +104,10 @@ public final class MachineScript {
     private int loop = -1;
     private int rounds;
     private int failures;
+    /** Who talks while the script goes on. */
+    private final List<Talker> talkers = new ArrayList<>();
+
+    private record Talker(UUID who, Vec3 mouth, long from, int ticks) {}
 
     public MachineScript(ServerLevel level, Player player, String name, BlockPos at, List<String> script) {
         this.level = level;
@@ -120,6 +127,15 @@ public final class MachineScript {
     /** Goes on with the script, {@code now} ticks from whenever its clock began. */
     public void tick(long now) {
         this.now = now;
+        talkers.removeIf(t -> {
+            int said = (int) (now - t.from);
+            if (said >= t.ticks) {
+                Voices.fellSilent(t.who);
+                return true;
+            }
+            Voices.spoke(t.who, () -> new Voices.Mouth(level, t.mouth), speech(said), false);
+            return false;
+        });
         while (!done() && failure == null && step(script.get(line))) {
             line++;
             since = now;
@@ -239,6 +255,10 @@ public final class MachineScript {
                     return false;
                 }
                 Voices.fellSilent(VOICE);
+                return true;
+            }
+            case "talk" -> {
+                talkers.add(new Talker(UUID.randomUUID(), Vec3.atCenterOf(pos(w, 1)), now, Integer.parseInt(w[4]) * 20));
                 return true;
             }
             case "hear" -> {

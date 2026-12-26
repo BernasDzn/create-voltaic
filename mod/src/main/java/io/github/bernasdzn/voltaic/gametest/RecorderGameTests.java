@@ -28,6 +28,8 @@ import io.github.bernasdzn.voltaic.content.recorder.TapeRecorderBlock;
 import io.github.bernasdzn.voltaic.content.recorder.TapeRecorderBlockEntity;
 import io.github.bernasdzn.voltaic.content.recorder.TapeRecorderBlockEntity.Key;
 import io.github.bernasdzn.voltaic.content.recorder.TapeRecording;
+import io.github.bernasdzn.voltaic.solver.board.Audio;
+import io.github.bernasdzn.voltaic.sound.PlaybackQueue;
 import io.github.bernasdzn.voltaic.sound.SoundStreams;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -101,6 +103,77 @@ public final class RecorderGameTests {
             h.assertTrue(like > 0.6, "what is played is like what was said: only " + like);
             h.succeed();
         });
+    }
+
+    /**
+     * Sound that comes a tick's worth at a time, now sooner and now later, is played without a
+     * hole in it for a minute, and not much later than it came. Plays the sound engine's part:
+     * it looks once a tick, takes back the buffers that have played and asks for as many.
+     */
+    @GameTest(template = "bench")
+    public static void soundPlaysWithoutHoles(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "soundPlaysWithoutHoles")) {
+            return;
+        }
+        java.util.Random uneven = new java.util.Random(1);
+        PlaybackQueue queue = new PlaybackQueue();
+        java.util.ArrayDeque<short[]> held = new java.util.ArrayDeque<>();
+        int ticks = 1200, tick = Audio.RATE / 20;
+        int next = 0, wanted = 1, at = 0;
+        double comes = 0;
+        // a sample at a time; those sent count 1, 2, 3 ... so that a hole or a skip shows
+        for (int now = 0; next < ticks; now++) {
+            if (now >= comes) {
+                short[] samples = new short[tick];
+                for (int i = 0; i < tick; i++) {
+                    samples[i] = (short) ((next * tick + i) % 30000 + 1);
+                }
+                queue.push(samples);
+                next++;
+                comes = (next + 0.4 * uneven.nextDouble()) * tick;
+            }
+            if (now % tick == 170) {
+                int played = 0;
+                while (!held.isEmpty() && held.peekFirst().length == 0) {
+                    held.removeFirst();
+                    played++;
+                }
+                for (int i = now < tick ? PlaybackQueue.BUFFERS : played; i > 0; i--) {
+                    held.addLast(queue.read(now * 1_000_000_000L / Audio.RATE));
+                }
+            }
+            // what has played stays in line, as an empty one, until the engine looks again
+            short[] playing = null;
+            int skip = 0;
+            for (short[] b : held) {
+                if (b.length > 0) {
+                    playing = b;
+                    break;
+                }
+                skip++;
+            }
+            if (now < tick) {
+                continue;
+            }
+            h.assertTrue(playing != null, "the engine ran out of sound after " + now + " samples");
+            short v = playing[at++];
+            if (at == playing.length) {
+                short[][] all = held.toArray(new short[0][]);
+                all[skip] = new short[0];
+                held.clear();
+                held.addAll(List.of(all));
+                at = 0;
+            }
+            if (v == wanted % 30000 || v == 30000 && wanted % 30000 == 0) {
+                wanted++;
+            } else {
+                h.assertTrue(v == 0 && wanted == 1 || wanted > 1 && v == (wanted - 2) % 30000 + 1,
+                    "a hole after " + wanted + " samples: " + v);
+            }
+        }
+        int late = ticks * tick - wanted;
+        h.assertTrue(late < Audio.RATE * 0.3, "it plays " + late + " samples late");
+        h.succeed();
     }
 
     private static double rms(float[] x) {
