@@ -46,6 +46,8 @@ public abstract class BusPort implements BoardBus.Fitting {
     /** What is still to be put in, in its order: where, and what. */
     private final ArrayDeque<int[]> late = new ArrayDeque<>();
     private boolean on;
+    /** Whether its power has yet to come on, and its memory holds what was in it when the game was left. */
+    private boolean held;
 
     /** @param number which block of 256 addresses it has, from $9800 on */
     BusPort(int number) {
@@ -86,6 +88,7 @@ public abstract class BusPort implements BoardBus.Fitting {
         chip = c.addDie(die.die(), ic, vcc, pads.nodes(die));
         ic.inside = chip;
         cells = chip.memory(0);
+        chip.whenWritten(0, at -> held = at == -1 || held && at >= 0);
     }
 
     /** Puts a byte into the memory: now, or as soon as the processor isn't at it. What is put first is there first. */
@@ -129,9 +132,10 @@ public abstract class BusPort implements BoardBus.Fitting {
     public final void tick(boolean on) {
         if (on && !this.on) {
             late.clear();
-            started();
+            started(held);
         }
         this.on = on;
+        held = false;
         if (on) {
             work();
             while (!late.isEmpty() && !chip.open(0, late.peek()[0])) {
@@ -146,8 +150,16 @@ public abstract class BusPort implements BoardBus.Fitting {
         return on;
     }
 
-    /** Its power has come on: whatever the memory is to hold has to go into it again. */
-    abstract void started();
+    /** Whether it is about to go on from what its memory holds (see {@link BoardBus#goOnFrom}). */
+    final boolean isHeld() {
+        return held;
+    }
+
+    /**
+     * Its power has come on: whatever the memory is to hold has to go into it again. Or, if it {@code goesOn}, it is there
+     * already, just as the processor last saw and left it.
+     */
+    abstract void started(boolean goesOn);
 
     /** Once a tick while it has power, before what was {@link #put} goes in. */
     abstract void work();

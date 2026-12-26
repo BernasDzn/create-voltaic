@@ -49,7 +49,7 @@ public final class MotorSpeedFollower {
         double load = noLoadFraction + Math.max(0, Math.min(1, loadFraction));
         // the load is a torque: a weak field needs more armature current to carry it
         double flux = Math.max(0.05, Math.abs(motor.fluxPu()));
-        double steady = motor.steadyRpm(motor.voltage(), load * ratedCurrent / flux);
+        double steady = motor.steadyRpm(motor.drivingVoltage(), load * ratedCurrent / flux);
         target += (steady - target) * SMOOTHING;
         if (Math.abs(target) < 1e-3) {
             target = 0;

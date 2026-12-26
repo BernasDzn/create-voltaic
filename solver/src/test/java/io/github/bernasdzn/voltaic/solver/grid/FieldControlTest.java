@@ -171,4 +171,55 @@ class FieldControlTest {
         assertTrue(speeds[4] < -0.6 * speeds[2], "reverse: " + speeds[4]);
         assertTrue(Math.abs(motor.current()) < 2 * 20, "no current surge: " + motor.current());
     }
+
+    /** A motor of 120 V at a battery, armature and field behind one contact. */
+    private static ElectricalGrid behindAContact(WoundDcMachineDevice motor, boolean closed) {
+        ElectricalGrid g = new ElectricalGrid();
+        BatteryDevice supply = new BatteryDevice(2, 120, 400, 0.05, 1);
+        SwitchDevice contact = new SwitchDevice(3, closed);
+        for (Device d : new Device[] {motor, supply, contact}) {
+            g.addDevice(d);
+        }
+        g.connect(supply.terminal(0), contact.terminal(0), Wire.Gauge.HEAVY, 2);
+        g.connect(contact.terminal(1), motor.terminal(0), Wire.Gauge.HEAVY, 2);
+        g.connect(contact.terminal(1), motor.terminal(2), Wire.Gauge.LIGHT, 2);
+        g.connect(motor.terminal(1), supply.terminal(1), Wire.Gauge.HEAVY, 2);
+        g.connect(motor.terminal(3), supply.terminal(1), Wire.Gauge.LIGHT, 2);
+        return g;
+    }
+
+    /**
+     * What its coils make of being cut off isn't a supply. In a world that was loaded with the contact open for its first tick,
+     * a motor took 13 kV for one and raced to twice its speed, and tripped its breaker when the contact closed again.
+     */
+    @Test
+    void aMotorThatIsCutOffDoesNotRace() {
+        WoundDcMachineDevice motor = new WoundDcMachineDevice(1, WoundDcMachineTest.MOTOR);
+        ElectricalGrid g = behindAContact(motor, true);
+        run(g, 40); // (the field first)
+        MotorSpeedFollower follower = new MotorSpeedFollower(motor, 20, 0.04);
+        for (int i = 0; i < 300; i++) {
+            motor.setRpm(follower.update(0.5));
+            g.tick(DT);
+        }
+        double speed = follower.target();
+        assertTrue(speed > 90, "speed " + speed);
+
+        WoundDcMachineDevice again = new WoundDcMachineDevice(1, WoundDcMachineTest.MOTOR);
+        again.setRpm(motor.rpm());
+        again.machineState().fieldCurrent = motor.machineState().fieldCurrent;
+        again.machineState().armatureCurrent = motor.machineState().armatureCurrent;
+        g = behindAContact(again, false);
+        follower = new MotorSpeedFollower(again, 20, 0.04);
+        follower.setTarget(speed);
+        double most = 0;
+        for (int i = 0; i < 6; i++) {
+            g.setBudgetNanos(i < 3 ? 1 : Long.MAX_VALUE); // (a server that has just come up covers next to nothing in a tick)
+            g.tick(DT);
+            most = Math.max(most, Math.abs(again.voltage()));
+            again.setRpm(follower.update(0.5));
+            assertTrue(Math.abs(follower.target()) < 1.05 * speed, "cut off it runs at " + follower.target());
+        }
+        assertTrue(most > 1000, "its coils do make a spark, " + most);
+    }
 }

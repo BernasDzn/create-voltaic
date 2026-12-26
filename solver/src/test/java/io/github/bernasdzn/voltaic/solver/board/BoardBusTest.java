@@ -96,7 +96,13 @@ class BoardBusTest {
     }
 
     private void plugIn(List<BoardDesign> boards, BoardBus.Fitting... fittings) {
+        plugIn(null, boards, fittings);
+    }
+
+    /** As a world does that is loaded again: {@code standing} (if any) first, then the devices. */
+    private void plugIn(byte[] standing, List<BoardDesign> boards, BoardBus.Fitting... fittings) {
         bus = new BoardBus(BoardBus.volts(boards), boards, List.of(fittings));
+        assertTrue(standing == null || bus.goOnFrom(standing));
         for (int i = 0; i < boards.size(); i++) {
             on.add(add(bus.device(i + 1, i)));
         }
@@ -364,12 +370,13 @@ class BoardBusTest {
 
         world();
         screen = new LedScreen(4, 3, Programs.font());
-        plugIn(boards, screen, new Keyboard());
-        assertTrue(bus.goOnFrom(standing));
+        plugIn(standing, boards, screen, new Keyboard());
         dynamo = dynamo(on.get(4));
         dynamo.machineState().fieldCurrent = field;
         dynamo.machineState().armatureCurrent = armature;
         for (int i = 0; i < 20; i++) {
+            // (a server that has just come up gives a network next to no time: a few microseconds of its first ticks)
+            grid.setBudgetNanos(i < 5 ? 1 : Long.MAX_VALUE);
             run(1);
             for (BoardDevice b : on) {
                 assertFalse(b.burnt(), () -> b.design().name() + ": " + b.burnCause());
@@ -525,14 +532,19 @@ class BoardBusTest {
         }
         LedScreen screen = new LedScreen(2, 1, Programs.font());
         Keyboard keyboard = new Keyboard();
-        plugIn(boards, screen, keyboard);
+        MeterPort meters = new MeterPort();
+        LinkPort links = new LinkPort();
+        plugIn(boards, screen, keyboard, meters, links);
+        meters.show(0, "119.6 V");
+        links.hear(4, 9);
         wire(supply, 0, on.get(1), "VCC");
         wire(supply, 1, on.get(1), "GND");
         waitFor(screen, "READY.");
-        keyboard.feed("10 out 5:for i=1 to 300:next:print i\rrun\r");
+        keyboard.feed("10 out 5:link 3,12:for i=1 to 300:next:print i;\"/\";meter(1);\"/\";meter$(1);\"/\";link(5)\rrun\r");
         waitFor(screen, "RUN");
         run(20);
         assertEquals(5, on.get(4).pinVoltage(pin(on.get(4), "OUT 1")), 0.3);
+        assertEquals(12, links.sent(2));
         byte[] standing = bus.standing();
         String text = screen.text();
         run(3);
@@ -540,17 +552,27 @@ class BoardBusTest {
 
         world();
         screen = new LedScreen(2, 1, Programs.font());
-        plugIn(boards, screen, new Keyboard());
+        links = new LinkPort();
+        plugIn(boards, screen, new Keyboard(), new MeterPort(), links);
         assertTrue(bus.goOnFrom(standing));
+        // what it had switched on stays on, or a factory would stop whenever its world is loaded
+        assertEquals(12, links.sent(2));
         run(10); // (what feeds it isn't there at once)
+        assertEquals(12, links.sent(2));
         assertArrayEquals(standing, bus.standing(), "saved again before it went on");
         wire(supply, 0, on.get(1), "VCC");
         wire(supply, 1, on.get(1), "GND");
-        run(2);
+        for (int i = 0; i < 2; i++) {
+            run(1);
+            assertEquals(12, links.sent(2));
+        }
         assertEquals(text, screen.text());
-        waitFor(screen, "301");
-        assertTrue(screen.text().contains("RUN\n301\n"), "it didn't start over");
+        waitFor(screen, "301/120/119.6 V/9"); // (and its meters said what they had said, though nobody has shown them anything yet)
+        assertTrue(screen.text().contains("RUN\n301/"), "it didn't start over");
         assertEquals(5, on.get(4).pinVoltage(pin(on.get(4), "OUT 1")), 0.3);
+        ((SignalSourceDevice) supply).setWaveform(Waveform.dc(0));
+        run(20);
+        assertEquals(0, links.sent(2), "without power it sends nothing");
 
         world();
         plugIn(boards.subList(0, 4), new LedScreen(2, 1, Programs.font()), new Keyboard());

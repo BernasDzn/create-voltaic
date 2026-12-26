@@ -53,8 +53,10 @@ public final class StockPort extends BusPort {
     }
 
     @Override
-    void started() {
-        put(0, 0);
+    void started(boolean goesOn) {
+        if (!goesOn) { // (else whoever asked is still waiting for the answer)
+            put(0, 0);
+        }
     }
 
     @Override

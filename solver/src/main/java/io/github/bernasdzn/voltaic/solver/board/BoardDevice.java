@@ -238,6 +238,32 @@ public final class BoardDevice extends Device {
 
     private double[][] boardSide;
 
+    /** What the board last told the grid of itself, for {@link #takeSide}: volts and ohms of each pin. */
+    float[] side() {
+        float[] side = new float[2 * pins];
+        for (int i = 0; i < pins; i++) {
+            side[2 * i] = (float) boardVolts[i];
+            side[2 * i + 1] = (float) boardOhms[i];
+        }
+        return side;
+    }
+
+    /**
+     * Has the board be to the grid what one like it was at {@link #side}, until it runs. It would be nothing at all until then,
+     * and a dynamo's armature drives the current it was saved with even through that: 4 kV came of it.
+     */
+    void takeSide(float[] side) {
+        for (int i = 0; i < pins; i++) {
+            boardVolts[i] = side[2 * i];
+            boardOhms[i] = side[2 * i + 1];
+            if (gridResistors[i] != null) {
+                gridSources[i].setVoltage(boardVolts[i]);
+                gridResistors[i].setResistance(boardOhms[i]);
+            }
+        }
+        board.hasTold();
+    }
+
     public BoardDesign design() {
         return board.design();
     }
@@ -584,7 +610,8 @@ public final class BoardDevice extends Device {
                 // speed governor's TACHO, rated 24 V on a 12 V board, meets a 30k divider
                 double path = (rg > 0 ? rg : 0) + (pin.kind() == BoardDesign.PinKind.VCC ? 0 : pinGuard[i]);
                 boolean burns = !(path > 0) || excess / path > BURN_AMPS;
-                if (burns && met && kick[i] == 0 && coils) {
+                // (once, but for as long as it takes until the board has had that tick)
+                if (burns && met && (kick[i] == 0 || !(board.lastPeriod() > 0)) && coils) {
                     // a transistor that lets go of a relay's coil: for a tick the grid knows the pin
                     // only as open, and the coil's current shoots up to kilovolts there, whatever
                     // the board has to catch it with (and the third of a milliamp a coil had as its

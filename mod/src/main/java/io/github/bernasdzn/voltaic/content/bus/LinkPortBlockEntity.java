@@ -59,6 +59,8 @@ public class LinkPortBlockEntity extends SmartBlockEntity implements IHaveGoggle
     private final List<End> ends = new ArrayList<>();
     private FilteringBehaviour family;
     private boolean news;
+    /** Not in its first tick: when a world is loaded, some of those it hears have yet to join the network then. */
+    private boolean awake;
 
     public LinkPortBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -137,6 +139,13 @@ public class LinkPortBlockEntity extends SmartBlockEntity implements IHaveGoggle
         }
     }
 
+    /** Before anything in the chunks that are loaded with it has had its first tick: a link that listens finds what is sent there. */
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        tuneIn();
+    }
+
     private void leave() {
         List<End> old = List.copyOf(ends);
         ends.clear();
@@ -146,14 +155,17 @@ public class LinkPortBlockEntity extends SmartBlockEntity implements IHaveGoggle
     @Override
     public void initialize() {
         super.initialize();
-        tuneIn();
         socket.initialize();
     }
 
     @Override
     public void invalidate() {
         if (level != null && !level.isClientSide) {
-            leave();
+            if (isChunkUnloaded()) {
+                ends.clear(); // (the lines stay as they are: the port only sleeps, and says the same when it is back)
+            } else {
+                leave();
+            }
         }
         super.invalidate();
     }
@@ -172,10 +184,11 @@ public class LinkPortBlockEntity extends SmartBlockEntity implements IHaveGoggle
                 news = true;
                 Create.REDSTONE_LINK_NETWORK_HANDLER.updateNetworkOf(level, ends.get(2 * n + 1));
             }
-            if (port != null) {
+            if (port != null && awake) {
                 port.hear(n, in[n]);
             }
         }
+        awake = true;
         socket.tick(news);
         if (level.getGameTime() % 10 == 0) {
             news = false;
@@ -185,9 +198,9 @@ public class LinkPortBlockEntity extends SmartBlockEntity implements IHaveGoggle
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
+        tag.putIntArray("Out", out.clone());
         if (clientPacket) {
             tag.putIntArray("In", in.clone());
-            tag.putIntArray("Out", out.clone());
             socket.write(tag);
         }
     }
@@ -195,12 +208,11 @@ public class LinkPortBlockEntity extends SmartBlockEntity implements IHaveGoggle
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
+        int[] sent = tag.getIntArray("Out");
+        System.arraycopy(sent, 0, out, 0, Math.min(sent.length, out.length));
         if (clientPacket) {
-            int[] heard = tag.getIntArray("In"), sent = tag.getIntArray("Out");
-            for (int n = 0; n < LinkPort.CHANNELS && n < heard.length && n < sent.length; n++) {
-                in[n] = heard[n];
-                out[n] = sent[n];
-            }
+            int[] heard = tag.getIntArray("In");
+            System.arraycopy(heard, 0, in, 0, Math.min(heard.length, in.length));
             socket.read(tag);
         }
     }

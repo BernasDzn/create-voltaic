@@ -224,6 +224,11 @@ public class WoundDcMachineDevice extends TwoTerminalDevice<WoundDcMachine> impl
         return emf;
     }
 
+    @Override
+    public double drivingVoltage() {
+        return emf + armatureResistance() * current();
+    }
+
     public double torqueConstant() {
         return rating.k();
     }

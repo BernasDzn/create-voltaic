@@ -63,7 +63,7 @@ final class PortSocket<P extends BusPort> {
             boolean now = port() != null;
             if (now != onBus || news) {
                 onBus = now;
-                of.sendData();
+                of.notifyUpdate(); // (saved with its chunk too: when the world is loaded again it says what it said)
             }
         }
     }

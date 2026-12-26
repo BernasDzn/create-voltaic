@@ -177,7 +177,7 @@ BOARDS = 10                 # where the switchboards hang (z), their wall behind
 
 def board(s, x0, x1):
     """A piece of the switchboards' wall."""
-    s.fill(x0, F + 1, BOARDS + 1, x1, F + 3, BOARDS + 1, PANEL)
+    s.fill(x0, F + 1, BOARDS + 1, x1, F + 4, BOARDS + 1, PANEL)
 
 
 def breaker(s, name, x, amps, meter=None, reads='voltaic:current'):
@@ -381,7 +381,7 @@ def slot(bay, column, row):
 
 
 def plate(s, title, under, pos, facing):
-    s.board(f'{title} plate', plaque((6 if under else 7, 2.4, title), *([(10, 1.4, under)] if under else [])), pos, facing=facing, cover='brass')
+    s.board(f'{title} plate {pos}', plaque((6 if under else 7, 2.4, title), *([(10, 1.4, under)] if under else [])), pos, facing=facing, cover='brass')
 
 
 def cabinet(s, bay, title, under='', ports=False):
@@ -457,6 +457,7 @@ def computer(s, m):
 # ---- the building ----
 
 WEST_WALL, EAST_WALL, NORTH_WALL, SOUTH_WALL = 2, 62, 3, 28
+DOOR = 5
 TOP = F + 7                     # of the walls
 
 
@@ -481,10 +482,14 @@ def shell(s):
     south = [(x, SOUTH_WALL) for x in range(WEST_WALL, EAST_WALL + 1)]
     west = [(WEST_WALL, z) for z in range(NORTH_WALL, SOUTH_WALL + 1)]
     east = [(EAST_WALL, z) for z in range(NORTH_WALL, SOUTH_WALL + 1)]
-    # the way in, with steps up to it
-    for x in range(6, 9):
-        for y in range(F + 1, F + 4):
-            taken.add((x, y, NORTH_WALL))
+    # the way in, in the middle of its bay, with steps up to it
+    for x in range(DOOR - 1, DOOR + 2):
+        for y in range(F + 1, F + 6):
+            if y < F + 4:
+                taken.add((x, y, NORTH_WALL))
+            else:
+                put(x, y, NORTH_WALL, PANEL)
+                taken.add((x, y, NORTH_WALL))
         for z in range(3):
             s.set(x, z + 1, z, 'create:cut_deepslate_brick_stairs', facing='south', half='bottom', shape='straight', waterlogged=False)
             if z:
@@ -549,7 +554,9 @@ def shell(s):
             s.fill(x, F + 5, z, x, TOP, z, 'create:copper_casing')
     for name, x in zip(('PRESS', 'MIXER', 'CRUSHER', 'REFINERY'), CELLS):
         plate(s, name, '', (x, F + 5, FRONT + 1), 'south')
-    s.board('name plate', plaque((5, 2.4, 'VOLTAIC'), (10, 2.4, 'WORKS')), (7, F + 5, NORTH_WALL - 1), facing='north', cover='brass')
+    s.board('name plate', plaque((5, 2.4, 'VOLTAIC'), (10, 2.4, 'WORKS')), (DOOR, F + 5, NORTH_WALL - 1), facing='north', cover='brass')
+    for name, x in (('BATTERY', 40), ('HOUSE', 42), ('LAMPS', 44), ('BELTS', 49), ('RIVER', 51), ('STEAM', 55), ('REFINERY', 56), ('WORKS', 58)):
+        plate(s, name, '', (x, F + 4, BOARDS), 'north')
     plate(s, 'WAREHOUSE', '', (5, F + 5, FRONT + 1), 'south')
     plate(s, 'COUNTER', '', (COUNTER, F + 5, FRONT + 1), 'south')
 

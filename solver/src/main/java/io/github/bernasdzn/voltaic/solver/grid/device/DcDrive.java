@@ -22,6 +22,14 @@ public interface DcDrive {
     /** Armature voltage over the last tick. */
     double voltage();
 
+    /**
+     * What of {@link #voltage} there is to turn it: without what the armature's inductance makes while the current changes. A
+     * motor that is cut off with current in it has kilovolts at its terminals for a moment, and doesn't run any faster for it.
+     */
+    default double drivingVoltage() {
+        return voltage();
+    }
+
     /** Armature current over the last tick, positive while motoring. */
     double current();
 

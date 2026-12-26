@@ -104,6 +104,7 @@ public final class BoardBus {
         for (int k = 0; k < boards.size(); k++) {
             devices.add(null);
         }
+        sides = new float[boards.size()][];
     }
 
     /** The name of the wire a pin plugs into: what the player called it, its volts for a supply pin; empty for a pin of no name. */
@@ -131,6 +132,9 @@ public final class BoardBus {
     public BoardDevice device(long id, int place) {
         BoardDevice d = new BoardDevice(id, this, place);
         devices.set(place, d);
+        if (sides[place] != null) {
+            d.takeSide(sides[place]);
+        }
         return d;
     }
 
@@ -194,6 +198,8 @@ public final class BoardBus {
     private int waits;
     /** What it is to go on from, while it waits. */
     private byte[] stood;
+    /** What each board was to the grid then (see {@link BoardDevice#side}), by place; null: nothing yet. */
+    private final float[][] sides;
 
     /** Where everything on it stands, for {@link #goOnFrom}; null if its power is off. Between ticks. */
     public byte[] standing() {
@@ -206,6 +212,11 @@ public final class BoardBus {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(bytes)) {
             circuit().giveState(out);
+            for (BoardDevice d : devices) {
+                for (float x : d.side()) {
+                    out.writeFloat(x);
+                }
+            }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -218,7 +229,18 @@ public final class BoardBus {
      */
     public boolean goOnFrom(byte[] standing) {
         try {
-            circuit().takeState(new DataInputStream(new ByteArrayInputStream(standing)));
+            DataInputStream in = new DataInputStream(new ByteArrayInputStream(standing));
+            circuit().takeState(in);
+            for (int place = 0; place < sides.length && in.available() > 0; place++) { // (older worlds have none)
+                float[] side = new float[2 * board(place).pinCount()];
+                for (int i = 0; i < side.length; i++) {
+                    side[i] = in.readFloat();
+                }
+                sides[place] = side;
+                if (devices.get(place) != null) {
+                    devices.get(place).takeSide(side);
+                }
+            }
         } catch (IOException e) {
             return false;
         }
@@ -256,7 +278,9 @@ public final class BoardBus {
         }
         supply = wireVoltage(supplyWire(bus.supplyVoltage()));
         boolean on = powered();
-        fittings.forEach(f -> f.tick(on));
+        if (stood == null) { // (what stands still while it waits for its supply does so altogether)
+            fittings.forEach(f -> f.tick(on));
+        }
     }
 
     /** On the thread that has just run the circuit. */

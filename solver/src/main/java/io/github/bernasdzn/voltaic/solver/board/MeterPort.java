@@ -61,8 +61,14 @@ public final class MeterPort extends BusPort {
     }
 
     @Override
-    void started() {
-        Arrays.fill(news, true);
+    void started(boolean goesOn) {
+        for (int n = 0; n < LINES; n++) {
+            news[n] = !goesOn;
+            if (goesOn) { // (what it says goes on until somebody shows it something else)
+                lines[n] = getText(n * PAGE + 2);
+                values[n] = (short) (get(n * PAGE) | get(n * PAGE + 1) << 8);
+            }
+        }
     }
 
     @Override

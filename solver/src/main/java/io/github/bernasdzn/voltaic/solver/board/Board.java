@@ -2389,6 +2389,14 @@ public final class Board {
         }
     }
 
+    /** Whether the grid has been told what the board is: until the board runs again there is no news then. */
+    private boolean told;
+
+    /** What the grid was told of a board like this one, before the game was off, holds until this one has run. */
+    void hasTold() {
+        told = true;
+    }
+
     /**
      * How long the board ran since the last {@link #takePinEquivalents}, and so will about next time:
      * {@code tick}, unless it is behind. A pin gives way under a current for as long as that flows. On a
@@ -2396,8 +2404,6 @@ public final class Board {
      * capacitors what 50 ms of that would have taken from them: that they stood 20 V higher than
      * they did. The network took it at its word, and the load's boards burnt.
      */
-    private boolean told;
-
     private double timeCovered(double tick) {
         double t = 0;
         for (EdgeSource s : edgeSources) {

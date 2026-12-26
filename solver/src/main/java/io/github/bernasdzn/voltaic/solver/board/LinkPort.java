@@ -40,15 +40,17 @@ public final class LinkPort extends BusPort {
 
     /** The strength that is sent on channel {@code n}. */
     public int sent(int n) {
-        return isOn() ? out[n] : 0;
+        return isOn() ? out[n] : isHeld() ? Math.min(15, get(CHANNELS + n)) : 0;
     }
 
     @Override
-    void started() {
+    void started(boolean goesOn) {
         for (int n = 0; n < CHANNELS; n++) {
-            had[n] = -1;
-            out[n] = 0;
-            put(CHANNELS + n, 0); // (as its cells happen to fall, some would be on)
+            had[n] = goesOn ? in[n] = get(n) & 15 : -1;
+            if (!goesOn) {
+                out[n] = 0;
+                put(CHANNELS + n, 0); // (as its cells happen to fall, some would be on)
+            }
         }
     }
 
