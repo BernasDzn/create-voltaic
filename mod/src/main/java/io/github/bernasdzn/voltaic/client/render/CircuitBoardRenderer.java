@@ -120,7 +120,7 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
                     0xFFECECE4, false));
             }
         }
-        if (away < TEXT_DISTANCE) {
+        if (away < TEXT_DISTANCE && !ShadowPass.now()) {
             Font font = Minecraft.getInstance().font;
             for (Text t : texts) {
                 font.drawInBatch(t.text, -font.width(t.text) * (t.centred ? 0.5f : 0f), -4, canvas.onFace(t.color), false,

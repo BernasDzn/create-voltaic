@@ -119,6 +119,9 @@ Press <kbd>H</kbd> on an item, while looking at a block, or inside one of the mo
 | NeoForge | 21.1.256 or newer 21.1.x | other 21.1 builds load, but this is the one we test |
 | Create | 6.0.10 or newer, below 6.1 | Flywheel, Ponder and Registrate come inside it |
 
+Sodium and Iris are optional, on the client only. Tested together: Sodium 0.8.13 with Iris 1.8.14-beta.1, and Sodium 0.6.13 with Iris 1.8.12.
+Shader packs draw the shadows of wires if they draw those of block entities.
+
 ### Steps
 
 1. Install [NeoForge](https://neoforged.net) for Minecraft 1.21.1, or let a launcher such as Prism or the CurseForge app do it.

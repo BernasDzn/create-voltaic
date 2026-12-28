@@ -28,14 +28,17 @@ import io.github.bernasdzn.voltaic.solver.element.Wire;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Draws every wire in the dimension as a sagging line between the two terminals it joins,
@@ -44,6 +47,8 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  */
 public final class CableRenderer {
     private static final double MAX_DISTANCE_SQR = 160 * 160;
+    /** Farther off the shadow of a wire is thinner than a shader pack can draw one. */
+    private static final double SHADOW_DISTANCE_SQR = 64 * 64;
     private static final ResourceLocation[] TEXTURES = {
         ResourceLocation.withDefaultNamespace("textures/block/copper_block.png"),  // light: bare enamelled copper
         ResourceLocation.withDefaultNamespace("textures/block/brown_wool.png"),    // medium: braided cotton
@@ -58,7 +63,6 @@ public final class CableRenderer {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
             return;
         }
-        List<CableSyncPayload.Entry> cables = ClientCables.get();
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null) {
@@ -67,34 +71,8 @@ public final class CableRenderer {
         Vec3 cam = event.getCamera().getPosition();
         PoseStack ms = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        PoseStack.Pose pose = ms.last();
-        hang(cables);
-        long tick = level.getGameTime();
-        BlockPos eye = BlockPos.containing(cam);
         double pixels = event.getProjectionMatrix().m11() * mc.getWindow().getHeight() / 2;
-        // one kind of wire after another: each kind is one batch
-        for (int g = 0; g < TEXTURES.length; g++) {
-            VertexConsumer vc = null;
-            for (int index = 0; index < cables.size(); index++) {
-                if (gaugeOf(cables.get(index)) != g) {
-                    continue;
-                }
-                HungWire w = hung[index];
-                // near enough by where it hung last; one not seen before is looked at first
-                if (w.box.getXsize() > 0 && (w.box.distanceToSqr(cam) > MAX_DISTANCE_SQR || !event.getFrustum().isVisible(w.box))) {
-                    continue;
-                }
-                w.look(level, cables.get(index), tick, index, eye, THICKNESS[g]);
-                if (w.allHidden()) {
-                    continue;
-                }
-                if (vc == null) {
-                    vc = buffers.getBuffer(RenderType.entitySolid(TEXTURES[g]));
-                }
-                float glow = glow(ClientCables.temperature(cables.get(index)));
-                w.draw(vc, pose, cam, pixels, THICKNESS[g], colour(glow), glow > 0.4f); // charring insulation shines by itself
-            }
-        }
+        draw(level, buffers, RenderType::entitySolid, ms.last(), cam, pixels, MAX_DISTANCE_SQR, event.getFrustum());
         for (ResourceLocation tex : TEXTURES) {
             buffers.endBatch(RenderType.entitySolid(tex));
         }
@@ -106,6 +84,59 @@ public final class CableRenderer {
         renderPreview(level, ms.last(), buffers, cam, pixels, partialTick);
         renderLeads(level, ms.last(), buffers, cam, pixels, partialTick);
         ms.popPose();
+    }
+
+    /**
+     * The shadows of the wires near {@code cam}, for a shader pack: Iris draws the world once more as the sun
+     * sees it, and tells nobody but block entities. The caller sends the buffers off.
+     *
+     * @param pose as the sun looks at the world, from the camera's place
+     */
+    public static void drawShadows(PoseStack.Pose pose, MultiBufferSource buffers, Vec3 cam) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            return;
+        }
+        // both sides: the one that faces the camera is not always the one that faces the sun
+        draw(mc.level, buffers, RenderType::entityCutoutNoCull, pose, cam, mc.getWindow().getHeight(), SHADOW_DISTANCE_SQR, null);
+    }
+
+    /**
+     * Writes out the wires no farther than this from {@code cam}.
+     *
+     * @param type    how to draw what has this texture
+     * @param pixels  see {@link HungWire#draw}
+     * @param frustum what can be seen, or null for all of it
+     */
+    private static void draw(ClientLevel level, MultiBufferSource buffers, Function<ResourceLocation, RenderType> type, PoseStack.Pose pose,
+                             Vec3 cam, double pixels, double farthestSqr, @Nullable Frustum frustum) {
+        List<CableSyncPayload.Entry> cables = ClientCables.get();
+        hang(cables);
+        long tick = level.getGameTime();
+        BlockPos eye = BlockPos.containing(cam);
+        // one kind of wire after another: each kind is one batch
+        for (int g = 0; g < TEXTURES.length; g++) {
+            VertexConsumer vc = null;
+            for (int index = 0; index < cables.size(); index++) {
+                if (gaugeOf(cables.get(index)) != g) {
+                    continue;
+                }
+                HungWire w = hung[index];
+                // near enough by where it hung last; one not seen before is looked at first
+                if (w.box.getXsize() > 0 && (w.box.distanceToSqr(cam) > farthestSqr || frustum != null && !frustum.isVisible(w.box))) {
+                    continue;
+                }
+                w.look(level, cables.get(index), tick, index, eye, THICKNESS[g]);
+                if (w.allHidden()) {
+                    continue;
+                }
+                if (vc == null) {
+                    vc = buffers.getBuffer(type.apply(TEXTURES[g]));
+                }
+                float glow = glow(ClientCables.temperature(cables.get(index)));
+                w.draw(vc, pose, cam, pixels, THICKNESS[g], colour(glow), glow > 0.4f); // charring insulation shines by itself
+            }
+        }
     }
 
     /** The wires as they hang, in the order of {@link ClientCables#get()}, and the list they are of. */

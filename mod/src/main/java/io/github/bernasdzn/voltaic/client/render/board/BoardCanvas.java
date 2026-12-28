@@ -22,6 +22,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.bernasdzn.voltaic.client.board.look.BoardScene;
 import io.github.bernasdzn.voltaic.client.board.look.BoardScene.Finish;
 import io.github.bernasdzn.voltaic.client.board.look.BoardSurface;
+import io.github.bernasdzn.voltaic.client.render.ShadowPass;
 import io.github.bernasdzn.voltaic.content.board.BoardLayout;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -87,6 +88,9 @@ public final class BoardCanvas implements BoardScene.Stage {
 
     /** The painted face of a board. */
     public void face(BoardLook look, MultiBufferSource buffers) {
+        if (ShadowPass.now()) {
+            return; // flat on the plate, which has the same shadow
+        }
         FaceAtlas atlas = FaceAtlas.get();
         FaceAtlas.Tile t = look.face(atlas);
         if (t == null) {
@@ -108,7 +112,7 @@ public final class BoardCanvas implements BoardScene.Stage {
     public void draw(MultiBufferSource buffers) {
         for (Finish finish : ORDER) {
             List<Thing> all = things.get(finish);
-            if (all != null) {
+            if (all != null && (finish == Finish.SOLID || !ShadowPass.now())) {
                 VertexConsumer vc = buffers.getBuffer(BoardRenderTypes.of(finish));
                 for (Thing thing : all) {
                     draw(vc, thing, finish);

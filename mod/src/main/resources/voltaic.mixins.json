@@ -12,6 +12,7 @@
   "client": [
     "client.ClientLevelMixin",
     "client.CreativeModeInventoryScreenMixin",
+    "client.IrisShadowsMixin",
     "client.SoundEngineMixin"
   ],
   "injectors": {
