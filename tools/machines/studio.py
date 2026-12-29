@@ -36,7 +36,7 @@ def schematic(m):
     shell(s, 0, 1, 12, 9, 5, 'bricks', 'polished_deepslate', 'dark_oak_planks', 'smooth_stone')
     # the wall with the machines in it, and the space behind that
     s.fill(2, 1, 2, 2, 4, 8, 'create:andesite_casing')
-    s.set(2, 1, 5, 'air')
+    s.set(2, 2, 5, 'air')
     s.gear('sender', 'television_transmitter', (2, 2, 4), {'Channel': 1}, facing='east')
     s.gear('monitor', 'television_set', (2, 2, 6), {'Knobs': knobs(0, volume=0)}, facing='east', lit=False)
     s.source('ps', (1, 2, 2), VOLTS, hertz=60)
@@ -53,10 +53,11 @@ def schematic(m):
     s.set(9, 2, 4, 'bell', attachment='floor', facing='east', powered=False)
     s.set(10, 1, 2, 'jukebox', has_record=False)
     s.set(10, 1, 8, 'bookshelf')
-    for z in (3, 7):
+    for z in (3, 5, 7):
         s.set(8, 4, z, 'sea_lantern')
     s.set(4, 4, 4, 'lantern', hanging=True, waterlogged=False)
-    s.gear('camera', 'television_camera', (5, 1, 5), {'Yaw': -90.0, 'Pitch': 0.0, 'Lens': 2}, facing='east')
+    s.set(5, 1, 5, 'create:andesite_casing')
+    s.gear('camera', 'television_camera', (5, 2, 5), {'Yaw': -90.0, 'Pitch': 0.0, 'Lens': 3}, facing='east')
     # the way in, and a window beside it
     s.door(5, 1, 1, 'south', 'dark_oak_door')
     for x in (7, 8, 9):

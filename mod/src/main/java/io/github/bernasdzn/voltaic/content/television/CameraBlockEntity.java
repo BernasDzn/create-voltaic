@@ -27,7 +27,8 @@ import io.github.bernasdzn.voltaic.solver.television.Standard;
 import io.github.bernasdzn.voltaic.sound.Microphone;
 import io.github.bernasdzn.voltaic.sound.Microphones;
 import io.github.bernasdzn.voltaic.util.Placement;
-import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -65,7 +66,7 @@ public class CameraBlockEntity extends TelevisionBlockEntity implements Micropho
     private int at;
     private boolean made;
     private float[] given;
-    private final ArrayDeque<float[]> toHear = new ArrayDeque<>();
+    private final List<float[]> toHear = new ArrayList<>();
     private double loudest;
     private final Scene.Strides strides = new Scene.Strides();
     private Receiver finder;
@@ -166,10 +167,7 @@ public class CameraBlockEntity extends TelevisionBlockEntity implements Micropho
             fields = new float[3][Standard.FIELD];
         }
         Scene scene = seen || watched ? new Scene(level, eye(), worldPosition, yaw(), pitch, CameraBlock.ANGLES[lens], strides, screens) : null;
-        float[] sound = toHear.poll();
-        while (toHear.size() > 3) {
-            toHear.poll();
-        }
+        float[] sound = toHear.isEmpty() ? null : toHear.removeFirst();
         int next = (at + 1) % fields.length;
         return () -> {
             boolean second = coder.second();
@@ -189,13 +187,16 @@ public class CameraBlockEntity extends TelevisionBlockEntity implements Micropho
         };
     }
 
-    /** The sound, brought to full by a valve that turns itself down as it gets louder. */
+    /**
+     * The sound, brought to full by a valve that turns itself down as it gets louder. What is fainter than a voice nearby it
+     * leaves faint: else a set a few blocks away would be heard here again, louder each time round.
+     */
     private float[] level(float[] pascals) {
         float[] out = new float[pascals.length];
         for (int i = 0; i < out.length; i++) {
             double p = Math.abs(pascals[i]);
             loudest = Math.max(p, loudest * 0.9998);
-            out[i] = (float) Math.tanh(0.8 * pascals[i] / Math.max(0.04, loudest));
+            out[i] = (float) Math.tanh(0.8 * pascals[i] / Math.max(0.1, loudest));
         }
         return out;
     }
@@ -209,7 +210,7 @@ public class CameraBlockEntity extends TelevisionBlockEntity implements Micropho
 
     @Override
     public void hearSound(float[] pascals) {
-        toHear.add(pascals);
+        hear(0, pascals);
     }
 
     @Override
@@ -218,8 +219,19 @@ public class CameraBlockEntity extends TelevisionBlockEntity implements Micropho
         for (int i = 0; i < note.length; i++) {
             note[i] = (float) (pascals * Math.exp(-i / 700.0) * Math.sin(2 * Math.PI * hertz * i / 8000));
         }
-        for (int k = 0; k < 6 && toHear.size() < 12; k++) {
-            toHear.add(java.util.Arrays.copyOfRange(note, 400 * k, 400 * k + 400));
+        for (int k = 0; k < 6; k++) {
+            hear(k, Arrays.copyOfRange(note, 400 * k, 400 * k + 400));
+        }
+    }
+
+    /** Adds to what it hears {@code ticks} from the next: sounds of the same tick are heard at once. */
+    private void hear(int ticks, float[] pascals) {
+        while (toHear.size() <= ticks) {
+            toHear.add(new float[400]);
+        }
+        float[] all = toHear.get(ticks);
+        for (int i = 0; i < Math.min(all.length, pascals.length); i++) {
+            all[i] += pascals[i];
         }
     }
 

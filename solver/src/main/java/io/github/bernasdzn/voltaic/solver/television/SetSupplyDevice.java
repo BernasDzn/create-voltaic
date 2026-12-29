@@ -39,6 +39,8 @@ public final class SetSupplyDevice extends Device {
     private static final double TOO_MUCH = 1.4, TOO_LONG = 0.5;
     /** The direct voltage at rated mains, of the mains' effective value: between what direct and alternating mains make. */
     private static final double DIRECT = 0.86;
+    /** Of the watts that go through the rectifier: what gets as far as the anodes. The rest warms the valves and resistors. */
+    private static final double PAST_RECTIFIER = 0.65;
 
     private final double volts, watts;
     private boolean on, blown;
@@ -82,7 +84,7 @@ public final class SetSupplyDevice extends Device {
         int a = circuit.addNode(), b = t[1], p = circuit.addNode(), n = circuit.addNode(), q = circuit.addNode(), d = circuit.addNode();
         mains = circuit.add(new Switch(t[0], a, on && !blown, 0.05, 1e9));
         circuit.add(new Resistor(a, b, volts * volts / (watts / 3)));
-        double load = volts * DIRECT * volts * DIRECT / (watts * 2 / 3);
+        double load = volts * DIRECT * volts * DIRECT / (watts * 2 / 3 * PAST_RECTIFIER);
         // rectifier valves: some 12 V at the current they are for
         double n1 = 25, is = volts * DIRECT / load / Math.exp(12 / (n1 * Diode.VT));
         circuit.add(new Diode(a, d, is, n1, 0));

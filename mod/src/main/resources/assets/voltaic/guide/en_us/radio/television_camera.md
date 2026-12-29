@@ -41,4 +41,6 @@ It hears what is within reach of its microphone, and with [Simple Voice Chat](gu
 
 One volt for white, 0.3 for black, and none at all for a pulse before every line that tells the set to start the next one. Every tick is one field of 62 and a half lines, half of the picture. Put an [oscilloscope](guide:instruments/oscilloscope) on the pair and you see them go by.
 
+It has a microphone in front, and the sound goes along on the same two wires. A set that plays right beside its own camera is heard by it again, round and round, until it howls. Turn that set's volume down.
+
 A camera looks only while somebody watches what it sees.
