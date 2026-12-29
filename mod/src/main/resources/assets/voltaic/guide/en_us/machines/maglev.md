@@ -23,7 +23,7 @@ A bullet train carries its motors and takes its current from a wire. A maglev tr
 It pays on **long ways**. Between two halls of a factory an [electric railway](guide:machines/electric_railway) does as well and costs less copper.
 
 ```view
-block: maglev_power_station[facing=south,lit=true]
+block: maglev_power_station[facing=south,lit=true], maglev_track[shape=xo]
 ```
 
 ## The guideway
@@ -33,7 +33,7 @@ block: maglev_power_station[facing=south,lit=true]
 3. Bring it DC, **100 to 2500 V**. Either terminal may be +.
 4. Hold right-click on the station and drag to set **the most current that it takes** from the line, 100 A to begin with: what a heavy wire carries for good.
 
-Its lamp lights when its capacitors are full. Look at it with [Engineer's Goggles](item:create:goggles) on to see what it takes and which way its train is.
+Its lamp lights when its capacitors are full. Look at it with [Engineer's Goggles](item:create:goggles) on to see what it takes and how far off its train is.
 
 ```recipe
 item: maglev_track, maglev_power_station

@@ -26,7 +26,6 @@ import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.PlacedBlock;
 import io.github.bernasdzn.voltaic.util.Placement;
 import io.github.bernasdzn.voltaic.util.Tunable;
-import io.github.bernasdzn.voltaic.util.Units;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -112,7 +111,7 @@ public class GuidewayStationBlock extends Block implements IBE<GuidewayStationBl
     @Nullable
     public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
         return getBlockEntityOptional(level, pos).map(be -> Dial.live(Tunable.title("maglev_power_station"), LINE_AMPS.length - 1,
-            Dial.nearest(LINE_AMPS, be.lineAmps()), i -> Component.literal(Units.si(LINE_AMPS[i], "A")))).orElse(null);
+            Dial.nearest(LINE_AMPS, be.lineAmps()), i -> Component.literal((int) LINE_AMPS[i] + " A"))).orElse(null);
     }
 
     @Override
