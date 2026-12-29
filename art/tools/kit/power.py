@@ -29,6 +29,16 @@ def jar(c):
                     c.set(x0 + x, y, LEAD, (5.4 if x % 2 else 2.4) - (0.8 if y == c.h - 1 else 0) + (0.7 if y == 2 else 0))
 
 
+def gauge(m, b, name, mat, screws):
+    """The gauge's frame across the front, with three dark windows, and the lamps that light in them."""
+    b.ring((2, 5, -1), (14, 12, 1), (4, 7, 12, 10), {'*': block(mat), 'north': plate(mat) + rivets(1, mat=screws)}, inner=dark(BAKELITE, 1))
+    b.box((4, 7, -0.25), (12, 10, 1), {'north': dark(BAKELITE, 1.4)})
+    col = {0: ('#f06a4a', '#b02c1c'), 1: ('#f2b840', '#b07418'), 2: ('#8fdc5a', '#3f8f2c')}
+    for i, x in ((0, 10), (1, 7), (2, 4)):
+        s = m.model(f'{name}/seg_{i}').ref()
+        s.box((x, 7, -0.5), (x + 2, 10, -0.25), {'north': glow(*col[i])}, solid=False)
+
+
 def battery():
     m = Machine('lead_acid_battery')
     m.particle = 'create:block/copper_casing'
@@ -37,21 +47,57 @@ def battery():
     b.box((1, 3, 1), (15, 12, 15), {'sides': jar()})
     frame(b, 3, 12, COPPER)
     b.box((0, 12, 0), (16, 15, 16), {'*': block(COPPER), 'up': casing(COPPER, BAKELITE, grain='flat')})
-    # the gauge's frame across the front, with three dark windows
-    b.ring((2, 5, -1), (14, 12, 1), (4, 7, 12, 10), {'*': block(BRASS), 'north': plate(BRASS) + rivets(1, mat=ZINC)}, inner=dark(BAKELITE, 1))
-    b.box((4, 7, -0.25), (12, 10, 1), {'north': dark(BAKELITE, 1.4)})
     for z in (10, 13):
         b.box((7, 15, z - 1), (9, 16, z + 1), block(BRASS))
     for x in (2, 12):
         b.box((x, 15, 9), (x + 2, 16, 13), block(LEAD, base=5))
     b.terminal(5, 18, 4, '+'), b.terminal(11, 18, 4, '-')
-    col = {0: ('#ffd0b0', '#f06a4a', '#b02c1c'), 1: ('#fff0b0', '#f2b840', '#b07418'), 2: ('#e4ffc4', '#8fdc5a', '#3f8f2c')}
-    for i, x in ((0, 10), (1, 7), (2, 4)):
-        s = m.model(f'lead_acid_battery/seg_{i}').ref()
-        s.box((x, 7, -0.5), (x + 2, 10, -0.25), {'north': glow(*col[i][1:])}, solid=False)
+    gauge(m, b, 'lead_acid_battery', BRASS, ZINC)
     bar = m.model('lead_acid_battery/busbar_south')
     for x in (4, 10):  # between this battery's posts and the next one's
         bar.box((x, 15, 6), (x + 2, 16, 18), {'*': block(COPPER, base=5), 'up': block(COPPER, base=5) + studs((0, 9), (1, 10))})
+    m.save()
+
+
+# -------------------------------------------------------------------------------- nickel-iron battery
+@skin
+def can(c):
+    """The wall of a nickel-plated steel can: ribs pressed in, a rolled seam at the top."""
+    for y in range(c.h):
+        for x in range(c.w):
+            u = (x + 0.5) / c.w
+            t = 4.9 + 1.8 * (math.cos(math.pi * (u - 0.3) * 1.3) - 0.6)
+            if y == 0:
+                t += 1.4
+            elif y == 1:
+                t -= 2.2
+            elif y % 2 == 0:
+                t -= 1.1
+            c.set(x, y, NICKEL, t)
+
+
+def nickel_iron_battery():
+    """Edison's cells: steel cans side by side in a wooden tray, each with its filler cap."""
+    m = Machine('nickel_iron_battery')
+    m.particle = 'create:block/industrial_iron_block'
+    b = m.model('nickel_iron_battery')
+    tray = {'*': block(SPRUCE), 'sides': block(SPRUCE) + seam(2) + rivets(1, mat=IRON), 'down': plate(SPRUCE)}
+    b.box((0, 0, 0), (16, 4, 16), tray)
+    for x in (1, 6, 11):
+        for z in (1, 6, 11):
+            b.box((x, 4, z), (x + 4, 14, z + 4), {'sides': can(), 'up': block(NICKEL, base=5.2)})
+    b.box((2, 4, 2), (14, 13, 14), {'*': dark(BAKELITE, 0.6)})  # what one sees between the cans
+    b.box((2, 14, 2), (14, 15, 6), {'*': block(BAKELITE), 'up': plate(BAKELITE)})  # the terminal board
+    # an iron strap holds them down; filler caps on the cans behind
+    b.box((0, 8, 0), (16, 10, 16), {'*': block(IRON, base=5), 'sides': block(IRON, base=5)})
+    for x in (3, 8, 13):
+        for z in (8, 13):
+            b.box((x - 1, 14, z - 1), (x + 1, 15, z + 1), block(BRASS))
+    b.terminal(5, 18, 4, '+'), b.terminal(11, 18, 4, '-')
+    gauge(m, b, 'nickel_iron_battery', IRON, ZINC)
+    bar = m.model('nickel_iron_battery/busbar_south')
+    for x in (4, 10):
+        bar.box((x, 15, 6), (x + 2, 16, 18), {'*': block(NICKEL, base=4.6), 'up': block(NICKEL, base=4.6) + studs((0, 9), (1, 10), mat=BRASS)})
     m.save()
 
 
@@ -354,4 +400,4 @@ def lifting_magnet():
 
 
 if __name__ == '__main__':
-    run(battery, capacitor_bank, resistor_bank, electric_heater, electrodes, thermopile, electromagnet, lifting_magnet)
+    run(battery, nickel_iron_battery, capacitor_bank, resistor_bank, electric_heater, electrodes, thermopile, electromagnet, lifting_magnet)

@@ -240,7 +240,7 @@ class BoardTest {
         g.connect(card.terminal(1), load.terminal(0), Wire.Gauge.LIGHT, 1);
         g.connect(load.terminal(1), card.terminal(2), Wire.Gauge.LIGHT, 1);
         BoardHost host = new BoardHost(g);
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 12; i++) {
             host.tick(DT);
         }
         double vcc = card.supplyVoltage();
@@ -321,7 +321,7 @@ class BoardTest {
         g.connect(bat.terminal(1), card.terminal(0), Wire.Gauge.LIGHT, 1);
         g.connect(bat.terminal(0), card.terminal(1), Wire.Gauge.LIGHT, 1);
         BoardHost host = new BoardHost(g);
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 12; i++) {
             host.tick(DT);
         }
         double inside = card.board().probe(2, 2);

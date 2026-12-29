@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CKC",
+    "NSN",
+    "PPP"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "K": {
+      "item": "voltaic:kelp_ash"
+    },
+    "N": {
+      "tag": "c:ingots/nickel"
+    },
+    "S": {
+      "item": "create:iron_sheet"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "result": {
+    "id": "voltaic:nickel_iron_battery",
+    "count": 1
+  }
+}

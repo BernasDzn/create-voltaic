@@ -113,6 +113,11 @@ def _():
             (1, 1, 4): V + 'lead_acid_battery[facing=north]',
             (0, 1, 3): 'minecraft:comparator[facing=east]', (3, 1, 4): V + 'incandescent_lamp[facing=up,bulb=120v_60w]'}
 
+@scene('battery/care', (5, 3, 5))
+def _():
+    return {(4, 1, 1): C + 'creative_motor[facing=west]', (3, 1, 1): V + 'dynamo[facing=west]',
+            (1, 1, 1): V + 'lead_acid_battery[facing=north]', (1, 1, 3): V + 'nickel_iron_battery[facing=north]'}
+
 @scene('protection/fuse_box', (7, 3, 5))
 def _():
     return {(6, 1, 2): C + 'creative_motor[facing=west]', (5, 1, 2): V + 'dynamo[facing=west]',

@@ -43,6 +43,8 @@ public final class VoltaicCapabilities {
             (be, side) -> be.slots().automation());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.FUSE_BOX.get(),
             (be, side) -> new io.github.bernasdzn.voltaic.content.fuse.FuseBoxItemHandler(be));
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, VoltaicBlockEntityTypes.BATTERY.get(),
+            (be, side) -> be.cells());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.CARD_FRAME.get(),
             (be, side) -> new io.github.bernasdzn.voltaic.content.board.CardFrameItemHandler(be));
         // a magnet's held items can be taken out, never put in

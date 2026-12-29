@@ -385,6 +385,12 @@ public final class RigPart {
             case BatteryDevice d -> switch (key) {
                 case "charge" -> d.stateOfCharge() * 100;
                 case "volts" -> d.terminalVoltage();
+                case "surface" -> d.state().surfaceCharge() * 100;
+                case "gas" -> d.gassingCurrent();
+                case "water" -> d.state().water() * 100;
+                case "sulphate" -> d.state().sulphate() * 100;
+                case "temperature" -> d.state().temperature();
+                case "holds" -> d.state().health() * 100;
                 default -> null;
             };
             case BreakerDevice d -> switch (key) {
@@ -547,6 +553,15 @@ public final class RigPart {
             case AlternatorDevice d when key.equals("excitation") -> d.setExcitation(v);
             case InductionMotorDevice d when key.equals("load") -> load = v;
             case BatteryDevice d when key.equals("charge") -> d.setStateOfCharge(v / 100);
+            case BatteryDevice d when key.equals("sulphate") -> {
+                d.state().setCondition(v / 100, d.state().wear(), d.state().water());
+                d.stateChanged();
+            }
+            case BatteryDevice d when key.equals("temperature") -> { // the air, and the battery has long stood in it
+                d.setAmbient(v);
+                d.state().setTemperature(v);
+                d.stateChanged();
+            }
             case ThermopileDevice d when key.equals("source") -> // a fire of that temperature underneath
                 d.setSurroundings(v < 30 ? 0.3 : 1, v, d.coldConductance(), d.coldReservoir());
             case ThermopileDevice d when key.equals("cooling") ->
@@ -835,6 +850,13 @@ public final class RigPart {
             case BatteryDevice d -> {
                 t.putDouble("Charge", d.stateOfCharge());
                 t.putFloat("Voltage", (float) d.terminalVoltage());
+                t.putFloat("Surface", (float) d.state().surfaceCharge());
+                t.putDouble("Sulphate", d.state().sulphate());
+                t.putDouble("Wear", d.state().wear());
+                t.putDouble("Water", d.state().water());
+                t.putFloat("Temperature", (float) d.state().temperature());
+                t.putFloat("Gas", (float) d.gassingCurrent());
+                t.putFloat("Ice", (float) d.frozen());
                 t.putInt("BankSize", 1);
                 t.putFloat("BankCharge", (float) d.stateOfCharge());
             }

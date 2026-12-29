@@ -132,6 +132,11 @@ public final class MeterReader {
             double charge = battery.stateOfCharge();
             rows.add(new Row(label("charge"), String.format(Locale.ROOT, "%.0f %%", charge * 100),
                 charge < 0.2 ? MeterReadingPayload.WARN : MeterReadingPayload.PLAIN));
+            double health = battery.state().health();
+            if (health < 0.98) {
+                rows.add(new Row(label("health"), String.format(Locale.ROOT, "%.0f %%", health * 100),
+                    health < 0.7 ? MeterReadingPayload.WARN : MeterReadingPayload.PLAIN));
+            }
         }
         if (device instanceof RelayLink.Coil coil) {
             rows.add(row("rated", CreativeParam.si(coil.link().ratedCoilCurrent(), "A")));
@@ -170,6 +175,7 @@ public final class MeterReader {
     /** The current through one of a device's ports, or NaN for a device that can't tell. */
     private static double amps(Device device, int port) {
         return switch (device) {
+            case BatteryDevice battery when Math.abs(battery.current()) < 1e-4 -> 0;
             case TwoTerminalDevice<?> two -> two.current();
             case TransformerDevice t -> port == 0 ? t.primaryCurrent() : t.secondaryCurrent();
             case ThreePhaseSourceDevice s -> port == 0 ? s.phaseCurrent(0) : Double.NaN;

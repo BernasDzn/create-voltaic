@@ -17,44 +17,48 @@
  */
 package io.github.bernasdzn.voltaic.grid;
 
+import io.github.bernasdzn.voltaic.content.battery.BatteryBlock;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
-import io.github.bernasdzn.voltaic.solver.grid.device.CapacitorBankDevice;
+import io.github.bernasdzn.voltaic.solver.element.BatteryRating;
+import io.github.bernasdzn.voltaic.solver.element.BatteryState;
+import io.github.bernasdzn.voltaic.solver.element.Chemistry;
 import io.github.bernasdzn.voltaic.solver.element.ElectronicLoad;
+import io.github.bernasdzn.voltaic.solver.element.MagnetCore;
 import io.github.bernasdzn.voltaic.solver.element.Waveform;
-import io.github.bernasdzn.voltaic.solver.grid.device.CurrentSourceDevice;
-import io.github.bernasdzn.voltaic.solver.grid.device.ElectronicLoadDevice;
-import io.github.bernasdzn.voltaic.solver.grid.device.SignalSourceDevice;
-import io.github.bernasdzn.voltaic.solver.grid.device.ThermopileDevice;
-import io.github.bernasdzn.voltaic.solver.grid.device.ThreePhaseSourceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.Frame;
 import io.github.bernasdzn.voltaic.solver.grid.device.AlternatorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.ArcFurnaceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.BatteryDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.BreakerDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.CapacitorBankDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.CurrentSourceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.DcMachineDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.EarthElectrodeDevice;
-import io.github.bernasdzn.voltaic.solver.grid.device.FieldControllerDevice;
-import io.github.bernasdzn.voltaic.solver.grid.device.VoltageRegulatorDevice;
-import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
-import io.github.bernasdzn.voltaic.solver.element.MagnetCore;
 import io.github.bernasdzn.voltaic.solver.grid.device.ElectromagnetDevice;
-import io.github.bernasdzn.voltaic.solver.grid.device.LiftingMagnetDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.ElectronicLoadDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.FieldControllerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.FuseDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.InductionMotorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.JunctionDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.LampDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.LedDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.LiftingMagnetDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.LoudspeakerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.RectifierLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.SignalSourceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SynchroscopeDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.TapeHeadDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.ThermopileDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.ThreePhaseSourceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.TransformerDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.VoltageRegulatorDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -235,12 +239,34 @@ public final class DeviceCodecs {
         }),
 
         new Codec<>("battery", BatteryDevice.class, (d, t) -> {
-            t.putDouble("V", d.nominalVoltage());
-            t.putDouble("Ah", d.capacityAh());
-            t.putDouble("R", d.internalResistance());
+            BatteryRating r = d.rating();
+            BatteryState s = d.state();
+            t.putString("Chemistry", r.chemistry().key);
+            t.putInt("Cells", r.cells());
+            t.putDouble("Ah", r.ampHours());
+            t.putDouble("R", r.ohms());
+            t.putDouble("WaterMl", r.waterMl());
             t.putDouble("Soc", d.stateOfCharge());
-        }, (id, t) -> new BatteryDevice(id, t.getDouble("V"), t.getDouble("Ah"), t.getDouble("R"),
-            t.getDouble("Soc"))),
+            t.putDouble("Surface", s.surfaceCharge());
+            t.putDouble("Sulphate", s.sulphate());
+            t.putDouble("Wear", s.wear());
+            t.putDouble("Water", s.water());
+            t.putDouble("Temperature", s.temperature());
+            t.putDouble("Ambient", d.ambient());
+        }, (id, t) -> {
+            if (!t.contains("Chemistry")) { // saved before cells had a chemistry
+                return new BatteryDevice(id, BatteryBlock.LEAD_ACID, new BatteryState(t.getDouble("Soc")));
+            }
+            BatteryRating r = new BatteryRating(Chemistry.of(t.getString("Chemistry")), t.getInt("Cells"),
+                t.getDouble("Ah"), t.getDouble("R"), t.getDouble("WaterMl"));
+            BatteryState s = new BatteryState(0);
+            s.setCondition(t.getDouble("Sulphate"), t.getDouble("Wear"), t.getDouble("Water"));
+            s.setCharge(t.getDouble("Soc"), t.getDouble("Surface"), r.chemistry());
+            s.setTemperature(t.getDouble("Temperature"));
+            BatteryDevice d = new BatteryDevice(id, r, s);
+            d.setAmbient(t.getDouble("Ambient"));
+            return d;
+        }),
 
         new Codec<>("resistor", ResistorDevice.class, (d, t) -> {
             t.putDouble("R", d.resistance());

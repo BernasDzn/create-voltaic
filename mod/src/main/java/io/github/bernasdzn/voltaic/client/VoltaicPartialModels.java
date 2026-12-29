@@ -42,7 +42,6 @@ public final class VoltaicPartialModels {
     public static final PartialModel WATT_HOUR_METER_POINTER = block("watt_hour_meter/pointer");
     public static final PartialModel WATT_HOUR_METER_GLASS = block("watt_hour_meter/glass");
     public static final PartialModel CIRCUIT_BREAKER_LEVER = block("circuit_breaker/lever");
-    public static final PartialModel BATTERY_BUSBAR = block("lead_acid_battery/busbar_south");
     public static final PartialModel CNC_ROUTER_SPINDLE = block("cnc_router_spindle");
     public static final PartialModel CNC_ROUTER_GANTRY = block("cnc_router_gantry");
     public static final PartialModel CNC_ROUTER_SHAFT = block("cnc_router_shaft");
@@ -50,11 +49,19 @@ public final class VoltaicPartialModels {
     public static final PartialModel TEST_FIXTURE_LEVER = block("test_fixture/lever");
     public static final PartialModel TEST_FIXTURE_NEEDLE = block("test_fixture/needle");
     public static final PartialModel LOOP_AERIAL_FRAME = block("loop_aerial_frame");
-    public static final PartialModel[] BATTERY_SEGMENTS = {
-        block("lead_acid_battery/seg_0"), block("lead_acid_battery/seg_1"), block("lead_acid_battery/seg_2")
-    };
+    public static final Battery LEAD_ACID_BATTERY = battery("lead_acid_battery");
+    public static final Battery NICKEL_IRON_BATTERY = battery("nickel_iron_battery");
+
+    /** The strap to the battery behind, and the lamps of the charge gauge. */
+    public record Battery(PartialModel busbar, PartialModel[] segments) {}
 
     private VoltaicPartialModels() {}
+
+    private static Battery battery(String name) {
+        return new Battery(block(name + "/busbar_south"), new PartialModel[] {
+            block(name + "/seg_0"), block(name + "/seg_1"), block(name + "/seg_2")
+        });
+    }
 
     private static PartialModel block(String path) {
         return PartialModel.of(Voltaic.asResource("block/" + path));

@@ -26,7 +26,7 @@ caption: With nothing to work on, the plates stand in water and pass almost noth
 
 | Put in the basin | Get |
 |---|---|
-| crushed copper, iron, gold or zinc ore + 50 mB water | an ingot and three nuggets, in about 4 s. Copper sometimes leaves a gold nugget. |
+| crushed copper, iron, gold or zinc ore + 50 mB water | an ingot and three nuggets, in about 4 s. Copper leaves a nickel nugget every second time, and now and then a gold one. |
 | drilled board panel + 100 mB copper plating bath | the same panel with copper through its holes. [Layered boards](guide:boards/layered) need it. |
 
 Funnels, pipes and arms work on the basin as they always do. Heat under it speeds nothing up, but heated recipes still need it.

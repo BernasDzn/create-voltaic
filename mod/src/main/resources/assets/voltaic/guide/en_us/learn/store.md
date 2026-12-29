@@ -9,7 +9,7 @@ see: power/battery, wiring/relay, power/dynamo
 ---
 Wire a battery **beside** the dynamo, + to + and − to −. While the dynamo pushes harder than the battery, current flows into it. When the wind drops, it flows out again and the lamp stays lit.
 
-A battery needs a little more than its own 120 V to fill. So turn the dynamo up: **hold right-click on it and drag** its rheostat to 132 V. Even one water wheel fills it that way, slowly, and the battery can then run a heater that the wheel never could.
+A battery needs a little more than its own 120 V to fill. So turn the dynamo up: **hold right-click on it and drag** its rheostat to 132 V. (A [nickel-iron](item:voltaic:nickel_iron_battery) one wants 144 V.) Even one water wheel fills it that way, slowly, and the battery can then run a heater that the wheel never could.
 
 ```rig
 block: _ create:creative_motor[facing=south] 0 0 -1

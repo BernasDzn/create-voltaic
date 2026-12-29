@@ -17,19 +17,22 @@
  */
 package io.github.bernasdzn.voltaic.content.battery;
 
-import io.github.bernasdzn.voltaic.grid.Readout;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import io.github.bernasdzn.voltaic.content.board.BoardSurroundings;
 import io.github.bernasdzn.voltaic.grid.CableLink;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
+import io.github.bernasdzn.voltaic.grid.Readout;
+import io.github.bernasdzn.voltaic.solver.element.BatteryRating;
+import io.github.bernasdzn.voltaic.solver.element.BatteryState;
+import io.github.bernasdzn.voltaic.solver.element.Chemistry;
 import io.github.bernasdzn.voltaic.solver.grid.device.BatteryDevice;
 import io.github.bernasdzn.voltaic.util.Units;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -43,6 +46,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
     /** Largest bank the goggles add up; bigger banks still work, they just read "64+". */
@@ -50,14 +56,17 @@ public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleI
 
     /** State of charge, 0 to 1; mirrors the device so it can travel with the dropped item. */
     private double charge = BatteryBlock.NEW_CHARGE;
-    /** Charge read from the placed item, applied once the device exists. */
-    private double pendingCharge = -1;
+    /** What it has suffered, 0 to 1, and its water; mirrored for the same reason. */
+    private double sulphate, wear, water = 1;
+    /** The figures above come from the placed item: the device takes them over once it exists. */
+    private boolean pending;
     private int comparator;
     // readouts synced to the client
     private float voltage;
     private float current;
     private int bankSize = 1;
     private float bankCharge;
+    private float surface, temperature = 20, gassing, ice;
 
     public BatteryBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -72,16 +81,23 @@ public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleI
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
-        if (GridBlockEntityHelper.ensureDevice(this) instanceof BatteryDevice battery && pendingCharge >= 0) {
-            battery.setStateOfCharge(pendingCharge);
-            pendingCharge = -1;
+        if (GridBlockEntityHelper.ensureDevice(this) instanceof BatteryDevice battery) {
+            double air = BoardSurroundings.ambientAir(serverLevel, worldPosition);
+            if (pending) {
+                battery.state().setCharge(charge);
+                battery.state().setCondition(sulphate, wear, water);
+                battery.state().setTemperature(air);
+                battery.stateChanged();
+                pending = false;
+            }
+            battery.setAmbient(air);
         }
         joinBank(serverLevel);
     }
 
     /**
      * Straps this battery in parallel to the batteries directly in front and behind it with
-     * the same facing: their terminals line up, so the busbars run straight back.
+     * the same facing and chemistry: their terminals line up, so the busbars run straight back.
      */
     private void joinBank(ServerLevel serverLevel) {
         LevelGrid grid = LevelGrid.get(serverLevel);
@@ -92,7 +108,7 @@ public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleI
                 continue; // it joins from its side when its chunk loads
             }
             BlockState otherState = serverLevel.getBlockState(other);
-            if (otherState.getBlock() instanceof BatteryBlock && otherState.getValue(BatteryBlock.FACING) == facing) {
+            if (otherState.is(getBlockState().getBlock()) && otherState.getValue(BatteryBlock.FACING) == facing) {
                 grid.ensureDevice(other, otherState);
                 grid.connectBusbar(worldPosition, other);
             }
@@ -108,10 +124,12 @@ public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleI
         if (!(GridBlockEntityHelper.device(this) instanceof BatteryDevice battery)) {
             return;
         }
-        charge = battery.stateOfCharge();
+        copy(battery);
         voltage = (float) battery.terminalVoltage();
-        current = (float) battery.current();
+        // what an instrument's own resistance would take is no load
+        current = Math.abs(battery.current()) < 1e-4 ? 0 : (float) battery.current();
         if ((level.getGameTime() + worldPosition.hashCode()) % 20 == 0) {
+            battery.setAmbient(BoardSurroundings.ambientAir(serverLevel, worldPosition));
             int newComparator = (int) Math.round(charge * 15);
             if (newComparator != comparator) {
                 comparator = newComparator;
@@ -120,6 +138,18 @@ public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleI
             scanBank(LevelGrid.get(serverLevel));
             sendData();
         }
+    }
+
+    private void copy(BatteryDevice battery) {
+        BatteryState state = battery.state();
+        charge = battery.stateOfCharge();
+        surface = (float) state.surfaceCharge();
+        sulphate = state.sulphate();
+        wear = state.wear();
+        water = state.water();
+        temperature = (float) state.temperature();
+        gassing = (float) battery.gassingCurrent();
+        ice = (float) battery.frozen();
     }
 
     private void scanBank(LevelGrid grid) {
@@ -147,7 +177,6 @@ public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleI
         bankCharge = (float) (total / Math.max(1, bankSize));
     }
 
-    /** State of charge, 0 to 1 (synced to the client). */
     /** The whole bank's state of charge, 0 to 1, as the goggles show it. */
     public float bankCharge() {
         return bankCharge;
@@ -156,6 +185,93 @@ public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleI
     public double charge() {
         return charge;
     }
+
+    /** Current that goes into gas, amps (synced to the client). */
+    float gassing() {
+        return gassing;
+    }
+
+    /** Capacity it still has, 0 to 1 of a new one's. */
+    double health() {
+        return (1 - sulphate) * (1 - wear);
+    }
+
+    /** Whole ml of water that still go in. */
+    int waterRoom() {
+        return (int) Math.round((1 - water) * rating().waterMl());
+    }
+
+    void addWater(int ml) {
+        if (GridBlockEntityHelper.device(this) instanceof BatteryDevice battery) {
+            battery.addWater(ml);
+            changed(battery);
+        }
+    }
+
+    /** New plates, which hold no charge yet. */
+    void replate() {
+        if (GridBlockEntityHelper.device(this) instanceof BatteryDevice battery) {
+            battery.state().replate();
+            battery.stateChanged();
+            changed(battery);
+        }
+    }
+
+    private void changed(BatteryDevice battery) {
+        copy(battery);
+        notifyUpdate();
+    }
+
+    private BatteryRating rating() {
+        return ((BatteryBlock) getBlockState().getBlock()).rating();
+    }
+
+    /** Water comes in by pipe too. Nothing comes out again. */
+    public IFluidHandler cells() {
+        return cells;
+    }
+
+    private final IFluidHandler cells = new IFluidHandler() {
+        @Override
+        public int getTanks() {
+            return 1;
+        }
+
+        @Override
+        public FluidStack getFluidInTank(int tank) {
+            int ml = getTankCapacity(tank) - waterRoom();
+            return ml <= 0 ? FluidStack.EMPTY : new FluidStack(Fluids.WATER, ml);
+        }
+
+        @Override
+        public int getTankCapacity(int tank) {
+            return (int) rating().waterMl();
+        }
+
+        @Override
+        public boolean isFluidValid(int tank, FluidStack stack) {
+            return stack.is(Fluids.WATER);
+        }
+
+        @Override
+        public int fill(FluidStack resource, FluidAction action) {
+            int ml = isFluidValid(0, resource) ? Math.min(resource.getAmount(), waterRoom()) : 0;
+            if (ml > 0 && action.execute()) {
+                addWater(ml);
+            }
+            return ml;
+        }
+
+        @Override
+        public FluidStack drain(FluidStack resource, FluidAction action) {
+            return FluidStack.EMPTY;
+        }
+
+        @Override
+        public FluidStack drain(int maxDrain, FluidAction action) {
+            return FluidStack.EMPTY;
+        }
+    };
 
     int comparatorLevel() {
         return comparator;
@@ -174,6 +290,16 @@ public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleI
         super.collectImplicitComponents(components);
         CompoundTag tag = new CompoundTag();
         tag.putDouble(BatteryBlock.CHARGE_KEY, charge);
+        // small marks are left out, so that batteries as good as new stay alike
+        if (sulphate > 0.005) {
+            tag.putDouble(BatteryBlock.SULPHATE_KEY, sulphate);
+        }
+        if (wear > 0.005) {
+            tag.putDouble(BatteryBlock.WEAR_KEY, wear);
+        }
+        if (water < 0.995) {
+            tag.putDouble(BatteryBlock.WATER_KEY, water);
+        }
         components.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
     }
 
@@ -181,9 +307,13 @@ public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleI
     protected void applyImplicitComponents(DataComponentInput input) {
         super.applyImplicitComponents(input);
         CustomData data = input.get(DataComponents.CUSTOM_DATA);
-        if (data != null && data.copyTag().contains(BatteryBlock.CHARGE_KEY)) {
-            pendingCharge = data.copyTag().getDouble(BatteryBlock.CHARGE_KEY);
-            charge = pendingCharge;
+        CompoundTag tag = data == null ? new CompoundTag() : data.copyTag();
+        if (tag.contains(BatteryBlock.CHARGE_KEY)) {
+            charge = tag.getDouble(BatteryBlock.CHARGE_KEY);
+            sulphate = tag.getDouble(BatteryBlock.SULPHATE_KEY);
+            wear = tag.getDouble(BatteryBlock.WEAR_KEY);
+            water = tag.contains(BatteryBlock.WATER_KEY) ? tag.getDouble(BatteryBlock.WATER_KEY) : 1;
+            pending = true;
         }
     }
 
@@ -191,10 +321,17 @@ public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleI
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
         tag.putDouble("Charge", charge);
-        if (pendingCharge >= 0) {
-            tag.putDouble("PendingCharge", pendingCharge);
+        tag.putDouble("Sulphate", sulphate);
+        tag.putDouble("Wear", wear);
+        tag.putDouble("Water", water);
+        if (pending) {
+            tag.putBoolean("Pending", true);
         }
         if (clientPacket) {
+            tag.putFloat("Surface", surface);
+            tag.putFloat("Temperature", temperature);
+            tag.putFloat("Gas", gassing);
+            tag.putFloat("Ice", ice);
             tag.putFloat("Voltage", voltage);
             tag.putFloat("Current", current);
             tag.putInt("BankSize", bankSize);
@@ -206,8 +343,15 @@ public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleI
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
         charge = tag.getDouble("Charge");
-        pendingCharge = tag.contains("PendingCharge") ? tag.getDouble("PendingCharge") : -1;
+        sulphate = tag.getDouble("Sulphate");
+        wear = tag.getDouble("Wear");
+        water = tag.contains("Water") ? tag.getDouble("Water") : 1;
+        pending = tag.getBoolean("Pending");
         if (clientPacket) {
+            surface = tag.getFloat("Surface");
+            temperature = tag.getFloat("Temperature");
+            gassing = tag.getFloat("Gas");
+            ice = tag.getFloat("Ice");
             voltage = tag.getFloat("Voltage");
             current = tag.getFloat("Current");
             bankSize = tag.getInt("BankSize");
@@ -217,20 +361,56 @@ public class BatteryBlockEntity extends SmartBlockEntity implements IHaveGoggleI
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        tooltip.add(Component.literal("    ").append(Component.translatable("block.voltaic.lead_acid_battery")));
+        tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
         Units.addElectricalLines(tooltip, voltage, current);
         String key = Math.abs(current) < 0.05 ? "voltaic.battery.idle"
             : current > 0 ? "voltaic.battery.discharging" : "voltaic.battery.charging";
-        tooltip.add(Component.literal("     ").append(Component.translatable(key,
-            String.format(Locale.ROOT, "%.0f", charge * 100)).withStyle(ChatFormatting.GOLD)));
+        line(tooltip, ChatFormatting.GOLD, key, BatteryBlock.figure(charge * 100));
+        if (isPlayerSneaking || Math.abs(surface - charge) > 0.12) {
+            line(tooltip, ChatFormatting.GRAY, "voltaic.battery.surface", BatteryBlock.figure(surface * 100));
+        }
         if (bankSize > 1) {
             String size = bankSize > MAX_BANK_SCAN ? MAX_BANK_SCAN + "+" : String.valueOf(bankSize);
-            tooltip.add(Component.literal("     ").append(Component.translatable("voltaic.battery.bank", size,
-                String.format(Locale.ROOT, "%.0f", bankCharge * 100),
-                String.format(Locale.ROOT, "%.0f", bankSize * BatteryBlock.CAPACITY_AH)))
-                .withStyle(ChatFormatting.GRAY));
+            line(tooltip, ChatFormatting.GRAY, "voltaic.battery.bank", size, BatteryBlock.figure(bankCharge * 100),
+                BatteryBlock.figure(bankSize * rating().ampHours()));
         }
+        condition(tooltip, isPlayerSneaking);
         return true;
+    }
+
+    /** What the cells suffer from. All is well: nothing, unless {@code everything} is asked for. */
+    private void condition(List<Component> tooltip, boolean everything) {
+        Chemistry chemistry = rating().chemistry();
+        if (everything || health() < 0.97) {
+            line(tooltip, ChatFormatting.GRAY, "voltaic.battery.health", BatteryBlock.figure(health() * 100));
+        }
+        if (everything || water < 0.5) {
+            line(tooltip, ChatFormatting.GRAY, "voltaic.battery.water", BatteryBlock.figure(water * 100));
+        }
+        if (everything || temperature > 40 || temperature < 0) {
+            line(tooltip, ChatFormatting.GRAY, "voltaic.battery.temperature", BatteryBlock.figure(temperature));
+        }
+        if (water < BatteryState.PLATES_COVERED) {
+            line(tooltip, ChatFormatting.RED, "voltaic.battery.dry");
+        }
+        if (ice > 0.02) {
+            line(tooltip, ChatFormatting.RED, "voltaic.battery.frozen");
+        }
+        if (temperature > Chemistry.COOKING) {
+            line(tooltip, ChatFormatting.RED, "voltaic.battery.hot");
+        }
+        if (gassing > 0.1f) {
+            line(tooltip, ChatFormatting.YELLOW, "voltaic.battery.gassing");
+        }
+        if (sulphate > 0.03) {
+            line(tooltip, ChatFormatting.YELLOW, "voltaic.battery.sulphated", BatteryBlock.figure(sulphate * 100));
+        } else if (chemistry.sulphates() && charge < 0.3 && current > -0.05f) {
+            line(tooltip, ChatFormatting.YELLOW, "voltaic.battery.sulphating");
+        }
+    }
+
+    private static void line(List<Component> tooltip, ChatFormatting colour, String key, Object... args) {
+        tooltip.add(Component.literal("     ").append(Component.translatable(key, args).withStyle(colour)));
     }
 
     @Override

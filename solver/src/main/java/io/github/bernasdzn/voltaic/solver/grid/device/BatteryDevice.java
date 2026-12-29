@@ -19,44 +19,86 @@ package io.github.bernasdzn.voltaic.solver.grid.device;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
 import io.github.bernasdzn.voltaic.solver.element.Battery;
+import io.github.bernasdzn.voltaic.solver.element.BatteryRating;
+import io.github.bernasdzn.voltaic.solver.element.BatteryState;
 
-/** A lead-acid battery. Terminal 0 is negative, terminal 1 positive. */
+/** A storage battery (see {@link Battery}). Terminal 0 is negative, terminal 1 positive. */
 public class BatteryDevice extends TwoTerminalDevice<Battery> {
-    private final double nominalVoltage;
-    private final double capacityAh;
-    private final double internalResistance;
-    private double stateOfCharge;
+    private final BatteryRating rating;
+    private final BatteryState state;
+    private double ambient = 20;
+    private double gassing;
+    private double frozen;
 
+    /** A lead-acid battery, evenly charged. */
     public BatteryDevice(long id, double nominalVoltage, double capacityAh, double internalResistance,
                          double stateOfCharge) {
+        this(id, BatteryRating.leadAcid(nominalVoltage, capacityAh, internalResistance), new BatteryState(stateOfCharge));
+    }
+
+    public BatteryDevice(long id, BatteryRating rating, BatteryState state) {
         super(id);
-        this.nominalVoltage = nominalVoltage;
-        this.capacityAh = capacityAh;
-        this.internalResistance = internalResistance;
-        this.stateOfCharge = stateOfCharge;
+        this.rating = rating;
+        this.state = state;
     }
 
-    public double stateOfCharge() {
-        return stateOfCharge;
+    public BatteryRating rating() {
+        return rating;
     }
 
-    public void setStateOfCharge(double soc) {
-        this.stateOfCharge = soc;
+    /** Its condition. Call {@link #stateChanged} after changing it. */
+    public BatteryState state() {
+        return state;
+    }
+
+    /** Takes up a {@link #state} that was changed from outside. */
+    public void stateChanged() {
         if (element != null) {
-            element.setStateOfCharge(soc);
+            element.stateChanged();
         }
     }
 
-    public double nominalVoltage() {
-        return nominalVoltage;
+    /** Charge held, 0 to 1 of what it can hold now. */
+    public double stateOfCharge() {
+        return state.charge(rating.chemistry());
     }
 
-    public double internalResistance() {
-        return internalResistance;
+    public void setStateOfCharge(double soc) {
+        state.setCharge(soc);
+        stateChanged();
     }
 
-    public double capacityAh() {
-        return capacityAh;
+    /** Pours in {@code ml} of water. */
+    public void addWater(double ml) {
+        state.addWater(ml / rating.waterMl());
+        // the plates that come under it again bring no charge of their own: the next slow step sees to it
+    }
+
+    /** Room for water, ml. */
+    public double waterRoom() {
+        return (1 - state.water()) * rating.waterMl();
+    }
+
+    /** Temperature of what is round it, &deg;C. */
+    public void setAmbient(double celsius) {
+        ambient = celsius;
+        if (element != null) {
+            element.setAmbient(celsius);
+        }
+    }
+
+    public double ambient() {
+        return ambient;
+    }
+
+    /** Current that goes into gas instead of charge, amps. */
+    public double gassingCurrent() {
+        return gassing;
+    }
+
+    /** How much of the electrolyte is ice, 0 to 1. */
+    public double frozen() {
+        return frozen;
     }
 
     // terminal 0 is the negative pole
@@ -77,14 +119,16 @@ public class BatteryDevice extends TwoTerminalDevice<Battery> {
 
     @Override
     protected Battery createElement(Circuit circuit, int a, int b) {
-        var e = circuit.add(new Battery(a, b, nominalVoltage, capacityAh, internalResistance, stateOfCharge));
+        Battery e = circuit.add(new Battery(a, b, rating, state));
+        e.setAmbient(ambient);
         return e;
     }
 
     @Override
     protected void afterStep(double dt) {
         super.afterStep(dt);
-        stateOfCharge = element.stateOfCharge();
+        gassing = element.gassingCurrent();
+        frozen = element.frozen();
     }
 
     /** Nothing it does follows audio: a source. */

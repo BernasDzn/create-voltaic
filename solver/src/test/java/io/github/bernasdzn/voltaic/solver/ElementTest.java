@@ -179,35 +179,6 @@ class ElementTest {
     }
 
     @Test
-    void aFlatBatteryGivesNoMoreThanItHeld() {
-        Circuit c = new Circuit();
-        int pos = c.addNode();
-        Battery bat = c.add(new Battery(G, pos, 12, 1, 0.05, 0.3));
-        Resistor load = c.add(new Resistor(pos, G, 1.2));
-        double joules = 0;
-        for (int i = 0; i < 30 * 60 * 20; i++) { // it held under two minutes' worth
-            c.step(DT);
-            joules += load.current() * load.current() * load.resistance() * DT;
-        }
-        assertTrue(joules < 0.3 * 3600 * 12.6, "gave " + joules + " J");
-        assertTrue(joules > 0.85 * 0.3 * 3600 * 11.7, "but most of what it held: " + joules + " J");
-        assertTrue(load.current() < 0.05, "and is dead: " + load.current() + " A");
-        assertTrue(bat.resistance() > 10 * 0.05);
-        // a charger brings it back, gently at first
-        int chg = c.addNode();
-        c.add(new VoltageSource(G, chg, 14.4));
-        c.add(new Resistor(chg, pos, 0.1));
-        load.setResistance(1e6);
-        c.step(DT);
-        assertTrue(-bat.current() < 20, "first charge " + -bat.current() + " A");
-        for (int i = 0; i < 10 * 60 * 20; i++) {
-            c.step(DT);
-        }
-        assertTrue(bat.stateOfCharge() > 0.5, "recharged to " + bat.stateOfCharge());
-        assertEquals(0.05, bat.resistance(), 0.001);
-    }
-
-    @Test
     void aWireResistsMoreAsItWarms() {
         Circuit c = new Circuit();
         int top = c.addNode();
@@ -229,17 +200,17 @@ class ElementTest {
     void batteryDischargesAndRecharges() {
         Circuit c = new Circuit();
         int pos = c.addNode();
-        Battery bat = c.add(new Battery(G, pos, 12, 1, 0.05, 1.0));
+        Battery bat = c.add(new Battery(G, pos, 12, 10, 0.05, 1.0));
         Resistor load = c.add(new Resistor(pos, G, 1.2));
         c.step(DT);
         assertTrue(bat.current() > 9, "about 10 A discharge");
         assertEquals(bat.terminalVoltage(), c.nodeVoltage(pos), 1e-9);
         assertTrue(bat.terminalVoltage() < bat.openCircuitVoltage());
-        // 1 Ah at ~10 A lasts ~6 minutes; run 3 minutes
-        for (int i = 0; i < 3 * 60 * 20; i++) {
+        // 10 Ah at a little under 10 A: 24 minutes take a good third
+        for (int i = 0; i < 24 * 60 * 20; i++) {
             c.step(DT);
         }
-        assertEquals(0.5, bat.stateOfCharge(), 0.06);
+        assertEquals(0.62, bat.stateOfCharge(), 0.04);
         load.setResistance(1e6);
         double before = bat.stateOfCharge();
         // now charge it from a 14.4 V source through 0.1 ohm

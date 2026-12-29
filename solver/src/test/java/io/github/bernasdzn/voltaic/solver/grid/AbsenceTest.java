@@ -174,7 +174,7 @@ class AbsenceTest {
         List<ElectricalGrid.Fault> faults = new ArrayList<>();
         g.setFaultHandler(faults::add);
         Faulty bad = new Faulty(2);
-        BatteryDevice b1 = new BatteryDevice(1, 12, 1, 0.05, 1), b2 = new BatteryDevice(3, 12, 1, 0.05, 1);
+        BatteryDevice b1 = new BatteryDevice(1, 12, 100, 0.05, 1), b2 = new BatteryDevice(3, 12, 100, 0.05, 1);
         ResistorDevice load = new ResistorDevice(4, 10);
         for (Device d : List.of(b1, bad, b2, load)) {
             g.addDevice(d);

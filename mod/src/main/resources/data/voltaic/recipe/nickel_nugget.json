@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "voltaic:nickel_ingot"
+    }
+  ],
+  "result": {
+    "id": "voltaic:nickel_nugget",
+    "count": 9
+  }
+}

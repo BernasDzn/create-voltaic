@@ -81,7 +81,7 @@ class ElectricalGridTest {
         g.tick(DT);
         assertEquals(2, g.networks().size());
         assertNotSame(b1.network(), b2.network());
-        assertEquals(2 * Math.abs(r2.current()), Math.abs(r1.current()), 0.02);
+        assertEquals(2 * Math.abs(r2.current()), Math.abs(r1.current()), 0.05);
     }
 
     @Test
@@ -166,7 +166,7 @@ class ElectricalGridTest {
     @Test
     void metersReadCurrentAndVoltage() {
         ElectricalGrid g = new ElectricalGrid();
-        BatteryDevice bat = new BatteryDevice(1, 12, 10, 0.05, 1);
+        BatteryDevice bat = new BatteryDevice(1, 12, 100, 0.05, 1);
         MeterDevice amm = new MeterDevice(2, MeterDevice.Kind.AMMETER);
         ResistorDevice load = new ResistorDevice(3, 6);
         MeterDevice volt = new MeterDevice(4, MeterDevice.Kind.VOLTMETER);

@@ -38,7 +38,8 @@ public class VoltaicPonderPlugin implements PonderPlugin {
             "lamp_bulb_12v_10w", "lamp_bulb_120v_60w", "lamp_bulb_120v_100w", "lamp_bulb_240v_60w",
             "lamp_bulb_240v_100w", "led_pilot_light",
             "copper_wire_light", "copper_wire_medium", "copper_wire_heavy");
-        scene(h, "battery/bank", VoltaicPonderScenes::battery, "lead_acid_battery");
+        scene(h, "battery/bank", VoltaicPonderScenes::battery, "lead_acid_battery", "nickel_iron_battery");
+        scene(h, "battery/care", VoltaicPonderScenes::batteryCare, "lead_acid_battery", "nickel_iron_battery");
         scene(h, "wiring/terminals", VoltaicPonderScenes::wiring, "copper_wire_light", "copper_wire_medium",
             "copper_wire_heavy", "wire_connector", "wire_cutter", "lead_acid_battery");
         scene(h, "loads/electric_heater", VoltaicPonderScenes::heater, "electric_heater");

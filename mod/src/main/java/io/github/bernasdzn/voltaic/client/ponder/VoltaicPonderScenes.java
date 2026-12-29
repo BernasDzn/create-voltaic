@@ -350,7 +350,7 @@ public final class VoltaicPonderScenes {
         show(scene, util, b3);
         scene.idle(10);
         scene.overlay().showText(90)
-            .text("Batteries placed one behind another with the same facing strap together into a bank. Wire to any one of them")
+            .text("Batteries of one kind placed one behind another with the same facing strap together into a bank. Wire to any one of them")
             .pointAt(util.vector().topOf(b3))
             .placeNearTarget();
         scene.idle(100);
@@ -391,6 +391,71 @@ public final class VoltaicPonderScenes {
             .pointAt(util.vector().topOf(b2))
             .placeNearTarget();
         scene.idle(90);
+        scene.markAsFinished();
+    }
+
+    public static void batteryCare(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("battery_care", "Looking after batteries");
+        scene.configureBasePlate(0, 0, 5);
+        base(scene, util);
+        BlockPos motor = util.grid().at(4, 1, 1);
+        BlockPos dyn = util.grid().at(3, 1, 1);
+        BlockPos lead = util.grid().at(1, 1, 1);
+        BlockPos nickel = util.grid().at(1, 1, 3);
+
+        show(scene, util, motor);
+        show(scene, util, dyn);
+        show(scene, util, lead);
+        scene.idle(10);
+        wire(scene, dyn, 0, lead, 0, WireInstruction.PLUS);
+        wire(scene, dyn, 1, lead, 1, WireInstruction.MINUS);
+        spin(scene, util.select().fromTo(motor, dyn), -128);
+        scene.overlay().showText(90)
+            .text("A dynamo turned up to 132 V fills a lead-acid battery and then holds it full")
+            .pointAt(util.vector().topOf(lead))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.effects().emitParticles(util.vector().topOf(lead), scene.effects()
+            .simpleParticleEmitter(net.minecraft.core.particles.ParticleTypes.BUBBLE_POP, new Vec3(0, 0.02, 0)), 1, 80);
+        scene.overlay().showText(90)
+            .text("At 144 V it bubbles once it is full: the current splits its water into gas")
+            .pointAt(util.vector().topOf(lead))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.overlay().showControls(util.vector().topOf(lead), Pointing.DOWN, 40).rightClick()
+            .withItem(new ItemStack(net.minecraft.world.item.Items.WATER_BUCKET));
+        scene.idle(10);
+        scene.overlay().showText(80)
+            .text("Fill it up with a water bucket, a bottle or a pipe. Goggles show how much it has left")
+            .pointAt(util.vector().topOf(lead))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(90);
+        spin(scene, util.select().fromTo(motor, dyn), 0);
+        scene.overlay().showText(90)
+            .text("Don't leave it empty. Its plates harden and hold less, and in the cold it freezes")
+            .pointAt(util.vector().centerOf(lead))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showControls(util.vector().topOf(lead), Pointing.DOWN, 40).rightClick()
+            .withItem(new ItemStack(com.simibubi.create.AllItems.ZINC_INGOT.get()));
+        scene.idle(10);
+        scene.overlay().showText(80)
+            .text("Two zinc ingots give a worn one new plates")
+            .pointAt(util.vector().topOf(lead))
+            .placeNearTarget();
+        scene.idle(90);
+        show(scene, util, nickel);
+        scene.idle(10);
+        scene.overlay().showText(100)
+            .text("A nickel-iron battery takes no harm from any of this. It holds less, and only fills well at 144 V")
+            .pointAt(util.vector().topOf(nickel))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(110);
         scene.markAsFinished();
     }
 

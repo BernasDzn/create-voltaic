@@ -49,7 +49,7 @@ public enum CreativeSection {
     WIRING(s -> s.add(VoltaicItems.COPPER_WIRE_LIGHT, VoltaicItems.COPPER_WIRE_MEDIUM, VoltaicItems.COPPER_WIRE_HEAVY,
         VoltaicItems.WIRE_CUTTER, VoltaicBlocks.WIRE_CONNECTOR, VoltaicBlocks.EARTH_STAKE,
         VoltaicBlocks.POWER_TRANSFORMER, VoltaicBlocks.RECTIFIER, VoltaicBlocks.LEAD_ACID_BATTERY,
-        VoltaicBlocks.CAPACITOR_BANK)),
+        VoltaicBlocks.NICKEL_IRON_BATTERY, VoltaicBlocks.CAPACITOR_BANK)),
     SWITCHES(s -> s.add(VoltaicBlocks.KNIFE_SWITCH, VoltaicBlocks.FUSE_BOX, VoltaicItems.FUSE,
         VoltaicBlocks.CIRCUIT_BREAKER, VoltaicBlocks.EARTH_LEAKAGE_BREAKER, VoltaicBlocks.RELAY,
         VoltaicBlocks.CONTACTOR, VoltaicBlocks.SOLENOID_SWITCH)),
@@ -80,7 +80,8 @@ public enum CreativeSection {
         s.add(VoltaicBlocks.DRAFTING_TABLE, VoltaicBlocks.UV_EXPOSURE_UNIT, VoltaicBlocks.CNC_ROUTER,
             VoltaicBlocks.ASSEMBLY_BENCH, VoltaicBlocks.TEST_FIXTURE, VoltaicItems.PHENOLIC_RESIN,
             VoltaicItems.BLANK_CIRCUIT_CARD, VoltaicItems.DOUBLE_SIDED_LAMINATE, VoltaicItems.BONDING_SHEET,
-            VoltaicItems.ACETATE_FILM, VoltaicItems.PHOTORESIST_ROLL, VoltaicItems.KELP_ASH, VoltaicItems.SODA_ASH);
+            VoltaicItems.ACETATE_FILM, VoltaicItems.PHOTORESIST_ROLL, VoltaicItems.KELP_ASH, VoltaicItems.SODA_ASH,
+            VoltaicItems.NICKEL_INGOT, VoltaicItems.NICKEL_NUGGET);
         for (var fluid : List.of(VoltaicFluids.DEVELOPER, VoltaicFluids.ETCHANT, VoltaicFluids.STRIPPER,
             VoltaicFluids.SPENT_ETCHANT, VoltaicFluids.PLATING_BATH, VoltaicFluids.GREEN_MASK_INK,
             VoltaicFluids.WHITE_LEGEND_INK)) {

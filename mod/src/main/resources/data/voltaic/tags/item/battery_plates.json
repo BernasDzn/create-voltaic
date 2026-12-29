@@ -1,0 +1,9 @@
+{
+  "values": [
+    "create:zinc_ingot",
+    {
+      "id": "#c:ingots/lead",
+      "required": false
+    }
+  ]
+}

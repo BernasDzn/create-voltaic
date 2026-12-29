@@ -21,6 +21,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 import dev.engine_room.flywheel.lib.model.baked.PartialModel;
+import io.github.bernasdzn.voltaic.VoltaicBlocks;
 import io.github.bernasdzn.voltaic.client.VoltaicPartialModels;
 import io.github.bernasdzn.voltaic.content.battery.BatteryBlock;
 import io.github.bernasdzn.voltaic.content.battery.BatteryBlockEntity;
@@ -44,16 +45,18 @@ public class BatteryRenderer extends SafeBlockEntityRenderer<BatteryBlockEntity>
         Direction facing = state.getValue(BatteryBlock.FACING);
         VertexConsumer cutout = buffer.getBuffer(RenderType.cutout());
 
+        VoltaicPartialModels.Battery models = state.is(VoltaicBlocks.NICKEL_IRON_BATTERY.get())
+            ? VoltaicPartialModels.NICKEL_IRON_BATTERY : VoltaicPartialModels.LEAD_ACID_BATTERY;
         int lit = segments(be.charge());
         for (int i = 0; i < lit; i++) {
-            render(VoltaicPartialModels.BATTERY_SEGMENTS[i], state, facing, LightTexture.FULL_BRIGHT, ms, cutout);
+            render(models.segments()[i], state, facing, LightTexture.FULL_BRIGHT, ms, cutout);
         }
 
         // this block owns the strap to the battery behind it (the model's south)
         BlockState behind = be.getLevel() == null ? null
             : be.getLevel().getBlockState(be.getBlockPos().relative(facing.getOpposite()));
-        if (behind != null && behind.getBlock() instanceof BatteryBlock && behind.getValue(BatteryBlock.FACING) == facing) {
-            render(VoltaicPartialModels.BATTERY_BUSBAR, state, facing, light, ms, cutout);
+        if (behind != null && behind.is(state.getBlock()) && behind.getValue(BatteryBlock.FACING) == facing) {
+            render(models.busbar(), state, facing, light, ms, cutout);
         }
     }
 

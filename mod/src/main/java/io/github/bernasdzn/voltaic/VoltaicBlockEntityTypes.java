@@ -93,7 +93,7 @@ public final class VoltaicBlockEntityTypes {
 
     public static final BlockEntityEntry<BatteryBlockEntity> BATTERY = REGISTRATE
         .blockEntity("lead_acid_battery", BatteryBlockEntity::new)
-        .validBlocks(VoltaicBlocks.LEAD_ACID_BATTERY)
+        .validBlocks(VoltaicBlocks.LEAD_ACID_BATTERY, VoltaicBlocks.NICKEL_IRON_BATTERY)
         .renderer(() -> BatteryRenderer::new)
         .register();
 

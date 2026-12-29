@@ -284,8 +284,64 @@ def soda_ash():
     return heap(SODA, 23, ["#ffffff", "#9aa3ac"], (6.0, 6.5, 12.5))
 
 
+NICKEL = ["#3a352f", "#6b645a", "#8d867a", "#aea799", "#cbc5b6", "#e3ded0", "#f7f4ea"]
+
+
+def drawn(rows, pal):
+    """A sprite from rows of digits, each a tone of the palette; '.' is empty."""
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for v, row in enumerate(rows):
+        for u, k in enumerate(row):
+            if k != ".":
+                im.putpixel((u, v), hexc(pal[int(k)]))
+    return im
+
+
+def nickel_ingot():
+    """A cast bar seen from a corner: bright top, the end towards us lit, the long side in shade."""
+    return drawn([
+        "................",
+        "................",
+        "................",
+        "........1221....",
+        "......12666521..",
+        "....1266555541..",
+        "..12665555554210",
+        "1266555555443210",
+        "1555555544332210",
+        "145554433322210.",
+        "13444333222100..",
+        "133343222100....",
+        ".12332210.......",
+        "...1110.........",
+        "................",
+        "................"], NICKEL)
+
+
+def nickel_nugget():
+    return drawn([
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "......1221......",
+        ".....165541.....",
+        "....15655430....",
+        "....14554320....",
+        "....13443210....",
+        ".....132210.....",
+        "......1000......",
+        "................",
+        "................",
+        "................",
+        "................"], NICKEL)
+
+
 # ----------------------------------------------------------------- output
 TEXTURES = {
+    "nickel_ingot": nickel_ingot(),
+    "nickel_nugget": nickel_nugget(),
     "resistor": resistor(),
     "capacitor": capacitor(),
     "inductor": inductor(),
@@ -298,7 +354,7 @@ TEXTURES = {
     "soda_ash": soda_ash(),
 }
 COMPONENT_IDS = ["resistor", "capacitor", "inductor", "diode", "n_mosfet", "p_mosfet", "jumper"]
-MATERIAL_IDS = ["phenolic_resin", "kelp_ash", "soda_ash"]
+MATERIAL_IDS = ["phenolic_resin", "kelp_ash", "soda_ash", "nickel_ingot", "nickel_nugget"]
 
 
 def check():

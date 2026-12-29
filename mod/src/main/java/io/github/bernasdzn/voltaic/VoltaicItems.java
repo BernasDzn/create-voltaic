@@ -80,6 +80,9 @@ public final class VoltaicItems {
     public static final ItemEntry<Item> ACETATE_FILM = simple("acetate_film");
     /** Dry film photoresist: one sheet covers one board in heated compacting. */
     public static final ItemEntry<Item> PHOTORESIST_ROLL = simple("photoresist_roll");
+    /** From the anode mud of copper refining; plates of the nickel-iron battery. */
+    public static final ItemEntry<Item> NICKEL_INGOT = simple("nickel_ingot");
+    public static final ItemEntry<Item> NICKEL_NUGGET = simple("nickel_nugget");
     /** Dried kelp burnt down: soda and potash, with the chlorides of the sea. */
     public static final ItemEntry<Item> KELP_ASH = simple("kelp_ash");
     /** Sodium carbonate leached from kelp ash. */

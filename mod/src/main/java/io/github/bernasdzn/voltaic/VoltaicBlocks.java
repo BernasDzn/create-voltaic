@@ -106,10 +106,20 @@ public final class VoltaicBlocks {
         .register();
 
     public static final BlockEntry<BatteryBlock> LEAD_ACID_BATTERY =
-        REGISTRATE.block("lead_acid_battery", BatteryBlock::new)
+        REGISTRATE.block("lead_acid_battery", p -> new BatteryBlock(p, BatteryBlock.LEAD_ACID))
             .initialProperties(SharedProperties::wooden)
             .properties(p -> p.mapColor(MapColor.WOOD).strength(2.0f).sound(SoundType.WOOD))
             .transform(axeOrPickaxe())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<BatteryBlock> NICKEL_IRON_BATTERY =
+        REGISTRATE.block("nickel_iron_battery", p -> new BatteryBlock(p, BatteryBlock.NICKEL_IRON))
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(2.0f).sound(SoundType.METAL))
+            .transform(pickaxeOnly())
             .blockstate((c, p) -> {})
             .loot((lt, b) -> {})
             .item().model((c, p) -> {}).build()
