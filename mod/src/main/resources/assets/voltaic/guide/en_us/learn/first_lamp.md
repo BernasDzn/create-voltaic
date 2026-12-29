@@ -16,7 +16,7 @@ item: lamp_bulb_120v_100w
 item: copper_wire_light
 ```
 
-Make **two** spools: every wire starts a spool of its own, and a lamp takes two wires. A [Knife Switch](item:voltaic:knife_switch) is worth having too, with one spool more.
+One copper ingot makes 16 spools of light wire. Every wire takes a spool of its own, and a lamp takes two wires. A [Knife Switch](item:voltaic:knife_switch) is worth having too.
 
 ## Put it together
 

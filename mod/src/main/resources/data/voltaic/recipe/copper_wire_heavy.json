@@ -2,13 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "BWB",
-    " S ",
-    "BWB"
+    "C",
+    "W",
+    "S"
   ],
   "key": {
-    "B": {
-      "item": "minecraft:copper_block"
+    "C": {
+      "item": "minecraft:copper_ingot"
     },
     "W": {
       "item": "minecraft:black_wool"

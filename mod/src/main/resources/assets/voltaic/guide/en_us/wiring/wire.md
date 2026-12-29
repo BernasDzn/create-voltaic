@@ -8,11 +8,11 @@ summary: Three gauges of copper. Each carries so many amps before it glows and b
 tags: cable, spool, light, medium, heavy, gauge, ampacity, resistance, burn, melt
 see: wiring/wire_cutter, wiring/wire_connector, principles/lines
 ---
-| Spool | Copper | Carries | For |
-|---|---|---|---|
-| [Light](item:voltaic:copper_wire_light) | 1.5 mm² | 16 A | lamps, relay coils, fields, boards, meters |
-| [Medium](item:voltaic:copper_wire_medium) | 6 mm² | 40 A | dynamos and motors, 2400 V lines |
-| [Heavy](item:voltaic:copper_wire_heavy) | 25 mm² | 100 A | battery banks, station dynamos, main feeders |
+| Spool | Copper | Carries | One ingot makes | For |
+|---|---|---|---|---|
+| [Light](item:voltaic:copper_wire_light) | 1.5 mm² | 16 A | 16 spools | lamps, relay coils, fields, boards, meters |
+| [Medium](item:voltaic:copper_wire_medium) | 6 mm² | 40 A | 4 spools | dynamos and motors, 2400 V lines |
+| [Heavy](item:voltaic:copper_wire_heavy) | 25 mm² | 100 A | 1 spool | battery banks, station dynamos, main feeders |
 
 ## Stringing it
 

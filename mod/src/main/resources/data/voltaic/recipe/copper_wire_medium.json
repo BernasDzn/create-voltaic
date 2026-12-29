@@ -2,9 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "CWC",
-    " S ",
-    "CWC"
+    "C",
+    "W",
+    "S"
   ],
   "key": {
     "C": {
@@ -19,6 +19,6 @@
   },
   "result": {
     "id": "voltaic:copper_wire_medium",
-    "count": 1
+    "count": 4
   }
 }
