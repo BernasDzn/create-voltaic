@@ -140,6 +140,13 @@ public class CircuitCardItem extends Item {
         return Boolean.TRUE.equals(stack.get(VoltaicDataComponents.BURNT.get()));
     }
 
+    /** Whether a card is as good as its drawing: not burnt, no copper gone, nothing wrong from the line. */
+    public static boolean works(ItemStack stack) {
+        TestReport report = stack.get(VoltaicDataComponents.TEST_REPORT.get());
+        BoardQuality q = stack.get(VoltaicDataComponents.QUALITY.get());
+        return !isBurnt(stack) && meltedCopper(stack).isEmpty() && (report != null ? report.pass() : q == null || q.perfect());
+    }
+
     @Override
     public Component getName(ItemStack stack) {
         BoardDesign d = design(stack);

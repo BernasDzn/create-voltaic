@@ -18,9 +18,12 @@
 package io.github.bernasdzn.voltaic.solver.board;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * A circuit board as drawn on the drafting table: parts and wires laid on a grid of
@@ -1037,6 +1040,27 @@ public final class BoardDesign {
 
     public void setName(String name) {
         this.name = name.replace("|", "").replace(";", "");
+    }
+
+    /**
+     * Whether another drawing asks for the same work: the same parts, traces and pins in the same
+     * places. Names, labels, colours, programs and values may differ; they cost nothing.
+     */
+    public boolean sameLayout(BoardDesign other) {
+        return layers == other.layers && planes == other.planes && layout().equals(other.layout());
+    }
+
+    private Set<String> layout() {
+        Set<String> out = new HashSet<>();
+        for (Part p : parts) {
+            if (p.kind() != Kind.LABEL) {
+                out.add(p.kind().code + p.layer() + Arrays.deepToString(p.terminals()));
+            }
+        }
+        for (Pin p : pins) {
+            out.add("pin " + p.kind() + " " + p.x() + " " + p.y());
+        }
+        return out;
     }
 
     public static boolean inBounds(int x, int y) {

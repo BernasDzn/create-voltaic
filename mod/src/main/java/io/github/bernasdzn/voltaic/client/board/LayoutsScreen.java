@@ -24,9 +24,11 @@ import io.github.bernasdzn.voltaic.client.gui.Key;
 import io.github.bernasdzn.voltaic.client.gui.PanelScreen;
 import io.github.bernasdzn.voltaic.client.gui.Scroll;
 import io.github.bernasdzn.voltaic.client.gui.Spot;
+import io.github.bernasdzn.voltaic.client.guide.GuideClient;
 import io.github.bernasdzn.voltaic.content.board.CircuitCardItem;
-import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
+import io.github.bernasdzn.voltaic.guide.GuidePage;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.time.Instant;
@@ -34,6 +36,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -60,7 +63,7 @@ public class LayoutsScreen extends PanelScreen {
     private static String group = OWN;
 
     /** One line of the drawer: a heading, or a row of layouts. */
-    private record Row(@Nullable String heading, List<LayoutLibrary.Entry> entries) {}
+    private record Row(@Nullable Component heading, List<LayoutLibrary.Entry> entries) {}
 
     private final Screen parent;
     private final Consumer<BoardDesign> onPick;
@@ -166,6 +169,12 @@ public class LayoutsScreen extends PanelScreen {
         return Component.translatableWithFallback("voltaic.layouts.group." + of, plain);
     }
 
+    /** A machine by the title of its page in the guide. */
+    private static Component machineName(String machine) {
+        GuidePage page = GuideClient.book().page("ready/" + machine);
+        return Component.literal(page == null ? machine : page.title);
+    }
+
     private static String nameOf(LayoutLibrary.Entry e) {
         return e.design() == null || e.design().name().isEmpty() ? e.name() : e.design().name();
     }
@@ -176,13 +185,21 @@ public class LayoutsScreen extends PanelScreen {
         String q = search.trim().toLowerCase(Locale.ROOT);
         for (String of : q.isEmpty() ? Set.of(group) : groups()) {
             List<LayoutLibrary.Entry> found = in(of).stream()
-                .filter(e -> nameOf(e).toLowerCase(Locale.ROOT).contains(q) || e.name().toLowerCase(Locale.ROOT).contains(q)).toList();
-            if (!q.isEmpty() && !found.isEmpty()) {
-                rows.add(new Row(of, List.of()));
+                .filter(e -> nameOf(e).toLowerCase(Locale.ROOT).contains(q) || e.name().toLowerCase(Locale.ROOT).contains(q)
+                    || e.machine() != null && machineName(e.machine()).getString().toLowerCase(Locale.ROOT).contains(q)).toList();
+            if (!q.isEmpty() && !found.isEmpty() && !of.equals(LayoutLibrary.MACHINES)) {
+                rows.add(new Row(groupName(of), List.of()));
             }
-            for (int i = 0; i < found.size(); i += across) {
-                rows.add(new Row(null, found.subList(i, Math.min(found.size(), i + across))));
-            }
+            Map<String, List<LayoutLibrary.Entry>> parts = new LinkedHashMap<>();
+            found.forEach(e -> parts.computeIfAbsent(e.machine() == null ? "" : e.machine(), m -> new ArrayList<>()).add(e));
+            parts.forEach((machine, boards) -> {
+                if (!machine.isEmpty()) {
+                    rows.add(new Row(machineName(machine), List.of()));
+                }
+                for (int i = 0; i < boards.size(); i += across) {
+                    rows.add(new Row(null, boards.subList(i, Math.min(boards.size(), i + across))));
+                }
+            });
         }
         return rows;
     }
@@ -261,7 +278,7 @@ public class LayoutsScreen extends PanelScreen {
             if (c.visible(at, rh)) {
                 if (row.heading != null) {
                     c.fill(x + 3, at, room, 13, 0x18FFE8B0);
-                    c.text(groupName(row.heading), x + 9, at + 3, Ink.VOLTS);
+                    c.text(row.heading, x + 9, at + 3, Ink.VOLTS);
                 }
                 for (int i = 0; i < row.entries.size(); i++) {
                     card(row.entries.get(i), x + 4 + i * cw, at, cw - 3, ch, size);

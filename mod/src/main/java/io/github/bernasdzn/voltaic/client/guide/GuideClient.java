@@ -100,7 +100,7 @@ public final class GuideClient {
         CURVES.clear();
     }
 
-    static GuideBook book() {
+    public static GuideBook book() {
         if (book == null) {
             Minecraft mc = Minecraft.getInstance();
             book = GuideBook.load(mc.getResourceManager(), mc.getLanguageManager().getSelected());

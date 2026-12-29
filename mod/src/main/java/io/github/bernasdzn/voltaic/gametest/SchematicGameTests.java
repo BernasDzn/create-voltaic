@@ -21,8 +21,11 @@ import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.foundation.utility.BlockHelper;
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.VoltaicBlocks;
+import io.github.bernasdzn.voltaic.VoltaicDataComponents;
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.CircuitCardItem;
+import io.github.bernasdzn.voltaic.content.board.fab.BoardQuality;
+import io.github.bernasdzn.voltaic.content.board.fab.TestReport;
 import io.github.bernasdzn.voltaic.content.creative.CreativeSourceBlockEntity;
 import io.github.bernasdzn.voltaic.grid.CableLink;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
@@ -70,6 +73,20 @@ public final class SchematicGameTests {
         BlockPos board = h.absolutePos(boardRel), src = h.absolutePos(srcRel);
         TestCleanup.removeOnFinish(h, board);
         ((CircuitBoardBlockEntity) h.getLevel().getBlockEntity(board)).setCard(CircuitCardItem.make(design));
+        // the cannon takes a card that came out of the line, whatever it is called, but no burnt one and no other board
+        ItemRequirement.StackRequirement wanted = ItemRequirement.of(h.getLevel().getBlockState(board),
+            h.getLevel().getBlockEntity(board)).getRequiredItems().get(0);
+        BoardDesign renamed = design.copy();
+        renamed.setName("From the line");
+        ItemStack made = CircuitCardItem.make(renamed);
+        made.set(VoltaicDataComponents.QUALITY.get(), BoardQuality.PERFECT);
+        made.set(VoltaicDataComponents.TEST_REPORT.get(), new TestReport(0, 0, 0));
+        h.assertTrue(wanted.matches(made), "the cannon takes a card from the line");
+        ItemStack burnt = made.copy(), faulty = made.copy();
+        burnt.set(VoltaicDataComponents.BURNT.get(), true);
+        faulty.set(VoltaicDataComponents.TEST_REPORT.get(), new TestReport(1, 0, 0));
+        h.assertTrue(!wanted.matches(burnt) && !wanted.matches(faulty), "but no broken one");
+        h.assertTrue(!wanted.matches(CircuitCardItem.make(logicLayout("and_gate.pcb"))), "and no other board");
         h.setBlock(srcRel, VoltaicBlocks.CREATIVE_DC_SOURCE.getDefaultState());
         CreativeSourceBlockEntity s = (CreativeSourceBlockEntity) h.getLevel().getBlockEntity(src);
         CompoundTag st = s.settings().copy();

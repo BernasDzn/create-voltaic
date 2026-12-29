@@ -1233,9 +1233,16 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             tooltip.add(line(Component.translatable("voltaic.goggles.on_bus", boardsOnBus, Units.si(supplyVoltage, "V"),
                 Units.si(supplyPower, "W")).withStyle(supplyVoltage < rated * 0.8 ? ChatFormatting.RED : ChatFormatting.AQUA)));
         } else {
-            tooltip.add(line(Component.translatable("voltaic.goggles.card_supply", Units.si(supplyVoltage, "V"),
+            double volts = supplyVoltage;
+            int own = d == null ? -1 : firstPin(d, BoardDesign.PinKind.VCC);
+            if (own >= 0 && own < pinVoltage.length && d.pins().stream()
+                .noneMatch(p -> p.kind() == BoardDesign.PinKind.VCC && p.volts() == 0)) {
+                volts = pinVoltage[own]; // every supply pin has a voltage of its own, as on a regulator's card
+                rated = d.pins().get(own).volts();
+            }
+            tooltip.add(line(Component.translatable("voltaic.goggles.card_supply", Units.si(volts, "V"),
                 Units.si(rated, "V"), Units.si(supplyPower, "W"))
-                .withStyle(supplyVoltage < rated * 0.8 ? ChatFormatting.RED : ChatFormatting.AQUA)));
+                .withStyle(volts < rated * 0.8 ? ChatFormatting.RED : ChatFormatting.AQUA)));
         }
         if (onBus != Buses.Place.PLUGGED && onBus != Buses.Place.ALONE) {
             tooltip.add(line(Component.translatable("voltaic.goggles.off_bus." + onBus.name().toLowerCase(Locale.ROOT))

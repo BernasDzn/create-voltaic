@@ -212,16 +212,35 @@ public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEnt
     }
 
     /**
-     * The board has no item of its own: a schematicannon prints it from its card, the exact
-     * card (same design, same state). A creative crate supplies any card.
+     * The board has no item of its own: a schematicannon prints it from a working card with the
+     * same parts in the same places. A creative crate supplies any card.
      */
     @Override
     public ItemRequirement getRequiredItems(BlockState state, @Nullable BlockEntity be) {
         if (be instanceof CircuitBoardBlockEntity board && !board.card().isEmpty()) {
-            return new ItemRequirement(new ItemRequirement.StrictNbtStackRequirement(board.card().copyWithCount(1),
-                ItemRequirement.ItemUseType.CONSUME));
+            return new ItemRequirement(new CardRequirement(board.card().copyWithCount(1)));
         }
         return ItemRequirement.INVALID;
+    }
+
+    /** A card made in the line carries its test report and how well it was made, so only the drawing counts. */
+    private static final class CardRequirement extends ItemRequirement.StackRequirement {
+        @Nullable
+        private final BoardDesign design;
+
+        CardRequirement(ItemStack card) {
+            super(card, ItemRequirement.ItemUseType.CONSUME);
+            design = CircuitCardItem.design(card);
+        }
+
+        @Override
+        public boolean matches(ItemStack other) {
+            if (!CircuitCardItem.isCard(other) || !CircuitCardItem.works(other)) {
+                return false;
+            }
+            BoardDesign its = CircuitCardItem.design(other);
+            return its == null || design == null ? its == design : its.sameLayout(design);
+        }
     }
 
     @Override

@@ -18,6 +18,8 @@
 package io.github.bernasdzn.voltaic.client.board;
 
 import io.github.bernasdzn.voltaic.Voltaic;
+import io.github.bernasdzn.voltaic.client.guide.GuideClient;
+import io.github.bernasdzn.voltaic.guide.MachineFile;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import java.io.IOException;
 import java.io.InputStream;
@@ -47,12 +49,18 @@ public final class LayoutLibrary {
 
     /** Where the ready-made layouts are among the mod's assets, one folder per group. */
     private static final String READY_MADE = "layouts";
+    /** The group of the boards inside the shipped machines. */
+    static final String MACHINES = "machines";
+    @Nullable
+    private static List<Entry> machineBoards;
 
     /**
      * One layout: its design, or null if the file can't be read. {@code group} is the kind of a
-     * ready-made layout (radio, logic, ...) and null for the player's own files.
+     * ready-made layout (radio, logic, ...) and null for the player's own files. {@code machine} is
+     * the shipped machine it is a board of, if it is one.
      */
-    public record Entry(String name, @Nullable String group, long modified, @Nullable BoardDesign design) {}
+    public record Entry(String name, @Nullable String group, @Nullable String machine, long modified,
+        @Nullable BoardDesign design) {}
 
     public static Path folder() {
         return Minecraft.getInstance().gameDirectory.toPath().resolve("pcb_layouts");
@@ -116,7 +124,7 @@ public final class LayoutLibrary {
         } catch (IOException | RuntimeException e) {
             design = null;
         }
-        return new Entry(name, null, modified, design);
+        return new Entry(name, null, null, modified, design);
     }
 
     /** The mod's own layouts, by group and name. */
@@ -126,14 +134,45 @@ public final class LayoutLibrary {
             .listResources(READY_MADE, id -> id.getNamespace().equals(Voltaic.MOD_ID) && id.getPath().endsWith(EXTENSION))
             .forEach((id, resource) -> {
                 String[] at = id.getPath().split("/");
+                String kind = at[at.length - 2], file = at[at.length - 1];
                 try (InputStream in = resource.open()) {
                     BoardDesign design = BoardDesign.decode(new String(in.readAllBytes(), StandardCharsets.UTF_8).trim());
-                    out.add(new Entry(design.name(), at[at.length - 2], 0, design));
+                    out.add(new Entry(design.name(), kind, kind.equals(MACHINES) ? file.substring(0, file.indexOf('_')) : null, 0, design));
                 } catch (IOException | RuntimeException e) {
                     Voltaic.LOGGER.warn("Can't read the ready-made layout {}", id, e);
                 }
             });
-        out.sort(Comparator.comparing(Entry::group).thenComparing(Entry::name));
+        // of the machines' files, only what stands in none of them, such as a card to begin one's own from
+        List<Entry> inMachines = machineBoards();
+        out.removeIf(e -> e.machine() != null && inMachines.stream().anyMatch(m -> m.design().sameLayout(e.design())));
+        out.addAll(inMachines);
+        out.sort(Comparator.comparing(Entry::group).thenComparing(e -> e.machine() == null ? "" : e.machine()).thenComparing(Entry::name));
         return out;
+    }
+
+    /** The different boards of every machine that comes as a schematic, read once. */
+    private static List<Entry> machineBoards() {
+        if (machineBoards == null) {
+            List<Entry> out = new ArrayList<>();
+            try {
+                for (String machine : MachineFile.names()) {
+                    if (GuideClient.book().page("ready/" + machine) == null) {
+                        continue; // one half of another, which has them all
+                    }
+                    List<BoardDesign> seen = new ArrayList<>();
+                    for (MachineFile.Placed p : MachineFile.read(machine).blocks) {
+                        BoardDesign d = MachineFile.board(p);
+                        if (d != null && seen.stream().noneMatch(d::sameLayout)) {
+                            seen.add(d);
+                            out.add(new Entry(d.name(), MACHINES, machine, 0, d));
+                        }
+                    }
+                }
+            } catch (IOException | RuntimeException e) {
+                Voltaic.LOGGER.warn("Can't read the machines' boards", e);
+            }
+            machineBoards = List.copyOf(out);
+        }
+        return machineBoards;
     }
 }
