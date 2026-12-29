@@ -63,6 +63,9 @@ public abstract class Device {
     /** Creates this device's elements. {@code terminalNodes[i]} is the circuit node of terminal i. */
     protected abstract void build(Circuit circuit, int[] terminalNodes);
 
+    /** Called while the network is built, once its wires have their elements too: for what slides along them. */
+    protected void wiresBuilt(Circuit circuit) {}
+
     /**
      * Called after each tick's solve with the simulated time it covered: copy out
      * state and readouts that must survive a rebuild.

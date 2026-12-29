@@ -17,6 +17,9 @@
  */
 package io.github.bernasdzn.voltaic.solver.element;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * A run of copper wire, lumped into one resistor, with a simple thermal model:
  * the conductor heats with I&sup2;R and cools towards ambient. It reports when it
@@ -37,6 +40,8 @@ public class Wire extends Resistor {
     /** What a bad joint or a broken strand adds, ohms. */
     private double flaw;
     private double temperatureC = AMBIENT_C;
+    /** What slides along it and takes current from it somewhere on the way, or null. */
+    private List<SlidingContact> contacts;
     private double lastSquare; // the current squared at the end of the last finished step
 
     /**
@@ -46,20 +51,31 @@ public class Wire extends Resistor {
     public enum Gauge {
         LIGHT(1.5, 16, 90),
         MEDIUM(6, 40, 90),
-        HEAVY(25, 100, 90);
+        HEAVY(25, 100, 90),
+        /** Hard-drawn, bare, and stretched over a railway for pantographs to slide along. */
+        CONTACT(100, 400, 90),
+        /** Both rails of a railway track, 25 kg to the metre each, as the way back. Nobody can string it. */
+        RAILS(6400, 2.2e-7, 2000, 90);
 
         public final double crossSectionMm2;
         public final double ampacity;
         public final double maxTemperatureC;
+        /** Of its metal at 20&deg;C, ohm-metres. */
+        public final double resistivity;
 
         Gauge(double crossSectionMm2, double ampacity, double maxTemperatureC) {
+            this(crossSectionMm2, COPPER_RESISTIVITY, ampacity, maxTemperatureC);
+        }
+
+        Gauge(double crossSectionMm2, double resistivity, double ampacity, double maxTemperatureC) {
+            this.resistivity = resistivity;
             this.crossSectionMm2 = crossSectionMm2;
             this.ampacity = ampacity;
             this.maxTemperatureC = maxTemperatureC;
         }
 
         public double resistancePerMetre() {
-            return COPPER_RESISTIVITY / (crossSectionMm2 * 1e-6);
+            return resistivity / (crossSectionMm2 * 1e-6);
         }
     }
 
@@ -80,6 +96,44 @@ public class Wire extends Resistor {
 
     public double temperatureC() {
         return temperatureC;
+    }
+
+    /** The node its end {@code i} is at, 0 or 1. */
+    int end(int i) {
+        return node(i);
+    }
+
+    /** What slides along the wire now; never null. */
+    List<SlidingContact> contacts() {
+        return contacts == null ? List.of() : contacts;
+    }
+
+    void touched(SlidingContact contact) {
+        if (contacts == null) {
+            contacts = new ArrayList<>(1);
+        }
+        contacts.add(contact);
+    }
+
+    void left(SlidingContact contact) {
+        contacts.remove(contact);
+    }
+
+    /**
+     * What contacts add to the mean square of the current along the wire, over what it would be with none:
+     * the current differs from one side of a contact to the other, and {@link #current} is its mean over the length.
+     */
+    private double tappedSquare() {
+        if (contacts == null) {
+            return 0;
+        }
+        double sum = 0;
+        for (SlidingContact a : contacts) {
+            for (SlidingContact b : contacts) {
+                sum += SlidingContact.share(a.along(), b.along()) * a.current() * b.current();
+            }
+        }
+        return sum;
     }
 
     /** Gives the wire a bad joint of this many ohms, or none. Between ticks only. */
@@ -118,8 +172,9 @@ public class Wire extends Resistor {
         // steady-state rise scales with I^2 and reaches (max - ambient) at the ampacity (a
         // hotter wire makes more heat, but it also sheds more: the two are taken to cancel)
         double i = current();
-        double square = stepMean(lastSquare, i * i);
-        lastSquare = i * i;
+        double now = i * i + tappedSquare();
+        double square = stepMean(lastSquare, now);
+        lastSquare = now;
         double steady = AMBIENT_C
             + square / (gauge.ampacity * gauge.ampacity) * (gauge.maxTemperatureC - AMBIENT_C);
         if (dt != lastDt) {

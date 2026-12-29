@@ -236,6 +236,19 @@ public final class Circuit {
         return element;
     }
 
+    /** An element is about to move to these nodes (see {@link Element#rewire}). */
+    void rewiring(int[] nodes) {
+        for (int t : nodes) {
+            if (t < 0 || t >= nodeCount) {
+                throw new IllegalArgumentException("terminal node " + t + " does not exist");
+            }
+        }
+        takeBackGates(); // it may come to sit on their nodes
+        dirty = true;
+        structureDirty = true;
+        layout++;
+    }
+
     public List<Element> elements() {
         return Collections.unmodifiableList(elements);
     }

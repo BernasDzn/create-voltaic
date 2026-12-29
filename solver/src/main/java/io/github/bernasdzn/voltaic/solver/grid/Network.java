@@ -140,7 +140,11 @@ public final class Network {
             }
             w.setTemperatureC(c.temperatureC);
             c.element = w;
+            c.network = this;
             c.signal = signals.through(w, nodes.get(c.a()), nodes.get(c.b()));
+        }
+        for (Device d : devices) {
+            d.wiresBuilt(circuit);
         }
         keepFaintAwake();
         // every terminal's voltage, and every port's, for meters, goggles and phasors

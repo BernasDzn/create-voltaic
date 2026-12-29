@@ -32,6 +32,8 @@ public final class Connection {
     /** The wire's current over the last tick, measured sub-step by sub-step. */
     Signal signal;
     Wire element;
+    /** The network that {@link #element} is in. */
+    Network network;
 
     Connection(Terminal a, Terminal b, Wire.Gauge gauge, double length) {
         this.a = a;
@@ -92,6 +94,16 @@ public final class Connection {
         return s.measuredAc() ? s.fundamental() : Complex.real(s.mean());
     }
 
+    /** Whether it is laid out in {@code network} as that stands. */
+    public boolean isIn(Network network) {
+        return element != null && this.network == network;
+    }
+
+    /** Its element in the network it is in, or null before the first tick. */
+    public Wire wire() {
+        return element;
+    }
+
     public double temperatureC() {
         return temperatureC;
     }
@@ -107,7 +119,7 @@ public final class Connection {
      * last kelvins come faster than the first. Between ticks only.
      */
     public void heat(double i2t) {
-        double perSquare = Wire.COPPER_RESISTIVITY / (COPPER_HEAT * Math.pow(gauge.crossSectionMm2 * 1e-6, 2));
+        double perSquare = gauge.resistivity / (COPPER_HEAT * Math.pow(gauge.crossSectionMm2 * 1e-6, 2));
         double alpha = Wire.TEMPERATURE_COEFFICIENT;
         double before = 1 + alpha * (temperatureC - Wire.AMBIENT_C);
         double after = before * Math.exp(Math.min(20, alpha * perSquare * i2t));

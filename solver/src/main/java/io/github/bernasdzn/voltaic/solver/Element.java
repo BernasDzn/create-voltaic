@@ -116,6 +116,21 @@ public abstract class Element {
         return terminals;
     }
 
+    /**
+     * Moves this element's terminals to other nodes of its circuit (a contact sliding on from one
+     * wire to the next), with what it holds inside unchanged. Between steps only.
+     */
+    protected final void rewire(int... to) {
+        if (to.length != terminals.length) {
+            throw new IllegalArgumentException("need " + terminals.length + " nodes");
+        }
+        if (circuit != null) {
+            circuit.rewiring(to);
+            System.arraycopy(to, 0, nodes, 0, to.length);
+        }
+        System.arraycopy(to, 0, terminals, 0, to.length);
+    }
+
     final int[] voltageSourceNumbers() {
         return voltageSources;
     }
