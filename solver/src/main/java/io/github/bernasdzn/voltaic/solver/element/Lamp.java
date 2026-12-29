@@ -38,6 +38,7 @@ public class Lamp extends Element {
     public static final double RATED_FILAMENT_K = 2800;
     /** Tungsten resistance scales roughly as T^1.2. */
     private static final double TEMP_EXPONENT = 1.2;
+    private static final double DEFAULT_TIME_CONSTANT = 0.08;
     /** Tungsten melts here: a filament driven this hot parts at once. */
     public static final double MELTING_K = 3695;
     /**
@@ -65,7 +66,7 @@ public class Lamp extends Element {
     private double wear;
 
     public Lamp(int a, int b, double ratedVoltage, double ratedPower) {
-        this(a, b, ratedVoltage, ratedPower, 0.08);
+        this(a, b, ratedVoltage, ratedPower, DEFAULT_TIME_CONSTANT);
     }
 
     /**
@@ -88,6 +89,17 @@ public class Lamp extends Element {
 
     private static double resistanceFactor(double kelvin) {
         return Math.pow(kelvin / AMBIENT_K, TEMP_EXPONENT);
+    }
+
+    /** What it takes to heat a filament of {@code watts} from {@code kelvin} until it melts, too fast to radiate any of it, joules. */
+    public static double joulesToMelt(double watts, double kelvin) {
+        return 4 * watts / RATED_FILAMENT_K * DEFAULT_TIME_CONSTANT * Math.max(0, MELTING_K - kelvin);
+    }
+
+    /** Its mean resistance on the way there, as a part of the running one: what decides how long a given voltage takes to do it. */
+    public static double resistanceWhileMelting(double kelvin) {
+        double from = Math.max(AMBIENT_K, Math.min(kelvin, MELTING_K - 1)), n = TEMP_EXPONENT + 1;
+        return (Math.pow(MELTING_K, n) - Math.pow(from, n)) / (n * (MELTING_K - from) * Math.pow(RATED_FILAMENT_K, TEMP_EXPONENT));
     }
 
     public double ratedVoltage() {

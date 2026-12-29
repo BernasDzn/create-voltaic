@@ -23,6 +23,8 @@ series: MV1.value = 18, 33, 56 | Rated %s
 caption: Below the rating the output follows the line. Above it, the varistor takes the rest through the resistor.
 ```
 
+Across the supply pins of a board on a line in the open it also takes what [lightning](guide:wiring/lightning) nearby leaves over. Four of them renew the discs of a [Surge Arrester](item:voltaic:surge_arrester).
+
 ## What kills it
 
 A long overvoltage. It is made for spikes, and sheds only a quarter of a watt: past about four times that it **fails short**. So put a [fuse](guide:parts/fuse) in front of it, and a dead varistor blows the fuse instead of burning on.

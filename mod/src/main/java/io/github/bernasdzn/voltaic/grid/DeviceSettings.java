@@ -19,6 +19,7 @@ package io.github.bernasdzn.voltaic.grid;
 
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.AlternatorDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.ArresterDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.BreakerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.EarthLeakageBreakerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.FuseDevice;
@@ -52,6 +53,8 @@ final class DeviceSettings {
             t.putDouble(RATING, d.rating());
         } else if (device instanceof EarthLeakageBreakerDevice d) {
             t.putDouble(SENSITIVITY, d.sensitivity());
+        } else if (device instanceof ArresterDevice d) {
+            t.putDouble(RATING, d.rating());
         } else if (device instanceof WoundDcMachineDevice d) {
             t.putDouble(RHEOSTAT, d.rheostat());
         } else if (device instanceof AlternatorDevice d) {
@@ -78,6 +81,8 @@ final class DeviceSettings {
                 t.getDouble(SENSITIVITY), d.isClosed());
             fresh.restore(d.isClosed(), d.isTripped());
             grid.replaceDevice(fresh);
+        } else if (device instanceof ArresterDevice d && fits(t, RATING, d.rating())) {
+            grid.replaceDevice(io.github.bernasdzn.voltaic.content.surge.SurgeArresterBlock.setFor(d, t.getDouble(RATING)));
         } else if (device instanceof WoundDcMachineDevice d && fits(t, RHEOSTAT, d.rheostat())) {
             d.setRheostat(t.getDouble(RHEOSTAT));
         } else if (device instanceof AlternatorDevice d && fits(t, EXCITATION, d.excitation())) {

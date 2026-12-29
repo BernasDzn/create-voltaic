@@ -162,6 +162,34 @@ public final class Frame {
         justFailed = true;
     }
 
+    /**
+     * What a winding's insulation stands for some millionths of a second, volts: the impulse
+     * test of a machine's coils (IEC 60034-15), less when wet.
+     */
+    public double impulseVolts() {
+        return (4 * ratedVolts + 5000) * (1 - WET_STRENGTH_LOSS * moisture);
+    }
+
+    /** An arc of this many joules burns a hole through the varnish that stays. */
+    static final double PUNCTURE_JOULES = 1;
+    /** Share of its life that even the faintest flash through it costs the insulation. */
+    static final double FLASH_WEAR = 0.02;
+
+    /**
+     * A surge flashed over the insulation of conductor {@code i} and burnt {@code joules} there. A
+     * lightning current makes a hole at once; the spark of a small charge leaves a pinprick, and
+     * enough of those do it too.
+     */
+    public void flashed(int i, double joules) {
+        if (faultConductor >= 0) {
+            return;
+        }
+        damage += TRACKING_JOULES * (FLASH_WEAR + joules / PUNCTURE_JOULES);
+        if (damage >= TRACKING_JOULES) {
+            fail(i);
+        }
+    }
+
     /** Restores saved state. */
     public void restore(double moisture, double damage, int faultConductor) {
         this.moisture = Math.max(0, Math.min(1, moisture));

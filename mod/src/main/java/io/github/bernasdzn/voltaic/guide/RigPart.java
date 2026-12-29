@@ -41,6 +41,7 @@ import io.github.bernasdzn.voltaic.content.motor.DcMotorBlock;
 import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlock;
 import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlockEntity;
 import io.github.bernasdzn.voltaic.content.switchboard.CircuitBreakerBlock;
+import io.github.bernasdzn.voltaic.content.surge.SurgeArresterBlock;
 import io.github.bernasdzn.voltaic.content.thermopile.ThermopileBlock;
 import io.github.bernasdzn.voltaic.content.switchboard.RelayBlock;
 import io.github.bernasdzn.voltaic.content.switchboard.SolenoidSwitchBlock;
@@ -55,6 +56,7 @@ import io.github.bernasdzn.voltaic.solver.grid.Terminal;
 import io.github.bernasdzn.voltaic.solver.grid.device.AlternatorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.ArcFurnaceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.BatteryDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.ArresterDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.BreakerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.CapacitorBankDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.EarthElectrodeDevice;
@@ -82,6 +84,9 @@ import io.github.bernasdzn.voltaic.solver.grid.device.WattHourMeterDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
 import java.util.ArrayList;
 import java.util.List;
+import io.github.bernasdzn.voltaic.solver.surge.Stroke;
+import io.github.bernasdzn.voltaic.solver.surge.Surge;
+import io.github.bernasdzn.voltaic.solver.surge.SurgeDamage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.EmptyBlockGetter;
@@ -117,6 +122,7 @@ public final class RigPart {
     private boolean powered;
     private boolean testing;
     private boolean touched;
+    private boolean struck;
     @Nullable
     private CompoundTag settings;
 
@@ -318,6 +324,9 @@ public final class RigPart {
                 default -> { }
             }
         }
+        if (key.equals("strike")) {
+            return struck ? 1 : 0;
+        }
         if (key.equals("powered") && (settings != null || block instanceof SolenoidSwitchBlock)) {
             return powered ? 1 : 0;
         }
@@ -403,6 +412,14 @@ public final class RigPart {
             case FuseDevice d -> switch (key) {
                 case "blown" -> d.isBlown() ? 1.0 : 0.0;
                 case "heat" -> d.heatFraction() * 100;
+                case "rating" -> d.rating();
+                default -> null;
+            };
+            case ArresterDevice d -> switch (key) {
+                case "surges" -> (double) d.surges();
+                case "greatest" -> d.greatestSurge() / 1000;
+                case "wear" -> d.wear() * 100;
+                case "spent" -> d.isSpent() ? 1.0 : 0.0;
                 case "rating" -> d.rating();
                 default -> null;
             };
@@ -522,6 +539,15 @@ public final class RigPart {
         };
     }
 
+    /** An ordinary stroke of lightning into the block's first terminal, as in the world (see Lightning). */
+    private void strike() {
+        grid.networks(); // (up to date from here on)
+        Surge s = new Surge(Stroke.TYPICAL);
+        s.add(device.network(), d -> 500);
+        s.strike(gridTerminal(0));
+        SurgeDamage.apply(grid, s.run());
+    }
+
     void set(String key, double v) {
         if (key.equals("fault") && device.frame() != null) {
             if (v >= 0.5) {
@@ -534,6 +560,13 @@ public final class RigPart {
         if (key.equals("touch") && device.frame() != null) {
             touched = v >= 0.5;
             device.frame().setTouch(touched ? 1 / 2000.0 : 0); // a hand and boots on damp ground
+            return;
+        }
+        if (key.equals("strike")) {
+            if (v >= 0.5 && !struck) {
+                strike();
+            }
+            struck = v >= 0.5;
             return;
         }
         if (key.equals("powered")) {
@@ -645,6 +678,7 @@ public final class RigPart {
             case LampDevice d -> d.isBurnt();
             case LedDevice d -> d.isBurnt();
             case FuseDevice d -> d.isBlown();
+            case ArresterDevice d -> d.isSpent();
             case FaceMagnetDevice d -> d.isBurnt();
             case ThermopileDevice d -> d.isBurnt();
             case RelayLink.Coil d -> d.link().contact().isWelded();
@@ -764,6 +798,7 @@ public final class RigPart {
                 }
             }
             case FuseDevice d -> state = state.setValue(FuseBoxBlock.BLOWN, d.isBlown());
+            case ArresterDevice d -> state = state.setValue(SurgeArresterBlock.SPENT, d.isSpent());
             case RelayLink.Coil d -> state = state.setValue(RelayBlock.POWERED, d.link().isPickedUp());
             case LampDevice d -> {
                 LampBulb bulb = state.getValue(LampBlock.BULB);

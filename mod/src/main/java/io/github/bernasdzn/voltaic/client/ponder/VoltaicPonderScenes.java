@@ -2093,6 +2093,111 @@ public final class VoltaicPonderScenes {
 
     // ---- magnets ----
 
+    /** A bolt, for show, with its foot at {@code at}. */
+    private static void bolt(CreateSceneBuilder scene, Vec3 at) {
+        scene.world().createEntity(w -> {
+            net.minecraft.world.entity.LightningBolt b = new net.minecraft.world.entity.LightningBolt(
+                net.minecraft.world.entity.EntityType.LIGHTNING_BOLT, w);
+            b.setVisualOnly(true);
+            b.setPos(at);
+            return b;
+        });
+        scene.effects().emitParticles(at, scene.effects().simpleParticleEmitter(ParticleTypes.ELECTRIC_SPARK, Vec3.ZERO), 12, 3);
+    }
+
+    public static void lightning(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("lightning", "Lightning, Rods and Surge Arresters");
+        scene.configureBasePlate(0, 0, 9);
+        base(scene, util);
+        BlockPos dyn = util.grid().at(7, 1, 2), cm = util.grid().at(8, 1, 2), neutral = util.grid().at(7, 1, 4);
+        BlockPos pole = util.grid().at(5, 3, 2), heater = util.grid().at(2, 1, 2);
+        BlockPos arrester = util.grid().at(1, 1, 1), stake = util.grid().at(0, 1, 3);
+        BlockPos rod = util.grid().at(4, 3, 5), rodStake = util.grid().at(2, 1, 5);
+        int frame = 2; // the heater's earth terminal comes after its two of its own
+
+        scene.world().showSection(util.select().fromTo(dyn, cm), Direction.DOWN);
+        spin(scene, util.select().fromTo(dyn, cm), -128);
+        scene.world().showSection(util.select().fromTo(5, 1, 2, 5, 3, 2), Direction.DOWN);
+        show(scene, util, heater);
+        scene.idle(10);
+        for (int t = 0; t < 2; t++) {
+            wire(scene, dyn, t, pole, t, t == 0 ? WireInstruction.PLUS : WireInstruction.MINUS);
+            wire(scene, pole, t, heater, t, t == 0 ? WireInstruction.PLUS : WireInstruction.MINUS);
+        }
+        scene.overlay().showText(80)
+            .text("A line in the open draws lightning from as far to the side as it is high")
+            .pointAt(util.vector().topOf(pole))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(70);
+        bolt(scene, util.vector().topOf(pole));
+        scene.idle(5);
+        smoke(scene, util.vector().topOf(heater), 25);
+        scene.idle(20);
+        scene.overlay().showText(100)
+            .text("Thirty thousand amps look for the way to earth, and go through the insulation of whatever the line feeds")
+            .pointAt(util.vector().topOf(heater))
+            .placeNearTarget();
+        scene.idle(110);
+
+        scene.world().showSection(util.select().fromTo(1, 1, 1, 1, 1, 2), Direction.DOWN);
+        show(scene, util, stake);
+        scene.idle(10);
+        wire(scene, heater, 0, arrester, 0, WireInstruction.PLUS);
+        wire(scene, heater, 1, arrester, 1, WireInstruction.MINUS);
+        scene.overlay().showText(90)
+            .text("Put a Surge Arrester right beside the machine, with one of its upper posts on each wire of the line")
+            .pointAt(util.vector().centerOf(arrester))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+        wire(scene, arrester, 2, stake, 0, EARTH);
+        wire(scene, heater, frame, stake, 0, EARTH);
+        scene.overlay().showText(100)
+            .text("Wire it to an earth stake close by, and the machine's frame to the same one. That way both go up together")
+            .pointAt(low(util, stake))
+            .placeNearTarget();
+        scene.idle(110);
+        scene.overlay().showControls(util.vector().topOf(arrester), Pointing.DOWN, 40).rightClick();
+        scene.overlay().showText(70)
+            .text("Hold right-click and drag to set the voltage of the line")
+            .pointAt(util.vector().centerOf(arrester))
+            .placeNearTarget();
+        scene.idle(80);
+        bolt(scene, util.vector().topOf(pole));
+        scene.effects().emitParticles(low(util, stake), scene.effects().simpleParticleEmitter(ParticleTypes.ELECTRIC_SPARK, Vec3.ZERO), 6, 4);
+        scene.idle(25);
+        scene.overlay().showText(110)
+            .text("Its discs insulate at the line's voltage and conduct far above it. Its counter counts the surge, and the machine runs on")
+            .pointAt(util.vector().centerOf(arrester))
+            .placeNearTarget();
+        scene.idle(120);
+
+        show(scene, util, neutral);
+        scene.idle(5);
+        wire(scene, dyn, 1, neutral, 0, WireInstruction.MINUS);
+        scene.overlay().showText(100)
+            .text("Bolts that only strike nearby lift every open wire too. Against those it is enough to earth one side of the supply")
+            .pointAt(low(util, neutral))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(110);
+        scene.world().showSection(util.select().fromTo(4, 1, 5, 4, 3, 5), Direction.DOWN);
+        show(scene, util, rodStake);
+        scene.idle(10);
+        wire(scene, rod, 0, rodStake, 0, EARTH);
+        scene.overlay().showText(110)
+            .text("A Lightning Rod takes a wire at its foot. With a stake of its own it leads bolts past your roof and your wires")
+            .pointAt(util.vector().topOf(rod))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(70);
+        bolt(scene, util.vector().topOf(rod));
+        scene.idle(50);
+        scene.markAsFinished();
+    }
+
     public static void electromagnet(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("electromagnet", "Picking out iron with an Electromagnet");

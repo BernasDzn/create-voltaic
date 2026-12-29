@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "C C",
+    "VBV",
+    "III"
+  ],
+  "key": {
+    "C": {
+      "item": "create:copper_sheet"
+    },
+    "V": {
+      "item": "voltaic:varistor"
+    },
+    "B": {
+      "item": "minecraft:white_terracotta"
+    },
+    "I": {
+      "item": "create:iron_sheet"
+    }
+  },
+  "result": {
+    "id": "voltaic:surge_arrester",
+    "count": 1
+  }
+}

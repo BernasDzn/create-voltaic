@@ -111,6 +111,15 @@ public class LedDevice extends TwoTerminalDevice<Resistor> {
         return burnt;
     }
 
+    /** Burns the junction open now (a surge did). */
+    public void burnOut() {
+        burnt = true;
+        brightness = 0;
+        if (element != null) {
+            element.setResistance(OPEN);
+        }
+    }
+
     /** Light output over the last tick: 1.0 at the rated current (mean junction current over rated). */
     public double brightness() {
         return brightness;

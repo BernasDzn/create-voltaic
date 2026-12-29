@@ -1,4 +1,4 @@
-"""Knife switch, fuse box, relay, contactor, solenoid switch, breakers, voltage regulator, field controller."""
+"""Knife switch, fuse box, relay, contactor, solenoid switch, breakers, surge arrester, voltage regulator, field controller."""
 from shapes import *
 
 
@@ -200,6 +200,45 @@ def earth_leakage_breaker():
     m.save()
 
 
+@skin
+def tally(c, spent=False):
+    """The surge counter behind its window: three white wheels (the renderer sets the figures on them), or red ones once a stack has gone."""
+    surface(c, BAKELITE, base=3)
+    bevel(c, BAKELITE, hi=5, lo=1.4)
+    for k in range(3):
+        for y in range(6):
+            for x in range(5):
+                c.set(2 + 6 * k + x, 1 + y, *((RED, 5 - 0.35 * y) if spent else (CREAM, 6.4 - abs(y - 2.5) * 0.7)))
+
+
+def surge_arrester():
+    """Two stacks of discs in ribbed porcelain, one for each wire, on an iron base with the counter in it."""
+    m = Machine('surge_arrester')
+    m.particle = 'create:block/industrial_iron_block'
+    for name in ('surge_arrester', 'surge_arrester_spent'):
+        spent = name.endswith('spent')
+        b = m.model(name, like='surge_arrester')
+        back_plate(b, 1, 0, 15, 16, mat=IRON, panel=ANDESITE)
+        front = casing(IRON, IRON, frame=1) + studs((1, 1), (10, 1), (1, 4), (10, 4))
+        b.box((2, 0, 6), (14, 6, 14), {'*': plate(IRON), 'north': front, 'ew': plate(IRON) + rivets(1)})
+        b.box((3, 1, 5.5), (13, 5, 6), {'*': block(BRASS), 'north': tally(spent)}, density=2)
+        for x in (5, 11):
+            b.box((x - 1.5, 6, 8.5), (x + 1.5, 14, 11.5), {'sides': turned(PORCELAIN, 'v', base=4.4), 'ends': None})
+            for y in (6, 8, 10, 12):
+                r = 2.5 if y % 4 == 0 else 2
+                sk = {'*': block(PORCELAIN, base=5), 'down': flat(PORCELAIN, 2.2)}
+                if spent and x == 5 and y in (8, 10):
+                    soot = tint(-1.6, 1, 0, 3, 1)
+                    sk = {'*': block(PORCELAIN, base=2.6) + soot, 'down': flat(PORCELAIN, 1)}
+                b.box((x - r, y, 10 - r), (x + r, y + 1, 10 + r), sk)
+            b.box((x - 2, 14, 8), (x + 2, 15, 12), {'*': block(COPPER)})
+        # a strap holds the stacks to the plate
+        b.box((3, 11, 12), (13, 12, 14), block(BRASS))
+        b.terminal(5, 16, 10, '+', stem=0, base=0), b.terminal(11, 16, 10, '-', stem=0, base=0)
+        b.terminal(1, 3, 10, 'e', 'west', stem=0, base=0)
+    m.save()
+
+
 def voltage_regulator():
     m = Machine('voltage_regulator')
     m.particle = 'create:block/brass_casing'
@@ -258,6 +297,6 @@ def notches(c):
         c.set(x, y, BAKELITE, 1.5)
 
 
-ALL = (knife_switch, fuse_box, relay, contactor, solenoid_switch, circuit_breaker, earth_leakage_breaker, voltage_regulator, field_controller)
+ALL = (knife_switch, fuse_box, relay, contactor, solenoid_switch, circuit_breaker, earth_leakage_breaker, surge_arrester, voltage_regulator, field_controller)
 if __name__ == '__main__':
     run(*ALL)

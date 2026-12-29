@@ -36,5 +36,7 @@ caption: At 10 A it runs for ever. Turn the load down to a few ohms and watch th
 
 It heats with the square of the current, so a motor's starting surge passes but a lasting overload doesn't, and a dead short goes at once.
 
+It is too slow for lightning, which is over before it has melted: that takes a [Surge Arrester](item:voltaic:surge_arrester).
+
 > [!TIP]
 > If it blows again straight away, there is a short. Look for a wire from + to − before you fit a bigger fuse.

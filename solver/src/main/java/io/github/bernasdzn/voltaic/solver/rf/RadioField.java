@@ -63,6 +63,19 @@ public final class RadioField {
     /** Atmospheric noise field at 1 MHz, V/m (peak, over a few kHz). */
     public static final double NOISE_FIELD = 15e-6;
 
+    /** How far the crackle of an ordinary flash, over the horizon, rises out of the hiss. */
+    private static final double FAR_FLASH = 25;
+    /** The same for one of 30 kA overhead: drowns whatever a set is listening to for a moment. */
+    private static final double NEAR_FLASH = 500;
+    private double flashGain;
+    private int flashTicks;
+
+    /** Lightning of {@code amps} strikes close by, {@code strokes} times in as many ticks: every set crackles with it. */
+    public void flash(double amps, int strokes) {
+        flashGain = NEAR_FLASH * amps / 30e3;
+        flashTicks = Math.max(1, strokes);
+    }
+
     /** A board's aerial in the field. */
     public final class Station {
         final Circuit circuit;
@@ -85,6 +98,8 @@ public final class RadioField {
         double tickStartPhase;
         double noise;
         double crackleAt = Double.NaN;
+        /** How far that crackle rises out of the hiss. */
+        double crackleGain = FAR_FLASH;
         int pin = -1;
         double lastEmf;
         /** Game time less board time when it first listened (see {@link RadioField#listen}). */
@@ -204,7 +219,7 @@ public final class RadioField {
                 return 1;
             }
             double age = game - crackleAt;
-            return 1 + 25 * Math.exp(-age / 1.5e-3);
+            return 1 + crackleGain * Math.exp(-age / 1.5e-3);
         }
     }
 
@@ -299,6 +314,7 @@ public final class RadioField {
                 listen(r, r.recordedTo, tickLength);
             }
         }
+        flashTicks = Math.max(0, flashTicks - 1);
     }
 
     private void listen(Station r, double end, double tickLength) {
@@ -334,7 +350,12 @@ public final class RadioField {
         if (!Double.isNaN(r.crackleAt) && end - r.crackleAt > 0.02) {
             r.crackleAt = Double.NaN;
         }
-        if (Double.isNaN(r.crackleAt) && hash(r.seed, tick) % 7 == 0) {
+        if (flashTicks > 0) {
+            // the same instant for everyone: this one is close
+            r.crackleAt = end + (hash(41, tick) & 1023) / 1024.0 * tickLength;
+            r.crackleGain = flashGain;
+        } else if (Double.isNaN(r.crackleAt) && hash(r.seed, tick) % 7 == 0) {
+            r.crackleGain = FAR_FLASH;
             r.crackleAt = end + (hash(r.seed + 1, tick) & 1023) / 1024.0 * tickLength;
         }
         // retune a receiver onto the station it is tuned to, unless it carries its own oscillation

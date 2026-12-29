@@ -24,6 +24,7 @@ public final class VoltaicConfig {
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.BooleanValue CABLE_BURNOUT;
     public static final ModConfigSpec.DoubleValue BURNOUT_TEMPERATURE;
+    public static final ModConfigSpec.BooleanValue LIGHTNING_SURGES;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -33,6 +34,9 @@ public final class VoltaicConfig {
         BURNOUT_TEMPERATURE = b
             .comment("Conductor temperature (°C) at which a cable's insulation burns through.")
             .defineInRange("burnoutTemperature", 300.0, 120.0, 1000.0);
+        LIGHTNING_SURGES = b
+            .comment("Whether lightning sends surges down the wires it hits or passes near, which burn what isn't protected.")
+            .define("lightningSurges", true);
         SPEC = b.build();
     }
 

@@ -270,6 +270,12 @@ public final class VoltaicBlockEntityTypes {
         .validBlocks(VoltaicBlocks.EARTH_LEAKAGE_BREAKER)
         .register();
 
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.surge.SurgeArresterBlockEntity> SURGE_ARRESTER =
+        REGISTRATE.blockEntity("surge_arrester", io.github.bernasdzn.voltaic.content.surge.SurgeArresterBlockEntity::new)
+            .validBlocks(VoltaicBlocks.SURGE_ARRESTER)
+            .renderer(() -> io.github.bernasdzn.voltaic.client.render.SurgeArresterRenderer::new)
+            .register();
+
     public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.fieldcontrol.VoltageRegulatorBlockEntity> VOLTAGE_REGULATOR =
         REGISTRATE.blockEntity("voltage_regulator", io.github.bernasdzn.voltaic.content.fieldcontrol.VoltageRegulatorBlockEntity::new)
             .validBlocks(VoltaicBlocks.VOLTAGE_REGULATOR)

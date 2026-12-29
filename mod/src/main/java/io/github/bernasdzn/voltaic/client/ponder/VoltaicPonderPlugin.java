@@ -51,6 +51,7 @@ public class VoltaicPonderPlugin implements PonderPlugin {
         scene(h, "protection/circuit_breaker", VoltaicPonderScenes::circuitBreaker, "circuit_breaker");
         scene(h, "control/resistor_bank", VoltaicPonderScenes::resistorBank, "resistor_bank", "dc_motor");
         scene(h, "protection/earthing", VoltaicPonderScenes::earthing, "earth_leakage_breaker", "earth_stake");
+        scene(h, "protection/lightning", VoltaicPonderScenes::lightning, "surge_arrester", "earth_stake");
         scene(h, "control/voltage_regulator", VoltaicPonderScenes::voltageRegulator, "voltage_regulator", "dynamo");
         scene(h, "control/ward_leonard", VoltaicPonderScenes::wardLeonard, "field_controller", "dc_motor");
         scene(h, "control/relay", VoltaicPonderScenes::relay, "solenoid_switch", "relay", "contactor");

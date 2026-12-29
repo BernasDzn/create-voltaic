@@ -248,6 +248,12 @@ public class ElectromagnetDevice extends Device implements FaceMagnetDevice {
         apply();
     }
 
+    /** Burns the windings open now (a surge went through their insulation). */
+    public void burnOut() {
+        burnt = true;
+        apply();
+    }
+
     public boolean isBurnt() {
         return burnt;
     }

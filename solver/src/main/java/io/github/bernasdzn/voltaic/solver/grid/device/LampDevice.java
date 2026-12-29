@@ -99,6 +99,14 @@ public class LampDevice extends TwoTerminalDevice<Lamp> {
         return burnt;
     }
 
+    /** Burns the filament through now (a surge did). */
+    public void burnOut() {
+        burnt = true;
+        if (element != null) {
+            element.breakFilament();
+        }
+    }
+
     /** Relative light output over the last tick, 1.0 at rated voltage. */
     public double brightness() {
         return brightness;

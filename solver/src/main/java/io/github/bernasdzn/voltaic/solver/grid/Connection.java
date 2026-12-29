@@ -95,6 +95,27 @@ public final class Connection {
         this.temperatureC = temperatureC;
     }
 
+    /**
+     * Heats the wire at once by a current too short for it to lose any of it, whose square summed
+     * over time is {@code i2t} (A&sup2;s): a surge. Copper resists more the hotter it gets, so the
+     * last kelvins come faster than the first. Between ticks only.
+     */
+    public void heat(double i2t) {
+        double perSquare = Wire.COPPER_RESISTIVITY / (COPPER_HEAT * Math.pow(gauge.crossSectionMm2 * 1e-6, 2));
+        double alpha = Wire.TEMPERATURE_COEFFICIENT;
+        double before = 1 + alpha * (temperatureC - Wire.AMBIENT_C);
+        double after = before * Math.exp(Math.min(20, alpha * perSquare * i2t));
+        temperatureC = Math.min(HOTTEST, Wire.AMBIENT_C + (after - 1) / alpha);
+        if (element != null) {
+            element.setTemperatureC(temperatureC);
+        }
+    }
+
+    /** Joules that warm a cubic metre of copper by a kelvin. */
+    private static final double COPPER_HEAT = 3.45e6;
+    /** Copper has gone off as vapour by then, &deg;C. */
+    private static final double HOTTEST = 2562;
+
     public boolean isOverheated() {
         return temperatureC > gauge.maxTemperatureC;
     }

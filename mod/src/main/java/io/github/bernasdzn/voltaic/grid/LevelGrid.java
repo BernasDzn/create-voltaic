@@ -235,6 +235,11 @@ public final class LevelGrid extends SavedData {
 
     // ---- buses -----------------------------------------------------------------
 
+    /** Lightning close by: every radio set in the dimension crackles with it. */
+    public void crackle(double amps, int strokes) {
+        boards.radio().flash(amps, strokes);
+    }
+
     /** The boards, screens and keyboards that are plugged together. */
     public Buses buses() {
         return buses;
@@ -268,7 +273,7 @@ public final class LevelGrid extends SavedData {
     }
 
     /** Drops the wire of a cable that came off at {@code pos} (a busbar is part of the structure). */
-    void dropCable(CableLink cable, BlockPos pos) {
+    public void dropCable(CableLink cable, BlockPos pos) {
         if (level != null && !cable.busbar()) {
             Block.popResource(level, pos, new ItemStack(VoltaicItems.spool(cable.gauge()), VoltaicItems.spoolsFor(cable.length())));
         }
@@ -411,12 +416,18 @@ public final class LevelGrid extends SavedData {
             if (!level.isLoaded(w.a) || !level.isLoaded(w.b)
                 || !(level.getBlockState(w.a).getBlock() instanceof ElectricalBlock)
                 || !(level.getBlockState(w.b).getBlock() instanceof ElectricalBlock)
-                || device(w.a) == null || device(w.b) == null || !tryConnect(w)) {
+                || !ready(w.a) || !ready(w.b) || !tryConnect(w)) {
                 if (now - w.since < PENDING_TICKS) {
                     pending.add(w);
                 }
             }
         }
+    }
+
+    /** Whether the block has its device: its block entity sees to that, or a wire's coming if it has none (a lightning rod). */
+    private boolean ready(BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return (state.hasBlockEntity() ? device(pos) : ensureDevice(pos, state)) != null;
     }
 
     private boolean tryConnect(PendingWire w) {
@@ -535,6 +546,7 @@ public final class LevelGrid extends SavedData {
         long waited = System.nanoTime() - t0;
         boards.beginTick();
         load = new Load(waited, boards.waitNanos(), boards.swapNanos(), 0, 0);
+        io.github.bernasdzn.voltaic.content.surge.Lightning.service(level, this, SOLVER);
         Runnable look = whenIdle;
         if (look != null) {
             look.run();

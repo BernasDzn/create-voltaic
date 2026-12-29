@@ -1,0 +1,22 @@
+{
+  "parent": "voltaic:block/surge_arrester",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        1.55,
+        -0.77,
+        0
+      ],
+      "scale": [
+        0.625,
+        0.625,
+        0.625
+      ]
+    }
+  }
+}

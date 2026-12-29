@@ -5,7 +5,7 @@ group: earth
 order: 1
 summary: Join your network and your machines' frames to the ground, so a fault trips something instead of waiting for you.
 tags: ground, earth, stake, frame, fault, shock, neutral, insulation, leakage
-see: wiring/earth_leakage_breaker, fix/shock
+see: wiring/earth_leakage_breaker, wiring/lightning, fix/shock
 terminals:
   post: The rod. What it touches decides its resistance.
 ---
@@ -47,7 +47,7 @@ caption: Break the insulation without the earth wire: the frame sits at mains vo
 
 ## Earth one point of the supply
 
-Wire the − of your dynamo, or one side of your transformer's low winding, to a stake. That carries no current: it only ties your network to the ground's voltage. Leave it out and the *first* fault does nothing, which is safe until there is a second one on the other wire.
+Wire the − of your dynamo, or one side of your transformer's low winding, to a stake. That carries no current: it only ties your network to the ground's voltage. Leave it out and the *first* fault does nothing, which is safe until there is a second one on the other wire. It also leaves a line in the open to every [thunderstorm](guide:wiring/lightning).
 
 ## A good stake
 

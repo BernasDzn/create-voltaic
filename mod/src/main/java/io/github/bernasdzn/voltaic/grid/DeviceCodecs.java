@@ -307,6 +307,26 @@ public final class DeviceCodecs {
                 return d;
             }),
 
+        new Codec<>("surge_arrester", io.github.bernasdzn.voltaic.solver.grid.device.ArresterDevice.class, (d, t) -> {
+            t.putDouble("V", d.rating());
+            t.putInt("Surges", d.surges());
+            t.putDouble("Last", d.lastSurge());
+            t.putDouble("Greatest", d.greatestSurge());
+            for (int p = 0; p < 2; p++) {
+                t.putString("Stack" + p, d.stack(p).name());
+                t.putDouble("Wear" + p, d.wear(p));
+                t.putDouble("T" + p, d.temperature(p));
+            }
+        }, (id, t) -> {
+            var d = new io.github.bernasdzn.voltaic.solver.grid.device.ArresterDevice(id, t.getDouble("V"));
+            d.restoreCounter(t.getInt("Surges"), t.getDouble("Last"), t.getDouble("Greatest"));
+            for (int p = 0; p < 2; p++) {
+                d.restore(p, io.github.bernasdzn.voltaic.solver.grid.device.ArresterDevice.Stack.valueOf(t.getString("Stack" + p)),
+                    t.getDouble("Wear" + p), t.getDouble("T" + p));
+            }
+            return d;
+        }),
+
         new Codec<>("earth_electrode", EarthElectrodeDevice.class, (d, t) -> {
             t.putDouble("X", d.x());
             t.putDouble("Y", d.y());

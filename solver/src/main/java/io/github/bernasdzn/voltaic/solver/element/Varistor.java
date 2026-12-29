@@ -40,6 +40,7 @@ public class Varistor extends Element {
     private double lastG = LEAK;
     private double current;
     private boolean shorted;
+    private boolean cut;
 
     public Varistor(int a, int b, double varistorVoltage) {
         super(a, b);
@@ -59,6 +60,12 @@ public class Varistor extends Element {
         requestRestamp();
     }
 
+    /** Takes it out of the circuit for good (an arrester whose disconnector has blown). */
+    public void cutOut() {
+        cut = true;
+        requestRestamp();
+    }
+
     @Override
     public boolean isNonLinear() {
         return true;
@@ -72,6 +79,11 @@ public class Varistor extends Element {
     @Override
     protected void doStep(Stamper s, Iteration it) {
         double v = volts(0) - volts(1);
+        if (cut) {
+            s.stampConductance(node(0), node(1), LEAK);
+            current = LEAK * v;
+            return;
+        }
         if (shorted) {
             s.stampResistor(node(0), node(1), SHORTED);
             current = v / SHORTED;

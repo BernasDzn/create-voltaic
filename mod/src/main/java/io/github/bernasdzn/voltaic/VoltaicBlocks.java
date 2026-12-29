@@ -450,6 +450,15 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.surge.SurgeArresterBlock> SURGE_ARRESTER =
+        REGISTRATE.block("surge_arrester", io.github.bernasdzn.voltaic.content.surge.SurgeArresterBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.COLOR_GRAY).noOcclusion().strength(2.0f).sound(SoundType.STONE))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     public static final BlockEntry<io.github.bernasdzn.voltaic.content.radio.RadioJunctionBlock> EARTH_STAKE =
         REGISTRATE.block("earth_stake", io.github.bernasdzn.voltaic.content.radio.RadioJunctionBlock::earthStake)
             .initialProperties(SharedProperties::softMetal)

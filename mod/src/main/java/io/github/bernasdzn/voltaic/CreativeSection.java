@@ -51,7 +51,7 @@ public enum CreativeSection {
         VoltaicBlocks.POWER_TRANSFORMER, VoltaicBlocks.RECTIFIER, VoltaicBlocks.LEAD_ACID_BATTERY,
         VoltaicBlocks.NICKEL_IRON_BATTERY, VoltaicBlocks.CAPACITOR_BANK)),
     SWITCHES(s -> s.add(VoltaicBlocks.KNIFE_SWITCH, VoltaicBlocks.FUSE_BOX, VoltaicItems.FUSE,
-        VoltaicBlocks.CIRCUIT_BREAKER, VoltaicBlocks.EARTH_LEAKAGE_BREAKER, VoltaicBlocks.RELAY,
+        VoltaicBlocks.CIRCUIT_BREAKER, VoltaicBlocks.EARTH_LEAKAGE_BREAKER, VoltaicBlocks.SURGE_ARRESTER, VoltaicBlocks.RELAY,
         VoltaicBlocks.CONTACTOR, VoltaicBlocks.SOLENOID_SWITCH)),
     LOADS(s -> {
         s.add(VoltaicBlocks.INCANDESCENT_LAMP);

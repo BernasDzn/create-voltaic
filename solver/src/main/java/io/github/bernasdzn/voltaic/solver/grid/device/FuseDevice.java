@@ -67,6 +67,14 @@ public class FuseDevice extends TwoTerminalDevice<Fuse> {
         return Domain.ANY;
     }
 
+    /** Melts it by {@code i2t} more ampere-squared seconds at once (a surge went through it). */
+    public void heat(double i2t) {
+        if (!blown) {
+            double h = heat + i2t;
+            restore(h, h >= Fuse.DEFAULT_MELT_SECONDS * rating * rating);
+        }
+    }
+
     /** Puts in a fresh fuse. */
     public void replace() {
         restore(0, false);

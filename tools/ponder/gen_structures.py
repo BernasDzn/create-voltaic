@@ -259,6 +259,15 @@ def _():
             (4, 1, 3): V + 'earth_leakage_breaker[face=floor,facing=north,open=true,tripped=false]',
             (1, 1, 2): V + 'dc_motor[facing=west]', (0, 1, 2): C + 'shaft[axis=x]', (1, 1, 5): V + 'earth_stake'}
 
+@scene('protection/lightning', (9, 6, 7))
+def _():
+    wood = 'minecraft:stripped_spruce_log'
+    return {(8, 1, 2): C + 'creative_motor[facing=west]', (7, 1, 2): V + 'dynamo[facing=west]', (7, 1, 4): V + 'earth_stake',
+            (5, 1, 2): wood, (5, 2, 2): wood, (5, 3, 2): V + 'wire_connector[facing=up]',
+            (2, 1, 2): V + 'electric_heater[facing=north]', (1, 1, 2): 'create:andesite_casing',
+            (1, 1, 1): V + 'surge_arrester[face=wall,facing=north,spent=false]', (0, 1, 3): V + 'earth_stake',
+            (4, 1, 5): wood, (4, 2, 5): wood, (4, 3, 5): 'minecraft:lightning_rod[facing=up]', (2, 1, 5): V + 'earth_stake'}
+
 @scene('machines/electromagnet', (7, 4, 5))
 def _():
     return {(3, 1, 2): C + 'depot', (3, 2, 2): V + 'electromagnet[facing=down]',
