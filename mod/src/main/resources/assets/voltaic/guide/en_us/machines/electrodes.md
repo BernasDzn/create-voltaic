@@ -10,7 +10,7 @@ terminals:
   +: Red cap, on the front bar. The copper anodes hang from it.
   -: Blue cap, on the back bar. The iron cathodes.
 ---
-Put it on top of a basin and give it **DC**. What moves the metal is charge: every coulomb carries the same amount, so more amps means faster work. At 120 V a working cell takes about 42 A, or 5 kW.
+Put it on top of a basin and give it **DC**. What moves the metal is charge: every coulomb carries the same amount, so more amps means faster work. At 120 V a working cell takes about 42 A, or 5 kW. That is more than a dynamo has, so run it off a [battery](item:voltaic:lead_acid_battery) on medium wire or heavier: a board's plating takes less than a fiftieth of its charge.
 
 ```rig
 block: src creative_dc_source[face=floor,facing=south] 0 0 1 voltage=120

@@ -9,10 +9,10 @@ terminals:
   +: Red cap. Charges when the circuit holds it above the battery's own voltage, feeds the circuit when it is below.
   -: Blue cap.
 ---
-Put one across your dynamo's output. While the shaft turns, the battery fills; when it stops, the battery takes over without a flicker.
+Put one across your dynamo's output, and turn the dynamo's rheostat up to 132 V: at 120 V nothing would flow in. While the shaft turns, the battery fills; when it stops, the battery takes over without a flicker.
 
 ```rig
-block: dyn dynamo[facing=south] 0 0 0 rpm=128
+block: dyn dynamo[facing=south] 0 0 0 rpm=128 rheostat=1.1
 block: rec knife_switch[facing=east] 2 0 0
 block: bat lead_acid_battery[facing=south] 4 0 0 charge=50
 block: lamp incandescent_lamp[facing=up,bulb=120v_100w] 6 0 0
@@ -22,7 +22,7 @@ wire: bat.+ lamp.+
 wire: lamp.- bat.-
 wire: bat.- dyn.-
 toggle: rec.closed | Dynamo switch
-slider: dyn.rpm 0..160 = 140 | Shaft speed, RPM
+slider: dyn.rpm 0..160 = 128 | Shaft speed, RPM
 read: -bat.amps | Into the battery, A
 read: bat.volts | Battery
 read: bat.charge | Charge, %

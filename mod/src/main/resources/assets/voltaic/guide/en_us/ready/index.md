@@ -34,6 +34,17 @@ The circuit diagram has a frame for each board, with a line or two on what that 
 2. Load it at Create's **Schematic Table** onto an Empty Schematic.
 3. Place it with the schematic in hand, then print it: in creative with the schematic's own *Print* tool, in survival with a [Schematicannon](guide:create/schematics). Wires and boards come with it.
 
+## Building one in survival
+
+- **The boards.** The cannon takes a finished [Circuit Card](item:voltaic:circuit_card) for every board. Their drawings are in the drafting table's saved layouts, under *Machines*: [make them](guide:boards/fabrication) from there. One photomask serves for all boards that look alike; their colours, labels and programs come out of the schematic.
+- **The supply.** No cannon has a creative source or a creative motor to print. Turn on its **Skip Missing Blocks**, and bring your own power to the wires that were left out:
+
+| Machine wants | Take |
+|---|---|
+| 12 V | a [Thermopile](item:voltaic:thermopile) on a campfire, up to 9 W |
+| 5 V | the same, through the **5 V Supply** among the saved layouts, group *Power*. More than half an ampere: the **Regulator Card** of the Voltaic-65, on a [dynamo that turns slowly](guide:power/dynamo#feeding-the-field-yourself) |
+| 120 V | a [Dynamo](item:voltaic:dynamo) or a battery |
+
 An operator can skip all that: `/place template voltaic:machines/quiz`, with the machine's name at the end.
 
 ## Starting one

@@ -54,4 +54,4 @@ A bulb lasts 1000 in-game hours at its rated voltage, about 14 hours of play. Li
 | 20 % over | 100 h |
 | double | seconds |
 
-A bulb you take out keeps its wear. A [Burnt-out Bulb](item:voltaic:burnt_out_bulb) goes back into brass and iron nuggets in the crushing wheels.
+A bulb you take out keeps its wear. A [Burnt-out Bulb](item:voltaic:burnt_out_bulb) goes back into copper and iron nuggets in the crushing wheels.

@@ -18,7 +18,7 @@ A computer is a row of boards on one [bus](guide:computers/backplane). Where the
 | Memory | a [RAM](guide:parts/ram), chosen while A15 is low and PHI2 high |
 | Program | an [EPROM](guide:parts/eprom) with `BASIC` in it, and a [decoder](guide:parts/decoder_3to8) that pulls /IO low for $8000 to $8FFF, and /EXT for $9000 to $9FFF |
 
-With a [screen](guide:computers/led_screen), a [keyboard](guide:computers/keyboard) and 5 V it says `READY.` For the 5 V, the **Regulator Card** among the saved layouts takes anything from 8 to 15 V, such as a [dynamo](item:voltaic:dynamo) that turns slowly, and gives three amperes. The boards for outputs, inputs, tape and lamps are extra. BASIC looks which screen there is, and does without a tape board.
+With a [screen](guide:computers/led_screen), a [keyboard](guide:computers/keyboard) and 5 V it says `READY.` For the 5 V, the **Regulator Card** among the saved layouts takes anything from 8 to 15 V, and gives three amperes. A [dynamo](item:voltaic:dynamo) turning at 12 RPM makes that, with **F+** and **F−** on your 120 V line: so slow, it can't excite itself. The boards for outputs, inputs, tape and lamps are extra. BASIC looks which screen there is, and does without a tape board.
 
 All of the Voltaic-65's boards are in the drafting table's saved layouts, under *Machines*, to use as they are or to change.
 

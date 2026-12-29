@@ -15,4 +15,4 @@ A Create schematic keeps:
 
 What a block *holds* stays behind: batteries come out new and magnets empty. Wires that lead out of the copied area are left off.
 
-It works with creative **Print**, with a **schematicannon** (each board costs a finished card of the same design), with structure blocks and with `/clone`.
+It works with creative **Print**, with a **schematicannon** (each board costs a working card with the same parts in the same places; its colours, labels, values and programs come from the schematic), with structure blocks and with `/clone`.

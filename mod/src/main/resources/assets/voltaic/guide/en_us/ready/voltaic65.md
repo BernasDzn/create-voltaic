@@ -50,7 +50,7 @@ Try `OUT 1` and look at the lamp. Then throw the lever by the inputs and type `P
 
 - At rest it costs the server very little: BASIC waits for a key with the processor asleep. Games and long sums take more, the more the higher the clock is set. If your game slows down, turn the knob back.
 - It goes on where it was when the world is opened again.
-- To run it on your own power, take the [creative source](item:voltaic:creative_dc_source) out and bring 5 V to its two wires.
+- To run it on your own power, take the [creative source](item:voltaic:creative_dc_source) out. A **Regulator Card** in the Power Card's place wants 8 to 15 V and makes the 5 V itself: a [dynamo that turns slowly](guide:power/dynamo#feeding-the-field-yourself) gives them.
 
 ## Inside
 

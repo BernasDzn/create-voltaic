@@ -8,11 +8,11 @@
   "processing_time": 100,
   "results": [
     {
-      "chance": 0.75,
-      "id": "create:brass_nugget"
+      "chance": 0.4,
+      "id": "create:copper_nugget"
     },
     {
-      "chance": 0.5,
+      "chance": 0.4,
       "id": "minecraft:iron_nugget"
     }
   ]

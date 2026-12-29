@@ -12,7 +12,7 @@ terminals:
   field-: The other end of the field winding.
   earth: The iron frame. Wire it to earth so that a failed winding trips something.
 ---
-Turn its shaft and it makes DC. What you draw from it comes back as stress on the shaft: at a full 2.4 kW it needs a strong source behind it.
+Turn its shaft and it makes DC. What you draw from it comes back as stress on the shaft, **1 SU for every watt** and about 70 for its own field. A water wheel lights one 100 W lamp; the full 2.4 kW takes a windmill or a steam engine. [What runs what](guide:learn/first_lamp#how-much-will-it-run).
 
 ```rig
 block: _ create:creative_motor[facing=south] 0 0 -1
@@ -42,7 +42,9 @@ A dynamo needs a magnetic field to make a voltage, and a voltage to make its fie
 
 - Below about **80 RPM** the field never catches, and the dynamo gives a volt or two.
 - **Hold right-click on it and drag** to set its field [rheostat](term:rheostat), from 96 to 144 V at 128 RPM.
-- Under load the voltage sags: the [armature](term:armature) drops some volts, and the lower voltage weakens the field too.
+- Which way the shaft turns makes no difference. + stays +.
+- Ask for more than the shaft has and it **slips**: the voltage sags until the load takes no more than there is. The shaft itself keeps turning.
+- Under load the voltage sags a little anyway: the [armature](term:armature) drops some volts, and the lower voltage weakens the field too.
 
 ```curve
 block: dyn dynamo[facing=south] 0 0 0 rpm=128
@@ -59,4 +61,4 @@ caption: Heavier loads are to the right. The voltage falls, then the field lets 
 
 ## Feeding the field yourself
 
-Wire anything to F+ or F− and the links come off: the field now takes only what you give it. That is how a [Voltage Regulator](item:voltaic:voltage_regulator) holds the output steady, and how a [Field Controller](item:voltaic:field_controller) turns a dynamo and a motor into a [Ward Leonard drive](guide:builds/ward_leonard).
+Wire anything to F+ or F− and the links come off: the field now takes only what you give it. That is how a [Voltage Regulator](item:voltaic:voltage_regulator) holds the output steady, how a dynamo that turns far too slowly to excite itself still makes a few steady volts (at 12 RPM, with its field on a 120 V line, about 12 V for [circuit boards](guide:learn/first_board#power-for-it)), and how a [Field Controller](item:voltaic:field_controller) turns a dynamo and a motor into a [Ward Leonard drive](guide:builds/ward_leonard).

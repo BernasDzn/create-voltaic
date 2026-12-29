@@ -38,7 +38,7 @@ Set the board's supply voltage at the top. 12 V to begin with, 120 V to run stra
 
 ## Saving
 
-The **disk** (or **Ctrl+S**) keeps the layout on your computer under the board's name, as a `.pcb` file in the `pcb_layouts` folder of your game folder. The **folder** above it opens the saved layouts with a picture of each: yours, then the ones that come with the mod, for radio, logic, computers and sensors. They all work as they are, and they are good to take apart.
+The **disk** (or **Ctrl+S**) keeps the layout on your computer under the board's name, as a `.pcb` file in the `pcb_layouts` folder of your game folder. The **folder** above it opens the saved layouts with a picture of each: yours, then the ones that come with the mod, for power, logic, radio, computers and sensors, and every board inside the [machines to print](guide:ready). They all work as they are, and they are good to take apart.
 
 Right-click the table with a card, a board or a mask to copy its design onto it.
 

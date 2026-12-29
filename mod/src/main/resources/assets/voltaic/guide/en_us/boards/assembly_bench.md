@@ -12,6 +12,6 @@ terminals:
 ---
 **Right-click** with parts to fill its tray, and with a masked board to put it in the jig. With no board in, an empty hand takes parts back. It tells you what it is short of.
 
-The solder has to reach 230 °C first, so let it warm up. Solder that isn't hot leaves bad joints.
+The solder has to reach 230 °C first, and the pot only heats with a board in the jig. Give it a minute. Solder that isn't hot leaves bad joints.
 
 A [mechanical arm](guide:create/automation) or a funnel can keep the tray full.

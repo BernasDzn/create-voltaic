@@ -15,6 +15,8 @@ Measure at the **machine**, not at the source, while it is running.
 | right | low | the wire: too thin, too long. Use a thicker one, or [more volts](guide:principles/lines) |
 | right | right | the machine: too much on its shaft, or not built for this voltage |
 
+**The dynamo's goggles say it is slipping.** The load asks for more than the shaft has: 1 W takes 1 SU, and a water wheel has 256. Put more behind the shaft, take something off, or let a [battery](guide:learn/store) carry the peaks.
+
 **It dims when something else starts.** Motors gulp when they start, and a dynamo's own field sags with its voltage. A battery beside it carries the gulp, and a [Voltage Regulator](item:voltaic:voltage_regulator) holds the field.
 
 **The battery reads 120 V and yet nothing runs.** An empty battery still shows its voltage until you ask it for current. Look at its charge.

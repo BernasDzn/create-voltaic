@@ -43,6 +43,7 @@ caption: Two batteries, two circuits. A few milliamps on the left switch the lam
 ```
 
 - It pulls in at about 70 % of the coil's voltage and lets go at about 35 %. In between it stays where it was, so it never chatters.
-- **Hold right-click on it and drag** to change the contact between **normally open** and **normally closed**.
+- **Hold right-click on it and drag** to set the contact to **normally open**, **normally closed** or **cut-out**.
+- A **cut-out** belongs between a dynamo and its battery. It closes only while its line side stands above its load side, and half an amp flowing back opens it. [How to wire one](guide:builds/charging).
 - Overload the contact and it can **weld shut**. **Sneak-right-click with an empty hand** files it apart.
 - It gives redstone 15 while pulled in. A comparator reads the coil current.
