@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "RSR",
+    "RCR",
+    "WGW"
+  ],
+  "key": {
+    "R": {
+      "item": "voltaic:signal_relay"
+    },
+    "S": {
+      "item": "create:shaft"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    },
+    "W": {
+      "item": "voltaic:copper_wire_light"
+    },
+    "G": {
+      "item": "create:cogwheel"
+    }
+  },
+  "result": {
+    "id": "voltaic:line_selector",
+    "count": 1
+  }
+}

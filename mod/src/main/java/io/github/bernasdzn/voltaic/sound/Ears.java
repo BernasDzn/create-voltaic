@@ -18,8 +18,6 @@
 package io.github.bernasdzn.voltaic.sound;
 
 import io.github.bernasdzn.voltaic.Voltaic;
-import io.github.bernasdzn.voltaic.content.board.BoardSounds;
-import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
 import io.github.bernasdzn.voltaic.network.EarsPayload;
 import io.github.bernasdzn.voltaic.network.ListenPayload;
 import java.util.HashMap;
@@ -61,14 +59,14 @@ public final class Ears {
     /** Someone else takes over only when nearer by this much, so that two players don't pass it to and fro, blocks. */
     private static final double NEARER = 8;
 
-    private static final Map<CircuitBoardBlockEntity, UUID> LISTENERS = new WeakHashMap<>();
+    private static final Map<Microphone, UUID> LISTENERS = new WeakHashMap<>();
     /** The microphones each player's game was told to listen for. */
     private static final Map<UUID, Set<BlockPos>> TOLD = new HashMap<>();
 
     private Ears() {}
 
     /** Whether a player's game listens for this microphone. */
-    public static boolean listensFor(CircuitBoardBlockEntity microphone) {
+    public static boolean listensFor(Microphone microphone) {
         return LISTENERS.containsKey(microphone);
     }
 
@@ -78,8 +76,8 @@ public final class Ears {
             return;
         }
         Map<UUID, Set<BlockPos>> now = new HashMap<>();
-        LISTENERS.keySet().retainAll(new HashSet<>(BoardSounds.microphones()));
-        for (CircuitBoardBlockEntity be : BoardSounds.microphones()) {
+        LISTENERS.keySet().retainAll(new HashSet<>(Microphones.microphones()));
+        for (Microphone be : Microphones.microphones()) {
             ServerPlayer nearest = be.isRemoved() || !(be.getLevel() instanceof ServerLevel level) ? null : nearest(level, be);
             if (nearest == null) {
                 LISTENERS.remove(be);
@@ -97,7 +95,7 @@ public final class Ears {
         }
     }
 
-    private static ServerPlayer nearest(ServerLevel level, CircuitBoardBlockEntity be) {
+    private static ServerPlayer nearest(ServerLevel level, Microphone be) {
         Vec3 at = Vec3.atCenterOf(be.getBlockPos());
         UUID before = LISTENERS.get(be);
         ServerPlayer best = null;
@@ -117,8 +115,8 @@ public final class Ears {
 
     /** What a player's game made out at a microphone, in pascals. */
     public static void overheard(ServerPlayer player, BlockPos at, float[] pascals) {
-        for (Map.Entry<CircuitBoardBlockEntity, UUID> e : LISTENERS.entrySet()) {
-            CircuitBoardBlockEntity be = e.getKey();
+        for (Map.Entry<Microphone, UUID> e : LISTENERS.entrySet()) {
+            Microphone be = e.getKey();
             if (e.getValue().equals(player.getUUID()) && be.getBlockPos().equals(at) && be.getLevel() == player.level()) {
                 Voices.overheard(be, pascals);
                 return;

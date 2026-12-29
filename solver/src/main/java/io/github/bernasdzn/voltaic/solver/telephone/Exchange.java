@@ -32,10 +32,17 @@ public final class Exchange {
 
     private Exchange() {}
 
-    /** Puts them together to one exchange. The networks they are in have to be made anew after it. */
+    /** Puts them together to one exchange. Of two with the same number the later one gets a free one. The networks they
+     * are in have to be made anew after it (see {@link io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid#relink}). */
     public static Exchange of(Collection<LineSelectorDevice> selectors) {
         Exchange exchange = new Exchange();
-        exchange.selectors = new ArrayList<>(selectors);
+        exchange.selectors = new ArrayList<>();
+        for (LineSelectorDevice s : selectors) {
+            if (exchange.line(s.number()) != null) {
+                s.setNumber(exchange.freeNumber());
+            }
+            exchange.selectors.add(s);
+        }
         exchange.selectors.sort(java.util.Comparator.comparingLong(LineSelectorDevice::id));
         for (LineSelectorDevice s : exchange.selectors) {
             s.exchange = exchange;
@@ -48,7 +55,7 @@ public final class Exchange {
     }
 
     /** Whose line has this number, or null. */
-    LineSelectorDevice line(int number) {
+    public LineSelectorDevice line(int number) {
         for (LineSelectorDevice s : selectors) {
             if (s.number() == number) {
                 return s;

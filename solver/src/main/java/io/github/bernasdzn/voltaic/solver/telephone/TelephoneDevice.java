@@ -18,7 +18,6 @@
 package io.github.bernasdzn.voltaic.solver.telephone;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
-import io.github.bernasdzn.voltaic.solver.board.Audio;
 import io.github.bernasdzn.voltaic.solver.element.Capacitor;
 import io.github.bernasdzn.voltaic.solver.element.Inductor;
 import io.github.bernasdzn.voltaic.solver.element.Resistor;
@@ -54,7 +53,7 @@ public class TelephoneDevice extends Device {
 
     private final Dial dial = new Dial();
     private final Bell bell = new Bell();
-    private final Audio audio = new Audio(LOUD_AMPS, true);
+    private final Earpiece heard = new Earpiece(LOUD_AMPS);
     private final List<float[]> toHear = new ArrayList<>();
     private boolean offHook;
     private LineContact contact;
@@ -172,7 +171,7 @@ public class TelephoneDevice extends Device {
             hush.setClosed(dial.holes() > 0);
         }
         if (offHook) {
-            audio.sample(dt, earpiece.current());
+            heard.sample(dt, earpiece.current(), microphone.pressure());
         }
         if (!offHook || !bell.isStill()) {
             bell.step(ringer.current(), dt);
@@ -194,9 +193,9 @@ public class TelephoneDevice extends Device {
         chargedCoupling = coupling.voltageDiff();
     }
 
-    /** What the earpiece sounded like since the last call, -1..1 of its loudest. */
+    /** What the earpiece sounded like since the last call, -1..1 of its loudest, without the speaker's own voice (see {@link Earpiece}). */
     public float[] takeAudio() {
-        return audio.take();
+        return heard.take();
     }
 
     /** What the bell sounded like since the last call; empty when it was still. */

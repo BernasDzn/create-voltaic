@@ -20,6 +20,8 @@ package io.github.bernasdzn.voltaic.client;
 import com.simibubi.create.content.equipment.blueprint.BlueprintOverlayRenderer;
 import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.client.HintPanel.Line;
+import io.github.bernasdzn.voltaic.content.telephone.TelephoneBlock;
+import io.github.bernasdzn.voltaic.content.telephone.TelephoneBlockEntity;
 import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
 import io.github.bernasdzn.voltaic.content.tools.MultimeterItem;
 import io.github.bernasdzn.voltaic.content.wire.WireCutterItem;
@@ -184,8 +186,21 @@ public final class ConnectingHandler {
             say = player.getItemInHand(hand).getItem() instanceof WireCutterItem ? CuttingHandler.show(level, player, OUTLINES)
                 : show(mc, level, player, hand);
         }
-        HintPanel.show(say);
+        HintPanel.show(say.isEmpty() ? telephone(mc) : say);
         OUTLINES.end();
+    }
+
+    /** What a click on the telephone one looks at does, once somebody has its handset. */
+    private static List<Line> telephone(Minecraft mc) {
+        if (mc.player == null || mc.player.isSpectator() || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK
+            || !(mc.level.getBlockEntity(hit.getBlockPos()) instanceof TelephoneBlockEntity phone) || phone.holder() == null && !phone.isLaid()) {
+            return List.of();
+        }
+        int digit = TelephoneBlock.digitAt(phone.getBlockState(), hit.getBlockPos(), hit.getLocation());
+        boolean mine = mc.player.getUUID().equals(phone.holder());
+        return digit >= 0 ? List.of(new Line(Component.translatable("voltaic.telephone.dial", digit), GREEN))
+            : digit == TelephoneBlock.NO_HOLE ? List.of(new Line(Component.translatable("voltaic.telephone.aim"), LABEL))
+            : mine ? List.of(new Line(Component.translatable("voltaic.telephone.hang_up"), LABEL)) : List.of();
     }
 
     private static List<Line> show(Minecraft mc, ClientLevel level, LocalPlayer player, InteractionHand hand) {

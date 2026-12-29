@@ -15,12 +15,10 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package io.github.bernasdzn.voltaic.content.board;
+package io.github.bernasdzn.voltaic.sound;
 
 import io.github.bernasdzn.voltaic.Voltaic;
-import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
 import io.github.bernasdzn.voltaic.solver.element.CarbonMicrophone;
-import io.github.bernasdzn.voltaic.sound.Ears;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -37,12 +35,12 @@ import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Carries the sounds of the world to the microphones on boards. A board with a microphone
- * keeps itself in {@link #register}; a sound played within earshot is handed to its device.
+ * Carries the sounds of the world to the microphones in it: those on boards, and in telephones off their hook. Each
+ * keeps itself in {@link #register}, and is handed the sounds played within earshot.
  */
 @EventBusSubscriber(modid = Voltaic.MOD_ID)
-public final class BoardSounds {
-    private BoardSounds() {}
+public final class Microphones {
+    private Microphones() {}
 
     /** Metres at which a sound of volume 1 stops being heard by a microphone. */
     private static final double REACH = 16;
@@ -55,15 +53,15 @@ public final class BoardSounds {
     /** Pitch 1 sounds at this frequency. */
     private static final double PITCH_HZ = 400;
 
-    private static final Map<CircuitBoardBlockEntity, Boolean> MICROPHONES =
+    private static final Map<Microphone, Boolean> MICROPHONES =
         Collections.synchronizedMap(new WeakHashMap<>());
 
-    /** Lists a board whose design has a microphone, or takes it off the list. */
-    static void register(CircuitBoardBlockEntity board, boolean listening) {
+    /** Lists a microphone that hears, or takes it off the list. */
+    public static void register(Microphone microphone, boolean listening) {
         if (listening) {
-            MICROPHONES.put(board, Boolean.TRUE);
+            MICROPHONES.put(microphone, Boolean.TRUE);
         } else {
-            MICROPHONES.remove(board);
+            MICROPHONES.remove(microphone);
         }
     }
 
@@ -91,15 +89,15 @@ public final class BoardSounds {
      * Adds a tick of real sound (a voice, a loudspeaker) to what every microphone in earshot hears.
      *
      * @param pascals pressure at one metre from {@code at}, {@link CarbonMicrophone#RATE} samples a second
-     * @param deaf    where a board stands that doesn't hear it, or null
-     * @param heard   by board, what its microphone hears so far
+     * @param deaf    where a microphone is that doesn't hear it, or null
+     * @param heard   what each microphone hears so far
      */
-    public static void heard(Level level, Vec3 at, float[] pascals, @Nullable BlockPos deaf, Map<BoardDevice, float[]> heard) {
-        for (CircuitBoardBlockEntity be : microphones()) {
+    public static void heard(Level level, Vec3 at, float[] pascals, @Nullable BlockPos deaf, Map<Microphone, float[]> heard) {
+        for (Microphone be : microphones()) {
             if (be.isRemoved() || be.getLevel() != level || be.getBlockPos().equals(deaf)) {
                 continue;
             }
-            double near = 1 / Math.max(Math.sqrt(at.distanceToSqr(Vec3.atCenterOf(be.getBlockPos()))), 0.5);
+            double near = 1 / Math.max(Math.sqrt(at.distanceToSqr(be.diaphragm())), 0.5);
             if (near >= 1 / VOICE_REACH) {
                 heard(be, pascals, (float) near, heard);
             }
@@ -107,22 +105,22 @@ public final class BoardSounds {
     }
 
     /** Adds {@code share} of a tick of real sound to what one microphone hears. */
-    public static void heard(CircuitBoardBlockEntity microphone, float[] pascals, float share, Map<BoardDevice, float[]> heard) {
+    public static void heard(Microphone microphone, float[] pascals, float share, Map<Microphone, float[]> heard) {
         float peak = 0;
         for (float p : pascals) {
             peak = Math.max(peak, Math.abs(p));
         }
-        if (peak * share < FAINTEST_PA || !(microphone.device() instanceof BoardDevice device)) {
+        if (peak * share < FAINTEST_PA) {
             return;
         }
-        float[] sum = heard.computeIfAbsent(device, d -> new float[pascals.length]);
+        float[] sum = heard.computeIfAbsent(microphone, m -> new float[pascals.length]);
         for (int i = 0; i < pascals.length; i++) {
             sum[i] += share * pascals[i];
         }
     }
 
-    /** Every loaded board with a microphone. */
-    public static List<CircuitBoardBlockEntity> microphones() {
+    /** Every loaded one that hears. */
+    public static List<Microphone> microphones() {
         synchronized (MICROPHONES) {
             return new ArrayList<>(MICROPHONES.keySet());
         }
@@ -138,12 +136,11 @@ public final class BoardSounds {
             return;
         }
         double reach = REACH * Math.max(volume, 1);
-        for (CircuitBoardBlockEntity be : microphones()) {
+        for (Microphone be : microphones()) {
             if (be.isRemoved() || be.getLevel() != level || Ears.listensFor(be)) {
                 continue;
             }
-            BlockPos bp = be.getBlockPos();
-            double d = Math.sqrt(at.distanceToSqr(bp.getX() + 0.5, bp.getY() + 0.5, bp.getZ() + 0.5));
+            double d = Math.sqrt(at.distanceToSqr(be.diaphragm()));
             if (d > reach) {
                 continue;
             }
@@ -151,9 +148,7 @@ public final class BoardSounds {
             if (p < FAINTEST_PA) {
                 continue;
             }
-            if (be.device() instanceof BoardDevice device) {
-                device.hearSound(p, PITCH_HZ * pitch);
-            }
+            be.hearSound(p, PITCH_HZ * pitch);
         }
     }
 }

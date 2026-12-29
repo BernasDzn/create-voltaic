@@ -92,6 +92,71 @@ class TelephoneTest {
         run(0.4);
     }
 
+    /** Both speak at once: what each hears is the other's voice as well as if only they spoke, and next to nothing of their own. */
+    @Test
+    void bothMaySpeakAtOnce() {
+        exchange(2, 40, 48);
+        call(phones.get(0), phones.get(1), 1, 2);
+        double[] alone = bothSpeak(0), both = bothSpeak(0.12);
+        assertTrue(both[0] < 0.1, "like one's own voice: " + both[0]);
+        assertTrue(both[1] > 0.9 * alone[1], "like the other's: " + both[1] + ", when only they speak " + alone[1]);
+    }
+
+    /** How alike what the first phone gives is to what is said into it, and into the second. */
+    private double[] bothSpeak(double loudness) {
+        java.util.Random noise = new java.util.Random(5);
+        double[] colour = new double[2];
+        java.util.List<float[]> said = new java.util.ArrayList<>(), heard = new java.util.ArrayList<>();
+        phones.forEach(TelephoneDevice::takeAudio);
+        for (int tick = 0; tick < 120; tick++) {
+            for (int p = 0; p < 2; p++) {
+                float[] voice = new float[400];
+                double loud = (p == 0 ? loudness : 0.12) * Math.max(0, Math.sin(tick * (p == 0 ? 0.31 : 0.43)));
+                for (int i = 0; i < 400; i++) {
+                    colour[p] += 0.4 * (noise.nextGaussian() - colour[p]);
+                    voice[i] = (float) (loud * colour[p]);
+                }
+                phones.get(p).hear(voice);
+                said.add(voice);
+            }
+            run(DT);
+            heard.add(phones.get(0).takeAudio());
+            phones.get(1).takeAudio();
+        }
+        float[] at = join(heard, 0, 1);
+        return new double[] {likeness(join(said, 0, 2), at), likeness(join(said, 1, 2), at)};
+    }
+
+    /** Every {@code of}th piece from {@code first} on, of the last two thirds. */
+    private static float[] join(java.util.List<float[]> pieces, int first, int of) {
+        java.util.List<Float> all = new java.util.ArrayList<>();
+        for (int k = first + pieces.size() / 3 / of * of; k < pieces.size(); k += of) {
+            for (float v : pieces.get(k)) {
+                all.add(v);
+            }
+        }
+        float[] out = new float[all.size()];
+        for (int k = 0; k < out.length; k++) {
+            out[k] = all.get(k);
+        }
+        return out;
+    }
+
+    /** The best correlation of the two within 4 ms. */
+    private static double likeness(float[] a, float[] b) {
+        double best = 0;
+        for (int lag = -32; lag <= 32; lag++) {
+            double ab = 0, aa = 0, bb = 0;
+            for (int k = 32; k < Math.min(a.length, b.length) - 32; k++) {
+                ab += a[k] * b[k + lag];
+                aa += a[k] * a[k];
+                bb += b[k + lag] * b[k + lag];
+            }
+            best = Math.max(best, Math.abs(ab) / Math.sqrt(aa * bb + 1e-30));
+        }
+        return best;
+    }
+
     /** Speaks a tone into {@code from} for a while, and tells how loud each phone hears it: RMS of its loudest. */
     private double[] talk(TelephoneDevice from, double pascals, double hz, double seconds) {
         double[] sum = new double[phones.size()];
@@ -172,7 +237,7 @@ class TelephoneTest {
             double[] there = talk(one, 0.1, hz, 1), back = talk(three, 0.1, hz, 1);
             assertTrue(there[2] > 0.02, hz + " Hz comes through at " + there[2]);
             assertEquals(there[2], back[0], 0.1 * there[2]);
-            assertTrue(there[0] < 0.45 * there[2], "hears itself at " + there[0] + " of " + there[2]);
+            assertTrue(there[0] < 0.1 * there[2], "hears itself at " + there[0] + " of " + there[2]);
             assertEquals(0, there[1]);
         }
         three.setOffHook(false);

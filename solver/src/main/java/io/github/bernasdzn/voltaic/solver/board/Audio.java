@@ -86,6 +86,11 @@ public final class Audio {
         lastValue = v;
     }
 
+    /** What an ear makes of the next sample {@code y}, 1 for full scale. */
+    public float limit(double y) {
+        return (float) ear(y);
+    }
+
     private double ear(double y) {
         // a sine's peak from its mean; a crack far past full scale (a key closing, a valve
         // striking) counts as no more than EAR_SPAN loud, so it doesn't deafen for seconds

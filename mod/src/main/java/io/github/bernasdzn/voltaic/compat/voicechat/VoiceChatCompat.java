@@ -26,7 +26,7 @@ import de.maxhenkel.voicechat.api.events.MicrophonePacketEvent;
 import de.maxhenkel.voicechat.api.events.PlayerDisconnectedEvent;
 import de.maxhenkel.voicechat.api.opus.OpusDecoder;
 import io.github.bernasdzn.voltaic.Voltaic;
-import io.github.bernasdzn.voltaic.content.board.BoardSounds;
+import io.github.bernasdzn.voltaic.sound.Microphones;
 import io.github.bernasdzn.voltaic.sound.Voices;
 import java.util.HashMap;
 import java.util.Map;
@@ -66,7 +66,7 @@ public class VoiceChatCompat implements VoicechatPlugin {
         ServerPlayer speaker = event.getSenderConnection().getPlayer();
         UUID who = speaker.getUuid();
         byte[] sound = event.getPacket().getOpusEncodedData();
-        if (sound.length == 0 || !BoardSounds.anyMicrophones()) { // an empty packet ends every sentence
+        if (sound.length == 0 || !Microphones.anyMicrophones()) { // an empty packet ends every sentence
             forget(who);
             return;
         }

@@ -40,5 +40,61 @@
         "preload": false
       }
     ]
+  },
+  "stream.handset": {
+    "subtitle": "subtitles.voltaic.stream.handset",
+    "sounds": [
+      {
+        "name": "minecraft:note/harp",
+        "stream": true,
+        "attenuation_distance": 4,
+        "preload": false
+      }
+    ]
+  },
+  "stream.bell": {
+    "subtitle": "subtitles.voltaic.stream.bell",
+    "sounds": [
+      {
+        "name": "minecraft:note/harp",
+        "stream": true,
+        "attenuation_distance": 32,
+        "preload": false
+      }
+    ]
+  },
+  "telephone.lift": {
+    "subtitle": "subtitles.voltaic.telephone.lift",
+    "sounds": [
+      "voltaic:telephone/lift"
+    ]
+  },
+  "telephone.hang_up": {
+    "subtitle": "subtitles.voltaic.telephone.hang_up",
+    "sounds": [
+      "voltaic:telephone/hang_up"
+    ]
+  },
+  "telephone.dial": {
+    "subtitle": "subtitles.voltaic.telephone.dial",
+    "sounds": [
+      "voltaic:telephone/dial"
+    ]
+  },
+  "exchange.relay": {
+    "subtitle": "subtitles.voltaic.exchange.relay",
+    "sounds": [
+      "voltaic:exchange/relay1",
+      "voltaic:exchange/relay2",
+      "voltaic:exchange/relay3"
+    ]
+  },
+  "exchange.step": {
+    "subtitle": "subtitles.voltaic.exchange.step",
+    "sounds": [
+      "voltaic:exchange/step1",
+      "voltaic:exchange/step2",
+      "voltaic:exchange/step3"
+    ]
   }
 }

@@ -36,7 +36,11 @@ public final class SoundStreams {
         /** A small paper-cone speaker on a board. */
         BOARD_SPEAKER(28, 0.35),
         /** A horn loudspeaker: carries across a town square. */
-        HORN(56, 3);
+        HORN(56, 3),
+        /** A telephone's receiver, held to an ear or lying on its side: too faint for any microphone but its own. */
+        HANDSET(5, 0),
+        /** A telephone's two gongs. */
+        BELL(40, 0.5);
 
         /** Players further than this, in blocks, aren't sent it. */
         public final double reach;
@@ -54,10 +58,10 @@ public final class SoundStreams {
 
     private SoundStreams() {}
 
-    /** A key for sound {@code channel} of the block at {@code pos}. */
     /** Sees every stream's samples before they're sent: for the game tests. */
     public static volatile java.util.function.BiConsumer<Long, float[]> tap;
 
+    /** A key for sound {@code channel} of the block at {@code pos}. */
     public static long key(BlockPos pos, int channel) {
         return pos.asLong() * 4099 + channel;
     }
@@ -91,7 +95,9 @@ public final class SoundStreams {
         if (peak < SILENCE) {
             return;
         }
-        Voices.played(key, level, at, samples, kind.pascals);
+        if (kind.pascals > 0) {
+            Voices.played(key, level, at, samples, kind.pascals);
+        }
         int n = Math.min(samples.length, SoundStreamPayload.MAX_SAMPLES);
         short[] pcm = new short[n];
         int skip = samples.length - n; // keep the newest if a backlog piled up

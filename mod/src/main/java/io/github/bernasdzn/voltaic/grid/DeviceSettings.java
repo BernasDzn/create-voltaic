@@ -25,6 +25,7 @@ import io.github.bernasdzn.voltaic.solver.grid.device.EarthLeakageBreakerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.FuseDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.VoltageRegulatorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
+import io.github.bernasdzn.voltaic.solver.telephone.LineSelectorDevice;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import org.jetbrains.annotations.Nullable;
@@ -40,6 +41,7 @@ final class DeviceSettings {
     private static final String RHEOSTAT = "Rheostat";
     private static final String EXCITATION = "Excitation";
     private static final String SETPOINT = "Setpoint";
+    private static final String NUMBER = "Number";
 
     private DeviceSettings() {}
 
@@ -61,6 +63,8 @@ final class DeviceSettings {
             t.putDouble(EXCITATION, d.excitation());
         } else if (device instanceof VoltageRegulatorDevice d) {
             t.putDouble(SETPOINT, d.setpoint());
+        } else if (device instanceof LineSelectorDevice d) {
+            t.putInt(NUMBER, d.number());
         }
         return t.isEmpty() ? null : t;
     }
@@ -89,6 +93,8 @@ final class DeviceSettings {
             d.setExcitation(t.getDouble(EXCITATION));
         } else if (device instanceof VoltageRegulatorDevice d && fits(t, SETPOINT, d.setpoint())) {
             d.setSetpoint(t.getDouble(SETPOINT));
+        } else if (device instanceof LineSelectorDevice d && t.contains(NUMBER)) {
+            Exchanges.setNumber(d, t.getInt(NUMBER));
         }
     }
 

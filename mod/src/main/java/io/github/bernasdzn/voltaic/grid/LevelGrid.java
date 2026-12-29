@@ -114,6 +114,11 @@ public final class LevelGrid extends SavedData {
         return grid;
     }
 
+    @Nullable
+    ServerLevel level() {
+        return level;
+    }
+
     // ---- devices ---------------------------------------------------------------
 
     /** The device at {@code pos}, or null. */
@@ -292,6 +297,7 @@ public final class LevelGrid extends SavedData {
             return List.of();
         }
         touchBus(gone);
+        Exchanges.left(this, gone);
         List<CableLink> removed = cablesAt(pos);
         removed.forEach(this::takeOff);
         setDirty();

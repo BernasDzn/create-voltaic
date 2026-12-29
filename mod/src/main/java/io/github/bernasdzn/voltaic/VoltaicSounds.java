@@ -32,13 +32,22 @@ public final class VoltaicSounds {
     public static final double BUZZER_BASE_HZ = 441;
     /**
      * Streams of samples computed by the simulation (see client/sound/ClientSoundStreams):
-     * headphones, a board's speaker and a horn loudspeaker, each carrying its own distance.
+     * headphones, a board's speaker, a horn loudspeaker, a telephone's receiver and its bell, each carrying its own distance.
      */
-    public static final DeferredHolder<SoundEvent, SoundEvent> PHONES_STREAM = stream("stream.headphones");
-    public static final DeferredHolder<SoundEvent, SoundEvent> SPEAKER_STREAM = stream("stream.speaker");
-    public static final DeferredHolder<SoundEvent, SoundEvent> HORN_STREAM = stream("stream.horn");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PHONES_STREAM = event("stream.headphones");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPEAKER_STREAM = event("stream.speaker");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HORN_STREAM = event("stream.horn");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HANDSET_STREAM = event("stream.handset");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BELL_STREAM = event("stream.bell");
 
-    private static DeferredHolder<SoundEvent, SoundEvent> stream(String name) {
+    /** A telephone's handset lifted and put back, its dial running back, and the relays and shafts of an exchange. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HANDSET_UP = event("telephone.lift");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HANDSET_DOWN = event("telephone.hang_up");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DIAL_TICK = event("telephone.dial");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RELAY_CLICK = event("exchange.relay");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHAFT_STEP = event("exchange.step");
+
+    private static DeferredHolder<SoundEvent, SoundEvent> event(String name) {
         return REGISTER.register(name, () -> SoundEvent.createVariableRangeEvent(Voltaic.asResource(name)));
     }
 

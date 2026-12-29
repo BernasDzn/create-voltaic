@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "face=floor,facing=north": {
+      "model": "voltaic:block/telephone"
+    },
+    "face=floor,facing=east": {
+      "model": "voltaic:block/telephone",
+      "y": 90
+    },
+    "face=floor,facing=south": {
+      "model": "voltaic:block/telephone",
+      "y": 180
+    },
+    "face=floor,facing=west": {
+      "model": "voltaic:block/telephone",
+      "y": 270
+    },
+    "face=wall,facing=north": {
+      "model": "voltaic:block/telephone_wall"
+    },
+    "face=wall,facing=east": {
+      "model": "voltaic:block/telephone_wall",
+      "y": 90
+    },
+    "face=wall,facing=south": {
+      "model": "voltaic:block/telephone_wall",
+      "y": 180
+    },
+    "face=wall,facing=west": {
+      "model": "voltaic:block/telephone_wall",
+      "y": 270
+    },
+    "face=ceiling,facing=north": {
+      "model": "voltaic:block/telephone_ceiling"
+    },
+    "face=ceiling,facing=east": {
+      "model": "voltaic:block/telephone_ceiling",
+      "y": 90
+    },
+    "face=ceiling,facing=south": {
+      "model": "voltaic:block/telephone_ceiling",
+      "y": 180
+    },
+    "face=ceiling,facing=west": {
+      "model": "voltaic:block/telephone_ceiling",
+      "y": 270
+    }
+  }
+}

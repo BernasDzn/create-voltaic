@@ -275,6 +275,18 @@ public final class VoltaicBlockEntityTypes {
         .validBlocks(VoltaicBlocks.EARTH_LEAKAGE_BREAKER)
         .register();
 
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.telephone.TelephoneBlockEntity> TELEPHONE =
+        REGISTRATE.blockEntity("telephone", io.github.bernasdzn.voltaic.content.telephone.TelephoneBlockEntity::new)
+            .validBlocks(VoltaicBlocks.TELEPHONE)
+            .renderer(() -> io.github.bernasdzn.voltaic.client.render.TelephoneRenderer::new)
+            .register();
+
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.telephone.LineSelectorBlockEntity> LINE_SELECTOR =
+        REGISTRATE.blockEntity("line_selector", io.github.bernasdzn.voltaic.content.telephone.LineSelectorBlockEntity::new)
+            .validBlocks(VoltaicBlocks.LINE_SELECTOR)
+            .renderer(() -> io.github.bernasdzn.voltaic.client.render.LineSelectorRenderer::new)
+            .register();
+
     public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.surge.SurgeArresterBlockEntity> SURGE_ARRESTER =
         REGISTRATE.blockEntity("surge_arrester", io.github.bernasdzn.voltaic.content.surge.SurgeArresterBlockEntity::new)
             .validBlocks(VoltaicBlocks.SURGE_ARRESTER)

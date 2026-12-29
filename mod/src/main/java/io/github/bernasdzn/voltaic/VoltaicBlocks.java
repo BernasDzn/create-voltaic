@@ -459,6 +459,24 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.telephone.TelephoneBlock> TELEPHONE =
+        REGISTRATE.block("telephone", io.github.bernasdzn.voltaic.content.telephone.TelephoneBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.COLOR_BLACK).noOcclusion().strength(1.5f).sound(SoundType.WOOD))
+            .transform(axeOrPickaxe())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.telephone.LineSelectorBlock> LINE_SELECTOR =
+        REGISTRATE.block("line_selector", io.github.bernasdzn.voltaic.content.telephone.LineSelectorBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.COLOR_YELLOW).noOcclusion().strength(1.5f).sound(SoundType.COPPER))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     public static final BlockEntry<io.github.bernasdzn.voltaic.content.surge.SurgeArresterBlock> SURGE_ARRESTER =
         REGISTRATE.block("surge_arrester", io.github.bernasdzn.voltaic.content.surge.SurgeArresterBlock::new)
             .initialProperties(SharedProperties::stone)

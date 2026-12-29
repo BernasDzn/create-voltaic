@@ -18,9 +18,6 @@
 package io.github.bernasdzn.voltaic.sound;
 
 import io.github.bernasdzn.voltaic.Voltaic;
-import io.github.bernasdzn.voltaic.content.board.BoardSounds;
-import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
-import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
 import io.github.bernasdzn.voltaic.solver.element.CarbonMicrophone;
 import java.util.HashMap;
 import java.util.Map;
@@ -37,9 +34,9 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * Carries sound to the microphones on boards, sample by sample. What players say (from Simple Voice Chat, see
- * compat/voicechat) and what loudspeakers play sounds at a place, and every board in earshot gets its share;
- * what the game itself sounds like comes ready mixed for one microphone (see {@link Ears}). Each tick a board
+ * Carries sound to microphones, sample by sample. What players say (from Simple Voice Chat, see
+ * compat/voicechat) and what loudspeakers play sounds at a place, and every microphone in earshot gets its share;
+ * what the game itself sounds like comes ready mixed for one microphone (see {@link Ears}). Each tick one
  * gets the next 50 ms of all of it as pressure on its microphone's diaphragm. While somebody speaks to a
  * microphone, everything but voices is turned down there, so that the words stand out.
  */
@@ -61,7 +58,7 @@ public final class Voices {
     /** What each loudspeaker plays, by its stream's key. Only on the server's thread, as the next. */
     private static final Map<Long, Loudspeaker> LOUDSPEAKERS = new HashMap<>();
     /** The game's own sounds, by the microphone they were mixed for. */
-    private static final Map<CircuitBoardBlockEntity, Cushion> GAME = new WeakHashMap<>();
+    private static final Map<Microphone, Cushion> GAME = new WeakHashMap<>();
 
     /** What is left of everything else at a microphone while somebody speaks to it. */
     private static final double BEHIND_A_VOICE = 0.2;
@@ -72,7 +69,7 @@ public final class Voices {
     /** Seconds, about, in which the rest gives way to a voice, and comes back after it. */
     private static final double GIVES_WAY = 0.03, COMES_BACK = 0.4;
     /** The microphones that somebody spoke to a moment ago. */
-    private static final Map<BoardDevice, Speech> SPOKEN_TO = new HashMap<>();
+    private static final Map<Microphone, Speech> SPOKEN_TO = new HashMap<>();
 
     private static final class Speech {
         int quiet;
@@ -101,7 +98,7 @@ public final class Voices {
 
     /** A loudspeaker plays a tick of sound, {@code pascals} at one metre. The microphone on its own board doesn't hear it. */
     static void played(long key, ServerLevel level, Vec3 at, float[] samples, double pascals) {
-        if (!BoardSounds.anyMicrophones()) {
+        if (!Microphones.anyMicrophones()) {
             return;
         }
         Loudspeaker from = LOUDSPEAKERS.computeIfAbsent(key, k -> new Loudspeaker(new Cushion(), new Mouth(level, at)));
@@ -111,7 +108,7 @@ public final class Voices {
     }
 
     /** The next bit of what the game sounds like at a microphone, in pascals; an empty one ends it. */
-    static void overheard(CircuitBoardBlockEntity microphone, float[] pascals) {
+    static void overheard(Microphone microphone, float[] pascals) {
         Cushion sound = GAME.computeIfAbsent(microphone, k -> new Cushion());
         for (float p : pascals) {
             sound.add(p);
@@ -123,26 +120,26 @@ public final class Voices {
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Pre event) {
-        Map<BoardDevice, float[]> voices = new HashMap<>(), heard = new HashMap<>();
+        Map<Microphone, float[]> voices = new HashMap<>(), heard = new HashMap<>();
         VOICES.values().removeIf(voice -> {
             float[] said = voice.cushion.next();
             Mouth mouth = said == null ? null : voice.mouth.get();
             if (mouth != null) {
-                BoardSounds.heard(mouth.level(), mouth.at(), said, null, voices);
+                Microphones.heard(mouth.level(), mouth.at(), said, null, voices);
             }
             return voice.cushion.isOver();
         });
         LOUDSPEAKERS.values().removeIf(from -> {
             float[] played = from.sound.next();
             if (played != null) {
-                BoardSounds.heard(from.mouth.level(), from.mouth.at(), played, BlockPos.containing(from.mouth.at()), heard);
+                Microphones.heard(from.mouth.level(), from.mouth.at(), played, BlockPos.containing(from.mouth.at()), heard);
             }
             return from.sound.isOver();
         });
         GAME.entrySet().removeIf(e -> {
             float[] sounds = e.getValue().next();
             if (sounds != null && !e.getKey().isRemoved()) {
-                BoardSounds.heard(e.getKey(), sounds, 1, heard);
+                Microphones.heard(e.getKey(), sounds, 1, heard);
             }
             return e.getValue().isOver();
         });
@@ -153,11 +150,11 @@ public final class Voices {
                 rest[i] += said[i];
             }
         });
-        heard.forEach(BoardDevice::hearSound);
+        heard.forEach(Microphone::hearSound);
     }
 
     /** Turns down what else is heard where somebody speaks. */
-    private static void makeWay(Map<BoardDevice, float[]> voices, Map<BoardDevice, float[]> rest) {
+    private static void makeWay(Map<Microphone, float[]> voices, Map<Microphone, float[]> rest) {
         voices.forEach((board, said) -> {
             for (float p : said) {
                 if (Math.abs(p) >= SPEAKS_PA) {

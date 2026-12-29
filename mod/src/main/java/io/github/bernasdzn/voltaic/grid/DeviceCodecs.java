@@ -59,6 +59,10 @@ import io.github.bernasdzn.voltaic.solver.grid.device.ThreePhaseSourceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.TransformerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.VoltageRegulatorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
+import io.github.bernasdzn.voltaic.solver.telephone.Exchange;
+import io.github.bernasdzn.voltaic.solver.telephone.LineSelectorDevice;
+import io.github.bernasdzn.voltaic.solver.telephone.TelephoneDevice;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -291,6 +295,18 @@ public final class DeviceCodecs {
 
         // the reel and the shaft are its block entity's
         new Codec<>("tape_head", TapeHeadDevice.class, (d, t) -> {}, (id, t) -> new TapeHeadDevice(id)),
+
+        // its block entity hangs up a handset that was in somebody's hand
+        new Codec<>("telephone", TelephoneDevice.class, (d, t) -> t.putBoolean("OffHook", d.isOffHook()), (id, t) -> {
+            TelephoneDevice d = new TelephoneDevice(id);
+            d.setOffHook(t.getBoolean("OffHook"));
+            return d;
+        }),
+        // calls end with a reload; what stands together stays together
+        new Codec<>("line_selector", LineSelectorDevice.class, (d, t) -> {
+            t.putInt("Number", d.number());
+            t.putLong("Exchange", d.exchange().selectors().get(0).id());
+        }, DeviceCodecs::loadSelector),
 
         new Codec<>("junction", JunctionDevice.class, (d, t) -> {}, (id, t) -> new JunctionDevice(id)),
 
@@ -555,6 +571,8 @@ public final class DeviceCodecs {
      */
     private static final Map<Long, RectifierLink> PENDING_LINKS = new HashMap<>();
     private static final Map<Long, RelayLink> PENDING_RELAYS = new HashMap<>();
+    /** Selectors read so far, by the exchange they stand in. */
+    private static final Map<Long, List<LineSelectorDevice>> PENDING_EXCHANGES = new HashMap<>();
 
     private static void saveLink(RectifierLink link, CompoundTag t) {
         t.putLong("AcId", link.acSide().id());
@@ -612,11 +630,19 @@ public final class DeviceCodecs {
         return link;
     }
 
+    private static synchronized LineSelectorDevice loadSelector(long id, CompoundTag t) {
+        LineSelectorDevice d = new LineSelectorDevice(id, t.getInt("Number"));
+        PENDING_EXCHANGES.computeIfAbsent(t.getLong("Exchange"), k -> new ArrayList<>()).add(d);
+        return d;
+    }
+
     /**
-     * To call once a save has been read: forgets halves whose other half never came (its entry
+     * To call once a save has been read: puts selectors together to their exchanges again, and forgets halves whose other half never came (its entry
      * was damaged), which the next world opened could otherwise take for its own.
      */
     static synchronized void finishLoading() {
+        PENDING_EXCHANGES.values().forEach(Exchange::of);
+        PENDING_EXCHANGES.clear();
         PENDING_LINKS.clear();
         PENDING_RELAYS.clear();
     }

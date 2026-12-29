@@ -214,6 +214,12 @@ public final class ElectricalGrid {
         }
     }
 
+    /** Has the networks of {@code devices} made anew: what they are linked to has changed (see {@link Device#linkedDevices}). */
+    public void relink(Collection<? extends Device> devices) {
+        beginTick();
+        devices.forEach(d -> touch(d.id()));
+    }
+
     private void touch(long id) {
         touched.add(id);
         topologyDirty = true;

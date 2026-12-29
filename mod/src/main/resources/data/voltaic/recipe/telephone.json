@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "HMP",
+    "GCB",
+    "PWP"
+  ],
+  "key": {
+    "H": {
+      "item": "voltaic:headphones"
+    },
+    "M": {
+      "item": "voltaic:carbon_microphone"
+    },
+    "P": {
+      "item": "voltaic:phenolic_resin"
+    },
+    "G": {
+      "item": "create:cogwheel"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    },
+    "B": {
+      "item": "minecraft:bell"
+    },
+    "W": {
+      "item": "voltaic:copper_wire_light"
+    }
+  },
+  "result": {
+    "id": "voltaic:telephone",
+    "count": 1
+  }
+}

@@ -25,6 +25,8 @@ import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.guide.Numbers;
 import io.github.bernasdzn.voltaic.network.BoardIndicatorsPayload;
 import io.github.bernasdzn.voltaic.network.BoardReadingsPayload;
+import io.github.bernasdzn.voltaic.sound.Microphone;
+import io.github.bernasdzn.voltaic.sound.Microphones;
 import io.github.bernasdzn.voltaic.sound.SoundStreams;
 import io.github.bernasdzn.voltaic.grid.Buses;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
@@ -70,7 +72,7 @@ import org.jetbrains.annotations.Nullable;
  * Holds the card a placed circuit board was laid from, keeps the grid device running the
  * card as it was made, and remembers where its hand controls stand.
  */
-public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Microphone {
     /** How long a push button stays down after a press, in ticks. */
     static final int BUTTON_TICKS = 10;
     /** The same for a key cap on a covered board: short enough to type on, long enough to hold down (use repeats every 4 ticks). */
@@ -154,6 +156,20 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     @Nullable
     public BoardDevice device() {
         return GridBlockEntityHelper.device(this) instanceof BoardDevice d ? d : null;
+    }
+
+    @Override
+    public void hearSound(float[] pascals) {
+        if (device() != null) {
+            device().hearSound(pascals);
+        }
+    }
+
+    @Override
+    public void hearSound(double pascals, double hertz) {
+        if (device() != null) {
+            device().hearSound(pascals, hertz);
+        }
     }
 
     /** What the sensors on the board last read of the world, for the goggles. */
@@ -313,7 +329,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     private void senseWorld(ServerLevel serverLevel, BoardDevice device) {
         BoardDesign d = device.design();
         boolean sensors = d.hasSensors();
-        BoardSounds.register(this, d.hasMicrophone() && !device.burnt());
+        Microphones.register(this, d.hasMicrophone() && !device.burnt());
         if (!sensors) {
             return;
         }
@@ -1127,7 +1143,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     @Override
     public void remove() {
         super.remove();
-        BoardSounds.register(this, false);
+        Microphones.register(this, false);
         GridBlockEntityHelper.removeDevice(this);
     }
 

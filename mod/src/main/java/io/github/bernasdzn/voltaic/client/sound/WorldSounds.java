@@ -18,7 +18,7 @@
 package io.github.bernasdzn.voltaic.client.sound;
 
 import io.github.bernasdzn.voltaic.Voltaic;
-import io.github.bernasdzn.voltaic.content.board.BoardSounds;
+import io.github.bernasdzn.voltaic.sound.Microphones;
 import io.github.bernasdzn.voltaic.network.OverheardPayload;
 import io.github.bernasdzn.voltaic.solver.element.CarbonMicrophone;
 import io.github.bernasdzn.voltaic.sound.Recording;
@@ -295,7 +295,7 @@ public final class WorldSounds {
         for (float p : m.mix) {
             peak = Math.max(peak, Math.abs(p));
         }
-        m.quiet = peak >= BoardSounds.FAINTEST_PA ? 0 : m.quiet + 1;
+        m.quiet = peak >= Microphones.FAINTEST_PA ? 0 : m.quiet + 1;
         if (m.quiet < HANG) {
             PacketDistributor.sendToServer(OverheardPayload.of(m.at, m.mix));
         } else if (m.quiet == HANG) {

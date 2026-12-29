@@ -66,6 +66,8 @@ public final class ClientSoundStreams {
             case HEADPHONES -> VoltaicSounds.PHONES_STREAM.get();
             case BOARD_SPEAKER -> VoltaicSounds.SPEAKER_STREAM.get();
             case HORN -> VoltaicSounds.HORN_STREAM.get();
+            case HANDSET -> VoltaicSounds.HANDSET_STREAM.get();
+            case BELL -> VoltaicSounds.BELL_STREAM.get();
         };
     }
 
