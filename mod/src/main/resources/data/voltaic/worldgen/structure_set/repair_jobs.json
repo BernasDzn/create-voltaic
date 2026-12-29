@@ -1,0 +1,26 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 712046233,
+    "separation": 10,
+    "spacing": 26,
+    "exclusion_zone": {
+      "chunk_count": 4,
+      "other_set": "minecraft:villages"
+    }
+  },
+  "structures": [
+    {
+      "structure": "voltaic:old_line",
+      "weight": 1
+    },
+    {
+      "structure": "voltaic:old_mill",
+      "weight": 1
+    },
+    {
+      "structure": "voltaic:old_beacon",
+      "weight": 1
+    }
+  ]
+}

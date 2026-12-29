@@ -21,7 +21,7 @@ from threading import Semaphore
 import symbols as Y
 from captions import CAPTIONS, blocks, caption
 from kinds import LEADS
-from make import MACHINES, load
+from make import JOBS, MACHINES, load
 from pcb import OUTPUTS, value
 from symbols import DOWN, LEFT, RIGHT, U, UP, aimed, turned, width
 
@@ -37,7 +37,7 @@ LETTER = {'RESISTOR': 'R', 'CAPACITOR': 'C', 'ELECTROLYTIC': 'C', 'VARCAP': 'C',
           'BUTTON': 'S', 'SLIDE_SWITCH': 'S', 'REDSTONE_RELAY': 'S', 'RELAY': 'K', 'RELAY_DPDT': 'K', 'POT': 'R', 'TRANSFORMER': 'T', 'QUARTZ': 'X', 'COIN_CELL': 'B',
           'POLYFUSE': 'F', 'VOLTMETER': 'M', 'RF_AMMETER': 'M', 'BUZZER': 'B', 'SPEAKER': 'B', 'MICROPHONE': 'B', 'SEVEN_SEGMENT': 'D',
           'DYNAMO': 'G', 'BREAKER': 'Q', 'SOLENOID_SWITCH': 'S', 'RESISTOR_BANK': 'R', 'HEATER': 'R', 'ELECTRODES': 'E', 'BATTERY': 'B', 'PANEL_METER': 'M',
-          'SOURCE': 'V', 'AC_SOURCE': 'V', 'MOTOR': 'M', 'TAPE': 'P', 'CONTACTOR': 'K', 'AERIAL': 'A', 'EARTH': 'E', 'LAMP': 'H', 'KNIFE_SWITCH': 'S'}
+          'SOURCE': 'V', 'AC_SOURCE': 'V', 'MOTOR': 'M', 'TAPE': 'P', 'CONTACTOR': 'K', 'AERIAL': 'A', 'EARTH': 'E', 'LAMP': 'H', 'KNIFE_SWITCH': 'S', 'FUSE_BOX': 'F', 'THERMOPILE': 'B'}
 WITH_VALUE = {'RESISTOR', 'CAPACITOR', 'ELECTROLYTIC', 'INDUCTOR', 'POT', 'VARCAP', 'COIL', 'RESISTOR_NETWORK'}
 
 
@@ -571,7 +571,8 @@ LAMPS = {'red': '1', 'yellow': '2', 'amber': '2', 'green': '3', 'blue': '4', 'wh
 DEVICES = {'creative_dc_source': 'SOURCE', 'creative_ac_source': 'AC_SOURCE', 'dc_motor': 'MOTOR', 'tape_recorder': 'TAPE', 'contactor': 'CONTACTOR',
            'aerial_insulator': 'AERIAL', 'earth_stake': 'EARTH', 'knife_switch': 'KNIFE_SWITCH', 'dynamo': 'DYNAMO', 'station_dynamo': 'DYNAMO',
            'circuit_breaker': 'BREAKER', 'solenoid_switch': 'SOLENOID_SWITCH', 'resistor_bank': 'RESISTOR_BANK', 'electric_heater': 'HEATER',
-           'electrodes': 'ELECTRODES', 'lead_acid_battery': 'BATTERY', 'voltmeter': 'PANEL_METER'}
+           'electrodes': 'ELECTRODES', 'lead_acid_battery': 'BATTERY', 'voltmeter': 'PANEL_METER',
+           'fuse_box': 'FUSE_BOX', 'thermopile': 'THERMOPILE', 'relay': 'CONTACTOR'}
 # what is plugged into a bus and is no board: what it is called, and its leads left and right
 FITTINGS = {'led_screen': 'LED Screen', 'keyboard': 'Keyboard', 'meter_port': 'Meter Port', 'link_port': 'Link Port', 'stock_port': 'Stock Port'}
 
@@ -777,7 +778,7 @@ def world(m, s, g, devices, where, seconds):
             said = f"{v['voltage_rms']:g} V {v['frequency']:g} Hz" if 'voltage_rms' in v else f"{v['voltage']:g} V"
         elif block in ('earth_stake', 'aerial_insulator', 'tape_recorder'):
             said = ''
-        elif block == 'circuit_breaker':
+        elif block in ('circuit_breaker', 'fuse_box'):
             said = f"{nbt['VoltaicSettings']['Rating']:g} A"
         elif block == 'resistor_bank':
             said = f"{nbt['Setting']:g}"
@@ -970,7 +971,7 @@ if __name__ == '__main__':
     # more time for the draftsman makes a better sheet: python3 diagram.py --again --seconds 60 voltaic16
     seconds = float(args.pop(args.index('--seconds') + 1)) if '--seconds' in args else 20
     AGAIN = '--again' in args
-    for q in [a for a in args if a[0] != '-'] or MACHINES:
+    for q in [a for a in args if a[0] != '-'] or MACHINES + JOBS:
         data = assemble(load(q), sheet_seconds=seconds)
         path = os.path.join(OUT, q + '.json')
         with open(path, 'w') as f:

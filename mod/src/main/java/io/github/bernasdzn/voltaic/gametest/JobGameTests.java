@@ -103,6 +103,25 @@ public final class JobGameTests {
         return out;
     }
 
+    /** By job, the things that its repairs take. */
+    static Map<String, List<String>> supplies() {
+        Map<String, List<String>> out = new java.util.TreeMap<>();
+        Path dir = Path.of(System.getProperty("voltaic.layouts", "docs/layouts/radio")).resolveSibling("jobs");
+        try (Stream<Path> files = Files.list(dir)) {
+            for (Path f : files.sorted().toList()) {
+                JsonObject fixes = JsonParser.parseString(Files.readString(f)).getAsJsonObject().getAsJsonObject("fixes");
+                List<String> items = new ArrayList<>(List.of("voltaic:wire_cutter", "voltaic:copper_wire_light"));
+                for (Map.Entry<String, JsonElement> e : fixes.entrySet()) {
+                    lines(e.getValue()).stream().map(l -> l.split(" ")).filter(w -> w.length > 2 && w[2].contains(":")).forEach(w -> items.add(w[2]));
+                }
+                out.put(f.getFileName().toString().replace(".json", ""), items);
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        return out;
+    }
+
     private static List<String> lines(JsonElement e) {
         List<String> out = new ArrayList<>();
         e.getAsJsonArray().forEach(l -> out.add(l.getAsString()));

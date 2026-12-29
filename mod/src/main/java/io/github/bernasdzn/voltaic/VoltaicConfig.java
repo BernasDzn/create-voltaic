@@ -39,10 +39,10 @@ public final class VoltaicConfig {
             .comment("Whether lightning sends surges down the wires it hits or passes near, which burn what isn't protected.")
             .define("lightningSurges", true);
         VILLAGE_REPAIR_JOBS = b
-            .comment("How often new villages have a machine that wants repairing: the weight of each of the three among the village's",
-                "houses, whose weights are 1 to 10. 0 for none. (The ruins with repair jobs are ordinary structures: a datapack can change them.)")
+            .comment("How often new villages have a machine that wants repairing: the weight of the street lamps and of the pump among the village's",
+                "houses, whose weights are 1 to 10; the alarm bell has a third of it. 0 for none. (The ruins with repair jobs are ordinary structures: a datapack can change them.)")
             .worldRestart()
-            .defineInRange("villageRepairJobs", 4, 0, 100);
+            .defineInRange("villageRepairJobs", 3, 0, 100);
         SPEC = b.build();
     }
 

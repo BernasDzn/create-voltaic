@@ -43,6 +43,9 @@ public final class VillageJobs {
     public static final List<String> VILLAGES = List.of("plains", "desert", "savanna", "snowy", "taiga");
     public static final List<String> JOBS = List.of("lamps", "pump", "bell");
 
+    /** The bell fits where a house does not, so its weight is that much less for there to be as many of them. */
+    private static final int BELL_SHARE = 3;
+
     /** The structure of a village's job. */
     public static String structure(String job, String village) {
         return "jobs/" + job + "_" + village;
@@ -67,8 +70,9 @@ public final class VillageJobs {
             for (String job : JOBS) {
                 StructurePoolElement house = StructurePoolElement.single(Voltaic.MOD_ID + ":" + structure(job, village), wired)
                     .apply(StructureTemplatePool.Projection.RIGID);
-                raw.add(Pair.of(house, weight));
-                for (int i = 0; i < weight; i++) {
+                int times = job.equals("bell") ? Math.max(1, weight / BELL_SHARE) : weight;
+                raw.add(Pair.of(house, times));
+                for (int i = 0; i < times; i++) {
                     open.voltaic$templates().add(house);
                 }
             }

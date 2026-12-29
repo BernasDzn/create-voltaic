@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,stage=open": {
+      "model": "voltaic:block/repair_order"
+    },
+    "facing=north,stage=works": {
+      "model": "voltaic:block/repair_order_works"
+    },
+    "facing=north,stage=paid": {
+      "model": "voltaic:block/repair_order_paid"
+    },
+    "facing=east,stage=open": {
+      "model": "voltaic:block/repair_order",
+      "y": 90
+    },
+    "facing=east,stage=works": {
+      "model": "voltaic:block/repair_order_works",
+      "y": 90
+    },
+    "facing=east,stage=paid": {
+      "model": "voltaic:block/repair_order_paid",
+      "y": 90
+    },
+    "facing=south,stage=open": {
+      "model": "voltaic:block/repair_order",
+      "y": 180
+    },
+    "facing=south,stage=works": {
+      "model": "voltaic:block/repair_order_works",
+      "y": 180
+    },
+    "facing=south,stage=paid": {
+      "model": "voltaic:block/repair_order_paid",
+      "y": 180
+    },
+    "facing=west,stage=open": {
+      "model": "voltaic:block/repair_order",
+      "y": 270
+    },
+    "facing=west,stage=works": {
+      "model": "voltaic:block/repair_order_works",
+      "y": 270
+    },
+    "facing=west,stage=paid": {
+      "model": "voltaic:block/repair_order_paid",
+      "y": 270
+    }
+  }
+}

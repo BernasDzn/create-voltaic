@@ -10,11 +10,14 @@ from machine import Machine
 MACHINES = ('voltaic16', 'crossing', 'quiz', 'vault', 'stopwatch', 'slots', 'alarm', 'weather', 'beats', 'supply', 'packing', 'link', 'departures', 'theatre', 'hoist',
             'lighthouse', 'organ', 'intercom', 'radiobell', 'recorder', 'taperadio', 'voiceradio', 'voiceradio_red', 'voiceradio_blue', 'voiceradio_green', 'voicerelay',
             'voltaic65', 'radio65', 'outpost', 'relay65', 'factory')
+# what stands broken in the world: jobs.py builds these
+JOBS = ('job_lamps', 'job_pump', 'job_bell', 'job_line', 'job_mill', 'job_beacon')
 
 
 def load(name):
     m = Machine(name)
-    m.source.machine(m)
+    if hasattr(m.source, 'machine'):    # (else it has no boards)
+        m.source.machine(m)
     loose = m.unwired()
     if loose:
         print(f'{name}: not wired: {", ".join(loose)}')

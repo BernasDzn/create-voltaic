@@ -11,6 +11,7 @@ see: fix/slow, instruments/oscilloscope
 |---|---|
 | `/voltaic grid` | lists the circuits in this dimension, and names the boards that run in slow motion |
 | `/voltaic connect <from> <terminal> <to> <terminal> [light, medium or heavy]` | strings one wire |
+| `/voltaic job <structure> [fault]` | sets down a machine with a [repair order](guide:fix/repair_jobs) where you stand, with a fault of your choice or by chance |
 | `/voltaic probe <scope> <channel> voltage <a> <terminal> <b> <terminal>` | puts a scope channel across two terminals |
 | `/voltaic probe <scope> <channel> current <a> <terminal>` | puts a scope channel into a wire |
 

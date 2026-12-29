@@ -346,6 +346,41 @@ def card_frame():
     m.save()
 
 
+# ----------------------------------------------------------------------------------- repair order
+@skin
+def order_sheet(c, stage):
+    """What is asked, the boxes, and once it is paid the stamp."""
+    surface(c, PAPER, base=5.4, grain='flat')
+    bevel(c, PAPER, hi=6.8, lo=3.6)
+    for x, y, n in ((1, 2, 6), (1, 4, 8), (1, 5, 5)):
+        for i in range(n):
+            c.set(x + i, y, BAKELITE, 3)
+    for k, n in enumerate((5, 3, 4)):
+        y = 7 + 2 * k
+        c.set(1, y, *((GREEN, 4) if stage != 'open' else (RED, 4.4)))
+        for i in range(n):
+            c.set(3 + i, y, BAKELITE, 3)
+    if stage == 'paid':
+        for x, y in ((3, 10), (4, 10), (5, 9), (6, 9), (7, 8), (8, 8), (4, 12), (5, 12), (6, 11), (7, 11), (8, 10), (3, 11), (9, 9)):
+            c.set(x, y, RED, 4.6)
+
+
+def repair_order():
+    """A clipboard; its pay hangs from it in a linen bag until it is taken."""
+    m = Machine('repair_order')
+    m.particle = 'minecraft:block/spruce_planks'
+    for stage in ('open', 'works', 'paid'):
+        b = m.model('repair_order' if stage == 'open' else 'repair_order_' + stage)
+        b.box((2, 1, 15), (14, 15, 16), {'*': block(SPRUCE), 'north': plate(SPRUCE, grain='v')})
+        b.box((3, 2, 14.5), (13, 14, 15), {'*': block(PAPER), 'north': order_sheet(stage)}, name='paper')
+        b.box((5, 13, 14), (11, 15, 15), {'*': block(BRASS), 'north': plate(BRASS)})
+        b.box((7, 15, 14.25), (9, 16, 15), block(BRASS))
+        if stage != 'paid':
+            b.box((9.5, 1, 13), (12.5, 4, 14.5), {'*': block(CREAM), 'north': block(CREAM) + studs((1, 1), mat=BRASS)})
+            b.box((10, 4, 13.25), (12, 5, 14.5), block(CREAM))
+    m.save()
+
+
 if __name__ == '__main__':
-    run(drafting_table, creative_pcb_table, assembly_bench, cnc_router, uv_exposure_unit, test_fixture, laminator,
+    run(repair_order, drafting_table, creative_pcb_table, assembly_bench, cnc_router, uv_exposure_unit, test_fixture, laminator,
         process_tank, screen_printer, card_frame)
