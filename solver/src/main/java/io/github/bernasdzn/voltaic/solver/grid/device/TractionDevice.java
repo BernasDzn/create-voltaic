@@ -425,6 +425,11 @@ public class TractionDevice extends Device {
         return motors > 0 && !bears(Math.abs(volts), motors);
     }
 
+    /** The most volts its motors can be switched on to, all of them in series. */
+    public double mostVolts() {
+        return HIGHEST_VOLTS * motors;
+    }
+
     public TractionMotor.Mode mode() {
         return element == null ? TractionMotor.Mode.OPEN : element.mode();
     }

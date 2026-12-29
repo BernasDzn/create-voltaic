@@ -249,6 +249,22 @@ public final class VoltaicBlockEntityTypes {
         .validBlocks(VoltaicBlocks.WIRE_CONNECTOR)
         .register();
 
+    public static final BlockEntityEntry<WireConnectorBlockEntity> CATENARY_BRACKET = REGISTRATE
+        .blockEntity("catenary_bracket", WireConnectorBlockEntity::new)
+        .validBlocks(VoltaicBlocks.CATENARY_BRACKET)
+        .register();
+
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.railway.RailBondBlockEntity> RAIL_BOND = REGISTRATE
+        .blockEntity("rail_bond", io.github.bernasdzn.voltaic.content.railway.RailBondBlockEntity::new)
+        .validBlocks(VoltaicBlocks.RAIL_BOND)
+        .register();
+
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.railway.PantographBlockEntity> PANTOGRAPH = REGISTRATE
+        .blockEntity("pantograph", io.github.bernasdzn.voltaic.content.railway.PantographBlockEntity::new)
+        .validBlocks(VoltaicBlocks.PANTOGRAPH)
+        .renderer(() -> io.github.bernasdzn.voltaic.client.render.PantographRenderer::new)
+        .register();
+
     public static final BlockEntityEntry<WireConnectorBlockEntity> RADIO_JUNCTION = REGISTRATE
         .<WireConnectorBlockEntity>blockEntity("radio_junction", (type, pos, state) ->
             state.getBlock() instanceof io.github.bernasdzn.voltaic.content.radio.RadioJunctionBlock j && j.isEarthStake()

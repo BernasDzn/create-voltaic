@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "voltaic:block/catenary_bracket_down"
+    },
+    "facing=north": {
+      "model": "voltaic:block/catenary_bracket"
+    },
+    "facing=east": {
+      "model": "voltaic:block/catenary_bracket",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "voltaic:block/catenary_bracket",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voltaic:block/catenary_bracket",
+      "y": 270
+    }
+  }
+}

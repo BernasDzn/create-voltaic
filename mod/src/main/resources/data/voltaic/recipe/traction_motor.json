@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IWI",
+    "WDW",
+    "IGI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "W": {
+      "item": "voltaic:copper_wire_medium"
+    },
+    "D": {
+      "item": "voltaic:dc_motor"
+    },
+    "G": {
+      "item": "create:large_cogwheel"
+    }
+  },
+  "result": {
+    "id": "voltaic:traction_motor",
+    "count": 1
+  }
+}

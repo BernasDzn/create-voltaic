@@ -74,7 +74,7 @@ public final class SectionBanners {
 
         static Ink of(CreativeSection section) {
             return switch (section) {
-                case GENERATORS, WIRING, SWITCHES, LOADS, INSTRUMENTS, CREATIVE -> ENGRAVED;
+                case GENERATORS, WIRING, SWITCHES, LOADS, RAILWAY, INSTRUMENTS, CREATIVE -> ENGRAVED;
                 case RADIO, COMPUTERS, VALVES, RADIO_PARTS -> GILT;
                 case FABRICATION, STAGES, PASSIVES, SEMICONDUCTORS, INDICATORS, CONTROLS, SENSORS -> SILKSCREEN;
                 case ANALOG, POWER, GATES, ROUTING, REGISTERS, COUNTERS -> LASER;

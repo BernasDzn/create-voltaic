@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "C",
+    "W",
+    "I"
+  ],
+  "key": {
+    "C": {
+      "item": "create:copper_sheet"
+    },
+    "W": {
+      "item": "voltaic:copper_wire_heavy"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "voltaic:rail_bond",
+    "count": 1
+  }
+}

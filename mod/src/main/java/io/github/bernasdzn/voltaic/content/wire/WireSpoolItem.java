@@ -19,6 +19,7 @@ package io.github.bernasdzn.voltaic.content.wire;
 
 import com.simibubi.create.AllSoundEvents;
 import io.github.bernasdzn.voltaic.VoltaicItems;
+import io.github.bernasdzn.voltaic.content.railway.CatenaryBracketBlock;
 import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
 import io.github.bernasdzn.voltaic.grid.CableLink;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
@@ -69,6 +70,24 @@ public class WireSpoolItem extends Item implements TerminalTool {
 
     private final Wire.Gauge gauge;
 
+    /** The longest span of a contact wire: the wire that carries it bears its weight. */
+    public static final double MAX_CONTACT_SPAN = 32;
+
+    /** How far a wire of this kind reaches from one end to the other, blocks. */
+    public static double maxSpan(Wire.Gauge gauge) {
+        return gauge == Wire.Gauge.CONTACT ? MAX_CONTACT_SPAN : MAX_SPAN;
+    }
+
+    /** Length of a wire of this kind between two anchors. */
+    public static double cableLength(Vec3 a, Vec3 b, Wire.Gauge gauge) {
+        return WireGeometry.taut(gauge) ? a.distanceTo(b) : cableLength(a, b);
+    }
+
+    /** Whether a wire of this kind can end on this block at all: a contact wire hangs from brackets only. */
+    public static boolean takes(Wire.Gauge gauge, BlockState state) {
+        return gauge != Wire.Gauge.CONTACT || state.getBlock() instanceof CatenaryBracketBlock;
+    }
+
     /** Length of cable needed between two anchors. */
     public static double cableLength(Vec3 a, Vec3 b) {
         return a.distanceTo(b) * SLACK;
@@ -110,12 +129,13 @@ public class WireSpoolItem extends Item implements TerminalTool {
             return;
         }
         CompoundTag selection = selection(stack);
+        if (!takes(gauge, state)) {
+            message(player, Component.translatable("voltaic.wire.brackets_only"), ChatFormatting.RED);
+            AllSoundEvents.DENY.playOnServer(level, pos, 0.5f, 1);
+            return;
+        }
         if (selection == null || !selection.getString("Dim").equals(level.dimension().location().toString())) {
-            CompoundTag tag = new CompoundTag();
-            tag.putLong("Pos", pos.asLong());
-            tag.putInt("Term", term);
-            tag.putString("Dim", level.dimension().location().toString());
-            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+            select(stack, level, pos, term);
             grid.ensureDevice(pos, state);
             level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.6f, 1.4f);
             return;
@@ -133,7 +153,7 @@ public class WireSpoolItem extends Item implements TerminalTool {
             message(player, Component.translatable("voltaic.wire.first_end_gone"), ChatFormatting.RED);
             return;
         }
-        double length = cableLength(WireGeometry.anchor(level, from, fromTerm), WireGeometry.anchor(level, pos, term));
+        double length = cableLength(WireGeometry.anchor(level, from, fromTerm), WireGeometry.anchor(level, pos, term), gauge);
         Component problem = problem(player, stack, length, grid.findCable(from, fromTerm, pos, term) != null);
         if (problem != null) {
             // the overlay says why; the first end stays on, as the next click may do
@@ -141,6 +161,10 @@ public class WireSpoolItem extends Item implements TerminalTool {
             return;
         }
         clearSelection(stack);
+        if (gauge == Wire.Gauge.CONTACT) {
+            // on to the next bracket: a line has dozens
+            select(stack, level, pos, term);
+        }
         grid.ensureDevice(from, fromState);
         grid.ensureDevice(pos, state);
         grid.connect(from, fromTerm, pos, term, gauge, length);
@@ -152,6 +176,15 @@ public class WireSpoolItem extends Item implements TerminalTool {
             String.format(Locale.ROOT, "%.1f", length)), ChatFormatting.GREEN);
     }
 
+    /** Takes this terminal for the wire's first end. */
+    private static void select(ItemStack stack, ServerLevel level, BlockPos pos, int term) {
+        CompoundTag tag = new CompoundTag();
+        tag.putLong("Pos", pos.asLong());
+        tag.putInt("Term", term);
+        tag.putString("Dim", level.dimension().location().toString());
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+    }
+
     /** Whether the block at {@code pos} has a terminal {@code term} that takes wires. */
     public static boolean hasTerminal(BlockGetter level, BlockPos pos, BlockState state, int term) {
         return state.getBlock() instanceof ElectricalBlock eb && term >= 0 && term < eb.terminalCount(level, pos, state)
@@ -161,8 +194,9 @@ public class WireSpoolItem extends Item implements TerminalTool {
     /** Why a wire of this length can't be strung, or null when it can. */
     @Nullable
     public static Component problem(Player player, ItemStack stack, double length, boolean joined) {
-        if (length > MAX_SPAN) {
-            return Component.translatable("voltaic.wire.too_long", (int) MAX_SPAN);
+        double most = stack.getItem() instanceof WireSpoolItem s ? maxSpan(s.gauge) : MAX_SPAN;
+        if (length > most) {
+            return Component.translatable("voltaic.wire.too_long", (int) most);
         }
         if (joined) {
             return Component.translatable("voltaic.wire.already_connected");

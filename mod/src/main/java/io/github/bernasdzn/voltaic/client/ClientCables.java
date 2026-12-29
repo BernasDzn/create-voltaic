@@ -63,7 +63,8 @@ public final class ClientCables {
     }
 
     private static WireGeometry.Span span(CableSyncPayload.Entry e) {
-        return new WireGeometry.Span(e.a(), e.termA(), e.b(), e.termB());
+        return new WireGeometry.Span(e.a(), e.termA(), e.b(), e.termB(),
+            e.gauge() == io.github.bernasdzn.voltaic.solver.element.Wire.Gauge.CONTACT.ordinal());
     }
 
     public static void setHot(Map<CableSyncPayload.Entry, Short> wires) {

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "voltaic:block/pantograph"
+    },
+    "facing=east": {
+      "model": "voltaic:block/pantograph",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "voltaic:block/pantograph",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voltaic:block/pantograph",
+      "y": 270
+    }
+  }
+}

@@ -202,6 +202,14 @@ def loads(b):
     b.line(147, MID, 151, MID)
 
 
+def railway(b):
+    b.line(LEFT, 3, 151, 3)                  # the wire, a pantograph under it, the car and its rails
+    b.path((127, 4), (135, 4)), b.path((131, 5), (134, 7), (131, 9))
+    b.box(114, 9, 148, 13), b.ring(120, 15, 1), b.ring(142, 15, 1)
+    for x in (118, 124, 136, 142):
+        b.rect(x, 10, x + 2, 11)
+
+
 def instruments(b):
     b.ring(120, 13, 8, gap=lambda a: 0 < a < 180), b.line(112, 13, 128, 13), b.line(120, 13, 124, 7)
     b.box(134, 3, 151, 14), sine(b, 136, 149, 2, 3)
@@ -344,7 +352,7 @@ def counters(b):
 
 
 SECTIONS = [
-    (brass, generators), (brass, wiring), (brass, switches), (brass, loads), (brass, instruments),
+    (brass, generators), (brass, wiring), (brass, switches), (brass, loads), (brass, railway), (brass, instruments),
     (brass, creative), (panel, radio),
     (board, fabrication), (board, stages), (panel, computers), (board, passives), (board, semiconductors), (board, indicators),
     (board, controls), (board, sensors), (panel, valves), (panel, radio_parts),

@@ -5,12 +5,14 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BasinRecipeMixin",
+    "CarriageMixin",
     "FallingBlockMixin",
     "FillingBySpoutMixin",
     "LightningBoltAccessor",
     "LightningRodMixin",
     "PlayerListMixin",
-    "StructureTemplatePoolAccessor"
+    "StructureTemplatePoolAccessor",
+    "TrainMixin"
   ],
   "client": [
     "client.ClientLevelMixin",

@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.client;
 
 import io.github.bernasdzn.voltaic.client.HintPanel.Line;
+import io.github.bernasdzn.voltaic.client.render.CableRenderer;
 import io.github.bernasdzn.voltaic.content.wire.WireCutterItem;
 import io.github.bernasdzn.voltaic.content.wire.WireSpoolItem;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
@@ -156,7 +157,7 @@ public final class CuttingHandler {
         say.add(new Line(name(level, a), tint(level, a), a));
         say.add(new Line(Component.translatable("voltaic.wire_cutter.hint.to", name(level, b)), tint(level, b), b));
         say.add(new Line(Component.translatable("voltaic.wire_cutter.hint.cut", Component.keybind("key.use"),
-            String.format(Locale.ROOT, "%.1f", WireSpoolItem.cableLength(m.a, m.b))), AMBER));
+            String.format(Locale.ROOT, "%.1f", WireSpoolItem.cableLength(m.a, m.b, CableRenderer.gauge(c.gauge())))), AMBER));
         return say;
     }
 

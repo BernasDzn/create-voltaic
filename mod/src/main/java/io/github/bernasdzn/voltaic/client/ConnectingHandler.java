@@ -263,7 +263,9 @@ public final class ConnectingHandler {
             return;
         }
         if (from == null) {
-            if (aimed != null) {
+            if (aimed != null && !WireSpoolItem.takes(((WireSpoolItem) stack.getItem()).gauge(), level.getBlockState(aimed.pos()))) {
+                say.add(new Line(Component.translatable("voltaic.wire.brackets_only"), RED));
+            } else if (aimed != null) {
                 say.add(new Line(Component.translatable("voltaic.wire.hint.start", Component.keybind("key.use")), LABEL));
             }
             return;
@@ -277,16 +279,20 @@ public final class ConnectingHandler {
             say.add(new Line(Component.translatable("voltaic.wire.hint.cancel", Component.keybind("key.use")), LABEL));
             return;
         }
+        Wire.Gauge kind = ((WireSpoolItem) stack.getItem()).gauge();
         Vec3 to = aimed != null ? WireGeometry.anchor(level, aimed.pos(), aimed.term()) : loose(player, 1);
-        double length = WireSpoolItem.cableLength(WireGeometry.anchor(level, from, fromTerm), to);
+        double length = WireSpoolItem.cableLength(WireGeometry.anchor(level, from, fromTerm), to, kind);
         int cost = VoltaicItems.spoolsFor(length);
         Component problem = WireSpoolItem.problem(player, stack, length, aimed != null && joined(from, fromTerm, aimed));
+        if (aimed != null && !WireSpoolItem.takes(kind, level.getBlockState(aimed.pos()))) {
+            problem = Component.translatable("voltaic.wire.brackets_only");
+        }
         fit = problem != null ? Fit.NOT : aimed != null ? Fit.FITS : Fit.LOOSE;
         if (aimed == null) {
             say.add(new Line(Component.translatable("voltaic.wire.hint.from", name(level, from, fromTerm)), tint(level, from, fromTerm)));
         }
         say.add(new Line(Component.translatable("voltaic.wire.hint.length", String.format(Locale.ROOT, "%.1f", length),
-            (int) WireSpoolItem.MAX_SPAN), problem != null ? RED : aimed != null ? GREEN : LABEL));
+            (int) WireSpoolItem.maxSpan(kind)), problem != null ? RED : aimed != null ? GREEN : LABEL));
         if (problem != null) {
             say.add(new Line(problem, RED));
         } else if (aimed != null && aimed.pos().equals(from) && aimed.term() == (fromTerm ^ 1) && shorts(level, from, fromTerm)) {

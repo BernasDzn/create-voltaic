@@ -27,6 +27,8 @@ public final class VoltaicConfig {
     public static final ModConfigSpec.BooleanValue LIGHTNING_SURGES;
     public static final ModConfigSpec.IntValue VILLAGE_REPAIR_JOBS;
 
+    public static final ModConfigSpec.DoubleValue ELECTRIC_TRAIN_TOP_SPEED;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         CABLE_BURNOUT = b
@@ -43,6 +45,10 @@ public final class VoltaicConfig {
                 "houses, whose weights are 1 to 10; the alarm bell has a third of it. 0 for none. (The ruins with repair jobs are ordinary structures: a datapack can change them.)")
             .worldRestart()
             .defineInRange("villageRepairJobs", 3, 0, 100);
+        ELECTRIC_TRAIN_TOP_SPEED = b
+            .comment("The speed electric trains aim for on a live line, blocks per second. How near they come to it depends on their motors, their weight and the line.",
+                "(Create's own settings decide about every train: trainTopSpeed, poweredTrainTopSpeed.)")
+            .defineInRange("electricTrainTopSpeed", 100.0, 1.0, 200.0);
         SPEC = b.build();
     }
 

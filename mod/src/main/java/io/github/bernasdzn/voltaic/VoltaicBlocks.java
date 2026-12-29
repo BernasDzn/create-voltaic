@@ -385,6 +385,46 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    // ---- railway ----
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.railway.CatenaryBracketBlock> CATENARY_BRACKET =
+        REGISTRATE.block("catenary_bracket", io.github.bernasdzn.voltaic.content.railway.CatenaryBracketBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(1.5f).sound(SoundType.LANTERN))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.railway.RailBondBlock> RAIL_BOND =
+        REGISTRATE.block("rail_bond", io.github.bernasdzn.voltaic.content.railway.RailBondBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(1.5f).sound(SoundType.COPPER))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.railway.PantographBlock> PANTOGRAPH =
+        REGISTRATE.block("pantograph", io.github.bernasdzn.voltaic.content.railway.PantographBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(2.0f).sound(SoundType.LANTERN))
+            .transform(pickaxeOnly())
+            .onRegister(b -> com.simibubi.create.api.behaviour.movement.MovementBehaviour.REGISTRY.register(b,
+                new io.github.bernasdzn.voltaic.content.railway.PantographMovement()))
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.railway.TractionMotorBlock> TRACTION_MOTOR =
+        REGISTRATE.block("traction_motor", io.github.bernasdzn.voltaic.content.railway.TractionMotorBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(3.0f).sound(SoundType.NETHERITE_BLOCK))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     // ---- radio ----
 
     public static final BlockEntry<io.github.bernasdzn.voltaic.content.radio.AerialMastBlock> AERIAL_MAST =

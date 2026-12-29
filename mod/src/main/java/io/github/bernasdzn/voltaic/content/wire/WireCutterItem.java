@@ -98,7 +98,7 @@ public class WireCutterItem extends Item implements TerminalTool {
     private static List<WireGeometry.Span> spans(List<CableLink> links) {
         List<WireGeometry.Span> out = new ArrayList<>(links.size());
         for (CableLink c : links) {
-            out.add(new WireGeometry.Span(c.a(), c.termA(), c.b(), c.termB()));
+            out.add(new WireGeometry.Span(c.a(), c.termA(), c.b(), c.termB(), WireGeometry.taut(c.gauge())));
         }
         return out;
     }
@@ -174,7 +174,7 @@ public class WireCutterItem extends Item implements TerminalTool {
             return false;
         }
         Vec3 from = WireGeometry.anchor(level, a, wire.termA()), to = WireGeometry.anchor(level, b, wire.termB());
-        Vec3 at = WireGeometry.pointAt(from, to, Math.clamp(along, 0, 1), WireGeometry.sag(from.distanceTo(to)));
+        Vec3 at = WireGeometry.pointAt(from, to, Math.clamp(along, 0, 1), WireGeometry.sag(from.distanceTo(to), WireGeometry.taut(link.gauge())));
         if (at.distanceTo(player.getEyePosition()) > player.blockInteractionRange() + SPARE
             || !level.mayInteract(player, BlockPos.containing(at))) {
             return false;

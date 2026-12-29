@@ -19,6 +19,7 @@ package io.github.bernasdzn.voltaic.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.bernasdzn.voltaic.content.railway.CatenaryBracketBlock;
 import io.github.bernasdzn.voltaic.grid.WireGeometry;
 import io.github.bernasdzn.voltaic.network.CableSyncPayload;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -47,6 +48,9 @@ final class HungWire {
 
     private Vec3 a = Vec3.ZERO, b = Vec3.ZERO;
     private double length, sag;
+    /** A contact wire: level, under a wire of its own that carries it. */
+    private final boolean taut;
+    @Nullable private HungWire carrier;
     private int pieces;
     /** Of each piece: the packed light on it, or {@link #HIDDEN}. */
     private int[] light = {};
@@ -60,10 +64,13 @@ final class HungWire {
     private int changes;
 
     /** A wire of the world, still to be looked at. */
-    HungWire() {}
+    HungWire(boolean taut) {
+        this.taut = taut;
+    }
 
     /** A wire between two points, lit as they are in {@code level}, or fully. */
-    HungWire(@Nullable ClientLevel level, Vec3 a, Vec3 b) {
+    HungWire(@Nullable ClientLevel level, Vec3 a, Vec3 b, boolean taut) {
+        this.taut = taut;
         hang(a, b);
         for (int i = 0; i < pieces; i++) {
             light[i] = level == null ? LightTexture.FULL_BRIGHT
@@ -75,10 +82,11 @@ final class HungWire {
         this.a = a;
         this.b = b;
         length = a.distanceTo(b);
-        sag = WireGeometry.sag(length);
+        sag = WireGeometry.sag(length, taut);
         pieces = WireGeometry.segments(length);
         light = new int[pieces];
         box = new AABB(a, b).expandTowards(0, -sag, 0).inflate(1);
+        carrier = null;
     }
 
     /** Brings what is known of the wire up to date, once a tick. {@code turn} spreads the wires over the ticks. */
@@ -189,6 +197,38 @@ final class HungWire {
                 ribbon(vc, pose, v, n, x0, y0, z0, x1, y1, z1, ux * r, uy * r, uz * r, sx, 0, sz, v0, v1, color, lit, pixels > 0);
             }
             i = j;
+        }
+    }
+
+    /** Blocks between two droppers, and how far the carrying wire comes down to the contact wire in the middle of a span. */
+    private static final double DROPPERS = 4, LOWEST = 3 / 16.0;
+    private static final float CARRIER_THICK = 0.8f / 16, DROPPER_THICK = 0.4f / 16;
+
+    /** The wire that a contact wire hangs from, and the droppers between them; nothing for others. */
+    void drawCarrier(VertexConsumer vc, PoseStack.Pose pose, Vec3 eye, double pixels, boolean bright) {
+        if (!taut) {
+            return;
+        }
+        if (carrier == null) {
+            carrier = new HungWire(false);
+            carrier.hang(a.add(0, CatenaryBracketBlock.CARRIER, 0), b.add(0, CatenaryBracketBlock.CARRIER, 0));
+            carrier.sag = Math.min(CatenaryBracketBlock.CARRIER - LOWEST, 0.1 + 0.015 * length);
+        }
+        carrier.light = light;
+        carrier.draw(vc, pose, eye, pixels, CARRIER_THICK, 0xFFFFFFFF, bright);
+        int n = (int) Math.round(length / DROPPERS);
+        Vector3f v = new Vector3f(), m = new Vector3f();
+        double lx = (b.x - a.x) / length, lz = (b.z - a.z) / length, r = DROPPER_THICK / 2;
+        for (int i = 1; i < n; i++) {
+            double t = (double) i / n;
+            int lit = light[Math.min(pieces - 1, (int) (t * pieces))];
+            if (lit == HIDDEN) {
+                continue;
+            }
+            Vec3 foot = a.lerp(b, t).subtract(eye), head = WireGeometry.pointAt(carrier.a, carrier.b, t, carrier.sag).subtract(eye);
+            int l = bright ? LightTexture.FULL_BRIGHT : lit;
+            ribbon(vc, pose, v, m, foot.x, foot.y, foot.z, head.x, head.y, head.z, lx * r, 0, lz * r, -lz, 0, lx, 0, 0.5f, 0xFFFFFFFF, l, pixels > 0);
+            ribbon(vc, pose, v, m, foot.x, foot.y, foot.z, head.x, head.y, head.z, -lz * r, 0, lx * r, lx, 0, lz, 0, 0.5f, 0xFFFFFFFF, l, pixels > 0);
         }
     }
 

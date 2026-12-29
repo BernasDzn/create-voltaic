@@ -64,6 +64,8 @@ public enum CreativeSection {
             VoltaicBlocks.RESISTOR_BANK, VoltaicBlocks.ARC_FURNACE, VoltaicBlocks.ELECTRODES,
             VoltaicBlocks.ELECTROMAGNET, VoltaicBlocks.LIFTING_MAGNET);
     }),
+    RAILWAY(s -> s.add(VoltaicItems.CONTACT_WIRE, VoltaicBlocks.CATENARY_BRACKET, VoltaicBlocks.RAIL_BOND,
+        VoltaicBlocks.PANTOGRAPH, VoltaicBlocks.TRACTION_MOTOR)),
     INSTRUMENTS(s -> s.add(VoltaicItems.MULTIMETER, VoltaicBlocks.VOLTMETER,
         VoltaicBlocks.AMMETER, VoltaicBlocks.FREQUENCY_METER, VoltaicBlocks.SYNCHROSCOPE,
         VoltaicBlocks.WATT_HOUR_METER, VoltaicBlocks.OSCILLOSCOPE, VoltaicItems.SCOPE_PROBE)),

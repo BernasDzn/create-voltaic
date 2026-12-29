@@ -21,6 +21,9 @@ import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.VoltaicConfig;
 import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.content.challenge.Challenges;
+import io.github.bernasdzn.voltaic.content.railway.OverheadLine;
+import io.github.bernasdzn.voltaic.content.railway.RailNet;
+import io.github.bernasdzn.voltaic.content.railway.Railways;
 import io.github.bernasdzn.voltaic.network.CableHeatPayload;
 import io.github.bernasdzn.voltaic.network.CableNewsPayload;
 import io.github.bernasdzn.voltaic.network.CableSyncPayload;
@@ -37,6 +40,7 @@ import io.github.bernasdzn.voltaic.solver.grid.Terminal;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.Frame;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
+import io.github.bernasdzn.voltaic.solver.grid.device.TractionDevice;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -98,6 +102,9 @@ public final class LevelGrid extends SavedData {
     private final List<CableLink> cables = new ArrayList<>();
     /** The same by the blocks they end at: a big base has thousands of wires. */
     private final Map<Long, List<CableLink>> cablesByBlock = new HashMap<>();
+    /** Those that pantographs run along. */
+    private final OverheadLine<CableLink> overhead = new OverheadLine<>();
+    private final Railways railways = new Railways(this);
     /** Auxiliary device ids of two-device blocks, by block position. */
     private final Map<Long, Long> auxIds = new HashMap<>();
     @Nullable
@@ -178,6 +185,43 @@ public final class LevelGrid extends SavedData {
             }
         }
         throw new IllegalStateException("too many two-device blocks in one column at " + pos);
+    }
+
+    /** An id for a device that no block has, near {@code pos}: see {@link #allocateAuxId}. */
+    public long spareId(BlockPos pos) {
+        for (int dx = 0; ; dx++) {
+            try {
+                return allocateAuxId(pos.offset(dx, 0, 0));
+            } catch (IllegalStateException full) {
+                if (dx > 64) {
+                    throw full;
+                }
+            }
+        }
+    }
+
+    // ---- railways ----------------------------------------------------------------
+
+    /** The contact wires over the tracks. */
+    public OverheadLine<CableLink> overhead() {
+        return overhead;
+    }
+
+    public RailNet rails() {
+        return railways.rails();
+    }
+
+    /** Has a contact wire where its brackets hold it; without this it is still a wire, but one no pantograph finds. */
+    private void hang(CableLink link, Vec3 a, Vec3 b) {
+        if (link.gauge() == Wire.Gauge.CONTACT) {
+            overhead.add(link, a, b);
+        }
+    }
+
+    private void hang(CableLink link) {
+        if (level != null && link.gauge() == Wire.Gauge.CONTACT) {
+            hang(link, WireGeometry.anchor(level, link.posA(), link.termA()), WireGeometry.anchor(level, link.posB(), link.termB()));
+        }
     }
 
     /** Grid terminal behind block terminal {@code term} (the + or - pole of port term / 2). */
@@ -335,6 +379,7 @@ public final class LevelGrid extends SavedData {
         if (!cables.remove(link)) {
             return false;
         }
+        overhead.remove(link);
         if (!link.busbar() && !wentUp.remove(entry(link))) {
             cameDown.add(entry(link));
         }
@@ -362,6 +407,7 @@ public final class LevelGrid extends SavedData {
         Connection wire = grid.connect(deviceTerminal(a, termA), deviceTerminal(b, termB), gauge, length);
         CableLink link = new CableLink(a.asLong(), termA, b.asLong(), termB, gauge, length, wire, false);
         putUp(link);
+        hang(link);
         setDirty();
         return link;
     }
@@ -453,7 +499,9 @@ public final class LevelGrid extends SavedData {
                 return true; // nonsense: drop it
             }
             Connection wire = grid.connect(deviceTerminal(w.a, w.termA), deviceTerminal(w.b, w.termB), w.gauge, w.length);
-            putUp(new CableLink(w.a.asLong(), w.termA, w.b.asLong(), w.termB, w.gauge, w.length, wire, w.busbar));
+            CableLink link = new CableLink(w.a.asLong(), w.termA, w.b.asLong(), w.termB, w.gauge, w.length, wire, w.busbar);
+            putUp(link);
+            hang(link);
             setDirty();
             return true;
         } catch (IllegalArgumentException e) {
@@ -614,6 +662,7 @@ public final class LevelGrid extends SavedData {
         long t0 = System.nanoTime();
         serviceCables(gameTime);
         io.github.bernasdzn.voltaic.content.earthing.FrameService.service(level, this);
+        railways.service(level);
         load = load.serviced(System.nanoTime() - t0);
     }
 
@@ -651,6 +700,9 @@ public final class LevelGrid extends SavedData {
 
     private boolean anyTicking(Network n) {
         for (Device d : n.devices()) {
+            if (d instanceof TractionDevice) {
+                continue; // its id says where the train was once, and a train runs where nothing else does
+            }
             // a two-device block's second device has the same column, so the same chunk
             if (level.shouldTickBlocksAt(ChunkPos.asLong(BlockPos.getX(d.id()) >> 4, BlockPos.getZ(d.id()) >> 4))) {
                 return true;
@@ -789,6 +841,16 @@ public final class LevelGrid extends SavedData {
             ct.putInt("DevTermA", c.wire().a().index());
             ct.putLong("DevB", c.wire().b().device());
             ct.putInt("DevTermB", c.wire().b().index());
+            OverheadLine.Span<CableLink> span = overhead.span(c);
+            if (span != null) {
+                // trains run under it when its brackets aren't loaded, too
+                ct.putDouble("AX", span.a().x);
+                ct.putDouble("AY", span.a().y);
+                ct.putDouble("AZ", span.a().z);
+                ct.putDouble("BX", span.b().x);
+                ct.putDouble("BY", span.b().y);
+                ct.putDouble("BZ", span.b().z);
+            }
             cableTags.add(ct);
         }
         tag.put("Wires", cableTags);
@@ -848,8 +910,13 @@ public final class LevelGrid extends SavedData {
                 if (ct.getDouble("Flaw") > 0) {
                     wire.setFlaw(ct.getDouble("Flaw"));
                 }
-                lg.putUp(new CableLink(ct.getLong("A"), ct.getInt("TermA"), ct.getLong("B"), ct.getInt("TermB"),
-                    gauge, len, wire, ct.getBoolean("Busbar")));
+                CableLink link = new CableLink(ct.getLong("A"), ct.getInt("TermA"), ct.getLong("B"), ct.getInt("TermB"),
+                    gauge, len, wire, ct.getBoolean("Busbar"));
+                lg.putUp(link);
+                if (ct.contains("AX")) {
+                    lg.hang(link, new Vec3(ct.getDouble("AX"), ct.getDouble("AY"), ct.getDouble("AZ")),
+                        new Vec3(ct.getDouble("BX"), ct.getDouble("BY"), ct.getDouble("BZ")));
+                }
             } catch (IllegalArgumentException e) {
                 Voltaic.LOGGER.warn("Dropping invalid wire {}: {}", ct, e.getMessage());
             }

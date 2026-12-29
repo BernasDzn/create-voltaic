@@ -336,6 +336,8 @@ public final class DeviceCodecs {
         }),
 
         new Codec<>("junction", JunctionDevice.class, (d, t) -> {}, (id, t) -> new JunctionDevice(id)),
+        new Codec<>("rail_bond", io.github.bernasdzn.voltaic.solver.grid.device.RailBondDevice.class, (d, t) -> {},
+            (id, t) -> new io.github.bernasdzn.voltaic.solver.grid.device.RailBondDevice(id)),
 
         new Codec<>("earth_leakage_breaker", io.github.bernasdzn.voltaic.solver.grid.device.EarthLeakageBreakerDevice.class,
             (d, t) -> {

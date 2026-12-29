@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.grid;
 
 import java.util.List;
+import io.github.bernasdzn.voltaic.solver.element.Wire;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
@@ -32,7 +33,11 @@ public final class WireGeometry {
     private WireGeometry() {}
 
     /** One wire's two ends: terminal {@code termA} of the block at {@code a}, and so on. */
-    public record Span(long a, int termA, long b, int termB) {}
+    public record Span(long a, int termA, long b, int termB, boolean taut) {
+        public Span(long a, int termA, long b, int termB) {
+            this(a, termA, b, termB, false);
+        }
+    }
 
     /**
      * The wire a ray passes: its index in the list given, how far along the ray, the point on the
@@ -46,6 +51,16 @@ public final class WireGeometry {
     /** Sag at mid-span for a wire this long (straight-line, in blocks). */
     public static double sag(double span) {
         return 0.05 + 0.035 * span;
+    }
+
+    /** The same for a wire that may be a contact wire, which hangs level from the wire over it. */
+    public static double sag(double span, boolean taut) {
+        return taut ? 0 : sag(span);
+    }
+
+    /** Whether wires of this kind hang level. */
+    public static boolean taut(Wire.Gauge gauge) {
+        return gauge == Wire.Gauge.CONTACT;
     }
 
     /** The point a fraction {@code t} of the way along the wire. */
@@ -88,7 +103,7 @@ public final class WireGeometry {
             if (distanceToSegment(mid, from, to) > bound) {
                 continue;
             }
-            double sag = sag(span);
+            double sag = sag(span, s.taut());
             int n = segments(span);
             Vec3 prev = a;
             for (int k = 1; k <= n; k++) {

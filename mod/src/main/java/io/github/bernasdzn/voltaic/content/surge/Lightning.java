@@ -168,7 +168,7 @@ public final class Lightning {
                 continue;
             }
             Vec3 a = end(level, c.posA(), c.termA()), b = end(level, c.posB(), c.termB());
-            double span = a.distanceTo(b), sag = WireGeometry.sag(span);
+            double span = a.distanceTo(b), sag = WireGeometry.sag(span, WireGeometry.taut(c.gauge()));
             int n = WireGeometry.segments(span);
             for (int k = 0; k <= n; k++) {
                 double along = (double) k / n;
@@ -289,7 +289,7 @@ public final class Lightning {
             return false;
         }
         Vec3 a = WireGeometry.anchor(level, c.posA(), c.termA()), b = WireGeometry.anchor(level, c.posB(), c.termB());
-        double span = a.distanceTo(b), sag = WireGeometry.sag(span);
+        double span = a.distanceTo(b), sag = WireGeometry.sag(span, WireGeometry.taut(c.gauge()));
         int n = Math.max(1, Math.min(6, (int) (span / 3)));
         int open = 0;
         double height = 0;
@@ -371,7 +371,7 @@ public final class Lightning {
                 continue;
             }
             Vec3 a = end(level, c.posA(), c.termA()), b = end(level, c.posB(), c.termB());
-            double span = a.distanceTo(b), sag = WireGeometry.sag(span);
+            double span = a.distanceTo(b), sag = WireGeometry.sag(span, WireGeometry.taut(c.gauge()));
             int n = WireGeometry.segments(span);
             for (int k = 0; k <= n; k++) {
                 Vec3 p = WireGeometry.pointAt(a, b, (double) k / n, sag);

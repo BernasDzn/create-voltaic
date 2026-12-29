@@ -31,6 +31,9 @@ public final class VoltaicPartialModels {
     public static final PartialModel TAPE_RECORDER_TAPE = block("tape_recorder/tape");
     public static final PartialModel[] TAPE_RECORDER_KEYS = {block("tape_recorder/key_record"), block("tape_recorder/key_rewind"),
         block("tape_recorder/key_play"), block("tape_recorder/key_forward"), block("tape_recorder/key_stop")};
+    public static final PartialModel PANTOGRAPH_LOWER = block("pantograph/lower");
+    public static final PartialModel PANTOGRAPH_UPPER = block("pantograph/upper");
+    public static final PartialModel PANTOGRAPH_PAN = block("pantograph/pan");
     public static final PartialModel CAMERA_HEAD = block("television_camera/head");
     public static final PartialModel CAMERA_LENS = block("television_camera/lens");
     public static final PartialModel CAMERA_LAMP = block("television_camera/lamp");

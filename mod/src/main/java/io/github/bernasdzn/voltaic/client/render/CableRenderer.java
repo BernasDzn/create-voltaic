@@ -53,9 +53,13 @@ public final class CableRenderer {
         ResourceLocation.withDefaultNamespace("textures/block/copper_block.png"),  // light: bare enamelled copper
         ResourceLocation.withDefaultNamespace("textures/block/brown_wool.png"),    // medium: braided cotton
         ResourceLocation.withDefaultNamespace("textures/block/black_wool.png"),    // heavy: tarred cloth
+        ResourceLocation.withDefaultNamespace("textures/block/exposed_copper.png"), // contact wire: bare, and worn by the pans
     };
     /** Visual thickness in blocks per gauge. */
-    private static final float[] THICKNESS = {1.2f / 16, 1.8f / 16, 2.6f / 16};
+    private static final float[] THICKNESS = {1.2f / 16, 1.8f / 16, 2.6f / 16, 1.1f / 16};
+
+    /** The kind that hangs level. */
+    private static final int TAUT = Wire.Gauge.CONTACT.ordinal();
 
     private CableRenderer() {}
 
@@ -135,6 +139,7 @@ public final class CableRenderer {
                 }
                 float glow = glow(ClientCables.temperature(cables.get(index)));
                 w.draw(vc, pose, cam, pixels, THICKNESS[g], colour(glow), glow > 0.4f); // charring insulation shines by itself
+                w.drawCarrier(vc, pose, cam, pixels, false);
             }
         }
     }
@@ -155,7 +160,7 @@ public final class CableRenderer {
         hung = new HungWire[cables.size()];
         for (int i = 0; i < hung.length; i++) {
             HungWire w = before.remove(cables.get(i));
-            hung[i] = w == null ? new HungWire() : w;
+            hung[i] = w == null ? new HungWire(gaugeOf(cables.get(i)) == TAUT) : w;
         }
         hungOf = cables;
     }
@@ -177,7 +182,7 @@ public final class CableRenderer {
         int g = ghost.gauge().ordinal();
         RenderType type = RenderType.entityTranslucent(MARK_TEXTURE);
         // a little thicker than a wire: it lies over the one that was just strung as it melts away
-        new HungWire(level, ghost.from(), ghost.to()).draw(buffers.getBuffer(type), pose, cam, pixels, THICKNESS[g] * 1.06f, ghost.colour(), true);
+        new HungWire(level, ghost.from(), ghost.to(), ghost.gauge() == Wire.Gauge.CONTACT).draw(buffers.getBuffer(type), pose, cam, pixels, THICKNESS[g] * 1.06f, ghost.colour(), true);
         buffers.endBatch(type);
     }
 
@@ -186,7 +191,7 @@ public final class CableRenderer {
                                     double pixels, float partialTick) {
         RenderType type = RenderType.entitySolid(MARK_TEXTURE);
         for (MultimeterHandler.Strung s : MultimeterHandler.strung(partialTick)) {
-            HungWire lead = new HungWire(level, s.from(), s.to());
+            HungWire lead = new HungWire(level, s.from(), s.to(), false);
             VertexConsumer vc = buffers.getBuffer(type);
             lead.draw(vc, pose, cam, pixels, LEAD, s.colour(), false);
             double clip = Math.min(0.5, 0.16 / Math.max(0.01, s.from().distanceTo(s.to())));
@@ -206,7 +211,7 @@ public final class CableRenderer {
         VertexConsumer vc = buffers.getBuffer(type);
         for (CuttingHandler.Strip s : strips) {
             int g = Math.max(0, Math.min(TEXTURES.length - 1, s.gauge()));
-            new HungWire(null, s.a(), s.b()).draw(vc, pose, cam, pixels, THICKNESS[g] * s.thicker(), s.colour(), true, s.from(), s.to());
+            new HungWire(null, s.a(), s.b(), g == TAUT).draw(vc, pose, cam, pixels, THICKNESS[g] * s.thicker(), s.colour(), true, s.from(), s.to());
         }
         buffers.endBatch(type);
     }
@@ -232,8 +237,10 @@ public final class CableRenderer {
     public static void drawCable(MultiBufferSource buffers, PoseStack.Pose pose, Vec3 a, Vec3 b, Wire.Gauge gauge,
                                  float temperatureC) {
         int g = gauge.ordinal();
-        new HungWire(null, a, b).draw(buffers.getBuffer(RenderType.entitySolid(TEXTURES[g])), pose, Vec3.ZERO, 0, THICKNESS[g],
-            colour(glow(temperatureC)), true);
+        HungWire w = new HungWire(null, a, b, g == TAUT);
+        VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(TEXTURES[g]));
+        w.draw(vc, pose, Vec3.ZERO, 0, THICKNESS[g], colour(glow(temperatureC)), true);
+        w.drawCarrier(vc, pose, Vec3.ZERO, 0, true);
     }
 
     /** The texture's own colour, towards a hot orange-red as the wire overheats. */
@@ -242,7 +249,7 @@ public final class CableRenderer {
     }
 
     /** Maps the synced gauge index back to the enum (kept for future per-gauge effects). */
-    static Wire.Gauge gauge(int index) {
+    public static Wire.Gauge gauge(int index) {
         Wire.Gauge[] all = Wire.Gauge.values();
         return all[Math.max(0, Math.min(all.length - 1, index))];
     }

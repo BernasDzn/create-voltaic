@@ -207,7 +207,7 @@ public final class VoltaicCommands {
         grid.ensureDevice(b, sb);
         Vec3 va = Vec3.atLowerCornerOf(a).add(ea.terminalAnchor(level, a, sa, termA));
         Vec3 vb = Vec3.atLowerCornerOf(b).add(eb.terminalAnchor(level, b, sb, termB));
-        double length = WireSpoolItem.cableLength(va, vb);
+        double length = WireSpoolItem.cableLength(va, vb, gauge);
         try {
             grid.connect(a, termA, b, termB, gauge, length);
         } catch (IllegalArgumentException e) {
