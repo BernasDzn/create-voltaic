@@ -51,6 +51,7 @@ public final class Exchanges {
             List<LineSelectorDevice> all = new ArrayList<>(List.of(s));
             all.addAll(s.exchange().selectors());
             regroup(grid, level, all);
+            s.stands = true;
         }
     }
 
@@ -76,8 +77,9 @@ public final class Exchanges {
             }
             // the larger exchange keeps its numbers, and a newcomer gets a free one
             List<LineSelectorDevice> order = new ArrayList<>(together);
-            order.sort(Comparator.comparingInt((LineSelectorDevice d) -> -d.exchange().selectors().size()));
+            order.sort(Comparator.comparingInt((LineSelectorDevice d) -> -d.exchange().selectors().size()).thenComparing(d -> !d.stands));
             Exchange.of(order);
+            order.forEach(d -> d.stands = true);
             grid.grid().relink(order);
             grid.setDirty();
         }

@@ -398,6 +398,13 @@ for _n, _other in (('red', 'blue'), ('blue', 'red'), ('green', 'red')):
 CAPTIONS['voiceradio_green'][''] = (
     'Voice radio, green station', "It hears the red station by way of the relay, on 4.2 million swings a second, and answers on 5.2 million. The voice goes over SAY to "
     "the sender. The red station's comes from the receiver over DET to the loudspeaker.")
+CAPTIONS['exchange'] = {
+    '': ('Telephone exchange', 'Eight line selectors and three telephones. Each telephone has nothing but its two wires, and its current comes over them too. What joins two '
+         'lines is inside the selectors, which stand side by side and pass everything on to each other. The five without a telephone are spare.'),
+    'line11': ('Lines 11 to 18', 'A selector feeds its line, counts the pulses of the dial, and moves its wiper to the line with that number. One of them has the battery on it: '
+               'they pass it on to each other.'),
+}
+CAPTIONS['phonebooth'] = {'': ('Phone booth', 'A telephone, and its two wires.'), 'phone': ('Telephone', 'Its two wires end on the roof.')}
 # and what stands between stations that are too far apart
 CAPTIONS['voicerelay'] = {
     '': ('Voice relay', "Two ways through one house. Above, what the red station says comes in on 2.8 million swings a second and goes out on 4.2 million, for the "

@@ -381,6 +381,27 @@ class Schematic:
         """The board's loudspeaker must come to be this loud (RMS over a tick, of full volume)."""
         self.script.append(f'hear {self.where(board)} {low} {high} {ticks}')
 
+    def lay(self, phone):
+        """Lifts a telephone's handset and lays it beside it."""
+        self.script.append(f'lay {self.where(phone)}')
+
+    def dial(self, phone, number):
+        self.script.append(f'dial {self.where(phone)} {number:02d}')
+
+    def hang_up(self, phone):
+        self.script.append(f'hangup {self.where(phone)}')
+
+    def rings(self, phone, yes, ticks=100):
+        self.script.append(f'rings {self.where(phone)} {str(yes).lower()} {ticks}')
+
+    def ear(self, phone, low, high, ticks=100):
+        """What is heard at its handset must come to be this loud."""
+        self.script.append(f'ear {self.where(phone)} {low} {high} {ticks}')
+
+    def line(self, selector, state, ticks=100):
+        """A line selector must come to do this: LineSelectorDevice.State."""
+        self.script.append(f'line {self.where(selector)} {state} {ticks}')
+
     def drop(self, at, item):
         """Lets an item fall into this place."""
         self.script.append(f'drop {self.where(at)} {item if ":" in item else "minecraft:" + item}')

@@ -1,6 +1,6 @@
 ---
 title: Machines to print
-summary: Twenty-eight finished machines, from a doorbell by radio to a factory with its own computer. Turn them, look inside, take them away.
+summary: Twenty-nine finished machines, from a doorbell by radio to a factory with its own computer. Turn them, look inside, take them away.
 icon: create:schematic
 order: 105
 groups:
@@ -43,6 +43,7 @@ The circuit diagram has a frame for each board, with a line or two on what that 
 |---|---|
 | 12 V | a [Thermopile](item:voltaic:thermopile) on a campfire, up to 9 W |
 | 5 V | the same, through the **5 V Supply** among the saved layouts, group *Power*. More than half an ampere: the **Regulator Card** of the Voltaic-65, on a [dynamo that turns slowly](guide:power/dynamo#feeding-the-field-yourself) |
+| 48 V | four [Lead-Acid Batteries](item:voltaic:lead_acid_battery) in series |
 | 120 V | a [Dynamo](item:voltaic:dynamo) or a battery |
 
 An operator can skip all that: `/place template voltaic:machines/quiz`, with the machine's name at the end.

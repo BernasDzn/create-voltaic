@@ -180,6 +180,8 @@
   "voltaic.guide.act.setting": "Click for the next setting",
   "voltaic.guide.act.tap": "Click to change its tap",
   "voltaic.guide.act.dress": "Click to free the welded contact",
+  "voltaic.guide.act.lift": "Click to lift the handset",
+  "voltaic.guide.act.hang_up": "Click to hang up",
   "voltaic.guide.act.output": "Click to switch its output",
   "itemGroup.voltaic.main": "Create: Voltaic",
   "itemGroup.voltaic.section.generators": "Generators, Motors",

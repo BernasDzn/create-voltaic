@@ -37,7 +37,8 @@ LETTER = {'RESISTOR': 'R', 'CAPACITOR': 'C', 'ELECTROLYTIC': 'C', 'VARCAP': 'C',
           'BUTTON': 'S', 'SLIDE_SWITCH': 'S', 'REDSTONE_RELAY': 'S', 'RELAY': 'K', 'RELAY_DPDT': 'K', 'POT': 'R', 'TRANSFORMER': 'T', 'QUARTZ': 'X', 'COIN_CELL': 'B',
           'POLYFUSE': 'F', 'VOLTMETER': 'M', 'RF_AMMETER': 'M', 'BUZZER': 'B', 'SPEAKER': 'B', 'MICROPHONE': 'B', 'SEVEN_SEGMENT': 'D',
           'DYNAMO': 'G', 'BREAKER': 'Q', 'SOLENOID_SWITCH': 'S', 'RESISTOR_BANK': 'R', 'HEATER': 'R', 'ELECTRODES': 'E', 'BATTERY': 'B', 'PANEL_METER': 'M',
-          'SOURCE': 'V', 'AC_SOURCE': 'V', 'MOTOR': 'M', 'TAPE': 'P', 'CONTACTOR': 'K', 'AERIAL': 'A', 'EARTH': 'E', 'LAMP': 'H', 'KNIFE_SWITCH': 'S', 'FUSE_BOX': 'F', 'THERMOPILE': 'B'}
+          'SOURCE': 'V', 'AC_SOURCE': 'V', 'MOTOR': 'M', 'TAPE': 'P', 'CONTACTOR': 'K', 'AERIAL': 'A', 'EARTH': 'E', 'LAMP': 'H', 'KNIFE_SWITCH': 'S', 'FUSE_BOX': 'F', 'THERMOPILE': 'B',
+          'TELEPHONE': 'T', 'LINE_SELECTOR': 'S'}
 WITH_VALUE = {'RESISTOR', 'CAPACITOR', 'ELECTROLYTIC', 'INDUCTOR', 'POT', 'VARCAP', 'COIL', 'RESISTOR_NETWORK'}
 
 
@@ -572,7 +573,8 @@ DEVICES = {'creative_dc_source': 'SOURCE', 'creative_ac_source': 'AC_SOURCE', 'd
            'aerial_insulator': 'AERIAL', 'earth_stake': 'EARTH', 'knife_switch': 'KNIFE_SWITCH', 'dynamo': 'DYNAMO', 'station_dynamo': 'DYNAMO',
            'circuit_breaker': 'BREAKER', 'solenoid_switch': 'SOLENOID_SWITCH', 'resistor_bank': 'RESISTOR_BANK', 'electric_heater': 'HEATER',
            'electrodes': 'ELECTRODES', 'lead_acid_battery': 'BATTERY', 'voltmeter': 'PANEL_METER',
-           'fuse_box': 'FUSE_BOX', 'thermopile': 'THERMOPILE', 'relay': 'CONTACTOR'}
+           'fuse_box': 'FUSE_BOX', 'thermopile': 'THERMOPILE', 'relay': 'CONTACTOR',
+           'telephone': 'TELEPHONE', 'line_selector': 'LINE_SELECTOR'}
 # what is plugged into a bus and is no board: what it is called, and its leads left and right
 FITTINGS = {'led_screen': 'LED Screen', 'keyboard': 'Keyboard', 'meter_port': 'Meter Port', 'link_port': 'Link Port', 'stock_port': 'Stock Port'}
 
@@ -780,6 +782,8 @@ def world(m, s, g, devices, where, seconds):
             said = ''
         elif block in ('circuit_breaker', 'fuse_box'):
             said = f"{nbt['VoltaicSettings']['Rating']:g} A"
+        elif block == 'line_selector':
+            said = str(nbt['VoltaicSettings']['Number'])
         elif block == 'resistor_bank':
             said = f"{nbt['Setting']:g}"
         circuit.append(stand(symbol, nets, rails, f'{letter}{count[letter]}', said, block=pos, kind='voltaic:' + block,

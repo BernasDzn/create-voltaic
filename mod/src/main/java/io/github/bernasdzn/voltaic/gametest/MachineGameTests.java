@@ -65,7 +65,7 @@ public final class MachineGameTests {
                 for (String l : script) {
                     String[] w = l.split(" ");
                     ticks += switch (w[0]) {
-                        case "wait", "digits", "level", "state", "block", "screen", "copied", "hear" -> Integer.parseInt(w[w.length - 1]);
+                        case "wait", "digits", "level", "state", "block", "screen", "copied", "hear", "rings", "ear", "line" -> Integer.parseInt(w[w.length - 1]);
                         case "voice" -> 20 * Integer.parseInt(w[w.length - 1]);
                         default -> 5;
                     };

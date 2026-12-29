@@ -8,7 +8,7 @@ import sys
 from machine import Machine
 
 MACHINES = ('voltaic16', 'crossing', 'quiz', 'vault', 'stopwatch', 'slots', 'alarm', 'weather', 'beats', 'supply', 'packing', 'link', 'departures', 'theatre', 'hoist',
-            'lighthouse', 'organ', 'intercom', 'radiobell', 'recorder', 'taperadio', 'voiceradio', 'voiceradio_red', 'voiceradio_blue', 'voiceradio_green', 'voicerelay',
+            'lighthouse', 'organ', 'intercom', 'radiobell', 'recorder', 'taperadio', 'voiceradio', 'voiceradio_red', 'voiceradio_blue', 'voiceradio_green', 'voicerelay', 'exchange', 'phonebooth',
             'voltaic65', 'radio65', 'outpost', 'relay65', 'factory')
 # what stands broken in the world: jobs.py builds these
 JOBS = ('job_lamps', 'job_pump', 'job_bell', 'job_line', 'job_mill', 'job_beacon')

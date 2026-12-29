@@ -24,13 +24,15 @@ import io.github.bernasdzn.voltaic.content.bus.LedScreenBlock;
 import io.github.bernasdzn.voltaic.content.bus.LedScreenBlockEntity;
 import io.github.bernasdzn.voltaic.content.recorder.TapeRecorderBlock;
 import io.github.bernasdzn.voltaic.content.recorder.TapeRecorderBlockEntity;
-import io.github.bernasdzn.voltaic.sound.SoundStreams;
-import io.github.bernasdzn.voltaic.sound.Voices;
+import io.github.bernasdzn.voltaic.content.telephone.TelephoneBlockEntity;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
-import io.github.bernasdzn.voltaic.solver.element.MagneticTape;
 import io.github.bernasdzn.voltaic.solver.board.LedScreen;
+import io.github.bernasdzn.voltaic.solver.element.MagneticTape;
+import io.github.bernasdzn.voltaic.solver.telephone.LineSelectorDevice;
+import io.github.bernasdzn.voltaic.sound.SoundStreams;
+import io.github.bernasdzn.voltaic.sound.Voices;
 import io.github.bernasdzn.voltaic.util.Placement;
 import java.util.ArrayList;
 import java.util.List;
@@ -79,6 +81,12 @@ import net.minecraft.world.phys.Vec3;
  *   voice X Y Z SECONDS                         somebody talks at a place, and the script waits for them to finish
  *   talk X Y Z SECONDS                          the same, but it goes on meanwhile
  *   hear X Y Z LOW HIGH WITHIN                  how loud a board's loudspeaker plays: RMS over a tick, of full volume
+ *   lay X Y Z                                   a telephone's handset is lifted and laid beside it
+ *   dial X Y Z NUMBER                           on its dial, digit by digit
+ *   hangup X Y Z
+ *   rings X Y Z YES WITHIN                      whether it rings, true or false
+ *   ear X Y Z LOW HIGH WITHIN                   how loud its handset is, as with hear
+ *   line X Y Z STATE WITHIN                     what a line selector is doing
  *   note X Y Z PITCH                            a note block's harp sounds at a place, pitch 0.5 to 2
  *   record X Y Z SEED SECONDS                   the tape on a recorder holds that long a piece of data, another for each seed
  *   copied X Y Z SEED SECONDS WITHIN            and a recorder's tape holds a copy of it: every flip there, none further off than data stands
@@ -261,6 +269,38 @@ public final class MachineScript {
                 talkers.add(new Talker(UUID.randomUUID(), Vec3.atCenterOf(pos(w, 1)), now, Integer.parseInt(w[4]) * 20));
                 return true;
             }
+            case "lay" -> {
+                phone(w).lay();
+                return true;
+            }
+            case "hangup" -> {
+                phone(w).hangUp();
+                return true;
+            }
+            case "dial" -> {
+                for (char c : w[4].toCharArray()) {
+                    phone(w).dial(c - '0');
+                }
+                return true;
+            }
+            case "rings" -> {
+                BlockPos p = pos(w, 1);
+                boolean rings = level.getBlockState(p).getAnalogOutputSignal(level, p) == 15;
+                return check(l, waited, rings == Boolean.parseBoolean(w[4]), rings ? "rings" : "is silent");
+            }
+            case "ear" -> {
+                Double loud = RadioGameTests.AUDIO.remove(SoundStreams.key(pos(w, 1), 0));
+                if (waited == 0) {
+                    return false;
+                }
+                double rms = loud == null ? 0 : loud;
+                return check(l, waited, rms >= Double.parseDouble(w[4]) && rms <= Double.parseDouble(w[5]),
+                    String.format(Locale.ROOT, "says %.4f", rms));
+            }
+            case "line" -> {
+                String state = LevelGrid.get(level).device(pos(w, 1)) instanceof LineSelectorDevice d ? d.state().name().toLowerCase(Locale.ROOT) : "nothing";
+                return check(l, waited, state.equals(w[4]), "is " + state);
+            }
             case "hear" -> {
                 BlockPos p = pos(w, 1);
                 List<BoardDesign.Part> parts = board(p).design().parts();
@@ -336,6 +376,10 @@ public final class MachineScript {
             }
             default -> throw new IllegalStateException("unknown line " + l);
         }
+    }
+
+    private TelephoneBlockEntity phone(String[] w) {
+        return (TelephoneBlockEntity) level.getBlockEntity(pos(w, 1));
     }
 
     private TapeRecorderBlockEntity deck(String[] w) {

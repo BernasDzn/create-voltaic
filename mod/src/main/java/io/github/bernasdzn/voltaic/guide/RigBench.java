@@ -25,6 +25,8 @@ import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.Connection;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
+import io.github.bernasdzn.voltaic.solver.telephone.Exchange;
+import io.github.bernasdzn.voltaic.solver.telephone.LineSelectorDevice;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -223,6 +225,13 @@ public final class RigBench implements Bench {
                     throw new GuideException("line " + p.line + ": " + e.getMessage());
                 }
             });
+        }
+        // line selectors on a page are one exchange, as they stand
+        List<LineSelectorDevice> lines = parts.values().stream().map(RigPart::device)
+            .filter(LineSelectorDevice.class::isInstance).map(LineSelectorDevice.class::cast).toList();
+        if (lines.size() > 1) {
+            Exchange.of(lines);
+            grid.relink(lines);
         }
         for (Joint j : plan.wires) {
             try {

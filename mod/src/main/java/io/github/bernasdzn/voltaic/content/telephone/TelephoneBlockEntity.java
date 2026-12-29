@@ -57,6 +57,8 @@ public class TelephoneBlockEntity extends SmartBlockEntity implements IHaveGoggl
     public static final double CORD = 5;
     /** Ticks after the last stroke of its bell for which it still counts as ringing: the pause between two rings. */
     private static final int RINGS_ON = 50;
+    /** Strokes in a row that are a ring: a dial that turns, or a line that is let go, makes the bell tinkle too. */
+    private static final int A_RING = 5;
 
     /** Who has which telephone at their ear: one each. On the server's thread. */
     private static final Map<UUID, TelephoneBlockEntity> HELD = new HashMap<>();
@@ -67,7 +69,7 @@ public class TelephoneBlockEntity extends SmartBlockEntity implements IHaveGoggl
     private boolean laid;
     private int number = -1;
     private float volts, amps;
-    private int rang;
+    private int rang, struck;
     private final ReadingNews news = new ReadingNews(this, 10);
     // the dial: the digit under way, and how long; the client goes on counting
     private int holes;
@@ -119,7 +121,9 @@ public class TelephoneBlockEntity extends SmartBlockEntity implements IHaveGoggl
         }
         SoundStreams.send(server, SoundStreams.key(worldPosition, 1), SoundStreams.Kind.BELL, Vec3.atCenterOf(worldPosition), rung);
         int before = signal();
-        rang = t.takeStrikes() > 0 ? RINGS_ON : t.isOffHook() ? 0 : Math.max(0, rang - 1);
+        int strokes = t.takeStrikes();
+        struck = strokes > 0 && !t.isOffHook() ? struck + strokes : 0;
+        rang = t.isOffHook() ? 0 : struck >= A_RING ? RINGS_ON : Math.max(0, rang - 1);
         if (signal() != before) {
             level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
         }
@@ -152,9 +156,9 @@ public class TelephoneBlockEntity extends SmartBlockEntity implements IHaveGoggl
             } else {
                 lift(player);
             }
-        } else if (digit >= 0) {
+        } else if (digit >= 0 && !player.isShiftKeyDown()) {
             t.dial(digit);
-        } else if (digit == TelephoneBlock.NO_HOLE) {
+        } else if (digit == TelephoneBlock.NO_HOLE && !player.isShiftKeyDown()) {
             return; // beside a hole: that wasn't meant to end the call
         } else if (holder != null && !holder.equals(player.getUUID())) {
             Player other = level.getPlayerByUUID(holder);

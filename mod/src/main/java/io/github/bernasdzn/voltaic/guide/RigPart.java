@@ -82,6 +82,8 @@ import io.github.bernasdzn.voltaic.solver.grid.device.TwoTerminalDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.VoltageRegulatorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.WattHourMeterDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
+import io.github.bernasdzn.voltaic.solver.telephone.LineSelectorDevice;
+import io.github.bernasdzn.voltaic.solver.telephone.TelephoneDevice;
 import java.util.ArrayList;
 import java.util.List;
 import io.github.bernasdzn.voltaic.solver.surge.Stroke;
@@ -123,6 +125,9 @@ public final class RigPart {
     private boolean testing;
     private boolean touched;
     private boolean struck;
+    /** Of a telephone: the number a click on "dial" dials, that of its own line, and for how long its bell counts as ringing. */
+    private int dials, number = -1;
+    private int rings;
     @Nullable
     private CompoundTag settings;
 
@@ -517,6 +522,24 @@ public final class RigPart {
                 default -> null;
             };
             case ArcFurnaceDevice d when key.equals("melting") -> d.isArcing() ? 1.0 : 0.0;
+            case TelephoneDevice d -> switch (key) {
+                case "up" -> d.isOffHook() ? 1.0 : 0.0;
+                case "dial" -> d.dialling() > 0 ? 1.0 : 0.0;
+                case "rings" -> rings > 0 ? 1.0 : 0.0;
+                case "volts" -> Math.abs(d.lineVolts());
+                case "amps" -> Math.abs(d.lineAmps());
+                default -> null;
+            };
+            case LineSelectorDevice d -> switch (key) {
+                case "height" -> (double) d.level();
+                case "turn" -> (double) d.place();
+                case "relays" -> (double) Integer.bitCount(d.relays());
+                case "talking" -> d.state() == LineSelectorDevice.State.TALKING ? 1.0 : 0.0;
+                case "engaged" -> d.state() == LineSelectorDevice.State.ENGAGED ? 1.0 : 0.0;
+                case "volts" -> d.volts();
+                case "amps" -> d.amps();
+                default -> null;
+            };
             case ElectromagnetDevice d -> switch (key) {
                 case "volts" -> d.voltage();
                 case "amps" -> d.current();
@@ -621,6 +644,16 @@ public final class RigPart {
                 d.setSoil(d.x(), d.y(), d.z(), d.length(), v);
             case ElectromagnetDevice d when key.equals("gap") -> d.setLoad(v, 1);
             case LiftingMagnetDevice d when key.equals("gap") -> d.setLoad(v, 1);
+            case TelephoneDevice d when key.equals("up") -> d.setOffHook(on);
+            case TelephoneDevice d when key.equals("dials") -> dials = (int) v;
+            case TelephoneDevice d when key.equals("number") -> number = (int) v;
+            case TelephoneDevice d when key.equals("dial") -> {
+                if (on && d.isOffHook() && d.dialling() == 0) {
+                    d.dial(dials / 10);
+                    d.dial(dials % 10);
+                }
+            }
+            case LineSelectorDevice d when key.equals("number") -> d.setNumber((int) v);
             case ArcFurnaceDevice d when key.equals("melting") -> {
                 d.setArcing(on);
                 state = state.setValue(ArcFurnaceBlock.LIT, on);
@@ -704,6 +737,7 @@ public final class RigPart {
             case FieldControllerDevice d -> "setting";
             case TransformerDevice d -> "tap";
             case AlternatorDevice d -> "setting";
+            case TelephoneDevice d -> d.isOffHook() ? "hang_up" : "lift";
             case RelayLink.Coil d when d.link().contact().isWelded() -> "dress";
             default -> settings != null ? "output" : null;
         };
@@ -734,6 +768,7 @@ public final class RigPart {
             case FieldControllerDevice d ->
                 notch = Math.max(-FieldControllerBlock.NOTCHES, Math.min(FieldControllerBlock.NOTCHES, notch + (back ? -1 : 1)));
             case TransformerDevice d -> tap(d.tap() + (back ? -1 : 1));
+            case TelephoneDevice d -> d.setOffHook(!d.isOffHook());
             case AlternatorDevice d -> {
                 double[] steps = AlternatorBlock.EXCITATIONS;
                 int at = 0;
@@ -773,6 +808,12 @@ public final class RigPart {
             // as DynamoBlockEntity does: either way round, and free at rest
             case WoundDcMachineDevice d -> d.drive(Math.abs(rpm), rpm == 0 ? 0 : Double.POSITIVE_INFINITY);
             case AlternatorDevice d -> d.setRpm(rpm);
+            case TelephoneDevice d -> {
+                int strokes = d.takeStrikes();
+                rings = d.isOffHook() ? 0 : strokes > 0 ? 50 : Math.max(0, rings - 1);
+                d.takeAudio();
+                d.takeBell();
+            }
             case InductionMotorDevice d -> {
                 // a shaft that stands still turns nothing, so the machine starts without its load
                 d.setLoadFraction(Math.abs(rpm) < 1 ? 0 : load);
@@ -1004,6 +1045,26 @@ public final class RigPart {
                 t.putFloat("ReleaseCurrent", (float) d.releaseCurrent());
                 t.putDouble("Magnetisation", d.magnetisation());
                 t.putBoolean("Burnt", d.isBurnt());
+            }
+            case TelephoneDevice d -> {
+                t.putBoolean("Laid", d.isOffHook());
+                t.putInt("Number", number);
+                t.putInt("Holes", d.dialling());
+                t.putDouble("Clock", d.dialClock());
+                t.putBoolean("Rings", rings > 0);
+                t.putFloat("Volts", (float) Math.abs(d.lineVolts()));
+                t.putFloat("Amps", (float) Math.abs(d.lineAmps()));
+            }
+            case LineSelectorDevice d -> {
+                t.putInt("Number", d.number());
+                t.putInt("Relays", d.relays());
+                t.putInt("Level", d.level());
+                t.putInt("Place", d.place());
+                t.putInt("State", d.state().ordinal());
+                t.putInt("Calling", d.calling());
+                t.putInt("Lines", d.exchange().selectors().size());
+                t.putFloat("Volts", (float) d.volts());
+                t.putFloat("Amps", (float) d.amps());
             }
             default -> { }
         }

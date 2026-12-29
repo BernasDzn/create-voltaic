@@ -72,6 +72,8 @@ public class LineSelectorDevice extends Device {
         }
     }
 
+    /** Whether it has stood in its place for a while: a newcomer beside it is the one that gets another number. Not saved. */
+    public boolean stands;
     Exchange exchange;
     private int number;
     private final Armature[] relays = new Armature[RELAYS];
