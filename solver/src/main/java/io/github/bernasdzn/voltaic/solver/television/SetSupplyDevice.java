@@ -191,6 +191,6 @@ public final class SetSupplyDevice extends Device {
     /** How well what it feeds can work, 0 to 1: warm cathodes and enough volts. */
     public double vigour() {
         double emission = Math.max(0, Math.min(1, 2 * heat - 1)), v = direct[POINTS - 1];
-        return emission * Math.max(0, Math.min(1.1, 1.6 * v - 0.6));
+        return emission * Math.max(0, Math.min(1.1, 1.6 * v - 0.5));
     }
 }

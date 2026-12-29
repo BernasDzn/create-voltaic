@@ -308,6 +308,33 @@ public final class DeviceCodecs {
             t.putLong("Exchange", d.exchange().selectors().get(0).id());
         }, DeviceCodecs::loadSelector),
 
+        new Codec<>("set_supply", io.github.bernasdzn.voltaic.solver.television.SetSupplyDevice.class, (d, t) -> {
+            t.putDouble("V", d.ratedVolts());
+            t.putDouble("W", d.ratedWatts());
+            t.putBoolean("On", d.isOn());
+            t.putDouble("Heat", d.heat());
+            t.putBoolean("Blown", d.isBlown());
+        }, (id, t) -> {
+            var d = new io.github.bernasdzn.voltaic.solver.television.SetSupplyDevice(id, t.getDouble("V"), t.getDouble("W"), t.getBoolean("On"));
+            d.restore(t.getDouble("Heat"), t.getBoolean("Blown"));
+            return d;
+        }),
+
+        new Codec<>("picture_sockets", io.github.bernasdzn.voltaic.solver.television.SignalDevice.class, (d, t) -> {
+            byte[] ports = new byte[d.portCount()];
+            for (int i = 0; i < ports.length; i++) {
+                ports[i] = (byte) d.port(i).ordinal();
+            }
+            t.putByteArray("Ports", ports);
+        }, (id, t) -> {
+            byte[] ports = t.getByteArray("Ports");
+            var kinds = new io.github.bernasdzn.voltaic.solver.television.SignalDevice.Port[ports.length];
+            for (int i = 0; i < ports.length; i++) {
+                kinds[i] = io.github.bernasdzn.voltaic.solver.television.SignalDevice.Port.values()[ports[i]];
+            }
+            return new io.github.bernasdzn.voltaic.solver.television.SignalDevice(id, kinds);
+        }),
+
         new Codec<>("junction", JunctionDevice.class, (d, t) -> {}, (id, t) -> new JunctionDevice(id)),
 
         new Codec<>("earth_leakage_breaker", io.github.bernasdzn.voltaic.solver.grid.device.EarthLeakageBreakerDevice.class,

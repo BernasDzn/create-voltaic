@@ -43,6 +43,7 @@ import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlock;
 import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlockEntity;
 import io.github.bernasdzn.voltaic.content.switchboard.CircuitBreakerBlock;
 import io.github.bernasdzn.voltaic.content.surge.SurgeArresterBlock;
+import io.github.bernasdzn.voltaic.content.television.SetBlock;
 import io.github.bernasdzn.voltaic.content.thermopile.ThermopileBlock;
 import io.github.bernasdzn.voltaic.content.switchboard.RelayBlock;
 import io.github.bernasdzn.voltaic.content.switchboard.SolenoidSwitchBlock;
@@ -84,6 +85,7 @@ import io.github.bernasdzn.voltaic.solver.grid.device.WattHourMeterDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
 import io.github.bernasdzn.voltaic.solver.telephone.LineSelectorDevice;
 import io.github.bernasdzn.voltaic.solver.telephone.TelephoneDevice;
+import io.github.bernasdzn.voltaic.solver.television.SetSupplyDevice;
 import java.util.ArrayList;
 import java.util.List;
 import io.github.bernasdzn.voltaic.solver.surge.Stroke;
@@ -128,6 +130,9 @@ public final class RigPart {
     /** Of a telephone: the number a click on "dial" dials, that of its own line, and for how long its bell counts as ringing. */
     private int dials, number = -1;
     private int rings;
+    /** What a television set makes of its station. */
+    @Nullable
+    private RigTelevision television;
     @Nullable
     private CompoundTag settings;
 
@@ -140,6 +145,7 @@ public final class RigPart {
         if (block instanceof CreativeSourceBlock c) {
             settings = c.kind().defaults();
         }
+        television = block instanceof SetBlock ? new RigTelevision() : null;
         heat = block instanceof ResistorBankBlock ? ResistorBankBlockEntity.AMBIENT_C : 0;
     }
 
@@ -530,6 +536,14 @@ public final class RigPart {
                 case "amps" -> Math.abs(d.lineAmps());
                 default -> null;
             };
+            case SetSupplyDevice d -> switch (key) {
+                case "on" -> d.isOn() ? 1.0 : 0.0;
+                case "volts" -> d.mainsVolts();
+                case "watts" -> d.power();
+                case "warm" -> 100 * d.heat();
+                case "blown" -> d.isBlown() ? 1.0 : 0.0;
+                default -> television == null ? null : television.get(key);
+            };
             case LineSelectorDevice d -> switch (key) {
                 case "height" -> (double) d.level();
                 case "turn" -> (double) d.place();
@@ -653,6 +667,8 @@ public final class RigPart {
                     d.dial(dials % 10);
                 }
             }
+            case SetSupplyDevice d when key.equals("on") -> d.setOn(on);
+            case SetSupplyDevice d when television != null && television.set(key, v) -> { }
             case LineSelectorDevice d when key.equals("number") -> d.setNumber((int) v);
             case ArcFurnaceDevice d when key.equals("melting") -> {
                 d.setArcing(on);
@@ -713,6 +729,7 @@ public final class RigPart {
             case FuseDevice d -> d.isBlown();
             case ArresterDevice d -> d.isSpent();
             case FaceMagnetDevice d -> d.isBurnt();
+            case SetSupplyDevice d -> d.isBlown();
             case ThermopileDevice d -> d.isBurnt();
             case RelayLink.Coil d -> d.link().contact().isWelded();
             default -> false;
@@ -738,6 +755,7 @@ public final class RigPart {
             case TransformerDevice d -> "tap";
             case AlternatorDevice d -> "setting";
             case TelephoneDevice d -> d.isOffHook() ? "hang_up" : "lift";
+            case SetSupplyDevice d -> "power";
             case RelayLink.Coil d when d.link().contact().isWelded() -> "dress";
             default -> settings != null ? "output" : null;
         };
@@ -769,6 +787,7 @@ public final class RigPart {
                 notch = Math.max(-FieldControllerBlock.NOTCHES, Math.min(FieldControllerBlock.NOTCHES, notch + (back ? -1 : 1)));
             case TransformerDevice d -> tap(d.tap() + (back ? -1 : 1));
             case TelephoneDevice d -> d.setOffHook(!d.isOffHook());
+            case SetSupplyDevice d -> d.setOn(!d.isOn());
             case AlternatorDevice d -> {
                 double[] steps = AlternatorBlock.EXCITATIONS;
                 int at = 0;
@@ -813,6 +832,10 @@ public final class RigPart {
                 rings = d.isOffHook() ? 0 : strokes > 0 ? 50 : Math.max(0, rings - 1);
                 d.takeAudio();
                 d.takeBell();
+            }
+            case SetSupplyDevice d when television != null -> {
+                television.tick(d);
+                state = state.setValue(SetBlock.LIT, d.heat() > 0.5 && d.direct()[0] > 0.01);
             }
             case InductionMotorDevice d -> {
                 // a shaft that stands still turns nothing, so the machine starts without its load
@@ -1054,6 +1077,16 @@ public final class RigPart {
                 t.putBoolean("Rings", rings > 0);
                 t.putFloat("Volts", (float) Math.abs(d.lineVolts()));
                 t.putFloat("Amps", (float) Math.abs(d.lineAmps()));
+            }
+            case SetSupplyDevice d -> {
+                t.putBoolean("On", d.isOn());
+                t.putFloat("Heat", (float) d.heat());
+                t.putFloat("Volts", (float) d.mainsVolts());
+                t.putFloat("Watts", (float) d.power());
+                t.putBoolean("Blown", d.isBlown());
+                if (television != null) {
+                    television.write(t);
+                }
             }
             case LineSelectorDevice d -> {
                 t.putInt("Number", d.number());

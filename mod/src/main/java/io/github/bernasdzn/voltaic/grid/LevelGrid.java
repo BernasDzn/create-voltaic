@@ -564,6 +564,7 @@ public final class LevelGrid extends SavedData {
         boards.beginTick();
         load = new Load(waited, boards.waitNanos(), boards.swapNanos(), 0, 0);
         io.github.bernasdzn.voltaic.content.surge.Lightning.service(level, this, SOLVER);
+        io.github.bernasdzn.voltaic.content.television.Televisions.tick(level, this, SOLVER);
         Runnable look = whenIdle;
         if (look != null) {
             look.run();

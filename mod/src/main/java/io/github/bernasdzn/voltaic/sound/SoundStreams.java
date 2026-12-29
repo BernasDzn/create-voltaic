@@ -40,7 +40,9 @@ public final class SoundStreams {
         /** A telephone's receiver, held to an ear or lying on its side: too faint for any microphone but its own. */
         HANDSET(5, 0),
         /** A telephone's two gongs. */
-        BELL(40, 0.5);
+        BELL(40, 0.5),
+        /** The loudspeaker of a television set. */
+        TELEVISION(32, 0.4);
 
         /** Players further than this, in blocks, aren't sent it. */
         public final double reach;

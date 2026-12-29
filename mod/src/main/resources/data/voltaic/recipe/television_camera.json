@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "MG ",
+    "PCV",
+    " W "
+  ],
+  "key": {
+    "M": {
+      "item": "voltaic:carbon_microphone"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "P": {
+      "item": "voltaic:photocell"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    },
+    "V": {
+      "item": "voltaic:pentode"
+    },
+    "W": {
+      "item": "voltaic:copper_wire_light"
+    }
+  },
+  "result": {
+    "id": "voltaic:television_camera",
+    "count": 1
+  }
+}

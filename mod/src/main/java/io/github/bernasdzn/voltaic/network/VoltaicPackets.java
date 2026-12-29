@@ -28,7 +28,7 @@ public final class VoltaicPackets {
 
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("10")
+        event.registrar("11")
             .playToClient(CableSyncPayload.TYPE, CableSyncPayload.CODEC, CableSyncPayload::handleClient)
             .playToClient(CableNewsPayload.TYPE, CableNewsPayload.CODEC, CableNewsPayload::handleClient)
             .playToClient(CableHeatPayload.TYPE, CableHeatPayload.CODEC, CableHeatPayload::handleClient)
@@ -54,6 +54,9 @@ public final class VoltaicPackets {
             .playToServer(RepairPayPayload.TYPE, RepairPayPayload.CODEC, RepairPayPayload::handleServer)
             .playToServer(ChallengeAskPayload.TYPE, ChallengeAskPayload.CODEC, ChallengeAskPayload::handleServer)
             .playToClient(ChallengeNewsPayload.TYPE, ChallengeNewsPayload.CODEC, ChallengeNewsPayload::handleClient)
-            .playToClient(ChallengeStandingPayload.TYPE, ChallengeStandingPayload.CODEC, ChallengeStandingPayload::handleClient);
+            .playToClient(ChallengeStandingPayload.TYPE, ChallengeStandingPayload.CODEC, ChallengeStandingPayload::handleClient)
+            .playToClient(LookAskPayload.TYPE, LookAskPayload.CODEC, LookAskPayload::handleClient)
+            .playToServer(LookTellPayload.TYPE, LookTellPayload.CODEC, LookTellPayload::handleServer)
+            .playToClient(TelevisionPicturePayload.TYPE, TelevisionPicturePayload.CODEC, TelevisionPicturePayload::handleClient);
     }
 }

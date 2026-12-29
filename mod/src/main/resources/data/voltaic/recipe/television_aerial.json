@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "I I",
+    "IWI",
+    "I I"
+  ],
+  "key": {
+    "I": {
+      "item": "create:iron_sheet"
+    },
+    "W": {
+      "item": "voltaic:copper_wire_light"
+    }
+  },
+  "result": {
+    "id": "voltaic:television_aerial",
+    "count": 1
+  }
+}

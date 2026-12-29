@@ -63,6 +63,17 @@
       }
     ]
   },
+  "stream.television": {
+    "subtitle": "subtitles.voltaic.stream.television",
+    "sounds": [
+      {
+        "name": "minecraft:note/harp",
+        "stream": true,
+        "attenuation_distance": 24,
+        "preload": false
+      }
+    ]
+  },
   "telephone.lift": {
     "subtitle": "subtitles.voltaic.telephone.lift",
     "sounds": [

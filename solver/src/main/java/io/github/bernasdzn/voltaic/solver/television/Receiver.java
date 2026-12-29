@@ -124,7 +124,7 @@ public final class Receiver {
         }
         strength = peak;
         phases.keySet().removeIf(s -> carriers.stream().noneMatch(c -> c.station() == s));
-        double least = 1 / 2.0, most = 1 / FAINTEST;
+        double least = 1 / 60.0, most = 1 / FAINTEST;
         double gain = agc < least || agc > most ? most : agc;
         boolean clean = peak > 2000 * sigma && k == 1;
         for (int i = 0; i < n; i++) {
@@ -166,10 +166,15 @@ public final class Receiver {
     public void fromLine(float[] volts, float[] supply, double heat) {
         strength = 0;
         for (int i = 0; i < Standard.FIELD; i++) {
-            work[i] = (volts == null ? 0 : volts[i]) + 0.002f * hiss.next();
+            work[i] = (float) (lineGain * ((volts == null ? 0 : volts[i]) + 0.002f * hiss.next()));
         }
         receive(work, supply, heat);
+        // several sets on one line share its volts: the depth of the sync pulses, always the same at the camera, tells how much is left
+        lineGain = Math.max(0.6, Math.min(4, lineGain * (1 + 0.3 * (porch < 0.02 ? 0 : Math.max(-0.5, Math.min(0.5, 0.3 / porch - 1))))));
     }
+
+    /** The gain for the line socket; and how far the pulses go down from the black that follows them, V. */
+    private double lineGain = 1, porch;
 
     private void receive(float[] v, float[] supply, double heat) {
         warmth = Math.max(0, Math.min(1, 2 * heat - 1));
@@ -238,6 +243,10 @@ public final class Receiver {
                 }
                 endLine(width, light);
                 lineClock = 0;
+            }
+
+            if (lineClock == Standard.SYNC + Standard.BACK - 4) {
+                porch += (smooth - tip - porch) * 0.02;
             }
 
             // ---- field sweep, by the pulse that lasts

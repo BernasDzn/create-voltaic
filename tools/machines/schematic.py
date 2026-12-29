@@ -402,6 +402,10 @@ class Schematic:
         """A line selector must come to do this: LineSelectorDevice.State."""
         self.script.append(f'line {self.where(selector)} {state} {ticks}')
 
+    def stands(self, tv, low, high, ticks=100):
+        """How well a television's picture must come to stand: 1 for a picture, less than 0.7 for snow."""
+        self.script.append(f'stands {self.where(tv)} {low} {high} {ticks}')
+
     def drop(self, at, item):
         """Lets an item fall into this place."""
         self.script.append(f'drop {self.where(at)} {item if ":" in item else "minecraft:" + item}')

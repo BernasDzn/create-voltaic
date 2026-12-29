@@ -477,6 +477,43 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.television.CameraBlock> TELEVISION_CAMERA =
+        REGISTRATE.block("television_camera", io.github.bernasdzn.voltaic.content.television.CameraBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.COLOR_GRAY).noOcclusion().strength(2.0f).sound(SoundType.COPPER))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.television.TransmitterBlock> TELEVISION_TRANSMITTER =
+        REGISTRATE.block("television_transmitter", io.github.bernasdzn.voltaic.content.television.TransmitterBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.COLOR_YELLOW).noOcclusion().strength(2.5f).sound(SoundType.COPPER))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.television.AerialBlock> TELEVISION_AERIAL =
+        REGISTRATE.block("television_aerial", io.github.bernasdzn.voltaic.content.television.AerialBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(1.5f).sound(SoundType.COPPER))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.television.SetBlock> TELEVISION_SET =
+        REGISTRATE.block("television_set", io.github.bernasdzn.voltaic.content.television.SetBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.WOOD).noOcclusion().strength(2.0f).sound(SoundType.WOOD)
+                .lightLevel(s -> s.getValue(io.github.bernasdzn.voltaic.content.television.SetBlock.LIT) ? 7 : 0))
+            .transform(axeOrPickaxe())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     public static final BlockEntry<io.github.bernasdzn.voltaic.content.surge.SurgeArresterBlock> SURGE_ARRESTER =
         REGISTRATE.block("surge_arrester", io.github.bernasdzn.voltaic.content.surge.SurgeArresterBlock::new)
             .initialProperties(SharedProperties::stone)

@@ -1,0 +1,3 @@
+state 4 2 6 lit true 600
+wait 40
+stands 4 2 6 0 0.7 100

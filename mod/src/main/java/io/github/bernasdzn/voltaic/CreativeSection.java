@@ -75,7 +75,8 @@ public enum CreativeSection {
         VoltaicBlocks.HORN_SPEAKER, VoltaicBlocks.TAPE_TRANSMITTER, VoltaicBlocks.MORSE_REGISTER,
         VoltaicItems.TAPE_PUNCH, VoltaicItems.PAPER_TAPE, VoltaicItems.PUNCHED_TAPE, VoltaicItems.INKED_TAPE,
         VoltaicBlocks.TAPE_RECORDER, VoltaicItems.MAGNETIC_TAPE,
-        VoltaicBlocks.TELEPHONE, VoltaicBlocks.LINE_SELECTOR)),
+        VoltaicBlocks.TELEPHONE, VoltaicBlocks.LINE_SELECTOR, VoltaicBlocks.TELEVISION_CAMERA,
+        VoltaicBlocks.TELEVISION_TRANSMITTER, VoltaicBlocks.TELEVISION_AERIAL, VoltaicBlocks.TELEVISION_SET)),
 
     FABRICATION(s -> {
         s.add(VoltaicBlocks.DRAFTING_TABLE, VoltaicBlocks.UV_EXPOSURE_UNIT, VoltaicBlocks.CNC_ROUTER,

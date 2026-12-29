@@ -25,6 +25,8 @@ import io.github.bernasdzn.voltaic.content.bus.LedScreenBlockEntity;
 import io.github.bernasdzn.voltaic.content.recorder.TapeRecorderBlock;
 import io.github.bernasdzn.voltaic.content.recorder.TapeRecorderBlockEntity;
 import io.github.bernasdzn.voltaic.content.telephone.TelephoneBlockEntity;
+import io.github.bernasdzn.voltaic.content.television.SetBlockEntity;
+import io.github.bernasdzn.voltaic.content.television.Televisions;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
@@ -300,6 +302,12 @@ public final class MachineScript {
             case "line" -> {
                 String state = LevelGrid.get(level).device(pos(w, 1)) instanceof LineSelectorDevice d ? d.state().name().toLowerCase(Locale.ROOT) : "nothing";
                 return check(l, waited, state.equals(w[4]), "is " + state);
+            }
+            case "stands" -> {
+                Televisions.alwaysWatched = true; // there is nobody here to look at it
+                double steady = level.getBlockEntity(pos(w, 1)) instanceof SetBlockEntity set ? set.steadiness() : -1;
+                return check(l, waited, waited > 20 && steady >= Double.parseDouble(w[4]) && steady <= Double.parseDouble(w[5]),
+                    String.format(Locale.ROOT, "stands %.2f", steady));
             }
             case "hear" -> {
                 BlockPos p = pos(w, 1);

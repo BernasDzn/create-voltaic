@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "WGW",
+    "DVD",
+    "WSC"
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:planks"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "D": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "V": {
+      "item": "voltaic:pentode"
+    },
+    "S": {
+      "item": "voltaic:board_speaker"
+    },
+    "C": {
+      "item": "voltaic:copper_wire_light"
+    }
+  },
+  "result": {
+    "id": "voltaic:television_set",
+    "count": 1
+  }
+}

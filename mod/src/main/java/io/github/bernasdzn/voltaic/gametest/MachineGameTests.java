@@ -65,7 +65,7 @@ public final class MachineGameTests {
                 for (String l : script) {
                     String[] w = l.split(" ");
                     ticks += switch (w[0]) {
-                        case "wait", "digits", "level", "state", "block", "screen", "copied", "hear", "rings", "ear", "line" -> Integer.parseInt(w[w.length - 1]);
+                        case "wait", "digits", "level", "state", "block", "screen", "copied", "hear", "rings", "ear", "line", "stands" -> Integer.parseInt(w[w.length - 1]);
                         case "voice" -> 20 * Integer.parseInt(w[w.length - 1]);
                         default -> 5;
                     };
@@ -75,7 +75,7 @@ public final class MachineGameTests {
                 // for there is one frequency for all of them)
                 boolean pair = script.stream().anyMatch(l -> l.startsWith("print "));
                 // the other radios hear each other over the whole world too, and what one's microphone picks up would sound in all of them
-                boolean onAir = pair || name.contains("radio") || name.equals("outpost");
+                boolean onAir = pair || name.contains("radio") || name.equals("outpost") || name.equals("studio") || name.equals("television");
                 String ground = name.equals("factory") || pair ? ":machine_yard" : ":machine_hall";
                 out.add(new TestFunction(onAir ? "machines-" + name : "machines", test, Voltaic.MOD_ID + ground, Rotation.NONE, ticks, 0, true, false, 1, 1,
                     true, h -> run(h, test, name, script)));

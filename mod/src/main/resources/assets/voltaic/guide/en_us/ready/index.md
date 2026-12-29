@@ -1,6 +1,6 @@
 ---
 title: Machines to print
-summary: Twenty-nine finished machines, from a doorbell by radio to a factory with its own computer. Turn them, look inside, take them away.
+summary: Thirty finished machines, from a doorbell by radio to a factory with its own computer. Turn them, look inside, take them away.
 icon: create:schematic
 order: 105
 groups:

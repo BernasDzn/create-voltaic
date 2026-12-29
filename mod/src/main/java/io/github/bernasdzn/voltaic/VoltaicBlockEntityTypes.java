@@ -281,6 +281,28 @@ public final class VoltaicBlockEntityTypes {
             .renderer(() -> io.github.bernasdzn.voltaic.client.render.TelephoneRenderer::new)
             .register();
 
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.television.CameraBlockEntity> TELEVISION_CAMERA =
+        REGISTRATE.blockEntity("television_camera", io.github.bernasdzn.voltaic.content.television.CameraBlockEntity::new)
+            .validBlocks(VoltaicBlocks.TELEVISION_CAMERA)
+            .renderer(() -> io.github.bernasdzn.voltaic.client.television.CameraRenderer::new)
+            .register();
+
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.television.TransmitterBlockEntity> TELEVISION_TRANSMITTER =
+        REGISTRATE.blockEntity("television_transmitter", io.github.bernasdzn.voltaic.content.television.TransmitterBlockEntity::new)
+            .validBlocks(VoltaicBlocks.TELEVISION_TRANSMITTER)
+            .register();
+
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.television.AerialBlockEntity> TELEVISION_AERIAL =
+        REGISTRATE.blockEntity("television_aerial", io.github.bernasdzn.voltaic.content.television.AerialBlockEntity::new)
+            .validBlocks(VoltaicBlocks.TELEVISION_AERIAL)
+            .register();
+
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.television.SetBlockEntity> TELEVISION_SET =
+        REGISTRATE.blockEntity("television_set", io.github.bernasdzn.voltaic.content.television.SetBlockEntity::new)
+            .validBlocks(VoltaicBlocks.TELEVISION_SET)
+            .renderer(() -> io.github.bernasdzn.voltaic.client.television.SetRenderer::new)
+            .register();
+
     public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.telephone.LineSelectorBlockEntity> LINE_SELECTOR =
         REGISTRATE.blockEntity("line_selector", io.github.bernasdzn.voltaic.content.telephone.LineSelectorBlockEntity::new)
             .validBlocks(VoltaicBlocks.LINE_SELECTOR)

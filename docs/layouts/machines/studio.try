@@ -1,0 +1,6 @@
+use 1 2 0
+wait 20
+state 2 2 6 lit true 400
+stands 2 2 6 0.95 1 200
+use 1 2 0
+state 2 2 6 lit false 400

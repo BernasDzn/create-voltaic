@@ -404,6 +404,19 @@ CAPTIONS['exchange'] = {
     'line11': ('Lines 11 to 18', 'A selector feeds its line, counts the pulses of the dial, and moves its wiper to the line with that number. One of them has the battery on it: '
                'they pass it on to each other.'),
 }
+CAPTIONS['studio'] = {
+    '': ('Television studio', 'The camera gives a volt for white and none for the pulses between the lines. The transmitter puts that on its carrier. The monitor in the '
+         'wall hangs on the same pair of wires as the transmitter, and shows what goes out.'),
+    'camera': ('Camera', '125 lines, 20 fields a second, and the sound of the stage on a carrier of its own over the picture.'),
+    'sender': ('Transmitter', 'Channel 1: 45 million swings a second, the stronger the darker the picture, one watt in the pulses.'),
+    'monitor': ('Monitor', 'A set like any other, switched to its picture socket.'),
+    'aerial': ('Mast', 'The higher it stands, the further it reaches.'),
+}
+CAPTIONS['television'] = {
+    '': ('Television at home', 'A set and its aerial. Everything else is in the set: the tuner, the two sweeps that move the beam, and the tube.'),
+    'set': ('Set', 'On channel 1. It wants some 100 millionths of a volt from its aerial for a clear picture.'),
+    'aerial': ('Aerial', 'It hears twice as well where it points.'),
+}
 CAPTIONS['phonebooth'] = {'': ('Phone booth', 'A telephone, and its two wires.'), 'phone': ('Telephone', 'Its two wires end on the roof.')}
 # and what stands between stations that are too far apart
 CAPTIONS['voicerelay'] = {

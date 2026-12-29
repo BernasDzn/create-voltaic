@@ -574,7 +574,8 @@ DEVICES = {'creative_dc_source': 'SOURCE', 'creative_ac_source': 'AC_SOURCE', 'd
            'circuit_breaker': 'BREAKER', 'solenoid_switch': 'SOLENOID_SWITCH', 'resistor_bank': 'RESISTOR_BANK', 'electric_heater': 'HEATER',
            'electrodes': 'ELECTRODES', 'lead_acid_battery': 'BATTERY', 'voltmeter': 'PANEL_METER',
            'fuse_box': 'FUSE_BOX', 'thermopile': 'THERMOPILE', 'relay': 'CONTACTOR',
-           'telephone': 'TELEPHONE', 'line_selector': 'LINE_SELECTOR'}
+           'telephone': 'TELEPHONE', 'line_selector': 'LINE_SELECTOR', 'television_camera': 'TV_CAMERA', 'television_transmitter': 'TV_SENDER',
+           'television_set': 'TV_SET', 'television_aerial': 'TV_AERIAL'}
 # what is plugged into a bus and is no board: what it is called, and its leads left and right
 FITTINGS = {'led_screen': 'LED Screen', 'keyboard': 'Keyboard', 'meter_port': 'Meter Port', 'link_port': 'Link Port', 'stock_port': 'Stock Port'}
 
@@ -771,6 +772,8 @@ def world(m, s, g, devices, where, seconds):
             symbol = Y.SINGLE['LAMP' + (LAMPS[props['color']] if 'color' in props else 'y')]
         else:
             symbol = Y.SINGLE[DEVICES[block]]
+        if symbol.name == 'TV_SET' and not nets.get('aerial_a'):
+            symbol = Y.SINGLE['TV_MONITOR']
         nets = {t: n for t, n in nets.items() if n or t in symbol.pins}     # (few machines have their frame earthed)
         letter = LETTER.get(symbol.name, 'H')
         count[letter] = count.get(letter, 0) + 1

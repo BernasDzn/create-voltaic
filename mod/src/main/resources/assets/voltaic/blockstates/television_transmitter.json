@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "voltaic:block/television_transmitter"
+    },
+    "facing=east": {
+      "model": "voltaic:block/television_transmitter",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "voltaic:block/television_transmitter",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voltaic:block/television_transmitter",
+      "y": 270
+    }
+  }
+}

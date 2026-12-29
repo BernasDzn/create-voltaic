@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "VTV",
+    "ICQ",
+    " W "
+  ],
+  "key": {
+    "V": {
+      "item": "voltaic:pentode"
+    },
+    "T": {
+      "item": "voltaic:tuning_coil"
+    },
+    "I": {
+      "item": "voltaic:variable_capacitor"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    },
+    "Q": {
+      "item": "voltaic:quartz_crystal"
+    },
+    "W": {
+      "item": "voltaic:copper_wire_light"
+    }
+  },
+  "result": {
+    "id": "voltaic:television_transmitter",
+    "count": 1
+  }
+}
