@@ -20,7 +20,7 @@ block: catenary_bracket[facing=south], pantograph[facing=east], traction_motor[f
 
 The current goes out through the wire over the track and comes back through the rails.
 
-1. Put a [Catenary Bracket](item:voltaic:catenary_bracket) on a wall, a fence or a girder one block beside the middle of the track, or under a ceiling above it. Its clamp should be over the middle of the track, **1 to 3 blocks above the foot of the pantograph**.
+1. Put a [Catenary Bracket](item:voltaic:catenary_bracket) on a post, a wall or a girder that stands **two blocks** beside the middle of the track, or under a ceiling above it. Its clamp is then over the middle of the track. It should be **1 to 3 blocks above the foot of the pantograph**.
 2. Repeat, at most **32 blocks** apart.
 3. Join the clamps with [Contact Wire](item:voltaic:contact_wire). It goes on from the bracket you clicked last, so you can walk along the line.
 4. Put a [Rail Bond](item:voltaic:rail_bond) on the ground beside the track. It reaches the nearest rail by itself, and all track joined to that one is joined with it.
@@ -30,15 +30,15 @@ The current goes out through the wire over the track and comes back through the 
 
 - One [Pantograph](item:voltaic:pantograph) on the roof, over the middle of the track. It goes up and down by itself.
 - One [Traction Motor](item:voltaic:traction_motor) or more, anywhere on the train.
-- Glue them on, assemble the train at its station and drive or send it as always.
+- The pantograph holds on to the roof by itself. Glue the motors on, assemble the train at its station and drive or send it as always.
 
 Sit in the train with [Engineer's Goggles](item:create:goggles) on to read the volts, amps and kilowatts, or what is missing.
 
 ## What the motors want
 
-| | |
+| Motor | Needs |
 |---|---|
-| Each motor | 240 V and 45 A, up to 72 A for a hard start |
+| Each | 240 V and 45 A, up to 72 A for a hard start |
 | Works from | 60 V, with less pull |
 | At most | 300 V for each motor: 600 V for a train with two |
 | Weight | 5 kg a block, 150 kg a bogey |
