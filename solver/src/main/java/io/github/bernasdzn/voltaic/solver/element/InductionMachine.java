@@ -25,6 +25,10 @@ import io.github.bernasdzn.voltaic.solver.Stamper;
  * J turns a vector a quarter turn from the main winding's axis toward the auxiliary's, so
  * positive &omega; turns the rotor from the auxiliary axis toward the main one: the way the
  * field turns when the auxiliary current leads, as the capacitors make it.
+ *
+ * <p>{@link #threePhase} is the same machine with three windings in star. Three currents that add up to nothing are
+ * two currents at right angles, so the equations stay and only how the windings hang on the terminals differs. It
+ * turns its positive way when the second line follows the first and the third the second.
  */
 public class InductionMachine extends Element {
     /** Winding currents, rotor speed and the integrator history, owned by the device. */
@@ -40,6 +44,9 @@ public class InductionMachine extends Element {
         public double shaftPower;
         /** Running integrals of torque (per unit) and shaft power over time, for averages. */
         public double torqueIntegral, powerIntegral, span;
+        /** The angle that the stator's field has turned through, and how far it stood then. */
+        public double fieldTurned;
+        double fieldAngle;
     }
 
     private final double rs, rr, ls, lr, lm;
@@ -47,6 +54,15 @@ public class InductionMachine extends Element {
     private final double ratedVa;
     private final double inertiaH;
     private final State state;
+    /** What each of the two winding currents draws from each terminal, and what each terminal's volts put across each winding. */
+    private final double[][] draws, across;
+    /** Watts for a volt and an ampere on both axes: three phases carry half as much again as their two axes say. */
+    private final double scale;
+
+    private static final double[][] SPLIT = {{1, 0}, {-1, -1}, {0, 1}};
+    private static final double H = Math.sqrt(3) / 2;
+    private static final double[][] STAR_DRAWS = {{1, 0}, {-0.5, -H}, {-0.5, H}};
+    private static final double[][] STAR_ACROSS = {{2 / 3.0, 0}, {-1 / 3.0, -H * 2 / 3}, {-1 / 3.0, H * 2 / 3}};
 
     /** Load torque, per unit, opposing rotation (set by the device from the shaft's load). */
     private double loadTorquePu;
@@ -66,7 +82,22 @@ public class InductionMachine extends Element {
      */
     public InductionMachine(int line, int neutral, int aux, double rs, double rr, double ls, double lr, double lm,
                             double ratedVa, double ratedHz, double inertiaH, State state) {
-        super(line, neutral, aux);
+        this(new int[] {line, neutral, aux}, SPLIT, SPLIT, 1, rs, rr, ls, lr, lm, ratedVa, ratedHz, inertiaH, state);
+    }
+
+    /** One with three windings in star, their middle not brought out. Parameters are those of one phase. */
+    public static InductionMachine threePhase(int l1, int l2, int l3, double rs, double rr, double ls, double lr, double lm,
+                                              double ratedVa, double ratedHz, double inertiaH, State state) {
+        return new InductionMachine(new int[] {l1, l2, l3}, STAR_DRAWS, STAR_ACROSS, 1.5, rs, rr, ls, lr, lm, ratedVa, ratedHz,
+            inertiaH, state);
+    }
+
+    private InductionMachine(int[] terminals, double[][] draws, double[][] across, double scale, double rs, double rr, double ls,
+                             double lr, double lm, double ratedVa, double ratedHz, double inertiaH, State state) {
+        super(terminals);
+        this.draws = draws;
+        this.across = across;
+        this.scale = scale;
         this.rs = rs;
         this.rr = rr;
         this.ls = ls;
@@ -134,23 +165,31 @@ public class InductionMachine extends Element {
         beta = (1 - theta) / theta;
         int a = s.voltageSourceIndex(vs(0)), b = s.voltageSourceIndex(vs(1));
         int ra = s.voltageSourceIndex(vs(2)), rb = s.voltageSourceIndex(vs(3));
-        // the stator currents enter at line / aux and leave at neutral
-        s.stampMatrix(node(0), a, 1);
-        s.stampMatrix(node(1), a, -1);
-        s.stampMatrix(node(2), b, 1);
-        s.stampMatrix(node(1), b, -1);
-        s.stampMatrix(a, node(0), 1);
-        s.stampMatrix(a, node(1), -1);
+        // the stator currents enter at the terminals and leave at the others
+        for (int n = 0; n < 3; n++) {
+            hang(s, n, a, 0);
+            hang(s, n, b, 1);
+        }
         s.stampMatrix(a, a, -rs - k * ls);
         s.stampMatrix(a, ra, -k * lm);
-        s.stampMatrix(b, node(2), 1);
-        s.stampMatrix(b, node(1), -1);
         s.stampMatrix(b, b, -rs - k * ls);
         s.stampMatrix(b, rb, -k * lm);
         s.stampMatrix(ra, ra, -rr - k * lr);
         s.stampMatrix(ra, a, -k * lm);
         s.stampMatrix(rb, rb, -rr - k * lr);
         s.stampMatrix(rb, b, -k * lm);
+    }
+
+    private void hang(Stamper s, int n, int row, int axis) {
+        if (draws[n][axis] != 0) {
+            s.stampMatrix(node(n), row, draws[n][axis]);
+            s.stampMatrix(row, node(n), across[n][axis]);
+        }
+    }
+
+    /** Volts across the winding on an axis. */
+    private double axisVolts(int axis) {
+        return across[0][axis] * volts(0) + across[1][axis] * volts(1) + across[2][axis] * volts(2);
     }
 
     @Override
@@ -194,8 +233,8 @@ public class InductionMachine extends Element {
     @Override
     protected void stepFinished(double dt) {
         State st = state;
-        double va = volts(0) - volts(1);
-        double vb = volts(2) - volts(1);
+        double va = axisVolts(0);
+        double vb = axisVolts(1);
         double pra = lr * ira + lm * ia;
         double prb = lr * irb + lm * ib;
         st.ga = va - rs * ia;
@@ -207,7 +246,7 @@ public class InductionMachine extends Element {
         st.ira = ira;
         st.irb = irb;
         // the rotor: 2H dw/dt = Te - Tload
-        double teNow = ratedOmega * lm * (ia * irb - ib * ira) / ratedVa;
+        double teNow = scale * ratedOmega * lm * (ia * irb - ib * ira) / ratedVa;
         // torque over the step by the trapezoid rule (one end alone biases it on adaptive steps)
         double te = 0.5 * (teNow + st.torquePu);
         double wPu = omega / ratedOmega;
@@ -222,6 +261,11 @@ public class InductionMachine extends Element {
         st.torqueIntegral += te * dt;
         st.powerIntegral += st.shaftPower * dt;
         st.span += dt;
+        // the stator's flux, on the way the field turns (from the second axis toward the first)
+        double angle = Math.atan2(-(ls * ib + lm * irb), ls * ia + lm * ira);
+        double moved = angle - st.fieldAngle;
+        st.fieldTurned += moved - 2 * Math.PI * Math.rint(moved / (2 * Math.PI));
+        st.fieldAngle = angle;
     }
 
     @Override
@@ -245,5 +289,10 @@ public class InductionMachine extends Element {
     /** Current drawn from the line terminal: both windings return through neutral. */
     public double lineCurrent() {
         return ia + ib;
+    }
+
+    /** Current that goes in at terminal {@code n}. */
+    public double currentInto(int n) {
+        return draws[n][0] * ia + draws[n][1] * ib;
     }
 }
