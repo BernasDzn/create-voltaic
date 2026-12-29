@@ -21,8 +21,11 @@ import com.simibubi.create.Create;
 import com.simibubi.create.content.trains.entity.Train;
 import com.simibubi.create.content.trains.entity.TravellingPoint;
 import com.simibubi.create.content.trains.graph.TrackNode;
+import io.github.bernasdzn.voltaic.grid.CableLink;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
+import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
+import io.github.bernasdzn.voltaic.solver.grid.device.GuidewayConnectorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.GuidewayStationDevice;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -39,7 +42,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The maglev guideways of a dimension: which power stations stand by them, how far along the track each point is from
+ * The maglev guideways of a dimension: which power stations feed them, how far along the track each point is from
  * each station, and which station drives which train.
  *
  * <p>The current that a station makes has the frequency of one train's speed, so a station drives one train at a time: the
@@ -49,19 +52,21 @@ import org.jetbrains.annotations.Nullable;
 public final class Guideways {
     /** Ticks between two looks at whether the tracks have changed. */
     private static final int LOOK = 20;
-    /** How far from the middle of a guideway a station reaches it, blocks. */
-    public static final double REACH = 3.6;
+    /** How far from the middle of a guideway a connector's shoe reaches it, and how near it is in the train's way, blocks. */
+    public static final double REACH = 2.6, CLEAR = 1.4;
     /** How far along the guideway its cables go, blocks. */
     public static final double FARTHEST = 2048;
     /** How much nearer another station has to be to take a train over, blocks. */
     private static final double KEEPS = 24;
 
+    /** Where the cable of a station goes into a guideway: how far along that piece, and metres of cable. */
+    private record Feed(RailNet.Edge edge, double at, double cable) {}
+
     /** A station and the guideway it feeds. */
     private static final class Station {
         final GuidewayStationDevice device;
-        RailNet.Edge edge;
-        double at;
-        /** Blocks of guideway to each node in reach, by its number. */
+        final List<Feed> feeds = new ArrayList<>(1);
+        /** Blocks of cable and guideway to each node in reach, by its number. */
         final Map<Integer, Double> away = new HashMap<>();
         @Nullable GuidewayPower train;
 
@@ -74,10 +79,12 @@ public final class Guideways {
             double length = w.edge.getLength();
             double way = Math.min(away.getOrDefault(w.node1.getNetId(), Double.POSITIVE_INFINITY) + w.position,
                 away.getOrDefault(w.node2.getNetId(), Double.POSITIVE_INFINITY) + length - w.position);
-            if (edge.a() == w.node1 && edge.b() == w.node2) {
-                way = Math.min(way, Math.abs(w.position - at));
-            } else if (edge.a() == w.node2 && edge.b() == w.node1) {
-                way = Math.min(way, Math.abs(length - w.position - at));
+            for (Feed f : feeds) {
+                if (f.edge.a() == w.node1 && f.edge.b() == w.node2) {
+                    way = Math.min(way, f.cable + Math.abs(w.position - f.at));
+                } else if (f.edge.a() == w.node2 && f.edge.b() == w.node1) {
+                    way = Math.min(way, f.cable + Math.abs(length - w.position - f.at));
+                }
             }
             return way <= FARTHEST ? way : Double.POSITIVE_INFINITY;
         }
@@ -96,6 +103,10 @@ public final class Guideways {
 
     private final LevelGrid levelGrid;
     private final Map<Long, Station> stations = new HashMap<>();
+    /** The connectors at a guideway, and those that a station has a cable to, with the first such station. */
+    private final Set<Long> onTrack = new HashSet<>();
+    private final Map<Long, GuidewayStationDevice> cabled = new HashMap<>();
+    private final Set<Long> withCable = new HashSet<>();
     private long laidFor = Long.MIN_VALUE;
     private long looked = Long.MIN_VALUE;
 
@@ -103,9 +114,25 @@ public final class Guideways {
         this.levelGrid = levelGrid;
     }
 
-    /** Whether the station at {@code pos} has found a guideway. */
-    public boolean isBeside(BlockPos pos) {
+    /** Whether the station at {@code pos} feeds a guideway. */
+    public boolean hasTrack(BlockPos pos) {
         return stations.containsKey(pos.asLong());
+    }
+
+    /** Whether a cable goes from the station at {@code pos} to a connector. */
+    public boolean hasCable(BlockPos pos) {
+        return withCable.contains(pos.asLong());
+    }
+
+    /** Whether the connector at {@code pos} has a guideway. */
+    public boolean isOnTrack(BlockPos pos) {
+        return onTrack.contains(pos.asLong());
+    }
+
+    /** The station that feeds the connector at {@code pos}, or null. */
+    @Nullable
+    public GuidewayStationDevice stationOf(BlockPos pos) {
+        return cabled.get(pos.asLong());
     }
 
     /** How far the train is that the station at {@code pos} drives, blocks of guideway; NaN if none. */
@@ -150,14 +177,27 @@ public final class Guideways {
 
     private void survey(ServerLevel level) {
         List<GuidewayStationDevice> all = new ArrayList<>();
+        List<GuidewayConnectorDevice> connectors = new ArrayList<>();
         long signature = 0;
         for (Device d : levelGrid.grid().devices()) {
             if (d instanceof GuidewayStationDevice g) {
                 all.add(g);
-                signature += d.id() * 0x9E3779B97F4A7C15L ^ System.identityHashCode(d);
+            } else if (d instanceof GuidewayConnectorDevice c) {
+                connectors.add(c);
+            } else {
+                continue;
+            }
+            signature += d.id() * 0x9E3779B97F4A7C15L ^ System.identityHashCode(d);
+        }
+        Map<GuidewayStationDevice, Map<Long, Double>> cables = new HashMap<>();
+        for (GuidewayStationDevice d : all) {
+            Map<Long, Double> to = cables(d);
+            cables.put(d, to);
+            for (Map.Entry<Long, Double> e : to.entrySet()) {
+                signature += (d.id() * 31 + e.getKey()) * 0xC2B2AE3D27D4EB4FL ^ Double.hashCode(e.getValue());
             }
         }
-        if (!all.isEmpty()) {
+        if (!connectors.isEmpty()) {
             signature += 1 + RailNet.tracks();
         }
         if (signature == laidFor) {
@@ -170,7 +210,10 @@ public final class Guideways {
             }
         }
         stations.clear();
-        if (all.isEmpty()) {
+        onTrack.clear();
+        cabled.clear();
+        withCable.clear();
+        if (connectors.isEmpty()) {
             return;
         }
         List<RailNet.Edge> edges = RailNet.edges(level, MaglevTrackBlock::isGuideway);
@@ -179,31 +222,66 @@ public final class Guideways {
             at.computeIfAbsent(e.a(), k -> new ArrayList<>(2)).add(e);
             at.computeIfAbsent(e.b(), k -> new ArrayList<>(2)).add(e);
         }
-        for (GuidewayStationDevice d : all) {
-            Vec3 p = Vec3.atBottomCenterOf(BlockPos.of(d.id()));
-            Station s = new Station(d);
+        Map<Long, Feed> shoes = new HashMap<>();
+        for (GuidewayConnectorDevice c : connectors) {
+            Vec3 p = Vec3.atBottomCenterOf(BlockPos.of(c.id()));
             double nearest = REACH * REACH;
             for (RailNet.Edge e : edges) {
                 double[] n = RailNet.nearest(e, p, REACH);
                 if (n != null && n[1] < nearest) {
                     nearest = n[1];
-                    s.edge = e;
-                    s.at = n[0];
+                    shoes.put(c.id(), new Feed(e, n[0], 0));
                 }
             }
-            if (s.edge != null) {
+            if (nearest < CLEAR * CLEAR) {
+                shoes.remove(c.id());
+            }
+        }
+        onTrack.addAll(shoes.keySet());
+        for (GuidewayStationDevice d : all) {
+            Station s = new Station(d);
+            cables.get(d).forEach((id, metres) -> {
+                withCable.add(d.id());
+                cabled.putIfAbsent(id, d);
+                Feed shoe = shoes.get(id);
+                if (shoe != null) {
+                    s.feeds.add(new Feed(shoe.edge, shoe.at, metres));
+                }
+            });
+            if (!s.feeds.isEmpty()) {
                 measure(s, at);
                 stations.put(d.id(), s);
             }
         }
     }
 
+    /** The connectors that maglev cables lead to from a station, one after the other, and metres of cable to each. */
+    private Map<Long, Double> cables(GuidewayStationDevice d) {
+        Map<Long, Double> metres = new HashMap<>();
+        List<Long> next = new ArrayList<>(List.of(d.id()));
+        while (!next.isEmpty()) {
+            long from = next.remove(next.size() - 1);
+            for (CableLink c : levelGrid.cablesAt(BlockPos.of(from))) {
+                long to = c.a() == from ? c.b() : c.a();
+                double way = metres.getOrDefault(from, 0.0) + c.length();
+                if (c.gauge() == Wire.Gauge.GUIDEWAY && levelGrid.grid().device(to) instanceof GuidewayConnectorDevice
+                    && way < metres.getOrDefault(to, Double.POSITIVE_INFINITY)) {
+                    metres.put(to, way);
+                    next.add(to);
+                }
+            }
+        }
+        return metres;
+    }
+
     /** The shortest way along the guideway from the station to every node in reach. */
     private static void measure(Station s, Map<TrackNode, List<RailNet.Edge>> at) {
         record Reached(TrackNode node, double way) {}
         PriorityQueue<Reached> next = new PriorityQueue<>(Comparator.comparingDouble(Reached::way));
-        next.add(new Reached(s.edge.a(), s.at));
-        next.add(new Reached(s.edge.b(), s.edge.length() - s.at));
+        for (Feed f : s.feeds) {
+            next.add(new Reached(f.edge.a(), f.cable + f.at));
+            next.add(new Reached(f.edge.b(), f.cable + f.edge.length() - f.at));
+        }
         while (!next.isEmpty()) {
             Reached r = next.poll();
             if (r.way > FARTHEST || s.away.putIfAbsent(r.node.getNetId(), r.way) != null) {

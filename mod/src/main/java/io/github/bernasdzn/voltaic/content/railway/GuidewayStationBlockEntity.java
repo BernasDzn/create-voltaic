@@ -45,7 +45,8 @@ public class GuidewayStationBlockEntity extends SmartBlockEntity implements IHav
     private final ReadingNews news = new ReadingNews(this, 10);
     /** The most that it takes from the line. */
     private double lineAmps = GuidewayStationDevice.USUAL_LINE_AMPS;
-    private boolean beside;
+    /** Whether a cable goes to a connector, and whether one of them is at a track. */
+    private boolean cabled, beside;
     private float volts, amps, link, hertz, burning;
     /** Blocks to the train, below 0 for none. */
     private float train = -1;
@@ -102,7 +103,8 @@ public class GuidewayStationBlockEntity extends SmartBlockEntity implements IHav
             return;
         }
         Guideways guideways = LevelGrid.get(server).guideways();
-        beside = guideways.isBeside(worldPosition);
+        cabled = guideways.hasCable(worldPosition);
+        beside = guideways.hasTrack(worldPosition);
         volts = (float) Math.abs(d.volts());
         amps = (float) d.amps();
         link = (float) d.linkShare();
@@ -125,6 +127,7 @@ public class GuidewayStationBlockEntity extends SmartBlockEntity implements IHav
         super.write(tag, registries, clientPacket);
         tag.putDouble("LineAmps", lineAmps);
         if (clientPacket) {
+            tag.putBoolean("Cabled", cabled);
             tag.putBoolean("Beside", beside);
             tag.putFloat("V", volts);
             tag.putFloat("I", amps);
@@ -142,6 +145,7 @@ public class GuidewayStationBlockEntity extends SmartBlockEntity implements IHav
             lineAmps = tag.getDouble("LineAmps");
         }
         if (clientPacket) {
+            cabled = tag.getBoolean("Cabled");
             beside = tag.getBoolean("Beside");
             volts = tag.getFloat("V");
             amps = tag.getFloat("I");
@@ -156,7 +160,7 @@ public class GuidewayStationBlockEntity extends SmartBlockEntity implements IHav
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         tooltip.add(Component.literal("    ").append(Component.translatable("block.voltaic.maglev_power_station")));
         if (!beside) {
-            line(tooltip, "voltaic.goggles.guideway_none", ChatFormatting.GOLD);
+            line(tooltip, cabled ? "voltaic.goggles.guideway_none" : "voltaic.goggles.guideway_no_cable", ChatFormatting.GOLD);
         }
         if (volts > GuidewayStationDevice.MOST_VOLTS) {
             line(tooltip, "voltaic.goggles.guideway_over", ChatFormatting.RED, Units.si(volts, "V"), (int) GuidewayStationDevice.MOST_VOLTS);

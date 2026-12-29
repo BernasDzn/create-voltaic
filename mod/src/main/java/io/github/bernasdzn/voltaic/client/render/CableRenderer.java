@@ -54,9 +54,11 @@ public final class CableRenderer {
         ResourceLocation.withDefaultNamespace("textures/block/brown_wool.png"),    // medium: braided cotton
         ResourceLocation.withDefaultNamespace("textures/block/black_wool.png"),    // heavy: tarred cloth
         ResourceLocation.withDefaultNamespace("textures/block/exposed_copper.png"), // contact wire: bare, and worn by the pans
+        ResourceLocation.withDefaultNamespace("textures/block/iron_block.png"),    // rails: never drawn
+        ResourceLocation.withDefaultNamespace("textures/block/orange_wool.png"),   // maglev cable: orange, for high voltage
     };
     /** Visual thickness in blocks per gauge. */
-    private static final float[] THICKNESS = {1.2f / 16, 1.8f / 16, 2.6f / 16, 1.1f / 16};
+    private static final float[] THICKNESS = {1.2f / 16, 1.8f / 16, 2.6f / 16, 1.1f / 16, 1 / 16f, 4f / 16};
 
     /** The kind that hangs level. */
     private static final int TAUT = Wire.Gauge.CONTACT.ordinal();

@@ -37,6 +37,7 @@ public final class VoltaicItems {
     public static final ItemEntry<WireSpoolItem> COPPER_WIRE_MEDIUM = spool("copper_wire_medium", Wire.Gauge.MEDIUM);
     public static final ItemEntry<WireSpoolItem> COPPER_WIRE_HEAVY = spool("copper_wire_heavy", Wire.Gauge.HEAVY);
     public static final ItemEntry<WireSpoolItem> CONTACT_WIRE = spool("contact_wire", Wire.Gauge.CONTACT);
+    public static final ItemEntry<WireSpoolItem> MAGLEV_CABLE = spool("maglev_cable", Wire.Gauge.GUIDEWAY);
 
     public static final ItemEntry<FuseItem> FUSE = REGISTRATE.item("fuse", FuseItem::new)
         .model((c, p) -> {})
@@ -397,6 +398,7 @@ public final class VoltaicItems {
             case MEDIUM -> COPPER_WIRE_MEDIUM.get();
             case HEAVY -> COPPER_WIRE_HEAVY.get();
             case CONTACT -> CONTACT_WIRE.get();
+            case GUIDEWAY -> MAGLEV_CABLE.get();
             case RAILS -> throw new IllegalArgumentException("rails don't come on a spool");
         };
     }

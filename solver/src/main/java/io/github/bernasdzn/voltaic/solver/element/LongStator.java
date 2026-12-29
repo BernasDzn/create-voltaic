@@ -87,6 +87,11 @@ public final class LongStator {
         return root(ohms * ohms + reactance * reactance, -2 * (e * ohms + x * reactance), e * e + x * x - volts * volts);
     }
 
+    /** Volts, peak, between the station's terminal and the middle with {@code amps} in the winding. */
+    public double volts(double amps) {
+        return Math.hypot(emf + othersOhms + ohms * amps, othersReactance + reactance * amps);
+    }
+
     /** The current that takes {@code watts} with the switches that make it, which drop {@code switchVolts}. */
     public double ampsFor(double watts, double switchVolts) {
         return root(1.5 * ohms, k * speed + 1.5 * othersOhms + switchVolts, -watts);

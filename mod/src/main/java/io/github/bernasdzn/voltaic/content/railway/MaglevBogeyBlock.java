@@ -72,9 +72,10 @@ public class MaglevBogeyBlock extends AbstractBogeyBlock<MaglevBogeyBlock.Entity
         return 6.5 / 16;
     }
 
+    /** The pin in the jaws at the ends of the skids' frame, 11 px over the guideway's foot: art/tools/kit/maglev.py. */
     @Override
     protected Vec3 getConnectorAnchorOffset() {
-        return new Vec3(0, 3.5 / 16, 1);
+        return new Vec3(0, (11 - 16) / 16.0, 1);
     }
 
     @Override

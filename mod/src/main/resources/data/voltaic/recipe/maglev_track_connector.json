@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "B",
+    "W",
+    "C"
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "W": {
+      "item": "voltaic:maglev_cable"
+    },
+    "C": {
+      "item": "create:andesite_casing"
+    }
+  },
+  "result": {
+    "id": "voltaic:maglev_track_connector",
+    "count": 1
+  }
+}

@@ -51,7 +51,7 @@ public class GuidewayStationDevice extends Device {
     private static final double SWITCH_VOLTS = 6;
     /** Of its volts without the train, how far the line may be pulled down. */
     private static final double SAGS_TO = 0.7;
-    private static final double BLEED_OHMS = 20_000;
+    private static final double BLEED_OHMS = 20_000, TIE_OHMS = 1e6;
     /** How much more current from one tick to the next, of the most. */
     private static final double RISE = 0.15;
     private static final double AMBIENT_C = 20, RISE_C = 60, HOT_C = 90, HOTTEST_C = 120, HEATS_SECONDS = 60;
@@ -81,7 +81,7 @@ public class GuidewayStationDevice extends Device {
 
     @Override
     public int terminalCount() {
-        return 2;
+        return 4; // the line's two, the cable to the track, and one that is not there
     }
 
     @Override
@@ -96,6 +96,9 @@ public class GuidewayStationDevice extends Device {
         element.setJoules(joules);
         element.setClosed(was != null && was.isClosed());
         circuit.add(new Resistor(t[0], t[1], BLEED_OHMS));
+        // what the cable carries is worked out apart from the line: here it only needs somewhere to be
+        circuit.add(new Resistor(t[2], t[1], TIE_OHMS));
+        circuit.add(new Resistor(t[3], t[1], TIE_OHMS));
         lineVolts = measure(() -> circuit.nodeVoltage(t[0]) - circuit.nodeVoltage(t[1]));
         lineAmps = measure(element::current);
     }
@@ -105,7 +108,7 @@ public class GuidewayStationDevice extends Device {
      *
      * @param speed    the train's, m/s, whichever way
      * @param bogeys   how many of its bogeys have magnets
-     * @param distance metres of guideway to it
+     * @param distance metres of cable and guideway to it
      * @param others   amps that other stations send through the winding under it, below 0 when they brake it
      */
     public void drive(double newtons, double speed, int bogeys, double distance, double others) {
@@ -209,6 +212,11 @@ public class GuidewayStationDevice extends Device {
     /** What it sends through the winding under the train, amps, peak; below 0 when it brakes it. */
     public double phaseAmps() {
         return phaseAmps;
+    }
+
+    /** Volts that it puts on the winding for that, peak, from each core to the middle. */
+    public double phaseVolts() {
+        return bogeys == 0 || phaseAmps == 0 ? 0 : new LongStator(bogeys, distance, speed, others).volts(phaseAmps);
     }
 
     /** Cycles a second of that current. */

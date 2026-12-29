@@ -20,6 +20,8 @@ package io.github.bernasdzn.voltaic.content.wire;
 import com.simibubi.create.AllSoundEvents;
 import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.content.railway.CatenaryBracketBlock;
+import io.github.bernasdzn.voltaic.content.railway.GuidewayConnectorBlock;
+import io.github.bernasdzn.voltaic.content.railway.GuidewayStationBlock;
 import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
 import io.github.bernasdzn.voltaic.grid.CableLink;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
@@ -73,9 +75,16 @@ public class WireSpoolItem extends Item implements TerminalTool {
     /** The longest span of a contact wire: the wire that carries it bears its weight. */
     public static final double MAX_CONTACT_SPAN = 32;
 
+    /** The longest maglev cable. */
+    public static final double MAX_GUIDEWAY_SPAN = 32;
+
     /** How far a wire of this kind reaches from one end to the other, blocks. */
     public static double maxSpan(Wire.Gauge gauge) {
-        return gauge == Wire.Gauge.CONTACT ? MAX_CONTACT_SPAN : MAX_SPAN;
+        return switch (gauge) {
+            case CONTACT -> MAX_CONTACT_SPAN;
+            case GUIDEWAY -> MAX_GUIDEWAY_SPAN;
+            default -> MAX_SPAN;
+        };
     }
 
     /** Length of a wire of this kind between two anchors. */
@@ -83,9 +92,19 @@ public class WireSpoolItem extends Item implements TerminalTool {
         return WireGeometry.taut(gauge) ? a.distanceTo(b) : cableLength(a, b);
     }
 
-    /** Whether a wire of this kind can end on this block at all: a contact wire hangs from brackets only. */
-    public static boolean takes(Wire.Gauge gauge, BlockState state) {
-        return gauge != Wire.Gauge.CONTACT || state.getBlock() instanceof CatenaryBracketBlock;
+    /** Why a wire of this kind can't end on this terminal, or null: a contact wire hangs from brackets only, and only a maglev cable goes to a maglev track. */
+    @Nullable
+    public static Component refusal(Wire.Gauge gauge, BlockState state, int term) {
+        boolean cores = state.getBlock() instanceof GuidewayConnectorBlock
+            || state.getBlock() instanceof GuidewayStationBlock && term == GuidewayStationBlock.OUTPUT;
+        if (gauge == Wire.Gauge.GUIDEWAY) {
+            return cores ? null : Component.translatable("voltaic.wire.maglev_only");
+        }
+        if (cores) {
+            return Component.translatable("voltaic.wire.maglev_cable_only");
+        }
+        return gauge != Wire.Gauge.CONTACT || state.getBlock() instanceof CatenaryBracketBlock ? null
+            : Component.translatable("voltaic.wire.brackets_only");
     }
 
     /** Length of cable needed between two anchors. */
@@ -129,8 +148,9 @@ public class WireSpoolItem extends Item implements TerminalTool {
             return;
         }
         CompoundTag selection = selection(stack);
-        if (!takes(gauge, state)) {
-            message(player, Component.translatable("voltaic.wire.brackets_only"), ChatFormatting.RED);
+        Component refusal = refusal(gauge, state, term);
+        if (refusal != null) {
+            message(player, refusal, ChatFormatting.RED);
             AllSoundEvents.DENY.playOnServer(level, pos, 0.5f, 1);
             return;
         }

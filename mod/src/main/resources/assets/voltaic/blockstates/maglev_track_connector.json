@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,far=false": {
+      "model": "voltaic:block/maglev_track_connector"
+    },
+    "facing=north,far=true": {
+      "model": "voltaic:block/maglev_track_connector_far"
+    },
+    "facing=east,far=false": {
+      "model": "voltaic:block/maglev_track_connector",
+      "y": 90
+    },
+    "facing=east,far=true": {
+      "model": "voltaic:block/maglev_track_connector_far",
+      "y": 90
+    },
+    "facing=south,far=false": {
+      "model": "voltaic:block/maglev_track_connector",
+      "y": 180
+    },
+    "facing=south,far=true": {
+      "model": "voltaic:block/maglev_track_connector_far",
+      "y": 180
+    },
+    "facing=west,far=false": {
+      "model": "voltaic:block/maglev_track_connector",
+      "y": 270
+    },
+    "facing=west,far=true": {
+      "model": "voltaic:block/maglev_track_connector_far",
+      "y": 270
+    }
+  }
+}

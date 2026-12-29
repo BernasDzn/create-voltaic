@@ -31,6 +31,7 @@ import com.simibubi.create.content.trains.track.TrackShape;
 import io.github.bernasdzn.voltaic.VoltaicBlocks;
 import io.github.bernasdzn.voltaic.content.creative.CreativeSourceBlockEntity;
 import io.github.bernasdzn.voltaic.content.railway.CatenaryBracketBlock;
+import io.github.bernasdzn.voltaic.content.railway.GuidewayConnectorBlock;
 import io.github.bernasdzn.voltaic.content.railway.GuidewayStationBlock;
 import io.github.bernasdzn.voltaic.content.railway.PantographBlock;
 import io.github.bernasdzn.voltaic.content.railway.RailBondBlock;
@@ -137,10 +138,13 @@ public record RailwayYard(ServerLevel level, BlockPos origin, int length, boolea
     /** A power station {@code x} blocks from the guideway's western end, with a supply of {@code volts} behind it. */
     public BlockPos power(int x, double volts) {
         LevelGrid grid = LevelGrid.get(level);
-        BlockPos at = origin.offset(x, 0, 3), src = origin.offset(x, 0, 5);
+        BlockPos shoe = origin.offset(x, 0, 2), at = origin.offset(x, 0, 4), src = origin.offset(x, 0, 5);
         level.setBlockAndUpdate(at, VoltaicBlocks.MAGLEV_POWER_STATION.getDefaultState().setValue(GuidewayStationBlock.FACING, Direction.SOUTH));
         level.setBlockAndUpdate(src, VoltaicBlocks.CREATIVE_DC_SOURCE.getDefaultState());
+        level.setBlockAndUpdate(shoe, VoltaicBlocks.MAGLEV_TRACK_CONNECTOR.getDefaultState().setValue(GuidewayConnectorBlock.FACING, Direction.NORTH));
+        grid.ensureDevice(shoe, level.getBlockState(shoe));
         grid.ensureDevice(at, level.getBlockState(at));
+        grid.connect(at, GuidewayStationBlock.OUTPUT, shoe, 0, Wire.Gauge.GUIDEWAY, 2);
         grid.ensureDevice(src, level.getBlockState(src));
         volts(src, volts);
         grid.connect(src, 0, at, 0, Wire.Gauge.HEAVY, 2);

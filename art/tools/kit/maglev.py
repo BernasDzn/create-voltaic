@@ -172,6 +172,11 @@ def maglev_bogey():
     # what ties them together, and the springs the carriage rests on
     for z in (-3, 13):
         b.box((-3, 9, z), (19, 13, z + 6), {'*': block(IRON), 'ns': casing(IRON, IRON), 'up': plate(IRON)})
+    # the jaws at both ends that hold the coupling by a pin, a block from the middle (MaglevBogeyBlock.getConnectorAnchorOffset)
+    for z0, z1, pin in ((19, 26, 24), (-10, -3, -8)):
+        for y in (8.4, 12.6):
+            b.box((5, y, z0), (11, y + 1, z1), {'*': block(IRON), 'ud': plate(IRON)})
+        b.box((7, 7.9, pin - 1), (9, 14.1, pin + 1), block(BRASS))
     b.box((3, 9, 3), (13, 14, 13), {'*': block(STEEL), 'up': plate(STEEL)})
     drum(b, 5, 14, 19, ribs(RUBBER, 'h', base=5, ends=False), block(RUBBER))
     b.box((2, 19, 2), (14, 21, 14), {'*': block(BRASS), 'down': plate(BRASS)})
@@ -199,12 +204,53 @@ def maglev_power_station():
             b.box((x, 13, 2), (x + 4, 16, 6), {'sides': turned(CREAM, 'v', base=4.8), 'up': block(ZINC, base=5) + studs((1, 1), (2, 1), mat=BRASS)})
         b.terminal(4, 16, 11, '+')
         b.terminal(12, 16, 11, '-')
-        # three cables go into the ground towards the track
-        b.box((2, 2, 13), (14, 9, 15), {'*': block(IRON), 'south': casing(IRON, IRON) + rivets(1, mat=ZINC)})
-        for x, col in ((3, RED), (7, CREAM), (11, BLUE)):
-            b.box((x, 2, 15), (x + 2, 7, 16), {'*': turned(RUBBER, 'v', base=5), 'up': block(RUBBER)})
-            b.box((x, 5, 14.9), (x + 2, 6, 16.1), block(col, base=5))
+        # the socket for the cable to the track, and the three cores that come together in it
+        b.box((2, 2, 13), (14, 12, 15), {'*': block(IRON), 'south': casing(IRON, IRON) + rivets(1, mat=ZINC)})
+        socket(b)
+        b.terminal(8, 7, 18, '0', 'south', size=5, base=1)
         b.terminal(0, 4, 13, 'e', 'west', stem=0, base=0)
+    m.save()
+
+
+def socket(b):
+    b.box((4, 3, 15), (12, 11, 15.6), {'*': block(BRASS), 'south': plate(BRASS) + bolts((1, 1))})
+
+
+def maglev_track_connector():
+    """Stands beside the track, 24 px from its middle: a junction box with the cable's gland on top, and three leads under
+    the skids' magnets (they come out to 20.4 px, down to y 2) to a shoe on the outer side of the windings."""
+    m = Machine('maglev_track_connector')
+    m.particle = 'create:block/andesite_casing'
+    for name, coil in (('maglev_track_connector', -5.5), ('maglev_track_connector_far', -14)):
+        b = m.model(name, like='maglev_track_connector')
+        b.box((1, 0, 3), (15, 2, 15), {'*': block(ANDESITE), 'up': plate(ANDESITE)})
+        b.box((2, 2, 4), (14, 9, 14), {'*': block(STEEL), 'ew': casing(STEEL, IRON) + vent(3, 2, 4, 3),
+              'ns': casing(STEEL, IRON) + rivets(1, mat=ZINC)})
+        b.box((1, 9, 3), (15, 10, 15), {'*': block(IRON), 'up': plate(IRON) + rivets(1, mat=ZINC)})
+        b.terminal(8, 13, 9, '0', size=5, base=1)
+        # the leads, a colour for each, and the shoe
+        for x, col in ((3, RED), (7, CREAM), (11, BLUE)):
+            b.box((x, 2, 2), (x + 2, 6, 4), {'*': turned(RUBBER, 'h', base=5), 'up': block(RUBBER)})
+            b.box((x - 0.2, 4, 1.8), (x + 2.2, 5, 4), block(col, base=5))
+            b.box((x, 0.2, coil + 1), (x + 2, 1.8, 3), {'*': turned(RUBBER, 'v', base=5), 'ns': block(RUBBER)})
+            b.box((x, 1.8, 2), (x + 2, 2, 3), block(RUBBER, base=5))
+        b.box((2, 0.1, coil), (14, 1.9, coil + 1.5), {'*': block(BRASS), 'up': plate(BRASS)})
+    m.save()
+
+
+def maglev_cable():
+    """A drum of thick orange cable, three cores at its end."""
+    m = Machine('maglev_cable')
+    b = m.model('item/maglev_cable', parent=None)
+    for x in (1, 13):
+        for (y0, z0, y1, z1) in ((2, 3, 14, 13), (3, 2, 13, 14)):
+            e = 0.02 if y0 == 3 else 0
+            b.box((x - e, y0, z0), (x + 2 + e, y1, z1), {'*': block(IRON), 'ew': plate(IRON) + inset(4, 5, 2, 2, mat=BRASS, base=3)})
+    for (y0, z0, y1, z1) in ((4, 5, 12, 11), (5, 4, 11, 12)):
+        b.box((3, y0, z0), (13, y1, z1), {'sides': winding('v', mat=AMBER, sides=False), 'ends': winding('v', mat=AMBER, sides=False)})
+    b.box((6, 12, 7), (9, 14, 14), {'*': block(AMBER, base=5)})
+    for x, col in ((6, RED), (7, CREAM), (8, BLUE)):
+        b.box((x, 12.5, 14), (x + 1, 13.5, 15), {'*': block(col, base=5), 'south': block(COPPER, base=6)})
     m.save()
 
 
@@ -218,4 +264,4 @@ def meter(on):
 
 
 if __name__ == '__main__':
-    run(maglev_track, maglev_bogey, maglev_power_station)
+    run(maglev_track, maglev_bogey, maglev_power_station, maglev_track_connector, maglev_cable)

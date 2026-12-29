@@ -346,6 +346,8 @@ public final class DeviceCodecs {
                 d.restore(t.getDouble("Joules"), t.getDouble("TempC"));
                 return d;
             }),
+        new Codec<>("guideway_connector", io.github.bernasdzn.voltaic.solver.grid.device.GuidewayConnectorDevice.class, (d, t) -> {},
+            (id, t) -> new io.github.bernasdzn.voltaic.solver.grid.device.GuidewayConnectorDevice(id)),
         new Codec<>("rail_bond", io.github.bernasdzn.voltaic.solver.grid.device.RailBondDevice.class, (d, t) -> {},
             (id, t) -> new io.github.bernasdzn.voltaic.solver.grid.device.RailBondDevice(id)),
 

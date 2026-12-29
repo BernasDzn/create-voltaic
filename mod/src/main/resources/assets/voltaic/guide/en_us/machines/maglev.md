@@ -1,14 +1,14 @@
 ---
 title: Maglev trains
 icon: maglev_track
-items: maglev_track, maglev_power_station
+items: maglev_track, maglev_power_station, maglev_track_connector, maglev_cable
 group: rail
 order: 3
 summary: The motor is in the track. Trains without wheels, wires or motors, up to 150 blocks a second.
 tags: maglev, magnet, levitation, train, fast, speed, guideway, linear motor, transrapid, scmaglev, power station, inverter, bogey
 see: machines/bullet_trains, machines/electric_railway, power/station_dynamo, principles/lines
 ---
-A bullet train carries its motors and takes its current from a wire. A maglev train carries **only magnets**. The motor is unrolled along the track: a [Maglev Power Station](item:voltaic:maglev_power_station) sends current through the coils under the train, and the train runs along with it.
+A bullet train carries its motors and takes its current from a wire. A maglev train carries **only magnets**. The motor is unrolled along the track: a [Maglev Power Station](item:voltaic:maglev_power_station) sends current through a [Track Connector](item:voltaic:maglev_track_connector) into the coils under the train, and the train runs along with it.
 
 - **Nothing to hang up.** No contact wire, no posts, no rail bond, no pantograph, no motors. The power goes into the track at one place and reaches 2048 blocks each way.
 - **Faster.** It floats, so only the air holds it back, and there is less on it that stands in the wind.
@@ -29,14 +29,17 @@ block: maglev_power_station[facing=south,lit=true], maglev_track[shape=xo]
 ## The guideway
 
 1. Lay [Maglev Track](item:voltaic:maglev_track) just like Create's train track: bends, slopes and crossings as well. Trains on wheels find no way over it, nor maglev trains over ordinary track.
-2. Put a [Maglev Power Station](item:voltaic:maglev_power_station) within **three blocks** of the middle of the track. It turns its back to it.
-3. Bring it DC, **100 to 2500 V**. Either terminal may be +.
-4. Hold right-click on the station and drag to set **the most current that it takes** from the line, 100 A to begin with: what a heavy wire carries for good.
+2. Put a [Maglev Track Connector](item:voltaic:maglev_track_connector) on the ground beside it, **two blocks from the middle** of the track. It turns to the track and lays its shoe on the coils.
+3. Put a [Maglev Power Station](item:voltaic:maglev_power_station) wherever there is room, and join the socket at its back to the connector with [Maglev Cable](item:voltaic:maglev_cable), up to 32 blocks.
+4. Bring the station DC, **100 to 2500 V**, to the two terminals on top. Either may be +.
+5. Hold right-click on the station and drag to set **the most current that it takes** from the line, 100 A to begin with: what a heavy wire carries for good.
 
-Its lamp lights when its capacitors are full. Look at it with [Engineer's Goggles](item:create:goggles) on to see what it takes and how far off its train is.
+Its lamp lights when its capacitors are full. Look at it with [Engineer's Goggles](item:create:goggles) on to see what it takes and how far off its train is, and at the connector for the volts, amps and hertz that go into the track.
+
+The cable can go on from one connector to the next: to a second track, or to a farther place on the same one. No other wire fits the socket, and the cable fits nothing else.
 
 ```recipe
-item: maglev_track, maglev_power_station
+item: maglev_track, maglev_power_station, maglev_track_connector, maglev_cable
 ```
 
 ## The train

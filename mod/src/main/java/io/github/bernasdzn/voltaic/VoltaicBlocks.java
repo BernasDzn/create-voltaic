@@ -455,6 +455,15 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.railway.GuidewayConnectorBlock> MAGLEV_TRACK_CONNECTOR =
+        REGISTRATE.block("maglev_track_connector", io.github.bernasdzn.voltaic.content.railway.GuidewayConnectorBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(2.0f).sound(SoundType.NETHERITE_BLOCK))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     // ---- radio ----
 
     public static final BlockEntry<io.github.bernasdzn.voltaic.content.radio.AerialMastBlock> AERIAL_MAST =

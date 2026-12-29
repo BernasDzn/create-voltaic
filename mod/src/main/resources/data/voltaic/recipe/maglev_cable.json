@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WWW",
+    "KIK"
+  ],
+  "key": {
+    "W": {
+      "item": "voltaic:copper_wire_heavy"
+    },
+    "K": {
+      "item": "minecraft:dried_kelp"
+    },
+    "I": {
+      "item": "create:iron_sheet"
+    }
+  },
+  "result": {
+    "id": "voltaic:maglev_cable",
+    "count": 2
+  }
+}

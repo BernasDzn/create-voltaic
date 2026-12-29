@@ -55,7 +55,9 @@ public class Wire extends Resistor {
         /** Hard-drawn, bare, and stretched over a railway for pantographs to slide along. */
         CONTACT(100, 400, 90),
         /** Both rails of a railway track, 25 kg to the metre each, as the way back. Nobody can string it. */
-        RAILS(6400, 2.2e-7, 2000, 90);
+        RAILS(6400, 2.2e-7, 2000, 90),
+        /** The three cores from a maglev power station to its track, in one jacket. What runs in them is worked out in {@link LongStator}. */
+        GUIDEWAY(300, 800, 90);
 
         public final double crossSectionMm2;
         public final double ampacity;

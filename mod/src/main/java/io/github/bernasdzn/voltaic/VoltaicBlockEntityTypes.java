@@ -259,6 +259,11 @@ public final class VoltaicBlockEntityTypes {
         .validBlocks(VoltaicBlocks.RAIL_BOND)
         .register();
 
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.railway.GuidewayConnectorBlockEntity> MAGLEV_TRACK_CONNECTOR = REGISTRATE
+        .blockEntity("maglev_track_connector", io.github.bernasdzn.voltaic.content.railway.GuidewayConnectorBlockEntity::new)
+        .validBlocks(VoltaicBlocks.MAGLEV_TRACK_CONNECTOR)
+        .register();
+
     public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.railway.GuidewayStationBlockEntity> MAGLEV_POWER_STATION = REGISTRATE
         .blockEntity("maglev_power_station", io.github.bernasdzn.voltaic.content.railway.GuidewayStationBlockEntity::new)
         .validBlocks(VoltaicBlocks.MAGLEV_POWER_STATION)

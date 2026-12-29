@@ -14,7 +14,7 @@ see: wiring/wire_cutter, wiring/wire_connector, principles/lines
 | [Medium](item:voltaic:copper_wire_medium) | 6 mm² | 40 A | 4 spools | dynamos and motors, 2400 V lines |
 | [Heavy](item:voltaic:copper_wire_heavy) | 25 mm² | 100 A | 1 spool | battery banks, station dynamos, main feeders |
 
-The bare [Contact Wire](item:voltaic:contact_wire), 100 mm² and 400 A, only hangs over [railway tracks](guide:machines/electric_railway).
+The bare [Contact Wire](item:voltaic:contact_wire), 100 mm² and 400 A, only hangs over [railway tracks](guide:machines/electric_railway). The thick orange [Maglev Cable](item:voltaic:maglev_cable) only joins a power station to a [maglev track](guide:machines/maglev).
 
 ## Stringing it
 

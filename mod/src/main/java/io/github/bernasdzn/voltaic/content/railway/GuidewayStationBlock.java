@@ -48,14 +48,16 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The power station of a maglev guideway: DC goes in at the top, and what drives the train goes into the track that it
- * stands beside. Placed within three blocks of one, it turns its back to it, where the cables go in.
+ * The power station of a maglev guideway: DC goes in at the top, and what drives the train goes out at the back, through
+ * a maglev cable to a {@link GuidewayConnectorBlock} at the track, or to several one after the other.
  */
 public class GuidewayStationBlock extends Block implements IBE<GuidewayStationBlockEntity>, ElectricalBlock, PlacedBlock, Tunable {
     /** The most that it takes from the line, amps. */
     private static final double[] LINE_AMPS = {10, 16, 25, 40, 60, 80, 100, 125, 160, 200, 250, 300, 400, 500, 600};
 
-    /** The side with the doors and the meters, away from the track. */
+    /** The terminal at the back, for the cable to the track. */
+    public static final int OUTPUT = 2;
+    /** The side with the doors and the meters. */
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** Ready to drive a train. */
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
@@ -77,9 +79,7 @@ public class GuidewayStationBlock extends Block implements IBE<GuidewayStationBl
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        Vec3 way = RailNet.towardsTrack(context.getLevel(), context.getClickedPos(), Guideways.REACH, true);
-        return defaultBlockState().setValue(FACING, way == null || way.horizontalDistanceSqr() < 0.01
-            ? context.getHorizontalDirection().getOpposite() : Direction.getNearest(-way.x, 0, -way.z));
+        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
     @Override
@@ -120,13 +120,34 @@ public class GuidewayStationBlock extends Block implements IBE<GuidewayStationBl
     }
 
     @Override
+    public int portCount(BlockState state) {
+        return 2;
+    }
+
+    @Override
+    public boolean hasTerminal(BlockState state, int terminal) {
+        return terminal != OUTPUT + 1;
+    }
+
+    @Override
+    @Nullable
+    public String terminalLabel(BlockState state, int terminal) {
+        return terminal == OUTPUT ? "voltaic.terminal.maglev" : null;
+    }
+
+    @Override
+    public double terminalWidth(BlockState state, int terminal) {
+        return terminal == OUTPUT ? 5 : 3;
+    }
+
+    @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        return placement().pixel(state, 8, 16, 11);
+        return port == 0 ? placement().pixel(state, 8, 16, 11) : placement().pixel(state, 8, 7, 18);
     }
 
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
-        return placement().pixel(state, terminal == 0 ? 4 : 12, 16, 11);
+        return terminal >= OUTPUT ? portAnchor(state, 1) : placement().pixel(state, terminal == 0 ? 4 : 12, 16, 11);
     }
 
     /** A steel cabinet: its earth terminal is on the side, low down at the back. */

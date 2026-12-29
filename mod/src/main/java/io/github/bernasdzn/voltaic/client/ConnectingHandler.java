@@ -263,8 +263,10 @@ public final class ConnectingHandler {
             return;
         }
         if (from == null) {
-            if (aimed != null && !WireSpoolItem.takes(((WireSpoolItem) stack.getItem()).gauge(), level.getBlockState(aimed.pos()))) {
-                say.add(new Line(Component.translatable("voltaic.wire.brackets_only"), RED));
+            Component refusal = aimed == null ? null
+                : WireSpoolItem.refusal(((WireSpoolItem) stack.getItem()).gauge(), level.getBlockState(aimed.pos()), aimed.term());
+            if (refusal != null) {
+                say.add(new Line(refusal, RED));
             } else if (aimed != null) {
                 say.add(new Line(Component.translatable("voltaic.wire.hint.start", Component.keybind("key.use")), LABEL));
             }
@@ -284,8 +286,9 @@ public final class ConnectingHandler {
         double length = WireSpoolItem.cableLength(WireGeometry.anchor(level, from, fromTerm), to, kind);
         int cost = VoltaicItems.spoolsFor(length);
         Component problem = WireSpoolItem.problem(player, stack, length, aimed != null && joined(from, fromTerm, aimed));
-        if (aimed != null && !WireSpoolItem.takes(kind, level.getBlockState(aimed.pos()))) {
-            problem = Component.translatable("voltaic.wire.brackets_only");
+        Component refusal = aimed == null ? null : WireSpoolItem.refusal(kind, level.getBlockState(aimed.pos()), aimed.term());
+        if (refusal != null) {
+            problem = refusal;
         }
         fit = problem != null ? Fit.NOT : aimed != null ? Fit.FITS : Fit.LOOSE;
         if (aimed == null) {
