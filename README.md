@@ -55,6 +55,8 @@ Every volt is worked out by a circuit simulator, not read from a table.
 
 Microphones hear what the world really sounds like: footsteps, creatures, jukeboxes, rain. With [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) installed as well, they hear the players who talk near them: amplify your voice, put it on tape, or send it by radio.
 
+Some villages, and ruins between them, have machines that no longer work: street lamps, a well pump, a mill, a beacon. Trace the fault with a multimeter, mend it, and the order on the wall pays you.
+
 ## Machines to print
 
 Twenty-three finished machines come with the mod. The front has only the keys, knobs and lamps. The boards and wires are inside, and every number they show is worked out by those boards: no command blocks.
