@@ -38,8 +38,8 @@ public class GuidewayStationDevice extends Device {
     private static final double PHASE_VOLTS = 0.96 * LINK_VOLTS / Math.sqrt(3);
     /** What its switches carry without end, and for as long as a train needs to get going; amps, peak. */
     public static final double RATED_AMPS = 500, MOST_AMPS = 800;
-    /** What it draws from the line at most. */
-    public static final double MOST_LINE_AMPS = 600;
+    /** What it draws from the line at most, and what it does until it is set to something else: what a heavy wire carries. */
+    public static final double MOST_LINE_AMPS = 600, USUAL_LINE_AMPS = 100;
     /** Below this the contactor doesn't pull in; above that it would let the line straight into the link. */
     public static final double LEAST_VOLTS = 100, MOST_VOLTS = 2500;
     private static final double LINK_FARADS = 5e-3;
@@ -61,14 +61,15 @@ public class GuidewayStationDevice extends Device {
     private double joules;
 
     // what is asked of it
-    private double wanted, speed, distance;
+    private double wanted, speed, distance, others;
     private int bogeys;
     // what it does about it
     private double phaseAmps;
     private double given;
     /** What it lets the train have, watts: as much as the line turns out to bear. */
     private double allowed = 1e6;
-    private double backAmps = MOST_LINE_AMPS;
+    private double lineSetting = USUAL_LINE_AMPS;
+    private double backAmps = USUAL_LINE_AMPS;
     private double restVolts;
     private double temperatureC = AMBIENT_C;
     // readings
@@ -105,12 +106,19 @@ public class GuidewayStationDevice extends Device {
      * @param speed    the train's, m/s, whichever way
      * @param bogeys   how many of its bogeys have magnets
      * @param distance metres of guideway to it
+     * @param others   amps that other stations send through the winding under it, below 0 when they brake it
      */
-    public void drive(double newtons, double speed, int bogeys, double distance) {
+    public void drive(double newtons, double speed, int bogeys, double distance, double others) {
         this.wanted = newtons;
         this.speed = Math.abs(speed);
         this.bogeys = bogeys;
         this.distance = Math.max(0, distance);
+        this.others = others;
+    }
+
+    /** The most that it may take from the line, or give back into it, amps. */
+    public void setLineAmps(double most) {
+        lineSetting = Math.max(1, Math.min(MOST_LINE_AMPS, most));
     }
 
     /** The most that any station can push a train of so many bogeys with, newtons. */
@@ -133,32 +141,33 @@ public class GuidewayStationDevice extends Device {
         } else {
             allowed = Math.min(1e6, allowed * 1.015 + 200);
         }
-        backAmps = v > 1.15 * restVolts ? backAmps * 0.7 : Math.min(MOST_LINE_AMPS, backAmps * 1.1 + 2);
+        backAmps = v > 1.15 * restVolts ? backAmps * 0.7 : Math.min(lineSetting, backAmps * 1.1 + 2);
 
-        double amps = on && full > (phaseAmps == 0 ? 0.93 : 0.8) && bogeys > 0 ? phase(v) : 0;
+        double amps = on && full > (phaseAmps == 0 ? 0.93 : 0.8) && bogeys > 0 ? phase(v, full) : 0;
         if (Math.abs(amps) > Math.abs(phaseAmps)) {
             amps = Math.max(phaseAmps - RISE * MOST_AMPS, Math.min(phaseAmps + RISE * MOST_AMPS, amps));
         }
         phaseAmps = amps;
         given = watts(amps);
         element.setLoad(on && full > 0.1 ? IDLE_WATTS + given : 0); // (the controller lives off the link)
-        element.setLimits(MOST_LINE_AMPS, backAmps, CHARGE_AMPS, (SAGS_TO - 0.05) * restVolts, 1.2 * restVolts);
+        element.setLimits(lineSetting, backAmps, Math.min(CHARGE_AMPS, lineSetting), (SAGS_TO - 0.05) * restVolts, 1.2 * restVolts);
         wanted = 0; // unless the train asks again
     }
 
     private double watts(double amps) {
-        return amps == 0 ? 0 : new LongStator(bogeys, distance, speed).watts(amps) + SWITCH_VOLTS * Math.abs(amps);
+        return amps == 0 ? 0 : new LongStator(bogeys, distance, speed, others).watts(amps) + SWITCH_VOLTS * Math.abs(amps);
     }
 
     /** The current for the push that is wanted, within what the volts, the line and its own heat allow. */
-    private double phase(double v) {
-        LongStator motor = new LongStator(bogeys, distance, speed);
+    private double phase(double v, double full) {
+        LongStator motor = new LongStator(bogeys, distance, speed, others);
         double most = MOST_AMPS * Math.max(0.5, Math.min(1, (HOTTEST_C - temperatureC) / (HOTTEST_C - HOT_C)));
         double i = Math.min(most, Math.abs(wanted) / motor.newtonsPerAmp());
         if (wanted > 0) {
             i = Math.min(i, motor.mostAmps(PHASE_VOLTS));
-            double left = Math.min(allowed, 0.95 * MOST_LINE_AMPS * v - IDLE_WATTS);
-            return Math.min(i, motor.ampsFor(Math.max(0, left - SWITCH_VOLTS * i)));
+            // a link that gets less than it gives sinks, and with it what is given
+            double left = Math.min(allowed, 0.98 * lineSetting * v * Math.max(0.2, Math.min(1, 1 + 5 * (full - 0.97))) - IDLE_WATTS);
+            return Math.min(i, motor.ampsFor(Math.max(0, left), SWITCH_VOLTS));
         }
         i = -Math.min(i, Math.min(motor.bestBrakingAmps(), motor.mostBrakingAmps(PHASE_VOLTS)));
         // too slow to bring anything in: the brakes on its skids do the rest
@@ -197,9 +206,9 @@ public class GuidewayStationDevice extends Device {
         return force;
     }
 
-    /** Current in the winding under the train, amps, peak. */
+    /** What it sends through the winding under the train, amps, peak; below 0 when it brakes it. */
     public double phaseAmps() {
-        return Math.abs(phaseAmps);
+        return phaseAmps;
     }
 
     /** Cycles a second of that current. */

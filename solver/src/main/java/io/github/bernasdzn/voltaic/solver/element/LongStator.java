@@ -41,18 +41,23 @@ public final class LongStator {
     private final double reactance;
     private final double emf;
     private final double speed;
+    /** Current from other stations in the same section, and the volts it takes there, along with the motion's and across. */
+    private final double othersOhms, othersReactance;
 
     /**
      * @param bogeys   with magnets, on the train
      * @param distance from the station to the train, metres of guideway
      * @param speed    the train's, m/s
+     * @param others   amps that other stations send through the section under the train; below 0 when they brake it
      */
-    public LongStator(int bogeys, double distance, double speed) {
+    public LongStator(int bogeys, double distance, double speed, double others) {
         this.k = bogeys * BOGEY_NEWTONS_PER_AMP;
         this.speed = Math.abs(speed);
         this.ohms = SECTION_OHMS + CABLE_OHMS * distance;
         this.reactance = Math.PI * this.speed / POLE_PITCH * (SECTION_HENRIES + CABLE_HENRIES * distance);
         this.emf = k * this.speed * 2 / 3;
+        this.othersOhms = SECTION_OHMS * others;
+        this.othersReactance = Math.PI * this.speed / POLE_PITCH * SECTION_HENRIES * others;
     }
 
     public double newtonsPerAmp() {
@@ -66,33 +71,30 @@ public final class LongStator {
 
     /** Watts to push with {@code amps}; negative where braking with {@code amps} below 0 brings some in. */
     public double watts(double amps) {
-        return k * amps * speed + 1.5 * ohms * amps * amps;
-    }
-
-    /** What the winding takes for itself. */
-    public double copperLoss(double amps) {
-        return 1.5 * ohms * amps * amps;
+        return (k * speed + 1.5 * othersOhms) * amps + 1.5 * ohms * amps * amps;
     }
 
     /** The most current, pushing, that {@code volts} drive through it at this speed. */
     public double mostAmps(double volts) {
-        // (e + R i)² + (X i)² = V²
-        return root(ohms * ohms + reactance * reactance, 2 * emf * ohms, emf * emf - volts * volts);
+        // (e + R i)² + (x + X i)² = V²
+        double e = emf + othersOhms, x = othersReactance;
+        return root(ohms * ohms + reactance * reactance, 2 * (e * ohms + x * reactance), e * e + x * x - volts * volts);
     }
 
     /** The most current, braking, at which {@code volts} still hold it. */
     public double mostBrakingAmps(double volts) {
-        return root(ohms * ohms + reactance * reactance, -2 * emf * ohms, emf * emf - volts * volts);
+        double e = emf + othersOhms, x = othersReactance;
+        return root(ohms * ohms + reactance * reactance, -2 * (e * ohms + x * reactance), e * e + x * x - volts * volts);
     }
 
-    /** The current that takes {@code watts}. */
-    public double ampsFor(double watts) {
-        return root(1.5 * ohms, k * speed, -watts);
+    /** The current that takes {@code watts} with the switches that make it, which drop {@code switchVolts}. */
+    public double ampsFor(double watts, double switchVolts) {
+        return root(1.5 * ohms, k * speed + 1.5 * othersOhms + switchVolts, -watts);
     }
 
     /** The current that brakes with the most coming back. */
     public double bestBrakingAmps() {
-        return k * speed / (3 * ohms);
+        return Math.max(0, (k * speed + 1.5 * othersOhms) / (3 * ohms));
     }
 
     /** The greater x with a x² + b x + c = 0, at least 0; 0 if there is none. */

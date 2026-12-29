@@ -22,10 +22,15 @@ import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.GuidewayStationDevice;
+import io.github.bernasdzn.voltaic.util.Dial;
 import io.github.bernasdzn.voltaic.util.PlacedBlock;
 import io.github.bernasdzn.voltaic.util.Placement;
+import io.github.bernasdzn.voltaic.util.Tunable;
+import io.github.bernasdzn.voltaic.util.Units;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -41,12 +46,16 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The power station of a maglev guideway: DC goes in at the top, and what drives the train goes into the track that it
  * stands beside. Placed within three blocks of one, it turns its back to it, where the cables go in.
  */
-public class GuidewayStationBlock extends Block implements IBE<GuidewayStationBlockEntity>, ElectricalBlock, PlacedBlock {
+public class GuidewayStationBlock extends Block implements IBE<GuidewayStationBlockEntity>, ElectricalBlock, PlacedBlock, Tunable {
+    /** The most that it takes from the line, amps. */
+    private static final double[] LINE_AMPS = {10, 16, 25, 40, 60, 80, 100, 125, 160, 200, 250, 300, 400, 500, 600};
+
     /** The side with the doors and the meters, away from the track. */
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** Ready to drive a train. */
@@ -97,6 +106,18 @@ public class GuidewayStationBlock extends Block implements IBE<GuidewayStationBl
     @Override
     public Device createDevice(long id, BlockState state) {
         return new GuidewayStationDevice(id);
+    }
+
+    @Override
+    @Nullable
+    public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
+        return getBlockEntityOptional(level, pos).map(be -> Dial.live(Tunable.title("maglev_power_station"), LINE_AMPS.length - 1,
+            Dial.nearest(LINE_AMPS, be.lineAmps()), i -> Component.literal(Units.si(LINE_AMPS[i], "A")))).orElse(null);
+    }
+
+    @Override
+    public void tune(BlockState state, ServerLevel level, BlockPos pos, int part, int step) {
+        getBlockEntityOptional(level, pos).ifPresent(be -> be.setLineAmps(LINE_AMPS[step]));
     }
 
     @Override

@@ -43,7 +43,8 @@ import org.jetbrains.annotations.Nullable;
  * each station, and which station drives which train.
  *
  * <p>The current that a station makes has the frequency of one train's speed, so a station drives one train at a time: the
- * nearest that wants to move. Where one station's train comes nearer to another station, that one takes it over.
+ * nearest that wants to move. Where one station's train comes nearer to another station, that one takes it over; stations
+ * that no other train needs help, and their currents add up in the winding under it.
  */
 public final class Guideways {
     /** Ticks between two looks at whether the tracks have changed. */
@@ -86,7 +87,12 @@ public final class Guideways {
         }
     }
 
-    private record Pair(Station station, GuidewayPower train, double way, double rank) {}
+    private record Pair(Station station, GuidewayPower train, double way, double rank, boolean idle) {
+        void gives() {
+            station.train = train;
+            train.give(station.device, way);
+        }
+    }
 
     private final LevelGrid levelGrid;
     private final Map<Long, Station> stations = new HashMap<>();
@@ -105,7 +111,7 @@ public final class Guideways {
     /** How far the train is that the station at {@code pos} drives, blocks of guideway; NaN if none. */
     public double trainOf(BlockPos pos) {
         Station s = stations.get(pos.asLong());
-        return s == null || s.train == null ? Double.NaN : s.train.distance();
+        return s == null || s.train == null ? Double.NaN : s.train.distanceTo(s.device);
     }
 
     /** Has the guideways looked at again at once, rather than in a second. */
@@ -160,7 +166,7 @@ public final class Guideways {
         laidFor = signature;
         for (Station s : stations.values()) {
             if (s.train != null) {
-                s.train.give(null, 0);
+                s.train.none(false);
             }
         }
         stations.clear();
@@ -226,12 +232,13 @@ public final class Guideways {
                 continue;
             }
             waiting.add(p);
+            p.none(false);
             boolean idle = t.speed == 0 && t.targetSpeed == 0;
             for (Station s : stations.values()) {
                 double way = s.to(w);
                 if (way < Double.POSITIVE_INFINITY) {
-                    // one that is ready goes before one that isn't, a train that moves before one that stands
-                    pairs.add(new Pair(s, p, way, way - (s.train == p ? KEEPS : 0) + (s.isReady() ? 0 : 1e6) + (idle ? 1e5 : 0)));
+                    // one that is ready goes before one that isn't
+                    pairs.add(new Pair(s, p, way, way - (s.train == p ? KEEPS : 0) + (s.isReady() ? 0 : 1e6) , idle));
                 }
             }
         }
@@ -242,14 +249,22 @@ public final class Guideways {
         Set<GuidewayPower> beside = new HashSet<>();
         for (Pair p : pairs) {
             beside.add(p.train);
-            if (p.station.train == null && waiting.contains(p.train)) {
-                p.station.train = p.train;
-                waiting.remove(p.train);
-                p.train.give(p.station.device, p.way);
+            if (!p.idle && p.station.train == null && waiting.remove(p.train)) {
+                p.gives();
+            }
+        }
+        for (Pair p : pairs) { // those left over help
+            if (!p.idle && p.station.train == null && p.station.isReady()) {
+                p.gives();
+            }
+        }
+        for (Pair p : pairs) { // and a train that stands has one ready if nobody needs it
+            if (p.station.train == null && waiting.remove(p.train)) {
+                p.gives();
             }
         }
         for (GuidewayPower p : waiting) {
-            p.give(null, beside.contains(p) ? 1 : 0);
+            p.none(beside.contains(p));
         }
     }
 }

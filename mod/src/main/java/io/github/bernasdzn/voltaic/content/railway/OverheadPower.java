@@ -59,7 +59,7 @@ public final class OverheadPower extends TrainPower {
     private State state = State.NO_WIRE;
 
     private OverheadPower(Train train, int motors, int blocks, List<Pantograph> pantographs) {
-        super(train, blocks);
+        super(train, blocks, BOGEY_KG);
         this.motors = motors;
         this.pantographs = List.copyOf(pantographs);
     }

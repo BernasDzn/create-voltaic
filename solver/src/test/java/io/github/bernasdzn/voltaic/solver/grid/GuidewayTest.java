@@ -42,6 +42,7 @@ class GuidewayTest {
         Yard(double volts, double ohms, boolean right, int bogeys, double mass) {
             this.bogeys = bogeys;
             this.mass = mass;
+            station.setLineAmps(GuidewayStationDevice.MOST_LINE_AMPS);
             BatteryDevice battery = new BatteryDevice(1, volts, 400, ohms, 0.6);
             grid.addDevice(battery);
             grid.addDevice(station);
@@ -54,7 +55,7 @@ class GuidewayTest {
         }
 
         void tick(double newtons, double distance) {
-            station.drive(newtons, v, bogeys, distance);
+            station.drive(newtons, v, bogeys, distance, 0);
             grid.tick(TICK);
             work += Math.max(0, station.force()) * v * TICK;
             drawn += Math.max(0, station.watts()) * TICK;
@@ -152,12 +153,32 @@ class GuidewayTest {
         assertTrue(y.drawn > 0.6 * 24000 * 60, s + ", " + y.drawn + " J");
     }
 
+    /** Set to what the wires carry, it takes that and no more, evenly. */
+    @Test
+    void itTakesNoMoreThanItIsSetTo() {
+        for (double volts : new double[] {240, 1200}) {
+            Yard y = new Yard(volts, 0.02, true, 6, 1450);
+            y.station.setLineAmps(100);
+            y.ready();
+            double most = 0, least = 1e9;
+            for (int i = 0; i < 1200; i++) {
+                y.tick(8000, 100);
+                most = Math.max(most, y.station.amps());
+                if (i > 200) {
+                    least = Math.min(least, y.station.amps());
+                }
+            }
+            String s = volts + " V: " + least + " to " + most + " A, " + y.v + " m/s, link " + y.station.linkShare();
+            assertTrue(most < 101 && least > 90 && y.station.linkShare() > 0.9, s);
+        }
+    }
+
     @Test
     void theFartherTheTrainTheLessItPushes() {
-        double near = new LongStator(6, 0, 150).mostAmps(1500), far = new LongStator(6, 2000, 150).mostAmps(1500);
+        double near = new LongStator(6, 0, 150, 0).mostAmps(1500), far = new LongStator(6, 2000, 150, 0).mostAmps(1500);
         assertTrue(far < 0.4 * near && far > 0.1 * near, near + " A near, " + far + " A far");
-        LongStator m = new LongStator(4, 500, 60);
-        double i = m.ampsFor(100_000);
+        LongStator m = new LongStator(4, 500, 60, 0);
+        double i = m.ampsFor(100_000, 0);
         assertEquals(100_000, m.watts(i), 1);
         assertTrue(m.watts(-m.bestBrakingAmps()) < m.watts(-m.bestBrakingAmps() * 0.8));
     }

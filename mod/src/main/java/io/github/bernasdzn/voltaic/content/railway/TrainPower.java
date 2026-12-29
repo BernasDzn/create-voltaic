@@ -70,9 +70,9 @@ public abstract class TrainPower {
     /** What the motors have put into the train's motion and not had back, joules. */
     private double lent;
 
-    protected TrainPower(Train train, int blocks) {
+    protected TrainPower(Train train, int blocks, double bogeyKg) {
         this.train = train;
-        kilograms = blocks * BLOCK_KG + bogeys(train) * BOGEY_KG;
+        kilograms = blocks * BLOCK_KG + bogeys(train) * bogeyKg;
     }
 
     protected static int bogeys(Train train) {

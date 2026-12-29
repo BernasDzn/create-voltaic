@@ -4,8 +4,8 @@ icon: traction_motor
 group: rail
 order: 2
 summary: How to get a train to 70 blocks a second and more. More motors, more volts, less weight, long straights.
-tags: fast, speed, train, high speed, maglev, voltage, kilowatt, shinkansen, tgv
-see: machines/electric_railway, principles/lines, power/station_dynamo
+tags: fast, speed, train, high speed, voltage, kilowatt, shinkansen, tgv
+see: machines/maglev, machines/electric_railway, principles/lines, power/station_dynamo
 ---
 No block makes a train a bullet train. Its speed is where the pull of the motors meets the drag of the air, and the drag grows with the **square** of the speed.
 
@@ -38,3 +38,5 @@ Power is volts times amps, and the amps are what heats the wires. Motors share t
 - **Straights.** In curves a train slows to what Create allows. From a stand to 70 blocks/s and back takes about 2000 blocks.
 - **Room to brake.** Its motors help to brake it, wire or no wire, and it starts to brake in time by itself.
 - **The limit.** 100 blocks/s, unless the server sets another.
+
+For long ways there is something faster still: [maglev trains](guide:machines/maglev).

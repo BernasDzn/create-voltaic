@@ -43,6 +43,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Shows whoever wears goggles what the station takes, whether it is ready, and how far its train is. */
 public class GuidewayStationBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Readout {
     private final ReadingNews news = new ReadingNews(this, 10);
+    /** The most that it takes from the line. */
+    private double lineAmps = GuidewayStationDevice.USUAL_LINE_AMPS;
     private boolean beside;
     private float volts, amps, link, hertz, burning;
     /** Blocks to the train, below 0 for none. */
@@ -59,7 +61,25 @@ public class GuidewayStationBlockEntity extends SmartBlockEntity implements IHav
     public void initialize() {
         super.initialize();
         GridBlockEntityHelper.ensureDevice(this);
+        apply(); // a printed station's new device doesn't know its setting
         look();
+    }
+
+    double lineAmps() {
+        return lineAmps;
+    }
+
+    void setLineAmps(double most) {
+        lineAmps = most;
+        apply();
+        setChanged();
+        sendData();
+    }
+
+    private void apply() {
+        if (GridBlockEntityHelper.device(this) instanceof GuidewayStationDevice d) {
+            d.setLineAmps(lineAmps);
+        }
     }
 
     @Override
@@ -103,6 +123,7 @@ public class GuidewayStationBlockEntity extends SmartBlockEntity implements IHav
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
+        tag.putDouble("LineAmps", lineAmps);
         if (clientPacket) {
             tag.putBoolean("Beside", beside);
             tag.putFloat("V", volts);
@@ -117,6 +138,9 @@ public class GuidewayStationBlockEntity extends SmartBlockEntity implements IHav
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
+        if (tag.contains("LineAmps")) {
+            lineAmps = tag.getDouble("LineAmps");
+        }
         if (clientPacket) {
             beside = tag.getBoolean("Beside");
             volts = tag.getFloat("V");
