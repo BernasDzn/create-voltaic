@@ -484,8 +484,8 @@ SOUND.led('LED', 'led', 'GND')
 #  does the opposite). The other is the divider Ra - NULL pot - Rb. A diode, 220k and 4.7 uF take the
 #  peak of each, DET and REF, and B compares them and lights the LED when DET is above. Supply,
 #  oscillator level and diode drop move both alike, so the null holds from 11 to 13 V. An iron block
-#  beside the board moves DET by about 55 mV; the pot at mid travel wants 30.
-def metal_detector(ct=2.2e-6, ra=4.7e3, rb=3.2e3):
+#  beside the board moves DET by about 100 mV; the pot at mid travel wants 50.
+def metal_detector(ct=2.2e-6, ra=3.6e3, rb=3.9e3):
     s = Spec('Metal Detector', 'Detector',
              {'VCC': 'VCC', 'GND': 'GND', '1OUT': 'OSC', '1IN-': 'NG', '1IN+': 'WP',
               '2IN+': 'DET', '2IN-': 'REF', '2OUT': 'OUT'},

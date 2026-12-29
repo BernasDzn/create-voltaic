@@ -142,6 +142,7 @@ class BoardRadioTest {
             out[0] = 0.03 * (1 + 0.3 * Math.sin(2 * Math.PI * 1000 * t));
             out[1] = 0;
         });
+        a.followWithin(1.0 / Audio.RATE); // it carries sound, as the radio field says of one
         Band band = b.carrierBand();
         double f = band.frequency();
         // the receiver's band stays put while it is driven: the tracker follows a carrier, not a station's envelope
