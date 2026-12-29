@@ -69,12 +69,12 @@ def schematic(m):
     buzzer, button = m.part('bell', 'BZ'), m.part('call', 'B')
     s.check('rings', 'shows', 'bell', 0.3, seen=200, index=buzzer)
     s.check('quiet', 'shows', 'bell', None, 0.02, seen=60, index=buzzer)
-    s.after = [f'press call {button}', 'wait 10', f'press call {button}', 'wait 10', f'press call {button}']
+    s.after = ['wait 50', f'press call {button}', 'wait 10', f'press call {button}', 'wait 10', f'press call {button}']
 
     s.fault('fire', ('state', 'fire', {'lit': 'false'}), ('chill', 'pile'), fix=['use fire minecraft:flint_and_steel', 'wait 2400'])
     s.fault('supply', ('part', 'pile.+ call.VCC'), fix='rewire pile.+ call.VCC')
     s.fault('line', ('part', 'call.RING bell.RING'), fix='rewire call.RING bell.RING')
     s.fault('joint', ('corrode', 'call.GND bell.GND', 1500.0), fix='rewire call.GND bell.GND')
     s.fault('buzzer', ('fail', 'bell', float(buzzer)), fix=f'mend bell {buzzer}')
-    s.fault('bypassed', ('cut', 'call.RING bell.RING'), ('join', 'call.VCC bell.RING'), fix=['cut call.VCC bell.RING', 'wire call.RING bell.RING'], weight=1)
+    s.fault('bypassed', ('cut', 'call.RING bell.RING'), ('join', 'call.VCC bell.RING'), fix=['cut call.VCC bell.RING', 'wait 200', 'broken', 'wire call.RING bell.RING'], weight=1)
     return s

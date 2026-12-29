@@ -98,9 +98,9 @@ public class RepairOrderScreen extends PanelScreen {
         for (FormattedCharSequence line : c.wrap(Component.translatable(name + ".letter"), pw - 22)) {
             c.text(line, px + 11, ty, PEN);
             c.fill(px + 10, ty + 9, pw - 20, 1, RULE);
-            ty += 11;
+            ty += 10;
         }
-        ty = Math.max(ty + 5, py + 82);
+        ty = Math.max(ty + 5, py + 78);
 
         Stage stage = be.stage();
         c.text(Component.translatable("voltaic.repair.when"), px + 11, ty, PALE);
@@ -116,7 +116,7 @@ public class RepairOrderScreen extends PanelScreen {
             ty += 12;
         }
         if (stage == Stage.PAID) {
-            Component was = Component.translatable("voltaic.repair.was", Component.translatable(name + ".fault." + be.fault()));
+            Component was = be.fault().equals(RepairOrderBlockEntity.NOTHING) ? Component.empty() : Component.translatable("voltaic.repair.was", Component.translatable(name + ".fault." + be.fault()));
             ty = py + PAPER - 26;
             for (FormattedCharSequence line : c.wrap(was, pw - 100)) {
                 c.text(line, px + 11, ty, PEN);

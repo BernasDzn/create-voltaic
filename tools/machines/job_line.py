@@ -33,7 +33,7 @@ def schematic(m):
     for i, x in enumerate(POLES):
         s.set(x, 0, 1, 'stone')
         s.pole(x, 1, 3)
-        s.set(x, 4, 1, 'stripped_spruce_log', axis='y')
+        s.set(x, 4, 1, 'slab', type='top', waterlogged=False)
         s.post(f'pole{i + 1}', (x, 5, 1))
     s.post('far', (25, 4, 1), 'north')
     s.bulb('lamp', (27, 3, 3), 'down', '120v_100w')

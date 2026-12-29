@@ -361,34 +361,34 @@ CAPTIONS |= {
         '': ('The street lamps',
              'All lamps hang side by side between the same two wires, so each gets the full 120 volts. A break before the first lamp takes all of '
              'them, a break after it only those beyond.'),
-        'blocks': 'From + of the battery through fuse and switch to the lamps, and back to -.'},
+        'battery': ('Lamps', 'From the battery through fuse and switch to the lamps, and back.')},
     'job_pump': {
         '': ('The well pump',
              'Two circuits. The small one goes through the switch and the coil of the contactor. The big one goes through the contacts to the '
              'motor, whose field hangs across the same two wires as its armature.'),
-        'blocks': 'The coil closes the contacts, and they carry what the motor takes. The lamp is across the motor.'},
+        'battery': ('Motor and contactor', 'The coil closes the contacts, and they carry what the motor takes. The lamp is across the motor.')},
     'job_bell': {
         '': ('The alarm bell',
              'Three wires join the boards: 12 volts, GND, and RING, which is high for as long as the button is held.'),
         'call': ('Alarm bell call', 'The button joins RING to 12 volts. Let go, a resistor pulls it back to GND.'),
         'bell': ('Alarm bell', 'While RING is high the timer beats, and with each beat the transistor lets current through the buzzer.'),
-        'blocks': 'Over a fire it makes about 12 volts.'},
+        'pile': ('Thermopile', 'Over a fire it makes about 12 volts.')},
     'job_line': {
         '': ('The watch hut line',
              'Two wires go out and back over three poles. Measure between them, pole by pole: where the volts are gone, or fall by '
              'more than one or two, is the fault.'),
-        'blocks': 'The near lamp, the far lamp and the voltmeter are all across the two wires.'},
+        'battery': ('Line and lamps', 'The near lamp, the far lamp and the voltmeter are all across the two wires.')},
     'job_mill': {
         '': ('The mill dynamo',
              'The dynamo feeds its own field. The relay hangs with its coil across the dynamo and joins it to the battery only once '
              'its volts are high enough. The lamp stays on the battery.'),
-        'blocks': 'F+ goes to A+ and F- to A-. Swapped, the field works against what is left of the magnetism, and there are never any volts.'},
+        'battery': ('Dynamo and battery', 'F+ goes to A+ and F- to A-. Swapped, the field works against what is left of the magnetism, and there are never any volts.')},
     'job_beacon': {
         '': ('The old beacon',
              'Two supplies with one GND: 120 volts for the lamp, 12 volts for the board. The lamp is always joined to +, and the board opens and '
              'closes its way back to -.'),
         'flasher': ('Beacon flasher', 'The timer goes up and down by itself, once in two seconds. While it is up, the IGBT lets the lamp have its current.'),
-        'blocks': 'The battery with its fuse, the lamp on top, and the thermopile over the fire.'},
+        'battery': ('Supplies and lamp', 'The battery with its fuse, the lamp on top, and the thermopile over the fire.')},
 }
 # each station of the voice radio, by itself
 for _n, _other in (('red', 'blue'), ('blue', 'red'), ('green', 'red')):

@@ -142,7 +142,7 @@ final class DiagramScreen extends Screen {
         long boards = diagram.frames.stream().filter(f -> f.at() != null).count();
         long parts = diagram.frames.stream().filter(f -> f.at() != null)
             .mapToLong(f -> f.drawing().parts().stream().mapToInt(Part::index).distinct().count()).sum();
-        counts = Component.translatable("voltaic.guide.diagram.counts", boards, parts, diagram.wires.size());
+        counts = boards == 0 ? Component.empty() : Component.translatable("voltaic.guide.diagram.counts", boards, parts, diagram.wires.size());
     }
 
     // ---- what belongs together --------------------------------------------------------------

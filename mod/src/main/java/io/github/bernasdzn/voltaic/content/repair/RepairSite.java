@@ -109,6 +109,32 @@ public record RepairSite(ServerLevel level, RepairJob job, BlockPos order, Rotat
         return job.wires().stream().allMatch(w -> wire(w) != null);
     }
 
+    /** A number that changes with the wires on the machine and with what is in its parts, but not with what it does. */
+    public int layout() {
+        LevelGrid grid = LevelGrid.get(level);
+        int all = 0;
+        for (String p : job.parts().keySet()) {
+            BlockPos at = pos(p);
+            BlockState state = level.getBlockState(at);
+            int here = state.getBlock().hashCode();
+            for (Property<?> q : state.getProperties()) {
+                if (q.getName().equals("bulb") || q.getName().equals("blown")) {
+                    here = 31 * here + state.getValue(q).hashCode();
+                }
+            }
+            for (CableLink c : grid.cablesAt(at)) { // (in no order)
+                here += java.util.Objects.hash(c.a(), c.termA(), c.b(), c.termB(), System.identityHashCode(c.wire()));
+            }
+            if (level.getBlockEntity(at) instanceof CircuitBoardBlockEntity board) {
+                for (int i = 0; board.design() != null && i < board.design().parts().size(); i++) {
+                    here = 31 * here + (board.partFailed(i) ? 1 : 0);
+                }
+            }
+            all = 31 * all + here;
+        }
+        return all;
+    }
+
     // ---- breaking it -----------------------------------------------------------------------------
 
     /** Does to the machine all that makes up a fault. False if some of it couldn't be done. */

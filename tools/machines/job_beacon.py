@@ -86,5 +86,5 @@ def schematic(m):
     s.fault('mast', ('part', 'flasher.LAMP top.-'), fix='rewire flasher.LAMP top.-')
     s.fault('common', ('part', 'battery.- flasher.GND'), fix='rewire battery.- flasher.GND')
     i = m.part('flasher', 'IG')
-    s.fault('igbt', ('fail', 'flasher', float(i)), fix=f'mend flasher {i}')     # it fails short: the lamp stays lit
+    s.fault('igbt', ('fail', 'flasher', float(i)), fix=['cut flasher.LAMP top.-', 'wait 30', 'wire flasher.LAMP top.-', 'wait 200', 'broken', f'mend flasher {i}'])     # it fails short: the lamp stays lit
     return s

@@ -177,6 +177,8 @@ public final class JobGameTests {
                 String[] w = fix.get(line[0]++).split(" ");
                 if (w[0].equals("wait")) {
                     at[1] = t + Integer.parseInt(w[1]);
+                } else if (w[0].equals("broken")) {
+                    h.assertTrue(be.stage() == Stage.OPEN, "it is taken for mended half way: " + readings(site, be));
                 } else {
                     String wrong = act(site, player, w);
                     System.out.println("[job-test] " + test + " " + String.join(" ", w) + ": " + readings(site, be));

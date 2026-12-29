@@ -59,6 +59,8 @@ public class RepairOrderBlockEntity extends SmartBlockEntity {
     private static final int SETTLE = 20, PATIENCE = 400;
     /** Ticks after it was broken in which nothing counts: filaments cool, motors run down. */
     private static final int RUN_DOWN = 100;
+    /** Ticks after somebody changed a wire or a part in which nothing counts. */
+    private static final int STIRRED = 40;
     /** Ticks between looks, and how many good ones in a row it takes. */
     private static final int LOOK = 5, GOOD_LOOKS = 12;
     /** How far word gets round among villagers of who did the repair. */
@@ -78,6 +80,9 @@ public class RepairOrderBlockEntity extends SmartBlockEntity {
     private boolean[] held = new boolean[0];
     /** When each check last held, by {@link #age}. */
     private int[] seen = new int[0];
+    /** The machine's wires and parts at the last look, and until when nothing counts, by {@link #age}. Not saved. */
+    private int layout;
+    private int calmFrom = -1;
 
     public RepairOrderBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -125,6 +130,7 @@ public class RepairOrderBlockEntity extends SmartBlockEntity {
         planned = fault;
         this.fault = "";
         age = 0;
+        calmFrom = -1;
         notifyUpdate();
     }
 
@@ -160,10 +166,18 @@ public class RepairOrderBlockEntity extends SmartBlockEntity {
             }
             return;
         }
-        if (age < RUN_DOWN) {
-            return;
+        // What it did before somebody worked on it says nothing of what it does now: a lamp that never goes out, unplugged
+        // for a moment, isn't one that flashes. Nor does what it does while it comes up with its chunk
+        int layout = site.layout();
+        if (calmFrom < 0 || layout != this.layout) {
+            calmFrom = age + (calmFrom < 0 ? RUN_DOWN : STIRRED);
+            this.layout = layout;
+            seen = new int[0];
+            good = 0;
         }
-        look(serverLevel, site);
+        if (age >= calmFrom) {
+            look(serverLevel, site);
+        }
     }
 
     private void goWrong(ServerLevel serverLevel, RepairSite site) {
@@ -179,6 +193,7 @@ public class RepairOrderBlockEntity extends SmartBlockEntity {
                 }
             }
         }
+        calmFrom = -1;
         fault = chosen == null ? NOTHING : chosen.id();
         if (chosen != null && !site.apply(chosen)) {
             Voltaic.LOGGER.warn("Fault {} of the repair job {} at {} doesn't fit the machine there", fault, job, worldPosition.toShortString());

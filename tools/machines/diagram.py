@@ -888,6 +888,9 @@ def pack(m, frames, at, wires, lines, ids):
     boxes += [(x - 8, y, x + f.w + 8, y + f.h) for (_, x, y), f in zip(at, frames)]
     x0, y0, x1, y1 = (f(b[i] for b in boxes) for i, f in enumerate((min, min, max, max)))
     title, text = CAPTIONS[m.module]['']
+    short = 90 - (x1 - x0 - 8)
+    if short > 0:       # a sheet as wide as its heading
+        x0, x1 = x0 - short // 2, x1 + short - short // 2
     says = wrap(text, min(max(x1 - x0 - 8, 90), 130) * U)
     head = 9 + math.ceil((9 * len(says) + 4) / U)       # the machine's name and how to follow it
     x0, y0, x1, y1 = x0 - 4, y0 - 4 - head, x1 + 4, y1 + 4

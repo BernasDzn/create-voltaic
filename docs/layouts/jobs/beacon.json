@@ -6,6 +6,6 @@
     "supply": ["rewire pile.+ flasher.VCC"],
     "mast": ["rewire flasher.LAMP top.-"],
     "common": ["rewire battery.- flasher.GND"],
-    "igbt": ["mend flasher 8"]
+    "igbt": ["cut flasher.LAMP top.-", "wait 30", "wire flasher.LAMP top.-", "wait 200", "broken", "mend flasher 8"]
   }
 }
