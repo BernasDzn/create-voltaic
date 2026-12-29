@@ -354,6 +354,9 @@ public final class Network {
         for (PlaybackSource p : swings) {
             sound |= p.isSampled();
         }
+        for (Device d : devices) {
+            sound |= d.carriesSound();
+        }
         circuit.setStepLadder(sound ? 1.0 / PlaybackSource.RATE : dt);
         metering.begin(frequency, referencePhase, circuit.time());
         signals.begin();

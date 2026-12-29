@@ -205,6 +205,14 @@ public abstract class Device {
         return false;
     }
 
+    /**
+     * Whether sound goes through it now that is heard elsewhere in the network, within the network's own solve: its
+     * steps are then made to end where samples do (a telephone off its hook).
+     */
+    public boolean carriesSound() {
+        return false;
+    }
+
     // ---- frame ----------------------------------------------------------------
 
     /**
