@@ -34,6 +34,9 @@ public final class VoltaicPartialModels {
     public static final PartialModel PANTOGRAPH_LOWER = block("pantograph/lower");
     public static final PartialModel PANTOGRAPH_UPPER = block("pantograph/upper");
     public static final PartialModel PANTOGRAPH_PAN = block("pantograph/pan");
+    public static final PartialModel MAGLEV_TIE = block("maglev_track/tie");
+    public static final PartialModel MAGLEV_RAIL = block("maglev_track/segment");
+    public static final PartialModel MAGLEV_SKIDS = block("maglev_bogey/skids");
     public static final PartialModel CAMERA_HEAD = block("television_camera/head");
     public static final PartialModel CAMERA_LENS = block("television_camera/lens");
     public static final PartialModel CAMERA_LAMP = block("television_camera/lamp");

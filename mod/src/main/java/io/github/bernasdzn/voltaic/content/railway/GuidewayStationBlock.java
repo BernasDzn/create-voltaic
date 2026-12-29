@@ -1,0 +1,132 @@
+/*
+ * Create: Voltaic - realistic electricity for Create
+ * Copyright (C) 2026 BernasDzn and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.bernasdzn.voltaic.content.railway;
+
+import com.simibubi.create.foundation.block.IBE;
+import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
+import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
+import io.github.bernasdzn.voltaic.solver.grid.Device;
+import io.github.bernasdzn.voltaic.solver.grid.device.GuidewayStationDevice;
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * The power station of a maglev guideway: DC goes in at the top, and what drives the train goes into the track that it
+ * stands beside. Placed within three blocks of one, it turns its back to it, where the cables go in.
+ */
+public class GuidewayStationBlock extends Block implements IBE<GuidewayStationBlockEntity>, ElectricalBlock, PlacedBlock {
+    /** The side with the doors and the meters, away from the track. */
+    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    /** Ready to drive a train. */
+    public static final BooleanProperty LIT = BlockStateProperties.LIT;
+
+    public GuidewayStationBlock(Properties properties) {
+        super(properties);
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(LIT, false));
+    }
+
+    @Override
+    public Placement placement() {
+        return Placement.HORIZONTAL;
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING, LIT);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        Vec3 way = RailNet.towardsTrack(context.getLevel(), context.getClickedPos(), Guideways.REACH, true);
+        return defaultBlockState().setValue(FACING, way == null || way.horizontalDistanceSqr() < 0.01
+            ? context.getHorizontalDirection().getOpposite() : Direction.getNearest(-way.x, 0, -way.z));
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        return placement().rotate(state, rotation);
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return placement().mirror(state, mirror);
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return placement().box(state, 0, 0, 0, 16, 16, 16);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        IBE.onRemove(state, level, pos, newState);
+    }
+
+    @Override
+    public Device createDevice(long id, BlockState state) {
+        return new GuidewayStationDevice(id);
+    }
+
+    @Override
+    public Vec3 portAnchor(BlockState state, int port) {
+        return placement().pixel(state, 8, 16, 11);
+    }
+
+    @Override
+    public Vec3 terminalAnchor(BlockState state, int terminal) {
+        return placement().pixel(state, terminal == 0 ? 4 : 12, 16, 11);
+    }
+
+    /** A steel cabinet: its earth terminal is on the side, low down at the back. */
+    @Override
+    public double frameRating(BlockState state) {
+        return GuidewayStationDevice.MOST_VOLTS;
+    }
+
+    @Override
+    public Vec3 frameAnchor(BlockState state) {
+        return placement().pixel(state, 0, 4, 13);
+    }
+
+    @Override
+    public Class<GuidewayStationBlockEntity> getBlockEntityClass() {
+        return GuidewayStationBlockEntity.class;
+    }
+
+    @Override
+    public BlockEntityType<? extends GuidewayStationBlockEntity> getBlockEntityType() {
+        return VoltaicBlockEntityTypes.MAGLEV_POWER_STATION.get();
+    }
+}

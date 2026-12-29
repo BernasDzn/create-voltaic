@@ -259,6 +259,18 @@ public final class VoltaicBlockEntityTypes {
         .validBlocks(VoltaicBlocks.RAIL_BOND)
         .register();
 
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.railway.GuidewayStationBlockEntity> MAGLEV_POWER_STATION = REGISTRATE
+        .blockEntity("maglev_power_station", io.github.bernasdzn.voltaic.content.railway.GuidewayStationBlockEntity::new)
+        .validBlocks(VoltaicBlocks.MAGLEV_POWER_STATION)
+        .register();
+
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.railway.MaglevBogeyBlock.Entity> MAGLEV_BOGEY = REGISTRATE
+        .blockEntity("maglev_bogey", io.github.bernasdzn.voltaic.content.railway.MaglevBogeyBlock.Entity::new)
+        .visual(() -> com.simibubi.create.content.trains.bogey.BogeyBlockEntityVisual::new, false)
+        .validBlocks(VoltaicBlocks.MAGLEV_BOGEY)
+        .renderer(() -> com.simibubi.create.content.trains.bogey.BogeyBlockEntityRenderer::new)
+        .register();
+
     public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.railway.PantographBlockEntity> PANTOGRAPH = REGISTRATE
         .blockEntity("pantograph", io.github.bernasdzn.voltaic.content.railway.PantographBlockEntity::new)
         .validBlocks(VoltaicBlocks.PANTOGRAPH)

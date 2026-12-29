@@ -107,5 +107,14 @@
       "voltaic:exchange/step2",
       "voltaic:exchange/step3"
     ]
+  },
+  "train.maglev": {
+    "subtitle": "subtitles.voltaic.train.maglev",
+    "sounds": [
+      {
+        "name": "voltaic:train/maglev",
+        "stream": false
+      }
+    ]
   }
 }

@@ -48,6 +48,9 @@ public final class VoltaicSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> RELAY_CLICK = event("exchange.relay");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHAFT_STEP = event("exchange.step");
 
+    /** A maglev train under way; Create plays it round and round, higher the faster it goes. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> MAGLEV = event("train.maglev");
+
     private static DeferredHolder<SoundEvent, SoundEvent> event(String name) {
         return REGISTER.register(name, () -> SoundEvent.createVariableRangeEvent(Voltaic.asResource(name)));
     }

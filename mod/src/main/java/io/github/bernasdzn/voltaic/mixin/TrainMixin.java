@@ -72,11 +72,9 @@ public abstract class TrainMixin implements TrainPower.Holder {
         return voltaic$plain || voltaic$power() == null ? ordinary : voltaic$power.topSpeed(ordinary);
     }
 
-    /** On a live line it takes bends like a fuelled train. */
     @ModifyReturnValue(method = "maxTurnSpeed", at = @At("RETURN"))
     private float voltaic$maxTurnSpeed(float ordinary) {
-        return voltaic$power() == null || !voltaic$power.isLive() ? ordinary
-            : Math.max(ordinary, com.simibubi.create.infrastructure.config.AllConfigs.server().trains.poweredTrainTurningTopSpeed.getF() / 20);
+        return voltaic$power() == null || !voltaic$power.isLive() ? ordinary : voltaic$power.turning(ordinary);
     }
 
     /** What it brakes with, by which Create also works out where to begin. */

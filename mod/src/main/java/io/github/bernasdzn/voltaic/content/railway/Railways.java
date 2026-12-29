@@ -23,14 +23,10 @@ import com.simibubi.create.content.trains.entity.CarriageContraptionEntity;
 import com.simibubi.create.content.trains.entity.Train;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
-import io.github.bernasdzn.voltaic.solver.grid.device.TractionDevice;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
@@ -42,15 +38,21 @@ public final class Railways {
 
     private final LevelGrid grid;
     private final RailNet rails;
+    private final Guideways guideways;
     private final Map<Train, TrainPower> trains = new IdentityHashMap<>();
 
     public Railways(LevelGrid grid) {
         this.grid = grid;
         this.rails = new RailNet(grid);
+        this.guideways = new Guideways(grid);
     }
 
     public RailNet rails() {
         return rails;
+    }
+
+    public Guideways guideways() {
+        return guideways;
     }
 
     /** At the start of each tick, while the grid is idle. */
@@ -63,6 +65,7 @@ public final class Railways {
             }
             return false;
         });
+        guideways.service(level);
         List<Device> moved = new ArrayList<>();
         for (Train t : Create.RAILWAYS.trains.values()) {
             TrainPower p = power(t);
@@ -79,7 +82,7 @@ public final class Railways {
                 if (player.getVehicle() instanceof CarriageContraptionEntity c && c.getCarriage() != null && GogglesItem.isWearingGoggles(player)) {
                     TrainPower p = power(c.getCarriage().train);
                     if (p != null) {
-                        player.displayClientMessage(reading(p), true);
+                        player.displayClientMessage(p.reading(), true);
                     }
                 }
             }
@@ -89,26 +92,5 @@ public final class Railways {
     @Nullable
     public static TrainPower power(Train train) {
         return ((TrainPower.Holder) train).voltaic$power();
-    }
-
-    /** What the driver's instruments say. */
-    private static Component reading(TrainPower p) {
-        TractionDevice d = p.device();
-        return switch (p.state()) {
-            case NO_WIRE -> Component.translatable("voltaic.train.no_wire").withStyle(ChatFormatting.GRAY);
-            case NO_RAILS -> Component.translatable("voltaic.train.no_rails").withStyle(ChatFormatting.GOLD);
-            case NO_VOLTS -> Component.translatable("voltaic.train.no_volts", d == null ? "0" : number(Math.abs(d.volts())),
-                (int) TractionDevice.LEAST_VOLTS).withStyle(ChatFormatting.GOLD);
-            case TOO_MANY_VOLTS -> Component.translatable("voltaic.train.too_many_volts", number(Math.abs(d.volts())),
-                number(d.mostVolts())).withStyle(ChatFormatting.RED);
-            case ON_LINE -> Component.translatable(d.watts() < -1 ? "voltaic.train.giving" : "voltaic.train.taking",
-                number(Math.abs(d.volts())), number(Math.abs(d.amps())), String.format(Locale.ROOT, "%.1f", Math.abs(d.watts()) / 1000),
-                number(p.speed()))
-                .withStyle(d.watts() < -1 ? ChatFormatting.GREEN : ChatFormatting.WHITE);
-        };
-    }
-
-    private static String number(double v) {
-        return String.format(Locale.ROOT, "%.0f", v);
     }
 }

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PGP",
+    "GCG",
+    "PWP"
+  ],
+  "key": {
+    "P": {
+      "item": "create:iron_sheet"
+    },
+    "G": {
+      "item": "voltaic:igbt"
+    },
+    "C": {
+      "item": "voltaic:capacitor_bank"
+    },
+    "W": {
+      "item": "voltaic:copper_wire_heavy"
+    }
+  },
+  "result": {
+    "id": "voltaic:maglev_power_station",
+    "count": 1
+  }
+}

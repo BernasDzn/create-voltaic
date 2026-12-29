@@ -37,8 +37,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -132,6 +134,12 @@ public final class RailNet {
         for (RailBondDevice b : bonds) {
             h += b.id() * 0x9E3779B97F4A7C15L ^ System.identityHashCode(b);
         }
+        return h + tracks();
+    }
+
+    /** Another number whenever Create's tracks are others than before. */
+    static long tracks() {
+        long h = 0;
         for (TrackGraph g : Create.RAILWAYS.trackNetworks.values()) {
             long edges = 0;
             for (TrackNodeLocation l : g.getNodes()) {
@@ -165,7 +173,7 @@ public final class RailNet {
     }
 
     /** An edge, from the node with the lower number. */
-    private record Edge(TrackGraph graph, TrackNode a, TrackNode b, TrackEdge edge, double length) {}
+    record Edge(TrackGraph graph, TrackNode a, TrackNode b, TrackEdge edge, double length) {}
 
     /** Where rails meet: a node of the tracks, or a bond somewhere on an edge. */
     private static final class Vertex {
@@ -203,21 +211,7 @@ public final class RailNet {
     private record Clamp(RailBondDevice bond, double at) {}
 
     private void lay(ServerLevel level, ElectricalGrid grid, List<RailBondDevice> bonds) {
-        List<Edge> edges = new ArrayList<>();
-        for (TrackGraph g : Create.RAILWAYS.trackNetworks.values()) {
-            for (TrackNodeLocation l : g.getNodes()) {
-                if (!level.dimension().equals(l.getDimension())) {
-                    continue;
-                }
-                TrackNode a = g.locateNode(l);
-                for (Map.Entry<TrackNode, TrackEdge> e : g.getConnectionsFrom(a).entrySet()) {
-                    TrackNode b = e.getKey();
-                    if (a.getNetId() < b.getNetId() && !e.getValue().isInterDimensional()) {
-                        edges.add(new Edge(g, a, b, e.getValue(), e.getValue().getLength()));
-                    }
-                }
-            }
-        }
+        List<Edge> edges = edges(level, e -> !MaglevTrackBlock.isGuideway(e));
         Map<Edge, List<Clamp>> clamps = new HashMap<>();
         Set<TrackGraph> live = new HashSet<>();
         for (RailBondDevice bond : bonds) {
@@ -225,7 +219,7 @@ public final class RailNet {
             Edge best = null;
             double bestAt = 0, nearest = REACH * REACH;
             for (Edge e : edges) {
-                double[] d = nearest(e, at);
+                double[] d = nearest(e, at, REACH);
                 if (d != null && d[1] < nearest) {
                     nearest = d[1];
                     bestAt = d[0];
@@ -357,9 +351,9 @@ public final class RailNet {
 
     /** The point of an edge that is nearest {@code p}, seen from above: how far along it, and the distance squared; null if out of reach. */
     @Nullable
-    private static double[] nearest(Edge e, Vec3 p) {
+    static double[] nearest(Edge e, Vec3 p, double reach) {
         Vec3 a = e.a.getLocation().getLocation(), b = e.b.getLocation().getLocation();
-        double slack = REACH + (e.edge.isTurn() ? e.length : 0);
+        double slack = reach + (e.edge.isTurn() ? e.length : 0);
         if (p.x < Math.min(a.x, b.x) - slack || p.x > Math.max(a.x, b.x) + slack || p.z < Math.min(a.z, b.z) - slack
             || p.z > Math.max(a.z, b.z) + slack || e.length < 1e-3) {
             return null;
@@ -373,7 +367,7 @@ public final class RailNet {
             double t = l2 < 1e-9 ? 0 : Math.max(0, Math.min(1, ((p.x - from.x) * dx + (p.z - from.z) * dz) / l2));
             Vec3 at = from.lerp(to, t);
             double d = (at.x - p.x) * (at.x - p.x) + (at.z - p.z) * (at.z - p.z);
-            if (Math.abs(at.y - p.y) <= REACH_UP && d < REACH * REACH && (best == null || d < best[1])) {
+            if (Math.abs(at.y - p.y) <= REACH_UP && d < reach * reach && (best == null || d < best[1])) {
                 best = new double[] {(i - 1 + t) / n * e.length, d};
             }
             from = to;
@@ -381,27 +375,36 @@ public final class RailNet {
         return best;
     }
 
-    /** How a bond placed at {@code pos} would find its track: the way to it, or null when there is none in reach. */
-    @Nullable
-    public static Vec3 towardsTrack(net.minecraft.world.level.Level level, BlockPos pos) {
-        Vec3 p = Vec3.atBottomCenterOf(pos), way = null;
-        double nearest = REACH * REACH;
+    /** All the edges of the tracks in {@code level} that {@code wanted} accepts, each once. */
+    static List<Edge> edges(Level level, Predicate<TrackEdge> wanted) {
+        List<Edge> edges = new ArrayList<>();
         for (TrackGraph g : Create.RAILWAYS.sided(level).trackNetworks.values()) {
             for (TrackNodeLocation l : g.getNodes()) {
                 if (!level.dimension().equals(l.getDimension())) {
                     continue;
                 }
                 TrackNode a = g.locateNode(l);
-                for (Map.Entry<TrackNode, TrackEdge> t : g.getConnectionsFrom(a).entrySet()) {
-                    if (a.getNetId() < t.getKey().getNetId() && !t.getValue().isInterDimensional()) {
-                        Edge e = new Edge(g, a, t.getKey(), t.getValue(), t.getValue().getLength());
-                        double[] d = nearest(e, p);
-                        if (d != null && d[1] < nearest) {
-                            nearest = d[1];
-                            way = e.edge.getPosition(g, d[0] / e.length).subtract(p);
-                        }
+                for (Map.Entry<TrackNode, TrackEdge> e : g.getConnectionsFrom(a).entrySet()) {
+                    TrackNode b = e.getKey();
+                    if (a.getNetId() < b.getNetId() && !e.getValue().isInterDimensional() && wanted.test(e.getValue())) {
+                        edges.add(new Edge(g, a, b, e.getValue(), e.getValue().getLength()));
                     }
                 }
+            }
+        }
+        return edges;
+    }
+
+    /** How something placed at {@code pos} would find a track that it reaches: the way to it, or null when there is none. */
+    @Nullable
+    public static Vec3 towardsTrack(Level level, BlockPos pos, double reach, boolean guideway) {
+        Vec3 p = Vec3.atBottomCenterOf(pos), way = null;
+        double nearest = reach * reach;
+        for (Edge e : edges(level, t -> MaglevTrackBlock.isGuideway(t) == guideway)) {
+            double[] d = nearest(e, p, reach);
+            if (d != null && d[1] < nearest) {
+                nearest = d[1];
+                way = e.edge.getPosition(e.graph, d[0] / e.length).subtract(p);
             }
         }
         return way;

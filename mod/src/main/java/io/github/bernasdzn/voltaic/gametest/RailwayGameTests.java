@@ -19,11 +19,13 @@ package io.github.bernasdzn.voltaic.gametest;
 
 import com.simibubi.create.content.trains.entity.Train;
 import io.github.bernasdzn.voltaic.Voltaic;
+import io.github.bernasdzn.voltaic.content.railway.GuidewayPower;
 import io.github.bernasdzn.voltaic.content.railway.OverheadLine;
 import io.github.bernasdzn.voltaic.content.railway.Railways;
-import io.github.bernasdzn.voltaic.content.railway.TrainPower;
+import io.github.bernasdzn.voltaic.content.railway.OverheadPower;
 import io.github.bernasdzn.voltaic.grid.CableLink;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
+import io.github.bernasdzn.voltaic.solver.grid.device.GuidewayStationDevice;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -47,7 +49,7 @@ public final class RailwayGameTests {
         Train train;
         int ticks = -1;
         double fastest, taken, given, hardest;
-        TrainPower.State state;
+        OverheadPower.State state;
 
         Trip(GameTestHelper h, double volts) {
             yard = new RailwayYard(h.getLevel(), h.absolutePos(new BlockPos(1, 3, 12)), LENGTH);
@@ -67,11 +69,11 @@ public final class RailwayGameTests {
                 train = h.getTick() < 10 ? null : yard.assemble(yard.east(10));
                 return false;
             }
-            TrainPower p = Railways.power(train);
+            OverheadPower p = (OverheadPower) Railways.power(train);
             h.assertTrue(p != null && p.motors() == 2, "the train has two motors and a pantograph");
             if (ticks < 0) {
                 // the rails are looked at once a second
-                if (volts > 0 ? p.state() == TrainPower.State.ON_LINE : h.getTick() > 60) {
+                if (volts > 0 ? p.state() == OverheadPower.State.ON_LINE : h.getTick() > 60) {
                     state = p.state();
                     yard.send(train, yard.west());
                     ticks = 0;
@@ -125,8 +127,93 @@ public final class RailwayGameTests {
         h.onEachTick(() -> {
             if (!h.testInfo.isDone() && t.tick(h)) {
                 RadioGameTests.log(h, t.said());
-                h.assertTrue(t.state == TrainPower.State.NO_VOLTS, "it finds the wire dead: " + t.state);
+                h.assertTrue(t.state == OverheadPower.State.NO_VOLTS, "it finds the wire dead: " + t.state);
                 h.assertTrue(t.taken < 1 && t.hardest == 0, "nothing pulls: " + t.said());
+                h.assertTrue(t.fastest > 8 && t.fastest <= 28.01, "it runs all the same: " + t.said());
+                t.yard.clear(t.train);
+                h.succeed();
+            }
+        });
+    }
+
+    /** One trip of a maglev train from the guideway's eastern station to its western one. */
+    private static final class Flight {
+        final RailwayYard yard;
+        final double volts;
+        final BlockPos power;
+        Train train;
+        int ticks = -1;
+        double fastest, hardest, taken, given;
+
+        Flight(GameTestHelper h, double volts) {
+            yard = new RailwayYard(h.getLevel(), h.absolutePos(new BlockPos(1, 3, 12)), LENGTH, true);
+            this.volts = volts;
+            yard.track();
+            power = yard.power(40, volts);
+            yard.station(yard.west(), "West maglev " + volts);
+            yard.station(yard.east(10), "East maglev " + volts);
+            yard.train(yard.east(10), 1, 0);
+        }
+
+        GuidewayStationDevice device() {
+            return (GuidewayStationDevice) LevelGrid.get(yard.level()).device(power);
+        }
+
+        /** One tick; true once the train has arrived. */
+        boolean tick(GameTestHelper h) {
+            if (train == null) {
+                train = h.getTick() < 10 ? null : yard.assemble(yard.east(10));
+                return false;
+            }
+            GuidewayPower p = (GuidewayPower) Railways.power(train);
+            h.assertTrue(p != null && p.magnets() == 2, "the train has two bogeys with magnets");
+            GuidewayStationDevice d = device();
+            if (ticks < 0) {
+                if (volts > 0 ? d.isLive() && p.station() == d : h.getTick() > 60) {
+                    yard.send(train, yard.west());
+                    ticks = 0;
+                }
+                return false;
+            }
+            ticks++;
+            fastest = Math.max(fastest, p.speed());
+            hardest = Math.max(hardest, p.force());
+            double joules = d.watts() * LevelGrid.TICK_SECONDS;
+            taken += Math.max(0, joules);
+            given += Math.max(0, -joules);
+            return ticks > 20 && train.speed == 0 && train.navigation.destination == null;
+        }
+
+        String said() {
+            return String.format(java.util.Locale.ROOT, "maglev, %.0f V: %.2f s, fastest %.1f blocks/s, %.0f N, took %.1f kJ, gave back %.1f kJ",
+                volts, ticks / 20.0, fastest, hardest, taken / 1000, given / 1000);
+        }
+    }
+
+    /** The power station beside the guideway drives the train there and gives part of what it took back as it brakes. */
+    @GameTest(template = "machine_yard", timeoutTicks = 1200, batch = "railwayMaglev")
+    public static void aGuidewayDrivesATrain(GameTestHelper h) {
+        Flight t = new Flight(h, 1000);
+        h.onEachTick(() -> {
+            if (!h.testInfo.isDone() && t.tick(h)) {
+                RadioGameTests.log(h, t.said());
+                h.assertTrue(t.fastest > 14 && t.hardest > 1000, "driven: " + t.said());
+                h.assertTrue(t.given > 0.02 * t.taken && t.given < 0.8 * t.taken, "gave back: " + t.said());
+                h.assertTrue(t.ticks < 200, "in time: " + t.said());
+                t.yard.clear(t.train);
+                h.succeed();
+            }
+        });
+    }
+
+    /** Without power in the guideway it is the train it would be without any of this. */
+    @GameTest(template = "machine_yard", timeoutTicks = 1200, batch = "railwayMaglevDead")
+    public static void aDeadGuidewayLeavesAnOrdinaryTrain(GameTestHelper h) {
+        Flight t = new Flight(h, 0);
+        h.onEachTick(() -> {
+            if (!h.testInfo.isDone() && t.tick(h)) {
+                RadioGameTests.log(h, t.said());
+                h.assertTrue(t.taken < 1 && t.hardest == 0, "nothing drives it: " + t.said());
                 h.assertTrue(t.fastest > 8 && t.fastest <= 28.01, "it runs all the same: " + t.said());
                 t.yard.clear(t.train);
                 h.succeed();

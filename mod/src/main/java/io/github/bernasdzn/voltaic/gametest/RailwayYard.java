@@ -31,6 +31,7 @@ import com.simibubi.create.content.trains.track.TrackShape;
 import io.github.bernasdzn.voltaic.VoltaicBlocks;
 import io.github.bernasdzn.voltaic.content.creative.CreativeSourceBlockEntity;
 import io.github.bernasdzn.voltaic.content.railway.CatenaryBracketBlock;
+import io.github.bernasdzn.voltaic.content.railway.GuidewayStationBlock;
 import io.github.bernasdzn.voltaic.content.railway.PantographBlock;
 import io.github.bernasdzn.voltaic.content.railway.RailBondBlock;
 import io.github.bernasdzn.voltaic.content.railway.TractionMotorBlock;
@@ -50,9 +51,13 @@ import net.minecraft.world.phys.AABB;
 
 /**
  * A straight electric railway along x with a station at each end: the train stands at the eastern one, its
- * nose at it, and sets off west. {@code origin} is the track's western end.
+ * nose at it, and sets off west. {@code origin} is the track's western end. With {@code maglev} it is a guideway.
  */
-public record RailwayYard(ServerLevel level, BlockPos origin, int length) {
+public record RailwayYard(ServerLevel level, BlockPos origin, int length, boolean maglev) {
+    public RailwayYard(ServerLevel level, BlockPos origin, int length) {
+        this(level, origin, length, false);
+    }
+
     /** From the track up to the contact wire's brackets. */
     static final int WIRE = 8;
 
@@ -78,7 +83,7 @@ public record RailwayYard(ServerLevel level, BlockPos origin, int length) {
     }
 
     public void track() {
-        BlockState rail = AllBlocks.TRACK.getDefaultState().setValue(TrackBlock.SHAPE, TrackShape.XO);
+        BlockState rail = (maglev ? VoltaicBlocks.MAGLEV_TRACK : AllBlocks.TRACK).getDefaultState().setValue(TrackBlock.SHAPE, TrackShape.XO);
         for (int x = 0; x < length; x++) {
             for (int z = -1; z <= 5; z++) {
                 level.setBlockAndUpdate(origin.offset(x, -1, z), Blocks.STONE.defaultBlockState());
@@ -119,10 +124,28 @@ public record RailwayYard(ServerLevel level, BlockPos origin, int length) {
     }
 
     public void volts(double volts) {
-        CreativeSourceBlockEntity be = (CreativeSourceBlockEntity) level.getBlockEntity(source());
+        volts(source(), volts);
+    }
+
+    public void volts(BlockPos source, double volts) {
+        CreativeSourceBlockEntity be = (CreativeSourceBlockEntity) level.getBlockEntity(source);
         CompoundTag s = be.settings();
         s.putDouble("voltage", volts);
         be.applySettings(s);
+    }
+
+    /** A power station {@code x} blocks from the guideway's western end, with a supply of {@code volts} behind it. */
+    public BlockPos power(int x, double volts) {
+        LevelGrid grid = LevelGrid.get(level);
+        BlockPos at = origin.offset(x, 0, 3), src = origin.offset(x, 0, 5);
+        level.setBlockAndUpdate(at, VoltaicBlocks.MAGLEV_POWER_STATION.getDefaultState().setValue(GuidewayStationBlock.FACING, Direction.SOUTH));
+        level.setBlockAndUpdate(src, VoltaicBlocks.CREATIVE_DC_SOURCE.getDefaultState());
+        grid.ensureDevice(at, level.getBlockState(at));
+        grid.ensureDevice(src, level.getBlockState(src));
+        volts(src, volts);
+        grid.connect(src, 0, at, 0, Wire.Gauge.HEAVY, 2);
+        grid.connect(src, 1, at, 1, Wire.Gauge.HEAVY, 2);
+        return at;
     }
 
     public void station(BlockPos at, String name) {
@@ -144,7 +167,7 @@ public record RailwayYard(ServerLevel level, BlockPos origin, int length) {
             BlockPos nose = rail.offset(1 + c * 11, 1, 0);
             for (int x : new int[] {1, 6}) {
                 level.setBlockAndUpdate(nose.offset(x == 1 ? 0 : 6, 0, 0),
-                    AllBlocks.SMALL_BOGEY.getDefaultState().setValue(StandardBogeyBlock.AXIS, Direction.Axis.X));
+                    (maglev ? VoltaicBlocks.MAGLEV_BOGEY : AllBlocks.SMALL_BOGEY).getDefaultState().setValue(StandardBogeyBlock.AXIS, Direction.Axis.X));
             }
             for (int x = -1; x <= 7; x++) {
                 for (int z = -1; z <= 1; z++) {
@@ -160,7 +183,9 @@ public record RailwayYard(ServerLevel level, BlockPos origin, int length) {
             if (c == 0) {
                 cab(nose.offset(-1, 2, 0), Direction.EAST);
                 level.setBlockAndUpdate(nose.offset(1, 2, 0), AllBlocks.SEATS.get(DyeColor.RED).getDefaultState());
-                level.setBlockAndUpdate(nose.offset(3, 5, 0), VoltaicBlocks.PANTOGRAPH.getDefaultState().setValue(PantographBlock.FACING, Direction.WEST));
+                if (!maglev) {
+                    level.setBlockAndUpdate(nose.offset(3, 5, 0), VoltaicBlocks.PANTOGRAPH.getDefaultState().setValue(PantographBlock.FACING, Direction.WEST));
+                }
             }
             if (c == cars - 1) {
                 cab(nose.offset(7, 2, 0), Direction.WEST);

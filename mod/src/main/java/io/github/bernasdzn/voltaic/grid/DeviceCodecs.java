@@ -336,6 +336,16 @@ public final class DeviceCodecs {
         }),
 
         new Codec<>("junction", JunctionDevice.class, (d, t) -> {}, (id, t) -> new JunctionDevice(id)),
+        new Codec<>("guideway_station", io.github.bernasdzn.voltaic.solver.grid.device.GuidewayStationDevice.class,
+            (d, t) -> {
+                t.putDouble("Joules", d.joules());
+                t.putDouble("TempC", d.temperatureC());
+            },
+            (id, t) -> {
+                var d = new io.github.bernasdzn.voltaic.solver.grid.device.GuidewayStationDevice(id);
+                d.restore(t.getDouble("Joules"), t.getDouble("TempC"));
+                return d;
+            }),
         new Codec<>("rail_bond", io.github.bernasdzn.voltaic.solver.grid.device.RailBondDevice.class, (d, t) -> {},
             (id, t) -> new io.github.bernasdzn.voltaic.solver.grid.device.RailBondDevice(id)),
 

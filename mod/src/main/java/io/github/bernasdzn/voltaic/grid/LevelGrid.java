@@ -207,6 +207,10 @@ public final class LevelGrid extends SavedData {
         return overhead;
     }
 
+    public io.github.bernasdzn.voltaic.content.railway.Guideways guideways() {
+        return railways.guideways();
+    }
+
     public RailNet rails() {
         return railways.rails();
     }
@@ -702,6 +706,9 @@ public final class LevelGrid extends SavedData {
         for (Device d : n.devices()) {
             if (d instanceof TractionDevice) {
                 continue; // its id says where the train was once, and a train runs where nothing else does
+            }
+            if (railways.guideways().wakes(d, level)) {
+                return true;
             }
             // a two-device block's second device has the same column, so the same chunk
             if (level.shouldTickBlocksAt(ChunkPos.asLong(BlockPos.getX(d.id()) >> 4, BlockPos.getZ(d.id()) >> 4))) {

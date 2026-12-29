@@ -1,0 +1,67 @@
+{
+  "variants": {
+    "shape=none": {
+      "model": "minecraft:block/air"
+    },
+    "shape=zo": {
+      "model": "voltaic:block/maglev_track/z_ortho"
+    },
+    "shape=xo": {
+      "model": "voltaic:block/maglev_track/x_ortho"
+    },
+    "shape=pd": {
+      "model": "voltaic:block/maglev_track/diag"
+    },
+    "shape=nd": {
+      "model": "voltaic:block/maglev_track/diag_2"
+    },
+    "shape=an": {
+      "model": "voltaic:block/maglev_track/ascending",
+      "y": 180
+    },
+    "shape=as": {
+      "model": "voltaic:block/maglev_track/ascending"
+    },
+    "shape=ae": {
+      "model": "voltaic:block/maglev_track/ascending",
+      "y": 270
+    },
+    "shape=aw": {
+      "model": "voltaic:block/maglev_track/ascending",
+      "y": 90
+    },
+    "shape=tn": {
+      "model": "voltaic:block/maglev_track/teleport",
+      "y": 180
+    },
+    "shape=ts": {
+      "model": "voltaic:block/maglev_track/teleport"
+    },
+    "shape=te": {
+      "model": "voltaic:block/maglev_track/teleport",
+      "y": 270
+    },
+    "shape=tw": {
+      "model": "voltaic:block/maglev_track/teleport",
+      "y": 90
+    },
+    "shape=cr_o": {
+      "model": "voltaic:block/maglev_track/cross_ortho"
+    },
+    "shape=cr_d": {
+      "model": "voltaic:block/maglev_track/cross_diag"
+    },
+    "shape=cr_pdx": {
+      "model": "voltaic:block/maglev_track/cross_d1_xo"
+    },
+    "shape=cr_pdz": {
+      "model": "voltaic:block/maglev_track/cross_d1_zo"
+    },
+    "shape=cr_ndx": {
+      "model": "voltaic:block/maglev_track/cross_d2_xo"
+    },
+    "shape=cr_ndz": {
+      "model": "voltaic:block/maglev_track/cross_d2_zo"
+    }
+  }
+}

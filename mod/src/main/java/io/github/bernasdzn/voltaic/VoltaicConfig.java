@@ -28,6 +28,7 @@ public final class VoltaicConfig {
     public static final ModConfigSpec.IntValue VILLAGE_REPAIR_JOBS;
 
     public static final ModConfigSpec.DoubleValue ELECTRIC_TRAIN_TOP_SPEED;
+    public static final ModConfigSpec.DoubleValue MAGLEV_TRAIN_TOP_SPEED;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -49,6 +50,9 @@ public final class VoltaicConfig {
             .comment("The speed electric trains aim for on a live line, blocks per second. How near they come to it depends on their motors, their weight and the line.",
                 "(Create's own settings decide about every train: trainTopSpeed, poweredTrainTopSpeed.)")
             .defineInRange("electricTrainTopSpeed", 100.0, 1.0, 200.0);
+        MAGLEV_TRAIN_TOP_SPEED = b
+            .comment("The same for maglev trains with a power station on their guideway.")
+            .defineInRange("maglevTrainTopSpeed", 150.0, 1.0, 200.0);
         SPEC = b.build();
     }
 

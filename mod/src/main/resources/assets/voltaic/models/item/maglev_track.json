@@ -1,0 +1,22 @@
+{
+  "parent": "voltaic:block/maglev_track/item",
+  "display": {
+    "gui": {
+      "rotation": [
+        45,
+        200,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    }
+  }
+}

@@ -425,6 +425,36 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    public static final BlockEntry<com.simibubi.create.content.trains.track.TrackBlock> MAGLEV_TRACK =
+        REGISTRATE.block("maglev_track", io.github.bernasdzn.voltaic.content.railway.MaglevTrackBlock.MATERIAL::createBlock)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.METAL).strength(0.8f).sound(SoundType.COPPER).noOcclusion().forceSolidOn())
+            .transform(pickaxeOnly())
+            .clientExtension(() -> () -> new com.simibubi.create.content.trains.track.TrackBlock.RenderProperties())
+            .onRegister(CreateRegistrate.blockModel(() -> com.simibubi.create.content.trains.track.TrackModel::new))
+            .blockstate((c, p) -> {})
+            .item(com.simibubi.create.content.trains.track.TrackBlockItem::new).model((c, p) -> {}).build()
+            .register();
+
+    /** Made on the track, from train casing. */
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.railway.MaglevBogeyBlock> MAGLEV_BOGEY =
+        REGISTRATE.block("maglev_bogey", io.github.bernasdzn.voltaic.content.railway.MaglevBogeyBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.PODZOL).sound(SoundType.NETHERITE_BLOCK).noOcclusion())
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.railway.GuidewayStationBlock> MAGLEV_POWER_STATION =
+        REGISTRATE.block("maglev_power_station", io.github.bernasdzn.voltaic.content.railway.GuidewayStationBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(3.0f).sound(SoundType.NETHERITE_BLOCK)
+                .lightLevel(s -> s.getValue(io.github.bernasdzn.voltaic.content.railway.GuidewayStationBlock.LIT) ? 5 : 0))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     // ---- radio ----
 
     public static final BlockEntry<io.github.bernasdzn.voltaic.content.radio.AerialMastBlock> AERIAL_MAST =

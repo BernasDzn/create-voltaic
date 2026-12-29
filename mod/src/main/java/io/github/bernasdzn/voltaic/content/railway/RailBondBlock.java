@@ -69,7 +69,7 @@ public class RailBondBlock extends Block implements IBE<RailBondBlockEntity>, El
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockState state = defaultBlockState().setValue(FACING, context.getHorizontalDirection());
-        Vec3 way = RailNet.towardsTrack(context.getLevel(), context.getClickedPos());
+        Vec3 way = RailNet.towardsTrack(context.getLevel(), context.getClickedPos(), RailNet.REACH, false);
         if (way == null || way.horizontalDistanceSqr() < 0.01) {
             return state;
         }
