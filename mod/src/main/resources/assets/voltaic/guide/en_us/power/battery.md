@@ -4,7 +4,7 @@ group: store
 order: 1
 summary: Stores 4.8 kWh at 120 V. Keeps the lights on when the wind drops.
 tags: accumulator, storage, charge, cell, bank, water, sulphate, gassing, freezing, zinc, lead
-see: power/nickel_iron_battery, power/dynamo, power/rectifier
+see: power/inverter, power/nickel_iron_battery, power/dynamo, power/rectifier
 terminals:
   +: Red cap. Charges when the circuit holds it above the battery's own voltage, feeds the circuit when it is below.
   -: Blue cap.
@@ -90,6 +90,7 @@ Goggles tell you when any of this happens. Sneak to see its water, temperature a
 ## What to know
 
 - A new battery is half charged. Charge, water and wear stay with the item when you break it.
+- For AC, put an [Inverter](item:voltaic:inverter) behind it.
 - A comparator reads the charge, from 0 to 15.
 - It pushes **700 amps** into a short. Put a [Fuse Box](item:voltaic:fuse_box) or a [Circuit Breaker](item:voltaic:circuit_breaker) right at its + terminal.
 - Can't look after it? The [Nickel-Iron Battery](item:voltaic:nickel_iron_battery) forgives everything.

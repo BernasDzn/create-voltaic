@@ -503,6 +503,24 @@ public final class DeviceCodecs {
         new Codec<>("rectifier_dc", RectifierLink.DcSide.class, (d, t) -> saveLink(d.link(), t),
             (id, t) -> loadLink(t).dcSide()),
 
+        new Codec<>("inverter_dc", io.github.bernasdzn.voltaic.solver.grid.device.InverterLink.DcSide.class, (d, t) -> saveInverter(d.link(), t),
+            (id, t) -> loadInverter(t).dcSide()),
+
+        new Codec<>("inverter_ac", io.github.bernasdzn.voltaic.solver.grid.device.InverterLink.AcSide.class, (d, t) -> saveInverter(d.link(), t),
+            (id, t) -> loadInverter(t).acSide()),
+
+        new Codec<>("three_phase_motor", io.github.bernasdzn.voltaic.solver.grid.device.ThreePhaseMotorDevice.class, (d, t) -> {
+            t.putDouble("V", d.ratedVoltage());
+            t.putDouble("VA", d.ratedVa());
+            t.putDouble("RatedRpm", d.ratedRpm());
+            t.putDouble("Hz", d.ratedHz());
+            t.putDouble("Rpm", d.rpm());
+        }, (id, t) -> {
+            var d = new io.github.bernasdzn.voltaic.solver.grid.device.ThreePhaseMotorDevice(id, t.getDouble("V"), t.getDouble("VA"), t.getDouble("RatedRpm"), t.getDouble("Hz"));
+            d.setRpm(t.getDouble("Rpm"));
+            return d;
+        }),
+
         new Codec<>("board", BoardDevice.class, (d, t) -> {
             t.putString("Design", d.design().encode());
             t.putBoolean("Burnt", d.burnt());
@@ -612,6 +630,7 @@ public final class DeviceCodecs {
      */
     private static final Map<Long, RectifierLink> PENDING_LINKS = new HashMap<>();
     private static final Map<Long, RelayLink> PENDING_RELAYS = new HashMap<>();
+    private static final Map<Long, io.github.bernasdzn.voltaic.solver.grid.device.InverterLink> PENDING_INVERTERS = new HashMap<>();
     /** Selectors read so far, by the exchange they stand in. */
     private static final Map<Long, List<LineSelectorDevice>> PENDING_EXCHANGES = new HashMap<>();
 
@@ -629,6 +648,37 @@ public final class DeviceCodecs {
         if (link == null) {
             link = new RectifierLink(ac, t.getLong("DcId"), t.getDouble("Vac"), t.getDouble("Vdc"), t.getDouble("W"));
             PENDING_LINKS.put(ac, link);
+        }
+        return link;
+    }
+
+    private static void saveInverter(io.github.bernasdzn.voltaic.solver.grid.device.InverterLink link, CompoundTag t) {
+        var ac = link.acSide();
+        t.putLong("DcId", link.dcSide().id());
+        t.putLong("AcId", ac.id());
+        t.putString("Duty", link.duty().name());
+        t.putDouble("Joules", link.dcSide().joules());
+        t.putDouble("Charge", link.dcSide().chargeVolts());
+        t.putDouble("TempC", ac.temperatureC());
+        t.putDouble("Angle", ac.state().angle);
+        t.putDouble("Hz", ac.signedHertz());
+        t.putDouble("Peak", ac.state().peak);
+        t.putBoolean("Closed", ac.state().closed);
+        t.putDouble("SetHz", ac.setHertz());
+        t.putBoolean("On", ac.isOn());
+    }
+
+    private static synchronized io.github.bernasdzn.voltaic.solver.grid.device.InverterLink loadInverter(CompoundTag t) {
+        long dc = t.getLong("DcId");
+        var link = PENDING_INVERTERS.remove(dc);
+        if (link == null) {
+            link = new io.github.bernasdzn.voltaic.solver.grid.device.InverterLink(dc, t.getLong("AcId"), io.github.bernasdzn.voltaic.solver.grid.device.InverterLink.Duty.valueOf(t.getString("Duty")));
+            link.acSide().setHertz(t.getDouble("SetHz"));
+            link.acSide().setOn(t.getBoolean("On"));
+            link.dcSide().setChargeVolts(t.getDouble("Charge"));
+            link.restore(t.getDouble("Joules"), t.getDouble("TempC"), t.getDouble("Angle"), t.getDouble("Hz"), t.getDouble("Peak"),
+                t.getBoolean("Closed"));
+            PENDING_INVERTERS.put(dc, link);
         }
         return link;
     }
@@ -685,6 +735,7 @@ public final class DeviceCodecs {
         PENDING_EXCHANGES.values().forEach(Exchange::of);
         PENDING_EXCHANGES.clear();
         PENDING_LINKS.clear();
+        PENDING_INVERTERS.clear();
         PENDING_RELAYS.clear();
     }
 

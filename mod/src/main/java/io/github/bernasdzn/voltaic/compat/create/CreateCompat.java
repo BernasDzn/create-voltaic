@@ -99,7 +99,8 @@ public final class CreateCompat {
                 VoltaicBlockEntityTypes.ELECTRIC_HEATER, VoltaicBlockEntityTypes.ELECTRODES, VoltaicBlockEntityTypes.LAMP,
                 VoltaicBlockEntityTypes.KNIFE_SWITCH, VoltaicBlockEntityTypes.CIRCUIT_BREAKER,
                 VoltaicBlockEntityTypes.SOLENOID_SWITCH, VoltaicBlockEntityTypes.ARC_FURNACE,
-                VoltaicBlockEntityTypes.INDUCTION_MOTOR, VoltaicBlockEntityTypes.ALTERNATOR,
+                VoltaicBlockEntityTypes.INDUCTION_MOTOR, VoltaicBlockEntityTypes.THREE_PHASE_MOTOR,
+                VoltaicBlockEntityTypes.CONVERTER, VoltaicBlockEntityTypes.ALTERNATOR,
                 VoltaicBlockEntityTypes.ELECTROMAGNET, VoltaicBlockEntityTypes.LIFTING_MAGNET,
                 VoltaicBlockEntityTypes.LED_PILOT_LIGHT, VoltaicBlockEntityTypes.HORN_SPEAKER,
                 VoltaicBlockEntityTypes.CREATIVE_SOURCE)) {
@@ -109,6 +110,8 @@ public final class CreateCompat {
             }
             DisplaySource.BY_BLOCK_ENTITY.add(VoltaicBlockEntityTypes.ALTERNATOR.get(), FREQUENCY.get());
             DisplaySource.BY_BLOCK_ENTITY.add(VoltaicBlockEntityTypes.CREATIVE_SOURCE.get(), FREQUENCY.get());
+            DisplaySource.BY_BLOCK_ENTITY.add(VoltaicBlockEntityTypes.CONVERTER.get(), FREQUENCY.get());
+            DisplaySource.BY_BLOCK_ENTITY.add(VoltaicBlockEntityTypes.THREE_PHASE_MOTOR.get(), FREQUENCY.get());
             // what leaks past it, the current it trips on
             DisplaySource.BY_BLOCK_ENTITY.add(VoltaicBlockEntityTypes.EARTH_LEAKAGE_BREAKER.get(), CURRENT.get());
             DisplaySource.BY_BLOCK_ENTITY.add(VoltaicBlockEntityTypes.BATTERY.get(), BATTERY_CHARGE.get());

@@ -370,6 +370,18 @@ public final class VoltaicBlockEntityTypes {
         .renderer(() -> RotorRenderer::inductionMotor)
         .register();
 
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.inverter.ConverterBlockEntity> CONVERTER = REGISTRATE
+        .blockEntity("converter", io.github.bernasdzn.voltaic.content.inverter.ConverterBlockEntity::new)
+        .validBlocks(VoltaicBlocks.INVERTER, VoltaicBlocks.MOTOR_DRIVE)
+        .renderer(() -> io.github.bernasdzn.voltaic.client.render.ConverterRenderer::new)
+        .register();
+
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.inverter.ThreePhaseMotorBlockEntity> THREE_PHASE_MOTOR = REGISTRATE
+        .blockEntity("three_phase_motor", io.github.bernasdzn.voltaic.content.inverter.ThreePhaseMotorBlockEntity::new)
+        .validBlocks(VoltaicBlocks.THREE_PHASE_MOTOR)
+        .renderer(() -> RotorRenderer::threePhaseMotor)
+        .register();
+
     public static final BlockEntityEntry<RectifierBlockEntity> RECTIFIER = REGISTRATE
         .blockEntity("rectifier", RectifierBlockEntity::new)
         .validBlocks(VoltaicBlocks.RECTIFIER)

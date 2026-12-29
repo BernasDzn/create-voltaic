@@ -25,6 +25,10 @@ import io.github.bernasdzn.voltaic.content.arcfurnace.ArcFurnaceBlock;
 import io.github.bernasdzn.voltaic.content.capacitor.CapacitorBankBlock;
 import io.github.bernasdzn.voltaic.content.creative.CreativeSourceBlock;
 import io.github.bernasdzn.voltaic.content.earthing.EarthLeakageBreakerBlock;
+import io.github.bernasdzn.voltaic.content.inverter.ConverterBlock;
+import io.github.bernasdzn.voltaic.content.inverter.ConverterBlockEntity;
+import io.github.bernasdzn.voltaic.content.inverter.MotorDriveBlock;
+import io.github.bernasdzn.voltaic.content.inverter.ThreePhaseMotorBlockEntity;
 import io.github.bernasdzn.voltaic.content.fieldcontrol.FieldControllerBlock;
 import io.github.bernasdzn.voltaic.content.fieldcontrol.VoltageRegulatorBlock;
 import io.github.bernasdzn.voltaic.content.fuse.FuseBoxBlock;
@@ -72,6 +76,8 @@ import io.github.bernasdzn.voltaic.solver.grid.device.LampDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.LedDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.LiftingMagnetDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.InverterLink;
+import io.github.bernasdzn.voltaic.solver.grid.device.ThreePhaseMotorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.RectifierLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
@@ -123,6 +129,9 @@ public final class RigPart {
     /** A heater's warmth, a resistor bank's or a transformer's temperature. */
     private double heat;
     private double notch;
+    /** The knobs of an inverter or motor drive, and the redstone it gets. */
+    private double setting = InverterLink.HZ, charge = 132;
+    private int signal;
     private boolean powered;
     private boolean testing;
     private boolean touched;
@@ -144,6 +153,9 @@ public final class RigPart {
         block = (ElectricalBlock) state.getBlock();
         if (block instanceof CreativeSourceBlock c) {
             settings = c.kind().defaults();
+        }
+        if (block instanceof MotorDriveBlock) {
+            setting = 0;
         }
         television = block instanceof SetBlock ? new RigTelevision() : null;
         heat = block instanceof ResistorBankBlock ? ResistorBankBlockEntity.AMBIENT_C : 0;
@@ -503,6 +515,33 @@ public final class RigPart {
                 case "out.amps" -> d.link().dcSide().current();
                 default -> null;
             };
+            case InverterLink.DcSide d -> switch (key) {
+                case "volts" -> d.volts();
+                case "amps" -> d.amps();
+                case "watts" -> d.watts();
+                case "out.volts" -> d.link().acSide().volts();
+                case "out.amps" -> d.link().acSide().amps();
+                case "out.watts" -> d.link().acSide().watts();
+                case "hz" -> d.link().acSide().signedHertz();
+                case "rpm" -> d.link().acSide().signedHertz() * MotorDriveBlock.RPM_PER_HZ;
+                case "setting" -> setting;
+                case "charge" -> charge;
+                case "redstone" -> (double) signal;
+                case "load" -> d.link().acSide().load() * 100;
+                case "temperature" -> d.link().acSide().temperatureC();
+                case "tripped" -> ConverterBlock.Lamp.of(d.link().status()) == ConverterBlock.Lamp.FAULT ? 1.0 : 0.0;
+                default -> null;
+            };
+            case ThreePhaseMotorDevice d -> switch (key) {
+                case "rpm" -> d.rpm();
+                case "load" -> load;
+                case "slip" -> d.slip() * 100;
+                case "volts" -> d.voltage();
+                case "amps" -> d.current();
+                case "watts" -> d.power();
+                case "hz" -> d.fieldHz();
+                default -> null;
+            };
             case VoltageRegulatorDevice d -> switch (key) {
                 case "setpoint" -> d.setpoint();
                 case "sensed" -> d.sensedVoltage();
@@ -622,6 +661,10 @@ public final class RigPart {
             case AlternatorDevice d when key.equals("rpm") -> rpm = v;
             case AlternatorDevice d when key.equals("excitation") -> d.setExcitation(v);
             case InductionMotorDevice d when key.equals("load") -> load = v;
+            case ThreePhaseMotorDevice d when key.equals("load") -> load = v;
+            case InverterLink.DcSide d when key.equals("setting") -> setting = v;
+            case InverterLink.DcSide d when key.equals("charge") -> charge = v;
+            case InverterLink.DcSide d when key.equals("redstone") -> signal = (int) Math.round(v);
             case BatteryDevice d when key.equals("charge") -> d.setStateOfCharge(v / 100);
             case BatteryDevice d when key.equals("sulphate") -> {
                 d.state().setCondition(v / 100, d.state().wear(), d.state().water());
@@ -752,6 +795,7 @@ public final class RigPart {
             case CapacitorBankDevice d -> "setting";
             case VoltageRegulatorDevice d -> "setting";
             case FieldControllerDevice d -> "setting";
+            case InverterLink.DcSide d -> "setting";
             case TransformerDevice d -> "tap";
             case AlternatorDevice d -> "setting";
             case TelephoneDevice d -> d.isOffHook() ? "hang_up" : "lift";
@@ -785,6 +829,10 @@ public final class RigPart {
             case VoltageRegulatorDevice d -> d.setSetpoint(VoltageRegulatorBlock.nextSetpoint(d.setpoint(), !back));
             case FieldControllerDevice d ->
                 notch = Math.max(-FieldControllerBlock.NOTCHES, Math.min(FieldControllerBlock.NOTCHES, notch + (back ? -1 : 1)));
+            case InverterLink.DcSide d when d.link().duty() == InverterLink.Duty.DRIVE ->
+                setting = Math.max(-256, Math.min(256, setting + (back ? -32 : 32)));
+            case InverterLink.DcSide d ->
+                setting = Math.max(InverterLink.LEAST_SUPPLY_HZ, Math.min(InverterLink.MOST_SUPPLY_HZ, setting + (back ? -1 : 1)));
             case TransformerDevice d -> tap(d.tap() + (back ? -1 : 1));
             case TelephoneDevice d -> d.setOffHook(!d.isOffHook());
             case SetSupplyDevice d -> d.setOn(!d.isOn());
@@ -837,15 +885,18 @@ public final class RigPart {
                 television.tick(d);
                 state = state.setValue(SetBlock.LIT, d.heat() > 0.5 && d.direct()[0] > 0.01);
             }
+            case InverterLink.DcSide d -> {
+                ConverterBlockEntity.command(d.link(), setting, charge, signal, false);
+                state = state.setValue(ConverterBlock.LAMP, ConverterBlock.Lamp.of(d.link().status()));
+            }
+            case ThreePhaseMotorDevice d -> {
+                rpm = d.rpm();
+                d.setLoadFraction(Math.abs(rpm) < 1 ? 0 : load * ThreePhaseMotorBlockEntity.torqueAt(rpm));
+            }
             case InductionMotorDevice d -> {
                 // a shaft that stands still turns nothing, so the machine starts without its load
                 d.setLoadFraction(Math.abs(rpm) < 1 ? 0 : load);
-                double sync = d.synchronousRpm();
-                double target = d.isStalled() ? 0 : sync * (1 - d.slip());
-                rpm += (target - rpm) * (1 - Math.exp(-dt / 0.4));
-                if (sync > 0) {
-                    d.setSlip(Math.max(d.slip(), Math.min(1, 1 - rpm / sync)));
-                }
+                rpm = Math.max(0, d.rpm());
             }
             case BreakerDevice d -> {
                 if (d.isTripped() && !state.getValue(CircuitBreakerBlock.TRIPPED)) {
@@ -930,6 +981,13 @@ public final class RigPart {
                 t.putFloat("FieldAmps", (float) d.fieldCurrent());
                 t.putBoolean("SelfExcited", d.isSelfExcited());
             }
+            case InverterLink.DcSide d -> {
+                ConverterBlockEntity.readings(d.link(), t);
+                t.putDouble("Setting", setting);
+                t.putDouble("Charge", charge);
+                t.putInt("Signal", signal);
+            }
+            case ThreePhaseMotorDevice d -> ThreePhaseMotorBlockEntity.readings(d, t);
             case InductionMotorDevice d -> {
                 t.putFloat("Slip", (float) d.slip());
                 t.putFloat("PowerFactor", (float) d.powerFactor());

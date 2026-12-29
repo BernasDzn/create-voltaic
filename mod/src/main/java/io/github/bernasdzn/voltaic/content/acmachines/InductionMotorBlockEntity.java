@@ -46,11 +46,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public class InductionMotorBlockEntity extends GeneratingKineticBlockEntity implements Readout {
     private final ReadingNews news = new ReadingNews(this, 10);
     private static final int SPEED_UPDATE_INTERVAL = 10;
-    /** Run-up time constant of rotor plus load, in seconds. */
-    private static final double RUN_UP_SECONDS = 0.4;
 
     private float announced;
-    private double rotorRpm;
     private int cooldown;
     // readouts synced to the client
     private float voltage;
@@ -99,13 +96,8 @@ public class InductionMotorBlockEntity extends GeneratingKineticBlockEntity impl
         }
         double load = capacity > 0 ? stress / capacity : 0;
         motor.setLoadFraction(load);
-        double sync = motor.synchronousRpm();
-        double target = motor.isStalled() ? 0 : sync * (1 - motor.slip());
-        rotorRpm += (target - rotorRpm) * (1 - Math.exp(-LevelGrid.TICK_SECONDS / RUN_UP_SECONDS));
-        if (sync > 0) {
-            // the electrical side sees the rotor's real speed: a slow rotor means a big slip
-            motor.setSlip(Math.max(motor.slip(), Math.min(1, 1 - rotorRpm / sync)));
-        }
+        // the rotor has its own mass in the circuit, so on a weak supply it starts slowly, but it starts
+        double rotorRpm = Math.max(0, motor.rpm());
         voltage = (float) motor.voltage();
         current = (float) motor.current();
         slip = (float) motor.slip();
@@ -132,7 +124,6 @@ public class InductionMotorBlockEntity extends GeneratingKineticBlockEntity impl
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
         tag.putFloat("Announced", announced);
-        tag.putDouble("Rotor", rotorRpm);
         if (clientPacket) {
             tag.putFloat("Voltage", voltage);
             tag.putFloat("Current", current);
@@ -145,7 +136,6 @@ public class InductionMotorBlockEntity extends GeneratingKineticBlockEntity impl
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
         announced = tag.getFloat("Announced");
-        rotorRpm = tag.getDouble("Rotor");
         if (clientPacket) {
             voltage = tag.getFloat("Voltage");
             current = tag.getFloat("Current");

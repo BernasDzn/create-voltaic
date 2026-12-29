@@ -5,7 +5,7 @@ order: 2
 block: rectifier[facing=south]
 summary: Turns 240 V AC into 120 V DC, up to 10 kW, one way only.
 tags: ac, dc, mercury arc, converter, charger
-see: power/transformer, power/battery
+see: power/inverter, power/transformer, power/battery
 terminals:
   ac_a: AC in, 240 V: the front pair of posts.
   ac_b: AC in, the other side.
@@ -33,5 +33,7 @@ speed: 0.02
 warm: 0.5
 caption: Slowed down fifty times. The DC side carries a ripple at twice the supply's frequency.
 ```
+
+For the way back, from DC to AC, there is the [Inverter](item:voltaic:inverter), which also charges with volts that you set.
 
 The two sides are separate circuits, joined only by the arc. Earth each side on its own if you want it earthed.

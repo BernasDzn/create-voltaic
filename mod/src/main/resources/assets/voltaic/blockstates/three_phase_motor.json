@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "voltaic:block/three_phase_motor"
+    },
+    "facing=east": {
+      "model": "voltaic:block/three_phase_motor",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "voltaic:block/three_phase_motor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voltaic:block/three_phase_motor",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "voltaic:block/three_phase_motor",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "voltaic:block/three_phase_motor",
+      "x": 90
+    }
+  }
+}

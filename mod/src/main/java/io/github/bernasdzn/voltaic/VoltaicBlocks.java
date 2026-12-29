@@ -289,6 +289,37 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.inverter.InverterBlock> INVERTER =
+        REGISTRATE.block("inverter", io.github.bernasdzn.voltaic.content.inverter.InverterBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(3.0f).sound(SoundType.NETHERITE_BLOCK)
+                .lightLevel(s -> s.getValue(io.github.bernasdzn.voltaic.content.inverter.ConverterBlock.LAMP)
+                    == io.github.bernasdzn.voltaic.content.inverter.ConverterBlock.Lamp.OFF ? 0 : 4))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.inverter.MotorDriveBlock> MOTOR_DRIVE =
+        REGISTRATE.block("motor_drive", io.github.bernasdzn.voltaic.content.inverter.MotorDriveBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(3.0f).sound(SoundType.NETHERITE_BLOCK)
+                .lightLevel(s -> s.getValue(io.github.bernasdzn.voltaic.content.inverter.ConverterBlock.LAMP)
+                    == io.github.bernasdzn.voltaic.content.inverter.ConverterBlock.Lamp.OFF ? 0 : 4))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.inverter.ThreePhaseMotorBlock> THREE_PHASE_MOTOR =
+        REGISTRATE.block("three_phase_motor", io.github.bernasdzn.voltaic.content.inverter.ThreePhaseMotorBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.COLOR_LIGHT_BLUE).noOcclusion().sound(SoundType.NETHERITE_BLOCK))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     public static final BlockEntry<RectifierBlock> RECTIFIER =
         REGISTRATE.block("rectifier", RectifierBlock::new)
             .initialProperties(SharedProperties::softMetal)

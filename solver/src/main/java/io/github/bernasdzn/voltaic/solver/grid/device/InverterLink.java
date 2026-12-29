@@ -168,6 +168,8 @@ public final class InverterLink {
         ac.state.peak = peak;
         ac.state.closed = closed;
         ac.ready = closed;
+        ac.pace = 2 * Math.PI * hertz; // a drive goes on from there, its motor turning and magnetized
+        ac.stands = AcSide.MAGNETIZES_SECONDS;
     }
 
     // ---- the DC side ---------------------------------------------------------------

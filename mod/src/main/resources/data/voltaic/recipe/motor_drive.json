@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GEG",
+    "GBG",
+    "GSG"
+  ],
+  "key": {
+    "G": {
+      "item": "voltaic:igbt"
+    },
+    "E": {
+      "item": "voltaic:electrolytic_capacitor"
+    },
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "S": {
+      "item": "create:iron_sheet"
+    }
+  },
+  "result": {
+    "id": "voltaic:motor_drive",
+    "count": 1
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,lamp=off": {
+      "model": "voltaic:block/motor_drive"
+    },
+    "facing=east,lamp=off": {
+      "model": "voltaic:block/motor_drive",
+      "y": 90
+    },
+    "facing=south,lamp=off": {
+      "model": "voltaic:block/motor_drive",
+      "y": 180
+    },
+    "facing=west,lamp=off": {
+      "model": "voltaic:block/motor_drive",
+      "y": 270
+    },
+    "facing=north,lamp=ready": {
+      "model": "voltaic:block/motor_drive_ready"
+    },
+    "facing=east,lamp=ready": {
+      "model": "voltaic:block/motor_drive_ready",
+      "y": 90
+    },
+    "facing=south,lamp=ready": {
+      "model": "voltaic:block/motor_drive_ready",
+      "y": 180
+    },
+    "facing=west,lamp=ready": {
+      "model": "voltaic:block/motor_drive_ready",
+      "y": 270
+    },
+    "facing=north,lamp=on": {
+      "model": "voltaic:block/motor_drive_on"
+    },
+    "facing=east,lamp=on": {
+      "model": "voltaic:block/motor_drive_on",
+      "y": 90
+    },
+    "facing=south,lamp=on": {
+      "model": "voltaic:block/motor_drive_on",
+      "y": 180
+    },
+    "facing=west,lamp=on": {
+      "model": "voltaic:block/motor_drive_on",
+      "y": 270
+    },
+    "facing=north,lamp=fault": {
+      "model": "voltaic:block/motor_drive_fault"
+    },
+    "facing=east,lamp=fault": {
+      "model": "voltaic:block/motor_drive_fault",
+      "y": 90
+    },
+    "facing=south,lamp=fault": {
+      "model": "voltaic:block/motor_drive_fault",
+      "y": 180
+    },
+    "facing=west,lamp=fault": {
+      "model": "voltaic:block/motor_drive_fault",
+      "y": 270
+    }
+  }
+}

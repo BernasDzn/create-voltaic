@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GEG",
+    "CIC",
+    "GSG"
+  ],
+  "key": {
+    "G": {
+      "item": "voltaic:igbt"
+    },
+    "E": {
+      "item": "voltaic:electrolytic_capacitor"
+    },
+    "C": {
+      "item": "create:copper_sheet"
+    },
+    "I": {
+      "item": "voltaic:inductor"
+    },
+    "S": {
+      "item": "create:iron_sheet"
+    }
+  },
+  "result": {
+    "id": "voltaic:inverter",
+    "count": 1
+  }
+}

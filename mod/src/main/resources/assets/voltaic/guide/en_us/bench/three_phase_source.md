@@ -5,7 +5,7 @@ group: source
 order: 3
 summary: Three sines a third of a turn apart, with the neutral brought out.
 tags: three-phase, star, line, neutral, l1, l2, l3
-see: principles/ac
+see: machines/three_phase_motor, principles/ac
 terminals:
   l1: Line 1, red.
   l2: Line 2, yellow.

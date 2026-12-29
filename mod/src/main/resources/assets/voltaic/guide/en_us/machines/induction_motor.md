@@ -5,7 +5,7 @@ group: motion
 order: 2
 summary: A plain, sturdy AC motor. Holds just under 128 RPM at 50 Hz, whatever the load.
 tags: motor, squirrel cage, slip, stall, starting current, asynchronous
-see: power/transformer, power/capacitor_bank, machines/dc_motor
+see: machines/three_phase_motor, power/transformer, power/capacitor_bank, machines/dc_motor
 terminals:
   +: 240 V AC. Red cap.
   -: The other side of the AC. Blue cap.
@@ -16,6 +16,7 @@ Nothing touches its rotor: the field of the winding sweeps past and drags it alo
 - 6 kVA in, 4.8 kW at the shaft.
 - Its speed comes from the **frequency**, not the voltage. Slow the alternator and every induction motor on the line slows with it.
 - It draws five or six times its running current for a few seconds while it starts.
+- For any speed you like, take a [Three-Phase Motor](item:voltaic:three_phase_motor) with a [Motor Drive](item:voltaic:motor_drive).
 - Past two and a half times its rated load it stalls, and then draws starting current until something gives.
 
 ```rig

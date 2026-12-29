@@ -62,6 +62,10 @@ public class RotorRenderer<T extends KineticBlockEntity> extends SafeBlockEntity
         return new RotorRenderer<>(ctx, io.github.bernasdzn.voltaic.client.VoltaicPartialModels.INDUCTION_MOTOR_ROTOR);
     }
 
+    public static <T extends KineticBlockEntity> RotorRenderer<T> threePhaseMotor(BlockEntityRendererProvider.Context ctx) {
+        return new RotorRenderer<>(ctx, io.github.bernasdzn.voltaic.client.VoltaicPartialModels.THREE_PHASE_MOTOR_ROTOR);
+    }
+
     public static <T extends KineticBlockEntity> RotorRenderer<T> alternator(BlockEntityRendererProvider.Context ctx) {
         return new RotorRenderer<>(ctx, io.github.bernasdzn.voltaic.client.VoltaicPartialModels.ALTERNATOR_ROTOR, 2);
     }
