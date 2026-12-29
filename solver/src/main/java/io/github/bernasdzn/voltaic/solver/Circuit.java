@@ -2551,6 +2551,18 @@ public final class Circuit {
         return out;
     }
 
+    /**
+     * Volts between nodes {@code c} and {@code d} for each ampere pushed into {@code a} and out of {@code b}, in the
+     * circuit as last prepared (see {@link #prepareDrivingPoints}); NaN where it can't be told.
+     */
+    public double preparedTransfer(int a, int b, int c, int d) {
+        if (!probeReady) {
+            return Double.NaN;
+        }
+        double r = probe.transfer(a - 1, b - 1, c - 1, d - 1);
+        return Double.isFinite(r) ? r : Double.NaN;
+    }
+
     private boolean factor() {
         return sparse ? sparseSystem.factor() : LuDecomposition.factor(matrix, matrixSize, permute);
     }

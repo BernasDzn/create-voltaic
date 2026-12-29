@@ -547,6 +547,19 @@ final class SparseSystem {
         return lu.across(a, b);
     }
 
+    /** What a unit current from {@code b} to {@code a} makes of {@code x[c] - x[d]} (-1: ground). */
+    double transfer(int a, int b, int c, int d) {
+        double[] x = new double[n];
+        if (a >= 0) {
+            x[a] += 1;
+        }
+        if (b >= 0) {
+            x[b] -= 1;
+        }
+        lu.solve(x);
+        return (c < 0 ? 0 : x[c]) - (d < 0 ? 0 : x[d]);
+    }
+
     /**
      * Solves after {@link #factor}; frozen unknowns keep {@code fixedValues[i]}, and their
      * columns move to the right-hand side. b is overwritten with the full solution.

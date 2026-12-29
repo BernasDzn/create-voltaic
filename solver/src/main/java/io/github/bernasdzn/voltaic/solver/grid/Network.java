@@ -649,6 +649,17 @@ public final class Network {
         return circuit.preparedDrivingPoints(na, nb);
     }
 
+    /**
+     * Volts across {@code port} of device {@code to} for each ampere pushed through {@code fromPort} of {@code from}, in
+     * the network as it was last {@linkplain #prepareDrivingPoints prepared}: how a signal gets from one to the other
+     * over whatever wires, switches and other sockets there are. NaN where it can't be told.
+     */
+    public double preparedTransfer(Device from, int fromPort, Device to, int toPort) {
+        return circuit == null ? Double.NaN : circuit.preparedTransfer(
+            Math.max(0, nodeOf(from, from.positiveTerminal(fromPort))), Math.max(0, nodeOf(from, from.negativeTerminal(fromPort))),
+            Math.max(0, nodeOf(to, to.positiveTerminal(toPort))), Math.max(0, nodeOf(to, to.negativeTerminal(toPort))));
+    }
+
     /** Mean voltage across a device's port over the last tick, or NaN if it wasn't measured. */
     public double meanPortVoltage(Device device, int port) {
         Signal s = portSignal(device, port);

@@ -17,6 +17,7 @@ test {
     if (findProperty('voltaic.jfr')) jvmArgs "-XX:StartFlightRecording=filename=${findProperty('voltaic.jfr')},settings=profile"
     if (findProperty('telephone.trace')) systemProperty 'telephone.trace', 'true'
     systemProperty 'voltaic.bench', findProperty('voltaic.bench') ?: 'false'
+    if (findProperty('television.pictures')) systemProperty 'television.pictures', findProperty('television.pictures')
     if (findProperty('rf.debug')) systemProperty 'rf.debug', 'true'
     systemProperty 'voltaic.bench.maxGates', findProperty('voltaic.bench.maxGates') ?: '256'
     if (findProperty('voltaic.bench.latency')) systemProperty 'voltaic.bench.latency', findProperty('voltaic.bench.latency')
