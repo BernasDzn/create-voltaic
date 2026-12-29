@@ -105,7 +105,9 @@ public class Inductor extends Element {
 
     @Override
     protected void startIteration(double dt) {
-        curSourceValue = trap() ? voltageDiff() / compResistance + current : current;
+        // (the voltage kept from the last step: with a nonlinear part anywhere in the circuit, its nodes already hold a
+        // forecast of this one, and a coil that starts from that rings harder with every step)
+        curSourceValue = trap() ? committedVolts / compResistance + current : current;
     }
 
     @Override

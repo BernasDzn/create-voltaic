@@ -60,8 +60,19 @@ class TelephoneTest {
         run(0.5);
     }
 
+    /** What the microphones hear all the time, Pa: no room is quite still. */
+    private double hiss;
+    private final java.util.Random noise = new java.util.Random(9);
+
     private void run(double seconds) {
         for (double t = 0; t < seconds - 1e-9; t += DT) {
+            for (int p = 0; hiss > 0 && p < phones.size(); p++) {
+                float[] faint = new float[400];
+                for (int i = 0; i < 400; i++) {
+                    faint[i] = (float) (hiss * noise.nextGaussian());
+                }
+                phones.get(p).hear(faint);
+            }
             grid.tick(DT);
             if (Boolean.getBoolean("telephone.trace")) {
                 StringBuilder line = new StringBuilder(String.format("%.2f", grid.time()));
@@ -100,6 +111,48 @@ class TelephoneTest {
         double[] alone = bothSpeak(0), both = bothSpeak(0.12);
         assertTrue(both[0] < 0.1, "like one's own voice: " + both[0]);
         assertTrue(both[1] > 0.9 * alone[1], "like the other's: " + both[1] + ", when only they speak " + alone[1]);
+    }
+
+    /** The tones before a call, and the other's voice, while one's own microphone hears next to nothing: one's own voice stays out all the same. */
+    @Test
+    void aFaintHissDoesNotLetTheEchoIn() {
+        for (double pascals : new double[] {1e-4, 2e-3, 1e-2}) {
+            grid.devices().stream().map(Device::id).toList().forEach(grid::removeDevice);
+            phones.clear();
+            selectors.clear();
+            exchange(2, 40, 48);
+            hiss = pascals;
+            phones.get(0).setOffHook(true);
+            run(3);
+            phones.get(0).setOffHook(false);
+            run(1);
+            call(phones.get(0), phones.get(1), 1, 2);
+            for (int tick = 0; tick < 60; tick++) {
+                float[] voice = new float[400];
+                for (int i = 0; i < 400; i++) {
+                    voice[i] = (float) (0.2 * noise.nextGaussian());
+                }
+                phones.get(1).hear(voice);
+                run(DT);
+            }
+            hiss = 0;
+            run(0.5);
+            // from its very first moment on, for half a second
+            double own = 0, there = 0, slow = 0;
+            phones.forEach(TelephoneDevice::takeAudio);
+            for (int tick = 0; tick < 10; tick++) {
+                float[] voice = new float[400];
+                for (int i = 0; i < 400; i++) {
+                    slow += 0.4 * (noise.nextGaussian() - slow);
+                    voice[i] = (float) (0.3 * slow);
+                }
+                phones.get(0).hear(voice);
+                run(DT);
+                own += Math.pow(rms(phones.get(0).takeAudio()), 2);
+                there += Math.pow(rms(phones.get(1).takeAudio()), 2);
+            }
+            assertTrue(own < 0.2 * 0.2 * there, pascals + " Pa: " + Math.sqrt(own / there) + " of one's own voice comes back");
+        }
     }
 
     /** How alike what the first phone gives is to what is said into it, and into the second. */

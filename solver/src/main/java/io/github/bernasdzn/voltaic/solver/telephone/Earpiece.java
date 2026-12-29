@@ -28,6 +28,8 @@ final class Earpiece {
     private static final int TAPS = 64;
     /** How much of its error the filter puts right with each sample: little, so that it doesn't chase the other's voice. */
     private static final double LEARNS = 0.03;
+    /** The most that comes through of one's own voice, in loudest sounds a pascal: it is a third or so. */
+    private static final double THROUGH = 0.5;
     /** Sum of the squares of what the microphone heard over the filter's length below which there is nothing to learn from, Pa². */
     private static final double FAINT = TAPS * 1e-6;
     /** Far beyond anything it carries, in loudest sounds and in pascals. */
@@ -36,6 +38,8 @@ final class Earpiece {
     private final Audio coil, microphone = new Audio(RANGE), ear = new Audio(1, true);
     private final double[] filter = new double[TAPS];
     private final double[] said = new double[TAPS];
+    /** What the ear heard over the filter's length, squared. */
+    private final double[] left = new double[TAPS];
     private int at;
 
     Earpiece(double loudAmps) {
@@ -59,8 +63,15 @@ final class Earpiece {
                 power += x * x;
             }
             double rest = sound[k] * RANGE - echo;
+            left[at] = rest * rest;
+            double all = 0;
+            for (double x : left) {
+                all += x;
+            }
             if (power > FAINT) {
-                double step = LEARNS * Math.max(-1, Math.min(1, rest)) / power;
+                // a tone or the other's voice, louder than one's own could ever be: hardly any of it is something to learn from
+                double own2 = THROUGH * THROUGH * power, share = own2 / Math.max(own2, all);
+                double step = LEARNS * share * Math.max(-1, Math.min(1, rest)) / power;
                 for (int i = 0; i < TAPS; i++) {
                     filter[i] += step * said[(at + i) % TAPS];
                 }

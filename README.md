@@ -55,6 +55,8 @@ Every volt is worked out by a circuit simulator, not read from a table.
 
 Microphones hear what the world really sounds like: footsteps, creatures, jukeboxes, rain. With [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) installed as well, they hear the players who talk near them: amplify your voice, put it on tape, or send it by radio.
 
+**Telephones** need nothing but two wires. Lift the handset, dial two digits, and watch the exchange work: relays click with every pulse, a shaft climbs and turns to the line you asked for, and a bell rings there. Every step of it is solved as the circuit it was a hundred years ago, your voice included.
+
 Some villages, and ruins between them, have machines that no longer work: street lamps, a well pump, a mill, a beacon. Trace the fault with a multimeter, mend it, and the order on the wall pays you.
 
 ## Machines to print
