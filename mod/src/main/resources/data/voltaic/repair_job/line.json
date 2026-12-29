@@ -1,0 +1,53 @@
+{
+  "grade": 2,
+  "facing": "north",
+  "pay": "voltaic:gameplay/repair_2",
+  "xp": 60,
+  "parts": {
+    "battery": {"at": [1, -1, 0], "ends": {"+": 0, "-": 1}},
+    "fuse": {"at": [2, 0, 0], "ends": {"line": 0, "load": 2}},
+    "switch": {"at": [3, 0, 0], "ends": {"line": 0, "load": 2}},
+    "hut": {"at": [4, 2, -4], "ends": {"+": 0, "-": 1}},
+    "pole1": {"at": [8, 3, -4], "ends": {"+": 0, "-": 1}},
+    "pole2": {"at": [14, 3, -4], "ends": {"+": 0, "-": 1}},
+    "pole3": {"at": [20, 3, -4], "ends": {"+": 0, "-": 1}},
+    "far": {"at": [24, 2, -4], "ends": {"+": 0, "-": 1}},
+    "lamp": {"at": [26, 1, -2], "ends": {"+": 0, "-": 1}},
+    "porch": {"at": [3, 1, -2], "ends": {"+": 0, "-": 1}},
+    "meter": {"at": [26, 0, 0], "ends": {"+": 0, "-": 1}}
+  },
+  "wires": [
+    ["battery.+", "fuse.line"],
+    ["fuse.load", "switch.load"],
+    ["switch.line", "hut.+"],
+    ["battery.-", "hut.-"],
+    ["hut.+", "porch.+"],
+    ["hut.-", "porch.-"],
+    ["hut.+", "pole1.+"],
+    ["pole1.+", "pole2.+"],
+    ["pole2.+", "pole3.+"],
+    ["pole3.+", "far.+"],
+    ["hut.-", "pole1.-"],
+    ["pole1.-", "pole2.-"],
+    ["pole2.-", "pole3.-"],
+    ["pole3.-", "far.-"],
+    ["far.+", "lamp.+"],
+    ["far.-", "lamp.-"],
+    ["far.+", "meter.+"],
+    ["far.-", "meter.-"]
+  ],
+  "checks": [
+    {"id": "lamp", "read": "light", "part": "lamp", "min": 0.6},
+    {"id": "volts", "read": "volts", "part": "meter", "min": 108.0},
+    {"id": "porch", "read": "light", "part": "porch", "min": 0.6},
+    {"id": "fuse", "read": "amps", "part": "fuse", "min": 0.8, "max": 5.0}
+  ],
+  "faults": [
+    {"id": "span", "weight": 2, "acts": [{"do": "part", "on": ["pole1.+", "pole2.+"]}]},
+    {"id": "return", "weight": 2, "acts": [{"do": "part", "on": ["pole2.-", "pole3.-"]}]},
+    {"id": "joint", "weight": 2, "acts": [{"do": "corrode", "on": ["pole3.+", "far.+"], "amount": 90.0}]},
+    {"id": "fallen", "weight": 2, "acts": [{"do": "cut", "on": ["hut.-", "pole1.-"]}]},
+    {"id": "short", "weight": 2, "acts": [{"do": "blow", "on": ["fuse"]}, {"do": "join", "on": ["pole2.+", "pole2.-"]}]},
+    {"id": "bulb", "weight": 1, "acts": [{"do": "burn", "on": ["lamp"]}, {"do": "corrode", "on": ["hut.+", "pole1.+"], "amount": 60.0}]}
+  ]
+}

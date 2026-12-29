@@ -1,0 +1,38 @@
+{
+  "grade": 3,
+  "facing": "north",
+  "pay": "voltaic:gameplay/repair_3",
+  "xp": 120,
+  "parts": {
+    "lamp": {"at": [1, 10, -1], "ends": {"+": 0, "-": 1}},
+    "battery": {"at": [2, -1, 0], "ends": {"+": 0, "-": 1}},
+    "fuse": {"at": [2, 1, 0], "ends": {"line": 0, "load": 2}},
+    "flasher": {"at": [1, 0, 0], "ends": {"LAMP": 0, "VCC": 1, "GND": 2}},
+    "pile": {"at": [3, 0, -2], "ends": {"+": 0, "-": 1}},
+    "top": {"at": [1, 8, -2], "ends": {"+": 0, "-": 1}},
+    "fire": {"at": [3, -1, -2]}
+  },
+  "wires": [
+    ["battery.+", "fuse.load"],
+    ["fuse.line", "top.+"],
+    ["top.+", "lamp.+"],
+    ["flasher.LAMP", "top.-"],
+    ["top.-", "lamp.-"],
+    ["battery.-", "flasher.GND"],
+    ["pile.+", "flasher.VCC"],
+    ["pile.-", "flasher.GND"]
+  ],
+  "checks": [
+    {"id": "flashes", "read": "light", "part": "lamp", "min": 0.5, "seen": 120},
+    {"id": "dark", "read": "light", "part": "lamp", "max": 0.05, "seen": 120},
+    {"id": "fuse", "read": "amps", "part": "fuse", "min": 0.4, "max": 5.0, "seen": 120}
+  ],
+  "faults": [
+    {"id": "bulb", "weight": 2, "acts": [{"do": "burn", "on": ["lamp"]}]},
+    {"id": "fire", "weight": 2, "acts": [{"do": "state", "on": ["fire"], "state": {"lit": "false"}}, {"do": "chill", "on": ["pile"]}, {"do": "blow", "on": ["fuse"]}]},
+    {"id": "supply", "weight": 2, "acts": [{"do": "corrode", "on": ["pile.+", "flasher.VCC"], "amount": 2000.0}]},
+    {"id": "mast", "weight": 2, "acts": [{"do": "part", "on": ["flasher.LAMP", "top.-"]}]},
+    {"id": "common", "weight": 2, "acts": [{"do": "part", "on": ["battery.-", "flasher.GND"]}]},
+    {"id": "igbt", "weight": 2, "acts": [{"do": "fail", "on": ["flasher"], "amount": 8.0}]}
+  ]
+}

@@ -9,7 +9,8 @@
     "FillingBySpoutMixin",
     "LightningBoltAccessor",
     "LightningRodMixin",
-    "PlayerListMixin"
+    "PlayerListMixin",
+    "StructureTemplatePoolAccessor"
   ],
   "client": [
     "client.ClientLevelMixin",

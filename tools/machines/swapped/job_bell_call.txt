@@ -1,0 +1,5 @@
+ae72e1f96601ed15345664ec875abe07
+vcc ring
+gnd ring
+l gnd
+vcc l

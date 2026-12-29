@@ -66,7 +66,7 @@ final class LogicIc implements Dissipates {
     private final Circuit circuit;
     /** Where the transistors go in place of {@link #circuit}: the inside of a chip too big for it. */
     private final Die.Builder die;
-    /** The supply the board is drawn for: what charged nodes start at. */
+    /** What charged nodes start at: the supply the board is drawn for, if a chip can stand it. */
     private final double supply;
     final int vcc;
     final int gnd;
@@ -82,7 +82,10 @@ final class LogicIc implements Dissipates {
     LogicIc(Circuit circuit, int vcc, int gnd, double supply) {
         this.circuit = circuit;
         this.die = null;
-        this.supply = supply;
+        // (a board drawn for the mains feeds its chips from a low supply of their own. Nodes charged
+        // to 120 V drove 22 V back into the chip's rail, and the timer of a lamp flasher failed in
+        // its first microsecond, with nothing wired to the board)
+        this.supply = supply > MAX_SUPPLY ? RATED_SUPPLY : supply;
         this.vcc = vcc;
         this.gnd = gnd;
         // the die's own supply rail: wells and wiring hold it like a small capacitor, so a chip

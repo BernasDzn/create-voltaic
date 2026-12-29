@@ -135,6 +135,9 @@ public final class Network {
         }
         for (Connection c : connections) {
             Wire w = circuit.add(new Wire(nodes.get(c.a()), nodes.get(c.b()), c.gauge(), c.length()));
+            if (c.flaw() > 0) {
+                w.setFlaw(c.flaw());
+            }
             w.setTemperatureC(c.temperatureC);
             c.element = w;
             c.signal = signals.through(w, nodes.get(c.a()), nodes.get(c.b()));

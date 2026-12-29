@@ -1,0 +1,11 @@
+{
+  "after": [],
+  "fixes": {
+    "cog": ["place cog create:cogwheel axis=z"],
+    "field": ["rewire dynamo.a+ dynamo.f+"],
+    "field_return": ["rewire dynamo.a- dynamo.f-"],
+    "coil": ["rewire cutout.- battery.-"],
+    "fuse": ["use fuse voltaic:fuse", "use lamp voltaic:lamp_bulb_120v_60w"],
+    "reversed": ["cut dynamo.a+ dynamo.f-", "cut dynamo.a- dynamo.f+", "wire dynamo.a+ dynamo.f+", "wire dynamo.a- dynamo.f-"]
+  }
+}

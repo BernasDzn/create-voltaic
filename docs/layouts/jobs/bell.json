@@ -1,0 +1,17 @@
+{
+  "after": [
+    "press call 0",
+    "wait 10",
+    "press call 0",
+    "wait 10",
+    "press call 0"
+  ],
+  "fixes": {
+    "fire": ["use fire minecraft:flint_and_steel", "wait 2400"],
+    "supply": ["rewire pile.+ call.VCC"],
+    "line": ["rewire call.RING bell.RING"],
+    "joint": ["rewire call.GND bell.GND"],
+    "buzzer": ["mend bell 8"],
+    "bypassed": ["cut call.VCC bell.RING", "wire call.RING bell.RING"]
+  }
+}

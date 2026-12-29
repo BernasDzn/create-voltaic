@@ -28,6 +28,7 @@ import io.github.bernasdzn.voltaic.solver.lockstep.LockstepSimulator;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import io.github.bernasdzn.voltaic.content.repair.RepairOrders;
 import io.github.bernasdzn.voltaic.content.wire.WireSpoolItem;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import java.util.ArrayList;
@@ -36,10 +37,12 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -143,7 +146,29 @@ public final class VoltaicCommands {
                             .then(Commands.argument("toTerminal", IntegerArgumentType.integer(0))
                                 .executes(ctx -> connect(ctx, "light"))
                                 .then(Commands.argument("gauge", StringArgumentType.word())
-                                    .executes(ctx -> connect(ctx, StringArgumentType.getString(ctx, "gauge"))))))))));
+                                    .executes(ctx -> connect(ctx, StringArgumentType.getString(ctx, "gauge")))))))))
+            .then(Commands.literal("job")
+                .then(Commands.argument("structure", StringArgumentType.word())
+                    .suggests((ctx, b) -> SharedSuggestionProvider.suggest(RepairOrders.structures(ctx.getSource().getLevel()), b))
+                    .executes(ctx -> job(ctx, ""))
+                    .then(Commands.argument("fault", StringArgumentType.word())
+                        .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
+                            RepairOrders.faults(StringArgumentType.getString(ctx, "structure")), b))
+                        .executes(ctx -> job(ctx, StringArgumentType.getString(ctx, "fault")))))));
+    }
+
+    /** Sets down one of the machines with a repair order where the player stands, broken in the given way or by chance. */
+    private static int job(CommandContext<CommandSourceStack> ctx, String fault) {
+        CommandSourceStack source = ctx.getSource();
+        String name = StringArgumentType.getString(ctx, "structure");
+        BlockPos at = BlockPos.containing(source.getPosition());
+        BlockPos order = RepairOrders.place(source.getLevel(), name, at, Rotation.NONE, fault);
+        if (order == null) {
+            source.sendFailure(Component.literal("there is no machine " + name));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Placed, its order hangs at " + order.toShortString()), false);
+        return 1;
     }
 
     private static int connect(CommandContext<CommandSourceStack> ctx, String gaugeName) {

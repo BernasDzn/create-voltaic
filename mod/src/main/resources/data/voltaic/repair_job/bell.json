@@ -1,0 +1,31 @@
+{
+  "grade": 2,
+  "facing": "north",
+  "pay": "voltaic:gameplay/repair_2",
+  "xp": 60,
+  "parts": {
+    "pile": {"at": [4, 0, -1], "ends": {"+": 0, "-": 1}},
+    "call": {"at": [2, 0, 0], "ends": {"RING": 0, "VCC": 1, "GND": 2}},
+    "bell": {"at": [1, 1, 0], "ends": {"RING": 0, "VCC": 1, "GND": 2}},
+    "fire": {"at": [4, -1, -1]}
+  },
+  "wires": [
+    ["pile.+", "call.VCC"],
+    ["pile.-", "call.GND"],
+    ["call.VCC", "bell.VCC"],
+    ["call.GND", "bell.GND"],
+    ["call.RING", "bell.RING"]
+  ],
+  "checks": [
+    {"id": "rings", "read": "shows", "part": "bell", "index": 8, "min": 0.3, "seen": 200},
+    {"id": "quiet", "read": "shows", "part": "bell", "index": 8, "max": 0.02, "seen": 60}
+  ],
+  "faults": [
+    {"id": "fire", "weight": 2, "acts": [{"do": "state", "on": ["fire"], "state": {"lit": "false"}}, {"do": "chill", "on": ["pile"]}]},
+    {"id": "supply", "weight": 2, "acts": [{"do": "part", "on": ["pile.+", "call.VCC"]}]},
+    {"id": "line", "weight": 2, "acts": [{"do": "part", "on": ["call.RING", "bell.RING"]}]},
+    {"id": "joint", "weight": 2, "acts": [{"do": "corrode", "on": ["call.GND", "bell.GND"], "amount": 1500.0}]},
+    {"id": "buzzer", "weight": 2, "acts": [{"do": "fail", "on": ["bell"], "amount": 8.0}]},
+    {"id": "bypassed", "weight": 1, "acts": [{"do": "cut", "on": ["call.RING", "bell.RING"]}, {"do": "join", "on": ["call.VCC", "bell.RING"]}]}
+  ]
+}

@@ -68,8 +68,12 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
  */
 public final class WireMemory extends BlockEntityBehaviour {
     public static final BehaviourType<WireMemory> TYPE = new BehaviourType<>("voltaic_wires");
-    private static final String KEY = "VoltaicWires";
-    private static final String SETTINGS_KEY = "VoltaicSettings";
+    static final String KEY = "VoltaicWires";
+    static final String SETTINGS_KEY = "VoltaicSettings";
+    /** Set beside the wires of a block that a structure brings into the world. */
+    static final String FRESH_KEY = "VoltaicWiresNew";
+    /** Ticks a fresh block goes on looking for the far ends of its wires, all of them loaded. */
+    private static final int FRESH_TICKS = 200;
 
     /**
      * Wires read into a block outside a server level: a schematic's copy of the block,
@@ -79,6 +83,12 @@ public final class WireMemory extends BlockEntityBehaviour {
     private ListTag carried;
     /** A schematic's copy of the block's settings (see {@link DeviceSettings}). */
     private CompoundTag carriedSettings;
+    /**
+     * The carried wires are news to the grid: the block came with a structure that the world made, whose blocks are read
+     * without a level as those of a saved chunk are (see {@link WiredProcessor}). They're strung once the block ticks.
+     */
+    private boolean fresh;
+    private int waited;
     /** Copied settings for a block just printed, until its device is there to take them. */
     private CompoundTag settings;
 
@@ -102,6 +112,20 @@ public final class WireMemory extends BlockEntityBehaviour {
             }
             if (carriedSettings != null) {
                 tag.put(SETTINGS_KEY, carriedSettings.copy());
+            }
+            if (fresh) {
+                tag.putBoolean(FRESH_KEY, true);
+            }
+            return;
+        }
+        if (fresh) {
+            // saved before all its wires were up: the rest go up next time
+            tag.putBoolean(FRESH_KEY, true);
+            if (carried != null) {
+                tag.put(KEY, carried.copy());
+            }
+            if (settings != null || carriedSettings != null) {
+                tag.put(SETTINGS_KEY, (settings != null ? settings : carriedSettings).copy());
             }
             return;
         }
@@ -148,6 +172,7 @@ public final class WireMemory extends BlockEntityBehaviour {
                 carriedSettings = set; // like the wires below: with its chunk, the grid knows better
             }
         }
+        fresh = tag.getBoolean(FRESH_KEY) && !(getWorld() instanceof ServerLevel);
         if (!tag.contains(KEY)) {
             return;
         }
@@ -205,13 +230,61 @@ public final class WireMemory extends BlockEntityBehaviour {
     @Override
     public void tick() {
         super.tick();
-        if (settings == null || !(getWorld() instanceof ServerLevel level)) {
+        if (!(getWorld() instanceof ServerLevel level)) {
+            return;
+        }
+        if (fresh) {
+            moveIn(level);
+        }
+        if (settings == null) {
             return;
         }
         if (LevelGrid.get(level).device(getPos()) != null) {
             CompoundTag set = settings;
             settings = null;
             DeviceSettings.apply(LevelGrid.get(level), getPos(), set);
+        }
+    }
+
+    /** Whether wires that came with the block still have to go up. */
+    public boolean isMovingIn() {
+        return fresh;
+    }
+
+    /** Strings the wires of a block that the world has just made, whenever the blocks at their far ends are loaded. */
+    private void moveIn(ServerLevel level) {
+        if (carriedSettings != null) {
+            settings = carriedSettings;
+            carriedSettings = null;
+        }
+        if (waited++ % 10 != 0) {
+            return;
+        }
+        LevelGrid grid = LevelGrid.get(level);
+        BlockPos pos = getPos();
+        boolean all = true, near = true;
+        for (Tag t : carried == null ? new ListTag() : carried) {
+            CompoundTag w = (CompoundTag) t;
+            BlockPos far = pos.offset(w.getInt("DX"), w.getInt("DY"), w.getInt("DZ"));
+            if (!level.isLoaded(far)) {
+                all = near = false;
+            } else if (grid.findCable(pos, w.getInt("Term"), far, w.getInt("FarTerm")) == null) {
+                all = false;
+                try {
+                    grid.restoreWire(pos, w.getInt("Term"), far, w.getInt("FarTerm"), Wire.Gauge.valueOf(w.getString("Gauge")),
+                        w.getDouble("Length"), w.getBoolean("Busbar"));
+                } catch (IllegalArgumentException e) {
+                    Voltaic.LOGGER.warn("Ignoring a structure's wire that can't be read: {}", w);
+                }
+            }
+        }
+        if (!near) {
+            waited = 1; // the others are for later
+        }
+        if (all || waited > FRESH_TICKS) {
+            fresh = false;
+            carried = null;
+            blockEntity.setChanged();
         }
     }
 
@@ -225,7 +298,12 @@ public final class WireMemory extends BlockEntityBehaviour {
         }
         Mirror mirror = t.mirror == null ? Mirror.NONE : t.mirror;
         Rotation rotation = t.rotation == null ? Rotation.NONE : t.rotation;
-        for (Tag tag : carried) {
+        turn(carried, mirror, rotation);
+    }
+
+    /** Turns a list of copied wires with the blocks they are on. */
+    static void turn(ListTag wires, Mirror mirror, Rotation rotation) {
+        for (Tag tag : wires) {
             CompoundTag w = (CompoundTag) tag;
             BlockPos d = StructureTemplate.transform(new BlockPos(w.getInt("DX"), w.getInt("DY"), w.getInt("DZ")),
                 mirror, rotation, BlockPos.ZERO);

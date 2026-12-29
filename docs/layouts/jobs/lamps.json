@@ -1,0 +1,12 @@
+{
+  "after": [],
+  "fixes": {
+    "fuse": ["use fuse voltaic:fuse"],
+    "bulb": ["use left voltaic:lamp_bulb_120v_60w"],
+    "socket": ["use right voltaic:lamp_bulb_120v_60w"],
+    "span": ["rewire line.+ right.+"],
+    "return": ["rewire line.- left.-"],
+    "joint": ["rewire battery.+ fuse.line"],
+    "cut": ["wire fuse.load switch.load"]
+  }
+}

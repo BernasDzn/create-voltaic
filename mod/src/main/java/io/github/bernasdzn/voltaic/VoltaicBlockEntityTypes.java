@@ -188,6 +188,11 @@ public final class VoltaicBlockEntityTypes {
             .renderer(() -> io.github.bernasdzn.voltaic.client.render.TelegraphRenderer::tapeTransmitter)
             .register();
 
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.repair.RepairOrderBlockEntity> REPAIR_ORDER =
+        REGISTRATE.blockEntity("repair_order", io.github.bernasdzn.voltaic.content.repair.RepairOrderBlockEntity::new)
+            .validBlocks(VoltaicBlocks.REPAIR_ORDER)
+            .register();
+
     public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.recorder.TapeRecorderBlockEntity> TAPE_RECORDER =
         REGISTRATE.blockEntity("tape_recorder", io.github.bernasdzn.voltaic.content.recorder.TapeRecorderBlockEntity::new)
             .validBlocks(VoltaicBlocks.TAPE_RECORDER)

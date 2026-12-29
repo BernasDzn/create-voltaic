@@ -38,6 +38,7 @@ import io.github.bernasdzn.voltaic.content.lamp.LedPilotLightBlockEntity;
 import io.github.bernasdzn.voltaic.content.magnet.ElectromagnetBlock;
 import io.github.bernasdzn.voltaic.content.magnet.LiftingMagnetBlock;
 import io.github.bernasdzn.voltaic.content.motor.DcMotorBlock;
+import io.github.bernasdzn.voltaic.content.motor.DcMotorBlockEntity;
 import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlock;
 import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlockEntity;
 import io.github.bernasdzn.voltaic.content.switchboard.CircuitBreakerBlock;
@@ -70,7 +71,6 @@ import io.github.bernasdzn.voltaic.solver.grid.device.LampDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.LedDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.LiftingMagnetDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
-import io.github.bernasdzn.voltaic.solver.grid.device.MotorSpeedFollower;
 import io.github.bernasdzn.voltaic.solver.grid.device.RectifierLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
@@ -762,10 +762,7 @@ public final class RigPart {
     void worldTick(double dt) {
         switch (device) {
             case WoundDcMachineDevice d when block instanceof DcMotorBlock -> {
-                MotorSpeedFollower follower = new MotorSpeedFollower(d, DcMotorBlock.RATED_CURRENT,
-                    DcMotorBlock.NO_LOAD_FRACTION);
-                follower.setTarget(motorTarget);
-                motorTarget = Math.max(-256, Math.min(256, follower.update(Math.abs(rpm) < 1 ? 0 : load)));
+                motorTarget = Math.max(-256, Math.min(256, DcMotorBlockEntity.follow(d, motorTarget, Math.abs(rpm) < 1 ? 0 : load)));
                 if (Math.abs(d.current()) < 0.01 * DcMotorBlock.RATED_CURRENT && d.network() != null
                     && d.network().time() > 1) {
                     motorTarget = 0;

@@ -23,6 +23,7 @@ import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.client.gui.PanelScreen;
 import io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
 import io.github.bernasdzn.voltaic.guide.Curve;
+import io.github.bernasdzn.voltaic.guide.Diagram;
 import io.github.bernasdzn.voltaic.guide.GuideBook;
 import io.github.bernasdzn.voltaic.guide.GuidePage;
 import java.util.LinkedHashMap;
@@ -134,6 +135,12 @@ public final class GuideClient {
         if (mc.level != null && !(mc.screen instanceof GuideScreen)) {
             mc.setScreen(new GuideScreen(mc.screen, page, lookedAt));
         }
+    }
+
+    /** Opens a machine's circuit diagram over the menu that is open. */
+    public static void diagram(String machine) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.setScreen(new DiagramScreen(mc.screen, Diagram.read(machine), null));
     }
 
     @Nullable

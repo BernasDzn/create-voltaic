@@ -34,6 +34,8 @@ public class Wire extends Resistor {
     private final Gauge gauge;
     private final double length;
     private final double coldResistance;
+    /** What a bad joint or a broken strand adds, ohms. */
+    private double flaw;
     private double temperatureC = AMBIENT_C;
     private double lastSquare; // the current squared at the end of the last finished step
 
@@ -80,6 +82,12 @@ public class Wire extends Resistor {
         return temperatureC;
     }
 
+    /** Gives the wire a bad joint of this many ohms, or none. Between ticks only. */
+    public void setFlaw(double ohms) {
+        flaw = ohms;
+        setResistance(coldResistance * (1 + TEMPERATURE_COEFFICIENT * (temperatureC - AMBIENT_C)) + flaw);
+    }
+
     /** Restores the conductor temperature, e.g. after the network was rebuilt. */
     public void setTemperatureC(double celsius) {
         this.temperatureC = celsius;
@@ -92,7 +100,7 @@ public class Wire extends Resistor {
      */
     public void followTemperature() {
         double t = Math.max(-50, Math.min(COPPER_MELTS_C, temperatureC));
-        double r = coldResistance * (1 + TEMPERATURE_COEFFICIENT * (t - AMBIENT_C));
+        double r = coldResistance * (1 + TEMPERATURE_COEFFICIENT * (t - AMBIENT_C)) + flaw;
         if (Math.abs(r - resistance()) > 0.02 * resistance()) {
             setResistance(r);
         }

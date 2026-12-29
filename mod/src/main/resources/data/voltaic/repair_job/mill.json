@@ -1,0 +1,40 @@
+{
+  "grade": 3,
+  "facing": "north",
+  "pay": "voltaic:gameplay/repair_3",
+  "xp": 120,
+  "parts": {
+    "dynamo": {"at": [4, -1, -2], "ends": {"a+": 0, "a-": 1, "f+": 2, "f-": 3, "earth": 4}},
+    "battery": {"at": [2, -1, 0], "ends": {"+": 0, "-": 1}},
+    "cutout": {"at": [3, 0, 0], "ends": {"+": 0, "-": 1, "line": 2, "load": 4}},
+    "fuse": {"at": [1, 0, 0], "ends": {"line": 0, "load": 2}},
+    "lamp": {"at": [1, 2, -3], "ends": {"+": 0, "-": 1}},
+    "cog": {"at": [6, 1, 1]},
+    "wheel": {"at": [9, 2, -4]}
+  },
+  "wires": [
+    ["dynamo.a+", "dynamo.f+"],
+    ["dynamo.a-", "dynamo.f-"],
+    ["dynamo.a+", "cutout.line"],
+    ["cutout.line", "cutout.+"],
+    ["cutout.-", "battery.-"],
+    ["cutout.load", "fuse.load"],
+    ["fuse.line", "battery.+"],
+    ["battery.-", "dynamo.a-"],
+    ["battery.+", "lamp.+"],
+    ["battery.-", "lamp.-"]
+  ],
+  "checks": [
+    {"id": "dynamo", "read": "rpm", "part": "dynamo", "min": 100},
+    {"id": "charges", "read": "charging", "part": "battery", "min": 0.2},
+    {"id": "lamp", "read": "light", "part": "lamp", "min": 0.6}
+  ],
+  "faults": [
+    {"id": "cog", "weight": 2, "acts": [{"do": "remove", "on": ["cog"]}]},
+    {"id": "field", "weight": 2, "acts": [{"do": "part", "on": ["dynamo.a+", "dynamo.f+"]}]},
+    {"id": "field_return", "weight": 2, "acts": [{"do": "corrode", "on": ["dynamo.a-", "dynamo.f-"], "amount": 900.0}]},
+    {"id": "coil", "weight": 2, "acts": [{"do": "part", "on": ["cutout.-", "battery.-"]}]},
+    {"id": "fuse", "weight": 2, "acts": [{"do": "blow", "on": ["fuse"]}, {"do": "burn", "on": ["lamp"]}]},
+    {"id": "reversed", "weight": 1, "acts": [{"do": "cut", "on": ["dynamo.a+", "dynamo.f+"]}, {"do": "cut", "on": ["dynamo.a-", "dynamo.f-"]}, {"do": "join", "on": ["dynamo.a+", "dynamo.f-"]}, {"do": "join", "on": ["dynamo.a-", "dynamo.f+"]}]}
+  ]
+}

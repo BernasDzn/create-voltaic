@@ -226,6 +226,15 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    /** Found in the world, on machines that want repairing. */
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.repair.RepairOrderBlock> REPAIR_ORDER =
+        REGISTRATE.block("repair_order", io.github.bernasdzn.voltaic.content.repair.RepairOrderBlock::new)
+            .initialProperties(() -> net.minecraft.world.level.block.Blocks.OAK_PLANKS)
+            .properties(p -> p.mapColor(MapColor.WOOD).noOcclusion().strength(1.0f).sound(SoundType.WOOD)
+                .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY).noLootTable())
+            .blockstate((c, p) -> {})
+            .register();
+
     private static BlockEntry<MeterBlock> meter(String name, MeterDevice.Kind kind) {
         return REGISTRATE.block(name, p -> new MeterBlock(p, kind))
             .initialProperties(SharedProperties::softMetal)

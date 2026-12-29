@@ -27,6 +27,7 @@ public final class Connection {
     private final Wire.Gauge gauge;
     private final double length;
     double temperatureC = Wire.AMBIENT_C;
+    private double flaw;
     double current;
     /** The wire's current over the last tick, measured sub-step by sub-step. */
     Signal signal;
@@ -115,6 +116,22 @@ public final class Connection {
     private static final double COPPER_HEAT = 3.45e6;
     /** Copper has gone off as vapour by then, &deg;C. */
     private static final double HOTTEST = 2562;
+
+    /** What a corroded lug or a break inside the insulation adds to the copper's own resistance, ohms: 0 for a sound wire. */
+    public double flaw() {
+        return flaw;
+    }
+
+    /** Between ticks only. */
+    public void setFlaw(double ohms) {
+        if (!(ohms >= 0) || Double.isInfinite(ohms)) {
+            throw new IllegalArgumentException("ohms must be finite and not negative");
+        }
+        flaw = ohms;
+        if (element != null) {
+            element.setFlaw(ohms);
+        }
+    }
 
     public boolean isOverheated() {
         return temperatureC > gauge.maxTemperatureC;

@@ -64,6 +64,9 @@ public class WireCutterItem extends Item implements TerminalTool {
     /** Above this current (A) a cut draws a visible spark. */
     private static final double SPARK_AMPS = 0.5;
 
+    /** A flaw of more ohms than this is a conductor that has parted; of less, a corroded one. */
+    private static final double BROKEN_OHMS = 1e6;
+
     /** How much further than their reach a player may be from the point they cut at: they may have moved since. */
     private static final double SPARE = 1.5;
 
@@ -194,7 +197,7 @@ public class WireCutterItem extends Item implements TerminalTool {
 
     private static void cut(ServerLevel level, LevelGrid grid, CableLink c, Player player, InteractionHand hand,
                             Vec3 at) {
-        double amps = Math.abs(c.wire().current());
+        double amps = Math.abs(c.wire().current()), flaw = c.wire().flaw();
         grid.disconnect(c);
         if (!player.getAbilities().instabuild) {
             ItemStack refund = new ItemStack(VoltaicItems.spool(c.gauge()), VoltaicItems.spoolsFor(c.length()));
@@ -210,8 +213,8 @@ public class WireCutterItem extends Item implements TerminalTool {
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, sparks, 0.05, 0.05, 0.05, 0.4);
             level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.3f, 1.8f);
         }
-        message(player, Component.translatable("voltaic.wire_cutter.cut",
-            String.format(Locale.ROOT, "%.1f", c.length())), ChatFormatting.GRAY);
+        message(player, Component.translatable(flaw > BROKEN_OHMS ? "voltaic.wire_cutter.broken" : flaw > 0 ? "voltaic.wire_cutter.corroded"
+            : "voltaic.wire_cutter.cut", String.format(Locale.ROOT, "%.1f", c.length())), flaw > 0 ? ChatFormatting.GOLD : ChatFormatting.GRAY);
     }
 
     @Override

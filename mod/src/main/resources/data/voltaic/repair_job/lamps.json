@@ -1,0 +1,42 @@
+{
+  "grade": 1,
+  "facing": "north",
+  "pay": "voltaic:gameplay/repair_1",
+  "xp": 25,
+  "parts": {
+    "battery": {"at": [-1, -1, 0], "ends": {"+": 0, "-": 1}},
+    "fuse": {"at": [-2, 0, 0], "ends": {"line": 0, "load": 2}},
+    "switch": {"at": [-3, 0, 0], "ends": {"line": 0, "load": 2}},
+    "line": {"at": [-3, 2, -3], "ends": {"+": 0, "-": 1}},
+    "left": {"at": [3, 2, -4], "ends": {"+": 0, "-": 1}},
+    "right": {"at": [-7, 2, -4], "ends": {"+": 0, "-": 1}},
+    "shed": {"at": [-1, 1, -1], "ends": {"+": 0, "-": 1}}
+  },
+  "wires": [
+    ["battery.+", "fuse.line"],
+    ["fuse.load", "switch.load"],
+    ["switch.line", "line.+"],
+    ["battery.-", "line.-"],
+    ["line.+", "left.+"],
+    ["line.-", "left.-"],
+    ["line.+", "right.+"],
+    ["line.-", "right.-"],
+    ["line.+", "shed.+"],
+    ["line.-", "shed.-"]
+  ],
+  "checks": [
+    {"id": "left", "read": "light", "part": "left", "min": 0.6},
+    {"id": "right", "read": "light", "part": "right", "min": 0.6},
+    {"id": "shed", "read": "light", "part": "shed", "min": 0.6},
+    {"id": "fuse", "read": "amps", "part": "fuse", "min": 1.0, "max": 5.0}
+  ],
+  "faults": [
+    {"id": "fuse", "weight": 2, "acts": [{"do": "blow", "on": ["fuse"]}]},
+    {"id": "bulb", "weight": 2, "acts": [{"do": "burn", "on": ["left"]}]},
+    {"id": "socket", "weight": 1, "acts": [{"do": "state", "on": ["right"], "state": {"bulb": "none"}}]},
+    {"id": "span", "weight": 2, "acts": [{"do": "part", "on": ["line.+", "right.+"]}]},
+    {"id": "return", "weight": 2, "acts": [{"do": "part", "on": ["line.-", "left.-"]}]},
+    {"id": "joint", "weight": 2, "acts": [{"do": "corrode", "on": ["battery.+", "fuse.line"], "amount": 110.0}]},
+    {"id": "cut", "weight": 1, "acts": [{"do": "cut", "on": ["fuse.load", "switch.load"]}]}
+  ]
+}

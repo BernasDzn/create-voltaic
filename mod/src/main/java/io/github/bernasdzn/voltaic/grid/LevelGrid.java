@@ -359,6 +359,16 @@ public final class LevelGrid extends SavedData {
         return link;
     }
 
+    /**
+     * Spoils a wire that looks sound from outside: corroded under its lug, or broken inside the insulation.
+     * Only a meter tells, and only a new wire helps.
+     */
+    public void spoil(CableLink link, double ohms) {
+        grid.beginTick();
+        link.wire().setFlaw(ohms);
+        setDirty();
+    }
+
     /** Busbar resistance comes from a short length of heavy cable. */
     public static final double BUSBAR_LENGTH = 0.5;
 
@@ -762,6 +772,9 @@ public final class LevelGrid extends SavedData {
             ct.putDouble("Length", c.length());
             ct.putBoolean("Busbar", c.busbar());
             ct.putDouble("Temp", c.wire().temperatureC());
+            if (c.wire().flaw() > 0) {
+                ct.putDouble("Flaw", c.wire().flaw());
+            }
             // the grid ends, which differ from the block ends for two-device blocks
             ct.putLong("DevA", c.wire().a().device());
             ct.putInt("DevTermA", c.wire().a().index());
@@ -823,6 +836,9 @@ public final class LevelGrid extends SavedData {
                 Connection wire = lg.grid.connect(new Terminal(ct.getLong("DevA"), ct.getInt("DevTermA")),
                     new Terminal(ct.getLong("DevB"), ct.getInt("DevTermB")), gauge, len);
                 restoreTemp(wire, ct.getDouble("Temp"));
+                if (ct.getDouble("Flaw") > 0) {
+                    wire.setFlaw(ct.getDouble("Flaw"));
+                }
                 lg.putUp(new CableLink(ct.getLong("A"), ct.getInt("TermA"), ct.getLong("B"), ct.getInt("TermB"),
                     gauge, len, wire, ct.getBoolean("Busbar")));
             } catch (IllegalArgumentException e) {

@@ -1,0 +1,11 @@
+{
+  "after": [],
+  "fixes": {
+    "bulb": ["use lamp voltaic:lamp_bulb_120v_100w"],
+    "fire": ["use fire minecraft:flint_and_steel", "wait 2400", "use fuse voltaic:fuse"],
+    "supply": ["rewire pile.+ flasher.VCC"],
+    "mast": ["rewire flasher.LAMP top.-"],
+    "common": ["rewire battery.- flasher.GND"],
+    "igbt": ["mend flasher 8"]
+  }
+}

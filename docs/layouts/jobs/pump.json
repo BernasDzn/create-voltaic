@@ -1,0 +1,16 @@
+{
+  "after": [
+    "use switch",
+    "wait 200",
+    "use switch"
+  ],
+  "fixes": {
+    "fuse": ["use fuse voltaic:fuse"],
+    "coil": ["rewire switch.load contactor.+"],
+    "coil_return": ["rewire contactor.- battery.-"],
+    "field": ["rewire motor.a+ motor.f+", "use fuse voltaic:fuse"],
+    "welded": ["sneak contactor", "wait 200", "use switch"],
+    "joint": ["rewire contactor.load motor.a+"],
+    "cog": ["place cog create:cogwheel axis=x"]
+  }
+}

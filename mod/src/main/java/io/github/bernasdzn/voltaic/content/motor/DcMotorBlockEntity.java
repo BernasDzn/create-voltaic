@@ -121,12 +121,9 @@ public class DcMotorBlockEntity extends GeneratingKineticBlockEntity implements 
         shuntLinked = motor.isShuntLinked();
         rheostat = (float) motor.rheostat();
 
-        MotorSpeedFollower follower =
-            new MotorSpeedFollower(motor, DcMotorBlock.RATED_CURRENT, DcMotorBlock.NO_LOAD_FRACTION);
-        follower.setTarget(target);
         double loadFraction = capacity > 0 ? stress / capacity : 0;
         int max = AllConfigs.server().kinetics.maxRotationSpeed.get();
-        target = (float) Math.max(-max, Math.min(max, follower.update(loadFraction)));
+        target = (float) Math.max(-max, Math.min(max, follow(motor, target, loadFraction)));
         // No current at all means the supply is gone (even friction draws a few percent of the
         // rating). The follower would read the motor's own back-EMF as its supply and hold the
         // shaft at speed forever, so stop it instead.
@@ -154,6 +151,20 @@ public class DcMotorBlockEntity extends GeneratingKineticBlockEntity implements 
         } else if (news.due()) {
             sendData();
         }
+    }
+
+    /** The speed a motor goes to, a tick after it went to {@code before}. */
+    public static double follow(WoundDcMachineDevice motor, double before, double loadFraction) {
+        MotorSpeedFollower follower = new MotorSpeedFollower(motor, DcMotorBlock.RATED_CURRENT, DcMotorBlock.NO_LOAD_FRACTION);
+        follower.setTarget(before);
+        double next = follower.update(loadFraction);
+        // One that gives current instead of taking it has lost its supply, and feeds what else hangs on its wires
+        // by its own momentum: that runs down.
+        if (motor.voltage() * motor.current() < 0) {
+            double left = Math.max(0, Math.abs(before) - 0.05 * motor.runDown(before, loadFraction));
+            next = Math.copySign(Math.min(Math.abs(next), left), next);
+        }
+        return next;
     }
 
     @Override

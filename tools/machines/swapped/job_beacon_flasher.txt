@@ -1,0 +1,12 @@
+1a2a50f5d876268eedeb127ee09032ea
+gnd c beat vcc v c d vcc
+d vcc
+d c
+c gnd
+v gnd
+g beat
+g gnd
+g gnd
+g lamp gnd
+l gnd
+l beat

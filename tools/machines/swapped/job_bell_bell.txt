@@ -1,0 +1,13 @@
+574919f70362437024cdbdcda1f36d06
+gnd c beat ring v c d vcc
+d vcc
+c d
+c gnd
+gnd v
+ring gnd
+b coil gnd
+b beat
+vcc coil
+coil vcc
+l coil
+vcc l

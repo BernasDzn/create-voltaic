@@ -1,0 +1,11 @@
+{
+  "after": [],
+  "fixes": {
+    "span": ["rewire pole1.+ pole2.+"],
+    "return": ["rewire pole2.- pole3.-"],
+    "joint": ["rewire pole3.+ far.+"],
+    "fallen": ["wire hut.- pole1.-"],
+    "short": ["cut pole2.+ pole2.-", "use fuse voltaic:fuse"],
+    "bulb": ["rewire hut.+ pole1.+", "use lamp voltaic:lamp_bulb_120v_100w"]
+  }
+}

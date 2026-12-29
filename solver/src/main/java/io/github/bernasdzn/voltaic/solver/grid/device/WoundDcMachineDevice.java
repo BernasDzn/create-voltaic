@@ -168,6 +168,15 @@ public class WoundDcMachineDevice extends TwoTerminalDevice<WoundDcMachine> impl
         return coasting;
     }
 
+    /**
+     * How fast a rotor that nothing drives slows down from {@code rpm}, RPM a second: by what its current brakes it with,
+     * by friction, and by a load of {@code loadFraction} of the rated torque.
+     */
+    public double runDown(double rpm, double loadFraction) {
+        double braking = Math.abs(torque) / (rating.k() * rating.amps()) + FRICTION * Math.abs(rpm) / rating.rpm() + loadFraction;
+        return rating.rpm() * braking / (2 * INERTIA_SECONDS);
+    }
+
     private void turn(double rpm) {
         this.rpm = rpm;
         if (element != null) {

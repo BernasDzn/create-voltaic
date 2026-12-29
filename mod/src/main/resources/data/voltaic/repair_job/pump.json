@@ -1,0 +1,44 @@
+{
+  "grade": 2,
+  "facing": "north",
+  "pay": "voltaic:gameplay/repair_2",
+  "xp": 60,
+  "parts": {
+    "motor": {"at": [-2, -1, -4], "ends": {"a+": 0, "a-": 1, "f+": 2, "f-": 3, "earth": 4}},
+    "battery": {"at": [-1, -1, 0], "ends": {"+": 0, "-": 1}},
+    "fuse": {"at": [-2, 0, 0], "ends": {"line": 0, "load": 2}},
+    "contactor": {"at": [-3, 0, 0], "ends": {"+": 0, "-": 1, "line": 2, "load": 4}},
+    "switch": {"at": [-5, 0, 0], "ends": {"line": 0, "load": 2}},
+    "lamp": {"at": [-3, 1, -1], "ends": {"+": 0, "-": 1}},
+    "cog": {"at": [-3, -1, -4]},
+    "pump": {"at": [-3, -1, -5]}
+  },
+  "wires": [
+    ["battery.+", "fuse.line"],
+    ["fuse.load", "contactor.line"],
+    ["contactor.load", "motor.a+"],
+    ["motor.a+", "motor.f+"],
+    ["motor.f-", "motor.a-"],
+    ["battery.-", "motor.a-"],
+    ["contactor.line", "switch.line"],
+    ["switch.load", "contactor.+"],
+    ["contactor.-", "battery.-"],
+    ["contactor.load", "lamp.+"],
+    ["lamp.-", "battery.-"]
+  ],
+  "checks": [
+    {"id": "pump", "read": "rpm", "part": "pump", "min": 60},
+    {"id": "stops", "read": "rpm", "part": "pump", "max": 2, "seen": 1200},
+    {"id": "lamp", "read": "light", "part": "lamp", "min": 0.6},
+    {"id": "fuse", "read": "amps", "part": "fuse", "min": 1.0, "max": 40.0}
+  ],
+  "faults": [
+    {"id": "fuse", "weight": 2, "acts": [{"do": "blow", "on": ["fuse"]}]},
+    {"id": "coil", "weight": 2, "acts": [{"do": "part", "on": ["switch.load", "contactor.+"]}]},
+    {"id": "coil_return", "weight": 2, "acts": [{"do": "part", "on": ["contactor.-", "battery.-"]}]},
+    {"id": "field", "weight": 2, "acts": [{"do": "part", "on": ["motor.a+", "motor.f+"]}, {"do": "blow", "on": ["fuse"]}]},
+    {"id": "welded", "weight": 2, "acts": [{"do": "weld", "on": ["contactor"]}, {"do": "state", "on": ["switch"], "state": {"open": "true"}}]},
+    {"id": "joint", "weight": 2, "acts": [{"do": "corrode", "on": ["contactor.load", "motor.a+"], "amount": 30.0}]},
+    {"id": "cog", "weight": 2, "acts": [{"do": "remove", "on": ["cog"]}]}
+  ]
+}

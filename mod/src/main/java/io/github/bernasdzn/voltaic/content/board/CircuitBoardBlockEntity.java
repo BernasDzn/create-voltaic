@@ -525,6 +525,23 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         return false;
     }
 
+    /** Breaks part {@code index} of the design as it breaks in life: open or shorted, for a hand to replace. Whether it can break. */
+    public boolean failPart(int index) {
+        BoardDesign d = design();
+        if (d == null || index < 0 || index >= failed.length || !(GridBlockEntityHelper.device(this) instanceof BoardDevice device)) {
+            return false;
+        }
+        int made = madeIndex(device, index);
+        if (made < 0 || !device.board().partHasState(made)) {
+            return false;
+        }
+        failed[index] = true;
+        pushPartStates();
+        setChanged();
+        sendIndicators();
+        return true;
+    }
+
     /** Creative: puts a burnt board and its failed parts back as they were made. */
     private InteractionResult repair(Player player) {
         if (level.isClientSide) {
