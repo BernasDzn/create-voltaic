@@ -19,6 +19,7 @@ package io.github.bernasdzn.voltaic.content.dynamo;
 
 import io.github.bernasdzn.voltaic.grid.ReadingNews;
 import io.github.bernasdzn.voltaic.grid.Readout;
+import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
@@ -35,6 +36,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class DynamoBlockEntity extends KineticBlockEntity implements Readout {
+    /** Below this speed the shunt field never catches, and there is only a volt or two of residual magnetism. */
+    private static final int BUILDS_UP_RPM = 80;
+
     private final ReadingNews news = new ReadingNews(this, 10);
     /** Stress impact in SU per RPM, derived from the electrical load. */
     private float impact;
@@ -46,6 +50,8 @@ public class DynamoBlockEntity extends KineticBlockEntity implements Readout {
     private float flux;
     private boolean shuntLinked = true;
     private float rheostat = 1;
+    private boolean slipping;
+    private float rotorRpm;
 
     public DynamoBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -66,7 +72,15 @@ public class DynamoBlockEntity extends KineticBlockEntity implements Readout {
         if (!(LevelGrid.get(serverLevel).device(worldPosition) instanceof WoundDcMachineDevice dynamo)) {
             return;
         }
-        dynamo.setRpm(getSpeed());
+        // The brush gear rocks over with the shaft, as on a train-lighting dynamo: whichever way it is
+        // turned, + stays + and the field helps the magnetism left in the iron instead of killing it.
+        // The belt gives no more than the kinetic network has to spare. Past that it slips: the voltage
+        // sags, where a stalled shaft would hold the rotor still, a dead short across any battery.
+        float rpm = Math.abs(getTheoreticalSpeed());
+        float spare = IRotate.StressImpact.isEnabled() ? 0.999f * capacity - (stress - impact * rpm) : Float.POSITIVE_INFINITY;
+        boolean turning = getSpeed() != 0;
+        // A shaft at rest leaves the rotor free, and a battery then turns it as an idling motor.
+        dynamo.drive(turning ? rpm : 0, turning ? Math.max(0, spare) * Units.WATTS_PER_SU / (rpm * Units.RPM_TO_RAD_PER_SEC) : 0);
         voltage = (float) dynamo.voltage();
         current = (float) -dynamo.current(); // positive while generating
         fieldAmps = (float) dynamo.fieldCurrent();
@@ -75,8 +89,13 @@ public class DynamoBlockEntity extends KineticBlockEntity implements Readout {
         rheostat = (float) dynamo.rheostat();
 
         // stress (SU) = impact x RPM, and 1 SU stands for Units.WATTS_PER_SU watts of shaft power
-        float newImpact = (float) (Math.abs(dynamo.torque()) * Units.RPM_TO_RAD_PER_SEC / Units.WATTS_PER_SU);
-        if (Math.abs(newImpact - impact) > Math.max(0.05f * impact, 0.01f)) {
+        float newImpact = (float) (dynamo.shaftLoad() * Units.RPM_TO_RAD_PER_SEC / Units.WATTS_PER_SU);
+        slipping = turning && dynamo.isSlipping() && Math.abs(dynamo.rpm()) < rpm;
+        rotorRpm = (float) Math.abs(dynamo.rpm());
+        if (!turning) {
+            newImpact = 0;
+        }
+        if (Math.abs(newImpact - impact) > Math.max(0.05f * impact, 0.01f) || newImpact < impact && impact * rpm > spare) {
             impact = newImpact;
             if (hasNetwork()) {
                 getOrCreateNetwork().updateStressFor(this, calculateStressApplied());
@@ -130,6 +149,8 @@ public class DynamoBlockEntity extends KineticBlockEntity implements Readout {
             tag.putFloat("Flux", flux);
             tag.putBoolean("Linked", shuntLinked);
             tag.putFloat("Rheostat", rheostat);
+            tag.putBoolean("Slipping", slipping);
+            tag.putFloat("Rotor", rotorRpm);
         }
     }
 
@@ -144,6 +165,8 @@ public class DynamoBlockEntity extends KineticBlockEntity implements Readout {
             flux = tag.getFloat("Flux");
             shuntLinked = tag.getBoolean("Linked");
             rheostat = tag.getFloat("Rheostat");
+            slipping = tag.getBoolean("Slipping");
+            rotorRpm = tag.getFloat("Rotor");
         }
     }
 
@@ -155,6 +178,13 @@ public class DynamoBlockEntity extends KineticBlockEntity implements Readout {
         if (getSpeed() == 0) {
             tooltip.add(Component.literal("     ").append(
                 Component.translatable("voltaic.goggles.not_turning").withStyle(ChatFormatting.DARK_GRAY)));
+        } else if (shuntLinked && Math.abs(getSpeed()) < BUILDS_UP_RPM && flux < 0.1f) {
+            tooltip.add(Component.literal("     ").append(
+                Component.translatable("voltaic.goggles.too_slow", BUILDS_UP_RPM).withStyle(ChatFormatting.GOLD)));
+        }
+        if (slipping) {
+            tooltip.add(Component.literal("     ").append(
+                Component.translatable("voltaic.goggles.slipping", Math.round(rotorRpm)).withStyle(ChatFormatting.GOLD)));
         }
         return true;
     }

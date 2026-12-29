@@ -545,6 +545,7 @@ public final class DeviceCodecs {
         t.putDouble("Tau", link.timeConstant());
         t.putDouble("Rating", link.contactRating());
         t.putBoolean("NC", link.contact().isNormallyClosed());
+        t.putBoolean("CutOut", link.contact().isCutOut());
         t.putBoolean("Picked", link.isPickedUp());
         t.putBoolean("Welded", link.contact().isWelded());
         t.putDouble("Heat", link.contact().heat());
@@ -557,6 +558,7 @@ public final class DeviceCodecs {
         if (link == null) {
             link = new RelayLink(coil, t.getLong("ContactId"), t.getDouble("CoilV"), t.getDouble("CoilW"),
                 t.getDouble("Tau"), t.getDouble("Rating"), t.getBoolean("NC"));
+            link.contact().setCutOut(t.getBoolean("CutOut"));
             link.contact().restore(t.getBoolean("Welded"), t.getDouble("Heat"));
             link.restorePickedUp(t.getBoolean("Picked"));
             PENDING_RELAYS.put(coil, link);

@@ -178,7 +178,9 @@ public class LampBlock extends Block implements IBE<LampBlockEntity>, Electrical
         if (device instanceof LampDevice lamp) {
             lamp.restoreWear(wear);
         }
-        LevelGrid.get(level).replaceDevice(device);
+        LevelGrid grid = LevelGrid.get(level);
+        grid.ensureDevice(pos, fresh); // a socket set down this very tick has none yet
+        grid.replaceDevice(device);
     }
 
     @Override

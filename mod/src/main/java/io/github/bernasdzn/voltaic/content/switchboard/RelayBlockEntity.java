@@ -67,6 +67,7 @@ public class RelayBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
             if (coil.link().contact().isNormallyClosed() != nc) {
                 coil.link().contact().setNormallyClosed(nc);
             }
+            coil.link().contact().setCutOut(getBlockState().getValue(RelayBlock.CUT_OUT));
         }
     }
 
@@ -184,7 +185,8 @@ public class RelayBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
                 : "voltaic.goggles.switch_open")
             .withStyle(welded ? ChatFormatting.RED : contactClosed ? ChatFormatting.GREEN : ChatFormatting.GRAY))
             .append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
-            .append(Component.translatable(nc ? "voltaic.goggles.relay_nc" : "voltaic.goggles.relay_no")
+            .append(Component.translatable(state.getValue(RelayBlock.CUT_OUT) ? "voltaic.goggles.relay_cut_out"
+                : nc ? "voltaic.goggles.relay_nc" : "voltaic.goggles.relay_no")
                 .withStyle(ChatFormatting.GRAY)));
         tooltip.add(Component.literal("     ").append(Component.translatable("voltaic.goggles.relay_contact",
             Units.si(Math.abs(contactCurrent), "A"), Units.si(contactRating, "A"),

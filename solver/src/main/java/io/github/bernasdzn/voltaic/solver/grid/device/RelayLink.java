@@ -41,6 +41,10 @@ import io.github.bernasdzn.voltaic.solver.grid.Signal;
  * The armature picks up when the coil current reaches {@link #PICKUP} of its rated
  * current and drops out below {@link #DROPOUT}, so a relay does not chatter on a
  * sagging supply.
+ * <p>
+ * Set as a cut-out, for a dynamo that charges a battery, the contact also minds which way the power
+ * goes: it closes only once the line side stands above the load side, and a small current the wrong
+ * way opens it again, as the differential cut-outs of aircraft and train-lighting dynamos did.
  */
 public final class RelayLink {
     /** Fraction of the rated coil current at which the armature pulls in. */
@@ -51,6 +55,11 @@ public final class RelayLink {
     public static final double WELD_SECONDS = 10;
     /** Cooling time constant of the contacts below their rating, in seconds. */
     public static final double COOLING_SECONDS = 3;
+
+    /** How far a cut-out's line must stand above its load before it closes, in volts. */
+    public static final double CUT_OUT_VOLTS = 0.5;
+    /** The current from load to line that opens a cut-out, in amps. */
+    public static final double CUT_OUT_AMPS = 0.5;
 
     private final double coilVoltage;
     private final double coilWatts;
@@ -179,9 +188,9 @@ public final class RelayLink {
         private void update() {
             double i = force;
             double rated = ratedCoilCurrent();
-            if (!pickedUp && i >= PICKUP * rated) {
+            if (!pickedUp && i >= PICKUP * rated && (!contact.cutOut || contact.lead > CUT_OUT_VOLTS)) {
                 pickedUp = true;
-            } else if (pickedUp && i < DROPOUT * rated) {
+            } else if (pickedUp && (i < DROPOUT * rated || contact.cutOut && contact.meanCurrent() < -CUT_OUT_AMPS)) {
                 pickedUp = false;
             }
         }
@@ -200,6 +209,8 @@ public final class RelayLink {
     /** The contact: an inline switch driven by the armature. */
     public final class Contact extends TwoTerminalDevice<Switch> {
         private boolean normallyClosed;
+        private boolean cutOut;
+        private double lead; // line over load, volts
         private boolean welded;
         private double heat;
 
@@ -225,6 +236,15 @@ public final class RelayLink {
         public void setNormallyClosed(boolean normallyClosed) {
             this.normallyClosed = normallyClosed;
             apply();
+        }
+
+        public boolean isCutOut() {
+            return cutOut;
+        }
+
+        /** Makes the contact a reverse-current cut-out (see {@link RelayLink}), or an ordinary one again. */
+        public void setCutOut(boolean cutOut) {
+            this.cutOut = cutOut;
         }
 
         /** Whether the contact is welded shut by overcurrent. */
@@ -271,6 +291,7 @@ public final class RelayLink {
         @Override
         protected void afterStep(double dt) {
             super.afterStep(dt);
+            lead = meter().voltage().mean();
             protect(dt);
         }
 

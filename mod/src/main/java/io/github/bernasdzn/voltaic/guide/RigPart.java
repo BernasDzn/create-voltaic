@@ -724,7 +724,8 @@ public final class RigPart {
                 rpm = motorTarget;
                 d.setRpm(rpm);
             }
-            case WoundDcMachineDevice d -> d.setRpm(rpm);
+            // as DynamoBlockEntity does: either way round, and free at rest
+            case WoundDcMachineDevice d -> d.drive(Math.abs(rpm), rpm == 0 ? 0 : Double.POSITIVE_INFINITY);
             case AlternatorDevice d -> d.setRpm(rpm);
             case InductionMotorDevice d -> {
                 // a shaft that stands still turns nothing, so the machine starts without its load

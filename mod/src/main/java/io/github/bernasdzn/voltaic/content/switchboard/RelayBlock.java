@@ -67,8 +67,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * circuits, so a small 120 V push-button circuit can switch a 2400 V line, over any length of
  * cable and through unloaded chunks.
  * <p>
- * Hold and drag on it to rewire the contact between normally open and normally
- * closed. Sneak-use dresses a contact that overcurrent has welded shut. While the armature is
+ * Hold and drag on it to set the contact: normally open, normally closed, or a cut-out that
+ * lets no current back. Sneak-use dresses a contact that overcurrent has welded shut. While the armature is
  * pulled in the relay gives a redstone signal, and a comparator reads the coil current.
  */
 public class RelayBlock extends Block implements IBE<RelayBlockEntity>, ElectricalBlock, PlacedBlock,
@@ -79,6 +79,8 @@ public class RelayBlock extends Block implements IBE<RelayBlockEntity>, Electric
     /** The armature is pulled in. */
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
     public static final BooleanProperty NORMALLY_CLOSED = BooleanProperty.create("normally_closed");
+    /** The contact opens when current flows back through it, for a dynamo that charges a battery. */
+    public static final BooleanProperty CUT_OUT = BooleanProperty.create("cut_out");
 
     /**
      * @param coilVoltage rated coil voltage, DC
@@ -106,7 +108,7 @@ public class RelayBlock extends Block implements IBE<RelayBlockEntity>, Electric
         this.shapes = kind.heavy() ? new Placement.ShapeCache(Placement.SURFACE, new double[] {1, 0, 6, 15, 16, 16})
             : new Placement.ShapeCache(Placement.SURFACE, new double[] {2, 1, 8, 14, 15, 16});
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(FACE, AttachFace.WALL).setValue(POWERED, false)
-            .setValue(NORMALLY_CLOSED, false));
+            .setValue(NORMALLY_CLOSED, false).setValue(CUT_OUT, false));
     }
 
     public static RelayBlock relay(Properties properties) {
@@ -123,7 +125,7 @@ public class RelayBlock extends Block implements IBE<RelayBlockEntity>, Electric
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, FACE, POWERED, NORMALLY_CLOSED);
+        builder.add(FACING, FACE, POWERED, NORMALLY_CLOSED, CUT_OUT);
     }
 
     @Override
@@ -182,15 +184,16 @@ public class RelayBlock extends Block implements IBE<RelayBlockEntity>, Electric
     @Override
     public Dial dial(BlockState state, Level level, BlockPos pos, int part) {
         return getBlockEntityOptional(level, pos).filter(be -> !be.welded()).map(be -> Dial.onRelease(
-            Tunable.title("relay"), 1, state.getValue(NORMALLY_CLOSED) ? 1 : 0,
-            i -> Component.translatable(i == 1 ? "voltaic.tuning.relay.nc" : "voltaic.tuning.relay.no"))).orElse(null);
+            Tunable.title("relay"), 2, state.getValue(CUT_OUT) ? 2 : state.getValue(NORMALLY_CLOSED) ? 1 : 0,
+            i -> Component.translatable("voltaic.tuning.relay." + (i == 2 ? "cut_out" : i == 1 ? "nc" : "no")))).orElse(null);
     }
 
     @Override
     public void tune(BlockState state, ServerLevel level, BlockPos pos, int part, int step) {
         if (LevelGrid.get(level).device(pos) instanceof RelayLink.Coil coil && !coil.link().contact().isWelded()) {
             coil.link().contact().setNormallyClosed(step == 1);
-            level.setBlock(pos, state.setValue(NORMALLY_CLOSED, step == 1), Block.UPDATE_ALL);
+            coil.link().contact().setCutOut(step == 2);
+            level.setBlock(pos, state.setValue(NORMALLY_CLOSED, step == 1).setValue(CUT_OUT, step == 2), Block.UPDATE_ALL);
         }
     }
 
@@ -238,6 +241,7 @@ public class RelayBlock extends Block implements IBE<RelayBlockEntity>, Electric
     public Device[] createDevices(long id, long auxId, BlockState state) {
         RelayLink link = new RelayLink(id, auxId, kind.coilVoltage(), kind.coilWatts(), kind.timeConstant(),
             kind.contactRating(), state.getValue(NORMALLY_CLOSED));
+        link.contact().setCutOut(state.getValue(CUT_OUT));
         return new Device[] {link.coil(), link.contact()};
     }
 

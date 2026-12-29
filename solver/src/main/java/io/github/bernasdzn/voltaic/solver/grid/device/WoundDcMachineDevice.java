@@ -41,6 +41,8 @@ public class WoundDcMachineDevice extends TwoTerminalDevice<WoundDcMachine> impl
     public static final double WINDING_SHARE = 0.75;
     /** Energy in the rotor at rated speed over the rated power, seconds: how long it coasts. */
     private static final double INERTIA_SECONDS = 2;
+    /** The same for a rotor on a slipping belt: light, so that it finds its speed within seconds even on a small wheel. */
+    private static final double BELT_INERTIA_SECONDS = 0.25;
     /** Bearing and brush friction at rated speed, as a share of the rated torque. */
     private static final double FRICTION = 0.04;
     /** The links joining the field to the armature, ohms. */
@@ -86,6 +88,9 @@ public class WoundDcMachineDevice extends TwoTerminalDevice<WoundDcMachine> impl
     private final WoundDcMachine.State state = new WoundDcMachine.State();
     private double rpm;
     private boolean coasting;
+    /** Speed of the shaft that drives the rotor, and the most torque it can give or hold. */
+    private double shaftRpm;
+    private double shaftTorque = Double.POSITIVE_INFINITY;
     private boolean shuntLinked = true;
     private double rheostat = 1;
     private Resistor rheostatElement;
@@ -115,7 +120,39 @@ public class WoundDcMachineDevice extends TwoTerminalDevice<WoundDcMachine> impl
     /** The shaft turns at {@code rpm}, whatever that takes. */
     public void setRpm(double rpm) {
         coasting = false;
+        shaftRpm = rpm;
+        shaftTorque = Double.POSITIVE_INFINITY;
         turn(rpm);
+    }
+
+    /**
+     * The shaft turns at {@code rpm} and can put no more than {@code maxTorque} N&middot;m on the rotor. Asked for
+     * more, the belt slips: the rotor slows down until the load takes what the shaft has, as a small water wheel
+     * would. It slips the other way too, when a battery drives the machine harder than the shaft can hold it.
+     */
+    public void drive(double rpm, double maxTorque) {
+        coasting = false;
+        shaftTorque = Math.max(0, maxTorque);
+        // a rotor in step with its shaft stays in step while the shaft has torque to spare
+        boolean inStep = this.rpm == shaftRpm && shaftRpm != 0 && rpm != 0 && Math.abs(torque) <= shaftTorque;
+        shaftRpm = rpm;
+        if (inStep) {
+            turn(rpm);
+        }
+    }
+
+    /** Whether the rotor lags or outruns its shaft (see {@link #drive}). */
+    public boolean isSlipping() {
+        return !coasting && rpm != shaftRpm;
+    }
+
+    /** Torque the machine takes from its shaft, N&middot;m: none while something electrical drives it. */
+    public double shaftLoad() {
+        if (coasting) {
+            return 0;
+        }
+        return isSlipping() ? Math.abs(rpm) < Math.abs(shaftRpm) ? shaftTorque : 0
+            : Math.min(shaftTorque, Math.max(0, -torque * Math.signum(rpm)));
     }
 
     /**
@@ -201,7 +238,24 @@ public class WoundDcMachineDevice extends TwoTerminalDevice<WoundDcMachine> impl
             double speed = rpm / rating.rpm();
             double accelerating = torque / (rating.k() * rating.amps()) - FRICTION * speed;
             turn(rpm + rating.rpm() * dt * accelerating / (2 * INERTIA_SECONDS));
+        } else if (rpm != shaftRpm || Math.abs(torque) > shaftTorque) {
+            slip(dt);
         }
+    }
+
+    /** One step of a rotor whose belt slips, at the torque the shaft has. */
+    private void slip(double dt) {
+        double ratedTorque = rating.k() * rating.amps();
+        double pull = Math.min(shaftTorque, 10 * ratedTorque) / ratedTorque;
+        double gap = shaftRpm - rpm;
+        // (friction is left out while the shaft leads, as it is when they turn in step)
+        double own = torque / ratedTorque - (Math.abs(rpm) > Math.abs(shaftRpm) ? FRICTION * rpm / rating.rpm() : 0);
+        double belt = gap != 0 ? Math.signum(gap) * pull : -Math.signum(own) * pull;
+        // the machine's own torque falls steeply with speed: reckoned with, or a long step overshoots
+        double steep = flux * flux / rating.copperLoss();
+        double next = rpm + rating.rpm() * dt * (own + belt) / (2 * BELT_INERTIA_SECONDS + dt * steep);
+        boolean caughtUp = gap != 0 && (shaftRpm - next) * gap <= 0;
+        turn(caughtUp ? shaftRpm : next);
     }
 
     /** Field current at the end of the last tick, amps. */
