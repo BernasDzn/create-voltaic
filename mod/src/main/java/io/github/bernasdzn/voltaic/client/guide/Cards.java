@@ -94,7 +94,11 @@ final class Cards extends Element {
             if (!k.icon.isEmpty()) {
                 c.item(k.icon, cx + 6, cy + (tall - 16) / 2);
             }
-            c.text(c.fit(k.title, wide - 34), cx + 28, cy + 6, over ? Look.BRIGHT : Look.BRASS);
+            boolean done = Words.done(k.page);
+            c.text(c.fit(k.title, wide - (done ? 50 : 34)), cx + 28, cy + 6, over ? Look.BRIGHT : Look.BRASS);
+            if (done) {
+                c.icon("check", cx + wide - 18, cy + 3, Look.GOOD);
+            }
             for (int l = 0; l < k.text.size(); l++) {
                 c.text(k.text.get(l), cx + 28, cy + 18 + l * 10, over ? Look.TEXT : Look.DIM);
             }

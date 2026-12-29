@@ -24,6 +24,27 @@ final class TestCleanup {
         info.addListener(new Cleaner(h, absolutePos.immutable()));
     }
 
+    /** Runs {@code what} when the test passes, fails or times out. */
+    static void runOnFinish(GameTestHelper h, Runnable what) {
+        ((GameTestHelperAccessor) h).getTestInfo().addListener(new GameTestListener() {
+            @Override
+            public void testStructureLoaded(GameTestInfo info) {}
+
+            @Override
+            public void testPassed(GameTestInfo info, GameTestRunner runner) {
+                what.run();
+            }
+
+            @Override
+            public void testFailed(GameTestInfo info, GameTestRunner runner) {
+                what.run();
+            }
+
+            @Override
+            public void testAddedForRerun(GameTestInfo old, GameTestInfo copy, GameTestRunner runner) {}
+        });
+    }
+
     private static final class Cleaner implements GameTestListener {
         private final GameTestHelper h;
         private final List<BlockPos> positions = new ArrayList<>();

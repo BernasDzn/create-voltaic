@@ -1,0 +1,24 @@
+{
+  "parent": "voltaic:challenges/root",
+  "display": {
+    "icon": {
+      "id": "voltaic:dc_motor"
+    },
+    "title": {
+      "translate": "challenge.voltaic.motor"
+    },
+    "description": {
+      "translate": "challenge.voltaic.motor.goal"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 30
+  },
+  "sends_telemetry_event": false
+}

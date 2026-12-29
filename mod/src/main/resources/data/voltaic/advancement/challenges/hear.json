@@ -1,0 +1,24 @@
+{
+  "parent": "voltaic:challenges/carrier",
+  "display": {
+    "icon": {
+      "id": "voltaic:headphones"
+    },
+    "title": {
+      "translate": "challenge.voltaic.hear"
+    },
+    "description": {
+      "translate": "challenge.voltaic.hear.goal"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 70
+  },
+  "sends_telemetry_event": false
+}

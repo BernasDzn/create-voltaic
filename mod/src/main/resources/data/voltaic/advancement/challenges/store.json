@@ -1,0 +1,24 @@
+{
+  "parent": "voltaic:challenges/motor",
+  "display": {
+    "icon": {
+      "id": "voltaic:lead_acid_battery"
+    },
+    "title": {
+      "translate": "challenge.voltaic.store"
+    },
+    "description": {
+      "translate": "challenge.voltaic.store.goal"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 40
+  },
+  "sends_telemetry_event": false
+}

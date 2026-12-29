@@ -20,6 +20,7 @@ package io.github.bernasdzn.voltaic.grid;
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.VoltaicConfig;
 import io.github.bernasdzn.voltaic.VoltaicItems;
+import io.github.bernasdzn.voltaic.content.challenge.Challenges;
 import io.github.bernasdzn.voltaic.network.CableHeatPayload;
 import io.github.bernasdzn.voltaic.network.CableNewsPayload;
 import io.github.bernasdzn.voltaic.network.CableSyncPayload;
@@ -561,6 +562,7 @@ public final class LevelGrid extends SavedData {
         if (look != null) {
             look.run();
         }
+        Challenges.look(level, this);
         if (!grid.devices().isEmpty()) {
             boards.endTick(TICK_SECONDS, BOARDS, spareNanos - (System.nanoTime() - t0));
         }

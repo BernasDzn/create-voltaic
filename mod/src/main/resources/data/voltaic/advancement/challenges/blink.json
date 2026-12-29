@@ -1,0 +1,24 @@
+{
+  "parent": "voltaic:challenges/board",
+  "display": {
+    "icon": {
+      "id": "voltaic:timer_chip"
+    },
+    "title": {
+      "translate": "challenge.voltaic.blink"
+    },
+    "description": {
+      "translate": "challenge.voltaic.blink.goal"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 40
+  },
+  "sends_telemetry_event": false
+}

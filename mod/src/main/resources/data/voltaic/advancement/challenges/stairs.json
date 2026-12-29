@@ -1,0 +1,24 @@
+{
+  "parent": "voltaic:challenges/blink",
+  "display": {
+    "icon": {
+      "id": "voltaic:slide_switch"
+    },
+    "title": {
+      "translate": "challenge.voltaic.stairs"
+    },
+    "description": {
+      "translate": "challenge.voltaic.stairs.goal"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 50
+  },
+  "sends_telemetry_event": false
+}

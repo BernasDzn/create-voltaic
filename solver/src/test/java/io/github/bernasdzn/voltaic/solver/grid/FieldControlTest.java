@@ -80,6 +80,41 @@ class FieldControlTest {
         assertTrue(avr.travel() > 0.05 && avr.travel() < 0.95, "regulating, not on a stop: " + avr.travel());
     }
 
+    /** Once it has settled the volts stand still, at any speed and load: the pile doesn't swing from stop to stop. */
+    @Test
+    void regulatorDoesNotHunt() {
+        StringBuilder wrong = new StringBuilder();
+        for (double rpm : new double[] {128, 140, 150, 180}) {
+            for (double ohms : new double[] {6, 7, 14, 30, 300}) {
+                ElectricalGrid g = new ElectricalGrid();
+                WoundDcMachineDevice dynamo = new WoundDcMachineDevice(1, WoundDcMachineTest.DYNAMO);
+                VoltageRegulatorDevice avr = new VoltageRegulatorDevice(2, 115);
+                ResistorDevice load = new ResistorDevice(3, ohms);
+                g.addDevice(dynamo);
+                g.addDevice(avr);
+                g.addDevice(load);
+                regulated(g, dynamo, avr);
+                g.connectPorts(1, 0, 3, 0, Wire.Gauge.HEAVY, 1);
+                dynamo.setRpm(rpm);
+                double most = 0;
+                for (int i = 0; i < 300; i++) {
+                    g.tick(DT);
+                    most = Math.max(most, dynamo.voltage());
+                }
+                double low = 1e9, high = 0;
+                for (int i = 0; i < 60; i++) {
+                    g.tick(DT);
+                    low = Math.min(low, dynamo.voltage());
+                    high = Math.max(high, dynamo.voltage());
+                }
+                if (high - low > 1 || Math.abs(high - 115) > 4 || most > 125) {
+                    wrong.append(String.format("%.0f RPM, %.0f ohm: %.1f to %.1f V, at most %.1f; ", rpm, ohms, low, high, most));
+                }
+            }
+        }
+        assertEquals("", wrong.toString());
+    }
+
     @Test
     void unregulatedShuntDynamoSagsUnderLoad() {
         ElectricalGrid g = new ElectricalGrid();

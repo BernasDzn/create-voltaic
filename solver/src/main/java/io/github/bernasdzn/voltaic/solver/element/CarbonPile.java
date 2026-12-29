@@ -36,6 +36,10 @@ import io.github.bernasdzn.voltaic.solver.Stamper;
  * when the coil carries {@code pullAmps}; the spring's rise over the stroke is
  * {@code springRise} of that pull, which sets how far the voltage may wander from its
  * setting between full field and none (about half of it).
+ *
+ * <p>Alone, such a loop hunts: the field and the sensing coil both lag, and by the time the coil has felt a change the
+ * pile has long overdone it. So, as on real regulators, a second winding on the armature is fed from the field through a
+ * small transformer. It feels only changes, at once, and holds back the armature that causes them.
  */
 public class CarbonPile extends Element {
     /** Armature state kept by the device across rebuilds. */
@@ -43,10 +47,14 @@ public class CarbonPile extends Element {
         /** Travel: 0 squeezed (least resistance) to 1 released. */
         public double travel = 0;
         public double velocity;
+        /** The field current as it was over the last half second, amps: what the steadying winding compares with. */
+        double field = Double.NaN;
     }
 
     /** Longest step for the mechanism's integration, seconds. */
     private static final double MECH_STEP = 5e-4;
+    /** The steadying winding: its transformer's time constant, how hard it pulls against the coil, and where it saturates. */
+    private static final double STEADY_SECONDS = 0.5, STEADY_PULL = 0.6, STEADY_MOST = 0.1;
 
     private final double rMin;
     private final double rMax;
@@ -117,7 +125,10 @@ public class CarbonPile extends Element {
 
     @Override
     protected void stepFinished(double dt) {
-        double i = coil.current();
+        double field = Math.abs(current());
+        state.field = Double.isNaN(state.field) ? field : state.field + (field - state.field) * Math.min(1, dt / STEADY_SECONDS);
+        double change = state.field > 1e-6 ? (field - state.field) / state.field : 0;
+        double i = Math.abs(coil.current()) + pullAmps * Math.max(-STEADY_MOST, Math.min(STEADY_MOST, STEADY_PULL * change));
         double i0 = Double.isNaN(lastCoilCurrent) ? i : lastCoilCurrent;
         lastCoilCurrent = i;
         // the pull over the step, by the trapezoid rule

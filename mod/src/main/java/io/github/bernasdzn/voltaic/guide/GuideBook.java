@@ -139,7 +139,7 @@ public final class GuideBook {
         String name = null;
         StringBuilder text = new StringBuilder();
         List<Markdown.Node> nodes = new ArrayList<>(glossary.body);
-        nodes.add(new Markdown.Heading(3, "", ""));
+        nodes.add(new Markdown.Heading(3, "", "", false));
         for (Markdown.Node n : nodes) {
             if (n instanceof Markdown.Heading h) {
                 if (name != null) {

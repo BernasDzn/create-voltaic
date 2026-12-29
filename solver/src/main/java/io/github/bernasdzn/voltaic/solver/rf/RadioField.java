@@ -155,6 +155,31 @@ public final class RadioField {
             return pin;
         }
 
+        /** Whether there is a wire on its aerial post. */
+        public boolean hasAerial() {
+            return geometry != null;
+        }
+
+        /** Resistance of its earth, ohms. */
+        public double earthOhms() {
+            return earthResistance;
+        }
+
+        /** What its aerial radiates now, watts. Between advances only. */
+        public double radiatedWatts() {
+            return geometry == null ? 0 : aerial.radiatedPower();
+        }
+
+        /** Peak EMF the carrier of {@code other} induces in its aerial this tick, V; 0 if it doesn't hear that one. */
+        public double emfOf(Station other) {
+            for (Source s : sources) {
+                if (s.record == other.record) {
+                    return s.emf;
+                }
+            }
+            return 0;
+        }
+
         /** Peak EMF it heard at the start of this tick, V. */
         public double lastEmf() {
             return lastEmf;

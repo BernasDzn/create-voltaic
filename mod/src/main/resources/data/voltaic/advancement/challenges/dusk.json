@@ -1,0 +1,24 @@
+{
+  "parent": "voltaic:challenges/stairs",
+  "display": {
+    "icon": {
+      "id": "voltaic:photocell"
+    },
+    "title": {
+      "translate": "challenge.voltaic.dusk"
+    },
+    "description": {
+      "translate": "challenge.voltaic.dusk.goal"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 50
+  },
+  "sends_telemetry_event": false
+}

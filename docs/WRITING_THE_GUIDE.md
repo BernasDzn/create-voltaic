@@ -38,7 +38,7 @@ makes room for moving parts above the block.
 
 ## Text
 
-Headings (`##`), lists, tables, `**bold**`, `*italic*`, `` `code` ``, and callouts:
+Headings (`##`; `## ? Show me one` keeps what is under it folded away until it is clicked), lists, tables, `**bold**`, `*italic*`, `` `code` ``, and callouts:
 
 ```
 > [!TIP]
@@ -149,6 +149,14 @@ item: prepreg, copper_clad_board                      # recipes that make these
 ```cards
 pages: power/dynamo, power/battery                    # links to pages
 ```
+
+```challenge
+id: light                                             # a challenge's steps, ticked as the player's own circuits meet them
+```
+
+A challenge is a line in `content/challenge/Challenge.java`, a check in `Trials.java` or `RadioTrials.java`, its words and its
+advancement (both from `tools/challenges/texts.py`), and the page `challenges/<id>.md`, whose title is its name. Show its answer
+under a folded heading.
 
 A page with an `item:` or `part:` shows its recipes and what it is used in by itself, at the end,
 unless it has a `recipe` of its own.

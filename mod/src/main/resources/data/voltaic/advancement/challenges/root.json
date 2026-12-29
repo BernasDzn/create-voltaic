@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "voltaic:dynamo"
+    },
+    "title": {
+      "translate": "challenge.voltaic.root"
+    },
+    "description": {
+      "translate": "challenge.voltaic.root.goal"
+    },
+    "background": "minecraft:textures/block/copper_block.png",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

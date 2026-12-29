@@ -1,0 +1,24 @@
+{
+  "parent": "voltaic:challenges/store",
+  "display": {
+    "icon": {
+      "id": "voltaic:voltage_regulator"
+    },
+    "title": {
+      "translate": "challenge.voltaic.steady"
+    },
+    "description": {
+      "translate": "challenge.voltaic.steady.goal"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 50
+  },
+  "sends_telemetry_event": false
+}

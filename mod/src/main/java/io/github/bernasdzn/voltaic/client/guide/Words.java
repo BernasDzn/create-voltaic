@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.client.guide;
 
+import io.github.bernasdzn.voltaic.client.ClientChallenges;
 import io.github.bernasdzn.voltaic.client.board.DraftingTableScreen;
 import io.github.bernasdzn.voltaic.client.gui.Canvas;
 import io.github.bernasdzn.voltaic.guide.GuideBook;
@@ -126,6 +127,11 @@ final class Words {
         ResourceLocation id = p.icon.isEmpty() ? GuideBook.itemOf(p) : GuidePage.id(p.icon);
         Item item = id == null ? null : BuiltInRegistries.ITEM.get(id);
         return item == null ? ItemStack.EMPTY : new ItemStack(item);
+    }
+
+    /** Whether the page is of a challenge that the player has done. */
+    static boolean done(GuidePage p) {
+        return p.section.equals("challenges") && ClientChallenges.isDone(p.id.substring(p.id.indexOf('/') + 1));
     }
 
     /** The link in this style, or null. */

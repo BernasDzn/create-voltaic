@@ -1,0 +1,24 @@
+{
+  "parent": "voltaic:challenges/root",
+  "display": {
+    "icon": {
+      "id": "voltaic:triode"
+    },
+    "title": {
+      "translate": "challenge.voltaic.carrier"
+    },
+    "description": {
+      "translate": "challenge.voltaic.carrier.goal"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 60
+  },
+  "sends_telemetry_event": false
+}

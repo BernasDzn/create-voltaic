@@ -17,6 +17,8 @@
  */
 package io.github.bernasdzn.voltaic.client.guide;
 
+import io.github.bernasdzn.voltaic.client.ClientChallenges;
+import io.github.bernasdzn.voltaic.content.challenge.Challenge;
 import io.github.bernasdzn.voltaic.guide.GuideBook;
 import io.github.bernasdzn.voltaic.guide.GuideException;
 import io.github.bernasdzn.voltaic.guide.GuidePage;
@@ -144,6 +146,12 @@ final class PageMaker {
             out.add(new Cards(this, resume));
         }
         out.addAll(Prose.of(page.body, this));
+        Challenge next = ClientChallenges.next();
+        GuidePage challenge = next == null ? null : book.page("challenges/" + next.id());
+        if (challenge != null) {
+            head(out, "challenge");
+            out.add(new Cards(this, List.of(challenge)));
+        }
         List<GuidePage> pinned = GuideClient.state().pins().stream().map(book::page)
             .filter(java.util.Objects::nonNull).toList();
         if (!pinned.isEmpty()) {
@@ -234,6 +242,13 @@ final class PageMaker {
                 }
                 case "view" -> new Gallery(this, w.fields().list("block").stream().map(RigBench::state).toList());
                 case "machine" -> new MachineView(this, w.fields());
+                case "challenge" -> {
+                    Challenge challenge = Challenge.get(w.fields().get("id", ""));
+                    if (challenge == null) {
+                        throw new GuideException("line " + w.line() + ": there is no challenge '" + w.fields().get("id", "") + "'");
+                    }
+                    yield new ChallengeBox(this, challenge);
+                }
                 case "cards" -> new Cards(this, w.fields().list("pages").stream().map(book::page)
                     .filter(java.util.Objects::nonNull).toList());
                 default -> throw new GuideException("line " + w.line() + ": '" + w.type() + "'?");

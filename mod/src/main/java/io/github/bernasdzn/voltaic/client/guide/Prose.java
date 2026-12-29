@@ -87,11 +87,11 @@ final class Prose {
     }
 
     /** A heading: brass, with a rule under the larger ones. */
-    static final class Head extends Element {
+    static class Head extends Element {
         final String anchor;
         private final Component text;
         private final int level;
-        private Flow flow;
+        Flow flow;
 
         Head(Component text, int level, String anchor) {
             this.text = text.copy().withStyle(s -> s.withBold(true));
@@ -113,6 +113,47 @@ final class Prose {
                 c.fill(x, y + h - 3, w, 1, Look.LINE);
                 c.fill(x, y + h - 3, Math.min(w, flow.widest()), 1, 0xFF9E7A3E);
             }
+        }
+    }
+
+    /** A heading that keeps what is under it folded away until it is clicked: an answer one may want to find alone. */
+    static final class Fold extends Head {
+        private final List<Element> under = new ArrayList<>();
+        private boolean open;
+
+        Fold(Component text, String anchor) {
+            super(text, 2, anchor);
+        }
+
+        private void fold(Element e) {
+            under.add(e);
+            e.hidden = !open;
+        }
+
+        void open(boolean on) {
+            open = on;
+            under.forEach(e -> e.hidden = !on);
+            stale = true;
+        }
+
+        @Override
+        protected int layout(int width) {
+            return super.layout(width - 14);
+        }
+
+        @Override
+        void draw(Canvas c) {
+            boolean over = c.over(x, y, w, h);
+            c.icon(open ? "down" : "right", x - 2, y - 2, over ? Look.BRIGHT : Look.BRASS);
+            flow.draw(c, x + 14, y, over ? Look.BRIGHT : Look.BRASS);
+            c.fill(x, y + h - 3, w, 1, Look.LINE);
+        }
+
+        @Override
+        boolean click(double mx, double my, int button) {
+            Live.press();
+            open(!open);
+            return true;
         }
     }
 
@@ -376,6 +417,7 @@ final class Prose {
         List<Element> out = new ArrayList<>();
         for (Markdown.Node n : nodes) {
             out.add(switch (n) {
+                case Markdown.Heading t when t.folded() -> new Fold(Words.of(t.text()), t.anchor());
                 case Markdown.Heading t -> new Head(Words.of(t.text()), t.level(), t.anchor());
                 case Markdown.Paragraph t -> new Text(t.text(), Look.TEXT, maker::follow);
                 case Markdown.Item t -> new Bullet(t, maker::follow);
@@ -385,6 +427,14 @@ final class Prose {
                 case Markdown.Widget t -> maker.widget(t);
                 case Markdown.Rule t -> new Rule();
             });
+        }
+        Fold under = null;
+        for (Element e : out) {
+            if (e instanceof Head head && head.level <= 2) {
+                under = head instanceof Fold fold ? fold : null;
+            } else if (under != null) {
+                under.fold(e);
+            }
         }
         return out;
     }

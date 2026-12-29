@@ -33,8 +33,11 @@ public final class Markdown {
 
     public sealed interface Node permits Heading, Paragraph, Item, Table, Callout, Code, Widget, Rule {}
 
-    /** {@code anchor}: what a link {@code guide:page#anchor} names it by. */
-    public record Heading(int level, String text, String anchor) implements Node {}
+    /**
+     * {@code anchor}: what a link {@code guide:page#anchor} names it by. {@code folded}: what comes under it is hidden until
+     * the reader asks for it, written {@code ## ? Show me one}.
+     */
+    public record Heading(int level, String text, String anchor, boolean folded) implements Node {}
 
     public record Paragraph(String text) implements Node {}
 
@@ -55,9 +58,9 @@ public final class Markdown {
     public record Rule() implements Node {}
 
     /** Fenced block types that are widgets. */
-    public static final List<String> WIDGETS = List.of("demo", "rig", "curve", "recipe", "view", "machine", "cards");
+    public static final List<String> WIDGETS = List.of("demo", "rig", "curve", "recipe", "view", "machine", "cards", "challenge");
 
-    private static final Pattern HEADING = Pattern.compile("(#{1,4})\\s+(.*)");
+    private static final Pattern HEADING = Pattern.compile("(#{1,4})\\s+(\\?\\s+)?(.*)");
     private static final Pattern ITEM = Pattern.compile("(\\s*)([-*]|\\d+\\.)\\s+(.*)");
     private static final Pattern CALLOUT = Pattern.compile("\\[!(\\w+)]\\s*(.*)");
 
@@ -95,7 +98,7 @@ public final class Markdown {
             Matcher m = HEADING.matcher(t);
             if (m.matches()) {
                 flush(out, para);
-                out.add(new Heading(m.group(1).length(), m.group(2), anchor(Inline.plain(m.group(2)))));
+                out.add(new Heading(m.group(1).length(), m.group(3), anchor(Inline.plain(m.group(3))), m.group(2) != null));
                 i++;
                 continue;
             }

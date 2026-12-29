@@ -189,6 +189,11 @@ public class MorseRegisterBlockEntity extends SmartBlockEntity implements IHaveG
         paperLeft = 0;
     }
 
+    /** On the server: all of the strip that hasn't been torn off, a tick a letter ('1' inked). */
+    public CharSequence ink() {
+        return ink;
+    }
+
     // ---- for the renderer ----
     /** The last {@link #SHOWN} ticks of paper, the newest last ('1' inked). */
     public String recentInk() {

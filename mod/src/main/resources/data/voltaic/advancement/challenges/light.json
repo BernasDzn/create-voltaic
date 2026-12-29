@@ -1,0 +1,24 @@
+{
+  "parent": "voltaic:challenges/root",
+  "display": {
+    "icon": {
+      "id": "voltaic:incandescent_lamp"
+    },
+    "title": {
+      "translate": "challenge.voltaic.light"
+    },
+    "description": {
+      "translate": "challenge.voltaic.light.goal"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 15
+  },
+  "sends_telemetry_event": false
+}

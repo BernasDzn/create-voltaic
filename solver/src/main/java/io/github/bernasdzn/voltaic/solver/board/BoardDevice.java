@@ -953,6 +953,12 @@ public final class BoardDevice extends Device {
         return st[pin].lastEmf();
     }
 
+    /** Its aerial on post {@code pin} in the radio field, or null. */
+    public io.github.bernasdzn.voltaic.solver.rf.RadioField.Station station(int pin) {
+        var st = stations;
+        return st == null || pin < 0 || pin >= st.length ? null : st[pin];
+    }
+
     private void collectAudio() {
         var parts = design().parts();
         synchronized (audio) {

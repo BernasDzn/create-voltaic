@@ -82,6 +82,7 @@ public class HornSpeakerBlockEntity extends SmartBlockEntity implements IHaveGog
             sendData();
         }
         float[] samples = horn.takeAudio();
+        played = burnt ? 0 : SoundStreams.rms(samples);
         if (!burnt) {
             Vec3 m = HornSpeakerBlock.MOUTH;
             Vec3 at = Placement.UPRIGHT.pixel(getBlockState(), m.x, m.y, m.z).add(Vec3.atLowerCornerOf(worldPosition));
@@ -93,6 +94,13 @@ public class HornSpeakerBlockEntity extends SmartBlockEntity implements IHaveGog
         if (news.due()) {
             sendData();
         }
+    }
+
+    private float played;
+
+    /** How loud it was in the last tick, RMS of its full volume. On the server. */
+    public float played() {
+        return played;
     }
 
     @Override

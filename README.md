@@ -104,6 +104,8 @@ Open *Machines to print* in the guide to turn each one around, look inside it, r
 
 Press <kbd>H</kbd> on an item, while looking at a block, or inside one of the mod's screens. There are lessons for beginners and a page for every block and part. Its circuits run on the page, in the same simulator as the world, so you can throw the switches and burn things out for free.
 
+Sixteen **challenges** lead from lighting a lamp to sending an SOS by radio. Each one watches the circuit you built in your world and ticks its steps off as they come true.
+
 <table>
 <tr>
 <td width="50%"><img src="docs/readme/guide-circuit.png" alt="A guide page with a live circuit: battery, knife switch and lamp"></td>

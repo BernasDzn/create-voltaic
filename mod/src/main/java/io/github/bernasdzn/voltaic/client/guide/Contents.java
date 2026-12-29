@@ -33,7 +33,11 @@ import org.jetbrains.annotations.Nullable;
 final class Contents {
     private enum Kind { CHAPTER, GROUP, PAGE, HEADING }
 
-    private record Row(Kind kind, Component text, ItemStack icon, String page, String anchor, int height) {}
+    private record Row(Kind kind, Component text, ItemStack icon, String page, String anchor, int height, boolean done) {
+        Row(Kind kind, Component text, ItemStack icon, String page, String anchor, int height) {
+            this(kind, text, icon, page, anchor, height, false);
+        }
+    }
 
     private final GuideBook book;
     private final Set<String> open = new HashSet<>();
@@ -73,7 +77,7 @@ final class Contents {
                     out.add(new Row(Kind.GROUP, Component.literal(name), ItemStack.EMPTY, "", "", 14));
                 }
                 for (GuidePage p : e.getValue()) {
-                    out.add(new Row(Kind.PAGE, Words.title(p), Words.icon(p), p.id, "", 12));
+                    out.add(new Row(Kind.PAGE, Words.title(p), Words.icon(p), p.id, "", 12, Words.done(p)));
                     if (p.id.equals(current)) {
                         p.headings().forEach(t -> out.add(new Row(Kind.HEADING, Words.of(t.text()), ItemStack.EMPTY,
                             p.id, t.anchor(), 11)));
@@ -151,6 +155,9 @@ final class Contents {
                 c.text(c.fit(name, w - 34), x + 27, at + 2, over || here ? Look.BRIGHT : Look.ON_WOOD);
                 if (over && !fits) {
                     c.tip(r.text);
+                }
+                if (r.done) {
+                    c.sprite("icon_check", x + w - 15, at + 1, 10, 10, Look.GOOD);
                 }
             }
             case HEADING -> {

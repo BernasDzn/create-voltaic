@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.guide;
 
 import io.github.bernasdzn.voltaic.Voltaic;
+import io.github.bernasdzn.voltaic.content.challenge.Challenge;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import java.util.ArrayList;
@@ -27,6 +28,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import net.minecraft.locale.Language;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -75,7 +79,26 @@ public final class GuideCheck {
             c.page(p);
         }
         c.coverage(hidden);
+        c.challenges();
         return new Report(c.problems, c.unwritten, c.readings);
+    }
+
+    /** Every challenge has its page, which is called what the challenge is. */
+    private void challenges() {
+        Language words = Language.getInstance();
+        for (Challenge ch : Challenge.ALL) {
+            GuidePage p = book.page("challenges/" + ch.id());
+            if (p == null || p.body.stream().noneMatch(n -> n instanceof Markdown.Widget w && w.type().equals("challenge"))) {
+                problems.add("the challenge '" + ch.id() + "' has no page challenges/" + ch.id() + ".md with a challenge block");
+            } else if (!p.title.equals(words.getOrDefault(ch.key()))) {
+                bad(p, "its title is not the challenge's name, '" + words.getOrDefault(ch.key()) + "'");
+            }
+            for (String key : Stream.concat(Stream.of(ch.key() + ".goal"), IntStream.range(0, ch.steps().size()).mapToObj(ch::stepKey)).toList()) {
+                if (!words.has(key)) {
+                    problems.add("the language file lacks " + key);
+                }
+            }
+        }
     }
 
     private void bad(GuidePage p, String what) {
@@ -269,6 +292,12 @@ public final class GuideCheck {
                         if (book.page(id) == null) {
                             bad(p, at + "there is no page '" + id + "'");
                         }
+                    }
+                }
+                case "challenge" -> {
+                    String id = w.fields().get("id", "");
+                    if (Challenge.get(id) == null || !p.id.equals("challenges/" + id)) {
+                        bad(p, at + "the page of the challenge '" + id + "' is challenges/" + id);
                     }
                 }
                 default -> { }

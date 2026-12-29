@@ -1,0 +1,24 @@
+{
+  "parent": "voltaic:challenges/steady",
+  "display": {
+    "icon": {
+      "id": "voltaic:power_transformer"
+    },
+    "title": {
+      "translate": "challenge.voltaic.far"
+    },
+    "description": {
+      "translate": "challenge.voltaic.far.goal"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 60
+  },
+  "sends_telemetry_event": false
+}

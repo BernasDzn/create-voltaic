@@ -64,6 +64,11 @@ public final class Connection {
         return current;
     }
 
+    /** What the wire turned into heat over the last tick, watts. */
+    public double loss() {
+        return element == null ? 0 : current * current * element.resistance();
+    }
+
     /** Current from {@link #a()} to {@link #b()} at the end of the last sub-step. */
     public double instantCurrent() {
         Wire w = element;

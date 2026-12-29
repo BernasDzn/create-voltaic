@@ -895,9 +895,17 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         return false;
     }
 
+    private float loudness;
+
+    /** How loud its headphones and speakers were in the last tick, RMS of their full volume. On the server. */
+    public float loudness() {
+        return loudness;
+    }
+
     /** Sends what the board's headphones and speakers played this tick to the players who can hear it. */
     private void playAudio(ServerLevel serverLevel, BoardDevice device) {
         var parts = device.design().parts();
+        loudness = 0;
         for (int i = 0; i < parts.size(); i++) {
             BoardDesign.Kind k = parts.get(i).kind();
             if (k != BoardDesign.Kind.HEADPHONES && k != BoardDesign.Kind.SPEAKER) {
@@ -907,6 +915,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
             if (samples.length == 0) {
                 continue;
             }
+            loudness = Math.max(loudness, SoundStreams.rms(samples));
             double[] c = BoardLayout.bodyCentre(parts.get(i));
             Vec3 at = Placement.SURFACE_FLAT.pixel(getBlockState(), c[0], 2, c[1])
                 .add(Vec3.atLowerCornerOf(worldPosition));

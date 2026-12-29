@@ -32,7 +32,9 @@ final class PageView {
     final GuidePage page;
     @Nullable
     final BlockPos lookedAt;
-    private final List<Element> elements;
+    private final List<Element> all;
+    /** Those that aren't folded away. */
+    private List<Element> elements = List.of();
     private int width = -1;
     private int total;
     private int x;
@@ -52,7 +54,7 @@ final class PageView {
     PageView(GuidePage page, PageMaker maker, @Nullable BlockPos lookedAt) {
         this.page = page;
         this.lookedAt = lookedAt;
-        elements = maker.build(lookedAt);
+        all = maker.build(lookedAt);
     }
 
     /** Scrolls to a heading once the page is laid out. */
@@ -66,6 +68,7 @@ final class PageView {
 
     private void layout(int column) {
         width = column;
+        elements = all.stream().filter(e -> !e.hidden).toList();
         int at = MARGIN;
         for (Element e : elements) {
             e.fit(column);
@@ -93,6 +96,10 @@ final class PageView {
         if (seek != null) {
             for (Element e : elements) {
                 if (e instanceof Prose.Head head && head.anchor.equals(seek)) {
+                    if (e instanceof Prose.Fold fold) {
+                        fold.open(true);
+                        layout(column);
+                    }
                     int at = top(e);
                     jump(Math.min(at - 8, limit()));
                 }
@@ -240,6 +247,6 @@ final class PageView {
     }
 
     void close() {
-        elements.forEach(Element::close);
+        all.forEach(Element::close);
     }
 }

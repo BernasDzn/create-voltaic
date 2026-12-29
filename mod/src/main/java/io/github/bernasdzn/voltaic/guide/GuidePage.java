@@ -167,7 +167,7 @@ public final class GuidePage {
     public List<Markdown.Heading> headings() {
         List<Markdown.Heading> out = new ArrayList<>();
         for (Markdown.Node n : body) {
-            if (n instanceof Markdown.Heading h && h.level() == 2) {
+            if (n instanceof Markdown.Heading h && h.level() == 2 && !h.folded()) {
                 out.add(h);
             }
         }

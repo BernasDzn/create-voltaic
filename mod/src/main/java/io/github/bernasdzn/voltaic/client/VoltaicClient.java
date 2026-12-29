@@ -51,9 +51,12 @@ public final class VoltaicClient {
             io.github.bernasdzn.voltaic.Voltaic.asResource("connecting"), HintPanel::render);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR,
             io.github.bernasdzn.voltaic.Voltaic.asResource("multimeter"), MultimeterHandler::render);
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR,
+            io.github.bernasdzn.voltaic.Voltaic.asResource("challenge"), ClientChallenges::render);
     }
 
     private static void onLogout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
         ClientCables.set(java.util.List.of());
+        ClientChallenges.clear();
     }
 }

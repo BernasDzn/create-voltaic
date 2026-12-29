@@ -67,6 +67,8 @@ abstract class Element {
 
     /** Set to have the page lay itself out again. */
     boolean stale;
+    /** Whether it is folded away for now. */
+    boolean hidden;
 
     final boolean inside(double mx, double my) {
         return mx >= x && my >= y && mx < x + w && my < y + h;

@@ -62,6 +62,15 @@ public final class SoundStreams {
         return pos.asLong() * 4099 + channel;
     }
 
+    /** How loud a tick of sound is, 0 for none. */
+    public static float rms(float[] samples) {
+        double sum = 0;
+        for (float s : samples) {
+            sum += s * s;
+        }
+        return samples.length == 0 ? 0 : (float) Math.sqrt(sum / samples.length);
+    }
+
     /**
      * Sends {@code samples} (-1..1 of the source's full volume, at Audio.RATE) played at
      * {@code at} to the players within the kind's reach. Silent ticks aren't sent: a

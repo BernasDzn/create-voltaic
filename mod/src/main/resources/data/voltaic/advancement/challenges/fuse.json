@@ -1,0 +1,24 @@
+{
+  "parent": "voltaic:challenges/measure",
+  "display": {
+    "icon": {
+      "id": "voltaic:fuse_box"
+    },
+    "title": {
+      "translate": "challenge.voltaic.fuse"
+    },
+    "description": {
+      "translate": "challenge.voltaic.fuse.goal"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 30
+  },
+  "sends_telemetry_event": false
+}
