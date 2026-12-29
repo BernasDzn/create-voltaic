@@ -649,6 +649,11 @@ public final class InverterLink {
             return state.closed ? state.omega / (2 * Math.PI) : 0;
         }
 
+        /** What a drive reckons its motor turns with, hertz: its field's, less the slip that it makes up for. */
+        public double motorHertz() {
+            return state.closed ? pace / (2 * Math.PI) : 0;
+        }
+
         /** Amps, of the rated ones. */
         public double load() {
             return amps / duty.ratedAmps();

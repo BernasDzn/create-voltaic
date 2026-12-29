@@ -54,7 +54,7 @@ public class ConverterBlockEntity extends SmartBlockEntity implements IHaveGoggl
     private int comparator;
     // synced to the client
     private Status status = Status.NO_SUPPLY;
-    private float dcVolts, dcAmps, volts, amps, watts, hertz, burning, celsius = 20;
+    private float dcVolts, dcAmps, volts, amps, watts, hertz, rpm, burning, celsius = 20;
 
     public ConverterBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -184,6 +184,7 @@ public class ConverterBlockEntity extends SmartBlockEntity implements IHaveGoggl
         tag.putFloat("I", (float) link.acSide().amps());
         tag.putFloat("W", (float) link.acSide().watts());
         tag.putFloat("Hz", (float) link.acSide().signedHertz());
+        tag.putFloat("Rpm", (float) (link.acSide().motorHertz() * MotorDriveBlock.RPM_PER_HZ));
         tag.putFloat("Burning", (float) link.dcSide().burning());
         tag.putFloat("TempC", (float) link.acSide().temperatureC());
     }
@@ -197,6 +198,7 @@ public class ConverterBlockEntity extends SmartBlockEntity implements IHaveGoggl
         amps = tag.getFloat("I");
         watts = tag.getFloat("W");
         hertz = tag.getFloat("Hz");
+        rpm = tag.getFloat("Rpm");
         burning = tag.getFloat("Burning");
         celsius = tag.getFloat("TempC");
     }
@@ -216,6 +218,7 @@ public class ConverterBlockEntity extends SmartBlockEntity implements IHaveGoggl
             tag.putFloat("I", amps);
             tag.putFloat("W", watts);
             tag.putFloat("Hz", hertz);
+            tag.putFloat("Rpm", rpm);
             tag.putFloat("Burning", burning);
             tag.putFloat("TempC", celsius);
         }
@@ -245,7 +248,7 @@ public class ConverterBlockEntity extends SmartBlockEntity implements IHaveGoggl
             case STARVED -> "LO";
             case FILLING -> "----";
             case AT_REST, MATCHING -> duty() == Duty.DRIVE ? "0" : "--.-";
-            default -> duty() == Duty.DRIVE ? String.valueOf(Math.round(hertz * MotorDriveBlock.RPM_PER_HZ))
+            default -> duty() == Duty.DRIVE ? String.valueOf(Math.round(rpm))
                 : String.format(Locale.ROOT, "%.1f", hertz);
         };
     }
@@ -280,9 +283,9 @@ public class ConverterBlockEntity extends SmartBlockEntity implements IHaveGoggl
                 String.format(Locale.ROOT, "%.0f", load), String.format(Locale.ROOT, "%.0f", celsius));
         }
         if (drive) {
-            double rpm = setting * (15 - signal) / 15 * (turned ? -1 : 1);
-            line(tooltip, rpm == 0 ? "voltaic.goggles.motor_drive.stop" : rpm > 0 ? "voltaic.goggles.motor_drive.forward"
-                : "voltaic.goggles.motor_drive.reverse", ChatFormatting.GRAY, Math.round(Math.abs(rpm)));
+            double asked = setting * (15 - signal) / 15 * (turned ? -1 : 1);
+            line(tooltip, asked == 0 ? "voltaic.goggles.motor_drive.stop" : asked > 0 ? "voltaic.goggles.motor_drive.forward"
+                : "voltaic.goggles.motor_drive.reverse", ChatFormatting.GRAY, Math.round(Math.abs(asked)));
             if (signal > 0 && setting != 0) {
                 line(tooltip, "voltaic.goggles.field_controller_redstone", ChatFormatting.RED, signal);
             }

@@ -36,7 +36,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Hands the speed that the motor's rotor has in the circuit to the shaft, and the shaft's load to the rotor. */
 public class ThreePhaseMotorBlockEntity extends GeneratingKineticBlockEntity implements Readout {
-    private static final int SPEED_UPDATE_INTERVAL = 10;
+    private static final int SPEED_UPDATE_INTERVAL = 10, SETTLED = 40;
     /** The fastest that Create's shafts turn. */
     private static final float MOST_RPM = 256;
 
@@ -91,7 +91,9 @@ public class ThreePhaseMotorBlockEntity extends GeneratingKineticBlockEntity imp
 
         float rpm = Math.max(-MOST_RPM, Math.min(MOST_RPM, Math.round(motor.rpm())));
         float drift = Math.abs(rpm - announced);
-        if (--cooldown <= 0 && drift > 0 && (drift >= Math.max(2, 0.03f * Math.abs(announced)) || rpm == 0)) {
+        // a change of the shaft's speed is work for Create, so small ones wait until the motor has settled
+        boolean settled = cooldown < -SETTLED && Math.abs(motor.rpm() - announced) > 0.8;
+        if (--cooldown <= 0 && drift > 0 && (drift >= Math.max(2, 0.03f * Math.abs(announced)) || rpm == 0 || settled)) {
             cooldown = SPEED_UPDATE_INTERVAL;
             announced = rpm;
             updateGeneratedRotation();
@@ -156,7 +158,7 @@ public class ThreePhaseMotorBlockEntity extends GeneratingKineticBlockEntity imp
             line(tooltip, "voltaic.goggles.two_lines", ChatFormatting.RED);
         } else {
             line(tooltip, "voltaic.goggles.motor_field", ChatFormatting.GRAY, String.format(Locale.ROOT, "%.1f", Math.abs(hertz)),
-                String.format(Locale.ROOT, "%.1f", 100 * slip));
+                String.format(Locale.ROOT, "%.1f", Math.abs(slip) < 0.003 ? 0 : 100 * slip));
         }
         if (slip > 0.5 && Math.abs(hertz) > 5) {
             line(tooltip, amps > 1.5 * ThreePhaseMotorBlock.RATED_VA / Math.sqrt(3) / ThreePhaseMotorBlock.RATED_VOLTAGE

@@ -31,8 +31,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 /** The glowing figures in the window of an inverter (hertz) and of a motor drive (revolutions a minute). */
 public class ConverterRenderer extends SafeBlockEntityRenderer<ConverterBlockEntity> {
     private static final int AMBER = 0xFFFFB23C, RED = 0xFFFF6040;
-    /** Height of a row of the font, blocks: figures of 2.6 px. */
-    private static final float SIZE = 2.6f / 16 / 7;
+    /** Height of a row of the font, blocks: figures of 2.4 px. */
+    private static final float SIZE = 2.4f / 16 / 7;
 
     public ConverterRenderer(BlockEntityRendererProvider.Context context) {}
 

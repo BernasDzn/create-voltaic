@@ -523,7 +523,7 @@ public final class RigPart {
                 case "out.amps" -> d.link().acSide().amps();
                 case "out.watts" -> d.link().acSide().watts();
                 case "hz" -> d.link().acSide().signedHertz();
-                case "rpm" -> d.link().acSide().signedHertz() * MotorDriveBlock.RPM_PER_HZ;
+                case "rpm" -> d.link().acSide().motorHertz() * MotorDriveBlock.RPM_PER_HZ;
                 case "setting" -> setting;
                 case "charge" -> charge;
                 case "redstone" -> (double) signal;
