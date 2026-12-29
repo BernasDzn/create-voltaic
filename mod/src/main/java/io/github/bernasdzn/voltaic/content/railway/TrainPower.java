@@ -128,6 +128,11 @@ public final class TrainPower {
         return motors;
     }
 
+    /** Blocks per second, whichever way. */
+    public double speed() {
+        return Math.abs(train.speed) * 20;
+    }
+
     public double kilograms() {
         return kilograms;
     }

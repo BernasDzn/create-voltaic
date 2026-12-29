@@ -51,12 +51,12 @@ public class TractionDevice extends Device {
     private static final double OVERLOAD = 1.6;
     private static final double MOTOR_OHMS = 0.5;
     private static final double MOTOR_HENRIES = 0.01;
-    /** The speed at which a motor on its rated voltage takes its rated current, m/s. */
-    private static final double RATED_SPEED = 18;
+    /** The speed at which a motor on its rated voltage takes its rated current, m/s: geared so that it is about the top speed of an ordinary train. */
+    private static final double RATED_SPEED = 27;
     /** Volts per m/s at rated flux, and newtons per ampere. */
     public static final double K = (MOTOR_VOLTS - MOTOR_OHMS * MOTOR_AMPS) / RATED_SPEED;
     /** The least of its current that the field shunt leaves the field: with less a motor sparks. */
-    private static final double WEAKEST_FIELD = 0.35;
+    private static final double WEAKEST_FIELD = 0.3;
     private static final double HIGHEST_FLUX = 1.25;
     /** The starting resistor's steps, ohms for each motor in a string. */
     private static final double[] STEPS = {0, 0.18, 0.4, 0.68, 1.02, 1.42, 1.9, 2.5, 3.2};
@@ -364,7 +364,9 @@ public class TractionDevice extends Device {
             double emf = (v + Math.sqrt(v * v + 4 * ohms * power)) / 2;
             emf = Math.min(emf, v + ohms * most * MOTOR_AMPS * strings);
             // nothing on the line takes it: the volts run up, and that is where it ends
-            emf = Math.min(emf, Math.max(ceiling, v * 0.98));
+            // (the current that does flow drops some of it in the motors)
+            double flows = meanAmps * volts < 0 ? 0.9 * Math.abs(meanAmps) : 0;
+            emf = Math.min(emf, Math.max(ceiling, v * 0.98) + ohms * flows);
             double flux = emf / (s * K * Math.max(speed, 0.1));
             if (flux <= HIGHEST_FLUX) {
                 series = s;

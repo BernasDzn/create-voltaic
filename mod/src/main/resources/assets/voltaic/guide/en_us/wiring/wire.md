@@ -14,6 +14,8 @@ see: wiring/wire_cutter, wiring/wire_connector, principles/lines
 | [Medium](item:voltaic:copper_wire_medium) | 6 mm² | 40 A | 4 spools | dynamos and motors, 2400 V lines |
 | [Heavy](item:voltaic:copper_wire_heavy) | 25 mm² | 100 A | 1 spool | battery banks, station dynamos, main feeders |
 
+The bare [Contact Wire](item:voltaic:contact_wire), 100 mm² and 400 A, only hangs over [railway tracks](guide:machines/electric_railway).
+
 ## Stringing it
 
 1. Hold a spool and point at a **terminal**, the post itself. It lights up, with its name above your hotbar: **+** red, **−** blue, line and load brass, earth green. The other terminals of the block get a thin outline.

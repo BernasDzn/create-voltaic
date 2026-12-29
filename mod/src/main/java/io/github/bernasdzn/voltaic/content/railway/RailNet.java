@@ -31,6 +31,7 @@ import io.github.bernasdzn.voltaic.solver.grid.Terminal;
 import io.github.bernasdzn.voltaic.solver.grid.device.RailBondDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.RailJointDevice;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -246,8 +247,8 @@ public final class RailNet {
             }
             Vertex from = vertex(nodes, vertices, e.a), last = vertex(nodes, vertices, e.b);
             double x = 0;
-            List<Clamp> on = clamps.getOrDefault(e, List.of());
-            on.sort(java.util.Comparator.comparingDouble(Clamp::at));
+            List<Clamp> on = new ArrayList<>(clamps.getOrDefault(e, List.of()));
+            on.sort(Comparator.comparingDouble(Clamp::at));
             for (Clamp c : on) {
                 Vertex v = new Vertex(Vec3.atCenterOf(BlockPos.of(c.bond.id())));
                 v.device = c.bond;

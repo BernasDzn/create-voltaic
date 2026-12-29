@@ -192,7 +192,7 @@ class TractionTest {
         double t = l.grid.time();
         assertTrue(t > 8 && t < 20, "ran up in " + t + " s");
         assertTrue(peak > 100 && peak < 190, "peak " + peak + " A");
-        assertTrue(work < drawn && work > 0.7 * drawn, "work " + work + " J of " + drawn);
+        assertTrue(work < drawn && work > 0.6 * drawn, "work " + work + " J of " + drawn);
         double top = v;
         while (v > 1 && l.grid.time() < 90) {
             l.train.ask(-1.2 * mass, v);
@@ -204,7 +204,7 @@ class TractionTest {
             x += v * TICK;
         }
         double had = mass * top * top / 2;
-        assertTrue(given > 0.6 * had && given < 0.95 * had, "gave back " + given + " J of " + had);
+        assertTrue(given > 0.5 * had && given < 0.95 * had, "gave back " + given + " J of " + had);
     }
 
     @Test

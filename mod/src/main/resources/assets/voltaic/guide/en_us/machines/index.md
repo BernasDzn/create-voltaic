@@ -8,6 +8,7 @@ groups:
   motion: Motors
   heat: Heat and chemistry
   magnet: Magnets
+  rail: Electric railway
 ---
 Every machine here is a load on your network, and draws what the real one would: motors surge when they start, lamps draw more cold than hot, magnets take seconds to let go of their current.
 

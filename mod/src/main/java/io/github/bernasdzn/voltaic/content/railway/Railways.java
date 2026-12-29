@@ -102,7 +102,8 @@ public final class Railways {
             case TOO_MANY_VOLTS -> Component.translatable("voltaic.train.too_many_volts", number(Math.abs(d.volts())),
                 number(d.mostVolts())).withStyle(ChatFormatting.RED);
             case ON_LINE -> Component.translatable(d.watts() < -1 ? "voltaic.train.giving" : "voltaic.train.taking",
-                number(Math.abs(d.volts())), number(Math.abs(d.amps())), String.format(Locale.ROOT, "%.1f", Math.abs(d.watts()) / 1000))
+                number(Math.abs(d.volts())), number(Math.abs(d.amps())), String.format(Locale.ROOT, "%.1f", Math.abs(d.watts()) / 1000),
+                number(p.speed()))
                 .withStyle(d.watts() < -1 ? ChatFormatting.GREEN : ChatFormatting.WHITE);
         };
     }
