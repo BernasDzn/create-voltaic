@@ -32,4 +32,6 @@ caption: 50 Hz, slowed down fifty times. This is what "240 V" looks like.
 
 ## Three phases
 
-Three coils round the same rotor swing one after another, a third of a turn apart. Taken together their push never dies down, and it runs round in a circle. An [Induction Motor](item:voltaic:induction_motor) is dragged along by that circle. In the mod the three travel together on one pair of posts, so you string two wires, not three.
+Three coils round the same rotor swing one after another, a third of a turn apart. Taken together their push never dies down, and it runs round in a circle. The rotor of a [Three-Phase Motor](item:voltaic:three_phase_motor) is dragged along by that circle, and a [Motor Drive](item:voltaic:motor_drive) makes the three waves for it, on three wires. A fourth isn't needed: at every moment the three currents add up to nothing.
+
+An [Induction Motor](item:voltaic:induction_motor) has only one phase, on two wires. A capacitor in its foot makes a second one that runs ahead of the first, which is enough for a field that goes round.

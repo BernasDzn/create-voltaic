@@ -16,9 +16,9 @@ Every network needs a source. A [Dynamo](item:voltaic:dynamo) on a water wheel l
 | Voltage | Who makes it | Who uses it |
 |---|---|---|
 | 12 V or 24 V DC | thermopile | circuit boards, 12 V bulbs |
-| 120 V DC | dynamo, battery, rectifier | lamps, DC motor, heater, electrodes, relays, board machines |
+| 120 V DC | dynamo, battery, rectifier, inverter that charges | lamps, DC motor, heater, electrodes, relays, board machines |
 | 240 V DC | station dynamo | a factory's main bus, 240 V lamps |
-| 240 V AC, 50 Hz | low side of a transformer | induction motor, rectifier, 240 V lamps |
+| 240 V AC, 50 Hz | inverter, low side of a transformer | induction motor, rectifier, 240 V lamps |
 | 2400 V AC, 50 Hz | alternator | long lines, arc furnace, capacitor bank |
 
 Machines are built for one voltage. On much less they run weak, on much more they overheat and burn.
