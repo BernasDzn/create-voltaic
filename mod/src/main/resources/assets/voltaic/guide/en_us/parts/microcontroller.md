@@ -33,7 +33,7 @@ What would take a [comparator](guide:parts/comparator_dual), a [timer](guide:par
 2. Write, or take one of the **Examples**. What can't be read is underlined, and the line at the bottom says why.
 3. **Burn** puts it into the chip, and the chip starts it from the top.
 
-The program stays in the chip without power, and goes along with the board, its saved layout and its copies. While the window is open it shows what every number in the chip is, and which line it is at.
+The program stays in the chip without power, and goes along with the board, its saved layout and its copies. The numbers don't: whenever the chip gets its power back, or the world is loaded again, it starts from the top. While the window is open it shows what every number in the chip is, and which line it is at.
 
 What you can write is under [Programming the microcontroller](guide:computers/chip_language). Six boards that are ready to use are under [Boards with a program](guide:builds/chip_boards).
 
