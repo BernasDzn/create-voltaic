@@ -60,16 +60,17 @@ public class MimicBoardRenderer extends SafeBlockEntityRenderer<MimicBoardBlockE
         var eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         var middle = be.getBlockPos().getCenter();
         double before = (eye.x - middle.x) * facing.getStepX() + (eye.z - middle.z) * facing.getStepZ();
-        if (before < 0) {
+        // in the guide and in previews of schematics it stands in a world of its own, where the eye is somewhere else
+        boolean preview = be.getLevel() != Minecraft.getInstance().level;
+        if (before < 0 && !preview) {
             return;
         }
-        AABB box = getRenderBoundingBox(be);
-        boolean readable = box.distanceToSqr(eye) < READ * READ;
+        boolean readable = preview || getRenderBoundingBox(be).distanceToSqr(eye) < READ * READ;
         ms.pushPose();
         ms.translate(0.5, 0, 0.5);
         ms.mulPose(Axis.YP.rotation(Facing.yRotRadians(facing)));
         // from the top left corner of its face, x to the right and y down, in pixels
-        ms.translate(0.5, 1, MimicBoardBlock.FACE / 16 - 0.5 - 0.002);
+        ms.translate(0.5, 1, MimicBoardBlock.FACE / 16 - 0.5 - (preview ? 0.02 : 0.002)); // (a page's depth is coarser than the world's)
         ms.scale(-1 / 16f, -1 / 16f, 1);
         int across = 16 * be.across(), down = 16 * be.down();
         Wall pixels = new Wall(ms, buffer, 1, 0, 0, readable);

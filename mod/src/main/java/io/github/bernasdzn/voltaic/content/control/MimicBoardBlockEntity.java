@@ -40,8 +40,8 @@ public class MimicBoardBlockEntity extends SmartBlockEntity implements IHaveGogg
     private int across, down;
     @Nullable
     private BlockPos cabinet;
-    /** It came out of a file and nobody will tell it: it has to look for itself. */
-    private boolean untold;
+    /** No server has told it, as in the guide: it has to look for itself. */
+    private boolean untold = true;
 
     public MimicBoardBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);

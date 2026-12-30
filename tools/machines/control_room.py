@@ -59,8 +59,8 @@ def schematic(m):
     s.gear('cabinet', 'control_cabinet', (6, 1, WALL), {'Sharing': True, 'Shedding': True, 'Hold': Float(126), 'Picture': picture()}, facing='north', lamp='off')
     s.set(1, 1, WALL, 'air'), s.set(1, 2, WALL, 'air')
     s.door(1, 1, WALL, 'south', 'spruce_door')
-    s.door(w - 3, 1, 1, 'south', 'dark_oak_door')
-    for x in range(2, 10):
+    s.door(w - 2, 1, 1, 'south', 'dark_oak_door')
+    for x in range(3, 11):
         for y in (2, 3, 4, 5):
             s.set(x, y, 1, 'glass_pane', east=True, west=True, north=False, south=False, waterlogged=False)
     s.set(6, 1, 3, 'create:brown_seat', waterlogged=False)

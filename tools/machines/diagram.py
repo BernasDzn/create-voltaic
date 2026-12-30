@@ -781,7 +781,7 @@ def world(m, s, g, devices, where, seconds):
         if 'source' in block:
             v = nbt['Settings']
             said = f"{v['voltage_rms']:g} V {v['frequency']:g} Hz" if 'voltage_rms' in v else f"{v['voltage']:g} V"
-        elif block in ('earth_stake', 'aerial_insulator', 'tape_recorder'):
+        elif block in ('earth_stake', 'aerial_insulator', 'tape_recorder', 'outstation', 'control_cabinet'):
             said = ''
         elif block in ('circuit_breaker', 'fuse_box'):
             said = f"{nbt['VoltaicSettings']['Rating']:g} A"
