@@ -9,14 +9,15 @@ groups:
   control: Holding the voltage
   convert: Changing it
 ---
-Every network needs a source. A [Dynamo](item:voltaic:dynamo) on a water wheel lights a lamp and fills a battery, on a windmill it runs a workshop; a [Station Dynamo](item:voltaic:station_dynamo) or an [Alternator](item:voltaic:alternator) on a steam engine runs a factory. Where there is no shaft, a [Thermopile](item:voltaic:thermopile) on a campfire gives the few watts that a radio or a logic board needs.
+Every network needs a source. A [Dynamo](item:voltaic:dynamo) on a water wheel lights a lamp and fills a battery, on a windmill it runs a workshop; a [Station Dynamo](item:voltaic:station_dynamo) or an [Alternator](item:voltaic:alternator) on a steam engine runs a factory. Where there is no shaft, a [Thermopile](item:voltaic:thermopile) on a campfire gives the few watts that a radio or a logic board needs, and [Solar Panels](item:voltaic:solar_panel) turn a roof into a power station.
 
 ## Voltages you will meet
 
 | Voltage | Who makes it | Who uses it |
 |---|---|---|
 | 12 V or 24 V DC | thermopile | circuit boards, 12 V bulbs |
-| 120 V DC | dynamo, battery, rectifier, inverter that charges | lamps, DC motor, heater, electrodes, relays, board machines |
+| 37 V DC for each panel | solar panels | solar charger, batteries |
+| 120 V DC | dynamo, battery, solar charger, rectifier, inverter that charges | lamps, DC motor, heater, electrodes, relays, board machines |
 | 240 V DC | station dynamo | a factory's main bus, 240 V lamps |
 | 240 V AC, 50 Hz | inverter, low side of a transformer | induction motor, rectifier, 240 V lamps |
 | 2400 V AC, 50 Hz | alternator | long lines, arc furnace, capacitor bank |

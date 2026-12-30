@@ -11,6 +11,7 @@ C=[
 ("fuse","Blow a fuse","Let a short circuit do no harm.",["A lamp is lit through a fuse","That fuse has blown","It has a new cartridge, and the lamp is lit"]),
 ("motor","Send work down a wire","Drive a machine with a motor.",["An electric motor turns at 32 RPM or more","It drives a machine","Its power comes from 16 blocks away or more"]),
 ("store","Light without wind","Keep a lamp lit while the generator stands still.",["A generator charges a battery","The generator stands still and draws nothing","The battery alone keeps a lamp lit"]),
+("sun","Catch the sun","Charge a battery with nothing but daylight.",["Solar panels give 100 W or more","A battery takes their current","No generator helps"]),
 ("steady","Hold the volts","Change the load, and not the voltage.",["A generator's load has changed by 5 A or more","Its volts came to rest within 4 % each time"]),
 ("far","Power from far away","Bring 1 kW across the map without losing it in the wire.",["Something runs 96 blocks or more from its source","1 kW arrives out there","The wires keep 5 % or less"]),
 ("board","Light up a board","Make a circuit board, and give it its supply.",["A board has its supply","A light on it shines"]),
@@ -41,7 +42,7 @@ s='\n'.join(lines); json.loads(s); open(p,'w').write(s)
 # advancements
 import os
 G=[("light","task",15,"incandescent_lamp",0),("switch","task",15,"knife_switch",0),("both","task",20,"lamp_bulb_120v_60w",0),("measure","task",20,"multimeter",0),("fuse","task",30,"fuse_box",0),
-("motor","task",30,"dc_motor",1),("store","task",40,"lead_acid_battery",0),("steady","goal",50,"voltage_regulator",0),("far","goal",60,"power_transformer",0),
+("motor","task",30,"dc_motor",1),("store","task",40,"lead_acid_battery",0),("sun","task",40,"solar_panel",0),("steady","goal",50,"voltage_regulator",0),("far","goal",60,"power_transformer",0),
 ("board","task",40,"circuit_card",1),("blink","task",40,"timer_chip",0),("stairs","goal",50,"slide_switch",0),("dusk","goal",50,"photocell",0),
 ("carrier","task",60,"triode",1),("hear","goal",70,"headphones",0),("message","challenge",100,"morse_register",0)]
 D='mod/src/main/resources/data/voltaic/advancement/challenges'; os.makedirs(D,exist_ok=True)

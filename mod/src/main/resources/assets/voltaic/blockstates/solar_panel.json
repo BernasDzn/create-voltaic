@@ -1,0 +1,606 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "tilt": "0",
+        "burnt": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_0"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "tilt": "0",
+        "burnt": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_0_burnt"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "tilt": "1",
+        "burnt": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "tilt": "1",
+        "burnt": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_1_burnt"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "tilt": "2",
+        "burnt": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "tilt": "2",
+        "burnt": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_2_burnt"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "tilt": "3",
+        "burnt": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_3"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "tilt": "3",
+        "burnt": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_3_burnt"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "tilt": "4",
+        "burnt": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_4"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "tilt": "4",
+        "burnt": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_4_burnt"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "tilt": "0|1|2|3",
+        "plus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/join_plus"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "tilt": "4",
+        "plus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/join_upright_plus"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "tilt": "0|1|2|3",
+        "minus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/join_minus"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "tilt": "4",
+        "minus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/join_upright_minus"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "tilt": "0",
+        "burnt": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "tilt": "0",
+        "burnt": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_0_burnt",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "tilt": "1",
+        "burnt": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "tilt": "1",
+        "burnt": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_1_burnt",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "tilt": "2",
+        "burnt": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "tilt": "2",
+        "burnt": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_2_burnt",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "tilt": "3",
+        "burnt": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "tilt": "3",
+        "burnt": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_3_burnt",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "tilt": "4",
+        "burnt": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "tilt": "4",
+        "burnt": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_4_burnt",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "tilt": "0|1|2|3",
+        "plus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/join_plus",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "tilt": "4",
+        "plus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/join_upright_plus",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "tilt": "0|1|2|3",
+        "minus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/join_minus",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "tilt": "4",
+        "minus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/join_upright_minus",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "tilt": "0",
+        "burnt": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "tilt": "0",
+        "burnt": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_0_burnt",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "tilt": "1",
+        "burnt": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "tilt": "1",
+        "burnt": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_1_burnt",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "tilt": "2",
+        "burnt": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "tilt": "2",
+        "burnt": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_2_burnt",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "tilt": "3",
+        "burnt": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "tilt": "3",
+        "burnt": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_3_burnt",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "tilt": "4",
+        "burnt": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "tilt": "4",
+        "burnt": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_4_burnt",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "tilt": "0|1|2|3",
+        "plus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/join_plus",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "tilt": "4",
+        "plus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/join_upright_plus",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "tilt": "0|1|2|3",
+        "minus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/join_minus",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "tilt": "4",
+        "minus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/join_upright_minus",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "tilt": "0",
+        "burnt": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "tilt": "0",
+        "burnt": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_0_burnt",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "tilt": "1",
+        "burnt": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "tilt": "1",
+        "burnt": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_1_burnt",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "tilt": "2",
+        "burnt": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "tilt": "2",
+        "burnt": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_2_burnt",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "tilt": "3",
+        "burnt": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "tilt": "3",
+        "burnt": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_3_burnt",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "tilt": "4",
+        "burnt": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "tilt": "4",
+        "burnt": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/tilt_4_burnt",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "tilt": "0|1|2|3",
+        "plus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/join_plus",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "tilt": "4",
+        "plus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/join_upright_plus",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "tilt": "0|1|2|3",
+        "minus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/join_minus",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "tilt": "4",
+        "minus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/solar_panel/join_upright_minus",
+        "y": 270
+      }
+    }
+  ]
+}

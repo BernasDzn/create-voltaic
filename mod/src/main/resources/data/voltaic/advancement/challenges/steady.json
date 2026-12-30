@@ -1,5 +1,5 @@
 {
-  "parent": "voltaic:challenges/store",
+  "parent": "voltaic:challenges/sun",
   "display": {
     "icon": {
       "id": "voltaic:voltage_regulator"

@@ -38,6 +38,7 @@ import io.github.bernasdzn.voltaic.solver.grid.device.InverterLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.RectifierLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.ThreePhaseMotorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
+import io.github.bernasdzn.voltaic.solver.grid.device.SolarChargerLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.ThreePhaseSourceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.TransformerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.TwoTerminalDevice;
@@ -186,6 +187,8 @@ public final class MeterReader {
             case RectifierLink.DcSide side -> side.current();
             case InverterLink.DcSide side -> side.amps();
             case InverterLink.AcSide side -> side.amps();
+            case SolarChargerLink.PanelSide side -> side.amps();
+            case SolarChargerLink.BatterySide side -> side.amps();
             case ThreePhaseMotorDevice motor -> motor.current();
             case RelayLink.Coil coil -> coil.current();
             case ElectromagnetDevice magnet -> magnet.current();
@@ -201,6 +204,8 @@ public final class MeterReader {
             case CapacitorBankDevice bank -> Math.abs(bank.power());
             case RectifierLink.AcSide side -> Math.abs(side.power());
             case InverterLink.AcSide side -> Math.abs(side.watts());
+            case SolarChargerLink.PanelSide side -> side.watts();
+            case SolarChargerLink.BatterySide side -> side.watts();
             case ThreePhaseMotorDevice motor -> Math.abs(motor.power());
             case ElectromagnetDevice magnet -> Math.abs(magnet.power());
             // volts times amps is the power only where nothing alternates

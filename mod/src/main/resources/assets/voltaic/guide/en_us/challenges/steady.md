@@ -1,7 +1,7 @@
 ---
 title: Hold the volts
 group: power
-order: 8
+order: 9
 icon: voltage_regulator
 summary: A generator whose lamps don't dip when the heater comes on.
 tags: challenge, regulator, avr, steady, sag, voltage, rheostat

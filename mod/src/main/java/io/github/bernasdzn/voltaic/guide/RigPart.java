@@ -45,6 +45,12 @@ import io.github.bernasdzn.voltaic.content.motor.DcMotorBlock;
 import io.github.bernasdzn.voltaic.content.motor.DcMotorBlockEntity;
 import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlock;
 import io.github.bernasdzn.voltaic.content.resistor.ResistorBankBlockEntity;
+import io.github.bernasdzn.voltaic.content.solar.SolarBlock;
+import io.github.bernasdzn.voltaic.content.solar.SolarChargerBlock;
+import io.github.bernasdzn.voltaic.content.solar.SolarChargerBlockEntity;
+import io.github.bernasdzn.voltaic.content.solar.SolarPanelBlock;
+import io.github.bernasdzn.voltaic.content.solar.SolarPanelBlockEntity;
+import io.github.bernasdzn.voltaic.content.solar.SunTrackerBlock;
 import io.github.bernasdzn.voltaic.content.switchboard.CircuitBreakerBlock;
 import io.github.bernasdzn.voltaic.content.surge.SurgeArresterBlock;
 import io.github.bernasdzn.voltaic.content.television.SetBlock;
@@ -81,6 +87,8 @@ import io.github.bernasdzn.voltaic.solver.grid.device.ThreePhaseMotorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.RectifierLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.SolarChargerLink;
+import io.github.bernasdzn.voltaic.solver.grid.device.SolarPanelDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SynchroscopeDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.ThermopileDevice;
@@ -89,6 +97,8 @@ import io.github.bernasdzn.voltaic.solver.grid.device.TwoTerminalDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.VoltageRegulatorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.WattHourMeterDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
+import io.github.bernasdzn.voltaic.solver.solar.Sky;
+import io.github.bernasdzn.voltaic.solver.solar.SolarCells;
 import io.github.bernasdzn.voltaic.solver.telephone.LineSelectorDevice;
 import io.github.bernasdzn.voltaic.solver.telephone.TelephoneDevice;
 import io.github.bernasdzn.voltaic.solver.television.SetSupplyDevice;
@@ -132,6 +142,8 @@ public final class RigPart {
     /** The knobs of an inverter or motor drive, and the redstone it gets. */
     private double setting = InverterLink.HZ, charge = 132;
     private int signal;
+    /** Of a solar panel: the time of day, the rain, percent of it that lies in the shade, and how far a tracker has turned. */
+    private double hour = 12, rain, shaded, turned;
     private boolean powered;
     private boolean testing;
     private boolean touched;
@@ -185,6 +197,9 @@ public final class RigPart {
         }
         if (device instanceof CapacitorBankDevice c) {
             c.setSteps(state.getValue(CapacitorBankBlock.STEPS));
+        }
+        if (device instanceof SolarPanelDevice) {
+            sun();
         }
         if (device instanceof EarthElectrodeDevice e) {
             e.setSoil(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 1, 100);
@@ -282,15 +297,17 @@ public final class RigPart {
                 "line_voltage", "amplitude", "out.volts", "coil.volts", "rise" -> "V";
             case "amps", "i", "field", "current", "earth_amps", "out.amps", "coil.amps", "rating", "leak",
                 "hv_amps", "lv_amps", "grab", "release" -> "A";
-            case "watts" -> "W";
+            case "watts", "could", "out.watts" -> "W";
+            case "light" -> "W/m\u00b2";
+            case "hour" -> "h";
             case "var" -> "VAr";
             case "ohms", "resistance" -> "\u03a9";
             case "rpm" -> "RPM";
             case "hz", "frequency", "slip_hz" -> "Hz";
-            case "temperature" -> "\u00b0C";
+            case "temperature", "cells" -> "\u00b0C";
             case "filament" -> "K";
             case "kwh" -> "kWh";
-            case "angle" -> "\u00b0";
+            case "angle", "tilt", "turned" -> "\u00b0";
             default -> "";
         };
     }
@@ -412,6 +429,33 @@ public final class RigPart {
                 case "wear" -> d.wear() * 100;
                 case "burnt" -> d.isBurnt() ? 1.0 : 0.0;
                 case "series" -> d.isSeries() ? 1.0 : 0.0;
+                default -> null;
+            };
+            case SolarPanelDevice d -> switch (key) {
+                case "amps" -> -d.current();
+                case "watts" -> d.outputPower();
+                case "could" -> d.peakPower();
+                case "light" -> d.light();
+                case "cells" -> d.temperature();
+                case "temperature" -> d.air();
+                case "hour" -> hour;
+                case "rain" -> rain;
+                case "shade" -> shaded;
+                case "tilt" -> state.hasProperty(SolarPanelBlock.TILT) ? 22.5 * state.getValue(SolarPanelBlock.TILT) : null;
+                case "turned" -> Math.toDegrees(turned);
+                case "burnt" -> d.isBurnt() ? 1.0 : 0.0;
+                default -> null;
+            };
+            case SolarChargerLink.PanelSide d -> switch (key) {
+                case "volts" -> d.volts();
+                case "amps" -> d.amps();
+                case "watts" -> d.watts();
+                case "out.volts" -> d.link().batterySide().volts();
+                case "out.amps" -> d.link().batterySide().amps();
+                case "out.watts" -> d.link().batterySide().watts();
+                case "charge" -> charge;
+                case "redstone" -> (double) signal;
+                case "full" -> d.link().status() == SolarChargerLink.Status.FULL ? 1.0 : 0.0;
                 default -> null;
             };
             case BatteryDevice d -> switch (key) {
@@ -624,6 +668,17 @@ public final class RigPart {
         SurgeDamage.apply(grid, s.run());
     }
 
+    /** Puts the sky of the hour over a solar panel, and a shadow from its lower edge up. */
+    private void sun() {
+        SolarPanelDevice d = (SolarPanelDevice) device;
+        d.setSky(Sky.of((hour - 12) / 12 * Math.PI, rain, 0));
+        for (int k = 0; k < SolarCells.STRIPS; k++) {
+            d.setShade(k, 1 - Math.max(0, Math.min(1, shaded / 100 * SolarCells.STRIPS - k)));
+        }
+        Vec3 n = ((SolarBlock) block).plane(state, turned).normal(state.getValue(SolarBlock.FACING));
+        d.setAspect(n.x, n.y, n.z);
+    }
+
     void set(String key, double v) {
         if (key.equals("fault") && device.frame() != null) {
             if (v >= 0.5) {
@@ -665,6 +720,19 @@ public final class RigPart {
             case InverterLink.DcSide d when key.equals("setting") -> setting = v;
             case InverterLink.DcSide d when key.equals("charge") -> charge = v;
             case InverterLink.DcSide d when key.equals("redstone") -> signal = (int) Math.round(v);
+            case SolarPanelDevice d when List.of("hour", "rain", "shade", "tilt", "turned").contains(key) -> {
+                switch (key) {
+                    case "hour" -> hour = v;
+                    case "rain" -> rain = v;
+                    case "shade" -> shaded = v;
+                    case "turned" -> turned = Math.toRadians(v);
+                    default -> state = state.setValue(SolarPanelBlock.TILT, (int) Math.round(v / 22.5));
+                }
+                sun();
+            }
+            case SolarPanelDevice d when key.equals("temperature") -> d.setAir(v);
+            case SolarChargerLink.PanelSide d when key.equals("charge") -> charge = v;
+            case SolarChargerLink.PanelSide d when key.equals("redstone") -> signal = (int) Math.round(v);
             case BatteryDevice d when key.equals("charge") -> d.setStateOfCharge(v / 100);
             case BatteryDevice d when key.equals("sulphate") -> {
                 d.state().setCondition(v / 100, d.state().wear(), d.state().water());
@@ -774,6 +842,7 @@ public final class RigPart {
             case FaceMagnetDevice d -> d.isBurnt();
             case SetSupplyDevice d -> d.isBlown();
             case ThermopileDevice d -> d.isBurnt();
+            case SolarPanelDevice d -> d.isBurnt();
             case RelayLink.Coil d -> d.link().contact().isWelded();
             default -> false;
         };
@@ -791,6 +860,8 @@ public final class RigPart {
             case LampDevice d -> d.isBurnt() ? "bulb" : null;
             case LedDevice d -> d.isBurnt() ? "led" : null;
             case ThermopileDevice d -> d.isBurnt() ? "cells" : "setting";
+            case SolarPanelDevice d -> d.isBurnt() ? "diodes" : null;
+            case SolarChargerLink.PanelSide d -> "setting";
             case ResistorDevice d when block instanceof ResistorBankBlock -> "setting";
             case CapacitorBankDevice d -> "setting";
             case VoltageRegulatorDevice d -> "setting";
@@ -823,6 +894,8 @@ public final class RigPart {
             }
             case ThermopileDevice d when d.isBurnt() -> d.repair();
             case ThermopileDevice d -> d.setSeries(!d.isSeries());
+            case SolarPanelDevice d when d.isBurnt() -> d.repair();
+            case SolarChargerLink.PanelSide d -> charge = charge >= 150 ? 126 : charge + 6;
             case ResistorDevice d when block instanceof ResistorBankBlock ->
                 d.setResistance(ResistorBankBlock.nextSetting(d.resistance()));
             case CapacitorBankDevice d -> d.setSteps((d.steps() + 1) % (CapacitorBankBlock.MAX_STEPS + 1));
@@ -888,6 +961,20 @@ public final class RigPart {
             case InverterLink.DcSide d -> {
                 ConverterBlockEntity.command(d.link(), setting, charge, signal, false);
                 state = state.setValue(ConverterBlock.LAMP, ConverterBlock.Lamp.of(d.link().status()));
+            }
+            case SolarPanelDevice d -> {
+                state = state.setValue(SolarBlock.BURNT, d.isBurnt());
+                if (block instanceof SunTrackerBlock) { // hours go by in seconds here
+                    double to = SolarPanelBlockEntity.follow(d, state, turned, dt * Math.toRadians(40));
+                    if (to != turned) {
+                        turned = to;
+                        sun();
+                    }
+                }
+            }
+            case SolarChargerLink.PanelSide d -> {
+                SolarChargerBlockEntity.command(d.link(), charge, signal > 0);
+                state = state.setValue(SolarChargerBlock.LAMP, SolarChargerBlock.lamp(d.link().status()));
             }
             case ThreePhaseMotorDevice d -> {
                 rpm = d.rpm();
@@ -988,6 +1075,8 @@ public final class RigPart {
                 t.putInt("Signal", signal);
             }
             case ThreePhaseMotorDevice d -> ThreePhaseMotorBlockEntity.readings(d, t);
+            case SolarPanelDevice d -> SolarPanelBlockEntity.readings(d, turned, t);
+            case SolarChargerLink.PanelSide d -> SolarChargerBlockEntity.readings(d.link(), t);
             case InductionMotorDevice d -> {
                 t.putFloat("Slip", (float) d.slip());
                 t.putFloat("PowerFactor", (float) d.powerFactor());

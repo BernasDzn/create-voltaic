@@ -35,6 +35,8 @@ import io.github.bernasdzn.voltaic.solver.solar.HeldLine;
  */
 public final class SolarChargerLink {
     public enum Status {
+        /** Told to rest: it takes nothing and gives nothing. */
+        OFF,
         /** No light on the panels, or no panels. */
         DARK,
         /** More volts from the panels than it stands: it keeps them off. */
@@ -56,7 +58,7 @@ public final class SolarChargerLink {
     private static final double JOULES = 3000, EFFICIENCY = 0.97, IDLE_WATTS = 2;
     /** Seconds between two tries of another voltage, and how far off they are. */
     private static final double TRY_SECONDS = 0.2, TRY = 0.012;
-    private static final double SEARCH_SECONDS = 2, SEARCH_EVERY = 90;
+    private static final double SEARCH_SECONDS = 2, SEARCH_EVERY = 90, LET_GO_SECONDS = 0.3;
     /** A full battery is one that takes less than this for so long, amps and seconds. */
     private static final double TAPER_AMPS = 1.5, TAPER_SECONDS = 30;
 
@@ -81,7 +83,7 @@ public final class SolarChargerLink {
     }
 
     public Status status() {
-        return panels.over ? Status.OVER_VOLTS : !awake ? Status.DARK : battery.atVolts ? Status.FULL
+        return panels.over ? Status.OVER_VOLTS : !battery.on ? Status.OFF : !awake ? Status.DARK : battery.atVolts ? Status.FULL
             : battery.atAmps || panels.atAmps ? Status.LIMITING : panels.searching >= 0 ? Status.SEARCHING : Status.CHARGING;
     }
 
@@ -152,8 +154,12 @@ public final class SolarChargerLink {
                 search();
             }
             double hold;
+            if (searching >= 0 && searching < LET_GO_SECONDS) { // what do they stand at when nothing is taken?
+                line.set(MOST_VOLTS, 0, 0);
+                return;
+            }
             if (searching >= 0) {
-                double part = Math.min(1, searching / SEARCH_SECONDS);
+                double part = Math.min(1, (searching - LET_GO_SECONDS) / (SEARCH_SECONDS - LET_GO_SECONDS));
                 hold = Math.max(LEAST_VOLTS, rest * (0.97 - 0.82 * part));
             } else {
                 hold = best;
@@ -166,7 +172,6 @@ public final class SolarChargerLink {
 
         private void search() {
             searching = 0;
-            foundVolts = 0.8 * rest;
             foundWatts = 0;
         }
 
@@ -178,6 +183,11 @@ public final class SolarChargerLink {
             atAmps = amps > 0.98 * MOST_AMPS;
             in += watts * dt;
             if (!awake) {
+                return;
+            }
+            if (searching >= 0 && searching < LET_GO_SECONDS) {
+                rest = foundVolts = volts;
+                searching += dt;
                 return;
             }
             rest = Math.max(rest, volts);
@@ -209,8 +219,10 @@ public final class SolarChargerLink {
             }
             if (since >= TRY_SECONDS - 1e-9) {
                 double now = gathered / gatheredTime;
-                if (sinceSearch > SEARCH_EVERY || sinceSearch > 5 && Math.abs(now - steady) > 0.25 * Math.max(steady, 20)) {
-                    rest = Math.max(volts, rest * 0.99);
+                boolean other = Math.abs(now - steady) > 0.25 * Math.max(steady, 20);
+                // so near their open voltage no panel is at its best: they stand higher by now, with more light or more of them
+                boolean higher = best > 0.95 * rest;
+                if (sinceSearch > SEARCH_EVERY || sinceSearch > 5 && other || sinceSearch > 1 && higher) {
                     search();
                     return;
                 }
@@ -254,6 +266,7 @@ public final class SolarChargerLink {
         private double nominal;
         private double tapering;
         private boolean floats;
+        private volatile boolean on = true;
 
         BatterySide(long id) {
             super(id);
@@ -290,6 +303,15 @@ public final class SolarChargerLink {
             }
         }
 
+        /** Switches it on or off. */
+        public void setOn(boolean on) {
+            this.on = on;
+        }
+
+        public boolean isOn() {
+            return on;
+        }
+
         public double chargeVolts() {
             return setting;
         }
@@ -315,7 +337,7 @@ public final class SolarChargerLink {
             }
             brought += (over - brought) * Math.min(1, dt / 0.3);
             double power = Math.max(0, brought - IDLE_WATTS + (share() - 0.35) * JOULES);
-            if (!awake && held <= 0.3 * JOULES || power < 0.5) {
+            if (!on || !awake && held <= 0.3 * JOULES || power < 0.5) {
                 given = 0;
                 line.set(0, 0, 0);
                 return;

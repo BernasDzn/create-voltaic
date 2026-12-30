@@ -370,6 +370,18 @@ public final class VoltaicBlockEntityTypes {
         .renderer(() -> RotorRenderer::inductionMotor)
         .register();
 
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.solar.SolarPanelBlockEntity> SOLAR_PANEL = REGISTRATE
+        .blockEntity("solar_panel", io.github.bernasdzn.voltaic.content.solar.SolarPanelBlockEntity::new)
+        .validBlocks(VoltaicBlocks.SOLAR_PANEL, VoltaicBlocks.SUN_TRACKER)
+        .renderer(() -> io.github.bernasdzn.voltaic.client.render.SunTrackerRenderer::new)
+        .register();
+
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.solar.SolarChargerBlockEntity> SOLAR_CHARGER = REGISTRATE
+        .blockEntity("solar_charger", io.github.bernasdzn.voltaic.content.solar.SolarChargerBlockEntity::new)
+        .validBlocks(VoltaicBlocks.SOLAR_CHARGER)
+        .renderer(() -> io.github.bernasdzn.voltaic.client.render.SolarChargerRenderer::new)
+        .register();
+
     public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.inverter.ConverterBlockEntity> CONVERTER = REGISTRATE
         .blockEntity("converter", io.github.bernasdzn.voltaic.content.inverter.ConverterBlockEntity::new)
         .validBlocks(VoltaicBlocks.INVERTER, VoltaicBlocks.MOTOR_DRIVE)

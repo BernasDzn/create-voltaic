@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "CCC",
+    "IDI"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glass_pane"
+    },
+    "C": {
+      "item": "voltaic:solar_cell"
+    },
+    "I": {
+      "item": "create:iron_sheet"
+    },
+    "D": {
+      "item": "voltaic:schottky_diode"
+    }
+  },
+  "result": {
+    "id": "voltaic:solar_panel",
+    "count": 1
+  }
+}

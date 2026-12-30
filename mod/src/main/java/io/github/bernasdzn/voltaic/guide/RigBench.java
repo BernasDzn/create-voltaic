@@ -21,10 +21,13 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.VoltaicConfig;
 import io.github.bernasdzn.voltaic.content.multiblock.MultiblockController;
+import io.github.bernasdzn.voltaic.content.solar.SolarBlock;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
+import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.Connection;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
+import io.github.bernasdzn.voltaic.solver.grid.device.SolarPanelDevice;
 import io.github.bernasdzn.voltaic.solver.telephone.Exchange;
 import io.github.bernasdzn.voltaic.solver.telephone.LineSelectorDevice;
 import java.util.ArrayList;
@@ -184,6 +187,9 @@ public final class RigBench implements Bench {
         return new Joint(w[0], w[1], gauge, length, f.line());
     }
 
+    /** What all the solar panels of a rig have in common. */
+    private static final Set<String> SKY = Set.of("hour", "rain", "temperature", "tilt");
+
     /** One wire on the rig: its ends in the rig's own coordinates, and its connection on the grid. */
     public record Strand(RigPart a, int termA, RigPart b, int termB, Connection connection) {
         public Vec3 from() {
@@ -232,6 +238,14 @@ public final class RigBench implements Bench {
         if (lines.size() > 1) {
             Exchange.of(lines);
             grid.relink(lines);
+        }
+        for (RigPart a : parts.values()) { // the straps along a row of solar panels
+            if (a.state().getBlock() instanceof SolarBlock && a.state().getValue(SolarBlock.MINUS)) {
+                RigPart b = partAt(a.pos.relative(SolarBlock.side(a.state(), true)));
+                if (b != null && b.state().getBlock() == a.state().getBlock() && b.state().getValue(SolarBlock.PLUS)) {
+                    grid.connect(a.gridTerminal(1), b.gridTerminal(0), Wire.Gauge.HEAVY, LevelGrid.BUSBAR_LENGTH);
+                }
+            }
         }
         for (Joint j : plan.wires) {
             try {
@@ -323,6 +337,10 @@ public final class RigBench implements Bench {
 
     @Override
     public void set(String name, double value) {
+        if (part(name).device() instanceof SolarPanelDevice && SKY.contains(after(name))) {
+            parts.values().stream().filter(p -> p.device() instanceof SolarPanelDevice).forEach(p -> p.set(after(name), value));
+            return;
+        }
         part(name).set(after(name), value);
     }
 

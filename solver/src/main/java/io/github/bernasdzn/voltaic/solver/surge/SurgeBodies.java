@@ -42,6 +42,7 @@ import io.github.bernasdzn.voltaic.solver.grid.device.LoudspeakerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.SolarPanelDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.TwoTerminalDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.WattHourMeterDevice;
@@ -230,6 +231,10 @@ final class SurgeBodies {
         }
         if (d instanceof BatteryDevice) {
             surge.circuit.add(new SeriesRl(node(d, 0), node(d, 1), 0.2, 2e-6));
+            return;
+        }
+        if (d instanceof SolarPanelDevice) { // its cells and bypass diodes both conduct long before this
+            surge.circuit.add(new SeriesRl(node(d, 0), node(d, 1), 0.5, 1e-6));
             return;
         }
         if (d instanceof ResistorDevice r) {

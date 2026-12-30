@@ -1,0 +1,33 @@
+{
+  "type": "create:compacting",
+  "heat_requirement": "heated",
+  "ingredients": [
+    {
+      "item": "minecraft:quartz"
+    },
+    {
+      "item": "minecraft:quartz"
+    },
+    {
+      "item": "minecraft:quartz"
+    },
+    {
+      "item": "minecraft:quartz"
+    },
+    {
+      "tag": "minecraft:coals"
+    },
+    {
+      "item": "minecraft:redstone"
+    },
+    {
+      "item": "voltaic:copper_wire_light"
+    }
+  ],
+  "results": [
+    {
+      "id": "voltaic:solar_cell",
+      "count": 4
+    }
+  ]
+}

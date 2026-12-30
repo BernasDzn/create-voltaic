@@ -32,6 +32,7 @@ import io.github.bernasdzn.voltaic.solver.grid.device.BatteryDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.CurrentSourceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.LampDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SignalSourceDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.SolarPanelDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.ThermopileDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.ThreePhaseSourceDevice;
 import java.util.ArrayList;
@@ -100,7 +101,7 @@ final class Circuit {
     }
 
     static boolean isSource(BlockState state, @Nullable Device d) {
-        return isGenerator(state) || d instanceof BatteryDevice || d instanceof ThermopileDevice || d instanceof SignalSourceDevice
+        return isGenerator(state) || d instanceof BatteryDevice || d instanceof ThermopileDevice || d instanceof SolarPanelDevice || d instanceof SignalSourceDevice
             || d instanceof ThreePhaseSourceDevice || d instanceof CurrentSourceDevice;
     }
 

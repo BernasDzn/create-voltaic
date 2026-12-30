@@ -240,6 +240,26 @@ class SolarTest {
         assertEquals(Status.CHARGING, c.status(), "in the rain it goes on, at " + c.panelSide().watts());
     }
 
+    /** It wakes while the light is still coming, and must not stay at the volts of that first look. */
+    @Test
+    void theChargerIsSoonAtItsBestAfterDawn() {
+        List<SolarPanelDevice> s = string(6, NIGHT);
+        SolarChargerLink c = charger(s);
+        BatteryDevice b = battery(0.5);
+        wire(c.batterySide(), 0, b, 0);
+        wire(c.batterySide(), 1, b, 1);
+        run(1);
+        s.get(0).setSky(NOON); // one panel after another
+        run(2.5);
+        s.get(1).setSky(NOON);
+        run(1);
+        for (SolarPanelDevice p : s) {
+            p.setSky(NOON);
+        }
+        run(12);
+        assertTrue(c.panelSide().watts() > 0.97 * could(s), c.panelSide().watts() + " W of " + could(s));
+    }
+
     @Test
     void aFullBatteryGetsNoMore() {
         List<SolarPanelDevice> s = string(6, NOON);

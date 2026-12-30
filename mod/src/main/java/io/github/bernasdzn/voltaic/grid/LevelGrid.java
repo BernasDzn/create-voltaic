@@ -445,6 +445,15 @@ public final class LevelGrid extends SavedData {
         setDirty();
     }
 
+    /** Joins two terminals of blocks that stand side by side with an internal strap, unless there is one. */
+    public void strap(BlockPos a, int termA, BlockPos b, int termB) {
+        if (findCable(a, termA, b, termB) == null) {
+            Connection wire = grid.connect(deviceTerminal(a, termA), deviceTerminal(b, termB), Wire.Gauge.HEAVY, BUSBAR_LENGTH);
+            putUp(new CableLink(a.asLong(), termA, b.asLong(), termB, Wire.Gauge.HEAVY, BUSBAR_LENGTH, wire, true));
+            setDirty();
+        }
+    }
+
     // ---- copied wires ------------------------------------------------------------------
 
     /** A wire copied with its blocks (see {@link WireMemory}), waiting for both ends. */
@@ -617,6 +626,7 @@ public final class LevelGrid extends SavedData {
         load = new Load(waited, boards.waitNanos(), boards.swapNanos(), 0, 0);
         io.github.bernasdzn.voltaic.content.surge.Lightning.service(level, this, SOLVER);
         io.github.bernasdzn.voltaic.content.television.Televisions.tick(level, this, SOLVER);
+        io.github.bernasdzn.voltaic.content.solar.Daylight.service(level, grid);
         Runnable look = whenIdle;
         if (look != null) {
             look.run();

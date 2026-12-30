@@ -27,6 +27,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
 
 /** The glowing figures in the window of an inverter (hertz) and of a motor drive (revolutions a minute). */
 public class ConverterRenderer extends SafeBlockEntityRenderer<ConverterBlockEntity> {
@@ -38,19 +40,23 @@ public class ConverterRenderer extends SafeBlockEntityRenderer<ConverterBlockEnt
 
     @Override
     protected void renderSafe(ConverterBlockEntity be, float partialTicks, PoseStack ms, MultiBufferSource buffer, int light, int overlay) {
-        String figures = be.figures();
+        figures(be.figures(), be.atFault(), be.getBlockState(), 10, 7, ms, buffer);
+    }
+
+    /** Figures in a window of a north-facing model, its middle {@code y} pixels up and {@code out} in front of the block's own. */
+    static void figures(@Nullable String figures, boolean red, BlockState state, double y, double out, PoseStack ms, MultiBufferSource buffer) {
         if (figures == null || ShadowPass.now()) {
             return;
         }
         Font font = Minecraft.getInstance().font;
         ms.pushPose();
         ms.translate(0.5, 0.5, 0.5);
-        ms.mulPose(Axis.YP.rotation(Placement.HORIZONTAL.yRotRadians(be.getBlockState())));
+        ms.mulPose(Axis.YP.rotation(Placement.HORIZONTAL.yRotRadians(state)));
         // the middle of the window (art/tools/kit/inverter.py)
-        ms.translate(0, 2 / 16.0, -7.02 / 16);
+        ms.translate(0, (y - 8) / 16, -(out + 0.02) / 16);
         ms.mulPose(Axis.YP.rotationDegrees(180));
         ms.scale(SIZE, -SIZE, SIZE);
-        font.drawInBatch(figures, (1 - font.width(figures)) / 2f, -3.5f, be.atFault() ? RED : AMBER, false, ms.last().pose(), buffer,
+        font.drawInBatch(figures, (1 - font.width(figures)) / 2f, -3.5f, red ? RED : AMBER, false, ms.last().pose(), buffer,
             Font.DisplayMode.POLYGON_OFFSET, 0, LightTexture.FULL_BRIGHT);
         ms.popPose();
     }

@@ -42,6 +42,7 @@ public class SolarPanelDevice extends TwoTerminalDevice<SolarCells> {
     private double nx, ny = 1, nz;
     private final double[] sun = {1, 1, 1};
     private double open = 1;
+    private double lamps;
     private double air = 20;
 
     private final double[] light = new double[SolarCells.STRIPS];
@@ -88,6 +89,12 @@ public class SolarPanelDevice extends TwoTerminalDevice<SolarCells> {
         lit();
     }
 
+    /** What lamps and fires around it add, W/m&sup2;. */
+    public void setLamps(double light) {
+        lamps = light;
+        lit();
+    }
+
     /** Temperature of the air, &deg;C. */
     public void setAir(double celsius) {
         air = celsius;
@@ -112,7 +119,7 @@ public class SolarPanelDevice extends TwoTerminalDevice<SolarCells> {
 
     private void lit() {
         for (int k = 0; k < light.length; k++) {
-            light[k] = sky.on(nx, ny, nz, sun[k], open);
+            light[k] = sky.on(nx, ny, nz, sun[k], open) + lamps;
         }
         peak = Double.NaN;
         if (element != null) {
@@ -150,7 +157,7 @@ public class SolarPanelDevice extends TwoTerminalDevice<SolarCells> {
 
     /** What would fall on it with nothing in the way, W/m&sup2;. */
     public double unshadedLight() {
-        return sky.on(nx, ny, nz, 1, 1);
+        return sky.on(nx, ny, nz, 1, 1) + lamps;
     }
 
     public Sky sky() {
@@ -164,6 +171,10 @@ public class SolarPanelDevice extends TwoTerminalDevice<SolarCells> {
 
     public double openSky() {
         return open;
+    }
+
+    public double lamps() {
+        return lamps;
     }
 
     public double[] aspect() {

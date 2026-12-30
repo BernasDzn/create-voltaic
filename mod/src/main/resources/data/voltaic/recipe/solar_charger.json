@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MEM",
+    "BIB",
+    "BDB"
+  ],
+  "key": {
+    "M": {
+      "item": "voltaic:n_mosfet"
+    },
+    "E": {
+      "item": "voltaic:electrolytic_capacitor"
+    },
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "I": {
+      "item": "voltaic:inductor"
+    },
+    "D": {
+      "item": "voltaic:schottky_diode"
+    }
+  },
+  "result": {
+    "id": "voltaic:solar_charger",
+    "count": 1
+  }
+}
