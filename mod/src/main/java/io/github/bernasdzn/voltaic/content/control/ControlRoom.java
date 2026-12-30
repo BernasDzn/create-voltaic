@@ -76,7 +76,7 @@ final class ControlRoom {
     boolean changed = true;
 
     private boolean surveyed;
-    private int lowFor, overFor, wellFor, rest;
+    private int lowFor, overFor, wellFor, rest, drainsFor;
     /** It has to go well for so long before a feeder is tried again; longer each time that proves too early. */
     private int patience = WELL_TICKS;
     private long restoredAt = Long.MIN_VALUE / 2;
@@ -347,7 +347,7 @@ final class ControlRoom {
     }
 
     private List<Unit> sources() {
-        return view.units().stream().filter(u -> u.heard() && u.reading.kind() == Kind.SOURCE && u.reading.volts() > 1).toList();
+        return view.units().stream().filter(u -> u.heard() && u.reading.kind() == Kind.SOURCE && Math.abs(u.reading.volts()) > 1).toList();
     }
 
     /** The volts of the machines, those that carry most counting most; NaN if there are none. */
@@ -357,7 +357,7 @@ final class ControlRoom {
             Kind k = u.reading.kind();
             if (u.heard() && (k == Kind.SOURCE || k == Kind.STORE) && !Double.isNaN(u.reading.volts()) && !u.reading.is(Reading.ASLEEP)) {
                 double w = 0.01 + Math.abs(Double.isNaN(u.reading.watts()) ? 0 : u.reading.watts());
-                sum += w * u.reading.volts();
+                sum += w * Math.abs(u.reading.volts());
                 weight += w;
             }
         }
@@ -378,7 +378,7 @@ final class ControlRoom {
         for (Unit u : all) {
             carried += Math.max(0, part(u)) * u.reading.rated();
             could += u.reading.rated();
-            volts += u.reading.volts() / all.size();
+            volts += Math.abs(u.reading.volts()) / all.size();
         }
         double mean = carried / could, low = (right - volts) / right;
         if (mean > FULL) {
@@ -415,7 +415,7 @@ final class ControlRoom {
     private void balance(ServerLevel level, ControlRoomLink link, long now) {
         double volts = volts();
         if (Double.isNaN(volts)) {
-            lowFor = overFor = wellFor = 0;
+            lowFor = overFor = wellFor = drainsFor = 0;
             return;
         }
         if (view.nominal == 0 && volts > 8) {
@@ -479,10 +479,14 @@ final class ControlRoom {
         } else if (fullness > 0.3) {
             batteryTold = false;
         }
+        // what is left in the batteries is for the feeders that matter most
+        boolean drains = batteryTold && view.units().stream().anyMatch(u -> u.heard() && u.reading.kind() == Kind.STORE && u.reading.amps() > 0.05);
+        drainsFor = drains ? drainsFor + LOOK : 0;
         if (view.shedding && rest == 0) {
-            if (lowFor >= LOW_TICKS || overFor >= OVERLOAD_TICKS) {
-                shedOne(level, link, now, over ? Double.NaN : right);
-            } else if (wellFor >= patience && !shed.isEmpty()) {
+            if (lowFor >= LOW_TICKS || overFor >= OVERLOAD_TICKS || drainsFor >= OVERLOAD_TICKS) {
+                drainsFor = 0;
+                shedOne(level, link, now, lowFor >= LOW_TICKS && !over ? right : Double.NaN);
+            } else if (wellFor >= patience && !shed.isEmpty() && !drains) {
                 restoreOne(level, link, now, carried, could);
             }
         }

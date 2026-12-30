@@ -63,7 +63,7 @@ Some villages, and ruins between them, have machines that no longer work: street
 
 ## Machines to print
 
-Thirty finished machines come with the mod. The front has only the keys, knobs and lamps. The boards and wires are inside, and every number they show is worked out by those boards: no command blocks.
+Thirty-one finished machines come with the mod. The front has only the keys, knobs and lamps. The boards and wires are inside, and every number they show is worked out by those boards: no command blocks.
 
 <table>
 <tr>

@@ -404,6 +404,17 @@ CAPTIONS['exchange'] = {
     'line11': ('Lines 11 to 18', 'A selector feeds its line, counts the pulses of the dial, and moves its wiper to the line with that number. One of them has the battery on it: '
                'they pass it on to each other.'),
 }
+CAPTIONS['control_room'] = {
+    '': ('Grid control room', 'Two dynamos and a battery feed three streets off one bus. Every machine and every breaker has an outstation on it, and all of those hang on the same '
+         'pair of light wires, a and b, that ends at the cabinet. Orders and measurements both travel over that pair.'),
+    'dynamo1': ('Dynamo 1', 'One outstation reads the dynamo and turns its knob. The other works its breaker, and measures the amps that go through it.'),
+    'dynamo2': ('Dynamo 2', 'The same again. When it carries more than the first, the cabinet turns one knob down and the other up.'),
+    'battery': ('Battery', 'It takes what the dynamos have to spare, and carries the bus when they stand still.'),
+    'homes': ('Homes', 'The lamps in the room itself. They are given up last.'),
+    'street': ('Street', 'The lamps on the roof. Second to go.'),
+    'workshop': ('Workshop', 'Two heaters, by far the biggest load. When there is not enough for all, their breaker opens first.'),
+    'cabinet': ('Control cabinet', 'It feeds the pair of wires and asks each outstation in turn. The mimic board above takes its picture from it without a wire.'),
+}
 CAPTIONS['studio'] = {
     '': ('Television studio', 'The camera gives a volt for white and none for the pulses between the lines. The transmitter puts that on its carrier. The monitor in the '
          'wall hangs on the same pair of wires as the transmitter, and shows what goes out.'),

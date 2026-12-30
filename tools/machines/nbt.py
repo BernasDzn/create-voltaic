@@ -1,4 +1,4 @@
-"""Writes Minecraft's binary tags: dict, list, str, bool (byte), int, float (double), Ints (int array), Float."""
+"""Writes Minecraft's binary tags: dict, list, str, bool (byte), int, float (double), Ints (int array), bytes, Float."""
 import gzip
 import struct
 
@@ -22,6 +22,8 @@ def _kind(v):
         return 6
     if isinstance(v, str):
         return 8
+    if isinstance(v, bytes):
+        return 7
     if isinstance(v, Ints):
         return 11
     if isinstance(v, (list, tuple)):
@@ -48,6 +50,8 @@ def _body(v):
         return struct.pack('>d', v)
     if k == 8:
         return _text(v)
+    if k == 7:
+        return struct.pack('>i', len(v)) + v
     if k == 11:
         return struct.pack(f'>i{len(v)}i', len(v), *v)
     if k == 9:

@@ -1,1 +1,9 @@
+state 6 1 5 lamp running 400
 wait 200
+state 12 4 8 open false 0
+state 8 4 8 open false 0
+use 12 4 8
+state 12 4 8 open true 20
+wait 100
+use 12 4 8
+state 12 4 8 open false 20

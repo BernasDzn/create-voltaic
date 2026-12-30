@@ -210,6 +210,37 @@ public final class ControlRoomGameTests {
             .thenSucceed();
     }
 
+    /** What is left in a battery is for the feeder that matters more; the other comes back only when somebody charges. */
+    @GameTest(template = "bench", timeoutTicks = 1200)
+    public static void aControlRoomSparesABattery(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "aControlRoomSparesABattery")) {
+            return;
+        }
+        LevelGrid grid = feeders(h);
+        ((BatteryDevice) grid.device(h.absolutePos(BATTERY))).setStateOfCharge(0.35);
+        h.startSequence()
+            .thenWaitUntil(() -> {
+                for (BlockPos p : List.of(B1, B2, BATTERY)) {
+                    unit(h, p.above());
+                }
+            })
+            .thenExecute(() -> {
+                act(h, What.GIVES, B1.above(), 1);
+                act(h, What.SHEDDING, null, 1);
+            })
+            .thenIdle(200)
+            .thenExecute(() -> {
+                h.assertTrue(!logged(h, Entry.What.SHED), "enough in it: " + log(h));
+                ((BatteryDevice) grid.device(h.absolutePos(BATTERY))).setStateOfCharge(0.18);
+            })
+            .thenWaitUntil(() -> h.assertTrue(h.getBlockState(B1).getValue(CircuitBreakerBlock.OPEN), "nearly empty, it gives one up: " + log(h)
+                + unit(h, BATTERY.above()).reading()))
+            .thenIdle(400)
+            .thenExecute(() -> h.assertTrue(h.getBlockState(B1).getValue(CircuitBreakerBlock.OPEN) && !h.getBlockState(B2).getValue(CircuitBreakerBlock.OPEN),
+                "and keeps the other on: " + log(h)))
+            .thenSucceed();
+    }
+
     private static final BlockPos D1 = new BlockPos(2, 2, 6), D2 = new BlockPos(5, 2, 6);
 
     /** Two dynamos at different speeds carry alike after a while, at the right volts; with one stopped it gives up the lesser feeder. */

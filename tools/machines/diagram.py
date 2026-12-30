@@ -38,7 +38,7 @@ LETTER = {'RESISTOR': 'R', 'CAPACITOR': 'C', 'ELECTROLYTIC': 'C', 'VARCAP': 'C',
           'POLYFUSE': 'F', 'VOLTMETER': 'M', 'RF_AMMETER': 'M', 'BUZZER': 'B', 'SPEAKER': 'B', 'MICROPHONE': 'B', 'SEVEN_SEGMENT': 'D',
           'DYNAMO': 'G', 'BREAKER': 'Q', 'SOLENOID_SWITCH': 'S', 'RESISTOR_BANK': 'R', 'HEATER': 'R', 'ELECTRODES': 'E', 'BATTERY': 'B', 'PANEL_METER': 'M',
           'SOURCE': 'V', 'AC_SOURCE': 'V', 'MOTOR': 'M', 'TAPE': 'P', 'CONTACTOR': 'K', 'AERIAL': 'A', 'EARTH': 'E', 'LAMP': 'H', 'KNIFE_SWITCH': 'S', 'FUSE_BOX': 'F', 'THERMOPILE': 'B',
-          'TELEPHONE': 'T', 'LINE_SELECTOR': 'S'}
+          'TELEPHONE': 'T', 'LINE_SELECTOR': 'S', 'OUTSTATION': 'A', 'CONTROL_CABINET': 'A'}
 WITH_VALUE = {'RESISTOR', 'CAPACITOR', 'ELECTROLYTIC', 'INDUCTOR', 'POT', 'VARCAP', 'COIL', 'RESISTOR_NETWORK'}
 
 
@@ -575,7 +575,7 @@ DEVICES = {'creative_dc_source': 'SOURCE', 'creative_ac_source': 'AC_SOURCE', 'd
            'electrodes': 'ELECTRODES', 'lead_acid_battery': 'BATTERY', 'voltmeter': 'PANEL_METER',
            'fuse_box': 'FUSE_BOX', 'thermopile': 'THERMOPILE', 'relay': 'CONTACTOR',
            'telephone': 'TELEPHONE', 'line_selector': 'LINE_SELECTOR', 'television_camera': 'TV_CAMERA', 'television_transmitter': 'TV_SENDER',
-           'television_set': 'TV_SET', 'television_aerial': 'TV_AERIAL'}
+           'outstation': 'OUTSTATION', 'control_cabinet': 'CONTROL_CABINET', 'television_set': 'TV_SET', 'television_aerial': 'TV_AERIAL'}
 # what is plugged into a bus and is no board: what it is called, and its leads left and right
 FITTINGS = {'led_screen': 'LED Screen', 'keyboard': 'Keyboard', 'meter_port': 'Meter Port', 'link_port': 'Link Port', 'stock_port': 'Stock Port'}
 

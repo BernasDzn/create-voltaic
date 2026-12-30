@@ -8,6 +8,7 @@ groups:
   store: Storage
   control: Holding the voltage
   convert: Changing it
+  room: Control room
 ---
 Every network needs a source. A [Dynamo](item:voltaic:dynamo) on a water wheel lights a lamp and fills a battery, on a windmill it runs a workshop; a [Station Dynamo](item:voltaic:station_dynamo) or an [Alternator](item:voltaic:alternator) on a steam engine runs a factory. Where there is no shaft, a [Thermopile](item:voltaic:thermopile) on a campfire gives the few watts that a radio or a logic board needs, and [Solar Panels](item:voltaic:solar_panel) turn a roof into a power station.
 

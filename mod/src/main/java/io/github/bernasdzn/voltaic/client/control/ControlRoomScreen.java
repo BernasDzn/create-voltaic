@@ -75,7 +75,7 @@ public class ControlRoomScreen extends PanelScreen {
 
     @Override
     public String guidePage() {
-        return "power/control_room";
+        return "power/control_cabinet";
     }
 
     @Override

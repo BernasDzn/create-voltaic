@@ -300,6 +300,15 @@ SINGLE = {
                             [('l', 'g', [-15, -13, 15, -13, 15, 13, -15, 13, -15, -13]), ('l', 'o', [-24, -6, -15, -6]), ('l', 'o', [-24, 6, -15, 6]),
                              ('l', 'o', [0, -18, 0, -13]), ('l', 'o', [0, 13, 0, 18]), ('l', 'o', [-9, 6, -9, -9]), ('l', 'o', [-9, 0, 2, -4])]
                             + [('f', 'o', circle(x, y, 1)) for x in (5, 9) for y in (-8, -4, 0, 4, 8)] + arrow(-6, 9, -6, 3, 'c', 2.5), (0, 4)),
+    # a box that listens and talks on a pair of wires; the cabinet with its lamps, and the lead that feels for volts
+    'OUTSTATION': Symbol('OUTSTATION', {'control_a': (-3, -1, LEFT), 'control_b': (-3, 1, LEFT), 'volts_lead': (0, 3, DOWN)}, [(-3, -2, 2, 3)],
+                         [('l', 'g', [-10, -11, 10, -11, 10, 11, -10, 11, -10, -11]), ('l', 'o', [-18, -6, -10, -6]), ('l', 'o', [-18, 6, -10, 6]),
+                          ('l', 'o', [0, 11, 0, 18]), ('l', 'o', circle(0, 4, 4)), ('l', 'c', [-6, -7, -4, -7, -4, -3, -1, -3, -1, -7, 2, -7, 2, -3, 4, -3, 4, -7, 6, -7])], (0, 4)),
+    'CONTROL_CABINET': Symbol('CONTROL_CABINET', {'control_a': (4, -1, RIGHT), 'control_b': (4, 1, RIGHT), 'supply_pos': (0, -4, UP), 'supply_neg': (0, 4, DOWN)},
+                              [(-3, -4, 4, 4)],
+                              [('l', 'g', [-15, -16, 15, -16, 15, 16, -15, 16, -15, -16]), ('l', 'o', [15, -6, 24, -6]), ('l', 'o', [15, 6, 24, 6]),
+                               ('l', 'o', [0, -24, 0, -16]), ('l', 'o', [0, 16, 0, 24]), ('l', 'o', [-11, -2, 11, -2])]
+                              + [s for x in (-7, 0, 7) for s in (('l', 'o', circle(x, -8, 2)), ('l', 'c', [x, -2, x, 4]), ('l', 'o', circle(x, 7, 2.5)))], (0, 4)),
     'TV_CAMERA': Symbol('TV_CAMERA', {'picture_out_a': (4, -1, RIGHT), 'picture_out_b': (4, 1, RIGHT), 'mains_a': (-1, 4, DOWN), 'mains_b': (1, 4, DOWN)},
                         [(-4, -3, 4, 4)],
                         [('l', 'g', [-11, -12, 15, -12, 15, 12, -11, 12, -11, -12]), ('l', 'o', [-11, -5, -19, -9, -19, 9, -11, 5]), ('l', 'o', circle(2, 0, 7)),

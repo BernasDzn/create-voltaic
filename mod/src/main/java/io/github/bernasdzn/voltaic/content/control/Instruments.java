@@ -350,6 +350,7 @@ final class Instruments {
                 watts = gives ? -t.power() : t.power();
                 amps = Math.copySign(t.current(), Math.abs(watts) > 0.05 ? watts : 1);
                 if (t instanceof BatteryDevice b) {
+                    volts = b.terminalVoltage(); // (its first terminal is the negative one)
                     level01 = b.stateOfCharge();
                     rated = b.rating().ampHours() / BATTERY_HOURS;
                 } else if (t instanceof WoundDcMachineDevice m) {

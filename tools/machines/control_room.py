@@ -10,6 +10,25 @@ from works import Works
 WALL, BACK = 5, 9
 BOARD = (3, 10, 2, 5)
 
+# what the cabinet last told its board, read off one that ran (/data get block ... Picture): previews of the schematic show it, the game never does
+UNITS = (('Workshop', 'circuit_breaker', 1, 2, 1), ('Homes', 'circuit_breaker', 1, 3, 3), ('Dynamo 2', 'dynamo', 4, -1, 0),
+         ('Street', 'circuit_breaker', 1, 5, 2), ('Dynamo 2 breaker', 'circuit_breaker', 1, 4, 0), ('Battery', 'lead_acid_battery', 1, -1, 0),
+         ('Dynamo 1 breaker', 'circuit_breaker', 1, 6, 0), ('Dynamo 1', 'dynamo', 6, -1, 0))
+NEWS = bytes.fromhex(
+    '6b00000017430fd52e42f32d5e420290673c9651d93f0d000042fc000042f000000111055799579950367e007e0051007e007e00457fe00000000000021105579c'
+    '579c3eb57e007e0051007e007e00434c200000000000031300579c7e004d0c7e007e004d007e007e004519a000007500a0041105579757973eb27e007e0051007e'
+    '007e00434b400000000000051105579b579cccdc7e007e0053807e007e00c513e00000000000061400d79b7e0038697e0037f455007e007e004282600000000000'
+    '071105579d579dcc8b7e007e0053807e007e00c50a600000000000081300579d7e004cb57e007e004d007e007e00450f6000008100a0')
+
+
+def picture():
+    units = []
+    for i, (name, block, a, b, gives) in enumerate(UNITS, 1):
+        turns = {'Least': 96.0, 'By': 0.3, 'Unit': 'V'} if block == 'dynamo' else {'Least': 0.0, 'By': 0.0, 'Unit': ''}
+        units.append({'N': i, 'Name': name, 'Block': 'voltaic:' + block, 'A': a, 'B': b, 'Between': b >= 0, 'Gives': gives, 'Shares': block == 'dynamo',
+                      'Hand': 0, 'Knob': turns})
+    return {'Units': units, 'News': NEWS}
+
 
 def shell(s, w, d, top):
     s.fill(0, 0, 1, w - 1, 0, d - 1, 'smooth_stone')
@@ -37,7 +56,7 @@ def schematic(m):
         for y in range(y0, y1 + 1):
             s.set(x, y, WALL, 'voltaic:mimic_board', facing='north', left=x == x1, right=x == x0, top=y == y1, bottom=y == y0)
     s.set(6, 1, WALL, 'air')
-    s.gear('cabinet', 'control_cabinet', (6, 1, WALL), {'Sharing': True, 'Shedding': True, 'Hold': Float(126)}, facing='north', lamp='off')
+    s.gear('cabinet', 'control_cabinet', (6, 1, WALL), {'Sharing': True, 'Shedding': True, 'Hold': Float(126), 'Picture': picture()}, facing='north', lamp='off')
     s.set(1, 1, WALL, 'air'), s.set(1, 2, WALL, 'air')
     s.door(1, 1, WALL, 'south', 'spruce_door')
     s.door(w - 3, 1, 1, 'south', 'dark_oak_door')
@@ -91,5 +110,8 @@ def schematic(m):
         s.lay(*(f'{n}.control_{k}' for n in round_))
         s.lay(*(f'{n}.control_{k}' for n in ('battery station', 'dynamo2 station', 'gate2 station')))
         s.lay(*(f'{n}.control_{k}' for n in ('dynamo2 station', 'dynamo1 station', 'gate1 station')))
+    # its circuit: a frame for each machine and each street, with the outstations that belong to it
+    s.signs = {'battery.+': ('+120V', 'up'), 'battery.-': ('0V', 'down'), 'cabinet.control_a': ('a', 'up'), 'cabinet.control_b': ('b', 'down')}
+    s.beside = [(f'{n} station', n) for n in ('dynamo1', 'dynamo2', 'battery', 'gate1', 'gate2', 'homes', 'street', 'workshop')]
     s.wait(200)
     return s
