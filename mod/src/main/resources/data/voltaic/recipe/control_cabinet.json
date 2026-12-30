@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RGR",
+    "RCR",
+    "BTB"
+  ],
+  "key": {
+    "R": {
+      "item": "voltaic:signal_relay"
+    },
+    "G": {
+      "item": "minecraft:glass_pane"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    },
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "T": {
+      "item": "voltaic:lead_acid_battery"
+    }
+  },
+  "result": {
+    "id": "voltaic:control_cabinet",
+    "count": 1
+  }
+}

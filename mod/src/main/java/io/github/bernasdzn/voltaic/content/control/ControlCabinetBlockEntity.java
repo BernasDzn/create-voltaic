@@ -59,6 +59,9 @@ public class ControlCabinetBlockEntity extends SmartBlockEntity implements IHave
     private int lit;
     private byte[] sent = new byte[0];
     private int comparator;
+    /** The picture it was saved with, for a client that has no more of it than that: a schematic, or a page of the guide. */
+    @Nullable
+    private CompoundTag shown;
 
     public ControlCabinetBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -69,6 +72,12 @@ public class ControlCabinetBlockEntity extends SmartBlockEntity implements IHave
 
     /** What the room knows; on a client, what it was told. */
     public ControlView view() {
+        if (shown != null && level != null) {
+            if (level.isClientSide) {
+                room.view.load(shown, level.registryAccess());
+            }
+            shown = null;
+        }
         return room.view;
     }
 
@@ -251,6 +260,10 @@ public class ControlCabinetBlockEntity extends SmartBlockEntity implements IHave
         tag.putFloat("Nominal", room.view.nominal);
         tag.putInt("Alarms", room.view.alarms);
         tag.putIntArray("Shed", room.shedNow());
+        CompoundTag picture = new CompoundTag();
+        room.view.save(picture, registries);
+        picture.remove("Log");
+        tag.put("Picture", picture);
     }
 
     @Override
@@ -268,6 +281,7 @@ public class ControlCabinetBlockEntity extends SmartBlockEntity implements IHave
         room.view.nominal = tag.getFloat("Nominal");
         room.view.alarms = tag.getInt("Alarms");
         room.restoreShed(tag.getIntArray("Shed"));
+        shown = tag.contains("Picture") ? tag.getCompound("Picture") : null;
     }
 
     // ---- goggles --------------------------------------------------------------------------------------

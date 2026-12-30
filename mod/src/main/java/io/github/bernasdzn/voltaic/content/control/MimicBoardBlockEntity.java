@@ -40,6 +40,8 @@ public class MimicBoardBlockEntity extends SmartBlockEntity implements IHaveGogg
     private int across, down;
     @Nullable
     private BlockPos cabinet;
+    /** It came out of a file and nobody will tell it: it has to look for itself. */
+    private boolean untold;
 
     public MimicBoardBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -49,6 +51,7 @@ public class MimicBoardBlockEntity extends SmartBlockEntity implements IHaveGogg
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
 
     public int across() {
+        look();
         return across;
     }
 
@@ -59,8 +62,18 @@ public class MimicBoardBlockEntity extends SmartBlockEntity implements IHaveGogg
     /** The cabinet that drives the board this block stands for, or null. */
     @Nullable
     public ControlCabinetBlockEntity cabinet() {
+        look();
         return across > 0 && cabinet != null && level != null && level.isLoaded(cabinet)
             && level.getBlockEntity(cabinet) instanceof ControlCabinetBlockEntity be ? be : null;
+    }
+
+    private void look() {
+        if (untold && level != null) {
+            untold = false;
+            if (level.isClientSide) {
+                find();
+            }
+        }
     }
 
     @Override
@@ -69,6 +82,16 @@ public class MimicBoardBlockEntity extends SmartBlockEntity implements IHaveGogg
         if (level == null || level.isClientSide || Math.floorMod(level.getGameTime() + worldPosition.asLong(), LOOKS) != 0) {
             return;
         }
+        if (find()) {
+            sendData();
+        }
+        if (cabinet() != null) {
+            cabinet().lights(worldPosition, across * down);
+        }
+    }
+
+    /** Looks what board it stands for, and what drives that; whether it is another one now. */
+    private boolean find() {
         BlockState state = getBlockState();
         MimicBoardBlock.Whole w = state.getValue(MimicBoardBlock.TOP) && state.getValue(MimicBoardBlock.LEFT)
             ? MimicBoardBlock.whole(level, worldPosition, state) : null;
@@ -77,15 +100,11 @@ public class MimicBoardBlockEntity extends SmartBlockEntity implements IHaveGogg
         }
         BlockPos found = w == null ? null : find(w);
         int a = w == null ? 0 : w.across(), d = w == null ? 0 : w.down();
-        if (a != across || d != down || !Objects.equals(found, cabinet)) {
-            across = a;
-            down = d;
-            cabinet = found;
-            sendData();
-        }
-        if (cabinet() != null) {
-            cabinet().lights(worldPosition, across * down);
-        }
+        boolean other = a != across || d != down || !Objects.equals(found, cabinet);
+        across = a;
+        down = d;
+        cabinet = found;
+        return other;
     }
 
     @Nullable
@@ -120,6 +139,7 @@ public class MimicBoardBlockEntity extends SmartBlockEntity implements IHaveGogg
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
+        untold = !clientPacket;
         if (clientPacket) {
             across = tag.getInt("Across");
             down = tag.getInt("Down");

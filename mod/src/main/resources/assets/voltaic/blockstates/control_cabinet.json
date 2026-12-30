@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,lamp=off": {
+      "model": "voltaic:block/control_cabinet"
+    },
+    "facing=east,lamp=off": {
+      "model": "voltaic:block/control_cabinet",
+      "y": 90
+    },
+    "facing=south,lamp=off": {
+      "model": "voltaic:block/control_cabinet",
+      "y": 180
+    },
+    "facing=west,lamp=off": {
+      "model": "voltaic:block/control_cabinet",
+      "y": 270
+    },
+    "facing=north,lamp=lonely": {
+      "model": "voltaic:block/control_cabinet_lonely"
+    },
+    "facing=east,lamp=lonely": {
+      "model": "voltaic:block/control_cabinet_lonely",
+      "y": 90
+    },
+    "facing=south,lamp=lonely": {
+      "model": "voltaic:block/control_cabinet_lonely",
+      "y": 180
+    },
+    "facing=west,lamp=lonely": {
+      "model": "voltaic:block/control_cabinet_lonely",
+      "y": 270
+    },
+    "facing=north,lamp=running": {
+      "model": "voltaic:block/control_cabinet_running"
+    },
+    "facing=east,lamp=running": {
+      "model": "voltaic:block/control_cabinet_running",
+      "y": 90
+    },
+    "facing=south,lamp=running": {
+      "model": "voltaic:block/control_cabinet_running",
+      "y": 180
+    },
+    "facing=west,lamp=running": {
+      "model": "voltaic:block/control_cabinet_running",
+      "y": 270
+    },
+    "facing=north,lamp=alarm": {
+      "model": "voltaic:block/control_cabinet_alarm"
+    },
+    "facing=east,lamp=alarm": {
+      "model": "voltaic:block/control_cabinet_alarm",
+      "y": 90
+    },
+    "facing=south,lamp=alarm": {
+      "model": "voltaic:block/control_cabinet_alarm",
+      "y": 180
+    },
+    "facing=west,lamp=alarm": {
+      "model": "voltaic:block/control_cabinet_alarm",
+      "y": 270
+    }
+  }
+}

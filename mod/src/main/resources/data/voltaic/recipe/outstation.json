@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " W ",
+    "RBR",
+    " S "
+  ],
+  "key": {
+    "W": {
+      "item": "voltaic:copper_wire_light"
+    },
+    "R": {
+      "item": "voltaic:signal_relay"
+    },
+    "B": {
+      "item": "create:brass_casing"
+    },
+    "S": {
+      "item": "create:shaft"
+    }
+  },
+  "result": {
+    "id": "voltaic:outstation",
+    "count": 1
+  }
+}

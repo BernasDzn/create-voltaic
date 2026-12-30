@@ -53,7 +53,8 @@ public enum CreativeSection {
         VoltaicBlocks.NICKEL_IRON_BATTERY, VoltaicBlocks.CAPACITOR_BANK)),
     SWITCHES(s -> s.add(VoltaicBlocks.KNIFE_SWITCH, VoltaicBlocks.FUSE_BOX, VoltaicItems.FUSE,
         VoltaicBlocks.CIRCUIT_BREAKER, VoltaicBlocks.EARTH_LEAKAGE_BREAKER, VoltaicBlocks.SURGE_ARRESTER, VoltaicBlocks.RELAY,
-        VoltaicBlocks.CONTACTOR, VoltaicBlocks.SOLENOID_SWITCH)),
+        VoltaicBlocks.CONTACTOR, VoltaicBlocks.SOLENOID_SWITCH,
+        VoltaicBlocks.OUTSTATION, VoltaicBlocks.CONTROL_CABINET, VoltaicBlocks.MIMIC_BOARD)),
     LOADS(s -> {
         s.add(VoltaicBlocks.INCANDESCENT_LAMP);
         for (LampBulb bulb : LampBulb.values()) {

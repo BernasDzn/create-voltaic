@@ -163,8 +163,10 @@ public class ControlCabinetBlock extends Block implements IBE<ControlCabinetBloc
     @Override
     public String terminalLabel(BlockState state, int terminal) {
         return switch (terminal) {
-            case 0, 1 -> "voltaic.terminal.telecontrol";
-            case 2, 3 -> "voltaic.terminal.control_supply";
+            case 0 -> "voltaic.terminal.control_a";
+            case 1 -> "voltaic.terminal.control_b";
+            case 2 -> "voltaic.terminal.supply_pos";
+            case 3 -> "voltaic.terminal.supply_neg";
             default -> null;
         };
     }

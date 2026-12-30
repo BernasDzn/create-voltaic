@@ -201,8 +201,9 @@ public class OutstationBlock extends Block implements IBE<OutstationBlockEntity>
     @Override
     public String terminalLabel(BlockState state, int terminal) {
         return switch (terminal) {
-            case 0, 1 -> "voltaic.terminal.telecontrol";
-            case 2 -> "voltaic.terminal.telecontrol_lead";
+            case 0 -> "voltaic.terminal.control_a";
+            case 1 -> "voltaic.terminal.control_b";
+            case 2 -> "voltaic.terminal.volts_lead";
             default -> null;
         };
     }

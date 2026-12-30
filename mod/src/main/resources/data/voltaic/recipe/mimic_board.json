@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LLL",
+    "SAS",
+    "WWW"
+  ],
+  "key": {
+    "L": {
+      "item": "voltaic:led"
+    },
+    "S": {
+      "item": "create:brass_sheet"
+    },
+    "A": {
+      "item": "create:andesite_casing"
+    },
+    "W": {
+      "item": "voltaic:copper_wire_light"
+    }
+  },
+  "result": {
+    "id": "voltaic:mimic_board",
+    "count": 4
+  }
+}

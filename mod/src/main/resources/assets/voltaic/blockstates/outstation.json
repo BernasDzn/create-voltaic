@@ -1,0 +1,963 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "back"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "left"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "right"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "up"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "down"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down"
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "north",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "north",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "north",
+        "arm": "back"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "north",
+        "arm": "left"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "north",
+        "arm": "right"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "north",
+        "arm": "up"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "north",
+        "arm": "down"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "north",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "north",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "north",
+        "arm": "back"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "north",
+        "arm": "left"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "north",
+        "arm": "right"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "north",
+        "arm": "up"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "north",
+        "arm": "down"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "back"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "left"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "right"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "up"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "down"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "east",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "east",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "east",
+        "arm": "back"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "east",
+        "arm": "left"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "east",
+        "arm": "right"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "east",
+        "arm": "up"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "east",
+        "arm": "down"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "east",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "east",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "east",
+        "arm": "back"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "east",
+        "arm": "left"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "east",
+        "arm": "right"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "east",
+        "arm": "up"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "east",
+        "arm": "down"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "back"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "left"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "right"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "up"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "down"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "south",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box",
+        "x": 270,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "south",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit",
+        "x": 270,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "south",
+        "arm": "back"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back",
+        "x": 270,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "south",
+        "arm": "left"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left",
+        "x": 270,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "south",
+        "arm": "right"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right",
+        "x": 270,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "south",
+        "arm": "up"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up",
+        "x": 270,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "south",
+        "arm": "down"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down",
+        "x": 270,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "south",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "south",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "south",
+        "arm": "back"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "south",
+        "arm": "left"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "south",
+        "arm": "right"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "south",
+        "arm": "up"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "south",
+        "arm": "down"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "back"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "left"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "right"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "up"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "down"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "west",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box",
+        "x": 270,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "west",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit",
+        "x": 270,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "west",
+        "arm": "back"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back",
+        "x": 270,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "west",
+        "arm": "left"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left",
+        "x": 270,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "west",
+        "arm": "right"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right",
+        "x": 270,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "west",
+        "arm": "up"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up",
+        "x": 270,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "west",
+        "arm": "down"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down",
+        "x": 270,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "west",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "west",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "west",
+        "arm": "back"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "west",
+        "arm": "left"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "west",
+        "arm": "right"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "west",
+        "arm": "up"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "west",
+        "arm": "down"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down",
+        "x": 90,
+        "y": 270
+      }
+    }
+  ]
+}
