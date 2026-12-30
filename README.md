@@ -35,7 +35,7 @@ Every volt is worked out by a circuit simulator, not read from a table.
 <table>
 <tr>
 <td width="96"><img src="docs/readme/power.png" width="80" alt="Dynamo"></td>
-<td><b>Power</b><br>Dynamo, station dynamo and alternator, and a thermopile that runs on a campfire. Lead-acid batteries, capacitor banks, a transformer up to 2400 V, a glowing mercury-arc rectifier, inverters that make mains from a battery, and drives that run three-phase motors at any speed.</td>
+<td><b>Power</b><br>Dynamo, station dynamo and alternator, a thermopile that runs on a campfire, and solar panels that follow your world's sun, clouds and shadows. Lead-acid batteries, capacitor banks, a transformer up to 2400 V, a glowing mercury-arc rectifier, solar chargers, inverters that make mains from a battery, and drives that run three-phase motors at any speed.</td>
 <td width="96"><img src="docs/readme/wiring.png" width="80" alt="Voltage regulator"></td>
 <td><b>Wiring and control</b><br>Copper wire in three weights, switches, relays, fuses, breakers, voltage regulators, earthing that matters, and lightning that finds the line you left bare.</td>
 </tr>

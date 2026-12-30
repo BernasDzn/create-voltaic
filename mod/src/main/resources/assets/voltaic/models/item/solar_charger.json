@@ -1,0 +1,22 @@
+{
+  "parent": "voltaic:block/solar_charger",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        205,
+        0
+      ],
+      "translation": [
+        0.53,
+        -0.11,
+        0
+      ],
+      "scale": [
+        0.625,
+        0.625,
+        0.625
+      ]
+    }
+  }
+}

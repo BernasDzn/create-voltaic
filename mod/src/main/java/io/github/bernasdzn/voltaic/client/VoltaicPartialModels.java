@@ -46,6 +46,8 @@ public final class VoltaicPartialModels {
     public static final PartialModel LINE_SELECTOR_ARMATURE = block("line_selector/armature");
     public static final PartialModel LINE_SELECTOR_SHAFT = block("line_selector/shaft");
     public static final PartialModel LINE_SELECTOR_LAMP = block("line_selector/lamp");
+    public static final PartialModel SUN_TRACKER_PANEL = block("sun_tracker/panel");
+    public static final PartialModel SUN_TRACKER_BURNT = block("sun_tracker/panel_burnt");
     public static final PartialModel GAUGE_NEEDLE = block("gauge/needle");
     public static final PartialModel THREE_PHASE_MOTOR_ROTOR = block("three_phase_motor/rotor");
     public static final PartialModel INDUCTION_MOTOR_ROTOR = block("induction_motor/rotor");

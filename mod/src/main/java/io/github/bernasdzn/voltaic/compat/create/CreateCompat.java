@@ -94,7 +94,7 @@ public final class CreateCompat {
             // volts, amps and watts for everything that carries current
             for (Supplier<? extends BlockEntityType<?>> type : List.<Supplier<? extends BlockEntityType<?>>>of(
                 VoltaicBlockEntityTypes.DYNAMO, VoltaicBlockEntityTypes.STATION_DYNAMO, VoltaicBlockEntityTypes.DC_MOTOR,
-                VoltaicBlockEntityTypes.THERMOPILE,
+                VoltaicBlockEntityTypes.THERMOPILE, VoltaicBlockEntityTypes.SOLAR_PANEL, VoltaicBlockEntityTypes.SOLAR_CHARGER,
                 VoltaicBlockEntityTypes.BATTERY, VoltaicBlockEntityTypes.RESISTOR_BANK,
                 VoltaicBlockEntityTypes.ELECTRIC_HEATER, VoltaicBlockEntityTypes.ELECTRODES, VoltaicBlockEntityTypes.LAMP,
                 VoltaicBlockEntityTypes.KNIFE_SWITCH, VoltaicBlockEntityTypes.CIRCUIT_BREAKER,

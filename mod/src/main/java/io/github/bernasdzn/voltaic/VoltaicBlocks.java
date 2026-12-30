@@ -289,6 +289,38 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.solar.SolarPanelBlock> SOLAR_PANEL =
+        REGISTRATE.block("solar_panel", io.github.bernasdzn.voltaic.content.solar.SolarPanelBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.COLOR_BLUE).noOcclusion().strength(2.0f).sound(SoundType.METAL))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.solar.SunTrackerBlock> SUN_TRACKER =
+        REGISTRATE.block("sun_tracker", io.github.bernasdzn.voltaic.content.solar.SunTrackerBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.COLOR_BLUE).noOcclusion().strength(2.0f).sound(SoundType.METAL))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.solar.SolarChargerBlock> SOLAR_CHARGER =
+        REGISTRATE.block("solar_charger", io.github.bernasdzn.voltaic.content.solar.SolarChargerBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(2.0f).sound(SoundType.NETHERITE_BLOCK)
+                .lightLevel(s -> s.getValue(io.github.bernasdzn.voltaic.content.inverter.ConverterBlock.LAMP)
+                    == io.github.bernasdzn.voltaic.content.inverter.ConverterBlock.Lamp.OFF ? 0 : 4))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     public static final BlockEntry<io.github.bernasdzn.voltaic.content.inverter.InverterBlock> INVERTER =
         REGISTRATE.block("inverter", io.github.bernasdzn.voltaic.content.inverter.InverterBlock::new)
             .initialProperties(SharedProperties::softMetal)

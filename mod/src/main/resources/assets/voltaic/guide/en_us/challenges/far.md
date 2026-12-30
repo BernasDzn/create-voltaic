@@ -1,7 +1,7 @@
 ---
 title: Power from far away
 group: power
-order: 9
+order: 10
 icon: power_transformer
 summary: 96 blocks of line, 1 kW at the end of it, 5 % lost.
 tags: challenge, transmission, transformer, line, distance, loss, high voltage

@@ -51,6 +51,8 @@ import io.github.bernasdzn.voltaic.solver.grid.device.RectifierLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SignalSourceDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.SolarChargerLink;
+import io.github.bernasdzn.voltaic.solver.grid.device.SolarPanelDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SynchroscopeDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.TapeHeadDevice;
@@ -59,6 +61,7 @@ import io.github.bernasdzn.voltaic.solver.grid.device.ThreePhaseSourceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.TransformerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.VoltageRegulatorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
+import io.github.bernasdzn.voltaic.solver.solar.SolarCells;
 import io.github.bernasdzn.voltaic.solver.telephone.Exchange;
 import io.github.bernasdzn.voltaic.solver.telephone.LineSelectorDevice;
 import io.github.bernasdzn.voltaic.solver.telephone.TelephoneDevice;
@@ -116,6 +119,38 @@ public final class DeviceCodecs {
             d.machineState().residual = t.getInt("Residual") < 0 ? -1 : 1;
             return d;
         }),
+
+        new Codec<>("solar_panel", SolarPanelDevice.class, (d, t) -> {
+            double[] n = d.aspect();
+            t.putDouble("Nx", n[0]);
+            t.putDouble("Ny", n[1]);
+            t.putDouble("Nz", n[2]);
+            for (int k = 0; k < SolarCells.STRIPS; k++) {
+                t.putDouble("Sun" + k, d.shade(k));
+            }
+            t.putDouble("Open", d.openSky());
+            t.putDouble("Lamps", d.lamps());
+            t.putDouble("Air", d.air());
+            t.putDouble("TempC", d.temperature());
+            t.putBoolean("Burnt", d.isBurnt());
+        }, (id, t) -> {
+            SolarPanelDevice d = new SolarPanelDevice(id);
+            d.setAspect(t.getDouble("Nx"), t.getDouble("Ny"), t.getDouble("Nz"));
+            for (int k = 0; k < SolarCells.STRIPS; k++) {
+                d.setShade(k, t.getDouble("Sun" + k));
+            }
+            d.setOpenSky(t.getDouble("Open"));
+            d.setLamps(t.getDouble("Lamps"));
+            d.setAir(t.getDouble("Air"));
+            d.restore(t.getDouble("TempC"), t.getBoolean("Burnt"));
+            return d;
+        }),
+
+        new Codec<>("solar_charger", SolarChargerLink.PanelSide.class, (d, t) -> saveCharger(d.link(), t),
+            (id, t) -> loadCharger(t).panelSide()),
+
+        new Codec<>("solar_charger_battery", SolarChargerLink.BatterySide.class, (d, t) -> saveCharger(d.link(), t),
+            (id, t) -> loadCharger(t).batterySide()),
 
         new Codec<>("thermopile", ThermopileDevice.class, (d, t) -> {
             t.putBoolean("Series", d.isSeries());
@@ -632,6 +667,7 @@ public final class DeviceCodecs {
     private static final Map<Long, RelayLink> PENDING_RELAYS = new HashMap<>();
     private static final Map<Long, io.github.bernasdzn.voltaic.solver.grid.device.InverterLink> PENDING_INVERTERS = new HashMap<>();
     /** Selectors read so far, by the exchange they stand in. */
+    private static final Map<Long, SolarChargerLink> PENDING_CHARGERS = new HashMap<>();
     private static final Map<Long, List<LineSelectorDevice>> PENDING_EXCHANGES = new HashMap<>();
 
     private static void saveLink(RectifierLink link, CompoundTag t) {
@@ -679,6 +715,28 @@ public final class DeviceCodecs {
             link.restore(t.getDouble("Joules"), t.getDouble("TempC"), t.getDouble("Angle"), t.getDouble("Hz"), t.getDouble("Peak"),
                 t.getBoolean("Closed"));
             PENDING_INVERTERS.put(dc, link);
+        }
+        return link;
+    }
+
+    private static void saveCharger(SolarChargerLink link, CompoundTag t) {
+        t.putLong("PanelId", link.panelSide().id());
+        t.putLong("BatteryId", link.batterySide().id());
+        t.putDouble("Joules", link.batterySide().joules());
+        t.putDouble("Charge", link.batterySide().chargeVolts());
+        t.putBoolean("Floats", link.batterySide().floats());
+        t.putBoolean("On", link.batterySide().isOn());
+    }
+
+    private static synchronized SolarChargerLink loadCharger(CompoundTag t) {
+        long panels = t.getLong("PanelId");
+        SolarChargerLink link = PENDING_CHARGERS.remove(panels);
+        if (link == null) {
+            link = new SolarChargerLink(panels, t.getLong("BatteryId"));
+            link.batterySide().setChargeVolts(t.getDouble("Charge"));
+            link.batterySide().setOn(t.getBoolean("On"));
+            link.batterySide().restore(t.getDouble("Joules"), t.getBoolean("Floats"));
+            PENDING_CHARGERS.put(panels, link);
         }
         return link;
     }
@@ -736,6 +794,7 @@ public final class DeviceCodecs {
         PENDING_EXCHANGES.clear();
         PENDING_LINKS.clear();
         PENDING_INVERTERS.clear();
+        PENDING_CHARGERS.clear();
         PENDING_RELAYS.clear();
     }
 

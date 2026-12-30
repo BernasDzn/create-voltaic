@@ -183,6 +183,8 @@ public final class VoltaicItems {
     // dies come as wafers, one of MOSFETs and one of bipolar transistors, and a saw cuts out the chips
     public static final ItemEntry<Item> CMOS_WAFER = simple("cmos_wafer");
     public static final ItemEntry<Item> BIPOLAR_WAFER = simple("bipolar_wafer");
+    /** What solar panels are made of: a wafer with one junction as large as itself. */
+    public static final ItemEntry<Item> SOLAR_CELL = simple("solar_cell");
 
     /** The items of the board parts that have no field of their own: everyday components and every chip. */
     private static final Map<BoardDesign.Kind, ItemEntry<Item>> PARTS = parts();

@@ -1,0 +1,117 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "voltaic:block/sun_tracker"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "plus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/sun_tracker/join_plus"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "minus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/sun_tracker/join_minus"
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "voltaic:block/sun_tracker",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "plus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/sun_tracker/join_plus",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "minus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/sun_tracker/join_minus",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "voltaic:block/sun_tracker",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "plus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/sun_tracker/join_plus",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "minus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/sun_tracker/join_minus",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "voltaic:block/sun_tracker",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "plus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/sun_tracker/join_plus",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "minus": "true"
+      },
+      "apply": {
+        "model": "voltaic:block/sun_tracker/join_minus",
+        "y": 270
+      }
+    }
+  ]
+}

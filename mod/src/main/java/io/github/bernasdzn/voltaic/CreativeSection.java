@@ -44,11 +44,12 @@ import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
  */
 public enum CreativeSection {
     GENERATORS(s -> s.add(VoltaicBlocks.DYNAMO, VoltaicBlocks.STATION_DYNAMO, VoltaicBlocks.ALTERNATOR,
-        VoltaicBlocks.THERMOPILE, VoltaicBlocks.DC_MOTOR, VoltaicBlocks.INDUCTION_MOTOR,
+        VoltaicBlocks.THERMOPILE, VoltaicBlocks.SOLAR_PANEL, VoltaicBlocks.SUN_TRACKER, VoltaicBlocks.DC_MOTOR, VoltaicBlocks.INDUCTION_MOTOR,
         VoltaicBlocks.THREE_PHASE_MOTOR, VoltaicBlocks.MOTOR_DRIVE, VoltaicBlocks.VOLTAGE_REGULATOR, VoltaicBlocks.FIELD_CONTROLLER)),
     WIRING(s -> s.add(VoltaicItems.COPPER_WIRE_LIGHT, VoltaicItems.COPPER_WIRE_MEDIUM, VoltaicItems.COPPER_WIRE_HEAVY,
         VoltaicItems.WIRE_CUTTER, VoltaicBlocks.WIRE_CONNECTOR, VoltaicBlocks.EARTH_STAKE,
-        VoltaicBlocks.POWER_TRANSFORMER, VoltaicBlocks.RECTIFIER, VoltaicBlocks.INVERTER, VoltaicBlocks.LEAD_ACID_BATTERY,
+        VoltaicBlocks.POWER_TRANSFORMER, VoltaicBlocks.RECTIFIER, VoltaicBlocks.INVERTER, VoltaicBlocks.SOLAR_CHARGER,
+        VoltaicBlocks.LEAD_ACID_BATTERY,
         VoltaicBlocks.NICKEL_IRON_BATTERY, VoltaicBlocks.CAPACITOR_BANK)),
     SWITCHES(s -> s.add(VoltaicBlocks.KNIFE_SWITCH, VoltaicBlocks.FUSE_BOX, VoltaicItems.FUSE,
         VoltaicBlocks.CIRCUIT_BREAKER, VoltaicBlocks.EARTH_LEAKAGE_BREAKER, VoltaicBlocks.SURGE_ARRESTER, VoltaicBlocks.RELAY,
@@ -92,7 +93,7 @@ public enum CreativeSection {
             VoltaicFluids.WHITE_LEGEND_INK)) {
             s.add(fluid.get().getBucket());
         }
-        s.add(VoltaicItems.CMOS_WAFER, VoltaicItems.BIPOLAR_WAFER);
+        s.add(VoltaicItems.CMOS_WAFER, VoltaicItems.BIPOLAR_WAFER, VoltaicItems.SOLAR_CELL);
     }),
     STAGES(s -> s.add(VoltaicItems.PHOTOMASK, VoltaicItems.LAMINATED_BOARD, VoltaicItems.EXPOSED_BOARD,
         VoltaicItems.DEVELOPED_BOARD, VoltaicItems.ETCHED_BOARD, VoltaicItems.BARE_BOARD, VoltaicItems.DRILLED_BOARD,

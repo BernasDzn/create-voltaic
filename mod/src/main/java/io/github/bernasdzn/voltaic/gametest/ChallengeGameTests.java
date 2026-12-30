@@ -337,6 +337,14 @@ public final class ChallengeGameTests {
         }
     }
 
+    @GameTest(template = "radio_field", timeoutTicks = 1200, batch = "challenge_sun", skyAccess = true)
+    public static void challenge_sun(GameTestHelper h) {
+        Go g = go(h, "sun");
+        if (g != null) {
+            g.then(() -> h.getLevel().setDayTime(18000)).rest(100).notDone().then(() -> h.getLevel().setDayTime(6000)).done();
+        }
+    }
+
     /** The setting of a dial whose text has this in it. */
     private static int nearest(Dial d, String text) {
         for (int i = 0; i <= d.last(); i++) {

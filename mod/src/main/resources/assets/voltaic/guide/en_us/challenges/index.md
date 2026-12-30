@@ -1,6 +1,6 @@
 ---
 title: Challenges
-summary: Sixteen things to get working in your own world, from one lamp to a word sent by radio. The guide checks them on your real circuits.
+summary: Seventeen things to get working in your own world, from one lamp to a word sent by radio. The guide checks them on your real circuits.
 icon: create:clipboard
 order: 15
 tags: challenge, goal, quest, task, tutorial, achievement, advancement, learn

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PSP",
+    "XCX",
+    " A "
+  ],
+  "key": {
+    "P": {
+      "item": "voltaic:photocell"
+    },
+    "S": {
+      "item": "voltaic:solar_panel"
+    },
+    "X": {
+      "item": "create:shaft"
+    },
+    "C": {
+      "item": "create:cogwheel"
+    },
+    "A": {
+      "item": "create:andesite_casing"
+    }
+  },
+  "result": {
+    "id": "voltaic:sun_tracker",
+    "count": 1
+  }
+}

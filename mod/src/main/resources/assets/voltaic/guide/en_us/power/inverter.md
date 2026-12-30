@@ -5,7 +5,7 @@ group: convert
 order: 3
 summary: Turns DC into 240 V AC, 10 kVA, and charges the battery back from the AC when you ask it to.
 tags: ac, dc, converter, battery backup, grid, charger, igbt, mains, frequency, blackout
-see: power/battery, power/alternator, power/rectifier, machines/motor_drive
+see: power/battery, power/solar_charger, power/alternator, power/rectifier, machines/motor_drive
 terminals:
   dc+: DC in, 100 to 2500 V. On the reader's left, red.
   dc-: DC in, the return.

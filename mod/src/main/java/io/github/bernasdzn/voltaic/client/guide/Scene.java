@@ -252,12 +252,16 @@ final class Scene {
         ms.translate(-centre.x, -centre.y, -centre.z);
         view.set(outer).invert().mul(ms.last().pose());
         view.invert(unview);
-        RenderSystem.setShaderLights(turned.transformDirection(new Vector3f(0.2f, 1, -0.7f).normalize()),
-            turned.transformDirection(new Vector3f(-0.2f, 1, 0.7f).normalize()));
+        Vector3f sun = new Vector3f(0.2f, 1, -0.7f).normalize(), sky = new Vector3f(-0.2f, 1, 0.7f).normalize();
 
         MultiBufferSource.BufferSource buffers = c.g.bufferSource();
         blocks(ms, buffers);
+        // Create shades a moving part by where its faces look, so for those up must be up: the lights stand in the scene then
+        buffers.endBatch();
+        RenderSystem.setShaderLights(sun, sky);
         entities(ms, buffers, c.partialTick);
+        buffers.endBatch();
+        RenderSystem.setShaderLights(turned.transformDirection(new Vector3f(sun)), turned.transformDirection(new Vector3f(sky)));
         if (more != null) {
             more.accept(ms, buffers);
         }
@@ -314,6 +318,7 @@ final class Scene {
             BlockPos at = be.getBlockPos().subtract(GuideLevel.ORIGIN);
             ms.pushPose();
             ms.translate(at.getX(), at.getY(), at.getZ());
+            ms.last().normal().identity();
             try {
                 r.render(be, partialTick, ms, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
             } catch (RuntimeException e) {

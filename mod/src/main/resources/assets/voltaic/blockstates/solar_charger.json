@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,lamp=off": {
+      "model": "voltaic:block/solar_charger"
+    },
+    "facing=east,lamp=off": {
+      "model": "voltaic:block/solar_charger",
+      "y": 90
+    },
+    "facing=south,lamp=off": {
+      "model": "voltaic:block/solar_charger",
+      "y": 180
+    },
+    "facing=west,lamp=off": {
+      "model": "voltaic:block/solar_charger",
+      "y": 270
+    },
+    "facing=north,lamp=ready": {
+      "model": "voltaic:block/solar_charger_ready"
+    },
+    "facing=east,lamp=ready": {
+      "model": "voltaic:block/solar_charger_ready",
+      "y": 90
+    },
+    "facing=south,lamp=ready": {
+      "model": "voltaic:block/solar_charger_ready",
+      "y": 180
+    },
+    "facing=west,lamp=ready": {
+      "model": "voltaic:block/solar_charger_ready",
+      "y": 270
+    },
+    "facing=north,lamp=on": {
+      "model": "voltaic:block/solar_charger_on"
+    },
+    "facing=east,lamp=on": {
+      "model": "voltaic:block/solar_charger_on",
+      "y": 90
+    },
+    "facing=south,lamp=on": {
+      "model": "voltaic:block/solar_charger_on",
+      "y": 180
+    },
+    "facing=west,lamp=on": {
+      "model": "voltaic:block/solar_charger_on",
+      "y": 270
+    },
+    "facing=north,lamp=fault": {
+      "model": "voltaic:block/solar_charger_fault"
+    },
+    "facing=east,lamp=fault": {
+      "model": "voltaic:block/solar_charger_fault",
+      "y": 90
+    },
+    "facing=south,lamp=fault": {
+      "model": "voltaic:block/solar_charger_fault",
+      "y": 180
+    },
+    "facing=west,lamp=fault": {
+      "model": "voltaic:block/solar_charger_fault",
+      "y": 270
+    }
+  }
+}

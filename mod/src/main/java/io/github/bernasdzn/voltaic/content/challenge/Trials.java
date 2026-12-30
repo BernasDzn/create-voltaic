@@ -36,6 +36,7 @@ import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.BatteryDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.FuseDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.LampDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.SolarPanelDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.TwoTerminalDevice;
 import io.github.bernasdzn.voltaic.util.Units;
 import java.util.ArrayDeque;
@@ -299,6 +300,26 @@ final class Trials {
             best = Marks.better(best, new Marks(3).set(0, was.charged, out < 0 ? Units.si(-out, "A") : "")
                 .set(1, was.charged && alone, generators && rest ? Units.si(back, "A") : "")
                 .set(2, held >= STORE_TICKS, held / 20 + " / " + STORE_TICKS / 20 + " s"));
+        }
+        return best;
+    }
+
+    static Marks sun(Site site, Memory memory) {
+        Marks best = new Marks(3);
+        for (Circuit c : site.circuits) {
+            double watts = 0;
+            for (Part p : c.with(SolarPanelDevice.class)) {
+                watts += Math.max(0, ((SolarPanelDevice) p.device()).outputPower());
+            }
+            if (watts < 1) {
+                continue;
+            }
+            double in = -c.with(BatteryDevice.class).stream().mapToDouble(p -> amps(p.device())).sum();
+            boolean alone = c.sources().stream().allMatch(p -> p.device() instanceof SolarPanelDevice || p.device() instanceof BatteryDevice
+                || Circuit.isGenerator(p.state()) && rpm(p) == 0);
+            boolean charged = in >= 0.5;
+            best = Marks.better(best, new Marks(3).set(0, watts >= 100, Units.si(watts, "W"))
+                .set(1, charged, in > 0 ? Units.si(in, "A") : "").set(2, charged && alone));
         }
         return best;
     }
