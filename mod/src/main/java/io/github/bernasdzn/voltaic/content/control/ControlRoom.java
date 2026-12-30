@@ -64,6 +64,8 @@ final class ControlRoom {
     /** What each was ordered last, and until when it is awaited. */
     private final Map<Integer, Long> awaited = new HashMap<>();
     private final Deque<Integer> shed = new ArrayDeque<>();
+    /** What each of them drew when it was given up. */
+    private final Map<Integer, Double> drew = new HashMap<>();
     /** Those it works by itself: the log says why, and needn't say that it happened. */
     private final Set<Integer> quiet = new HashSet<>();
     /** Whether the view has changed beyond its readings. */
@@ -471,6 +473,7 @@ final class ControlRoom {
         order(link, least, new Order(Order.What.OPEN, 0), now);
         quiet.add(least.number);
         least.shed = true;
+        drew.put(least.number, Math.abs(least.reading.amps()));
         shed.remove(least.number);
         shed.push(least.number);
         log(level, What.SHED, least, Double.NaN, Double.NaN);
@@ -480,10 +483,15 @@ final class ControlRoom {
 
     private void restoreOne(ServerLevel level, ControlRoomLink link, long now, double carried, double could) {
         while (!shed.isEmpty()) {
-            Unit u = view.unit(shed.pop());
+            Unit u = view.unit(shed.peek());
             if (u == null || !u.shed || !u.heard()) {
+                shed.pop();
                 continue;
             }
+            if (could > 0 && carried + drew.getOrDefault(u.number, 0.0) > could) {
+                return; // there would be too much again
+            }
+            shed.pop();
             order(link, u, new Order(Order.What.CLOSE, 0), now);
             quiet.add(u.number);
             u.shed = false;
