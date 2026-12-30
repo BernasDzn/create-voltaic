@@ -64,6 +64,8 @@ public final class ControlView {
 
         Reading reading = Reading.NONE;
         boolean known, lost, alarm, shed;
+        /** On the server: the volts that are usual on its wires. */
+        double usual;
 
         Unit(int number, int serial) {
             this.number = number;

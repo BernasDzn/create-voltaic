@@ -168,7 +168,7 @@ public class ControlRoomScreen extends PanelScreen {
         int ix = x + 3, iy = y + 3, iw = w - 6, ih = h - 6;
         c.fill(ix, iy, iw, ih, 0xFF20292B);
         SingleLine drawing = view.drawing();
-        double fit = Math.min(1, Math.min((iw - 16.0) / Math.max(1, drawing.width()), (ih - 16.0) / Math.max(1, drawing.height())));
+        double fit = Math.min(1.35, Math.min((iw - 16.0) / Math.max(1, drawing.width()), (ih - 16.0) / Math.max(1, drawing.height())));
         if (!moved) {
             zoom = fit;
             shiftX = (iw - zoom * drawing.width()) / 2;
@@ -336,16 +336,16 @@ public class ControlRoomScreen extends PanelScreen {
         int half = (w - 4) / 2, n = 0;
         List<Object[]> all = new ArrayList<>();
         if (!Double.isNaN(r.volts())) {
-            all.add(new Object[] {"volts", Numbers.steady(Math.abs(r.volts()), "V"), Ink.VOLTS});
+            all.add(new Object[] {"volts", NetworkPainter.volts(r.volts()).getString(), Ink.VOLTS});
         }
         if (!Double.isNaN(r.beyond())) {
-            all.add(new Object[] {"beyond", Numbers.steady(Math.abs(r.beyond()), "V"), Ink.VOLTS});
+            all.add(new Object[] {"beyond", NetworkPainter.volts(r.beyond()).getString(), Ink.VOLTS});
         }
         if (!Double.isNaN(r.amps())) {
-            all.add(new Object[] {"amps", Numbers.steady(Math.abs(r.amps()) < 0.005 ? 0 : r.amps(), "A"), r.load() > 1.02 ? Ink.BAD : Ink.AMPS});
+            all.add(new Object[] {"amps", Numbers.steady(Math.abs(r.amps()) < 0.005 ? 0 : u.between() ? Math.abs(r.amps()) : r.amps(), "A"), r.load() > 1.02 ? Ink.BAD : Ink.AMPS});
         }
         if (!Double.isNaN(r.watts())) {
-            all.add(new Object[] {"watts", Numbers.steady(Math.abs(r.watts()) < 0.5 ? 0 : r.watts(), "W"), Ink.WATTS});
+            all.add(new Object[] {"watts", Numbers.steady(Math.abs(r.watts()) < 0.5 ? 0 : u.between() ? Math.abs(r.watts()) : r.watts(), "W"), Ink.WATTS});
         }
         if (!Double.isNaN(r.level())) {
             all.add(new Object[] {"level", Math.round(100 * r.level()) + " %", Ink.GOOD});

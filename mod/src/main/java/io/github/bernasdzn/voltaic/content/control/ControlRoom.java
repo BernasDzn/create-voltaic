@@ -57,6 +57,10 @@ final class ControlRoom {
     private static final double[] USUAL = {12, 24, 48, 60, 120, 240, 480, 600, 1000, 1500, 2400, 3000};
     /** Parts of the right volts: under LOW a feeder has to go, at WELL one may come back. */
     private static final double LOW = 0.9, WELL = 0.955;
+    /** Less than this isn't low, it is off: something before the feeder is open. */
+    private static final double DEAD = 0.35;
+    /** What counts as all that machines can give together, and how far their volts may be turned down then. */
+    private static final double FULL = 0.97, SAG = 0.03;
     private static final int LOW_TICKS = 40, OVERLOAD_TICKS = 100, WELL_TICKS = 300, BETWEEN = 40;
 
     final ControlView view = new ControlView();
@@ -377,6 +381,10 @@ final class ControlRoom {
             volts += u.reading.volts() / all.size();
         }
         double mean = carried / could, low = (right - volts) / right;
+        if (mean > FULL) {
+            // they give all they have: a little less voltage, and a battery stops charging. No lower than lamps can bear.
+            low = low < SAG ? Math.min(low, 0.3 * (FULL - mean)) : 0;
+        }
         for (Unit u : all) {
             Unit knob = view.turned(u);
             Reading r = knob.reading;
@@ -411,11 +419,7 @@ final class ControlRoom {
             return;
         }
         if (view.nominal == 0 && volts > 8) {
-            double best = USUAL[0];
-            for (double u : USUAL) {
-                best = Math.abs(u - volts) / u < Math.abs(best - volts) / best ? u : best;
-            }
-            view.nominal = (float) best;
+            view.nominal = (float) usual(volts);
         }
         double right = hold();
         if (right <= 0) {
@@ -429,12 +433,33 @@ final class ControlRoom {
             }
         }
         double load = could == 0 ? 0 : carried / could;
-        boolean low = volts < LOW * right, over = load > 1.12;
+        // what counts is what arrives at the feeders, each by the volts that are usual there
+        double least = Double.NaN;
+        for (Unit u : view.units()) {
+            double v = volts(u);
+            if (!on(u) || Double.isNaN(v)) {
+                continue;
+            }
+            if (Math.abs(v / usual(v) - 1) < 0.1) {
+                u.usual = Math.max(u.usual, usual(v));
+            }
+            double part = part(u, right);
+            if (part > DEAD && !(part >= least)) {
+                least = part;
+                volts = v;
+            }
+        }
+        if (Double.isNaN(least)) {
+            least = volts / right;
+        }
+        // with volts to spare and knobs to turn down, sharing puts an overload right by itself
+        boolean spare = view.sharing && least > 1 - 0.8 * SAG && sources().stream().anyMatch(u -> u.shares && view.turned(u) != null && view.turned(u).reading.dial() > 0);
+        boolean low = least < LOW, over = load > 1.12 && !spare;
         lowFor = low ? lowFor + LOOK : 0;
         overFor = over ? overFor + LOOK : 0;
-        wellFor = volts > WELL * right && load < 0.9 ? wellFor + LOOK : 0;
+        wellFor = least > WELL && load < 0.9 ? wellFor + LOOK : 0;
         rest = Math.max(0, rest - LOOK);
-        if (lowFor >= LOW_TICKS != lowTold && (lowTold ? volts > WELL * right : true)) {
+        if (lowFor >= LOW_TICKS != lowTold && (!lowTold || least > WELL)) {
             lowTold = !lowTold;
             log(level, lowTold ? What.LOW_VOLTS : What.VOLTS_BACK, null, volts, Double.NaN);
         }
@@ -456,15 +481,39 @@ final class ControlRoom {
         }
         if (view.shedding && rest == 0) {
             if (lowFor >= LOW_TICKS || overFor >= OVERLOAD_TICKS) {
-                shedOne(level, link, now);
+                shedOne(level, link, now, over ? Double.NaN : right);
             } else if (wellFor >= patience && !shed.isEmpty()) {
                 restoreOne(level, link, now, carried, could);
             }
         }
     }
 
-    private void shedOne(ServerLevel level, ControlRoomLink link, long now) {
-        Unit least = view.units().stream().filter(u -> u.heard() && u.gives > 0 && u.reading.is(Reading.WORKS) && u.reading.is(Reading.CLOSED))
+    private static double usual(double volts) {
+        double best = USUAL[0];
+        for (double u : USUAL) {
+            best = Math.abs(u - volts) / u < Math.abs(best - volts) / best ? u : best;
+        }
+        return best;
+    }
+
+    /** A feeder that is on. */
+    private static boolean on(Unit u) {
+        return u.heard() && u.reading.is(Reading.WORKS) && u.reading.is(Reading.CLOSED);
+    }
+
+    private static double volts(Unit u) {
+        double a = Math.abs(u.reading.volts()), b = Math.abs(u.reading.beyond());
+        return Double.isNaN(b) ? a : Double.isNaN(a) ? b : Math.max(a, b);
+    }
+
+    /** How much of the volts that are right for a feeder it has. */
+    private double part(Unit u, double right) {
+        return u.usual == 0 ? Double.NaN : volts(u) / (u.usual == view.nominal ? right : u.usual);
+    }
+
+    /** @param right the volts of the network when they are too low somewhere: then it is one of the feeders that suffer; NaN: any */
+    private void shedOne(ServerLevel level, ControlRoomLink link, long now, double right) {
+        Unit least = view.units().stream().filter(u -> on(u) && u.gives > 0 && !(Math.abs(u.reading.amps()) < 0.02) && (Double.isNaN(right) || !(part(u, right) > LOW)))
             .min(Comparator.comparingInt((Unit u) -> u.gives).thenComparingInt(u -> u.number)).orElse(null);
         if (least == null) {
             return;

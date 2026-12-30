@@ -62,7 +62,7 @@ def outstation():
         b.box((10, 3, 9.25), (12, 5, 10), {'*': glow('#ffe2a0', '#f0a030') if lit else lens(AMBER, base=2.6)}, solid=False, light=11 if lit else 0)
         for x in (10.5, 5.5):
             b.terminal(x, 15, 12.5, '0', size=2, base=0)
-        b.terminal(8, 0, 12.5, 'e' if False else '+', 'down', size=2, base=0, collar=BAKELITE)
+        b.terminal(8, 0, 12.5, '0', 'down', size=2, base=0, collar=BAKELITE)
     pipe = {'*': turned(BRASS, 'h'), 'ew': block(BRASS)}
     flange = plate(BRASS, base=4.8)
     a = m.model('outstation/arm_left')

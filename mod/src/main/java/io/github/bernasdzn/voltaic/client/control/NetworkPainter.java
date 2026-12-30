@@ -466,9 +466,9 @@ public final class NetworkPainter {
                 } else if (!r.is(Reading.CLOSED)) {
                     say(says, colours, Component.translatable(u.shed() ? "voltaic.control.shed" : "voltaic.control.open"), u.shed() ? WARN : DIM);
                 } else {
-                    say(says, colours, amps(r.amps()), hot(r, asleep));
+                    say(says, colours, amps(Math.abs(r.amps())), hot(r, asleep)); // (the dashes say which way)
                     if (!Double.isNaN(r.watts())) {
-                        say(says, colours, watts(r.watts()), asleep != 0 ? asleep : DIM);
+                        say(says, colours, watts(Math.abs(r.watts())), asleep != 0 ? asleep : DIM);
                     }
                 }
             }
@@ -481,9 +481,9 @@ public final class NetworkPainter {
                 say(says, colours, amps(r.amps()), hot(r, asleep));
             }
             case METER -> {
-                say(says, colours, Double.isNaN(r.amps()) ? volts(r.volts()) : amps(r.amps()), asleep != 0 ? asleep : 0xFFFFD98C);
+                say(says, colours, Double.isNaN(r.amps()) ? volts(r.volts()) : amps(Math.abs(r.amps())), asleep != 0 ? asleep : 0xFFFFD98C);
                 if (!Double.isNaN(r.watts())) {
-                    say(says, colours, watts(r.watts()), asleep != 0 ? asleep : DIM);
+                    say(says, colours, watts(Math.abs(r.watts())), asleep != 0 ? asleep : DIM);
                 }
             }
             case CONVERTER -> {
@@ -502,7 +502,7 @@ public final class NetworkPainter {
     }
 
     static Component volts(double v) {
-        return Component.literal(Numbers.steady(Math.abs(v), "V"));
+        return Component.literal(Numbers.steady(Math.abs(v) < 0.05 ? 0 : Math.abs(v), "V"));
     }
 
     static Component amps(double a) {

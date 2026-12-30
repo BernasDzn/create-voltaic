@@ -38,6 +38,7 @@ public final class VoltaicClient {
         NeoForge.EVENT_BUS.addListener(CableRenderer::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(VoltaicClient::onLogout);
         TuningHandler.init();
+        io.github.bernasdzn.voltaic.client.control.BoardTouch.init();
         ConnectingHandler.init();
         MultimeterHandler.init();
         modEventBus.addListener(VoltaicClient::onLayers);

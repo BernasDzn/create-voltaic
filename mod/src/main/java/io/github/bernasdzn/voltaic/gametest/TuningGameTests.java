@@ -53,7 +53,8 @@ public final class TuningGameTests {
             return;
         }
         List<Block> blocks = BuiltInRegistries.BLOCK.stream()
-            .filter(b -> b instanceof Tunable && !(b instanceof CircuitBoardBlock)).toList();
+            .filter(b -> b instanceof Tunable && !(b instanceof CircuitBoardBlock)
+                && !(b instanceof io.github.bernasdzn.voltaic.content.control.MimicBoardBlock)).toList(); // (its knobs are those of what it shows)
         h.assertTrue(blocks.size() >= 17, "blocks with dials: " + blocks);
         BlockPos pos = h.absolutePos(AT);
         GameTestSequence s = h.startSequence();
