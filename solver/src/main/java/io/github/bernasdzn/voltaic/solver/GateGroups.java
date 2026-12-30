@@ -81,6 +81,8 @@ final class GateGroups {
     private static final double TRUST = 4;
     /** What the circuit's solution is good to, volts, with something to spare. */
     private static final double NOISE = 5e-3;
+    /** How far the supply may move before what stands at it is moved along, volts. */
+    private static final double LEVEL = 0.02;
     private static final double NEWTON_VOLTS = 5e-3;
     private static final int NEWTON_ROUNDS = 8;
     private static final double SHORTEST = 1e-10;
@@ -215,6 +217,9 @@ final class GateGroups {
     private final boolean[] up;
     private final int[] circuitShown;
     private final int[] held;
+    /** The nodes of {@link #edged} that something sees which is not solved from edge to edge, and the supply they stand by. */
+    private final int[] lookedAt;
+    private double levelled;
     /** The time {@link #switched} gives to the start of the circuit's advance, picoseconds. */
     private long epoch;
 
@@ -543,6 +548,8 @@ final class GateGroups {
                 switched.hold(i, v[switchedRail] - v[i]);
             }
             epoch = switched.now();
+            lookedAt = seen.stream().toArray();
+            levelled = v[switchedRail];
             for (int i = 0; i < n; i++) {
                 if (edged[i]) {
                     v[i] = goal[i] = switched.high(i) ? v[switchedRail] : 0;
@@ -552,6 +559,7 @@ final class GateGroups {
             switched = null;
             circuitShown = new int[0];
             held = new int[0];
+            lookedAt = new int[0];
         }
         for (int k = 0; k < loaded.length; k++) {
             stood[k] = v[loaded[k]];
@@ -577,7 +585,7 @@ final class GateGroups {
         for (int g = 0; g < groups; g++) {
             seen.add(new TreeSet<>());
             for (int i : members.get(g)) {
-                no[g] |= farPlate[i] != Circuit.GROUND && farPlate[i] != switchedRail;
+                no[g] |= farPlate[i] != Circuit.GROUND && farPlate[i] != switchedRail || circuit.isBetween(i);
             }
         }
         for (Mosfet m : gates.keySet()) {
@@ -599,7 +607,7 @@ final class GateGroups {
         for (int g = 0; g < groups; g++) {
             no[g] |= !GateKind.fits(members.get(g).size(), seen.get(g).size());
             for (int i : seen.get(g)) {
-                no[g] |= !own[i]; // something of the circuit's own, which may stand anywhere
+                no[g] |= !own[i] || circuit.isBetween(i); // something of the circuit's own, which may stand anywhere
             }
             for (int i : members.get(g)) {
                 edged[i] = !no[g];
@@ -857,6 +865,9 @@ final class GateGroups {
             for (int i : held) {
                 switched.hold(i, volts[switchedRail] - volts[i]);
             }
+            if (Math.abs(v[switchedRail] - levelled) > LEVEL) {
+                level();
+            }
         }
         for (int i : circuitShown) {
             v[i] = volts[i];
@@ -894,6 +905,26 @@ final class GateGroups {
             expect(k, now);
         }
         findFirst();
+    }
+
+    /**
+     * Has the nodes that stand at the supply go with it as it comes up or sags. They cross over nothing on the way, so
+     * nobody told of them: gates that rested while the supply came up stood where it had been when they were first solved
+     * apart, a volt below it, and held transistors of the circuit half open that they were to keep shut.
+     */
+    private void level() {
+        levelled = v[switchedRail];
+        for (int i : lookedAt) {
+            if (goal[i] == 0 || !switched.high(i)) {
+                continue;
+            }
+            goal[i] = levelled;
+            if (slope[i] == 0 || now >= at[i] + span[i]) {
+                v[i] = levelled;
+                slope[i] = 0;
+                tell(i, levelled, WAKE, now, LONGEST_RESTART);
+            }
+        }
     }
 
     /** What the circuit's nodes did up to now is no guide to what they do next. */

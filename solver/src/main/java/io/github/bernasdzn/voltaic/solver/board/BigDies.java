@@ -75,12 +75,15 @@ public final class BigDies {
     static Drawn netlist(String resource) {
         Die.Builder die = new Die.Builder();
         Map<String, int[]> ports = new HashMap<>();
-        netlist(resource, die, new LogicIc(die), ports, Map.of());
+        netlist(resource, die, new LogicIc(die), ports, Map.of(), false);
         return new Drawn(die.build(), ports);
     }
 
-    /** Draws a list's gates on {@code die}: the ports named in {@code inner} are nodes there already, the rest go to {@code ports}. */
-    private static void netlist(String resource, Die.Builder die, LogicIc ic, Map<String, int[]> ports, Map<String, int[]> inner) {
+    /**
+     * Draws a list's gates on {@code die}: the ports named in {@code inner} are nodes there already, the rest go to {@code ports}.
+     * With {@code alone} no other chip keeps step with its clock (see {@link #phases}).
+     */
+    private static void netlist(String resource, Die.Builder die, LogicIc ic, Map<String, int[]> ports, Map<String, int[]> inner, boolean alone) {
         List<String[]> lines = new ArrayList<>();
         try (BufferedReader r = new BufferedReader(new InputStreamReader(BigDies.class.getResourceAsStream(resource), StandardCharsets.US_ASCII))) {
             for (String l = r.readLine(); l != null; l = r.readLine()) {
@@ -120,6 +123,7 @@ public final class BigDies {
             }
         }
         // a flip-flop straight on the clock gets it as late as one behind a clock gate does
+        Map<Integer, int[]> clocks = new HashMap<>();
         int straight = ic.inverter(ic.nand(node.applyAsInt(clock), ic.vcc));
         for (String[] g : lines) {
             int[] n = new int[g.length];
@@ -153,10 +157,12 @@ public final class BigDies {
                     ic.inverter(ic.nand(n[2], held[0]), n[1], LogicIc.BETA);
                 }
                 case "DFF" -> {
-                    int clkN = ic.inverter(g[4].equals(clock) ? straight : n[4], true);
+                    int ck = g[4].equals(clock) ? straight : n[4];
+                    int clkN = alone ? -1 : ic.inverter(ck, true);
                     // (whoever sets a port drives gates here, never the inside of a flip-flop)
                     int d = given.contains(n[3]) ? ic.inverter(ic.inverter(n[3], true)) : n[3];
-                    int[] q = ic.flop(d, ic.inverter(clkN), clkN, LogicIc.NONE, LogicIc.NONE, LogicIc.NONE, LogicIc.NONE);
+                    int[] q = alone ? ic.flop(d, clocks.computeIfAbsent(ck, (c) -> phases(ic, c)))
+                        : ic.flop(d, ic.inverter(clkN), clkN, LogicIc.NONE, LogicIc.NONE, LogicIc.NONE, LogicIc.NONE);
                     if (n[1] >= 0) {
                         ic.inverter(q[1], n[1], LogicIc.BETA);
                     }
@@ -170,6 +176,18 @@ public final class BigDies {
         for (int[] t : tied) {
             ic.inverter(ic.inverter(t[0], true), t[1], LogicIc.BETA);
         }
+    }
+
+    /**
+     * What a clock gives all the flip-flops on it: {first half open, its inverse, second half open, its inverse}. Either half opens
+     * only when the other has shut, both as the clock rises and as it falls. (With a pair of inverters in each flip-flop instead,
+     * half of all that moved in a processor was those. It makes them look at what they are given a little later, though: a chip on a bus,
+     * whose data goes with the clock, has no time for that.)
+     */
+    private static int[] phases(LogicIc ic, int clock) {
+        int soon = ic.inverter(clock, true), late = ic.inverter(ic.inverter(ic.inverter(ic.inverter(soon, false), true), false), true);
+        int firstN = ic.nand(soon, late), second = ic.nor(soon, late, false);
+        return new int[] {ic.inverter(firstN, true), firstN, second, ic.inverter(second, true)};
     }
 
     /** A NAND, or a NOR if {@code nor}: its inputs in series on one side and side by side on the other. */
@@ -329,7 +347,7 @@ public final class BigDies {
                 {"f_ce", 1}, {"p_we", 1}}) {
                 inner.put((String) n[0], wires(ic, (int) n[1]));
             }
-            netlist("screen.net", die, ic, ports, inner);
+            netlist("screen.net", die, ic, ports, inner, false);
             ring(die, ic, inner.get("osc_on")[0], inner.get("osc")[0], 3, 40e-12);
             int[] address = inner.get("ta"), what = inner.get("ti");
             int[] character = Arrays.copyOf(what, 8);
@@ -356,16 +374,11 @@ public final class BigDies {
             LogicIc ic = new LogicIc(die);
             Map<String, int[]> ports = new HashMap<>();
             Map<String, int[]> inner = Map.of("beat", wires(ic, 1));
-            netlist("keyboard.net", die, ic, ports, inner);
+            netlist("keyboard.net", die, ic, ports, inner, false);
             // sixteen beats a second, from a ring at 512 hertz: five flip-flops, each counting the one before
             int q = ic.node(false);
             ring(die, ic, ic.vcc, q, 3, BEAT_FARADS);
-            for (int i = 0; i < 5; i++) {
-                int d = ic.node(true), qN = ic.inverter(q, true);
-                int[] half = ic.flop(d, ic.inverter(qN), qN, LogicIc.NONE, LogicIc.NONE, LogicIc.NONE, LogicIc.NONE);
-                ic.inverter(ic.inverter(half[1], false), d, LogicIc.BETA);
-                q = ic.inverter(half[1], false);
-            }
+            q = halved(ic, q, 5);
             ic.inverter(ic.inverter(q, true), inner.get("beat")[0], LogicIc.BETA);
             return new Drawn(die.build(), ports);
         });
@@ -381,13 +394,25 @@ public final class BigDies {
             for (Object[] n : new Object[][] {{"ma", 11}, {"m_ce", 1}, {"m_we", 1}, {"mi", 8}, {"mo", 8}}) {
                 inner.put((String) n[0], wires(ic, (int) n[1]));
             }
-            netlist("port.net", die, ic, ports, inner);
+            netlist("port.net", die, ic, ports, inner, false);
             int[] column = store(die, ic, 2048, 8, inner.get("ma"), inner.get("m_ce")[0], inner.get("m_we")[0], inner.get("mi"), true);
             for (int b = 0; b < 8; b++) {
                 ic.inverter(column[b], inner.get("mo")[b], LogicIc.BETA);
             }
             return new Drawn(die.build(), ports);
         });
+    }
+
+    /** What {@code node} does, {@code times} times halved: flip-flops, each counting the one before. */
+    private static int halved(LogicIc ic, int node, int times) {
+        int q = node;
+        for (int i = 0; i < times; i++) {
+            int d = ic.node(true), qN = ic.inverter(q, true);
+            int[] half = ic.flop(d, ic.inverter(qN), qN, LogicIc.NONE, LogicIc.NONE, LogicIc.NONE, LogicIc.NONE);
+            ic.inverter(ic.inverter(half[1], false), d, LogicIc.BETA);
+            q = ic.inverter(half[1], false);
+        }
+        return q;
     }
 
     private static int[] wires(LogicIc ic, int count) {
@@ -455,18 +480,38 @@ public final class BigDies {
      * @return the last of its stages
      */
     private static int paced(Die.Builder die, LogicIc ic, Map<String, int[]> ports, int on) {
+        return paced(die, ic, bias(die, ports), on, LogicIc.BETA, STAGE_FARADS, false);
+    }
+
+    private static int bias(Die.Builder die, Map<String, int[]> ports) {
         int bias = die.node(LogicIc.NODE_CAPACITANCE, true);
         ports.put("bias", new int[] {die.in(bias)});
         die.held(bias);
+        return bias;
+    }
+
+    /**
+     * One whose current comes through transistors of {@code beta}, into {@code farads} a stage: its speed goes with the one over
+     * the other. With {@code sharp} two inverters stand between a stage and the next, that find the middle of the supply in its slow
+     * swing whatever the supply is.
+     */
+    private static int paced(Die.Builder die, LogicIc ic, int bias, int on, double beta, double farads, boolean sharp) {
         int[] stage = new int[3];
         for (int i = 0; i < 3; i++) {
-            stage[i] = die.node(STAGE_FARADS, i == 1);
+            stage[i] = die.node(farads, i == 1);
             die.apart(stage[i]);
         }
         for (int i = 0; i < 3; i++) {
             int from = stage[(i + 2) % 3], current = ic.node(true), ground = ic.gnd;
-            ic.fet(true, bias, current, ic.vcc, LogicIc.BETA);
-            ic.fet(true, from, stage[i], current, LogicIc.OUT_BETA);
+            if (sharp) {
+                // (the first has next to nothing to drive, or it would be late, and the later the lower the supply)
+                int first = die.node(5e-12, i != 2);
+                ic.inverter(from, first, LogicIc.BETA);
+                from = ic.inverter(first, i == 2);
+            }
+            // (so placed, what is between the two of a sharp one's leaves nothing in the capacitor beside it at a stroke)
+            ic.fet(true, sharp ? from : bias, current, ic.vcc, sharp ? LogicIc.OUT_BETA : beta);
+            ic.fet(true, sharp ? bias : from, stage[i], current, sharp ? beta : LogicIc.OUT_BETA);
             if (i == 0 && on >= 0) {
                 ground = ic.node(false);
                 ic.fet(false, on, ground, ic.gnd, LogicIc.OUT_BETA);
@@ -490,12 +535,70 @@ public final class BigDies {
             LogicIc ic = new LogicIc(die);
             Map<String, int[]> ports = new HashMap<>();
             Map<String, int[]> inner = Map.of("osc", wires(ic, 1), "osc_on", wires(ic, 1));
-            netlist("serial.net", die, ic, ports, inner);
+            netlist("serial.net", die, ic, ports, inner, false);
             int last = paced(die, ic, ports, inner.get("osc_on")[0]);
             ic.inverter(ic.inverter(last, true), inner.get("osc")[0], LogicIc.BETA);
             return new Drawn(die.build(), ports);
         });
     }
+
+    /** The memories of a {@link #microcontroller}, in the order they are in on its die. */
+    static final int PROGRAM = 0, VARIABLES = 1;
+    /** Words of its program, and of its memory. */
+    static final int PROGRAM_WORDS = 2048, VARIABLE_WORDS = 128;
+    /** What the resistor that paces its rings has, ohms, and how fast they go, hertz: the processor's, the quick one, and the slow one. */
+    static final double PACE_OHMS = 200e3;
+    static final double PROCESSOR_HERTZ = 8000, QUICK_HERTZ = 33_500, SLOW_HERTZ = 256;
+
+    /**
+     * A processor, its program, its memory and its clocks on one chip (tools/computer/vt430.v): about 11,000 transistors. Its
+     * clocks are three {@link #paced} rings: the processor's stands still while it sleeps, the quick one unless there is a
+     * tone to make or a voltage to measure. Ports as in the Verilog, and {@code bias}.
+     */
+    static synchronized Drawn microcontroller() {
+        return MEMORIES.computeIfAbsent("microcontroller", (k) -> {
+            Die.Builder die = new Die.Builder();
+            LogicIc ic = new LogicIc(die);
+            Map<String, int[]> ports = new HashMap<>();
+            Map<String, int[]> inner = new HashMap<>();
+            for (Object[] n : new Object[][] {{"clk", 1}, {"awake", 1}, {"half", 1}, {"osc", 1}, {"osc_on", 1}, {"pa", 11}, {"p_ce", 1}, {"at", 11},
+                {"po", 16}, {"ma", 7}, {"m_ce", 1}, {"m_we", 1}, {"mi", 16}, {"mo", 16}}) {
+                inner.put((String) n[0], wires(ic, (int) n[1]));
+            }
+            netlist("vt430.net", die, ic, ports, inner, true);
+            int bias = bias(die, ports);
+            // (the smaller the capacitors, the more of a round is the transistors' own time; trimmed at the factory)
+            double one = 400e6 / PACE_OHMS * STAGE_FARADS; // (farads times hertz)
+            int clk = paced(die, ic, bias, inner.get("awake")[0], LogicIc.BETA, 1.487 * one / PROCESSOR_HERTZ, true);
+            ic.inverter(ic.inverter(clk, true), inner.get("clk")[0], LogicIc.OUT_BETA);
+            int osc = paced(die, ic, bias, inner.get("osc_on")[0], LogicIc.BETA, 1.477 * one / QUICK_HERTZ, true);
+            ic.inverter(ic.inverter(osc, true), inner.get("osc")[0], LogicIc.BETA);
+            int slow = paced(die, ic, bias, -1, LogicIc.BETA / 16, 1.431 * one / 16 / SLOW_HERTZ, true);
+            // (three flip-flops make 32 hertz of it, which go over 64 times)
+            ic.inverter(ic.inverter(halved(ic, ic.inverter(slow, true), 3), true), inner.get("half")[0], LogicIc.BETA);
+            // a latch that comes up set whenever the chip begins afresh, even with the supply there already (as when the board has been
+            // put together anew): it empties the capacitor that holds the chip at its beginning, until that is seen to be empty
+            int low = die.node(LogicIc.NODE_CAPACITANCE, false), drop = ic.node(true), dropN = ic.inverter(drop, false);
+            ports.put("low", new int[] {die.in(low)});
+            ic.fet(false, dropN, drop, ic.gnd, LogicIc.BETA);
+            ic.fet(false, low, drop, ic.gnd, LogicIc.BETA);
+            int upper = ic.node(true);
+            ic.fet(true, dropN, upper, ic.vcc, 2 * LogicIc.BETA);
+            ic.fet(true, low, drop, upper, 2 * LogicIc.BETA);
+            ports.put("drop", new int[] {die.out(ic.inverter(dropN, true))});
+            int[] word = store(die, ic, PROGRAM_WORDS, 16, inner.get("pa"), inner.get("p_ce")[0], -1, null, false);
+            int[] column = store(die, ic, VARIABLE_WORDS, 16, inner.get("ma"), inner.get("m_ce")[0], inner.get("m_we")[0], inner.get("mi"), true);
+            for (int b = 0; b < 16; b++) {
+                ic.inverter(word[b], inner.get("po")[b], LogicIc.BETA);
+                ic.inverter(column[b], inner.get("mo")[b], LogicIc.BETA);
+            }
+            microcontrollerAt = inner.get("at");
+            return new Drawn(die.build(), ports);
+        });
+    }
+
+    /** The nodes of a {@link #microcontroller} that say which word of its program comes next, lowest bit first. */
+    static int[] microcontrollerAt;
 
     private static int[] in(Die.Builder die, LogicIc ic, Map<String, int[]> ports, String name, int width, boolean high) {
         int[] n = new int[width], p = new int[width];

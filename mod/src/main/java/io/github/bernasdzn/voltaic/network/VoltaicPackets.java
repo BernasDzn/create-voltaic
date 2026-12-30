@@ -28,7 +28,7 @@ public final class VoltaicPackets {
 
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("11")
+        event.registrar("12")
             .playToClient(CableSyncPayload.TYPE, CableSyncPayload.CODEC, CableSyncPayload::handleClient)
             .playToClient(CableNewsPayload.TYPE, CableNewsPayload.CODEC, CableNewsPayload::handleClient)
             .playToClient(CableHeatPayload.TYPE, CableHeatPayload.CODEC, CableHeatPayload::handleClient)
@@ -44,6 +44,9 @@ public final class VoltaicPackets {
             .playToServer(CreativeSourcePayload.TYPE, CreativeSourcePayload.CODEC, CreativeSourcePayload::handleServer)
             .playToServer(TapePunchPayload.TYPE, TapePunchPayload.CODEC, TapePunchPayload::handleServer)
             .playToServer(RomEditPayload.TYPE, RomEditPayload.CODEC, RomEditPayload::handleServer)
+            .playToServer(ChipBurnPayload.TYPE, ChipBurnPayload.CODEC, ChipBurnPayload::handleServer)
+            .playToServer(ChipAskPayload.TYPE, ChipAskPayload.CODEC, ChipAskPayload::handleServer)
+            .playToClient(ChipStatePayload.TYPE, ChipStatePayload.CODEC, ChipStatePayload::handleClient)
             .playToServer(TerminalUsePayload.TYPE, TerminalUsePayload.CODEC, TerminalUsePayload::handleServer)
             .playToServer(WireCutPayload.TYPE, WireCutPayload.CODEC, WireCutPayload::handleServer)
             .playToServer(MeterAskPayload.TYPE, MeterAskPayload.CODEC, MeterAskPayload::handleServer)

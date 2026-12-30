@@ -102,7 +102,7 @@ public enum CreativeSection {
 
     COMPUTERS(s -> s.add(VoltaicBlocks.BACKPLANE, VoltaicBlocks.BUS_DUCT, VoltaicBlocks.LED_SCREEN, VoltaicBlocks.KEYBOARD,
             VoltaicBlocks.METER_PORT, VoltaicBlocks.LINK_PORT, VoltaicBlocks.STOCK_PORT)
-        .parts(PROCESSOR, RAM, EPROM, CLOCK, SERIAL_PORT)),
+        .parts(MICROCONTROLLER, PROCESSOR, RAM, EPROM, CLOCK, SERIAL_PORT)),
 
     PASSIVES(s -> s.parts(RESISTOR, POT, RESISTOR_NETWORK, VARISTOR, CAPACITOR, ELECTROLYTIC, INDUCTOR, FERRITE,
         TRANSFORMER, QUARTZ, COIN_CELL, FUSE, POLYFUSE, JUMPER)),

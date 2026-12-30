@@ -1457,6 +1457,9 @@ public final class Board {
                     if (p.kind() == BoardDesign.Kind.EPROM) {
                         byte[] cells = ic.inside.memory(0), burnt = Programs.of(p.text());
                         System.arraycopy(burnt, 0, cells, 0, Math.min(cells.length, burnt.length));
+                    } else if (p.kind() == BoardDesign.Kind.MICROCONTROLLER) {
+                        byte[] burnt = ChipProgram.ofText(p.text()).image();
+                        System.arraycopy(burnt, 0, ic.inside.memory(BigDies.PROGRAM), 0, burnt.length);
                     }
                     yield chip(index, ic, ic.vcc, ic.gnd);
                 }
@@ -1997,6 +2000,31 @@ public final class Board {
     /** The solver element behind part {@code index} (for tests), or null. */
     Element element(int index) {
         return partElements[index];
+    }
+
+    /**
+     * Where a microcontroller stands in its program, and what its memory holds.
+     *
+     * @param at the word of the program that comes next, or -1 while it has no power
+     */
+    public record ChipState(int at, short[] memory) {}
+
+    /** What microcontroller {@code index} is about, between advances; null if that part is none. */
+    public ChipState chipState(int index) {
+        if (index < 0 || index >= models.length || !(models[index] instanceof PartModel.Chip chip)
+            || design.parts().get(index).kind() != BoardDesign.Kind.MICROCONTROLLER) {
+            return null;
+        }
+        byte[] held = chip.ic.inside.memory(BigDies.VARIABLES);
+        short[] memory = new short[BigDies.VARIABLE_WORDS];
+        for (int i = 0; i < memory.length; i++) {
+            memory[i] = (short) (held[2 * i] & 255 | held[2 * i + 1] << 8);
+        }
+        int at = 0;
+        for (int b = 0; b < BigDies.microcontrollerAt.length; b++) {
+            at |= chip.ic.inside.high(BigDies.microcontrollerAt[b]) ? 1 << b : 0;
+        }
+        return new ChipState(chip.ic.inside.runs() ? at : -1, memory);
     }
 
     public double partCurrent(int index) {

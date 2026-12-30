@@ -586,6 +586,14 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         }
         int index = controlAt(hit);
         if (index < 0) {
+            // a click on a microcontroller, or anywhere else on a board that has one, opens its program
+            int chip = chipToProgram(player, hit);
+            if (chip >= 0) {
+                if (level.isClientSide && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+                    io.github.bernasdzn.voltaic.client.board.ChipProgramScreen.open(worldPosition, chip);
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
             // creative: a click anywhere else on a board with a PROM opens its program to edit
             if (player.getAbilities().instabuild && !romParts().isEmpty() && !CircuitBoardBlock.isCovered(getBlockState())) {
                 if (level.isClientSide && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
@@ -678,6 +686,62 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         }
     }
 
+    // ---- microcontrollers ----------------------------------------------------------------
+
+    /** The microcontroller whose program a click at {@code hit} is to open, or -1. */
+    private int chipToProgram(Player player, Vec3 hit) {
+        BoardDesign d = design();
+        if (d == null || !player.mayBuild() || CircuitBoardBlock.isCovered(getBlockState())) {
+            return -1;
+        }
+        int at = partAt(hit), first = -1;
+        for (int i = 0; i < d.parts().size(); i++) {
+            if (d.parts().get(i).kind() == BoardDesign.Kind.MICROCONTROLLER && (i == at || first < 0)) {
+                first = i;
+            }
+        }
+        boolean rom = at >= 0 && d.parts().get(at).kind() == BoardDesign.Kind.PROM && player.getAbilities().instabuild;
+        return rom ? -1 : first;
+    }
+
+    /** What microcontroller {@code index} (a part of the design) is about, or null if it is none. */
+    @Nullable
+    public Board.ChipState chipState(int index) {
+        BoardDesign d = design();
+        if (d == null || index < 0 || index >= d.parts().size() || !(GridBlockEntityHelper.device(this) instanceof BoardDevice device)) {
+            return null;
+        }
+        int made = madeIndex(device, index);
+        return made < 0 ? null : device.board().chipState(made);
+    }
+
+    /**
+     * Burns a program into microcontroller {@code index} of the board, packed as its part carries it. The card keeps it, and the
+     * board starts again with it. Returns whether that changed anything.
+     */
+    public boolean burnChip(int index, String program) {
+        BoardDesign d = design();
+        if (d == null || card.isEmpty() || level == null || level.isClientSide || index < 0 || index >= d.parts().size()
+            || d.parts().get(index).kind() != BoardDesign.Kind.MICROCONTROLLER || d.parts().get(index).text().equals(program)) {
+            return false;
+        }
+        BoardDesign next = d.copy();
+        next.setPart(index, d.parts().get(index).withText(program));
+        remake(next);
+        return true;
+    }
+
+    /** Has the card hold {@code next}, and the board built from it: its wires, hand controls and parts stay as they are. */
+    private void remake(BoardDesign next) {
+        DesignItem.withDesign(card, next);
+        designRead = false;
+        syncDevice(false);
+        level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.6f, 1.6f);
+        setChanged();
+        sendData();
+        sendIndicators();
+    }
+
     // ---- creative ROM programming --------------------------------------------------------
 
     /** Part indices (in the design) of the board's PROMs, in design order. */
@@ -732,13 +796,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
         if (!changed) {
             return false;
         }
-        DesignItem.withDesign(card, next);
-        designRead = false;
-        syncDevice(false);
-        level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.6f, 1.6f);
-        setChanged();
-        sendData();
-        sendIndicators();
+        remake(next);
         return true;
     }
 

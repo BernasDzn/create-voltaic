@@ -23,6 +23,7 @@ import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Pin;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.PinKind;
+import io.github.bernasdzn.voltaic.solver.board.ChipProgram;
 import io.github.bernasdzn.voltaic.solver.board.Copper;
 import io.github.bernasdzn.voltaic.solver.board.Surroundings;
 import io.github.bernasdzn.voltaic.solver.element.Waveform;
@@ -177,6 +178,12 @@ public final class BoardBench implements Bench {
                         double value = w.length > 3 && !kind.hasText() ? Bench.number(w[3]) : kind.defaultValue;
                         String text = kind.hasText() && w.length > 3
                             ? String.join(" ", List.of(w).subList(3, w.length)) : "";
+                        if (kind == Kind.MICROCONTROLLER) { // (one of the programs it comes with, by its name)
+                            if (!ChipProgram.EXAMPLES.contains(text)) {
+                                throw new GuideException("no program '" + text + "' (" + String.join(", ", ChipProgram.EXAMPLES) + ")");
+                            }
+                            text = ChipProgram.pack(ChipProgram.example(text));
+                        }
                         Part p = new Part(kind, at[0], at[1], dir, value, 0, text);
                         if (!BoardDesign.fits(p)) {
                             throw new GuideException("this part hangs over the board's edge");

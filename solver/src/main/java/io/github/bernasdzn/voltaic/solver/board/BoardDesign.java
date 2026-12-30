@@ -389,7 +389,12 @@ public final class BoardDesign {
         /** A clock whose speed one resistor from SET to ground sets: 200 megahertz-ohms over the resistance. */
         CLOCK("U1799", "VT1799", "computer", inLine(4), "VCC GND SET OUT"),
         /** A serial port: bytes in and out over one wire each way, at 25 megahertz-ohms over the resistance from SET to ground. */
-        SERIAL_PORT("U6850", "VT6850", "computer", DIP18, "D0 D1 D2 D3 D4 D5 D6 D7 GND A0 R/W /CS PHI2 /RES SET RX TX VCC");
+        SERIAL_PORT("U6850", "VT6850", "computer", DIP18, "D0 D1 D2 D3 D4 D5 D6 D7 GND A0 R/W /CS PHI2 /RES SET RX TX VCC"),
+        /**
+         * A whole small computer on one chip: a processor, 2048 words of program, 128 of memory, clocks, eleven pins, a tone. Its
+         * text is its program (see {@link ChipProgram}).
+         */
+        MICROCONTROLLER("U430", "VT430", "computer", DIP14, "P1 P2 P3 P4 P5 P6 GND P7 P8 P9 P10 P11 SPK VCC");
 
         public final String code;
         public final double defaultValue;
@@ -451,9 +456,14 @@ public final class BoardDesign {
             return maxValue > 0 && this != JUMPER;
         }
 
-        /** Whether the part carries text (a label's words, a PROM's program). */
+        /** Whether the part carries text (a label's words, a PROM's or a microcontroller's program). */
         public boolean hasText() {
-            return this == LABEL || this == PROM || this == EPROM;
+            return this == LABEL || this == PROM || this == EPROM || this == MICROCONTROLLER;
+        }
+
+        /** The longest text it may carry. */
+        public int maxText() {
+            return this == MICROCONTROLLER ? ChipProgram.MAX_PACKED : Part.MAX_TEXT;
         }
 
         /** What is printed on a chip's package. */
@@ -732,7 +742,7 @@ public final class BoardDesign {
             if (layer < 0 || layer >= MAX_LAYERS || layer > 0 && !kind.isLayered()) {
                 throw new IllegalArgumentException("layer " + layer);
             }
-            text = kind.hasText() ? cleanText(text) : "";
+            text = kind.hasText() ? cleanText(text, kind.maxText()) : "";
         }
 
         /** A part on layer 0 (the only layer of a single-sided board). */
@@ -792,9 +802,13 @@ public final class BoardDesign {
 
     /** Text as a label may hold it: printable, without the design format's separators, at most {@link Part#MAX_TEXT} long. */
     public static String cleanText(String t) {
+        return cleanText(t, Part.MAX_TEXT);
+    }
+
+    private static String cleanText(String t, int most) {
         StringBuilder sb = new StringBuilder();
         for (char c : (t == null ? "" : t).toCharArray()) {
-            if (c >= 0x20 && c != ',' && c != ';' && c != '|' && c != 0x7f && sb.length() < Part.MAX_TEXT) {
+            if (c >= 0x20 && c != ',' && c != ';' && c != '|' && c != 0x7f && sb.length() < most) {
                 sb.append(c);
             }
         }

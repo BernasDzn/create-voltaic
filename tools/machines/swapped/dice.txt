@@ -1,0 +1,19 @@
+484c209e7d0ac6ba7c8bf599da6d86ae
+- throw - - d5 d6 gnd d7 d8 d9 d10 d11 spk vcc
+d5 d5_r
+d5_r gnd
+d6 d6_r
+gnd d6_r
+d7 d7_r
+gnd d7_r
+d8 d8_r
+gnd d8_r
+d9 d9_r
+d9_r gnd
+d10 d10_r
+gnd d10_r
+d11 d11_r
+gnd d11_r
+vcc throw
+spk coil
+coil gnd

@@ -20,13 +20,16 @@ package io.github.bernasdzn.voltaic.gametest;
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
+import io.github.bernasdzn.voltaic.solver.board.Board;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
+import io.github.bernasdzn.voltaic.solver.board.ChipProgram;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -75,6 +78,58 @@ public final class RomEditGameTests {
             .thenWaitUntil(() -> h.assertTrue(ComputerGameTests.word(grid, rom, 8) == 0xA5,
                 "reads the new word 0: " + ComputerGameTests.pins(grid, rom)))
             .thenExecute(() -> RadioGameTests.log(h, "ROM edit: board reads A5 after the write"))
+            .thenSucceed();
+    }
+
+    /**
+     * A blinking light's board on 12 V. Another program goes into its chip, the board starts again with it, and it is there
+     * still when the board is loaded again. Its numbers can be read meanwhile.
+     */
+    @GameTest(template = "bench", timeoutTicks = 600)
+    public static void aChipTakesAnotherProgram(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "aChipTakesAnotherProgram")) {
+            return;
+        }
+        LevelGrid grid = LevelGrid.get(h.getLevel());
+        BlockPos pos = ComputerGameTests.board(h, new BlockPos(3, 1, 2), "../chip/blink.pcb");
+        BlockPos supply = ComputerGameTests.source(h, grid, new BlockPos(1, 1, 5), false, s -> s.putDouble("voltage", 12));
+        ComputerGameTests.Wiring w = new ComputerGameTests.Wiring(h, grid);
+        w.wire(supply, 0, pos, BoardDesign.PinKind.VCC, 1);
+        w.wire(supply, 1, pos, BoardDesign.PinKind.GND, 1);
+        CircuitBoardBlockEntity be = (CircuitBoardBlockEntity) h.getLevel().getBlockEntity(pos);
+        int chip = 0;
+        while (be.design().parts().get(chip).kind() != BoardDesign.Kind.MICROCONTROLLER) {
+            chip++;
+        }
+        int at = chip;
+        int out = ComputerGameTests.pin(be.design(), BoardDesign.PinKind.OUT, 1);
+        String source = "N = 5\nDO\n  N = N + 1\n  PIN(7) = N > 20\n  WAIT 1\nLOOP";
+        int n = ChipProgram.of(source).names().get(0).at();
+        boolean[] seen = new boolean[2];
+        h.startSequence()
+            .thenWaitUntil(() -> {
+                double v = grid.device(pos) instanceof BoardDevice d ? d.board().pinVoltage(out) : -1;
+                seen[0] |= v > 10;
+                seen[1] |= seen[0] && v < 1;
+                h.assertTrue(seen[1], "it blinks: " + v);
+            })
+            .thenExecute(() -> {
+                h.assertTrue(!be.burnChip(at + 1, "") && be.chipState(at + 1) == null, "only a microcontroller takes a program");
+                h.assertTrue(be.burnChip(at, ChipProgram.pack(source)), "the chip takes it");
+                h.assertTrue(!be.burnChip(at, ChipProgram.pack(source)), "the same again changes nothing");
+                h.assertTrue(grid.findCable(supply, 0, pos, ComputerGameTests.pin(be.design(),
+                    BoardDesign.PinKind.VCC, 1)) != null, "the wires stay on");
+            })
+            .thenWaitUntil(() -> {
+                Board.ChipState state = be.chipState(at);
+                h.assertTrue(state != null && state.at() >= 0 && state.memory()[n] > 20, "it counts: " + (state == null ? null : state.memory()[n]));
+                h.assertTrue(grid.device(pos) instanceof BoardDevice d && d.board().pinVoltage(out) > 10, "and lights up at 20");
+            })
+            .thenExecute(() -> {
+                CompoundTag tag = be.saveWithFullMetadata(h.getLevel().registryAccess());
+                be.loadWithComponents(tag, h.getLevel().registryAccess());
+                h.assertTrue(ChipProgram.unpack(be.design().parts().get(at).text()).equals(source), "the program is saved with the board");
+            })
             .thenSucceed();
     }
 }

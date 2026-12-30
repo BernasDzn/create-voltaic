@@ -271,6 +271,8 @@ public final class BoardBus {
             for (BoardDesign.Part p : board(place).design().parts()) {
                 if (p.kind() == BoardDesign.Kind.EPROM) {
                     sum.update(Programs.of(p.text()));
+                } else if (p.kind() == BoardDesign.Kind.MICROCONTROLLER) {
+                    sum.update(ChipProgram.ofText(p.text()).image());
                 }
             }
         }

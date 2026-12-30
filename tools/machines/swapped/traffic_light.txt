@@ -1,0 +1,11 @@
+7623e892a8a372a6ea35e9de7570c052
+- walk - - red amber gnd green - - - - spk vcc
+red red_r
+red_r gnd
+amber amber_r
+amber_r gnd
+green green_r
+gnd green_r
+vcc walk
+coil spk
+coil gnd

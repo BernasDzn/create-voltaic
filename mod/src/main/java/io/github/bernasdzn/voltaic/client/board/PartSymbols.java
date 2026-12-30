@@ -617,6 +617,7 @@ public final class PartSymbols {
             case EPROM -> "EPROM";
             case CLOCK -> "CLOCK";
             case SERIAL_PORT -> "SERIAL PORT";
+            case MICROCONTROLLER -> "MICROCONTROLLER";
             default -> "";
         };
     }
@@ -636,7 +637,7 @@ public final class PartSymbols {
     public static String describe(Part p, int index, @Nullable Board live, String nameKey) {
         StringBuilder sb = new StringBuilder(Component.translatable(nameKey).getString());
         Kind k = p.kind();
-        if (k.hasText()) {
+        if (k.hasText() && k != Kind.MICROCONTROLLER) {
             sb.append(" \"").append(p.text()).append('"');
         } else if (k == Kind.LED || k == Kind.SEVEN_SEGMENT) {
             sb.append(' ').append(valueNote(p).getString());

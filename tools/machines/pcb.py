@@ -38,7 +38,7 @@ OUTPUTS = {
     'OSCILLATOR_COUNTER': 'Q4 Q5 Q6 Q7 Q8 Q9 Q10 Q12 Q13 Q14 RTC CTC',
     'PROCESSOR': 'A0 A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11 A12 A13 A14 A15 D0 D1 D2 D3 D4 D5 D6 D7 R/W SYNC',
     'RAM': 'D0 D1 D2 D3 D4 D5 D6 D7', 'EPROM': 'D0 D1 D2 D3 D4 D5 D6 D7', 'CLOCK': 'SET OUT',
-    'SERIAL_PORT': 'D0 D1 D2 D3 D4 D5 D6 D7 SET TX',
+    'SERIAL_PORT': 'D0 D1 D2 D3 D4 D5 D6 D7 SET TX', 'MICROCONTROLLER': 'P1 P2 P3 P4 P5 P6 P7 P8 P9 P10 P11 SPK',
 }
 # leads that may trade places without changing the circuit, slots of a swap parted by spaces
 def _gates(n, shape):

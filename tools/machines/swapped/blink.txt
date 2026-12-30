@@ -1,0 +1,4 @@
+5e604f170da12a1c44d3e0a95e749d36
+- - - - - - gnd lamp - - - - - vcc
+lamp lamp_r
+gnd lamp_r

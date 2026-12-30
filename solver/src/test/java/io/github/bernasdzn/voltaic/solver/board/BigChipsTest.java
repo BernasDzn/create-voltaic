@@ -39,6 +39,7 @@ class BigChipsTest {
         final Map<String, Integer> nets;
         final VoltageSource supply;
         final Resistor behind;
+        LogicIc ic;
 
         /** What {@code other} stands on, to put more on it; null for one of 5 V. */
         Bench(Bench other) {

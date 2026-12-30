@@ -460,6 +460,7 @@ wide('processor', 16, WHITE, gold_lid)
 wide('ram', 14, EPOXY, memory_lid)
 wide('eprom', 14, SLATE, window_lid)
 dip('serial_port', 9, EPOXY, INK, 'VT6850', BRASS, COMPUTER)
+dip('microcontroller', 7, EPOXY, INK, 'VT430', BRASS, COMPUTER)
 
 p = Part('clock', COMPUTER)          # an oscillator in its can, on four leads in a row
 for x in range(4):

@@ -417,6 +417,16 @@ public final class Circuit {
             return switched != null && at != null && switched.open(firstMemory + k, w);
         }
 
+        /** Whether it has power now, between advances. */
+        public boolean runs() {
+            return switched != null && at != null && gates != null;
+        }
+
+        /** Whether node {@code n} of the die is high now, between advances; false while it has no power. */
+        public boolean high(int n) {
+            return switched != null && at != null && gates != null && switched.high(at[n]);
+        }
+
         /**
          * Has {@code told} hear of every word of memory {@code k} that is written, as it is written, of -1 when all of them may
          * have changed, and of -2 when the power came back and all of them hold whatever they fell to.
@@ -476,6 +486,21 @@ public final class Circuit {
         PlacedDie d = new PlacedDie(die, chip, ports.clone(), leads);
         dies.add(d);
         return d;
+    }
+
+    /** See {@link #standsBetween}. */
+    private final java.util.BitSet between = new java.util.BitSet();
+
+    /**
+     * Says of a node inside a chip that it stands somewhere between the rails (a comparator's), where the gates about it would
+     * otherwise be taken for ones that are at one rail or the other whenever nothing moves.
+     */
+    public void standsBetween(int node) {
+        between.set(node);
+    }
+
+    boolean isBetween(int node) {
+        return between.get(node);
     }
 
     /** The nodes that dies set. */

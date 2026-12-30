@@ -1,0 +1,6 @@
+74d8d16a41333a87f54e5c76af505fa6
+- push - - - - gnd - - - - - spk vcc
+vcc push
+spk coil
+coil gnd
+door push

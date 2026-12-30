@@ -45,6 +45,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
@@ -919,6 +920,10 @@ public class DraftingTableScreen extends PanelScreen {
                 new Key(this, "colour" + i, x + 5 + (i - 1) * 21, ry, 20, 16).cap(PartSymbols.ledColour(i)).label(Math.round(p.value()) == i ? "●" : "")
                     .on(true).tip(Component.translatable("voltaic.drafting.led_colour." + i), null).press(() -> change(p, p.withValue(colour)));
             }
+        } else if (kind == Kind.MICROCONTROLLER) {
+            Component label = Component.translatable("voltaic.drafting.program");
+            new Key(this, "program", x + 5, ry, w - 10, 17).icon("code").label(label).cream()
+                .tip(label, Component.translatable("voltaic.drafting.program.tip")).press(() -> program(p));
         } else if (kind.hasText()) {
             field("text", x + 5, ry, w - 10, 16, p.text(), PartSymbols.valueNote(p), true, s -> {
                 if (selected != null && selected.kind().hasText()) {
@@ -953,6 +958,16 @@ public class DraftingTableScreen extends PanelScreen {
             drawing.remove(p);
             pick(null);
         });
+    }
+
+    /** Opens the program of a microcontroller on the sheet; it runs on there while one writes. */
+    private void program(Part p) {
+        int x = p.x(), y = p.y();
+        Supplier<Part> now = () -> design().parts().stream().filter(q -> q.kind() == p.kind() && q.x() == x && q.y() == y).findFirst().orElse(null);
+        ChipProgramScreen.open(this, pos.asLong() + "/" + x + "/" + y, () -> now.get() == null ? null : now.get().text(), t -> change(now.get(), now.get().withText(t)), () -> {
+            Board live = drawing.live();
+            return live == null || now.get() == null ? null : live.chipState(design().parts().indexOf(now.get()));
+        }, this::tick, design().name());
     }
 
     private void pickedPin(Pin pin, int x, int y, int w) {
@@ -1245,7 +1260,30 @@ public class DraftingTableScreen extends PanelScreen {
                 best = p;
             }
         }
-        return best;
+        // (a chip has all of its body for it, over whatever copper runs below; the eraser gets at that first)
+        return best == null || best.kind() == Kind.WIRE && tool != Tool.ERASE ? chipAt(best) : best;
+    }
+
+    /** The chip whose body the mouse is on, between its rows of leads, else {@code other}. */
+    @Nullable
+    private Part chipAt(@Nullable Part other) {
+        for (Part p : design().parts()) {
+            if (p.kind().leads() >= 6) {
+                double x0 = Double.MAX_VALUE, y0 = x0, x1 = -x0, y1 = -x0;
+                for (int[] t : p.terminals()) {
+                    x0 = Math.min(x0, at(t[0]));
+                    y0 = Math.min(y0, at(t[1]));
+                    x1 = Math.max(x1, at(t[0]));
+                    y1 = Math.max(y1, at(t[1]));
+                }
+                double in = CELL * 0.3; // (past the leads themselves, where traces end)
+                if ((p.dir() & 1) == 0 ? px >= x0 - in && px <= x1 + in && py >= y0 + in && py <= y1 - in
+                    : px >= x0 + in && px <= x1 - in && py >= y0 - in && py <= y1 + in) {
+                    return p;
+                }
+            }
+        }
+        return other;
     }
 
     /** The part with many leads whose body is on this point. */

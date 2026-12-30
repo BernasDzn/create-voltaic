@@ -21,6 +21,7 @@
 package io.github.bernasdzn.voltaic.solver.board;
 
 import io.github.bernasdzn.voltaic.solver.Circuit;
+import io.github.bernasdzn.voltaic.solver.element.Capacitor;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +36,7 @@ final class BigChips {
 
     static boolean builds(BoardDesign.Kind kind) {
         return switch (kind) {
-            case PROCESSOR, RAM, EPROM, CLOCK, SERIAL_PORT -> true;
+            case PROCESSOR, RAM, EPROM, CLOCK, SERIAL_PORT, MICROCONTROLLER -> true;
             default -> false;
         };
     }
@@ -50,6 +51,7 @@ final class BigChips {
             case EPROM -> BigDies.rom(15);
             case CLOCK -> BigDies.clock();
             case SERIAL_PORT -> BigDies.serial();
+            case MICROCONTROLLER -> BigDies.microcontroller();
             default -> throw new IllegalArgumentException(kind.name());
         };
         switch (kind) {
@@ -97,10 +99,124 @@ final class BigChips {
                 int drive = ic.inverter(pads.given("q_on")[0], true);
                 pads.threeState("q", ic.inverter(drive), drive, leads("D", 8));
             }
+            case MICROCONTROLLER -> microcontroller(c, ic, pads);
             default -> throw new IllegalArgumentException(kind.name());
         }
         ic.inside = c.addDie(die.die(), ic, ic.vcc, pads.nodes(die));
         return ic;
+    }
+
+    // ---- the pads of a microcontroller ------------------------------------------------------------
+
+    static final int PINS = 11;
+    /** Its first pins can measure volts. */
+    static final int VOLT_PINS = 4;
+    /** Of the transistor that holds a pin low that nothing else drives: some 50 kilohms. */
+    private static final double HOLD_LOW_BETA = 5e-6;
+    /** What the ramp charges: this makes it take a thousand beats of the quick clock to the whole supply. */
+    private static final double RAMP_FARADS = 44.4e-9;
+    /** Of the transistor that charges it, against the one that the resistor's current goes through. */
+    private static final double RAMP_BETA = LogicIc.BETA * 0.2795;
+
+    private static final double WIDE_BETA = LogicIc.BETA * 10;
+
+    private static void microcontroller(Circuit c, LogicIc ic, Pads pads) {
+        int bias = c.addNode();
+        c.add(new Capacitor(bias, ic.gnd, LogicIc.NODE_CAPACITANCE, 0));
+        ic.fet(true, bias, bias, ic.vcc, LogicIc.BETA);
+        ic.resistor(bias, ic.gnd, BigDies.PACE_OHMS);
+        // (that resistor has all of the supply but a transistor's threshold; a second one, held at one threshold, makes up for
+        // it (and, long and narrow, for a little more: transistors carry more with more across them), so that what paces the clocks
+        // goes with the supply, and they hardly do)
+        int one = c.addNode(), feed = c.addNode();
+        ic.resistor(one, ic.gnd, BigDies.PACE_OHMS);
+        ic.resistor(ic.vcc, feed, 5 * BigDies.PACE_OHMS);
+        c.add(new Capacitor(feed, ic.gnd, LogicIc.NODE_CAPACITANCE, 0));
+        ic.fet(false, one, feed, ic.gnd, LogicIc.BETA / 90);
+        ic.fet(false, feed, bias, one, LogicIc.BETA);
+        c.standsBetween(one);
+        c.standsBetween(feed);
+        pads.port("bias", bias);
+
+        // it is held at its beginning until its supply has been there for some milliseconds, and so again whenever it begins afresh
+        int late = c.addNode();
+        c.add(new Capacitor(late, ic.gnd, 10e-9, 0));
+        ic.resistor(ic.vcc, late, 1e6);
+        ic.clamp(late, ic.vcc);
+        ic.fet(false, pads.given("drop")[0], late, ic.gnd, LogicIc.BETA);
+        int low = ic.schmitt(late, 1.5 * LogicIc.INPUT_BETA);
+        pads.port("low", low);
+        pads.port("res_n", ic.inverter(low, false));
+
+        String[] names = leads("P", PINS, 1);
+        int[] out = pads.given("out", PINS), dir = pads.given("dir", PINS), volts = pads.given("volts", VOLT_PINS), seen = new int[PINS];
+        for (int i = 0; i < PINS; i++) {
+            int lead = pads.lead(names[i]), let = ic.inverter(dir[i], true);
+            ic.threeState(out[i], dir[i], let, lead);
+            // held low while it is an input, but for one that is to say how many volts there are
+            int hold = i < VOLT_PINS ? ic.nor(true, dir[i], volts[i]) : let;
+            ic.fet(false, hold, lead, ic.gnd, HOLD_LOW_BETA);
+            seen[i] = ic.inverter(ic.schmitt(lead, 1.5 * LogicIc.INPUT_BETA), false);
+        }
+        pads.port("pin", seen);
+        pads.out("spk", "SPK");
+
+        // Volts: a ramp goes up from nothing until it is as high as the pin. The same current that paces the clocks charges it,
+        // so its time in beats is the pin's part of the supply, whatever that is and however well the resistor came out.
+        int[] meter = pads.given("meter", 5);
+        int chosen = ic.node(false), ramp = c.addNode();
+        c.add(new Capacitor(ramp, ic.gnd, RAMP_FARADS, 0));
+        // (what leaks off them; it also keeps them among what the board solves, which the comparator follows finely)
+        ic.resistor(chosen, ic.gnd, 1e9);
+        ic.resistor(ramp, ic.gnd, 1e9);
+        for (int i = 0; i < VOLT_PINS; i++) {
+            ic.transmission(pads.lead(names[i]), chosen, meter[i], ic.inverter(meter[i], true));
+        }
+        int rest = ic.inverter(meter[4], true), go = ic.inverter(rest, false);
+        ic.fet(false, rest, ramp, ic.gnd, LogicIc.BETA);
+        ic.fet(true, bias, ramp, supplied(ic, rest), RAMP_BETA);
+        // what tells which is higher: up to the middle of the supply a pair that sees all that lies below, and from there on
+        // one that sees all that lies above
+        int sink = ic.node(false);
+        ic.fet(true, bias, sink, supplied(ic, rest), LogicIc.BETA);
+        ic.fet(false, sink, sink, ic.gnd, LogicIc.BETA);
+        c.standsBetween(sink);
+        int[] says = new int[2];
+        for (int s = 0; s < 2; s++) {
+            boolean p = s == 0;
+            int tail = ic.node(p), left = ic.node(!p), right = ic.node(!p), rail = p ? ic.gnd : ic.vcc, high = ic.node(p);
+            ic.fet(p, p ? bias : sink, tail, p ? supplied(ic, rest) : ic.gnd, LogicIc.BETA);
+            ic.fet(p, chosen, left, tail, LogicIc.BETA);
+            ic.fet(p, ramp, right, tail, LogicIc.BETA);
+            // (these are wide, so that they need little more than their threshold: a pin near the rail leaves them no more)
+            ic.fet(!p, left, left, rail, WIDE_BETA);
+            ic.fet(!p, left, right, rail, WIDE_BETA);
+            ic.fet(!p, right, high, rail, WIDE_BETA);
+            ic.fet(p, p ? bias : sink, high, p ? supplied(ic, rest) : ic.gnd, LogicIc.BETA);
+            for (int n : new int[] {tail, left, right, high}) {
+                c.standsBetween(n);
+            }
+            says[s] = ic.inverter(high, true);
+        }
+        // (the second has a say only while the ramp is up there: below it, it sees nothing)
+        int up = ic.inverter(ic.schmitt(ramp), false);
+        int over = ic.nand(says[0], ic.nand(up, ic.inverter(says[1], false)));
+        pads.port("over", ic.and(over, go));
+    }
+
+    /** What comes from the supply while {@code rest} is low. */
+    private static int supplied(LogicIc ic, int rest) {
+        int from = ic.node(true);
+        ic.fet(true, rest, from, ic.vcc, LogicIc.BETA);
+        return from;
+    }
+
+    private static String[] leads(String name, int count, int from) {
+        String[] s = new String[count];
+        for (int i = 0; i < count; i++) {
+            s[i] = name + (i + from);
+        }
+        return s;
     }
 
     private static String[] leads(String name, int count) {
@@ -152,6 +268,10 @@ final class BigChips {
         /** Nodes that the die sets. */
         int[] given(String port) {
             return of.computeIfAbsent(port, (k) -> new int[] {ic.node(false)});
+        }
+
+        int[] given(String port, int count) {
+            return of.computeIfAbsent(port, (k) -> java.util.stream.IntStream.range(0, count).map(i -> ic.node(false)).toArray());
         }
 
         /** Outputs, each through two inverters, the second a wide one. */

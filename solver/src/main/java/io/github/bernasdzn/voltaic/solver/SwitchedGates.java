@@ -822,30 +822,34 @@ final class SwitchedGates {
      */
     private void kick() {
         for (int c = 0; c < kind.length; c++) {
-            CellKind k = kind[c];
-            GateKind[] kinds = k.now.kinds;
-            long was = state(c), rest = was;
-            for (int round = 0; round < 60; round++) {
-                long before = rest;
-                for (int g = 0; g < kinds.length; g++) {
-                    int[] own = k.circuitNodes[g];
-                    long to = kinds[g].settled(own(own, rest), of(k.circuitInputs[g], rest, ways[row[c] + IN]));
-                    for (int j = 0; j < own.length; j++) {
-                        rest = rest & ~(1L << own[j]) | (to >> j & 1) << own[j];
-                    }
-                }
-                if (rest == before) {
-                    break;
+            kick(c);
+        }
+    }
+
+    private void kick(int c) {
+        CellKind k = kind[c];
+        GateKind[] kinds = k.now.kinds;
+        long was = state(c), rest = was;
+        for (int round = 0; round < 60; round++) {
+            long before = rest;
+            for (int g = 0; g < kinds.length; g++) {
+                int[] own = k.circuitNodes[g];
+                long to = kinds[g].settled(own(own, rest), of(k.circuitInputs[g], rest, ways[row[c] + IN]));
+                for (int j = 0; j < own.length; j++) {
+                    rest = rest & ~(1L << own[j]) | (to >> j & 1) << own[j];
                 }
             }
-            if (rest == was) {
-                continue;
+            if (rest == before) {
+                break;
             }
-            goTo(c, rowOf(k, rest, ways[row[c] + IN]));
-            for (int i = 0; i < k.nodes; i++) {
-                if (k.outputOf[i] >= 0 && ((was ^ rest) >> i & 1) != 0) {
-                    drive(cellNodes[c][i], (rest >> i & 1) != 0, 7, this.now + 1000);
-                }
+        }
+        if (rest == was) {
+            return;
+        }
+        goTo(c, rowOf(k, rest, ways[row[c] + IN]));
+        for (int i = 0; i < k.nodes; i++) {
+            if (k.outputOf[i] >= 0 && ((was ^ rest) >> i & 1) != 0) {
+                drive(cellNodes[c][i], (rest >> i & 1) != 0, 7, this.now + 1000);
             }
         }
     }
@@ -1026,6 +1030,7 @@ final class SwitchedGates {
                     long state = ways[row[c] + STATE], in = ways[row[c] + IN];
                     kind[c].at(volts);
                     goTo(c, rowOf(kind[c], state, in));
+                    kick(c); // (a ring that had nothing to go round on stands still until it has)
                 }
             }
         }

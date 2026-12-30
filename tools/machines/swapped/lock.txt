@@ -1,0 +1,9 @@
+85cd1f495b668ba096257b5c27538b62
+- k1 k2 k3 - - gnd open - - - - spk vcc
+vcc k1
+vcc k2
+vcc k3
+open open_r
+open_r gnd
+spk coil
+coil gnd

@@ -1,0 +1,6 @@
+d5a885aae7a3c9095c1e66d5d80a762b
+eye - - - - - gnd lamp - - - - - vcc
+vcc eye
+gnd eye
+lamp lamp_r
+lamp_r gnd

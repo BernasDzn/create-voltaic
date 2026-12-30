@@ -33,4 +33,4 @@ For the same computer at work, print the [Voltaic Works](guide:ready/factory): i
 | to keep a program, or give it to somebody | [Programs on tape](guide:computers/tape) |
 | a computer of your own shape | [Building your own](guide:computers/own_cards) |
 
-For a small job that never changes, a few [logic chips](guide:parts/quad_nand) or a [PROM](guide:parts/prom) are less work for you and for the server. A computer is for what you want to change your mind about.
+For a small job, take a [Microcontroller](guide:parts/microcontroller): one chip on a board of your own, [programmed](guide:computers/chip_language) in much the same language, that costs you and the server next to nothing.

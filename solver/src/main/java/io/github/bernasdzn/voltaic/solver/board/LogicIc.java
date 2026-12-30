@@ -533,6 +533,26 @@ final class LogicIc implements Dissipates {
         return new int[] {q, s3};
     }
 
+    /**
+     * One like it on a clock it shares with others: {@code phases} are {first half open, its inverse, second half open, its
+     * inverse}, never both open. What holds a value in each half is weak, and gives way to what brings the next. Returns {q, not q},
+     * cleared as the power comes on.
+     */
+    int[] flop(int d, int[] phases) {
+        int m1 = node(false), m3 = node(false), s1 = node(true), s3 = node(true);
+        transmission(d, m1, phases[0], phases[1]);
+        int m2 = inverter(m1, true);
+        inverter(m2, m3, HOLDS_BETA);
+        transmission(m3, m1, phases[1], phases[0]);
+        transmission(m2, s1, phases[2], phases[3]);
+        int q = inverter(s1, false);
+        inverter(q, s3, HOLDS_BETA);
+        transmission(s3, s1, phases[3], phases[2]);
+        return new int[] {q, s3};
+    }
+
+    private static final double HOLDS_BETA = BETA / 8;
+
     /** A resistor on the die. */
     void resistor(int a, int b, double ohms) {
         others.add(circuit.add(new Resistor(a, b, ohms)));
