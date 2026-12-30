@@ -152,7 +152,7 @@ public class CircuitBreakerBlock extends Block implements IBE<CircuitBreakerBloc
         }
     }
 
-    static void setClosed(ServerLevel level, BlockPos pos, BlockState state, boolean closed, BreakerDevice breaker) {
+    public static void setClosed(ServerLevel level, BlockPos pos, BlockState state, boolean closed, BreakerDevice breaker) {
         breaker.setClosed(closed);
         level.setBlock(pos, state.setValue(OPEN, !closed).setValue(TRIPPED, false), Block.UPDATE_ALL);
         level.playSound(null, pos, closed ? SoundEvents.IRON_TRAPDOOR_CLOSE : SoundEvents.IRON_TRAPDOOR_OPEN,

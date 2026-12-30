@@ -105,6 +105,7 @@ public final class LevelGrid extends SavedData {
     /** Those that pantographs run along. */
     private final OverheadLine<CableLink> overhead = new OverheadLine<>();
     private final Railways railways = new Railways(this);
+    private final io.github.bernasdzn.voltaic.content.control.Telecontrol telecontrol = new io.github.bernasdzn.voltaic.content.control.Telecontrol();
     /** Auxiliary device ids of two-device blocks, by block position. */
     private final Map<Long, Long> auxIds = new HashMap<>();
     @Nullable
@@ -198,6 +199,11 @@ public final class LevelGrid extends SavedData {
                 }
             }
         }
+    }
+
+    /** The outstations of control rooms. */
+    public io.github.bernasdzn.voltaic.content.control.Telecontrol telecontrol() {
+        return telecontrol;
     }
 
     // ---- railways ----------------------------------------------------------------
@@ -346,6 +352,7 @@ public final class LevelGrid extends SavedData {
         }
         touchBus(gone);
         Exchanges.left(this, gone);
+        telecontrol.left(id);
         List<CableLink> removed = cablesAt(pos);
         removed.forEach(this::takeOff);
         setDirty();
@@ -627,6 +634,7 @@ public final class LevelGrid extends SavedData {
         io.github.bernasdzn.voltaic.content.surge.Lightning.service(level, this, SOLVER);
         io.github.bernasdzn.voltaic.content.television.Televisions.tick(level, this, SOLVER);
         io.github.bernasdzn.voltaic.content.solar.Daylight.service(level, grid);
+        telecontrol.service(level, this);
         Runnable look = whenIdle;
         if (look != null) {
             look.run();
@@ -879,6 +887,7 @@ public final class LevelGrid extends SavedData {
             auxTags.add(at);
         }
         tag.put("AuxDevices", auxTags);
+        tag.put("Outstations", telecontrol.save());
         return tag;
     }
 
@@ -911,6 +920,7 @@ public final class LevelGrid extends SavedData {
             }
         }
         DeviceCodecs.finishLoading();
+        lg.telecontrol.load(tag.getList("Outstations", Tag.TAG_COMPOUND));
         lg.buses.load(tag.getCompound("Buses")); // (before the wires: they go on its boards' posts)
         for (Tag t : tag.getList("Wires", Tag.TAG_COMPOUND)) {
             CompoundTag ct = (CompoundTag) t;

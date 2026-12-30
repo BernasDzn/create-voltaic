@@ -112,16 +112,19 @@ public class KnifeSwitchBlock extends Block implements IBE<KnifeSwitchBlockEntit
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
                                                BlockHitResult hit) {
-        boolean open = !state.getValue(OPEN);
-        if (level instanceof ServerLevel serverLevel) {
-            level.setBlock(pos, state.setValue(OPEN, open), Block.UPDATE_ALL);
-            if (LevelGrid.get(serverLevel).device(pos) instanceof SwitchDevice sw) {
-                sw.setClosed(!open);
-            }
-            level.playSound(null, pos, open ? SoundEvents.COPPER_TRAPDOOR_OPEN : SoundEvents.COPPER_TRAPDOOR_CLOSE,
-                SoundSource.BLOCKS, 0.8f, open ? 1.3f : 1.1f);
+        if (level instanceof ServerLevel server) {
+            setClosed(server, pos, state, state.getValue(OPEN));
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    public static void setClosed(ServerLevel level, BlockPos pos, BlockState state, boolean closed) {
+        level.setBlock(pos, state.setValue(OPEN, !closed), Block.UPDATE_ALL);
+        if (LevelGrid.get(level).device(pos) instanceof SwitchDevice sw) {
+            sw.setClosed(closed);
+        }
+        level.playSound(null, pos, closed ? SoundEvents.COPPER_TRAPDOOR_CLOSE : SoundEvents.COPPER_TRAPDOOR_OPEN,
+            SoundSource.BLOCKS, 0.8f, closed ? 1.1f : 1.3f);
     }
 
     @Override

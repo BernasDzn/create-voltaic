@@ -55,8 +55,10 @@ public class KnifeSwitchBlockEntity extends SmartBlockEntity implements IHaveGog
     @Override
     public void initialize() {
         super.initialize();
-        if (GridBlockEntityHelper.ensureDevice(this) instanceof SwitchDevice sw) {
-            sw.setClosed(!getBlockState().getValue(KnifeSwitchBlock.OPEN));
+        // a control room may have worked it while nobody was near: the blades are what counts
+        if (GridBlockEntityHelper.ensureDevice(this) instanceof SwitchDevice sw && !level.isClientSide
+            && sw.isClosed() == getBlockState().getValue(KnifeSwitchBlock.OPEN)) {
+            level.setBlock(worldPosition, getBlockState().setValue(KnifeSwitchBlock.OPEN, !sw.isClosed()), net.minecraft.world.level.block.Block.UPDATE_ALL);
         }
     }
 

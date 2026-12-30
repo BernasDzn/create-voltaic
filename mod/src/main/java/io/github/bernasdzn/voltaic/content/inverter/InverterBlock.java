@@ -36,7 +36,7 @@ import org.jetbrains.annotations.Nullable;
  * knob. A redstone signal switches it off.
  */
 public class InverterBlock extends ConverterBlock {
-    private static final double HZ_STEP = 0.5;
+    public static final double HZ_STEP = 0.5;
     /** Volts for a battery that is called 120 V, which it stops charging at. */
     private static final int LEAST_CHARGE = 126, CHARGE_STEP = 2, CHARGE_LAST = 12;
 

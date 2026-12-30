@@ -59,9 +59,13 @@ public class EarthLeakageBreakerBlockEntity extends SmartBlockEntity implements 
     @Override
     public void initialize() {
         super.initialize();
-        if (GridBlockEntityHelper.ensureDevice(this) instanceof EarthLeakageBreakerDevice rcd
-            && rcd.isClosed() == getBlockState().getValue(EarthLeakageBreakerBlock.OPEN)) {
-            rcd.setClosed(!getBlockState().getValue(EarthLeakageBreakerBlock.OPEN));
+        // it may have tripped, or been worked from a control room, while nobody was near: the contacts are what counts
+        if (GridBlockEntityHelper.ensureDevice(this) instanceof EarthLeakageBreakerDevice rcd && !level.isClientSide) {
+            BlockState state = getBlockState();
+            BlockState so = state.setValue(EarthLeakageBreakerBlock.OPEN, !rcd.isClosed()).setValue(EarthLeakageBreakerBlock.TRIPPED, rcd.isTripped());
+            if (so != state) {
+                level.setBlock(worldPosition, so, Block.UPDATE_ALL);
+            }
         }
     }
 

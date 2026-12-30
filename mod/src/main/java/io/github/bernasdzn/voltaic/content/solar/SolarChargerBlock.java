@@ -57,7 +57,7 @@ public class SolarChargerBlock extends Block implements IBE<SolarChargerBlockEnt
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<ConverterBlock.Lamp> LAMP = ConverterBlock.LAMP;
     /** Volts for a battery that is called 120 V, which it stops charging at. */
-    private static final int LEAST_CHARGE = 126, CHARGE_STEP = 2, CHARGE_LAST = 12;
+    public static final int LEAST_CHARGE = 126, CHARGE_STEP = 2, CHARGE_LAST = 12;
 
     private static final Placement.ShapeCache SHAPES = new Placement.ShapeCache(Placement.HORIZONTAL, new double[] {0, 0, 4, 16, 13, 16});
 

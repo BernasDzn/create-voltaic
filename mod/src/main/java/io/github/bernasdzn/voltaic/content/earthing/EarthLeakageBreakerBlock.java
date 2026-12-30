@@ -158,7 +158,7 @@ public class EarthLeakageBreakerBlock extends Block implements IBE<EarthLeakageB
         }
     }
 
-    static void setClosed(ServerLevel level, BlockPos pos, BlockState state, boolean closed,
+    public static void setClosed(ServerLevel level, BlockPos pos, BlockState state, boolean closed,
                           EarthLeakageBreakerDevice rcd) {
         rcd.setClosed(closed);
         level.setBlock(pos, state.setValue(OPEN, !closed).setValue(TRIPPED, false), Block.UPDATE_ALL);

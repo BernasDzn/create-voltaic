@@ -28,6 +28,7 @@ import io.github.bernasdzn.voltaic.solver.element.MagnetCore;
 import io.github.bernasdzn.voltaic.solver.element.Waveform;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.Frame;
+import io.github.bernasdzn.voltaic.solver.telecontrol.ControlRoomLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.AlternatorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.ArcFurnaceDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.BatteryDevice;
@@ -151,6 +152,34 @@ public final class DeviceCodecs {
 
         new Codec<>("solar_charger_battery", SolarChargerLink.BatterySide.class, (d, t) -> saveCharger(d.link(), t),
             (id, t) -> loadCharger(t).batterySide()),
+
+        new Codec<>("outstation", io.github.bernasdzn.voltaic.solver.telecontrol.OutstationDevice.class, (d, t) -> {
+            t.putInt("Number", d.number());
+            t.putInt("Key", d.key());
+        }, (id, t) -> {
+            var d = new io.github.bernasdzn.voltaic.solver.telecontrol.OutstationDevice(id);
+            d.restore(t.getInt("Number"), t.getInt("Key"));
+            return d;
+        }),
+
+        new Codec<>("outstation_sense", io.github.bernasdzn.voltaic.solver.telecontrol.SenseDevice.class, (d, t) -> {
+            if (!Double.isNaN(d.faultAmps())) {
+                t.putDouble("FaultI", d.faultAmps());
+                t.putDouble("FaultR", d.faultOhms());
+            }
+        }, (id, t) -> {
+            var d = new io.github.bernasdzn.voltaic.solver.telecontrol.SenseDevice(id);
+            if (t.contains("FaultI")) {
+                d.restore(t.getDouble("FaultI"), t.getDouble("FaultR"));
+            }
+            return d;
+        }),
+
+        new Codec<>("control_line", ControlRoomLink.Line.class, (d, t) -> saveControlRoom(d.link(), t),
+            (id, t) -> loadControlRoom(t).line()),
+
+        new Codec<>("control_supply", ControlRoomLink.Supply.class, (d, t) -> saveControlRoom(d.link(), t),
+            (id, t) -> loadControlRoom(t).supply()),
 
         new Codec<>("thermopile", ThermopileDevice.class, (d, t) -> {
             t.putBoolean("Series", d.isSeries());
@@ -668,6 +697,7 @@ public final class DeviceCodecs {
     private static final Map<Long, io.github.bernasdzn.voltaic.solver.grid.device.InverterLink> PENDING_INVERTERS = new HashMap<>();
     /** Selectors read so far, by the exchange they stand in. */
     private static final Map<Long, SolarChargerLink> PENDING_CHARGERS = new HashMap<>();
+    private static final Map<Long, ControlRoomLink> PENDING_CONTROL_ROOMS = new HashMap<>();
     private static final Map<Long, List<LineSelectorDevice>> PENDING_EXCHANGES = new HashMap<>();
 
     private static void saveLink(RectifierLink link, CompoundTag t) {
@@ -715,6 +745,28 @@ public final class DeviceCodecs {
             link.restore(t.getDouble("Joules"), t.getDouble("TempC"), t.getDouble("Angle"), t.getDouble("Hz"), t.getDouble("Peak"),
                 t.getBoolean("Closed"));
             PENDING_INVERTERS.put(dc, link);
+        }
+        return link;
+    }
+
+    private static void saveControlRoom(ControlRoomLink link, CompoundTag t) {
+        t.putLong("LineId", link.line().id());
+        t.putLong("SupplyId", link.supply().id());
+        t.putDouble("Reserve", link.supply().reserve());
+        t.putIntArray("Stations", link.line().stations().stream().flatMapToInt(s -> java.util.stream.IntStream.of(s.number(), s.serial())).toArray());
+    }
+
+    private static synchronized ControlRoomLink loadControlRoom(CompoundTag t) {
+        long line = t.getLong("LineId");
+        ControlRoomLink link = PENDING_CONTROL_ROOMS.remove(line);
+        if (link == null) {
+            link = new ControlRoomLink(line, t.getLong("SupplyId"));
+            link.supply().restore(t.getDouble("Reserve"));
+            int[] s = t.getIntArray("Stations");
+            for (int i = 0; i + 1 < s.length; i += 2) {
+                link.line().remember(s[i], s[i + 1]);
+            }
+            PENDING_CONTROL_ROOMS.put(line, link);
         }
         return link;
     }
@@ -795,6 +847,7 @@ public final class DeviceCodecs {
         PENDING_LINKS.clear();
         PENDING_INVERTERS.clear();
         PENDING_CHARGERS.clear();
+        PENDING_CONTROL_ROOMS.clear();
         PENDING_RELAYS.clear();
     }
 

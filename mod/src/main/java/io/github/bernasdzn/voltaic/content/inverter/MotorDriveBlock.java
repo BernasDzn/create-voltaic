@@ -38,7 +38,7 @@ import org.jetbrains.annotations.Nullable;
 public class MotorDriveBlock extends ConverterBlock {
     /** Revolutions a minute of a {@link ThreePhaseMotorBlock} for each hertz. */
     public static final double RPM_PER_HZ = ThreePhaseMotorBlock.SYNC_RPM / ThreePhaseMotorBlock.RATED_HZ;
-    private static final int RPM_STEP = 8, STEPS = 32;
+    public static final int RPM_STEP = 8, STEPS = 32;
 
     public MotorDriveBlock(Properties properties) {
         super(properties);

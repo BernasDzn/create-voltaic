@@ -309,6 +309,38 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.control.OutstationBlock> OUTSTATION =
+        REGISTRATE.block("outstation", io.github.bernasdzn.voltaic.content.control.OutstationBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(1.5f).sound(SoundType.NETHERITE_BLOCK)
+                .lightLevel(s -> s.getValue(io.github.bernasdzn.voltaic.content.control.OutstationBlock.LIT) ? 3 : 0))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.control.ControlCabinetBlock> CONTROL_CABINET =
+        REGISTRATE.block("control_cabinet", io.github.bernasdzn.voltaic.content.control.ControlCabinetBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(1.5f).sound(SoundType.NETHERITE_BLOCK)
+                .lightLevel(s -> s.getValue(io.github.bernasdzn.voltaic.content.control.ControlCabinetBlock.LAMP) == io.github.bernasdzn.voltaic.content.control.ControlCabinetBlock.Lamp.OFF ? 0 : 5))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.control.MimicBoardBlock> MIMIC_BOARD =
+        REGISTRATE.block("mimic_board", io.github.bernasdzn.voltaic.content.control.MimicBoardBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(1.5f).sound(SoundType.NETHERITE_BLOCK))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     public static final BlockEntry<io.github.bernasdzn.voltaic.content.solar.SolarChargerBlock> SOLAR_CHARGER =
         REGISTRATE.block("solar_charger", io.github.bernasdzn.voltaic.content.solar.SolarChargerBlock::new)
             .initialProperties(SharedProperties::softMetal)

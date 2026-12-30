@@ -65,9 +65,13 @@ public class CircuitBreakerBlockEntity extends SmartBlockEntity implements IHave
     @Override
     public void initialize() {
         super.initialize();
-        if (GridBlockEntityHelper.ensureDevice(this) instanceof BreakerDevice breaker
-            && breaker.isClosed() == getBlockState().getValue(CircuitBreakerBlock.OPEN)) {
-            breaker.setClosed(!getBlockState().getValue(CircuitBreakerBlock.OPEN));
+        // it may have tripped, or been worked from a control room, while nobody was near: the contacts are what counts
+        if (GridBlockEntityHelper.ensureDevice(this) instanceof BreakerDevice breaker && !level.isClientSide) {
+            BlockState state = getBlockState();
+            BlockState so = state.setValue(CircuitBreakerBlock.OPEN, !breaker.isClosed()).setValue(CircuitBreakerBlock.TRIPPED, breaker.isTripped());
+            if (so != state) {
+                level.setBlock(worldPosition, so, Block.UPDATE_ALL);
+            }
         }
     }
 

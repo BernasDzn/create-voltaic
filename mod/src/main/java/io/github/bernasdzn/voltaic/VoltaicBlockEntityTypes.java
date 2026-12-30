@@ -376,6 +376,22 @@ public final class VoltaicBlockEntityTypes {
         .renderer(() -> io.github.bernasdzn.voltaic.client.render.SunTrackerRenderer::new)
         .register();
 
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.control.OutstationBlockEntity> OUTSTATION = REGISTRATE
+        .blockEntity("outstation", io.github.bernasdzn.voltaic.content.control.OutstationBlockEntity::new)
+        .validBlocks(VoltaicBlocks.OUTSTATION)
+        .register();
+
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.control.ControlCabinetBlockEntity> CONTROL_CABINET = REGISTRATE
+        .blockEntity("control_cabinet", io.github.bernasdzn.voltaic.content.control.ControlCabinetBlockEntity::new)
+        .validBlocks(VoltaicBlocks.CONTROL_CABINET)
+        .register();
+
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.control.MimicBoardBlockEntity> MIMIC_BOARD = REGISTRATE
+        .blockEntity("mimic_board", io.github.bernasdzn.voltaic.content.control.MimicBoardBlockEntity::new)
+        .validBlocks(VoltaicBlocks.MIMIC_BOARD)
+        .renderer(() -> io.github.bernasdzn.voltaic.client.control.MimicBoardRenderer::new)
+        .register();
+
     public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.solar.SolarChargerBlockEntity> SOLAR_CHARGER = REGISTRATE
         .blockEntity("solar_charger", io.github.bernasdzn.voltaic.content.solar.SolarChargerBlockEntity::new)
         .validBlocks(VoltaicBlocks.SOLAR_CHARGER)

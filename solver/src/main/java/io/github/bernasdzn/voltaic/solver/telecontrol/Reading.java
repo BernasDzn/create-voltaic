@@ -46,7 +46,9 @@ public record Reading(Kind kind, int flags, double volts, double beyond, double 
         STORE,
         LOAD,
         /** Moves something else: a regulator, a shaft's speed. */
-        KNOB;
+        KNOB,
+        /** Makes one kind of current out of another: {@code volts} on the side it takes them from, {@code beyond} on the other. */
+        CONVERTER;
 
         static Kind of(int ordinal) {
             Kind[] all = values();
