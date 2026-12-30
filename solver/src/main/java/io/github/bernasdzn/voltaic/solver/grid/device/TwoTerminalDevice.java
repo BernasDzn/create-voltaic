@@ -111,6 +111,11 @@ public abstract class TwoTerminalDevice<E extends Element> extends Device {
         return element.current();
     }
 
+    /** The current through it at the end of the sub-step just solved, for what measures it from outside. */
+    public final double currentNow() {
+        return element == null ? 0 : elementCurrent();
+    }
+
     /** Hook for subclasses that add more elements or measurements after the main one. */
     protected void builtExtra(Circuit circuit, int[] t) {}
 
