@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " L ",
+    "RCR",
+    " D "
+  ],
+  "key": {
+    "L": {
+      "item": "voltaic:board_transformer"
+    },
+    "R": {
+      "item": "voltaic:ram_chip"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    },
+    "D": {
+      "item": "voltaic:bus_duct"
+    }
+  },
+  "result": {
+    "id": "voltaic:network_port",
+    "count": 1
+  }
+}

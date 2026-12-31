@@ -33,15 +33,13 @@ import java.util.List;
  * transformer, so the computers have no more in common than the cable.
  */
 public final class NetworkPort extends BusPort {
-    /** The highest number a station may have; none has 0, which is everybody. */
-    public static final int STATIONS = 99;
     /** The resistor that sets how fast it speaks: 4800 bits a second. */
     private static final double PACE = 10_400;
     private static final double PULL = 10_000, CONTACT = 1, OPEN = 1e10;
 
     private final Switch[] own = new Switch[8];
     private NetworkLineDevice line;
-    private int station = 1;
+    private int station;
     private Ends ends;
     private int saying, hearing;
 
@@ -54,6 +52,7 @@ public final class NetworkPort extends BusPort {
         pads.in("a", false, "A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7");
         pads.in("res_n", true, "/RES");
         ic.fet(false, pads.given("irq")[0], pads.lead("/IRQ"), ic.gnd, LogicIc.OUT_BETA);
+        station = line == null ? 1 : line.station();
         int[] id = new int[8];
         for (int i = 0; i < 8; i++) {
             int wire = c.addNode();
@@ -78,27 +77,13 @@ public final class NetworkPort extends BusPort {
         return BigDies.net();
     }
 
-    /** Has it use those screws; null for none. */
+    /** Has it use those screws, on which its number is set. Not once it is on a bus. */
     public void attach(NetworkLineDevice line) {
         this.line = line;
     }
 
     public NetworkLineDevice line() {
         return line;
-    }
-
-    /** The number others know it by, from 1 on. */
-    public void setStation(int number) {
-        station = Math.max(1, Math.min(STATIONS, number));
-        if (own[0] != null) {
-            for (int i = 0; i < 8; i++) {
-                own[i].setClosed((station >> i & 1) != 0);
-            }
-        }
-    }
-
-    public int station() {
-        return station;
     }
 
     /** Whether it has said something lately. */
@@ -121,6 +106,12 @@ public final class NetworkPort extends BusPort {
         saying = said.isEmpty() ? Math.max(0, saying - 1) : 4;
         hearing = Math.max(0, hearing - 1);
         if (line != null) {
+            if (line.station() != station) {
+                station = line.station();
+                for (int i = 0; i < 8; i++) {
+                    own[i].setClosed((station >> i & 1) != 0);
+                }
+            }
             List<LineTap.Change> heard = line.takeHeard();
             if (!heard.isEmpty()) {
                 hearing = 4;

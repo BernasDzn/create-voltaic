@@ -29,7 +29,10 @@ import io.github.bernasdzn.voltaic.content.board.CreativePcbTableBlock;
 import io.github.bernasdzn.voltaic.content.board.DraftingTableBlock;
 import io.github.bernasdzn.voltaic.content.board.fab.CncRouterBlock;
 import io.github.bernasdzn.voltaic.content.bus.LinkPortBlock;
+import io.github.bernasdzn.voltaic.content.bus.MagneticDrumBlock;
+import io.github.bernasdzn.voltaic.content.bus.MagneticDrumItem;
 import io.github.bernasdzn.voltaic.content.bus.MeterPortBlock;
+import io.github.bernasdzn.voltaic.content.bus.NetworkPortBlock;
 import io.github.bernasdzn.voltaic.content.bus.PortBlock;
 import io.github.bernasdzn.voltaic.content.bus.StockPortBlock;
 import io.github.bernasdzn.voltaic.content.capacitor.CapacitorBankBlock;
@@ -795,6 +798,17 @@ public final class VoltaicBlocks {
     public static final BlockEntry<MeterPortBlock> METER_PORT = port("meter_port", MeterPortBlock::new, BlockItem::new);
     public static final BlockEntry<LinkPortBlock> LINK_PORT = port("link_port", LinkPortBlock::new, BlockItem::new);
     public static final BlockEntry<StockPortBlock> STOCK_PORT = port("stock_port", StockPortBlock::new, LogisticallyLinkedBlockItem::new);
+
+    public static final BlockEntry<NetworkPortBlock> NETWORK_PORT = port("network_port", NetworkPortBlock::new, BlockItem::new);
+
+    public static final BlockEntry<MagneticDrumBlock> MAGNETIC_DRUM =
+        REGISTRATE.block("magnetic_drum", MagneticDrumBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.TERRACOTTA_BROWN).noOcclusion().strength(1.5f))
+            .transform(axeOrPickaxe())
+            .blockstate((c, p) -> {})
+            .item(MagneticDrumItem::new).model((c, p) -> {}).build()
+            .register();
 
     private static <B extends PortBlock<?>> BlockEntry<B> port(String name, NonNullFunction<BlockBehaviour.Properties, B> make,
         NonNullBiFunction<? super B, Item.Properties, ? extends BlockItem> item) {

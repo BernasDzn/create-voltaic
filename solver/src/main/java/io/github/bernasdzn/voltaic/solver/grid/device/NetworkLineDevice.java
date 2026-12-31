@@ -28,11 +28,14 @@ import java.util.List;
 public final class NetworkLineDevice extends Device implements TakesTurns {
     /** More volts than any port puts there: something that is no computer is on the line. */
     private static final double FOREIGN = 2 * LineTap.VOLTS;
+    /** The highest number a station may have; none has 0, which is everybody. */
+    public static final int STATIONS = 99;
 
     private final LineTap.Line line = new LineTap.Line();
     private PowerMeter meter;
     private double volts;
     private boolean shared;
+    private int station = 1;
 
     public NetworkLineDevice(long id) {
         super(id);
@@ -52,6 +55,15 @@ public final class NetworkLineDevice extends Device implements TakesTurns {
     @Override
     protected void afterStep(double dt) {
         volts = meter.voltage().rms();
+    }
+
+    /** The number others know its computer by, from 1 on. */
+    public int station() {
+        return station;
+    }
+
+    public void setStation(int number) {
+        station = Math.max(1, Math.min(STATIONS, number));
     }
 
     /** RMS volts on the line over the last tick. */

@@ -26,6 +26,9 @@ public final class VoltaicPartialModels {
     public static final PartialModel STATION_DYNAMO_ROTOR = block("station_dynamo/rotor");
     public static final PartialModel DC_MOTOR_ROTOR = block("dc_motor/rotor");
     public static final PartialModel KNIFE_SWITCH_BLADE = block("knife_switch/blade");
+    public static final PartialModel MAGNETIC_DRUM_ROTOR = block("magnetic_drum/rotor"), MAGNETIC_DRUM_READS = block("magnetic_drum/reads"),
+        MAGNETIC_DRUM_WRITES = block("magnetic_drum/writes");
+    public static final PartialModel NETWORK_PORT_SAYS = block("network_port/says"), NETWORK_PORT_HEARS = block("network_port/hears");
     public static final PartialModel TAPE_RECORDER_REEL = block("tape_recorder/reel");
     public static final PartialModel TAPE_RECORDER_PACK = block("tape_recorder/pack");
     public static final PartialModel TAPE_RECORDER_TAPE = block("tape_recorder/tape");

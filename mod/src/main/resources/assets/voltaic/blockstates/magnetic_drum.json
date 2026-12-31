@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "voltaic:block/magnetic_drum"
+    },
+    "facing=east": {
+      "model": "voltaic:block/magnetic_drum",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "voltaic:block/magnetic_drum",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voltaic:block/magnetic_drum",
+      "y": 270
+    }
+  }
+}

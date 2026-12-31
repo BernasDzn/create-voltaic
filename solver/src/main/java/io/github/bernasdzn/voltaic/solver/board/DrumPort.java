@@ -17,8 +17,6 @@
  */
 package io.github.bernasdzn.voltaic.solver.board;
 
-import java.util.Arrays;
-
 /**
  * A drum with a magnetic skin that turns under a row of heads, one for each of its {@link #TRACKS} tracks: whatever is to be read or
  * written has to come round to its head first. It keeps what is on it without any power, and is as fast as it is turned.
@@ -35,7 +33,7 @@ public final class DrumPort extends BusPort {
     public static final double LEAST_RPM = 16;
     private static final int READ = 1, WRITE = 2, DATA = 4 * PAGE, MOST = 4;
 
-    private final byte[] skin;
+    private byte[] skin;
     private double rpm;
     /** How many sectors have gone by, and what is being done: how many of them, from when on, how many are through. */
     private double turned;
@@ -44,15 +42,13 @@ public final class DrumPort extends BusPort {
     private int changes;
     private int busy;
 
-    /** @param skin what is on it, {@link #BYTES} bytes, written to as the processor has it */
-    public DrumPort(byte[] skin) {
+    public DrumPort() {
         super(4);
-        this.skin = skin.length == BYTES ? skin : Arrays.copyOf(skin, BYTES);
     }
 
-    /** What is on it now, not a copy. */
-    public byte[] skin() {
-        return skin;
+    /** What is on it, {@link #BYTES} bytes, written to as the processor has it. Without any (null) whoever wants something of it waits. */
+    public void load(byte[] skin) {
+        this.skin = skin;
     }
 
     /** Counts up with every sector written. */
@@ -86,7 +82,7 @@ public final class DrumPort extends BusPort {
         turned += rpm / 60 * SECTORS * BoardDevice.EXCHANGE_SECONDS;
         busy = Math.max(0, busy - 1);
         int shown = (int) Math.min(255, Math.round(rpm));
-        if (!settled()) {
+        if (!settled() || skin == null) {
             return;
         }
         if (get(5) != shown) {

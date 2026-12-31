@@ -21,7 +21,9 @@ import com.simibubi.create.foundation.blockEntity.renderer.SmartBlockEntityRende
 import io.github.bernasdzn.voltaic.content.bus.KeyboardBlockEntity;
 import io.github.bernasdzn.voltaic.content.bus.LedScreenBlockEntity;
 import io.github.bernasdzn.voltaic.content.bus.LinkPortBlockEntity;
+import io.github.bernasdzn.voltaic.content.bus.MagneticDrumBlockEntity;
 import io.github.bernasdzn.voltaic.content.bus.MeterPortBlockEntity;
+import io.github.bernasdzn.voltaic.content.bus.NetworkPortBlockEntity;
 import io.github.bernasdzn.voltaic.content.bus.StockPortBlockEntity;
 import io.github.bernasdzn.voltaic.content.electrolysis.ElectrodeBlockEntity;
 import io.github.bernasdzn.voltaic.content.legacy.LegacyMachineBlockEntity;
@@ -133,6 +135,18 @@ public final class VoltaicBlockEntityTypes {
     public static final BlockEntityEntry<StockPortBlockEntity> STOCK_PORT = REGISTRATE
         .blockEntity("stock_port", StockPortBlockEntity::new)
         .validBlocks(VoltaicBlocks.STOCK_PORT)
+        .register();
+
+    public static final BlockEntityEntry<NetworkPortBlockEntity> NETWORK_PORT = REGISTRATE
+        .blockEntity("network_port", NetworkPortBlockEntity::new)
+        .validBlocks(VoltaicBlocks.NETWORK_PORT)
+        .renderer(() -> io.github.bernasdzn.voltaic.client.render.NetworkPortRenderer::new)
+        .register();
+
+    public static final BlockEntityEntry<MagneticDrumBlockEntity> MAGNETIC_DRUM = REGISTRATE
+        .blockEntity("magnetic_drum", MagneticDrumBlockEntity::new)
+        .validBlocks(VoltaicBlocks.MAGNETIC_DRUM)
+        .renderer(() -> io.github.bernasdzn.voltaic.client.render.MagneticDrumRenderer::new)
         .register();
 
     public static final BlockEntityEntry<DraftingTableBlockEntity> DRAFTING_TABLE = REGISTRATE

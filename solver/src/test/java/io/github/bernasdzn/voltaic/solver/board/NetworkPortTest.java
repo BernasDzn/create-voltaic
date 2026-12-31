@@ -83,7 +83,7 @@ class NetworkPortTest {
             all.add(this);
             line = add(new NetworkLineDevice(ids++));
             port.attach(line);
-            port.setStation(station);
+            line.setStation(station);
             List<BoardDesign> boards = new ArrayList<>();
             for (String n : List.of("processor", "memory", "program", "clock")) {
                 boards.add(BoardDesign.decode(Files.readString(BOARDS.resolve("voltaic65_" + n + ".pcb")).trim()
@@ -259,7 +259,9 @@ class NetworkPortTest {
     /** A store with a drum keeps a computer's program, without power as well, and a terminal starts with it. */
     @Test
     void aStoreKeepsPrograms() throws IOException {
-        DrumPort drum = new DrumPort(new byte[DrumPort.BYTES]);
+        DrumPort drum = new DrumPort();
+        byte[] skin = new byte[DrumPort.BYTES];
+        drum.load(skin);
         Computer store = new Computer(1, 1, "STORE", drum), a = new Computer(2, 1);
         join(store, a, false);
         until(a, "READY.");
@@ -276,7 +278,9 @@ class NetworkPortTest {
         until(a, "DONE");
         until(store, "2 SAVES DESK9");
         assertTrue(drum.changes() > 0);
-        assertTrue(drum.busy() == 0);
+        assertEquals(0, drum.busy());
+        assertEquals(List.of(new DrumFiles.Entry("DESK9", 322, 2)), DrumFiles.on(skin));
+        assertEquals(99, DrumFiles.freeBlocks(skin));
         a.type("cls:keep 7,\"kept text\":print kept$(7)");
         until(a, "kept text");
         a.type("new");

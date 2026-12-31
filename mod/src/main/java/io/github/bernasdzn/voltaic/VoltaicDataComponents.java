@@ -85,6 +85,13 @@ public final class VoltaicDataComponents {
             .networkSynchronized(io.github.bernasdzn.voltaic.content.recorder.TapeRecording.STREAM_CODEC)
             .build());
 
+    /** What is on a magnetic drum that was picked up. */
+    public static final Supplier<DataComponentType<io.github.bernasdzn.voltaic.content.bus.DrumRecording>> DRUM_RECORDING =
+        REGISTER.register("drum_recording", () -> DataComponentType.<io.github.bernasdzn.voltaic.content.bus.DrumRecording>builder()
+            .persistent(io.github.bernasdzn.voltaic.content.bus.DrumRecording.CODEC)
+            .networkSynchronized(io.github.bernasdzn.voltaic.content.bus.DrumRecording.STREAM_CODEC)
+            .build());
+
     /** How much of a lamp bulb's filament life is used up, 0 to 1 (absent on a new bulb). */
     public static final Supplier<DataComponentType<Float>> FILAMENT_WEAR = REGISTER.register("filament_wear",
         () -> DataComponentType.<Float>builder().persistent(Codec.FLOAT).networkSynchronized(ByteBufCodecs.FLOAT)

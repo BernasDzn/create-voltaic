@@ -18,10 +18,12 @@
 package io.github.bernasdzn.voltaic.grid;
 
 import io.github.bernasdzn.voltaic.solver.board.BoardBus;
+import io.github.bernasdzn.voltaic.solver.board.DrumPort;
 import io.github.bernasdzn.voltaic.solver.board.Keyboard;
 import io.github.bernasdzn.voltaic.solver.board.LedScreen;
 import io.github.bernasdzn.voltaic.solver.board.LinkPort;
 import io.github.bernasdzn.voltaic.solver.board.MeterPort;
+import io.github.bernasdzn.voltaic.solver.board.NetworkPort;
 import io.github.bernasdzn.voltaic.solver.board.Programs;
 import io.github.bernasdzn.voltaic.solver.board.StockPort;
 import net.minecraft.nbt.CompoundTag;
@@ -116,6 +118,41 @@ public sealed interface BusFitting {
         }
     }
 
+    /** The way to a cable: its screws are a device of the same block (see {@link Buses}). */
+    record Net() implements BusFitting {
+        @Override
+        public BoardBus.Fitting make() {
+            return new NetworkPort();
+        }
+
+        @Override
+        public CompoundTag save() {
+            return named("net");
+        }
+
+        @Override
+        public boolean alone() {
+            return true;
+        }
+    }
+
+    record Drum() implements BusFitting {
+        @Override
+        public BoardBus.Fitting make() {
+            return new DrumPort();
+        }
+
+        @Override
+        public CompoundTag save() {
+            return named("drum");
+        }
+
+        @Override
+        public boolean alone() {
+            return true;
+        }
+    }
+
     private static CompoundTag named(String kind) {
         CompoundTag t = new CompoundTag();
         t.putString("Kind", kind);
@@ -129,6 +166,8 @@ public sealed interface BusFitting {
             case "meters" -> new Meters();
             case "links" -> new Links();
             case "counter" -> new Counter();
+            case "net" -> new Net();
+            case "drum" -> new Drum();
             default -> throw new IllegalArgumentException("no such machine on a bus: " + t);
         };
     }

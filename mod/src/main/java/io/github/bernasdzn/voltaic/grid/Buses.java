@@ -22,7 +22,9 @@ import io.github.bernasdzn.voltaic.solver.board.Board;
 import io.github.bernasdzn.voltaic.solver.board.BoardBus;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
+import io.github.bernasdzn.voltaic.solver.board.NetworkPort;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
+import io.github.bernasdzn.voltaic.solver.grid.device.NetworkLineDevice;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -89,13 +91,30 @@ public final class Buses {
         private final BoardBus circuit;
         private final double volts;
 
-        private Bus(LongOpenHashSet carriers, double volts, List<Long> boards, List<BoardDesign> designs, Map<Long, BusFitting> kinds) {
+        private Bus(ElectricalGrid grid, LongOpenHashSet carriers, double volts, List<Long> boards, List<BoardDesign> designs, Map<Long, BusFitting> kinds) {
             this.carriers = carriers;
             this.volts = volts;
             this.boards = boards;
             this.kinds = kinds;
-            kinds.forEach((pos, kind) -> fittings.put(pos, kind.make()));
+            kinds.forEach((pos, kind) -> {
+                BoardBus.Fitting f = kind.make();
+                if (f instanceof NetworkPort port) {
+                    port.attach(screws(grid, pos));
+                }
+                fittings.put(pos, f);
+            });
             circuit = new BoardBus(volts, designs, kinds.keySet().stream().map(fittings::get).toList());
+        }
+
+        /** Where the cable of the network port at {@code pos} comes in. */
+        @Nullable
+        private static NetworkLineDevice screws(ElectricalGrid grid, long pos) {
+            return grid.device(pos) instanceof NetworkLineDevice line ? line : null;
+        }
+
+        /** Whether its network ports have the screws that are there. */
+        private boolean wired(ElectricalGrid grid) {
+            return fittings.entrySet().stream().noneMatch(f -> f.getValue() instanceof NetworkPort port && port.line() != screws(grid, f.getKey()));
         }
 
         public BoardBus circuit() {
@@ -270,7 +289,7 @@ public final class Buses {
             Bus b = made.get(t);
             if (b == null) {
                 try {
-                    b = new Bus(t.carriers, p.volts, p.boards, p.designs, t.machines);
+                    b = new Bus(grid, t.carriers, p.volts, p.boards, p.designs, t.machines);
                 } catch (RuntimeException e) {
                     Voltaic.LOGGER.error("Boards at {} can't be put on one bus", BlockPos.of(p.boards.get(0)).toShortString(), e);
                     for (int i = 0; i < p.boards.size(); i++) {
@@ -381,7 +400,7 @@ public final class Buses {
 
     /** Whether bus {@code b} is what {@code p} asks for, and whole. */
     private boolean same(Bus b, Plan p) {
-        if (b.volts != p.volts || !b.boards.equals(p.boards) || !b.kinds.equals(p.machines)) {
+        if (b.volts != p.volts || !b.boards.equals(p.boards) || !b.kinds.equals(p.machines) || !b.wired(grid)) {
             return false;
         }
         for (int i = 0; i < p.boards.size(); i++) {
@@ -466,7 +485,7 @@ public final class Buses {
                 for (Tag m : t.getList("Machines", Tag.TAG_COMPOUND)) {
                     machines.put(((CompoundTag) m).getLong("At"), BusFitting.load((CompoundTag) m));
                 }
-                Bus b = new Bus(carriers, t.getDouble("Volts"), boards, designs, machines);
+                Bus b = new Bus(grid, carriers, t.getDouble("Volts"), boards, designs, machines);
                 if (t.contains("Standing") && !b.circuit.goOnFrom(t.getByteArray("Standing"))) {
                     Voltaic.LOGGER.warn("What is on the bus at {} isn't what it was: it starts afresh", BlockPos.of(boards.get(0)).toShortString());
                 }

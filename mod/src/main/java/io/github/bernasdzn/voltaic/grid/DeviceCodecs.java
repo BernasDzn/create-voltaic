@@ -56,6 +56,7 @@ import io.github.bernasdzn.voltaic.solver.grid.device.SolarChargerLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.SolarPanelDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SynchroscopeDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.NetworkLineDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.TapeHeadDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.ThermopileDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.ThreePhaseSourceDevice;
@@ -359,6 +360,13 @@ public final class DeviceCodecs {
 
         // the reel and the shaft are its block entity's
         new Codec<>("tape_head", TapeHeadDevice.class, (d, t) -> {}, (id, t) -> new TapeHeadDevice(id)),
+
+        // two screws, and the number that is set beside them
+        new Codec<>("network_line", NetworkLineDevice.class, (d, t) -> t.putInt("Station", d.station()), (id, t) -> {
+            NetworkLineDevice d = new NetworkLineDevice(id);
+            d.setStation(t.getInt("Station"));
+            return d;
+        }),
 
         // its block entity hangs up a handset that was in somebody's hand
         new Codec<>("telephone", TelephoneDevice.class, (d, t) -> t.putBoolean("OffHook", d.isOffHook()), (id, t) -> {

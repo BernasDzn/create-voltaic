@@ -1,4 +1,4 @@
-"""What a computer is built of: backplane, bus duct, LED screen and keyboard, and their block states."""
+"""What a computer is built of: backplane, bus duct, LED screen, keyboard, ports and drum, and their block states."""
 import json
 
 from shapes import *
@@ -284,6 +284,83 @@ def stock_port():
     port('stock_port', front)
 
 
+LAMPS = {'says': (4, LIT_AMBER, AMBER), 'hears': (11, LIT_GREEN, GREEN)}
+
+
+def network_port():
+    m = Machine('network_port')
+    b = m.model('network_port')
+    shell = casing(BRASS, DARKWOOD)
+    b.box((0, 0, 1), (16, 16, 16), {'*': shell + sockets(4, 5, 8, 1) + rivets(0), 'north': shell, 'up': shell + rivets(0), 'down': shell + rivets(0)})
+    b.box((0, 0, 0), (16, 2, 1), {'*': block(BRASS)})
+    b.box((0, 14, 0), (16, 16, 1), {'*': block(BRASS)})
+    for x in (0, 14):
+        b.box((x, 2, 0), (x + 2, 14, 1), {'*': block(BRASS)})
+    b.box((5, 2.5, 0.25), (11, 7.5, 1), {'*': block(PORCELAIN), 'north': flat(CREAM, 5.6)})  # its number stands here
+    # the transformer the cable ends on: a winding on each side of its core
+    b.box((4, 9, 0.5), (12, 13, 1), {'*': block(IRON, base=3.4)})
+    b.box((5, 9, 0), (7, 13, 1), {'*': winding('h')}, density=2)
+    b.box((9, 9, 0), (11, 13, 1), {'*': winding('h')}, density=2)
+    for name, (x, lit, out) in LAMPS.items():
+        lamp = ((x - 1.5, 4.5, 0.5), (x - 0.5, 5.5, 1)) if name == 'says' else ((x + 1.5, 4.5, 0.5), (x + 2.5, 5.5, 1))
+        b.box(*lamp, {'*': block(out, base=2.4)})
+        q = m.model('network_port/' + name)
+        q.box([v - 0.1 for v in lamp[0]], [v + 0.1 for v in lamp[1]], {'*': lens(lit, 4.6)}, light=15, solid=False)
+    for x in (11, 5):
+        b.terminal(x, 17, 9, '0', size=2, base=0)
+    m.save()
+    states('network_port', facings('network_port'))
+
+
+@skin
+def tracks(c, axis='h'):
+    """The oxide of a drum: dark, a finer line between any two tracks, a bright rim at both ends."""
+    for y in range(c.h):
+        for x in range(c.w):
+            k, n = (x, c.w) if axis == 'h' else (y, c.h)
+            if k in (0, n - 1):
+                c.set(x, y, BRASS, 5.2)
+            else:
+                c.color(x, y, _hex('#5a3626' if k % 2 else '#7a4a32'))
+
+
+def magnetic_drum():
+    m = Machine('magnetic_drum')
+    b = m.model('magnetic_drum')
+    shell = casing(BRASS, DARKWOOD)
+    b.box((0, 0, 1), (16, 2, 16), {'*': shell, 'down': shell + rivets(0), 'up': dark(IRON, 2)})
+    b.box((0, 14, 1), (16, 16, 16), {'*': shell, 'up': shell + rivets(0), 'down': dark(IRON, 2)})
+    b.box((2, 2, 14), (14, 14, 16), {'*': shell, 'south': part_of(shell + sockets(4, 5, 8, 1) + rivets(0), 16, 16, 2, 2, 5), 'north': dark(IRON, 1.6)})
+    for x0, x1 in ((0, 2), (14, 16)):  # its cheeks, with the shaft's bearing
+        b.ring((x0, 2, 1), (x1, 14, 16), (5, 5, 11, 11), {'*': shell, 'ew': casing(BRASS, DARKWOOD) + rivets(0)}, inner=block(IRON, base=3), axis='x', corners=1)
+    # the front: a window, and below it the lamps
+    b.ring((0, 0, 0), (16, 16, 1), (2, 3, 14, 13), {'*': block(BRASS), 'north': plate(BRASS) + rivets(1)}, inner=block(BRASS, base=3.4))
+    b.box((3, 12, 2.5), (13, 13, 4.5), {'*': block(IRON, base=5)})
+    for x in range(4, 13, 2):  # a head for each track, or as many as one can see
+        b.box((x - 0.5, 11, 3), (x + 0.5, 12, 4), {'*': block(COPPER, base=5.2)})
+    for x, lit, out, name in ((6, LIT_GREEN, GREEN, 'reads'), (9, LIT_RED, RED, 'writes')):
+        lamp = ((x, 1, -0.25), (x + 1, 2, 0))
+        b.box(*lamp, {'*': block(out, base=2.4)})
+        q = m.model('magnetic_drum/' + name)
+        q.box([v - 0.1 for v in lamp[0]], [v + 0.1 for v in lamp[1]], {'*': lens(lit, 4.6)}, light=15, solid=False)
+
+    def rotor(r):
+        for hy, hz in ((5, 2), (4, 4), (2, 5)):
+            r.box((3, 8 - hy, 8 - hz), (13, 8 + hy, 8 + hz), {'*': tracks('h'), 'ew': block(BRASS, base=4.2)})
+    rotor(m.model('magnetic_drum/rotor', parent=None))
+    item = m.model('item/magnetic_drum', like='magnetic_drum')
+    item.boxes = list(b.boxes)
+    rotor(item)
+    item.box((0, 6, 6), (16, 10, 10), {'*': block(IRON, base=4.4)})
+    m.save()
+    states('magnetic_drum', facings('magnetic_drum'))
+
+
+def facings(name):
+    return {'variants': {f'facing={f}': {'model': f'voltaic:block/{name}', **({'y': 90 * i} if i else {})}
+                         for i, f in enumerate(('north', 'east', 'south', 'west'))}}
+
+
 def states(name, table):
     with open(os.path.join(ASSETS, 'blockstates', name + '.json'), 'w') as f:
         json.dump(table, f, indent=2)
@@ -296,4 +373,4 @@ def _hex(h):
 
 if __name__ == '__main__':
     states('backplane', {'variants': {'': {'model': 'voltaic:block/backplane'}}})
-    run(backplane, bus_duct, led_screen, keyboard, meter_port, link_port, stock_port)
+    run(backplane, bus_duct, led_screen, keyboard, meter_port, link_port, stock_port, network_port, magnetic_drum)
