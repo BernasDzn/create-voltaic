@@ -108,6 +108,12 @@ public final class VoltaicDataComponents {
             .persistent(net.minecraft.util.Unit.CODEC).networkSynchronized(net.minecraft.network.codec.StreamCodec.unit(net.minecraft.util.Unit.INSTANCE))
             .build());
 
+    /** What is in a fuel assembly that has been in a reactor. */
+    public static final Supplier<DataComponentType<io.github.bernasdzn.voltaic.content.nuclear.Fuelled>> FUELLED =
+        REGISTER.register("fuelled", () -> DataComponentType.<io.github.bernasdzn.voltaic.content.nuclear.Fuelled>builder()
+            .persistent(io.github.bernasdzn.voltaic.content.nuclear.Fuelled.CODEC).networkSynchronized(io.github.bernasdzn.voltaic.content.nuclear.Fuelled.STREAM_CODEC)
+            .build());
+
     private VoltaicDataComponents() {}
 
     static void register(IEventBus bus) {

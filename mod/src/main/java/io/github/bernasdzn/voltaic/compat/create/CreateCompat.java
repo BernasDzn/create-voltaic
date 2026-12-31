@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.compat.create;
 
 import com.simibubi.create.AllBlocks;
+import com.simibubi.create.api.boiler.BoilerHeater;
 import com.simibubi.create.api.behaviour.display.DisplaySource;
 import com.simibubi.create.api.behaviour.display.DisplayTarget;
 import com.simibubi.create.api.registry.CreateRegistries;
@@ -25,6 +26,7 @@ import com.simibubi.create.api.schematic.requirement.SchematicRequirementRegistr
 import com.simibubi.create.content.kinetics.mechanicalArm.ArmInteractionPoint;
 import com.simibubi.create.content.kinetics.mechanicalArm.ArmInteractionPointType;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
+import io.github.bernasdzn.voltaic.content.nuclear.HeatExchangerBlockEntity;
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.VoltaicBlocks;
@@ -91,6 +93,7 @@ public final class CreateCompat {
                 SchematicRequirementRegistries.BLOCKS.register(driven,
                     (state, be) -> new ItemRequirement(ItemRequirement.ItemUseType.CONSUME, AllBlocks.SHAFT.asStack()));
             }
+            BoilerHeater.REGISTRY.register(VoltaicBlocks.HEAT_EXCHANGER.get(), HeatExchangerBlockEntity::heat);
             // volts, amps and watts for everything that carries current
             for (Supplier<? extends BlockEntityType<?>> type : List.<Supplier<? extends BlockEntityType<?>>>of(
                 VoltaicBlockEntityTypes.DYNAMO, VoltaicBlockEntityTypes.STATION_DYNAMO, VoltaicBlockEntityTypes.DC_MOTOR,

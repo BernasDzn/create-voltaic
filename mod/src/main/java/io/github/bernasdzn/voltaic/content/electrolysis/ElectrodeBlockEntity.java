@@ -17,6 +17,9 @@
  */
 package io.github.bernasdzn.voltaic.content.electrolysis;
 
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import io.github.bernasdzn.voltaic.content.magnet.AbstractMagnetBlockEntity;
+import net.minecraft.core.Direction;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.content.processing.basin.BasinBlockEntity;
 import com.simibubi.create.content.processing.basin.BasinRecipe;
@@ -157,13 +160,26 @@ public class ElectrodeBlockEntity extends SmartBlockEntity implements IHaveGoggl
 
     @Nullable
     private RecipeHolder<ElectrolysisRecipe> find(BasinBlockEntity basin) {
+        double field = field(basin.getBlockPos());
         for (RecipeHolder<ElectrolysisRecipe> r : level.getRecipeManager()
                 .getAllRecipesFor(VoltaicRecipeTypes.ELECTROLYSIS.<net.minecraft.world.item.crafting.RecipeInput, ElectrolysisRecipe>getType())) {
-            if (BasinRecipe.match(basin, r.value())) {
+            if (r.value().field() <= field && BasinRecipe.match(basin, r.value())) {
                 return r;
             }
         }
         return null;
+    }
+
+    /** Of the strongest magnet whose pole looks into the basin, tesla. */
+    private double field(BlockPos basin) {
+        double most = 0;
+        for (Direction d : Direction.values()) {
+            if (level.getBlockEntity(basin.relative(d)) instanceof AbstractMagnetBlockEntity<?> m
+                && m.getBlockState().getOptionalValue(BlockStateProperties.FACING).orElse(d) == d.getOpposite()) {
+                most = Math.max(most, m.field());
+            }
+        }
+        return most;
     }
 
     /** Fraction of the current batch done, 0..1. */

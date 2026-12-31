@@ -52,6 +52,9 @@ public final class VoltaicSounds {
     /** A maglev train under way; Create plays it round and round, higher the faster it goes. */
     public static final DeferredHolder<SoundEvent, SoundEvent> MAGLEV = event("train.maglev");
 
+    /** What a Geiger counter's tube gives its earphone for one ray. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GEIGER_CLICK = event("geiger.click");
+
     private static DeferredHolder<SoundEvent, SoundEvent> event(String name) {
         return REGISTER.register(name, () -> SoundEvent.createVariableRangeEvent(Voltaic.asResource(name)));
     }

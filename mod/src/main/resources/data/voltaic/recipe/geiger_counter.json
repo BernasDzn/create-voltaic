@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " W ",
+    "THR",
+    "III"
+  ],
+  "key": {
+    "T": {
+      "item": "voltaic:regulator_tube"
+    },
+    "W": {
+      "item": "voltaic:copper_wire_light"
+    },
+    "H": {
+      "item": "voltaic:headphones"
+    },
+    "I": {
+      "item": "create:iron_sheet"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "id": "voltaic:geiger_counter",
+    "count": 1
+  }
+}

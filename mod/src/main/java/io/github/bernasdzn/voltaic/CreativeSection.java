@@ -67,6 +67,10 @@ public enum CreativeSection {
             VoltaicBlocks.ELECTROMAGNET, VoltaicBlocks.LIFTING_MAGNET, VoltaicBlocks.TESLA_COIL, VoltaicBlocks.SECONDARY_WINDING,
             VoltaicBlocks.TOROID, VoltaicBlocks.RECEIVING_COIL, VoltaicBlocks.DISCHARGE_TUBE);
     }),
+    NUCLEAR(s -> s.add(VoltaicBlocks.REACTOR_VESSEL, VoltaicBlocks.ROD_DRIVE, VoltaicBlocks.HEAT_EXCHANGER, VoltaicBlocks.REACTOR_GAUGE,
+        VoltaicItems.GEIGER_COUNTER, VoltaicBlocks.URANIUM_ORE, VoltaicBlocks.DEEPSLATE_URANIUM_ORE, VoltaicItems.RAW_URANIUM, VoltaicItems.YELLOWCAKE,
+        VoltaicItems.ENRICHED_URANIUM, VoltaicItems.DEPLETED_URANIUM, VoltaicItems.FUEL_PELLETS, VoltaicItems.FUEL_ASSEMBLY,
+        VoltaicBlocks.DEPLETED_URANIUM_BLOCK)),
     RAILWAY(s -> s.add(VoltaicItems.CONTACT_WIRE, VoltaicBlocks.CATENARY_BRACKET, VoltaicBlocks.RAIL_BOND,
         VoltaicBlocks.PANTOGRAPH, VoltaicBlocks.TRACTION_MOTOR, VoltaicBlocks.MAGLEV_TRACK,
         VoltaicBlocks.MAGLEV_TRACK_CONNECTOR, VoltaicItems.MAGLEV_CABLE, VoltaicBlocks.MAGLEV_POWER_STATION)),

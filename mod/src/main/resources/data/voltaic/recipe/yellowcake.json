@@ -1,0 +1,29 @@
+{
+  "type": "create:mixing",
+  "heat_requirement": "heated",
+  "ingredients": [
+    {
+      "item": "create:crushed_raw_uranium"
+    },
+    {
+      "item": "create:crushed_raw_uranium"
+    },
+    {
+      "item": "create:crushed_raw_uranium"
+    },
+    {
+      "item": "voltaic:soda_ash"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 500,
+      "fluid": "minecraft:water"
+    }
+  ],
+  "results": [
+    {
+      "id": "voltaic:yellowcake",
+      "count": 3
+    }
+  ]
+}

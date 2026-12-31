@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    "voltaic:assembly_bench",
+    "voltaic:backplane",
+    "voltaic:bus_duct",
+    "voltaic:creative_pcb_table",
+    "voltaic:drafting_table",
+    "voltaic:keyboard",
+    "voltaic:lead_acid_battery",
+    "voltaic:led_screen",
+    "voltaic:link_port",
+    "voltaic:loop_aerial",
+    "voltaic:magnetic_drum",
+    "voltaic:meter_port",
+    "voltaic:morse_register",
+    "voltaic:network_port",
+    "voltaic:stock_port",
+    "voltaic:tape_recorder",
+    "voltaic:tape_transmitter",
+    "voltaic:telephone",
+    "voltaic:television_set",
+    "voltaic:wire_connector"
+  ]
+}

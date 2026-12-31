@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IPI",
+    "PPP",
+    "IPI"
+  ],
+  "key": {
+    "I": {
+      "item": "create:iron_sheet"
+    },
+    "P": {
+      "item": "voltaic:fuel_pellets"
+    }
+  },
+  "result": {
+    "id": "voltaic:fuel_assembly",
+    "count": 1
+  }
+}

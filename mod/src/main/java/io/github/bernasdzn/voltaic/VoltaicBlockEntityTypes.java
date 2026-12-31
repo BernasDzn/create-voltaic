@@ -525,6 +525,33 @@ public final class VoltaicBlockEntityTypes {
             VoltaicBlocks.CREATIVE_RF_GENERATOR)
         .register();
 
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.nuclear.ReactorVesselBlockEntity> REACTOR_VESSEL = REGISTRATE
+        .blockEntity("reactor_vessel", io.github.bernasdzn.voltaic.content.nuclear.ReactorVesselBlockEntity::new)
+        .validBlocks(VoltaicBlocks.REACTOR_VESSEL)
+        .register();
+
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.nuclear.ReactorPortBlockEntity> REACTOR_PORT = REGISTRATE
+        .blockEntity("reactor_port", io.github.bernasdzn.voltaic.content.nuclear.ReactorPortBlockEntity::new)
+        .validBlocks(VoltaicBlocks.REACTOR_SHELL)
+        .register();
+
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.nuclear.RodDriveBlockEntity> ROD_DRIVE = REGISTRATE
+        .blockEntity("rod_drive", io.github.bernasdzn.voltaic.content.nuclear.RodDriveBlockEntity::new)
+        .validBlocks(VoltaicBlocks.ROD_DRIVE)
+        .renderer(() -> io.github.bernasdzn.voltaic.client.nuclear.RodDriveRenderer::new)
+        .register();
+
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.nuclear.ReactorGaugeBlockEntity> REACTOR_GAUGE = REGISTRATE
+        .blockEntity("reactor_gauge", io.github.bernasdzn.voltaic.content.nuclear.ReactorGaugeBlockEntity::new)
+        .validBlocks(VoltaicBlocks.REACTOR_GAUGE)
+        .renderer(() -> io.github.bernasdzn.voltaic.client.nuclear.ReactorGaugeRenderer::new)
+        .register();
+
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.nuclear.HeatExchangerBlockEntity> HEAT_EXCHANGER = REGISTRATE
+        .blockEntity("heat_exchanger", io.github.bernasdzn.voltaic.content.nuclear.HeatExchangerBlockEntity::new)
+        .validBlocks(VoltaicBlocks.HEAT_EXCHANGER)
+        .register();
+
     private VoltaicBlockEntityTypes() {}
 
     static void register() {}

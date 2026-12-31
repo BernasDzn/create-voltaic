@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WMW",
+    "IBI",
+    "ZZZ"
+  ],
+  "key": {
+    "W": {
+      "item": "voltaic:copper_wire_medium"
+    },
+    "M": {
+      "item": "voltaic:dc_motor"
+    },
+    "I": {
+      "item": "create:iron_sheet"
+    },
+    "B": {
+      "item": "create:brass_casing"
+    },
+    "Z": {
+      "item": "create:zinc_ingot"
+    }
+  },
+  "result": {
+    "id": "voltaic:rod_drive",
+    "count": 1
+  }
+}

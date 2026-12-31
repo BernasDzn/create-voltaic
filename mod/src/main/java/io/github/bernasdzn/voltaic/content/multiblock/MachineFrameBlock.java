@@ -55,7 +55,7 @@ public class MachineFrameBlock extends Block implements IProxyHoveringInformatio
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** Model-frame offset from the controller, shifted to be non-negative: x+1, y+1, and z, of which 2 stands for -1. */
     public static final IntegerProperty OX = IntegerProperty.create("ox", 0, 2);
-    public static final IntegerProperty OY = IntegerProperty.create("oy", 0, 2);
+    public static final IntegerProperty OY = IntegerProperty.create("oy", 0, 4);
     public static final IntegerProperty OZ = IntegerProperty.create("oz", 0, 2);
 
     public MachineFrameBlock(Properties properties) {
@@ -71,12 +71,6 @@ public class MachineFrameBlock extends Block implements IProxyHoveringInformatio
 
     public BlockState stateFor(Direction facing, int x, int y, int z) {
         return defaultBlockState().setValue(FACING, facing).setValue(OX, x + 1).setValue(OY, y + 1).setValue(OZ, Math.floorMod(z, 3));
-    }
-
-    /** The frame state for offset {@code o} of a machine facing {@code facing}. */
-    static BlockState frameState(Level level, Direction facing, int[] o) {
-        return ((MachineFrameBlock) io.github.bernasdzn.voltaic.VoltaicBlocks.MACHINE_FRAME.get())
-            .stateFor(facing, o[0], o[1], o[2]);
     }
 
     /** Where this frame block's controller is. */

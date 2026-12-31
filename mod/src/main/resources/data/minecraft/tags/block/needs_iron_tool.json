@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "voltaic:uranium_ore",
+    "voltaic:deepslate_uranium_ore",
+    "voltaic:depleted_uranium_block",
+    "voltaic:reactor_vessel",
+    "voltaic:reactor_shell"
+  ]
+}

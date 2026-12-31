@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "UUU",
+    "UUU",
+    "UUU"
+  ],
+  "key": {
+    "U": {
+      "item": "voltaic:depleted_uranium"
+    }
+  },
+  "result": {
+    "id": "voltaic:depleted_uranium_block",
+    "count": 1
+  }
+}

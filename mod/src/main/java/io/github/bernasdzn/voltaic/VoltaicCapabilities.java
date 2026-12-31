@@ -52,6 +52,8 @@ public final class VoltaicCapabilities {
             (be, side) -> be.extractOnly());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.LIFTING_MAGNET.get(),
             (be, side) -> be.extractOnly());
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, VoltaicBlockEntityTypes.REACTOR_PORT.get(), (be, side) -> be.handler(side));
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, VoltaicBlockEntityTypes.REACTOR_VESSEL.get(), (be, side) -> be.hopper());
         // any part of a machine passes items to its controller
         event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, be, side) -> {
             var c = MachineFrameBlock.resolve(level, pos);
@@ -59,7 +61,8 @@ public final class VoltaicCapabilities {
                 return null;
             }
             var controller = level.getBlockEntity(c);
-            return controller instanceof ArcFurnaceBlockEntity furnace ? furnace.itemHandler() : null;
-        }, VoltaicBlocks.MACHINE_FRAME.get());
+            return controller instanceof ArcFurnaceBlockEntity furnace ? furnace.itemHandler()
+                : controller instanceof io.github.bernasdzn.voltaic.content.nuclear.ReactorVesselBlockEntity vessel ? vessel.hopper() : null;
+        }, VoltaicBlocks.MACHINE_FRAME.get(), VoltaicBlocks.REACTOR_SHELL.get());
     }
 }

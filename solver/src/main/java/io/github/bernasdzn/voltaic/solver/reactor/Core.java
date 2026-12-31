@@ -425,7 +425,7 @@ public final class Core {
     }
 
     /** What the neutrons turn into what, over {@code dt} seconds. */
-    private void burn(double dt) {
+    void burn(double dt) {
         for (int p = 0; p < PLACES; p++) {
             Fuel f = fuel[p];
             if (f == null) {

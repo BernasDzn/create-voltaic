@@ -1,0 +1,15 @@
+{
+  "type": "create:compacting",
+  "heat_requirement": "superheated",
+  "ingredients": [
+    {
+      "item": "voltaic:enriched_uranium"
+    }
+  ],
+  "results": [
+    {
+      "id": "voltaic:fuel_pellets",
+      "count": 3
+    }
+  ]
+}

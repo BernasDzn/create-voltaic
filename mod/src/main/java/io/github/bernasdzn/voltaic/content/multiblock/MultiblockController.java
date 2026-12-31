@@ -50,7 +50,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
  * controller ({@link #wrenchTurn}), wires and all, when the space it turns into is free.
  */
 public interface MultiblockController {
-    /** The machine's blocks other than the controller, as {x, y, z} model-frame offsets in -1..1. */
+    /** The machine's blocks other than the controller, as {x, y, z} model-frame offsets in -1..1 (y up to 3). */
     List<int[]> frameOffsets();
 
     /** The controller's facing (the side the machine's front looks at). */
@@ -74,11 +74,16 @@ public interface MultiblockController {
         return true;
     }
 
+    /** What stands at offset {@code o}: a plain frame block, unless the machine has a use for more. */
+    default BlockState frame(Direction facing, int[] o) {
+        return io.github.bernasdzn.voltaic.VoltaicBlocks.MACHINE_FRAME.get().stateFor(facing, o[0], o[1], o[2]);
+    }
+
     /** Fills the machine's space with frame blocks. */
-    default void placeFrames(Level level, BlockPos controller, Direction facing, MachineFrameBlock frame) {
+    default void placeFrames(Level level, BlockPos controller, Direction facing, MachineFrameBlock plain) {
         for (int[] o : frameOffsets()) {
             BlockPos p = offset(controller, facing, o[0], o[1], o[2]);
-            level.setBlock(p, frame.stateFor(facing, o[0], o[1], o[2]), Block.UPDATE_ALL);
+            level.setBlock(p, frame(facing, o), Block.UPDATE_ALL);
         }
     }
 
@@ -151,7 +156,7 @@ public interface MultiblockController {
             }
             for (int[] o : frameOffsets()) {
                 BlockPos p = offset(controller, next, o[0], o[1], o[2]);
-                level.setBlock(p, MachineFrameBlock.frameState(level, next, o), Block.UPDATE_ALL);
+                level.setBlock(p, frame(next, o), Block.UPDATE_ALL);
             }
         } finally {
             MachineFrameBlock.TURNING.set(false);

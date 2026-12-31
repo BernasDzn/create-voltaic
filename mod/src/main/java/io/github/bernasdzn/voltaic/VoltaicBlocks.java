@@ -1001,6 +1001,96 @@ public final class VoltaicBlocks {
             .register();
     }
 
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.nuclear.ReactorVesselBlock> REACTOR_VESSEL =
+        REGISTRATE.block("reactor_vessel", io.github.bernasdzn.voltaic.content.nuclear.ReactorVesselBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(8.0f, 1200.0f).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops())
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item(RaisedMachineItem::new).model((c, p) -> {}).build()
+            .register();
+
+    /** The rest of a reactor vessel, round its middle. */
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.nuclear.ReactorShellBlock> REACTOR_SHELL =
+        REGISTRATE.block("reactor_shell", io.github.bernasdzn.voltaic.content.nuclear.ReactorShellBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(8.0f, 1200.0f).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops().noLootTable())
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.nuclear.RodDriveBlock> ROD_DRIVE =
+        REGISTRATE.block("rod_drive", io.github.bernasdzn.voltaic.content.nuclear.RodDriveBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(3.0f, 12.0f).sound(SoundType.NETHERITE_BLOCK))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.nuclear.ReactorGaugeBlock> REACTOR_GAUGE =
+        REGISTRATE.block("reactor_gauge", io.github.bernasdzn.voltaic.content.nuclear.ReactorGaugeBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(2.0f, 6.0f).sound(SoundType.NETHERITE_BLOCK))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.nuclear.HeatExchangerBlock> HEAT_EXCHANGER =
+        REGISTRATE.block("heat_exchanger", io.github.bernasdzn.voltaic.content.nuclear.HeatExchangerBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(3.0f, 12.0f).sound(SoundType.NETHERITE_BLOCK))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.nuclear.CoriumBlock> CORIUM =
+        REGISTRATE.block("corium", io.github.bernasdzn.voltaic.content.nuclear.CoriumBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.COLOR_ORANGE).strength(50.0f, 1200.0f).requiresCorrectToolForDrops().noLootTable().sound(SoundType.BASALT).lightLevel(io.github.bernasdzn.voltaic.content.nuclear.CoriumBlock::light).isValidSpawn((s, l, q, e) -> false))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .register();
+
+    public static final BlockEntry<net.minecraft.world.level.block.Block> URANIUM_ORE =
+        REGISTRATE.block("uranium_ore", net.minecraft.world.level.block.Block::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(3.0f, 3.0f).sound(SoundType.STONE))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<net.minecraft.world.level.block.Block> DEEPSLATE_URANIUM_ORE =
+        REGISTRATE.block("deepslate_uranium_ore", net.minecraft.world.level.block.Block::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.DEEPSLATE).requiresCorrectToolForDrops().strength(4.5f, 3.0f).sound(SoundType.DEEPSLATE))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    /** Heavier than lead, and in the way of all that comes out of a reactor. */
+    public static final BlockEntry<net.minecraft.world.level.block.Block> DEPLETED_URANIUM_BLOCK =
+        REGISTRATE.block("depleted_uranium_block", net.minecraft.world.level.block.Block::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.COLOR_GRAY).requiresCorrectToolForDrops().strength(6.0f, 30.0f).sound(SoundType.NETHERITE_BLOCK))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     private VoltaicBlocks() {}
 
     static void register() {

@@ -1,4 +1,7 @@
 {
   "replace": false,
-  "values": ["voltaic:electric_shock"]
+  "values": [
+    "voltaic:electric_shock",
+    "voltaic:radiation"
+  ]
 }

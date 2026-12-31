@@ -1,0 +1,25 @@
+{
+  "type": "voltaic:electrolysis",
+  "charge": 2400,
+  "field": 0.3,
+  "ingredients": [
+    {
+      "item": "voltaic:yellowcake"
+    },
+    {
+      "item": "voltaic:yellowcake"
+    },
+    {
+      "item": "voltaic:yellowcake"
+    }
+  ],
+  "results": [
+    {
+      "id": "voltaic:enriched_uranium"
+    },
+    {
+      "id": "voltaic:depleted_uranium",
+      "count": 2
+    }
+  ]
+}

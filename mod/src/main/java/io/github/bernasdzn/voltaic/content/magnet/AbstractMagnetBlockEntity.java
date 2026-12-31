@@ -155,6 +155,11 @@ public abstract class AbstractMagnetBlockEntity<D extends Device & FaceMagnetDev
         this.deviceClass = deviceClass;
     }
 
+    /** At its pole face, tesla. */
+    public double field() {
+        return faceField;
+    }
+
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
 

@@ -69,6 +69,17 @@ public final class Fuel {
         return burnup;
     }
 
+    /** What a tonne gives in a full core before that no longer runs, megawatt-days. */
+    public static final double LASTS = 11_500;
+
+    /** Of what fuel in the shape of {@link #save} can give, what is still in it, 0 to 1. */
+    public static double left(double burnup) {
+        return Math.max(0, Math.min(1, 1 - burnup / LASTS));
+    }
+
+    /** Where {@link #save} puts the burn-up. */
+    public static final int BURNUP = 8;
+
     /** Of uranium 235 and plutonium together, what is left in it, as a share of all the uranium there was. */
     public double fissile() {
         return (u235 + pu239 + pu241) / URANIUM;

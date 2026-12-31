@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "voltaic:depleted_uranium_block",
+    "minecraft:iron_block",
+    "minecraft:gold_block",
+    "minecraft:netherite_block",
+    {
+      "id": "create:industrial_iron_block",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/lead",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "type": "create:mechanical_crafting",
+  "category": "misc",
+  "pattern": [
+    "SIIIS",
+    "PI IP",
+    "SI IS",
+    "PI IP",
+    "SIIIS"
+  ],
+  "key": {
+    "S": {
+      "item": "create:sturdy_sheet"
+    },
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "P": {
+      "item": "create:fluid_pipe"
+    }
+  },
+  "result": {
+    "id": "voltaic:reactor_vessel",
+    "count": 1
+  },
+  "accept_mirrored": false
+}

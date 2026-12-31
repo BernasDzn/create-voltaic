@@ -30,6 +30,8 @@ public final class VoltaicConfig {
     public static final ModConfigSpec.DoubleValue ELECTRIC_TRAIN_TOP_SPEED;
     public static final ModConfigSpec.DoubleValue MAGLEV_TRAIN_TOP_SPEED;
 
+    public static final ModConfigSpec.BooleanValue REACTOR_BLASTS;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         CABLE_BURNOUT = b
@@ -53,6 +55,9 @@ public final class VoltaicConfig {
         MAGLEV_TRAIN_TOP_SPEED = b
             .comment("The same for maglev trains with a power station on their guideway.")
             .defineInRange("maglevTrainTopSpeed", 150.0, 1.0, 200.0);
+        REACTOR_BLASTS = b
+            .comment("Whether a reactor that bursts or melts down breaks the blocks round it. When off, only the reactor itself is lost.")
+            .define("reactorBlasts", true);
         SPEC = b.build();
     }
 

@@ -51,7 +51,9 @@ import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.RectifierLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.RodDriveDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SignalSourceDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.SlideWireDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SolarChargerLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.SolarPanelDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice;
@@ -627,6 +629,23 @@ public final class DeviceCodecs {
 
         new Codec<>("relay_contact", RelayLink.Contact.class, (d, t) -> saveRelay(d.link(), t),
             (id, t) -> loadRelay(t).contact()),
+
+        new Codec<>("rod_drive", RodDriveDevice.class, (d, t) -> {
+            t.putDouble("Carriage", d.carriage());
+            t.putDouble("Rod", d.rod());
+            t.putBoolean("Holds", d.holds());
+            t.putDouble("I", d.heldAmps());
+        }, (id, t) -> {
+            RodDriveDevice d = new RodDriveDevice(id);
+            d.restore(t.getDouble("Carriage"), t.getDouble("Rod"), t.getBoolean("Holds"), t.getDouble("I"));
+            return d;
+        }),
+
+        new Codec<>("slide_wire", SlideWireDevice.class, (d, t) -> t.putDouble("Place", d.place()), (id, t) -> {
+            SlideWireDevice d = new SlideWireDevice(id);
+            d.setPlace(t.getDouble("Place"));
+            return d;
+        }),
 
         new Codec<>("signal_source", SignalSourceDevice.class, (d, t) -> {
             t.put("Wave", saveWave(d.waveform()));

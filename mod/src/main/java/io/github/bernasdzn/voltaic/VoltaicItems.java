@@ -409,6 +409,17 @@ public final class VoltaicItems {
             .register();
     }
 
+    /** A reactor's fuel on its way from the ore to the assembly. */
+    public static final ItemEntry<Item> RAW_URANIUM = simple("raw_uranium");
+    public static final ItemEntry<Item> YELLOWCAKE = simple("yellowcake");
+    public static final ItemEntry<Item> ENRICHED_URANIUM = simple("enriched_uranium");
+    public static final ItemEntry<Item> DEPLETED_URANIUM = simple("depleted_uranium");
+    public static final ItemEntry<Item> FUEL_PELLETS = simple("fuel_pellets");
+    public static final ItemEntry<io.github.bernasdzn.voltaic.content.nuclear.FuelAssemblyItem> FUEL_ASSEMBLY =
+        REGISTRATE.item("fuel_assembly", io.github.bernasdzn.voltaic.content.nuclear.FuelAssemblyItem::new).properties(p -> p.stacksTo(1)).model((c, p) -> {}).register();
+    public static final ItemEntry<io.github.bernasdzn.voltaic.content.nuclear.GeigerCounterItem> GEIGER_COUNTER =
+        REGISTRATE.item("geiger_counter", io.github.bernasdzn.voltaic.content.nuclear.GeigerCounterItem::new).properties(p -> p.stacksTo(1)).model((c, p) -> {}).register();
+
     private VoltaicItems() {}
 
     static void register() {}

@@ -36,11 +36,17 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
  * recipe's ({@code heat_requirement}).
  */
 public class ElectrolysisRecipe extends BasinRecipe {
-    private final double charge;
+    private final double charge, field;
 
-    public ElectrolysisRecipe(ProcessingRecipeParams params, double charge) {
+    public ElectrolysisRecipe(ProcessingRecipeParams params, double charge, double field) {
         super(VoltaicRecipeTypes.ELECTROLYSIS, params);
         this.charge = charge;
+        this.field = field;
+    }
+
+    /** What a magnet beside the basin has to have at its face, tesla: it bends the way of the lighter ions more. 0 for none. */
+    public double field() {
+        return field;
     }
 
     /** Charge to pass for one batch, coulombs. */
@@ -58,13 +64,15 @@ public class ElectrolysisRecipe extends BasinRecipe {
 
         private static final MapCodec<ElectrolysisRecipe> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             ProcessingRecipeParams.CODEC.forGetter(ElectrolysisRecipe::getParams),
-            Codec.doubleRange(0.001, 1e9).fieldOf("charge").forGetter(ElectrolysisRecipe::charge)
+            Codec.doubleRange(0.001, 1e9).fieldOf("charge").forGetter(ElectrolysisRecipe::charge),
+            Codec.doubleRange(0, 10).optionalFieldOf("field", 0.0).forGetter(ElectrolysisRecipe::field)
         ).apply(i, ElectrolysisRecipe::new));
 
         private static final StreamCodec<RegistryFriendlyByteBuf, ElectrolysisRecipe> STREAM_CODEC =
             StreamCodec.composite(
                 ProcessingRecipeParams.STREAM_CODEC, ElectrolysisRecipe::getParams,
                 ByteBufCodecs.DOUBLE, ElectrolysisRecipe::charge,
+                ByteBufCodecs.DOUBLE, ElectrolysisRecipe::field,
                 ElectrolysisRecipe::new);
 
         @Override
