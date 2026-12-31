@@ -160,6 +160,34 @@ public final class Vessel {
         return m;
     }
 
+    /** As if it had been running steadily for days at this power: full of water that leaves it this hot, pumped this fast. The rods are set to what that takes. */
+    public void settle(double watts, double hottest, double kgPerSecond) {
+        double rise = watts / kgPerSecond / Steam.capacity(hottest);
+        rooms();
+        for (int k = 0; k < LAYERS; k++) {
+            celsius[k] = hottest - rise * (TOP - k) / TOP;
+            bubbles[k] = 0;
+            mass[k] = room[k] * (k == TOP ? 0.75 : 1) * Steam.water(celsius[k]);
+            heat[k] = mass[k] * Steam.heat(celsius[k]);
+        }
+        pumped = kgPerSecond;
+        breathe();
+        for (int round = 0; round < 4; round++) {
+            for (int p = 0; p < Core.PLACES; p++) {
+                for (int h = 0; h < Core.CUTS; h++) {
+                    tube[p][h] = celsius[h + 1];
+                    pellet[p][h] = celsius[h + 1] + (round == 0 ? 0 : core.share(p, h) * watts / INNER);
+                }
+            }
+            tell();
+            if (round == 0) {
+                core.settle();
+            } else {
+                core.settle(watts);
+            }
+        }
+    }
+
     // ---- by hand --------------------------------------------------------------------------------
 
     public void setAir(double degrees) {

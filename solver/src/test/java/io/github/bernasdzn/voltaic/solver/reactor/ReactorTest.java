@@ -239,6 +239,23 @@ class ReactorTest {
     }
 
     @Test
+    void canBeSetGoing() {
+        for (int p = 0; p < Core.PLACES; p++) {
+            vessel.setFuel(p, Fuel.fresh());
+        }
+        vessel.settle(330e6, 260, 2560);
+        double out = core.out(0);
+        assertTrue(out > 0.1 && out < 0.7, "rods " + out);
+        pump = 2560;
+        sink = 9.6e6;
+        demand = 330e6;
+        run(60, 0);
+        assertEquals(330e6, vessel.watts(), 40e6);
+        assertEquals(250, vessel.hot(), 15);
+        assertEquals(0.055, core.afterglow() / core.watts(), 0.015);
+    }
+
+    @Test
     void xenonComesAfterAShutdown() {
         fuelled();
         for (int p = 0; p < Core.PLACES; p++) {

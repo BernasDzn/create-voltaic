@@ -6,6 +6,7 @@ with no water in the reactor. From the front (north) one walks into the control 
 """
 import json
 
+from pcb import Board
 from works import OTHER, STEP, Works
 
 # the reactor's middle; everything that is there twice stands the same way north and south of this line
@@ -16,6 +17,57 @@ CONCRETE, DARK, STONE = 'light_gray_concrete', 'create:polished_cut_deepslate', 
 IRON, CASING, WINDOW = 'create:industrial_iron_block', 'create:andesite_casing', 'create:industrial_iron_window'
 WALK, LIGHT = 'create:polished_cut_andesite', 'ochre_froglight'
 TANK = (21, 23)                               # the boiler, from x to x
+
+
+def keeper():
+    """Holds the water's temperature with the rods. All it knows are voltages of slide wires on the same 120 V that feed the board, so what
+    matters are shares: it doesn't mind when the bus sags."""
+    b = Board('Rod keeper', 120, 4, ('gnd', 'v15'))
+    b.part('SLIDE_SWITCH', [None, 'v15', 'on'], at=(3, 4, 0))
+    b.label(3, 8, 'AUTO', size=1.1)
+    b.part('POT', ['cold', 'set', 'hot'], '10k', at=(10, 4, 0))
+    b.label(10, 8, 'WATER', size=1.1)
+    for k in range(2):
+        b.r('47k', 'vcc', 'v15')
+    b.part('TVS', ['v15', 'gnd'], 15)
+    # 200 to 280 degrees of the gauge's 350, a tenth of it
+    b.r('390k', 'vcc', 'hot')
+    b.r('24k', 'cold', 'gnd')
+    # the water, and a little under it: between the two it lets the rods be
+    b.r('910k', 'water', 'warm')
+    b.r('3.3k', 'warm', 'less')
+    b.r('100k', 'less', 'gnd')
+    # how much heat it may make at this temperature: little in cold water
+    b.r('910k', 'water', 'may')
+    b.r('39k', 'may', 'gnd')
+    b.r('910k', 'heat', 'makes')
+    b.r('100k', 'makes', 'gnd')
+    # and no faster than a power of ten a minute
+    b.r('910k', 'rate', 'grows')
+    b.r('100k', 'grows', 'gnd')
+    b.r('910k', 'vcc', 'calm')
+    b.r('47k', 'calm', 'gnd')
+    # any of three can hold the first line down
+    b.part('COMPARATOR_QUAD', {'VCC': 'v15', '1IN+': 'set', '1IN-': 'warm', '1OUT': 'draw', '2IN+': 'may', '2IN-': 'makes', '2OUT': 'draw',
+                               '3IN+': 'calm', '3IN-': 'grows', '3OUT': 'draw', '4IN+': 'less', '4IN-': 'set', '4OUT': 'lower'})
+    for line, coil, colour, x, word in (('draw', 'out', 'green', 3, 'OUT'), ('lower', 'in', 'red', 10, 'IN')):
+        b.r('100k', 'on', line)
+        b.r('1M', line, 'gnd')
+        b.c('1u', line, 'gnd')
+        b.part('IGBT', {'G': line, 'C': coil, 'E': 'gnd'}, 5)
+        b.d(coil, 'vcc')
+        b.led(colour, f'l{coil}', coil, at=(x, 11, 0))
+        b.label(x, 14, word, size=1.5)
+        b.r('47k', 'vcc', f'l{coil}')
+        b.pin('OUT', coil, coil.upper())
+    b.ins('water', 'heat', 'rate')
+    b.power()
+    return b
+
+
+def machine(m):
+    m.volts = 120
+    m.board('keeper', 'keeper')
 
 
 def sign(s, pos, *lines, facing='north', wood='dark_oak'):
@@ -130,8 +182,9 @@ def schematic(m):
     reactor(s)
     water(s)
     engines(s)
-    control(s)
+    control(s, m)
     halls(s)
+    s.signs = {'battery 3.+': ('+120V', 'up'), 'battery 3.-': ('0V', 'down'), 'instruments breaker.load': ('REACTOR', 'up')}
     # brought up as a player would: fuel, water, the pumps, the magnets, and then the rods out bit by bit
     core, gauge = s.where((CX, 2, CZ)), {n: f'{n} gauge' for n in ('level', 'heat', 'rate', 'water', 'tubes')}
     s.script += [f'give {core} voltaic:fuel_assembly 1'] * 45
@@ -145,22 +198,24 @@ def schematic(m):
     s.tune('lever', 20), s.wait(340)
     # first the heat alone, slowly, for cold water without pressure can't carry much off; then what six engines want
     s.operate('lever', gauge['heat'], gauge['rate'], gauge['water'], 2e5, 190, 9000)
-    s.operate('lever', gauge['heat'], gauge['rate'], 'line 1 volts', 3.3e5, 2200, 2400), s.reads('line 2 volts', 2200, 2600, 1200)
-    s.operate('lever', gauge['heat'], gauge['rate'], 'bus volts', 3.3e5, 122, 2400)
-    s.reads(gauge['tubes'], 0, 400, 5)
+    s.turn_to('keeper', 0, 1)
+    # from here the rod keeper has it: up to what six engines want, and there it stays
+    s.reads('line 1 volts', 2200, 2600, 4000), s.reads('line 2 volts', 2200, 2600, 1200), s.reads('bus volts', 122, 135, 2400)
+    s.wait(1200)
+    s.reads(gauge['water'], 228, 252, 5), s.reads(gauge['tubes'], 0, 300, 5), s.reads(gauge['heat'], 2.2e5, 4.2e5, 5)
     s.use('scram')
     s.reads(gauge['heat'], 0, 8e4, 200)
     return s
 
 
-def control(s):
+def control(s, m):
     """The room's wall, what hangs on it, and all the wires."""
     z, back = PANEL - 1, PANEL + 1
     # ---- the house bus: three batteries side by side, and the breakers of all that runs on it
     for i in range(3):
         s.gear(f'battery {i + 1}', 'lead_acid_battery', (29 + i, 1, back), facing='east')
     names = (('instruments', 'REACTOR', 15), ('pump a', 'PUMP A', 40), ('fill', 'FILL REACTOR', 40), ('pump b', 'PUMP B', 40), ('feed', 'BOILER FEED', 40),
-             ('lights', 'LIGHTS', 15))
+             ('lights', 'LIGHTS', 20))
     at = {}
     for i, (name, label, amps) in enumerate(names):
         x = at[name] = 23 + i
@@ -230,6 +285,18 @@ def control(s):
         for pole, end in (('+', plus), ('-', minus)):
             s.lay(f'{cable} c.{pole}', f'rods east.{end}', f'rods middle.{end}', f'rods west.{end}')
             s.lay(f'rods north.{end}', f'rods east.{end}', f'rods south.{end}')
+    # ---- the keeper: a board that works the rods by itself, by two relays that pull the motors' line to one side or the other, gently
+    s.board('keeper', m.text('keeper'), (20, 2, z), facing='north', cover='brass')
+    sign(s, (20, 1, z), 'ROD KEEPER', 'holds water at', '200 to 280 °C')
+    s.gear('crawl', 'resistor_bank', (18, 1, back), {'Setting': 5.0}, facing='north', hot=False)
+    for name, x, pole in (('out', 17, '+'), ('in', 19, '-')):
+        s.gear(f'draws {name}', 'relay', (x, 3, back), face='wall', facing='south', powered=False, normally_closed=False, cut_out=False)
+        s.lay(f'{supply} a.+', f'draws {name}.+'), s.lay(f'draws {name}.-', f'keeper.{name.upper()}')
+        s.lay(f'{supply} a.{pole}', f'draws {name}.line'), s.lay(f'draws {name}.load', 'crawl.line')
+    s.lay('crawl.load', f'{drive} a.+')
+    s.lay(f'{supply} a.+', 'keeper.VCC'), s.lay(f'{supply} a.-', 'keeper.GND')
+    for name in ('water', 'heat', 'rate'):
+        s.lay(f'{name} meter.+', f'keeper.{name.upper()}')
     # ---- the lines out: a breaker and meters for each alternator on the east wall, an insulator outside
     for n, side in ((1, -1), (2, 1)):
         lz = CZ + 5 * side
@@ -241,15 +308,15 @@ def control(s):
         s.lay(f'alternator {n}.line_b', f'line {n}.-', gauge='MEDIUM')
         s.lay(f'line {n} breaker.line', f'line {n} volts.+'), s.lay(f'alternator {n}.line_b', f'line {n} volts.-')
     # ---- lamps: down the control room, round the hall, and two over the reactor
-    room = [(x, 6, 5) for x in (26, 20, 15)]
+    room = [(x, 6, 5) for x in (30, 26, 22, 18, 14)]
     hall = [(20, TOP, 12), (14, TOP, 12), (14, TOP, 24), (20, TOP, 24), (28, TOP, 25), (33, TOP, 18)]
     for i, p in enumerate(room + hall):
-        s.gear(f'lamp {i}', 'incandescent_lamp', p, facing='down', bulb='120v_60w')
-    s.pair('lights line', 'lamp 0', 'lamp 1', 'lamp 2')
+        s.gear(f'lamp {i}', 'incandescent_lamp', p, facing='down', bulb='120v_100w')
+    s.pair('lights line', *(f'lamp {i}' for i in range(len(room))))
     s.pair('lights line', *(f'lamp {i + len(room)}' for i in range(len(hall))))
     for i, (x, lz) in enumerate(((9, 21), (3, 15))):
         s.gear(f'reactor lamp {i}', 'incandescent_lamp', (x, 10, lz), facing='down', bulb='120v_100w')
-    s.pair('lamp 5', 'reactor lamp 0', 'reactor lamp 1')
+    s.pair('lamp 7', 'reactor lamp 0', 'reactor lamp 1')
 
 
 def halls(s):
@@ -292,7 +359,8 @@ def halls(s):
             put(x, 0, z, STONE)
     wall([(x, SOUTH) for x in range(WEST, EAST + 1)], TOP, CASING, (3, 6))
     wall([(EAST, z) for z in range(NORTH, SOUTH + 1)], TOP, CASING, (7, 7))
-    wall([(x, NORTH) for x in range(WEST, EAST + 1)], TOP, CASING, None)
+    # (over the meters one sees through into the hall)
+    wall([(x, NORTH) for x in range(WEST, EAST + 1)], TOP, CASING, (5, 6))
     for x in range(WEST, EAST + 1):
         for z in range(NORTH, SOUTH + 1):
             edge = x == EAST or z in (NORTH, SOUTH)
@@ -336,7 +404,7 @@ def halls(s):
         s.set(WEST - 1, y, 6, 'air')
     s.door(WEST - 1, 1, 6, 'west', 'dark_oak_door')
     s.gear('store lamp', 'incandescent_lamp', (6, high - 1, 8), facing='down', bulb='120v_60w')
-    s.pair('lamp 2', 'store lamp')
+    s.pair('lamp 4', 'store lamp')
     sign(s, (3, 3, z0 - 1), 'REACTOR', 'Geiger counter', 'in hand, please')
     # the way in, and on into the hall
     for y in (1, 2):
@@ -345,4 +413,10 @@ def halls(s):
     s.door(13, 1, NORTH, 'south', 'dark_oak_door')
     for x in (16, 18, 22, 24):
         s.set(x, 1, 6, 'create:gray_seat', waterlogged=False)
+    # how it is started, on the wall to the left of the meters
+    for i, lines in enumerate((('1. FUEL', '45 assemblies', 'into the reactor'), ('2. FILL REACTOR', 'on, until LEVEL', 'shows 120 V,', 'then off'),
+                               ('3. PUMP A, B', 'and BOILER FEED', 'on. They stay on!'), ('4. REACTOR on,', 'SCRAM closed:', 'magnets hold', 'the rods'),
+                               ('5. RODS out', 'a little at a time', 'until RATE is', 'over 30 V'), ('6. HEAT to 15 V', 'and wait for', 'WATER: 65 V'),
+                               ('7. AUTO on:', 'the rod keeper', 'does the rest', 'from there'), ('8. STOPPING', 'open SCRAM.', 'The pumps run on:', 'it stays hot!'))):
+        sign(s, (EAST - 2, 4 - i // 4, 3 + i % 4), *lines, facing='west')
     sign(s, (22, 3, 0), 'VOLTAIC', 'NUCLEAR POWER', 'STATION')

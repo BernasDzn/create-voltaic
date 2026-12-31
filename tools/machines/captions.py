@@ -436,6 +436,24 @@ CAPTIONS['control_room'] = {
     'workshop': ('Workshop', 'Two heaters, by far the biggest load. When there is not enough for all, their breaker opens first.'),
     'cabinet': ('Control cabinet', 'It feeds the pair of wires and asks each outstation in turn. The mimic board above takes its picture from it without a wire.'),
 }
+CAPTIONS['nuclear'] = {
+    '': ('Nuclear power station', 'Everything that keeps the reactor cool runs on one bus of 120 V: the pumps, the magnets that hold the rods, the gauges. The batteries carry it '
+         'until there is steam, then the four dynamos do. The two alternators have nothing to do with it: what they make goes out.'),
+    'battery 3': ('House bus', 'Three batteries side by side. The contactors let the dynamos feed them, and part when current wants to run back.'),
+    'keeper': ('Rod keeper', 'Four comparators and a knob. The first three let it draw the rods only while the water is colder than the knob says, the heat is no more than '
+               'water of that temperature can carry, and the reaction grows by less than two thirds of a power of ten a minute. The fourth lets them down.'),
+    'draws out': ('Out and in', 'Two relays, worked by the keeper. They pull one end of the rods\' motors to + or to 0 V through a resistor, past the lever: gently.'),
+    'motor a': ('Loop A', 'One motor turns both pumps of the loop. The resistor lets it start gently.'),
+    'motor b': ('Loop B', 'The same again. Either loop alone carries off what the fuel still makes after the rods are in.'),
+    'motor feed': ('Boiler feed', 'Two pumps on one motor, for six engines drink more than one pump gives.'),
+    'motor fill': ('Filling the reactor', 'Before the start, and when it has lost water.'),
+    'rods middle': ('Rods', 'SCRAM feeds the five magnets: open it, or lose the bus, and the rods fall in. The lever turns the five motors, forward or back, faster the further it is '
+                    'pushed.'),
+    'water gauge': ('Gauges', 'Each is a resistance across the bus with a contact that slides along it. So the voltmeter in the control room stands where the needle stands.'),
+    'alternator 1': ('Line 1', '2400 V at 50 Hz, up to 40 kVA.'),
+    'alternator 2': ('Line 2', 'The same, from the engines on the other side of the boiler.'),
+    'lamp 0': ('Lamps', 'Of the control room, the hall, and over the reactor.'),
+}
 CAPTIONS['studio'] = {
     '': ('Television studio', 'The camera gives a volt for white and none for the pulses between the lines. The transmitter puts that on its carrier. The monitor in the '
          'wall hangs on the same pair of wires as the transmitter, and shows what goes out.'),

@@ -215,10 +215,11 @@ public final class MachineScript {
                 throw new IllegalStateException(l + ": no such key");
             }
             case "set" -> {
-                if (!(LevelGrid.get(level).device(pos(w, 1)) instanceof BoardDevice d)) {
+                // (by the block, as a hand does it: it tells its board again whenever it is loaded)
+                if (!(level.getBlockEntity(pos(w, 1)) instanceof CircuitBoardBlockEntity b)) {
                     throw new IllegalStateException(l + ": no board");
                 }
-                d.setControl(Integer.parseInt(w[4]), Double.parseDouble(w[5]));
+                b.setControl(Integer.parseInt(w[4]), Double.parseDouble(w[5]));
                 return true;
             }
             case "put" -> {

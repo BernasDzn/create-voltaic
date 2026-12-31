@@ -268,6 +268,23 @@ SINGLE = {
                          ('l', 'g', circle(-2.5, 0, 2.5, 180, 360, 8) + circle(2.5, 0, 2.5, 180, 0, 8))], (0,)),
     'MOTOR': machine('MOTOR', 'M'),
     'DYNAMO': machine('DYNAMO', 'G'),
+    'ALTERNATOR': Symbol('ALTERNATOR', {'line_a': (0, -2, UP), 'line_b': (0, 2, DOWN)}, [(0, -2, 0, 2), (-1, -1, 1, 1)],
+                         [ring(8), ('l', 'o', [0, -12, 0, -8]), ('l', 'o', [0, 8, 0, 12]), ('t', 'o', [0, -2, 'G']),
+                          ('l', 'g', circle(-2, 4, 2, 180, 360, 8) + circle(2, 4, 2, 180, 0, 8))], (0,)),
+    # two contacts that slide over one resistance each, the opposite ways
+    'FIELD_CONTROLLER': Symbol('FIELD_CONTROLLER', {'supply_pos': (-4, -1, LEFT), 'supply_neg': (-4, 1, LEFT), 'field_out_pos': (4, -1, RIGHT),
+                                                    'field_out_neg': (4, 1, RIGHT)}, [(-4, -2, 4, 2)],
+                               [('l', 'g', [-16, -11, 16, -11, 16, 11, -16, 11, -16, -11]), ('l', 'o', [-24, -6, -8, -6, -8, -5]), ('l', 'o', [-24, 6, -8, 6, -8, 5]),
+                                ('l', 'o', [-8, -5, -5, -4, -11, -2, -5, 0, -11, 2, -5, 4, -8, 5]), ('l', 'o', [24, -6, 4, -6, 4, -3, -3, -3]),
+                                ('l', 'o', [24, 6, 4, 6, 4, 3, -3, 3])] + arrow(0, -3, -5, -3) + arrow(0, 3, -5, 3), (0, 4)),
+    # the magnet that holds the rod, and the motor that draws it
+    'ROD_DRIVE': Symbol('ROD_DRIVE', {'magnet_a': (-2, -2, UP), 'magnet_b': (-2, 2, DOWN), 'motor_out': (2, -2, UP), 'motor_in': (2, 2, DOWN)}, [(-3, -2, 4, 2)],
+                        [('l', 'c', [-12, -12, -12, -8] + [v for y in (-6, -2, 2, 6) for v in circle(-12, y, 2, -90, 90, 6)] + [-12, 12]),
+                         ('l', 'o', [-6, -9, -6, 9]), ('l', 'o', circle(12, 0, 7)), ('t', 'o', [12, 0, 'M']), ('l', 'o', [12, -12, 12, -7]), ('l', 'o', [12, 7, 12, 12]),
+                         ('l', 'd', [-6, 0, -3, 0]), ('l', 'd', [0, 0, 3, 0])], (0,)),
+    'GAUGE': Symbol('GAUGE', {'high': (0, -2, UP), 'low': (0, 2, DOWN), 'contact': (2, 0, RIGHT)}, [(-1, -2, 2, 2)],
+                    [('l', 'o', [0, -12, 0, -8, 3, -6, -3, -3.5, 3, -1, -3, 1.5, 3, 4, 0, 6, 0, 12]), ('l', 'o', circle(-9, 0, 4.5)), ('l', 'o', [-9, 0, -6.5, -2.5])]
+                    + arrow(12, 0, 4, 0), (0, 4)),
     'BREAKER': two('BREAKER', SWITCH + [('l', 'o', [4, -2, 8, 2]), ('l', 'o', [4, 2, 8, -2]), ('l', 'r', [-2, -5, -2, -9, 2, -9, 2, -6])], 7.5, ('line', 'load'), OVER, 'under'),
     'SOLENOID_SWITCH': two('SOLENOID_SWITCH', SWITCH + [('f', 'r', [-2, -9, 2, -9, 2, -6.5, -2, -6.5])], 7.5, ('line', 'load'), OVER, 'under'),
     'RESISTOR_BANK': two('RESISTOR_BANK', [('l', 'o', zigzag(-8, 8))] + arrow(-6, 6, 6, -6), 8, ('line', 'load'), CAN),

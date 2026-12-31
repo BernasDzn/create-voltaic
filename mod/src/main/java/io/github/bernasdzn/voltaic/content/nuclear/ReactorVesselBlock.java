@@ -87,7 +87,7 @@ public class ReactorVesselBlock extends Block implements IBE<ReactorVesselBlockE
     }
 
     /** Where the drive of a bank of rods stands: 0 in the middle, then east, south, west and north. */
-    static BlockPos drive(BlockPos vessel, int bank) {
+    public static BlockPos drive(BlockPos vessel, int bank) {
         BlockPos up = vessel.above(LID + 1);
         return switch (bank) {
             case 1 -> up.east();

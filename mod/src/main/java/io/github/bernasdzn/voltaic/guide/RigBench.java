@@ -204,6 +204,8 @@ public final class RigBench implements Bench {
     private static final double TICK = 0.05;
 
     private final RigCoils coils;
+    @org.jetbrains.annotations.Nullable
+    private final RigReactor reactor;
     private final Plan plan;
     private final ElectricalGrid grid = new ElectricalGrid();
     private final Map<String, RigPart> parts = new LinkedHashMap<>();
@@ -261,6 +263,7 @@ public final class RigBench implements Bench {
                 throw new GuideException("line " + j.line + ": " + e.getMessage());
             }
         }
+        reactor = RigReactor.in(plan, parts.values());
         coils = new RigCoils(this);
         coils.tick(); // (so that they know what stands on them)
         // a page's circuit is small; it may take the time its frame allows, not a game tick's
@@ -335,11 +338,19 @@ public final class RigBench implements Bench {
                 default -> throw new GuideException("a wire has amps, temperature and burnt, not '" + after(name) + "'");
             };
         }
-        return part(name).get(after(name));
+        return isReactor(name) ? reactor.get(after(name)) : part(name).get(after(name));
+    }
+
+    private boolean isReactor(String name) {
+        return reactor != null && name.startsWith(reactor.name + ".");
     }
 
     @Override
     public void set(String name, double value) {
+        if (isReactor(name)) {
+            reactor.set(after(name), value);
+            return;
+        }
         if (part(name).device() instanceof SolarPanelDevice && SKY.contains(after(name))) {
             parts.values().stream().filter(p -> p.device() instanceof SolarPanelDevice).forEach(p -> p.set(after(name), value));
             return;
@@ -349,7 +360,7 @@ public final class RigBench implements Bench {
 
     @Override
     public String unit(String name) {
-        return name.contains(".") ? RigPart.unit(after(name)) : name.equals("time") ? "s" : "";
+        return isReactor(name) ? RigReactor.unit(after(name)) : name.contains(".") ? RigPart.unit(after(name)) : name.equals("time") ? "s" : "";
     }
 
     @Override
@@ -360,6 +371,9 @@ public final class RigBench implements Bench {
                 sinceWorldTick = 0;
                 coils.tick();
                 parts.values().forEach(p -> p.worldTick(TICK));
+                if (reactor != null) {
+                    reactor.tick(TICK);
+                }
                 burn();
             }
             grid.tick(plan.tick);
@@ -398,6 +412,9 @@ public final class RigBench implements Bench {
     public List<String> broken() {
         List<String> out = new ArrayList<>();
         parts.values().stream().filter(RigPart::broken).forEach(p -> out.add(p.name));
+        if (reactor != null && reactor.broken()) {
+            out.add(reactor.name);
+        }
         for (Strand s : burnt) {
             out.add("wire" + (strands.indexOf(s) + 1));
         }

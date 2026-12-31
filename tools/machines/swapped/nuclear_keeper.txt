@@ -1,0 +1,34 @@
+166cd17b58ebbfa6ef2e728491c871ee
+- v15 on
+cold set hot
+vcc v15
+vcc v15
+v15 gnd
+vcc hot
+cold gnd
+water warm
+less warm
+less gnd
+may water
+gnd may
+makes heat
+gnd makes
+grows rate
+grows gnd
+calm vcc
+gnd calm
+draw lower v15 set less grows calm warm set makes may gnd draw draw
+on draw
+draw gnd
+gnd draw
+draw out gnd
+out vcc
+lout out
+vcc lout
+lower on
+lower gnd
+gnd lower
+lower in gnd
+in vcc
+lin in
+lin vcc

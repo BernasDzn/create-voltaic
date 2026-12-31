@@ -366,6 +366,65 @@ public final class Core {
         settled = true;
     }
 
+    /** As if it had been running at a steady power for days: the rods where they have to be for that, the ashes, the xenon and the afterglow. */
+    void settle(double power) {
+        double least = 0, most = 1;
+        settle();
+        for (int round = 0; round < 3; round++) {
+            soak(power);
+            while (most - least > 1e-5) {
+                double mid = (least + most) / 2;
+                Arrays.fill(out, mid);
+                look(true);
+                join();
+                iterate(60);
+                weigh();
+                if (k > 1) {
+                    most = mid;
+                } else {
+                    least = mid;
+                }
+            }
+            // (with the rods elsewhere the xenon is another)
+            least = Math.max(0, least - 0.05);
+            most = Math.min(1, most + 0.05);
+        }
+        settle();
+        watts = power;
+        for (int i = 0; i < LATE.length; i++) {
+            makers[i] = LATE[i] / 0.00649 * late / lifetime * power / LATE_PACE[i];
+        }
+        doubling = Double.POSITIVE_INFINITY;
+    }
+
+    /** What comes and goes by itself, brought to where it stays at this power; the fuel itself is left as it is. */
+    private void soak(double power) {
+        watts = power;
+        double[][] was = new double[PLACES][];
+        for (int p = 0; p < PLACES; p++) {
+            Fuel f = fuel[p];
+            was[p] = f == null ? null : new double[] {f.u235, f.u238, f.pu239, f.pu240, f.pu241, f.ash, f.burnup};
+        }
+        burn(1e12);
+        for (int p = 0; p < PLACES; p++) {
+            Fuel f = fuel[p];
+            if (f != null) {
+                f.u235 = was[p][0];
+                f.u238 = was[p][1];
+                f.pu239 = was[p][2];
+                f.pu240 = was[p][3];
+                f.pu241 = was[p][4];
+                f.ash = was[p][5];
+                f.burnup = was[p][6];
+            }
+        }
+    }
+
+    /** Of a piece, its share in the power. */
+    double share(int place, int cut) {
+        return share[place][cut];
+    }
+
     // ---- power -----------------------------------------------------------------------------------
 
     /**

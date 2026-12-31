@@ -87,6 +87,7 @@ import io.github.bernasdzn.voltaic.solver.grid.device.ThreePhaseMotorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.RectifierLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.RodDriveDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SolarChargerLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.SolarPanelDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice;
@@ -301,7 +302,7 @@ public final class RigPart {
         return switch (key) {
             case "volts", "v", "sensed", "setpoint", "hv", "lv", "frame", "output", "voltage", "voltage_rms",
                 "line_voltage", "amplitude", "out.volts", "coil.volts", "rise" -> "V";
-            case "amps", "i", "field", "current", "earth_amps", "out.amps", "coil.amps", "rating", "leak",
+            case "amps", "i", "magnet", "field", "current", "earth_amps", "out.amps", "coil.amps", "rating", "leak",
                 "hv_amps", "lv_amps", "grab", "release" -> "A";
             case "watts", "could", "out.watts" -> "W";
             case "light" -> "W/m\u00b2";
@@ -409,6 +410,15 @@ public final class RigPart {
                 // a dynamo's current is counted out of it, as its goggles do
                 case "amps" -> block instanceof DcMotorBlock ? d.current() : -d.current();
                 case "watts" -> block instanceof DcMotorBlock ? d.power() : -d.power();
+                default -> null;
+            };
+            case RodDriveDevice d -> switch (key) {
+                case "rod" -> d.rod() * 100;
+                case "carriage" -> d.carriage() * 100;
+                case "magnet" -> Math.abs(d.magnetAmps());
+                case "motor" -> Math.abs(d.motorAmps());
+                case "holds" -> d.holds() ? 1.0 : 0.0;
+                case "watts" -> d.power();
                 default -> null;
             };
             case TeslaCoilDevice d -> switch (key) {
@@ -743,6 +753,7 @@ public final class RigPart {
             case WoundDcMachineDevice d when key.equals("rpm") && !(block instanceof DcMotorBlock) -> rpm = v;
             case WoundDcMachineDevice d when key.equals("rheostat") -> d.setRheostat(v);
             case WoundDcMachineDevice d when key.equals("load") && block instanceof DcMotorBlock -> load = v;
+            case RodDriveDevice d when key.equals("rod") -> d.restore(v / 100, v / 100, true, 0.5);
             case TeslaCoilDevice d when key.equals("rpm") -> rpm = v;
             case TeslaCoilDevice d when key.equals("turns") -> d.setTurns(v);
             case ReceivingCoilDevice d when key.equals("ratio") -> d.setRatio((int) Math.round(v));
@@ -1094,6 +1105,15 @@ public final class RigPart {
                 t.putFloat("Flux", (float) d.fluxPu());
                 t.putBoolean("Linked", d.isShuntLinked());
                 t.putFloat("Rheostat", (float) d.rheostat());
+            }
+            case RodDriveDevice d -> {
+                t.putFloat("Rod", (float) d.rod());
+                t.putFloat("Carriage", (float) d.carriage());
+                t.putFloat("V", (float) d.magnetVolts());
+                t.putFloat("I", (float) d.magnetAmps());
+                t.putFloat("W", (float) d.power());
+                t.putBoolean("Holds", d.holds());
+                t.putInt("Runs", d.running());
             }
             case TeslaCoilDevice d -> {
                 TeslaCoilBlockEntity.Seen.of(d, seen).write(t);
