@@ -61,7 +61,7 @@ A coil of three windings at 128 RPM, its point down, and a load of 60 ohms:
 | 24 blocks | 5 to 1 | 240 W |
 | 32 blocks | 5 to 1 | 50 W |
 
-That is a few percent of what the sender takes. The rest warms wires and earth. It is for places a wire can't go: a lamp on an island, a battery that fills by itself, something that moves.
+That is a few percent of what the sender takes. The rest warms wires and earth. It is for places a wire can't go: a lamp on an island, a battery on the far side of a railway.
 
 **The tap** steps the volts down. Hold right-click on the foot and drag: near the sender choose more, far away less.
 

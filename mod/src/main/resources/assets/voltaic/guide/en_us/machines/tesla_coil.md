@@ -86,7 +86,7 @@ A **redstone signal** on any part of the foot stops it.
 
 They go for whatever is near, the nearest first and living things above all.
 
-- **Mobs and people** within reach are slowed and hurt, badly.
+- **Mobs and people** within reach are slowed and hurt, badly. To guard a place, build it **low**: from one or two windings the sparks reach the ground around the coil, from four they pass overhead.
 - **A full suit of metal armour**, chain mail best of all, leads the spark round the body: you can stand in the middle of it and not feel a thing. Leather and diamond don't.
 - **Lightning rods** give a redstone pulse when one hits them.
 - It lights up the place around it as long as it sparks.
