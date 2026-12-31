@@ -275,10 +275,24 @@ final class Scene {
     private void blocks(PoseStack ms, MultiBufferSource.BufferSource buffers) {
         BlockRenderDispatcher models = Minecraft.getInstance().getBlockRenderer();
         RandomSource random = RandomSource.create();
+        Map<BlockPos, BlockState> shown = new LinkedHashMap<>();
+        blocks.keySet().forEach(p -> {
+            BlockState state = level.getBlockState(GuideLevel.ORIGIN.offset(p));
+            shown.put(p, state);
+            // a machine too tall for one model has another of its blocks draw the rest
+            if (state.getBlock() instanceof MultiblockController machine) {
+                for (int[] o : machine.frameOffsets()) {
+                    BlockState frame = machine.frame(machine.facing(state), o);
+                    if (frame.getRenderShape() == RenderShape.MODEL) {
+                        shown.put(MultiblockController.offset(p, machine.facing(state), o[0], o[1], o[2]), frame);
+                    }
+                }
+            }
+        });
         for (RenderType layer : RenderType.chunkBufferLayers()) {
             VertexConsumer vc = null;
-            for (Map.Entry<BlockPos, BlockState> e : blocks.entrySet()) {
-                BlockState state = level.getBlockState(GuideLevel.ORIGIN.offset(e.getKey()));
+            for (Map.Entry<BlockPos, BlockState> e : shown.entrySet()) {
+                BlockState state = e.getValue();
                 if (state.getRenderShape() != RenderShape.MODEL) {
                     continue;
                 }

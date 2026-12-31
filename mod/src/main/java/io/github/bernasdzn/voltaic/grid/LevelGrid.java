@@ -51,6 +51,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
@@ -63,6 +64,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
@@ -484,6 +486,15 @@ public final class LevelGrid extends SavedData {
         }
     }
 
+    /** Calls {@code to} with every wire that is still to come to the block at {@code pos}. */
+    void pendingAt(BlockPos pos, Consumer<CableLink> to) {
+        for (PendingWire w : pending) {
+            if (w.a.equals(pos) || w.b.equals(pos)) {
+                to.accept(new CableLink(w.a.asLong(), w.termA, w.b.asLong(), w.termB, w.gauge, w.length, null, w.busbar));
+            }
+        }
+    }
+
     /** Each tick, after the blocks have ticked: strings the copied wires whose ends are both ready. */
     private void servicePending() {
         if (pending.isEmpty() || level == null) {
@@ -500,11 +511,20 @@ public final class LevelGrid extends SavedData {
                 || !(level.getBlockState(w.a).getBlock() instanceof ElectricalBlock)
                 || !(level.getBlockState(w.b).getBlock() instanceof ElectricalBlock)
                 || !ready(w.a) || !ready(w.b) || !tryConnect(w)) {
-                if (now - w.since < PENDING_TICKS) {
+                if (level.isLoaded(w.a) && level.isLoaded(w.b) && !(awake(w.a) && awake(w.b))) {
+                    // a big thing placed beyond where the world goes on: its far blocks haven't woken up yet
+                    pending.add(new PendingWire(w.a, w.termA, w.b, w.termB, w.gauge, w.length, w.busbar, now));
+                } else if (now - w.since < PENDING_TICKS) {
                     pending.add(w);
                 }
             }
         }
+    }
+
+    /** Whether block entities tick there: a chunk can be loaded and too far from everybody for that. */
+    private boolean awake(BlockPos pos) {
+        long chunk = ChunkPos.asLong(pos);
+        return level.shouldTickBlocksAt(chunk) && level.areEntitiesLoaded(chunk) && level.getChunkAt(pos).getFullStatus().isOrAfter(FullChunkStatus.BLOCK_TICKING);
     }
 
     /** Whether the block has its device: its block entity sees to that, or a wire's coming if it has none (a lightning rod). */

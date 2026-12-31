@@ -252,7 +252,8 @@ class ReactorTest {
         run(60, 0);
         assertEquals(330e6, vessel.watts(), 40e6);
         assertEquals(250, vessel.hot(), 15);
-        assertEquals(0.055, core.afterglow() / core.watts(), 0.015);
+        // what has run for long carries all of its afterglow: some 13 MeV of the 200 of each splitting (ANSI 5.1: 6.6 %, and 0.4 % of the heavy ones)
+        assertEquals(0.068, core.afterglow() / core.watts(), 0.008);
     }
 
     @Test

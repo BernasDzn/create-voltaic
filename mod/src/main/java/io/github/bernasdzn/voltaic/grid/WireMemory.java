@@ -131,7 +131,14 @@ public final class WireMemory extends BlockEntityBehaviour {
         }
         BlockPos pos = getPos();
         ListTag list = new ListTag();
-        for (CableLink c : LevelGrid.get(level).cablesAt(pos)) {
+        List<CableLink> wires = new ArrayList<>(LevelGrid.get(level).cablesAt(pos));
+        int up = wires.size();
+        LevelGrid.get(level).pendingAt(pos, wires::add);
+        if (wires.size() > up) {
+            // saved while some wait for the far block to wake up: they go up when this one is loaded again
+            tag.putBoolean(FRESH_KEY, true);
+        }
+        for (CableLink c : wires) {
             boolean here = c.a() == pos.asLong(); // a wire between two terminals of this block: from end A
             BlockPos far = here ? c.posB() : c.posA();
             CompoundTag w = new CompoundTag();

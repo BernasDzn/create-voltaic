@@ -63,7 +63,7 @@ Some villages, and ruins between them, have machines that no longer work: street
 
 ## Machines to print
 
-Thirty-one finished machines come with the mod. The front has only the keys, knobs and lamps. The boards and wires are inside, and every number they show is worked out by those boards: no command blocks.
+Thirty-three finished machines come with the mod. The front has only the keys, knobs and lamps. The boards and wires are inside, and every number they show is worked out by those boards: no command blocks.
 
 <table>
 <tr>
@@ -100,6 +100,15 @@ With a radio, one Voltaic-65 talks to another a thousand blocks away. A small **
 </tr>
 </table>
 
+**Nuclear power** is for late in the game. A pressurised-water reactor of real size heats a Create boiler for up to eighteen engines. Its neutrons, water and steam are worked out piece by piece, and nothing about it is safe by rule: the pumps that cool it and the magnets that hold its control rods run on your circuits. When the lights go out the rods fall, but the fuel stays hot, and somebody had better get those pumps going again. The printed station has a control room, two loops, and a board with two chips that holds the reactor's temperature by itself.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/nuclear-control.jpg" alt="A control room with five meters, a lever for the control rods and a brass control board on a wooden wall"></td>
+<td width="50%"><img src="docs/readme/nuclear-reactor.jpg" alt="A steel reactor vessel under five rod drives, with pipes to both sides"></td>
+</tr>
+</table>
+
 Open *Machines to print* in the guide to turn each one around, look inside it, read its whole circuit diagram and save its schematic. An operator can also place one directly:
 
 ```
@@ -110,7 +119,7 @@ Open *Machines to print* in the guide to turn each one around, look inside it, r
 
 Press <kbd>H</kbd> on an item, while looking at a block, or inside one of the mod's screens. There are lessons for beginners and a page for every block and part. Its circuits run on the page, in the same simulator as the world, so you can throw the switches and burn things out for free.
 
-Sixteen **challenges** lead from lighting a lamp to sending an SOS by radio. Each one watches the circuit you built in your world and ticks its steps off as they come true.
+Eighteen **challenges** lead from lighting a lamp to an SOS by radio and a power station of your own. Each one watches the circuit you built in your world and ticks its steps off as they come true.
 
 <table>
 <tr>
