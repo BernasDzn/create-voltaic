@@ -10,6 +10,8 @@
 // -w keeps what is sent to the tape, -l has it on the tape that is played.
 // -a has a second computer with the keys in that file, and a radio card in each; -b loses every so many-th byte on the air;
 // -o is another image for the second one.
+// -g has the machines of tools/machines/network.py on station 3's links and their amperes on station 2's meter, and one more that takes
+// 17 A from that second on, for half a minute.
 // -N image:keys:station,... has others on a cable with this one, whose station -y says; keys may be -. A store (store.s) finds a drum,
 // which is what the file after -D holds, and which turns -R times a minute. The chips are not here (see check/net.cpp), only what they do.
 //
@@ -125,6 +127,7 @@ static void toAir(int r, u8 v) {
 static const long long FAR = 600, QUIET = 960; // instructions
 struct Frame { long long from, until; u8 to, by, kind, data[256]; };
 static struct Cable {
+    u8 link[16];                        // what the works desk (station 3) has its links at, for -g
     atomic<long long> now[4], events[4];
     atomic<int> over;
     Frame said[4][1024];
@@ -490,6 +493,7 @@ int main(int n, char **a) {
     string others;
     net.number = 2;
     bool trace = false, measure = false;
+    double kettle = 0;
     long long done = 0, since = 0; // instructions in all, and up to the last RETURN
     for (int i = 2; i + 1 < n; i += 2) {
         long long v = strtoll(a[i + 1], 0, 0);
@@ -512,6 +516,7 @@ int main(int n, char **a) {
             case 'N': others = a[i + 1]; break;
             case 'y': net.number = v; break;
             case 'R': rpm = v; break;
+            case 'g': kettle = v; break;
             case 'D': drumFile = a[i + 1]; break;
             case 'l': {
                 FILE *t = fopen(a[i + 1], "rb");
@@ -543,7 +548,7 @@ int main(int n, char **a) {
             net.number = atoi(o.c_str() + mine.size() + 1);
         }
         FILE *d = drumFile && string(image).find("store") != string::npos ? fopen(skinFile = drumFile, "rb") : 0;
-        if (d) { fread(skin, 1, sizeof skin, d); fclose(d); }
+        if (d) { if (!fread(skin, 1, sizeof skin, d)) return 1; fclose(d); }
     }
     FILE *f = fopen(self || !other ? image : a[1], "rb");
     if (!f || !fread(mem + 0x8000, 1, 32768, f)) return 1;
@@ -565,6 +570,19 @@ int main(int n, char **a) {
             next += PER_BEAT;
             if (plant) plant->beat(ports[1].cells, ports[1].cells + 16, stock);
             else memcpy(ports[1].cells, ports[1].cells + 16, 16);
+            if (kettle && net.number == 3) memcpy(cable->link, ports[1].cells + 16, 16);
+            if (kettle && net.number == 2) {
+                static const double DRAWS[] = {3.3, 2.5, 2.5, 16.7};
+                double amps = 1.5, now = beat / 16.0;
+                for (int i = 0; i < 4; i++) amps += cable->link[i] ? DRAWS[i] : 0;
+                if (now > kettle && now < kettle + 30) amps += 16.7;
+                char t[2][20];
+                snprintf(t[0], 20, "%.1f V", 124 - amps / 4);
+                snprintf(t[1], 20, "%.1f A", amps / 2);
+                showMeter(0, 124 - amps / 4, t[0]);
+                showMeter(1, amps / 2, t[1]);
+                showMeter(2, amps / 2, t[1]);
+            }
         }
         if (air) onAir();
         if (cable) {
@@ -576,9 +594,9 @@ int main(int n, char **a) {
         if (waiting) {
             if (!irq && (air || cable)) {
                 count++; // (the other one goes on)
-                if (cable && !place && k >= keys.size() && !waits && count - start > 40000) break;
+                if (cable && !place && k >= keys.size() && !waits && count - start > 40000 && !kettle) break;
             } else if (!irq) {
-                if (control & 2) { count = (long long) next; quiet++; if (k >= keys.size() && !waits && quiet > 80) break; }
+                if (control & 2) { count = (long long) next; quiet++; if (k >= keys.size() && !waits && quiet > 80 && !kettle) break; }
                 else if (k >= keys.size()) break;
                 else count += 100;
             } else waiting = false;
@@ -617,18 +635,18 @@ int main(int n, char **a) {
         fwrite(tapeOut.data(), 1, tapeOut.size(), t);
         fclose(t);
     }
-    if (picture) {
+    if (picture && !place) {
         FILE *t = fopen(picture, "wb");
         for (int r = 0; r < rows; r++) fwrite(chars[r], 1, cols, t);
         for (int r = 0; r < rows; r++) fwrite(attr[r], 1, cols, t);
         fclose(t);
     }
-    if (dump) {
+    if (dump && !place) {
         FILE *d = fopen(dump, "wb");
         fwrite(mem, 1, 32768, d);
         fclose(d);
     }
-    if (profile) {
+    if (profile && !place) {
         FILE *p = fopen(profile, "w");
         for (int i = 0; i < 65536; i++) if (ran[i]) fprintf(p, "%04X %lld\n", i, ran[i]);
         fclose(p);

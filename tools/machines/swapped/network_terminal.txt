@@ -1,0 +1,7 @@
+c35f8875ce322d770535e1a7fafd69ab
+gnd vcc
+vcc a12 a7 a6 a5 a4 a3 a2 a1 a0 d0 d1 d2 gnd d3 d4 d5 d6 d7 ce a10 oe a11 a9 a8 a13 a14 vcc
+a12 a13 a14 gnd gnd a15 - gnd - - - - - ext io vcc
+gnd gnd a15 ext io ce gnd oe rw rw rw - gnd vcc
+vcc on
+on gnd

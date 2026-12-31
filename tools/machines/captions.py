@@ -404,6 +404,26 @@ CAPTIONS['exchange'] = {
     'line11': ('Lines 11 to 18', 'A selector feeds its line, counts the pulses of the dial, and moves its wiper to the line with that number. One of them has the battery on it: '
                'they pass it on to each other.'),
 }
+CAPTIONS['network'] = {f'{desk} {k}': (f'{name}: {v[0]}', v[1]) for desk, name in (('grid', 'Grid desk'), ('store', 'Store'), ('works', 'Works desk'))
+                       for k, v in {**CAPTIONS['voltaic65'], 'power': CAPTIONS['factory']['raw left']}.items()
+                       if k in ('power', 'clock', 'processor', 'memory', 'program', 'screen', 'keys')} | {
+    '': ('Computer Centre', 'Three computers, each on a bus of its own. All they share is the cable: two wires from one Network Port to the next. The slow dynamo gives '
+         'them their twelve volts. The grid is the +120V: two dynamos feed it, and the machines hang on it, each behind a breaker and a switch.'),
+    'grid net': ('Grid desk: Network Port', 'It puts up what the desk shares, and gives it to whoever asks. LINE A and LINE B are the cable.'),
+    'store net': ('Store: Network Port', 'What comes over the cable goes to the drum, and what is on the drum over the cable.'),
+    'works net': ('Works desk: Network Port', 'Once a second it fetches the 32 numbers of the grid desk.'),
+    'grid meter': ('Grid desk: Meter Port', 'Display Links write on it: the volts, and the amperes of both dynamos.'),
+    'works link': ('Works desk: Link Port', 'Channels 1 to 4 switch the lamps, the fan, the mill and the heater.'),
+    'store drum': ('Store: Magnetic Drum', '512 sectors of 64 bytes at $9C00. The processor says which, and waits until it has come round to its head.'),
+    'store screen': ('Store: Screen', 'It says what the store is asked for, and by whom.'),
+    'dynamo1': ('Dynamos', 'Two on one grid, each behind its breaker. The third turns ten times slower, with its field on the grid: twelve volts for the computers.'),
+    'lamps breaker': ('Lamps', 'The first on the works desk\'s list, and the last it gives up.'),
+    'fan breaker': ('Fan', 'Its switch gives the motor its field at once. The armature comes in through the bank, whose ohms fall as the signal rises.'),
+    'mill breaker': ('Mill', 'The same for the motor under the millstone.'),
+    'heater breaker': ('Heater', 'Two kilowatts, more than all the others together. When there is too little it goes first.'),
+    'kettle': ('Kettle', 'Two kilowatts more, with a switch by hand.'),
+    'drum motor': ('Motor of the drum', 'It runs as long as the grid has volts. What is on the drum stays without it.'),
+}
 CAPTIONS['control_room'] = {
     '': ('Grid control room', 'Two dynamos and a battery feed three streets off one bus. Every machine and every breaker has an outstation on it, and all of those hang on the same '
          'pair of light wires, a and b, that ends at the cabinet. Orders and measurements both travel over that pair.'),

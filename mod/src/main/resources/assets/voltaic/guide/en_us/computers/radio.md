@@ -5,7 +5,7 @@ order: 6
 icon: loop_aerial
 summary: STATION, SEND and HEARD$: one Voltaic-65 tells another something, a thousand blocks away.
 tags: radio, wireless, network, message, station, send, heard, from, sent, remote, outpost, telemetry, modem, packet, control
-see: ready/radio65, ready/outpost, ready/relay65, radio/range
+see: ready/radio65, ready/outpost, ready/relay65, radio/range, computers/network
 ---
 Two computers with a radio talk to each other over 5,000 blocks, and further with a [relay](guide:ready/relay65) between them. One can stand at your mine and report, and do what the one at home tells it.
 
@@ -25,6 +25,8 @@ To try it, print the [Voltaic-65 with a radio](guide:ready/radio65) and, some wa
 Every computer needs a **number of its own**. All of them are on one frequency, like people in one room: before it sends, each waits until nobody else does.
 
 You don't have to wait for a message. The carrier interrupts whatever the program is doing, the computer listens, and goes on where it was. Up to seven messages wait for `HEARD$`; when there are more, whoever sends the next gets no answer and tries again.
+
+If they stand close enough for a wire, a [cable](guide:computers/network) is faster and can do more.
 
 ## A program for each end
 

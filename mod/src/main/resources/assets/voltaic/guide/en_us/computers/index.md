@@ -30,6 +30,7 @@ For the same computer at work, print the [Voltaic Works](guide:ready/factory): i
 | a factory that keeps its own stock, with a screen that shows it | [A factory that runs itself](guide:computers/running_a_factory) |
 | a few machines that switch on by a plan | [A factory on wires](guide:computers/factory) |
 | two computers that talk to each other, or one far away that you give orders | [Computers by radio](guide:computers/radio) |
+| several computers side by side that share their readings and their programs | [Computers on a cable](guide:computers/network) |
 | to keep a program, or give it to somebody | [Programs on tape](guide:computers/tape) |
 | a computer of your own shape | [Building your own](guide:computers/own_cards) |
 

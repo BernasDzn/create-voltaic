@@ -577,7 +577,8 @@ DEVICES = {'creative_dc_source': 'SOURCE', 'creative_ac_source': 'AC_SOURCE', 'd
            'telephone': 'TELEPHONE', 'line_selector': 'LINE_SELECTOR', 'television_camera': 'TV_CAMERA', 'television_transmitter': 'TV_SENDER',
            'outstation': 'OUTSTATION', 'control_cabinet': 'CONTROL_CABINET', 'television_set': 'TV_SET', 'television_aerial': 'TV_AERIAL'}
 # what is plugged into a bus and is no board: what it is called, and its leads left and right
-FITTINGS = {'led_screen': 'LED Screen', 'keyboard': 'Keyboard', 'meter_port': 'Meter Port', 'link_port': 'Link Port', 'stock_port': 'Stock Port'}
+FITTINGS = {'led_screen': 'LED Screen', 'keyboard': 'Keyboard', 'meter_port': 'Meter Port', 'link_port': 'Link Port', 'stock_port': 'Stock Port',
+            'network_port': 'Network Port', 'magnetic_drum': 'Magnetic Drum'}
 
 
 class Net:

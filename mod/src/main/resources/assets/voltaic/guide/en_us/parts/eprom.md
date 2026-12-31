@@ -15,7 +15,7 @@ leads:
 ---
 Memory that a computer can start from. Under the little window is the chip itself.
 
-Its text in the drafting table names the program in it. There are four: `BASIC`, everything the [Voltaic-65](guide:ready/voltaic65) knows, with its games, and the same with another program in place of the games, which starts by itself: `FACTORY` for the [Voltaic Works](guide:ready/factory), `OUTPOST` for the [outpost](guide:ready/outpost), and `RELAY` for the [relay](guide:ready/relay65). With no name, or another one, it is erased, and every byte of it is 255. For a table of your own, take the small [PROM](guide:parts/prom) and write its sixteen bytes yourself.
+Its text in the drafting table names the program in it. There are six: `BASIC`, everything the [Voltaic-65](guide:ready/voltaic65) knows, with its games, and the same with another program in place of the games, which starts by itself: `FACTORY` for the [Voltaic Works](guide:ready/factory), `OUTPOST` for the [outpost](guide:ready/outpost), and `RELAY` for the [relay](guide:ready/relay65). `TERMINAL` is BASIC that fetches its program over a [cable](guide:computers/network), and `STORE` is the computer that has it there. With no name, or another one, it is erased, and every byte of it is 255. For a table of your own, take the small [PROM](guide:parts/prom) and write its sixteen bytes yourself.
 
 ```demo
 supply: 5

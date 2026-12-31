@@ -36,6 +36,7 @@ All of the Voltaic-65's boards are in the drafting table's saved layouts, under 
 | $8300, $8301 | the [serial port](guide:parts/serial_port) for the tape |
 | $9000 to $97FF | nothing: this is for you. The [Radio Card](guide:computers/radio) sits here, if there is one |
 | $9800, $9900, $9A00 | the [Meter Port](guide:computers/meter_port), the [Link Port](guide:computers/link_port) and the [Stock Port](guide:computers/stock_port), if there are any |
+| $9B00, $9C00 | the [Network Port](guide:computers/network_port) and the [Magnetic Drum](guide:computers/magnetic_drum), the same |
 | $A000 to $FFFF | the program memory |
 
 Between $8000 and $8FFF only A8 and A9 are looked at, so the same four things come again at $8400, and so on.
