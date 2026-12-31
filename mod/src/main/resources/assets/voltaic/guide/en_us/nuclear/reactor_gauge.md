@@ -5,7 +5,7 @@ group: plant
 order: 4
 summary: A dial on the vessel whose hand slides along a resistance, so that any circuit can read the reactor.
 tags: gauge, sensor, potentiometer, temperature, level, period, automation, trip
-see: nuclear/reactor_vessel, parts/comparator, nuclear/blackout
+see: nuclear/reactor_vessel, parts/comparator_dual, nuclear/blackout
 terminals:
   low: The low end of the resistance. Wire it to −.
   contact: The hand. Its voltage follows the reading.
@@ -26,6 +26,6 @@ Inside is nothing but a **resistance of 10 kΩ with a contact that the hand move
 | Chain reaction | 1 mW | 10 MW | every 12 V are ten times more |
 
 > [!TIP]
-> Whatever hangs on the contact should take little current, or the hand lies: a relay's coil pulls it far down. Let a [comparator](part:COMPARATOR_DUAL) or a transistor look at the voltage, and that work the relay.
+> Whatever hangs on the contact should take little current, or the hand lies: a relay's coil pulls it far down. Let a [comparator](guide:parts/comparator_dual) or a transistor look at the voltage, and that work the relay.
 
 It takes 1.4 W at 120 V, day and night.

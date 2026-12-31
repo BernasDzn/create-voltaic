@@ -35,7 +35,7 @@ def keeper():
     b.r('24k', 'cold', 'gnd')
     # a slow swing on top of what the knob says, some six degrees each way in nine seconds: so near the right heat it nudges the rods and waits
     # to see what comes of it, for the water is a quarter of a minute behind them
-    b.part('COMPARATOR_DUAL', {'VCC': 'v15', '1IN+': 'turn', '1IN-': 'c', '1OUT': 'beat', '2IN+': 'gnd', '2IN-': 'v15'})
+    b.part('COMPARATOR_DUAL', {'VCC': 'v15', '1IN+': 'turn', '1IN-': 'c', '1OUT': 'beat', '2IN+': 'turn', '2IN-': 'c', '2OUT': 'beat'})
     for to in ('v15', 'gnd', 'beat'):
         b.r('100k', to, 'turn')
     b.r('10k', 'v15', 'beat')

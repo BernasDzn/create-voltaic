@@ -21,9 +21,9 @@ Two circuits, and they are quite different:
 
 ```rig
 block: bat lead_acid_battery[facing=south] 0 0 0 charge=90
-block: sw knife_switch[facing=south] 2 0 0
+block: sw knife_switch[facing=south,open=false] 2 0 0
 block: fc field_controller[facing=south] 2 0 2 notch=0
-block: d rod_drive[facing=south] 5 0 0 rod=30
+block: d rod_drive[facing=south] 5 0 0 rod=60
 wire: bat.+ sw.line
 wire: sw.load d.magnet_a
 wire: d.magnet_b bat.-
@@ -41,10 +41,10 @@ span: 60
 speed: 3
 warm: 1
 goal: Drop the rods | d.rod < 1
-goal: Fetch them again, to 10 % | d.rod > 10
+goal: Fetch them again, to 10 % or a little more | sw.closed > 0 and d.rod > 10 and d.rod < 40
 solve: sw.closed=0 wait=4
 solve: sw.closed=1 wait=1
-solve: fc.notch=-10 wait=50
+solve: fc.notch=-10 wait=80
 solve: fc.notch=10 wait=20
 caption: Open the switch and the rods are in. To fetch them, the screw has to come down after them first.
 ```

@@ -1,7 +1,7 @@
 ---
 title: Radiation
 icon: depleted_uranium_block
-items: depleted_uranium, depleted_uranium_block, corium
+items: depleted_uranium, depleted_uranium_block
 group: run
 order: 4
 summary: What comes out of a reactor, what it does to whoever stands there, and how much concrete stops it.

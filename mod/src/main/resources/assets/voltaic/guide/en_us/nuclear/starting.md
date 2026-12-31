@@ -22,7 +22,10 @@ see: nuclear/reactor_vessel, nuclear/rod_drive, ready/nuclear
 4. As the heat begins to show, let the rods down a bit. Hold it **under 200 kW** until the water is 190 °C. Cold water without pressure carries little off: with more, steam wraps itself round the tubes, and they shoot up to a thousand degrees.
 5. From 180 °C on the boiler takes heat, and the engines start. Now raise it to what they use, 55 kW each. Draw the rods when the water cools, lower them when it gets over 280 °C.
 
-After that you can take your hands off. It [holds itself](guide:nuclear/reactor_vessel#it-holds-itself).
+Minute by minute it now [holds itself](guide:nuclear/reactor_vessel#it-holds-itself). But stay near for the first half hour. A gas gathers in the fuel that swallows neutrons, **xenon**, and the water slowly gets colder unless the rods come out a little more. After that they only follow the fuel as it burns up, over days.
+
+> [!TIP]
+> Have a circuit do it. The *rod keeper* in the [Nuclear Power Station](guide:ready/nuclear#the-rod-keeper) is a small board that holds the water's temperature by itself, and starts the reactor too. Its drawing is among the drafting table's saved layouts, under *Machines*.
 
 ## Down
 
@@ -33,7 +36,7 @@ After that you can take your hands off. It [holds itself](guide:nuclear/reactor_
 
 ## Starting it again soon after
 
-The rods stand further out than last time. A gas has gathered in the fuel that swallows neutrons: **xenon**. While the reactor runs, it is burnt as fast as it is made. After a stop more of it still comes for some five minutes, and in half an hour most of it is gone. Real ones wait a day or two for that.
+The rods stand further out than last time, because of the xenon. While the reactor runs, it is burnt as fast as it is made. After a stop more of it still comes for some five minutes, and in half an hour most of it is gone. Real ones wait a day or two for that.
 
 > [!WARNING]
 > So don't leave it alone after such a start. As the xenon goes, the power creeps up, and the rods must go back in, bit by bit.

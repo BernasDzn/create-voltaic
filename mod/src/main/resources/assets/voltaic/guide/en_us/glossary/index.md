@@ -10,6 +10,9 @@ Alternating current: it swings to and fro, 50 times a second from an alternator.
 ### Address
 The number of a place in a computer's memory. Hexadecimal ones are written with a $, as in $8000.
 
+### Afterglow
+The heat that fuel goes on giving off when the reaction has stopped: what the uranium has split into is still decaying. Engineers call it decay heat. See [When the lights go out](guide:nuclear/blackout).
+
 ### Amp
 The unit of current: how much flows. A lamp takes about one, a motor tens, an LED a hundredth.
 
@@ -52,6 +55,12 @@ Logic made of pairs of N and P MOSFETs. One of each pair is always off, so at re
 ### Coil
 Wire wound round something. It makes a magnetic field and resists changes of current.
 
+### Control rod
+A rod of something that swallows neutrons. In, it stops a reactor. Out, it lets it run. See [Rod Drive](item:voltaic:rod_drive).
+
+### Critical
+A chain reaction that just keeps itself going: each splitting causes exactly one more. For a reactor that is the normal state. See [Starting and stopping](guide:nuclear/starting).
+
 ### DC
 Direct current: it always flows the same way, as from a battery or a dynamo.
 
@@ -60,6 +69,9 @@ How much of the time something is on. Half the time is 50 %.
 
 ### Earth
 The ground itself, used as a conductor, and the wire that goes to it.
+
+### Enrichment
+Raising the share of the uranium that splits, from 0.7 % to 4 %. See [From ore to fuel](guide:nuclear/fuel).
 
 ### Excitation
 The current that makes a generator's magnetic field.
@@ -85,11 +97,11 @@ The little wire that warms a valve's cathode.
 ### Hertz
 Once a second. A kilohertz is a thousand times, a megahertz a million.
 
-### High and low
-In logic, near the supply and near ground.
-
 ### Hexadecimal
 Counting by sixteens, with A to F after 9. Two such digits are a byte: $FF is 255.
+
+### High and low
+In logic, near the supply and near ground.
 
 ### Hysteresis
 Switching on at one point and off at another, so that it doesn't dither between.
@@ -108,6 +120,9 @@ Current that goes where it shouldn't, usually to earth.
 
 ### Load
 Whatever uses the power. Also the side of a switch that it is joined to.
+
+### Neutron
+The particle that flies out when a uranium atom splits, and splits the next. Water slows it down, and only then does it hit well.
 
 ### Ohm
 The unit of resistance. One volt drives one amp through one ohm.
@@ -145,6 +160,9 @@ The steady voltage that would heat a wire as much as this AC does. 340 V at the 
 ### Saturation
 Of iron: it can't carry more magnetism. Of a transistor: it can't conduct any better, it is fully on.
 
+### Scram
+Dropping all control rods at once.
+
 ### Series
 One after the other: the same current goes through all of them, and they share the voltage.
 
@@ -177,3 +195,6 @@ The unit of power: volts times amps. A thousand of them for an hour is a kilowat
 
 ### Winding
 One coil of a machine or a transformer.
+
+### Xenon
+A gas that forms in running fuel and swallows neutrons like nothing else. It takes the rods out a little further in the first half hour, and after a stop. See [Starting and stopping](guide:nuclear/starting).

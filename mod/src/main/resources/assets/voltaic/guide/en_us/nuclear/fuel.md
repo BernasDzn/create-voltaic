@@ -24,7 +24,7 @@ item: yellowcake, enriched_uranium, fuel_pellets, fuel_assembly
 
 Of all uranium only one atom in 140 splits easily, and it differs from the rest by a hundredth of its weight. In a strong field both fly in circles, the light one in a slightly smaller circle, and so they can be caught apart. This is how the first of it was made, with magnets as big as houses.
 
-The basin does it as long as the magnet beside it has **0.3 tesla** or more, on any side. It takes 2400 coulombs, a minute at 40 amps. The electrodes and the magnet both want [heavy current](item:voltaic:battery): here a station of your own pays for itself before it runs.
+The basin does it as long as the magnet beside it has **0.3 tesla** or more, on any side. It takes 2400 coulombs, a minute at 40 amps. The electrodes and the magnet both want [heavy current](item:voltaic:lead_acid_battery): here a station of your own pays for itself before it runs.
 
 ## How much you need
 

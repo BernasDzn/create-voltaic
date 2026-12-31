@@ -1,43 +1,43 @@
-b4b826f17c241d59949eafc3c4a76c3f
+5436f1d334506b1b9499b7b142587819
 - v15 on
 cold set hot
 vcc v15
-v15 vcc
-v15 vcc
+vcc v15
+vcc v15
 v15 gnd
 hot vcc
 gnd cold
-beat c turn gnd gnd v15 - v15
-turn v15
-turn gnd
+beat c turn gnd turn c beat v15
+v15 turn
+gnd turn
 beat turn
 v15 beat
-c beat
-gnd c
+beat c
+c gnd
 set c
 water warm
-warm less
-gnd less
-may water
-gnd may
+less warm
+less gnd
+water may
+may gnd
 heat makes
-makes gnd
+gnd makes
 rate grows
-grows gnd
-vcc calm
+gnd grows
+calm vcc
 calm gnd
-draw lower v15 set less makes may warm set grows calm gnd draw draw
+draw draw v15 grows calm makes may warm set set less gnd lower draw
 on draw
 gnd draw
-draw gnd
+gnd draw
 draw out gnd
 out vcc
 lout out
 vcc lout
-lower on
-gnd lower
+on lower
 lower gnd
+gnd lower
 lower in gnd
 in vcc
 lin in
-vcc lin
+lin vcc

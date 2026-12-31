@@ -1,6 +1,6 @@
 ---
 title: Machines to print
-summary: Thirty-two finished machines, from a doorbell by radio to a factory with its own computer. Turn them, look inside, take them away.
+summary: Thirty-three finished machines, from a doorbell by radio to a factory with its own computer. Turn them, look inside, take them away.
 icon: create:schematic
 order: 105
 groups:
@@ -50,7 +50,7 @@ An operator can skip all that: `/place template voltaic:machines/quiz`, with the
 
 ## Starting one
 
-Every machine has one lever beside an amber lamp, the [tape radio](guide:ready/taperadio) and the [voice radio](guide:ready/voiceradio) one for each station. The lever is the power: the lamp shows that it is on. Only the [radio call bell](guide:ready/radiobell) has none, since it waits for its button all the time, the two halls of the [Voltaic-65](guide:ready/voltaic65) have a knife switch by the door, and the [outpost](guide:ready/outpost), the [relay for computers](guide:ready/relay65) the [Computer Centre](guide:ready/network) and the [Voltaic Works](guide:ready/factory) start by themselves.
+Every machine has one lever beside an amber lamp, the [tape radio](guide:ready/taperadio) and the [voice radio](guide:ready/voiceradio) one for each station. The lever is the power: the lamp shows that it is on. Only the [radio call bell](guide:ready/radiobell) has none, since it waits for its button all the time, the two halls of the [Voltaic-65](guide:ready/voltaic65) have a knife switch by the door, and the [outpost](guide:ready/outpost), the [relay for computers](guide:ready/relay65), the [Computer Centre](guide:ready/network) and the [Voltaic Works](guide:ready/factory) start by themselves. The [Nuclear Power Station](guide:ready/nuclear) has a whole control room, and wants to be started step by step.
 
 > [!NOTE]
 > The supply inside is a [creative source](item:voltaic:creative_dc_source), so that a machine runs wherever you put it. For one that lives off your own power, take the source out and bring the same voltage to its two wires.

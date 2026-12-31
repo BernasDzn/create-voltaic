@@ -17,11 +17,11 @@ block: d2 rod_drive[facing=south] 0 5 1
 block: d3 rod_drive[facing=south] -1 5 0
 block: d4 rod_drive[facing=south] 0 5 -1
 block: bat creative_dc_source[face=floor,facing=south] -5 0 2 voltage=120
-block: sw knife_switch[facing=south] -3 0 2
+block: sw knife_switch[facing=south,open=false] -3 0 2
 block: pump dc_motor[facing=east] 4 0 2
 wire: bat.+ sw.line heavy
-wire: sw.load pump.a+ heavy
-wire: pump.a- bat.- heavy
+wire: sw.load pump.armature+ heavy
+wire: pump.armature- bat.- heavy
 wire: sw.load d2.magnet_a
 wire: bat.- d2.magnet_b
 wire: d2.magnet_a d0.magnet_a
@@ -68,11 +68,11 @@ And if the pumps stop while the **rods stay out**, because their magnets hang on
 | 330 kW, from only 21 assemblies | after 9 minutes | over an hour | |
 | 980 kW, eighteen engines | **after half a minute** | 15 minutes | 39 minutes |
 
-So put magnets and pumps on **one** bus: when the pumps lose their current, the rods should fall. There is time, but only for someone who knows about it. Put a [buzzer](part:BUZZER) where it sounds when the voltage is **gone**.
+So put magnets and pumps on **one** bus: when the pumps lose their current, the rods should fall. There is time, but only for someone who knows about it. Put a [buzzer](guide:parts/buzzer) where it sounds when the voltage is **gone**.
 
 ## Build so that it doesn't matter
 
-- **Batteries on the pumps' bus.** Two pumps on 120 V take some 15 A each. Three Lead-Acid Batteries last long enough to find the fault.
+- **Batteries on the pumps' bus.** Two pumps on 120 V take some 18 A each. Three Lead-Acid Batteries last long enough to find the fault.
 - **Generators that feed the same bus.** Even the afterglow of 20 kW gives steam for a while. Put a cut-out [Contactor](item:voltaic:contactor) between dynamo and battery, or the battery turns the dynamo.
 - **Keep the loads apart.** What you sell outside goes over its own generator and its own breaker. Then a short in the village costs the village its light, and not you your reactor.
 - **A second way to turn a pump.** Create doesn't mind who turns the shaft: a water wheel through a clutch, that redstone lets go of when the bus is dead, needs no current at all.
@@ -83,4 +83,4 @@ So put magnets and pumps on **one** bus: when the pumps lose their current, the 
 
 ## Letting a circuit watch
 
-The [gauges](item:voltaic:reactor_gauge) are made for that. A comparator that looks at *Tubes*, another at *Level*, a relay after them with its contact in the magnets' wire: now the reactor stops before you have understood what is wrong. A [Voltaic-65](guide:computers/index) or a [programmable chip](guide:parts/index) can do the start-up for you, too.
+The [gauges](item:voltaic:reactor_gauge) are made for that. A comparator that looks at *Tubes*, another at *Level*, a relay after them with its contact in the magnets' wire: now the reactor stops before you have understood what is wrong. The [rod keeper](guide:ready/nuclear#the-rod-keeper) works the rods the same way, with two chips and two relays. A [Voltaic-65](guide:computers/index) or a [programmable chip](guide:parts/index) can do the start-up for you, too.
