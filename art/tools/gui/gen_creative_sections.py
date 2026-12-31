@@ -202,6 +202,16 @@ def loads(b):
     b.line(147, MID, 151, MID)
 
 
+def nuclear(b):
+    b.path((112, 14), (112, 5), (114, 3), (126, 3), (128, 5), (128, 14), (126, 15), (114, 15), (112, 14))   # the vessel, its rods, the core
+    for x in (116, 120, 124):
+        b.line(x, 1, x, 7)
+    for x in range(115, 126, 2):
+        b.line(x, 9, x, 13)
+    b.path((128, 6), (136, 6)), b.path((128, 12), (136, 12))                    # the loop
+    b.box(136, 4, 151, 14), b.path((136, 6), (148, 6), (139, 9), (148, 12), (136, 12))
+
+
 def railway(b):
     b.line(LEFT, 3, 151, 3)                  # the wire, a pantograph under it, the car and its rails
     b.path((127, 4), (135, 4)), b.path((131, 5), (134, 7), (131, 9))
@@ -361,7 +371,7 @@ def counters(b):
 
 
 SECTIONS = [
-    (brass, generators), (brass, wiring), (brass, switches), (brass, loads), (brass, railway), (brass, instruments),
+    (brass, generators), (brass, wiring), (brass, switches), (brass, loads), (brass, nuclear), (brass, railway), (brass, instruments),
     (brass, creative), (panel, radio),
     (board, fabrication), (board, stages), (panel, computers), (board, passives), (board, semiconductors), (board, indicators),
     (board, controls), (board, sensors), (panel, valves), (panel, radio_parts),

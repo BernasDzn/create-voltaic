@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=z": {
+      "model": "voltaic:block/heat_exchanger"
+    },
+    "axis=x": {
+      "model": "voltaic:block/heat_exchanger",
+      "y": 90
+    }
+  }
+}

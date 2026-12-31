@@ -1,0 +1,51 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "ox": "1",
+        "oy": "3",
+        "oz": "0"
+      },
+      "apply": {
+        "model": "voltaic:block/reactor_vessel/head"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "ox": "1",
+        "oy": "3",
+        "oz": "0"
+      },
+      "apply": {
+        "model": "voltaic:block/reactor_vessel/head",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "ox": "1",
+        "oy": "3",
+        "oz": "0"
+      },
+      "apply": {
+        "model": "voltaic:block/reactor_vessel/head",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "ox": "1",
+        "oy": "3",
+        "oz": "0"
+      },
+      "apply": {
+        "model": "voltaic:block/reactor_vessel/head",
+        "y": 270
+      }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "parent": "voltaic:block/reactor_vessel/item",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0.0,
+        0.96,
+        0.0
+      ],
+      "scale": [
+        0.2357,
+        0.2357,
+        0.2357
+      ]
+    }
+  }
+}

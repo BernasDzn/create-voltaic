@@ -127,5 +127,13 @@
         "stream": false
       }
     ]
+  },
+  "geiger.click": {
+    "subtitle": "subtitles.voltaic.geiger.click",
+    "sounds": [
+      "voltaic:geiger/click1",
+      "voltaic:geiger/click2",
+      "voltaic:geiger/click3"
+    ]
   }
 }

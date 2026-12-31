@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "voltaic:block/reactor_vessel"
+    },
+    "facing=east": {
+      "model": "voltaic:block/reactor_vessel",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "voltaic:block/reactor_vessel",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voltaic:block/reactor_vessel",
+      "y": 270
+    }
+  }
+}
