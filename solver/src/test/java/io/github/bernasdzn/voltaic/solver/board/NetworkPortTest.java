@@ -76,15 +76,20 @@ class NetworkPortTest {
         final SignalSourceDevice supply;
 
         Computer(int station, double speed) throws IOException {
+            this(station, speed, "BASIC", null);
+        }
+
+        Computer(int station, double speed, String program, DrumPort drum) throws IOException {
             all.add(this);
             line = add(new NetworkLineDevice(ids++));
             port.attach(line);
             port.setStation(station);
             List<BoardDesign> boards = new ArrayList<>();
             for (String n : List.of("processor", "memory", "program", "clock")) {
-                boards.add(BoardDesign.decode(Files.readString(BOARDS.resolve("voltaic65_" + n + ".pcb")).trim()));
+                boards.add(BoardDesign.decode(Files.readString(BOARDS.resolve("voltaic65_" + n + ".pcb")).trim()
+                    .replace(",BASIC;", "," + program + ";")));
             }
-            BoardBus bus = new BoardBus(5, boards, List.of(screen, keyboard, port));
+            BoardBus bus = new BoardBus(5, boards, drum == null ? List.of(screen, keyboard, port) : List.of(screen, port, drum));
             for (int i = 0; i < boards.size(); i++) {
                 on.add(add(bus.device(ids++, i)));
             }
@@ -232,6 +237,70 @@ class NetworkPortTest {
         }
         assertTrue(b.has(0, sent), "sent");
         assertTrue(a.has(8, asked), "asked for");
+    }
+
+    private static final String[] PROGRAM = {
+        "10 for i=1 to 3:print \"line \";i:next",
+        "20 rem this one is long enough to go to the store in more than one piece, each a block of the drum",
+        "30 rem which it is only if there are more than two hundred and forty letters in it, and so there is",
+        "40 rem another line of this sort, that says nothing at all, and says so",
+        "50 print \"through\""};
+
+    private void until(Computer c, String line) {
+        for (int i = 0; i < 1500; i++) {
+            run(1);
+            if (c.screen.text().lines().anyMatch(line::equalsIgnoreCase)) {
+                return;
+            }
+        }
+        throw new AssertionError(all.stream().map(q -> q.screen.text()).collect(Collectors.joining("\n----\n")));
+    }
+
+    /** A store with a drum keeps a computer's program, without power as well, and a terminal starts with it. */
+    @Test
+    void aStoreKeepsPrograms() throws IOException {
+        DrumPort drum = new DrumPort(new byte[DrumPort.BYTES]);
+        Computer store = new Computer(1, 1, "STORE", drum), a = new Computer(2, 1);
+        join(store, a, false);
+        until(a, "READY.");
+        until(store, "TURN THE DRUM");
+        a.type("files 1");
+        until(a, "ITS DRUM STANDS STILL");
+        drum.turn(64);
+        until(store, "101 BLOCKS FREE");
+        for (String l : PROGRAM) {
+            a.type(l);
+            run(20);
+        }
+        a.type("save \"desk9\",1");
+        until(a, "DONE");
+        until(store, "2 SAVES DESK9");
+        assertTrue(drum.changes() > 0);
+        assertTrue(drum.busy() == 0);
+        a.type("cls:keep 7,\"kept text\":print kept$(7)");
+        until(a, "kept text");
+        a.type("new");
+        run(10);
+        a.type("cls");
+        run(10);
+        a.type("load \"desk9\",1");
+        run(200);
+        a.type("cls");
+        run(10);
+        a.type("run");
+        until(a, "through");
+        // the store goes off and on again, with the drum it had
+        for (Computer c : List.of(store, a)) {
+            c.supply.setWaveform(Waveform.dc(0));
+        }
+        run(40);
+        store.supply.setWaveform(Waveform.dc(5));
+        Computer terminal = new Computer(9, 1, "TERMINAL", null);
+        join(store, terminal, true);
+        until(terminal, "WAITING FOR THE STORE");
+        until(terminal, "through");
+        until(store, "9 LOADS DESK9");
+        assertTrue(store.screen.text().contains("99 BLOCKS FREE"), store.screen.text());
     }
 
     /** What is wrong with a cable is wrong with what goes over it, and only for as long. */
