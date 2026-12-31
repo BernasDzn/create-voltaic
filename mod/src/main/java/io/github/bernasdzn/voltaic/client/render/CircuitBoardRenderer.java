@@ -119,6 +119,9 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
                 texts.add(new Text(p.text(), flat(BoardLayout.x(p.x()), BoardLayout.PLATE_TOP + 0.05, BoardLayout.z(p.y()), p.dir(), 0.1),
                     0xFFECECE4, false));
             }
+            for (Part p : now.look.named()) {
+                texts.add(onLid(p));
+            }
         }
         if (away < TEXT_DISTANCE && !ShadowPass.now()) {
             Font font = Minecraft.getInstance().font;
@@ -128,6 +131,22 @@ public class CircuitBoardRenderer extends SafeBlockEntityRenderer<CircuitBoardBl
             }
         }
         canvas.draw(buffer);
+    }
+
+    /** What a player called their chip, on its lid. */
+    private static Text onLid(Part p) {
+        int[][] t = p.terminals();
+        int half = t.length / 2;
+        double x = 0, y = 0;
+        for (int[] at : t) {
+            x += at[0] / (double) t.length;
+            y += at[1] / (double) t.length;
+        }
+        Font font = Minecraft.getInstance().font;
+        String name = p.marking();
+        // as large as the lid takes, but no larger than two pixels high
+        double room = half - 0.5 - (half < 5 ? 1.5 : t.length < 28 ? 2 : 4), size = Math.min(room / Math.max(1, font.width(name)), t.length < 28 ? 0.13 : 0.22);
+        return new Text(name, flat(BoardLayout.x(x), BoardLayout.PLATE_TOP + 1.3, BoardLayout.z(y), p.dir(), size), 0xFF4A2C14, true);
     }
 
     /** What the board looks like now, or null without a card. */

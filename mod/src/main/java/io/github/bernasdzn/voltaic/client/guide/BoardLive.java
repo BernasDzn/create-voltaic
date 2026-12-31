@@ -81,8 +81,8 @@ final class BoardLive extends Live {
         d.pins().forEach(p -> reach(p.x(), p.y()));
         x0 = Math.max(0, x0 - 1);
         y0 = Math.max(0, y0 - 1);
-        x1 = Math.min(BoardDesign.WIDTH - 1, x1 + 1);
-        y1 = Math.min(BoardDesign.HEIGHT - 1, y1 + 1);
+        x1 = Math.min(d.size() - 1, x1 + 1);
+        y1 = Math.min(d.size() - 1, y1 + 1);
     }
 
     private void reach(int x, int y) {
@@ -101,7 +101,7 @@ final class BoardLive extends Live {
         // whole window pixels, so the drawing stays sharp
         int scale = maker().scale();
         double most = Math.min(2.0, Math.min((width - 8.0) / cw, 230.0 / ch));
-        zoom = Math.max(1, (float) (Math.floor(most * scale) / scale));
+        zoom = Math.max(board.design().isDie() ? 1f / scale : 1, (float) (Math.floor(most * scale) / scale));
         place(Math.max(0, ((width - 4) / zoom - cw) / 2));
         return Math.round(ch * zoom) + 8;
     }
@@ -387,7 +387,7 @@ final class BoardLive extends Live {
             return;
         }
         int x = (int) Math.round(gx(c.mx)), y = (int) Math.round(gy(c.my));
-        if (b.runnable() && x >= 0 && y >= 0 && x < BoardDesign.WIDTH && y < BoardDesign.HEIGHT) {
+        if (b.runnable() && x >= 0 && y >= 0 && x < board.design().size() && y < board.design().size()) {
             int net = b.netAt(0, x, y);
             if (net >= 0) {
                 c.tip(dim(volts(b.netVoltage(net))));

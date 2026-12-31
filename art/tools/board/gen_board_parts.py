@@ -350,7 +350,7 @@ def leg_side(near):
     return q
 
 
-def dip(name, half, r, ink, text, stripe, sheet=CHIPS):
+def dip(name, half, r, ink, text, stripe, sheet=CHIPS, finish=None):
     p = Part(name, sheet)
     x1 = half - 1 + 0.25
     # legs, a whole row to a picture
@@ -364,6 +364,8 @@ def dip(name, half, r, ink, text, stripe, sheet=CHIPS):
         q.row(0, r[0]).row(-1, r[3]).col(0, r[1], 1).col(-1, r[3], 1)
         q.put(w - 1, h - 1, r[4])
         q.put(0, 3, r[4]).put(0, 4, r[4]).put(1, 3, r[4]).put(1, 4, r[3])      # the notch
+        if finish:
+            return finish(q, w, h)
         for s in (text, text.lstrip('VT') if text.startswith('VT') else text):
             if text_width(s) <= w - 4:
                 break
@@ -461,6 +463,21 @@ wide('ram', 14, EPOXY, memory_lid)
 wide('eprom', 14, SLATE, window_lid)
 dip('serial_port', 9, EPOXY, INK, 'VT6850', BRASS, COMPUTER)
 dip('microcontroller', 7, EPOXY, INK, 'VT430', BRASS, COMPUTER)
+
+
+
+def own_lid(q, w, h):
+    """A player's own chip: its die under a gold lid, on which the game writes its name; gold runs out to the first lead."""
+    inset = 3 if w < 20 else 4 if h < 10 else 8
+    x0, x1, y0, y1 = inset, w - 1 - inset + (inset > 3), 1 if h < 10 else 3, h - 2 if h < 10 else h - 4
+    q.rect(x0, y0, x1, y1, mix(BRASS[1], BRASS[2], 0.5)).rect(x0, y0, x1, y0, BRASS[0]).rect(x0, y0, x0, y1, BRASS[1])
+    q.rect(x0, y1, x1, y1, BRASS[3]).rect(x1, y0 + 1, x1, y1, BRASS[3])
+    return q.rect(1, h - 2, x0 - 1, h - 2, BRASS[2]).put(1, h - 3, BRASS[2])
+
+
+for n in (8, 14, 20):
+    dip('custom_%d' % n, n // 2, SMOKE, INK, '', None, COMPUTER, own_lid)
+wide('custom_28', 14, SMOKE, own_lid)
 
 p = Part('clock', COMPUTER)          # an oscillator in its can, on four leads in a row
 for x in range(4):

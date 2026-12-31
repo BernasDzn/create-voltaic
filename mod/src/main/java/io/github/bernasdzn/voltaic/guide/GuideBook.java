@@ -102,7 +102,10 @@ public final class GuideBook {
             }
         }
         for (BoardDesign.Kind k : BoardDesign.Kind.values()) {
-            if (!byPart.containsKey(k)) {
+            GuidePage shared = k.isCell() ? pages.get("parts/chip_cells") : k.isCustom() ? pages.get("parts/custom_chip") : null;
+            if (shared != null) {
+                byPart.put(k, shared);
+            } else if (!byPart.containsKey(k)) {
                 GuidePage stub = GuidePage.stub(k);
                 pages.putIfAbsent(stub.id, stub);
                 byPart.put(k, pages.get(stub.id));

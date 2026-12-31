@@ -23,6 +23,7 @@ import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Pin;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.PinKind;
+import io.github.bernasdzn.voltaic.solver.board.ChipDesign;
 import io.github.bernasdzn.voltaic.solver.board.ChipProgram;
 import io.github.bernasdzn.voltaic.solver.board.Copper;
 import io.github.bernasdzn.voltaic.solver.board.Surroundings;
@@ -55,7 +56,7 @@ import java.util.Set;
  */
 public final class BoardBench implements Bench {
     /** What a demo's page can say besides the keys every live block shares. */
-    static final List<String> KEYS = List.of("design", "layout", "supply", "part", "trace", "pin", "drive", "clock", "wave", "load",
+    static final List<String> KEYS = List.of("design", "layout", "sheet", "supply", "part", "trace", "pin", "drive", "clock", "wave", "load",
         "station", "light", "temperature", "iron");
 
     /** What stands outside a pin: a waveform behind a resistance. */
@@ -79,7 +80,7 @@ public final class BoardBench implements Bench {
             design = LiveSpec.at(d, () -> decode(d.value()));
         } else {
             Fields.Field l = f.field("layout");
-            design = l == null ? drawn(f) : layouts.get(l.value());
+            design = l == null ? drawn(f, layouts) : layouts.get(l.value());
             if (design == null) {
                 throw new GuideException("line " + l.line() + ": no ready-made layout '" + l.value() + "'");
             }
@@ -155,12 +156,16 @@ public final class BoardBench implements Bench {
     }
 
     /** A board drawn on the page with {@code part}, {@code trace} and {@code pin} lines. */
-    private static BoardDesign drawn(Fields f) {
+    private static BoardDesign drawn(Fields f, Layouts layouts) {
         if (!f.has("part")) {
             throw new GuideException("a demo needs a 'layout', a 'design' or 'part' lines");
         }
-        BoardDesign d = new BoardDesign();
-        d.setSupplyVoltage(f.number("supply", 12));
+        Fields.Field sheet = f.field("sheet");
+        if (sheet != null && !sheet.value().equals("chip")) {
+            throw new GuideException("a sheet is a 'chip', or a board without this line");
+        }
+        BoardDesign d = sheet == null ? new BoardDesign() : BoardDesign.forChip();
+        d.setSupplyVoltage(f.number("supply", sheet == null ? 12 : d.supplyVoltage()));
         for (Fields.Field x : f.all()) {
             LiveSpec.at(x, () -> {
                 String[] w = x.value().split("\\s+");
@@ -170,12 +175,12 @@ public final class BoardBench implements Bench {
                             throw new GuideException("a part reads 'R 4,2 down 1k'");
                         }
                         Kind kind = kind(w[0]);
-                        int[] at = point(w[1]);
+                        int[] at = point(d, w[1]);
                         int dir = List.of("right", "down", "left", "up").indexOf(w[2]);
                         if (dir < 0) {
                             throw new GuideException("a part points right, down, left or up, not '" + w[2] + "'");
                         }
-                        double value = w.length > 3 && !kind.hasText() ? Bench.number(w[3]) : kind.defaultValue;
+                        double value = w.length > 3 && !kind.hasText() ? Bench.number(w[3]) : d.defaultValue(kind);
                         String text = kind.hasText() && w.length > 3
                             ? String.join(" ", List.of(w).subList(3, w.length)) : "";
                         if (kind == Kind.MICROCONTROLLER) { // (one of the programs it comes with, by its name)
@@ -184,8 +189,15 @@ public final class BoardBench implements Bench {
                             }
                             text = ChipProgram.pack(ChipProgram.example(text));
                         }
+                        if (kind.isCustom()) { // (one of the chips that come with the mod, by its name)
+                            BoardDesign etched = layouts.get("dies/" + text);
+                            if (etched == null) {
+                                throw new GuideException("no chip '" + text + "' among the layouts in dies/");
+                            }
+                            text = ChipDesign.pack(etched);
+                        }
                         Part p = new Part(kind, at[0], at[1], dir, value, 0, text);
-                        if (!BoardDesign.fits(p)) {
+                        if (!d.holds(p)) {
                             throw new GuideException("this part hangs over the board's edge");
                         }
                         d.addPart(p);
@@ -195,8 +207,8 @@ public final class BoardBench implements Bench {
                             throw new GuideException("a trace reads '1,2 4,2 4,5'");
                         }
                         for (int i = 1; i < w.length; i++) {
-                            int[] a = point(w[i - 1]);
-                            int[] b = point(w[i]);
+                            int[] a = point(d, w[i - 1]);
+                            int[] b = point(d, w[i]);
                             if (a[0] != b[0] && a[1] != b[1]) {
                                 throw new GuideException("copper runs straight: " + w[i - 1] + " to " + w[i]);
                             }
@@ -217,7 +229,7 @@ public final class BoardBench implements Bench {
                         } catch (IllegalArgumentException e) {
                             throw new GuideException("no pin kind '" + w[0] + "' (VCC, GND, IN, OUT, AERIAL, EARTH)");
                         }
-                        int[] at = point(w[1]);
+                        int[] at = point(d, w[1]);
                         d.addPin(new Pin(kind, 0, at[0], at[1], 0, w.length > 2 ? w[2] : ""));
                     }
                     default -> { }
@@ -237,14 +249,14 @@ public final class BoardBench implements Bench {
         throw new GuideException("there is no board part '" + name + "'");
     }
 
-    private static int[] point(String text) {
+    private static int[] point(BoardDesign on, String text) {
         if (!text.matches("\\d+,\\d+")) {
             throw new GuideException("'" + text + "' is not a point (4,2)");
         }
         String[] xy = text.split(",");
         int x = Integer.parseInt(xy[0]), y = Integer.parseInt(xy[1]);
-        if (!BoardDesign.inBounds(x, y)) {
-            throw new GuideException("'" + text + "' is off the board: it runs from 0,0 to 15,15");
+        if (!on.holds(x, y)) {
+            throw new GuideException("'" + text + "' is off the board: it runs from 0,0 to " + (on.size() - 1) + "," + (on.size() - 1));
         }
         return new int[] {x, y};
     }

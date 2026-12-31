@@ -57,6 +57,7 @@ public final class BoardLook {
     private final List<Matrix4f> places;
     private final List<Live> live = new ArrayList<>();
     private final List<Part> labels = new ArrayList<>();
+    private final List<Part> named = new ArrayList<>();
     @Nullable private FaceAtlas.Tile face;
 
     private BoardLook(BoardDesign design, String code, BitSet failed, boolean burnt, List<String> melted, BitSet plugged) {
@@ -75,6 +76,8 @@ public final class BoardLook {
             }
             if (p.kind() == Kind.LABEL && !p.text().isEmpty()) {
                 labels.add(p);
+            } else if (p.kind().isCustom() && !p.marking().equals(p.kind().marking())) {
+                named.add(p);
             }
         }
     }
@@ -127,6 +130,11 @@ public final class BoardLook {
 
     public List<Part> labels() {
         return labels;
+    }
+
+    /** The players' own chips that have a name. */
+    public List<Part> named() {
+        return named;
     }
 
     /** Whether a part has failed, by itself or with the whole board. */

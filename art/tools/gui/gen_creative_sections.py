@@ -235,6 +235,15 @@ def fabrication(b):
     b.line(138, 9, 138, 11), b.line(132, 13, 137, 13), b.line(139, 13, 146, 13)
 
 
+def chipmaking(b):
+    b.ring(119, MID, 6)                      # a wafer and its dies, and one of them in its package
+    b.line(119, 4, 119, 13), b.line(114, MID, 124, MID), b.line(116, 5, 116, 13), b.line(122, 5, 122, 13)
+    b.path((128, MID), (133, MID)), b.path((131, 7), (133, MID), (131, 11))
+    b.box(137, 5, 151, 12), b.rect(142, 7, 146, 10)
+    for x in range(138, 152, 3):
+        b.line(x, 3, x, 4), b.line(x, 13, x, 14)
+
+
 def stages(b):
     for x, y in ((114, 5), (114, 12), (149, 5), (149, 12)):
         b.ring(x, y, 1.5)
@@ -356,7 +365,7 @@ SECTIONS = [
     (brass, creative), (panel, radio),
     (board, fabrication), (board, stages), (panel, computers), (board, passives), (board, semiconductors), (board, indicators),
     (board, controls), (board, sensors), (panel, valves), (panel, radio_parts),
-    (chip, analog), (chip, power), (chip, gates), (chip, routing), (chip, registers), (chip, counters),
+    (chip, chipmaking), (chip, analog), (chip, power), (chip, gates), (chip, routing), (chip, registers), (chip, counters),
 ]
 
 if __name__ == '__main__':
