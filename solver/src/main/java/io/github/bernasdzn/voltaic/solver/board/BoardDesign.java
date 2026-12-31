@@ -995,6 +995,11 @@ public final class BoardDesign {
         return die;
     }
 
+    /** Whether a design's text is a chip's. */
+    public static boolean isDie(String text) {
+        return text.startsWith(MAGIC_DIE);
+    }
+
     /** Points along each side. */
     public int size() {
         return die ? DIE : WIDTH;

@@ -59,6 +59,26 @@ public final class BoardData {
         return result;
     }
 
+    /** What a saw makes of {@code wafer}: as many dies as there are on it for each the recipe gives, with the wafer's circuit on them. */
+    public static List<ItemStack> parted(ItemStack wafer, List<ItemStack> outputs) {
+        if (!isBoard(wafer)) {
+            return outputs;
+        }
+        List<ItemStack> result = new ArrayList<>();
+        for (ItemStack s : outputs) {
+            ItemStack out = carry(wafer, s);
+            if (s.is(io.github.bernasdzn.voltaic.VoltaicItems.CHIP_DIE.get())) {
+                var chip = io.github.bernasdzn.voltaic.content.board.CustomChipItem.chip(wafer);
+                for (int left = s.getCount() * (chip == null ? 1 : chip.diesPerWafer()); left > 0; left -= out.getMaxStackSize()) {
+                    result.add(out.copyWithCount(Math.min(left, out.getMaxStackSize())));
+                }
+            } else {
+                result.add(out);
+            }
+        }
+        return result;
+    }
+
     /** {@link #carry} over a list of outputs, in place order kept. */
     public static List<ItemStack> carryAll(ItemStack board, List<ItemStack> outputs) {
         if (!isBoard(board)) {

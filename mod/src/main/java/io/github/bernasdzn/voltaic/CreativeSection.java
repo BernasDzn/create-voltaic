@@ -96,6 +96,9 @@ public enum CreativeSection {
         }
         s.add(VoltaicItems.CMOS_WAFER, VoltaicItems.BIPOLAR_WAFER, VoltaicItems.SOLAR_CELL);
     }),
+    CHIPMAKING(s -> s.add(VoltaicItems.SILICA_CHARGE, VoltaicItems.RAW_SILICON, VoltaicItems.SILICON_BOULE, VoltaicItems.SILICON_WAFER,
+        VoltaicItems.COATED_WAFER, VoltaicItems.EXPOSED_WAFER, VoltaicItems.ETCHED_WAFER, VoltaicItems.DOPED_WAFER,
+        VoltaicItems.CHIP_WAFER, VoltaicItems.CHIP_DIE, VoltaicItems.CUSTOM_CHIP)),
     STAGES(s -> s.add(VoltaicItems.PHOTOMASK, VoltaicItems.LAMINATED_BOARD, VoltaicItems.EXPOSED_BOARD,
         VoltaicItems.DEVELOPED_BOARD, VoltaicItems.ETCHED_BOARD, VoltaicItems.BARE_BOARD, VoltaicItems.DRILLED_BOARD,
         VoltaicItems.MASKED_BOARD, VoltaicItems.LAMINATED_CORE, VoltaicItems.EXPOSED_CORE, VoltaicItems.DEVELOPED_CORE,

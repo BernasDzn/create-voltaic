@@ -77,7 +77,7 @@ public class CncRouterBlockEntity extends KineticBlockEntity implements FabMachi
 
     public boolean working() {
         BoardDesign d = program();
-        return slots.hasInput() && getSpeed() != 0 && d != null && Layering.stockFor(slots.board(), d);
+        return slots.hasInput() && getSpeed() != 0 && d != null && !d.isDie() && Layering.stockFor(slots.board(), d);
     }
 
     /** The mask's design, if it can be made at all. */

@@ -18,8 +18,12 @@
 package io.github.bernasdzn.voltaic.client.board;
 
 import io.github.bernasdzn.voltaic.VoltaicItems;
+import io.github.bernasdzn.voltaic.content.board.CustomChipItem;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.PinKind;
+import io.github.bernasdzn.voltaic.solver.board.ChipDesign;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -43,8 +47,21 @@ final class Tool {
     final String category;
     /** What stands beside its name; empty for pins and labels. */
     final ItemStack icon;
+    /** What the parts it lays have as their text: the chip itself, for one of a player's own. */
+    final String text;
+
+    /** Lays the player's own chip {@code text}. */
+    Tool(ChipDesign chip, String text) {
+        kind = chip.kind();
+        pin = null;
+        key = "chip/" + text;
+        category = kind.category;
+        icon = CustomChipItem.of(text);
+        this.text = text;
+    }
 
     private Tool(Kind kind, PinKind pin, String key, String category) {
+        text = "";
         this.kind = kind;
         this.pin = pin;
         this.key = key;
@@ -59,6 +76,9 @@ final class Tool {
         ALL.add(new Tool(null, PinKind.IN, "voltaic.drafting.tool.input", "pins"));
         ALL.add(new Tool(null, PinKind.OUT, "voltaic.drafting.tool.output", "pins"));
         for (Kind k : Kind.values()) {
+            if (k.isCustom()) {
+                continue; // each is a tool of its own, see the constructor
+            }
             ALL.add(new Tool(k, null, DraftingTableScreen.labelKeyOf(k), k.isTrace() || k.isHole() || k == Kind.JUMPER ? "tools" : k.category));
         }
         ALL.add(new Tool(null, PinKind.AERIAL, "voltaic.drafting.tool.aerial", "radio"));
@@ -83,18 +103,33 @@ final class Tool {
         throw new IllegalArgumentException(String.valueOf(kind));
     }
 
+    /** The tool that lays parts such as {@code p}. */
+    static Tool of(Part p) {
+        ChipDesign chip = p.kind().isCustom() ? ChipDesign.of(p.text()) : null;
+        return chip != null ? new Tool(chip, p.text()) : of(p.kind().isCustom() ? Kind.WIRE : p.kind());
+    }
+
+    /** What it lays at a point of {@code on}. */
+    Part part(BoardDesign on, int x, int y, int dir) {
+        return new Part(kind, x, y, dir, on.defaultValue(kind), 0, text);
+    }
+
     Component name() {
+        if (!text.isEmpty()) {
+            String name = ChipDesign.of(text).name();
+            return name.isBlank() ? Component.translatable("voltaic.drafting.unnamed_chip") : Component.literal(name);
+        }
         return Component.translatable(key);
     }
 
     /** Its name without the type number, which is written on a line of its own. */
     String plainName() {
         String name = name().getString();
-        return kind == null || !kind.isIntegrated() ? name : name.replace(" (" + kind.marking() + ")", "");
+        return kind == null || !kind.isIntegrated() || kind.isCustom() ? name : name.replace(" (" + kind.marking() + ")", "");
     }
 
     /** The headings in the order they are listed; one not named here goes last. */
-    static final List<String> CATEGORIES = List.of("pins", "passive", "semiconductor", "control", "output", "protection", "sensors",
+    static final List<String> CATEGORIES = List.of("pins", "cells", "custom", "passive", "semiconductor", "control", "output", "protection", "sensors",
         "analog", "power", "logic", "decoders", "registers", "counters", "tubes", "radio", "other");
 
     static String categoryName(String cat) {

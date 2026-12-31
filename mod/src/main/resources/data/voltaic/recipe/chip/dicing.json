@@ -1,0 +1,14 @@
+{
+  "type": "create:cutting",
+  "ingredients": [
+    {
+      "item": "voltaic:chip_wafer"
+    }
+  ],
+  "processing_time": 150,
+  "results": [
+    {
+      "id": "voltaic:chip_die"
+    }
+  ]
+}

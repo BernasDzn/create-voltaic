@@ -186,6 +186,23 @@ public final class VoltaicItems {
     /** What solar panels are made of: a wafer with one junction as large as itself. */
     public static final ItemEntry<Item> SOLAR_CELL = simple("solar_cell");
 
+    // a chip of one's own: sand to silicon, silicon to wafers, a wafer through the steps a board takes
+    /** Sand and the carbon that takes its oxygen from it, for the arc furnace. */
+    public static final ItemEntry<Item> SILICA_CHARGE = simple("silica_charge");
+    public static final ItemEntry<Item> RAW_SILICON = simple("raw_silicon");
+    /** One crystal, drawn from the melt. */
+    public static final ItemEntry<Item> SILICON_BOULE = simple("silicon_boule");
+    public static final ItemEntry<Item> SILICON_WAFER = simple("silicon_wafer");
+    public static final ItemEntry<Item> COATED_WAFER = simple("coated_wafer");
+    public static final ItemEntry<DesignItem> EXPOSED_WAFER = design("exposed_wafer", 16);
+    public static final ItemEntry<DesignItem> ETCHED_WAFER = design("etched_wafer", 16);
+    public static final ItemEntry<DesignItem> DOPED_WAFER = design("doped_wafer", 16);
+    /** With its metal on: many times the same chip, for a saw to part. */
+    public static final ItemEntry<DesignItem> CHIP_WAFER = design("chip_wafer", 16);
+    public static final ItemEntry<DesignItem> CHIP_DIE = design("chip_die", 64);
+    public static final ItemEntry<io.github.bernasdzn.voltaic.content.board.CustomChipItem> CUSTOM_CHIP =
+        REGISTRATE.item("custom_chip", io.github.bernasdzn.voltaic.content.board.CustomChipItem::new).model((c, p) -> {}).register();
+
     /** The items of the board parts that have no field of their own: everyday components and every chip. */
     private static final Map<BoardDesign.Kind, ItemEntry<Item>> PARTS = parts();
 
@@ -346,7 +363,8 @@ public final class VoltaicItems {
             case MICROPHONE -> CARBON_MICROPHONE.get();
             case SEARCH_COIL -> SEARCH_COIL.get();
             case WIRE, VIA, TIE, LABEL -> null;
-            default -> PARTS.get(kind).get();
+            case CUSTOM_8, CUSTOM_14, CUSTOM_20, CUSTOM_28 -> CUSTOM_CHIP.get();
+            default -> kind.isCell() ? null : PARTS.get(kind).get();
         };
     }
 

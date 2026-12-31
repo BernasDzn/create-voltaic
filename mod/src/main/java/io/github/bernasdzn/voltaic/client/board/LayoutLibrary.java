@@ -127,11 +127,38 @@ public final class LayoutLibrary {
         return new Entry(name, null, null, modified, design);
     }
 
+    /** The group of the chips that come with the mod. */
+    static final String CHIPS = "dies";
+    @Nullable
+    private static List<BoardDesign> readyChips;
+
+    /** Every chip there is a sheet of: the player's own, newest first, and the mod's. */
+    static List<BoardDesign> chips() {
+        if (readyChips == null) {
+            readyChips = read(READY_MADE + "/" + CHIPS).stream().map(Entry::design).toList();
+        }
+        List<BoardDesign> out = new ArrayList<>();
+        list().stream().map(Entry::design).filter(d -> d != null && d.isDie()).forEach(out::add);
+        out.addAll(readyChips);
+        return out;
+    }
+
     /** The mod's own layouts, by group and name. */
     public static List<Entry> readyMade() {
+        List<Entry> out = read(READY_MADE);
+        // of the machines' files, only what stands in none of them, such as a card to begin one's own from
+        List<Entry> inMachines = machineBoards();
+        out.removeIf(e -> e.machine() != null && inMachines.stream().anyMatch(m -> m.design().sameLayout(e.design())));
+        out.addAll(inMachines);
+        out.sort(Comparator.comparing(Entry::group).thenComparing(e -> e.machine() == null ? "" : e.machine()).thenComparing(Entry::name));
+        return out;
+    }
+
+    /** What layouts the mod has in a folder of its own and those in it. */
+    private static List<Entry> read(String folder) {
         List<Entry> out = new ArrayList<>();
         Minecraft.getInstance().getResourceManager()
-            .listResources(READY_MADE, id -> id.getNamespace().equals(Voltaic.MOD_ID) && id.getPath().endsWith(EXTENSION))
+            .listResources(folder, id -> id.getNamespace().equals(Voltaic.MOD_ID) && id.getPath().endsWith(EXTENSION))
             .forEach((id, resource) -> {
                 String[] at = id.getPath().split("/");
                 String kind = at[at.length - 2], file = at[at.length - 1];
@@ -142,10 +169,6 @@ public final class LayoutLibrary {
                     Voltaic.LOGGER.warn("Can't read the ready-made layout {}", id, e);
                 }
             });
-        // of the machines' files, only what stands in none of them, such as a card to begin one's own from
-        List<Entry> inMachines = machineBoards();
-        out.removeIf(e -> e.machine() != null && inMachines.stream().anyMatch(m -> m.design().sameLayout(e.design())));
-        out.addAll(inMachines);
         out.sort(Comparator.comparing(Entry::group).thenComparing(e -> e.machine() == null ? "" : e.machine()).thenComparing(Entry::name));
         return out;
     }

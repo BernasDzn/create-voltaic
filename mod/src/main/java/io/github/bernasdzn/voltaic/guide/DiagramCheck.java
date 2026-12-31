@@ -216,7 +216,7 @@ final class DiagramCheck {
                 continue;
             }
             int[][] at = p.terminals();
-            String[] names = p.kind().leadNames();
+            String[] names = p.leadNames();
             Map<String, Integer> twice = new HashMap<>();
             for (int k = 0; k < at.length; k++) {
                 String name = k < names.length && names[k] != null ? names[k] : String.valueOf(k + 1);

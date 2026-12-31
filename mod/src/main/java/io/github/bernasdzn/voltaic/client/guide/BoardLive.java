@@ -398,7 +398,7 @@ final class BoardLive extends Live {
     /** The voltage at each lead, by its name. */
     private static void leads(List<Component> tip, Part p, Board b) {
         int[][] t = p.terminals();
-        String[] names = p.kind().leadNames();
+        String[] names = p.leadNames();
         StringBuilder line = new StringBuilder();
         for (int k = 0; k < t.length; k++) {
             int net = b.netAt(0, t[k][0], t[k][1]);

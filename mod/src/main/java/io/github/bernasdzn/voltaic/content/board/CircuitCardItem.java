@@ -199,15 +199,4 @@ public class CircuitCardItem extends Item {
         }
         tooltip.add(Component.translatable("voltaic.card.tooltip.place").withStyle(ChatFormatting.DARK_GRAY));
     }
-
-    /** The parts a design needs, kind by kind (traces and vias are copper, not parts). */
-    public static java.util.Map<BoardDesign.Kind, Integer> billOfMaterials(BoardDesign d) {
-        java.util.Map<BoardDesign.Kind, Integer> bom = new java.util.EnumMap<>(BoardDesign.Kind.class);
-        for (BoardDesign.Part p : d.parts()) {
-            if (VoltaicItems.component(p.kind()) != null) {
-                bom.merge(p.kind(), 1, Integer::sum);
-            }
-        }
-        return bom;
-    }
 }

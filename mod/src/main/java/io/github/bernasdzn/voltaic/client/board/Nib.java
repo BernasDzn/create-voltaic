@@ -145,6 +145,15 @@ final class Nib {
         });
     }
 
+    /** A filled shape of straight sides that bulges outwards along the rows, its corners at the middles of pixels. */
+    static void shape(GuiGraphics g, int colour, double... p) {
+        double[] halves = new double[p.length];
+        for (int i = 0; i < p.length; i++) {
+            halves[i] = 2 * p[i] + 1;
+        }
+        polygon(g, colour, halves);
+    }
+
     /** A box in the sheet's pixels with its corners taken off, {@code hx} and {@code hy} each way from its middle one, less {@code in} halves all round. */
     static void plate(GuiGraphics g, int x, int y, int hx, int hy, int in, int colour) {
         fine(g, () -> {

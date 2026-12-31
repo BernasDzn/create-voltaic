@@ -41,6 +41,8 @@ public final class BoardPainter {
     static final int PAPER = 0xFF1C2833;
     private static final int SQUARES = 0xFF21303D;
     private static final int FOURTHS = 0xFF283A4A;
+    /** A chip's sheet: the violet of a wafer in its oxide. */
+    private static final int WAFER = 0xFF262033, WAFER_SQUARES = 0xFF2C253B, WAFER_FOURTHS = 0xFF372E4A;
     /** What stands on the paper keeps the light off it, below and to the right. */
     private static final int SHADOW = 0xFF111A22;
     private static final int HOLE = 0xFF10161C;
@@ -67,6 +69,9 @@ public final class BoardPainter {
     private final Board board;
     @Nullable
     private final Board live;
+    /** Points along each side, and the paper it is drawn on. */
+    private final int wide;
+    private final int paper;
     private final int x0;
     private final int y0;
     private final int cell;
@@ -87,12 +92,19 @@ public final class BoardPainter {
         this.design = design;
         this.board = board;
         live = board != null && board.runnable() ? board : null;
+        wide = design.size();
+        paper = paper(design);
         this.x0 = x0;
         this.y0 = y0;
         this.cell = cell;
         this.layer = layer;
         this.time = time;
         this.high = high;
+    }
+
+    /** What a design is drawn on. */
+    static int paper(@Nullable BoardDesign design) {
+        return design != null && design.isDie() ? WAFER : PAPER;
     }
 
     private int sx(int i) {
@@ -112,11 +124,11 @@ public final class BoardPainter {
     /** Squared paper under the points from (x, y) to (x2, y2): its lines meet where the board has its points. */
     public void paper(int x, int y, int x2, int y2) {
         int left = sx(x) - cell / 2, top = sy(y) - cell / 2, right = sx(x2) - cell / 2 + cell, bottom = sy(y2) - cell / 2 + cell;
-        g.fill(left, top, right, bottom, PAPER);
+        g.fill(left, top, right, bottom, paper);
         g.pose().pushPose();
         g.pose().scale(0.25f, 0.25f, 1);
         for (int bold = 0; bold < 2; bold++) {
-            int colour = bold == 1 ? FOURTHS : SQUARES;
+            int colour = design.isDie() ? bold == 1 ? WAFER_FOURTHS : WAFER_SQUARES : bold == 1 ? FOURTHS : SQUARES;
             for (int i = x; i <= x2; i++) {
                 if (i % 4 == 0 == (bold == 1)) {
                     g.fill(4 * sx(i) + 1, 4 * top, 4 * sx(i) + 3, 4 * bottom, colour);
@@ -180,7 +192,7 @@ public final class BoardPainter {
 
     /** The ways copper leaves each point of a layer, a set of {@link #EAST} and the others. */
     private int[] arms(int l) {
-        int[] arms = new int[BoardDesign.WIDTH * BoardDesign.HEIGHT];
+        int[] arms = new int[wide * wide];
         for (Part p : design.parts()) {
             if (p.kind() != Kind.WIRE || p.layer() != l) {
                 continue;
@@ -189,8 +201,8 @@ public final class BoardPainter {
             int dx = Integer.signum(t[1][0] - t[0][0]), dy = Integer.signum(t[1][1] - t[0][1]);
             int out = dx > 0 ? EAST : dx < 0 ? WEST : dy > 0 ? SOUTH : NORTH, back = dx > 0 ? WEST : dx < 0 ? EAST : dy > 0 ? NORTH : SOUTH;
             for (int x = t[0][0], y = t[0][1]; x != t[1][0] || y != t[1][1]; x += dx, y += dy) {
-                arms[y * BoardDesign.WIDTH + x] |= out;
-                arms[(y + dy) * BoardDesign.WIDTH + x + dx] |= back;
+                arms[y * wide + x] |= out;
+                arms[(y + dy) * wide + x + dx] |= back;
             }
         }
         return arms;
@@ -204,9 +216,9 @@ public final class BoardPainter {
 
     /** All the traces of a layer in one go: runs from point to point, round at their ends and in their bends. */
     private void copper(int[] arms, int w, int off, Ink ink) {
-        for (int y = 0; y < BoardDesign.HEIGHT; y++) {
-            for (int x = 0; x < BoardDesign.WIDTH; x++) {
-                int a = arms[y * BoardDesign.WIDTH + x], colour = a == 0 ? 0 : ink.at(x, y);
+        for (int y = 0; y < wide; y++) {
+            for (int x = 0; x < wide; x++) {
+                int a = arms[y * wide + x], colour = a == 0 ? 0 : ink.at(x, y);
                 if (colour == 0) {
                     continue;
                 }
@@ -214,14 +226,14 @@ public final class BoardPainter {
                 // the run that begins here, as far as it goes
                 if ((a & EAST) != 0 && (a & WEST) == 0) {
                     int to = x + 1;
-                    while ((arms[y * BoardDesign.WIDTH + to] & EAST) != 0) {
+                    while ((arms[y * wide + to] & EAST) != 0) {
                         to++;
                     }
                     Nib.strip(g, cx, cy, sx(to), cy, w, off, colour);
                 }
                 if ((a & SOUTH) != 0 && (a & NORTH) == 0) {
                     int to = y + 1;
-                    while ((arms[to * BoardDesign.WIDTH + x] & SOUTH) != 0) {
+                    while ((arms[to * wide + x] & SOUTH) != 0) {
                         to++;
                     }
                     Nib.strip(g, cx, cy, cx, sy(to), w, off, colour);
@@ -275,7 +287,7 @@ public final class BoardPainter {
         }
         for (int l = layers - 1; l >= 0; l--) {
             if (l != layer && !solo && arms[l] != null) {
-                int colour = mix(layerColor(l), PAPER, 0.5);
+                int colour = mix(layerColor(l), paper, 0.5);
                 copper(arms[l], TRACE, 0, (x, y) -> colour);
             }
         }
@@ -306,17 +318,17 @@ public final class BoardPainter {
     }
 
     private void plane() {
-        g.fill(x0, y0, x0 + BoardDesign.WIDTH * cell, y0 + BoardDesign.HEIGHT * cell, faded(layerColor(layer), 0x48));
+        g.fill(x0, y0, x0 + wide * cell, y0 + wide * cell, faded(layerColor(layer), 0x48));
         boolean[] holes = Board.holes(design);
         boolean[] tied = new boolean[holes.length];
         for (Part p : design.parts()) {
             if (p.kind() == Kind.TIE && p.layer() == layer) {
-                tied[p.y() * BoardDesign.WIDTH + p.x()] = true;
+                tied[p.y() * wide + p.x()] = true;
             }
         }
         for (int k = 0; k < holes.length; k++) {
             if (holes[k] && !tied[k]) {
-                Nib.disc(g, sx(k % BoardDesign.WIDTH), sy(k / BoardDesign.WIDTH), PAD + 6, PAPER);
+                Nib.disc(g, sx(k % wide), sy(k / wide), PAD + 6, paper);
             }
         }
     }
@@ -532,7 +544,7 @@ public final class BoardPainter {
     private void hole(Part p) {
         int x = sx(p.x()), y = sy(p.y());
         if (p.kind() == Kind.TIE) {
-            int col = p.layer() == layer ? layerColor(p.layer()) : mix(layerColor(p.layer()), PAPER, 0.4);
+            int col = p.layer() == layer ? layerColor(p.layer()) : mix(layerColor(p.layer()), paper, 0.4);
             Nib.line(g, x - 5, y, x + 5, y, 4, col);
             Nib.line(g, x, y - 5, x, y + 5, 4, col);
         }

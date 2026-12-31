@@ -1,0 +1,28 @@
+{
+  "type": "create:mixing",
+  "heat_requirement": "heated",
+  "ingredients": [
+    {
+      "item": "voltaic:exposed_wafer"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "voltaic:developer",
+      "amount": 50
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "voltaic:etchant",
+      "amount": 50
+    }
+  ],
+  "results": [
+    {
+      "id": "voltaic:etched_wafer"
+    },
+    {
+      "id": "voltaic:spent_etchant",
+      "amount": 50
+    }
+  ]
+}

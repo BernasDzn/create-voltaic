@@ -511,7 +511,7 @@ public class CircuitBoardBlockEntity extends SmartBlockEntity implements IHaveGo
     public boolean replacePart(Player player, ItemStack stack, Vec3 hit) {
         int index = partAt(hit);
         if (index < 0 || !partFailed(index)
-            || !stack.is(VoltaicItems.component(design().parts().get(index).kind()))) {
+            || !new CustomChipItem.Need(design().parts().get(index), 1).isMetBy(stack)) {
             return false;
         }
         if (level.isClientSide) {

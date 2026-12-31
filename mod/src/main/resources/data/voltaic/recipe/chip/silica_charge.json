@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "minecraft:smelts_to_glass"
+    },
+    {
+      "tag": "minecraft:smelts_to_glass"
+    },
+    {
+      "tag": "minecraft:coals"
+    }
+  ],
+  "result": {
+    "id": "voltaic:silica_charge",
+    "count": 2
+  }
+}

@@ -22,6 +22,7 @@ import io.github.bernasdzn.voltaic.util.Placement;
 
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
+import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -90,7 +91,8 @@ public class DraftingTableBlock extends Block implements IBE<DraftingTableBlockE
         }
         String design = DesignItem.design(stack).encode();
         if (level.isClientSide) {
-            openScreen(pos, design, creative());
+            getBlockEntityOptional(level, pos).ifPresent(be ->
+                openScreen(pos, design, BoardDesign.isDie(design) == BoardDesign.isDie(be.design()) ? be.other() : be.design(), creative()));
         } else {
             getBlockEntityOptional(level, pos).ifPresent(be -> be.setDesign(design));
         }
@@ -101,7 +103,7 @@ public class DraftingTableBlock extends Block implements IBE<DraftingTableBlockE
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
                                                BlockHitResult hit) {
         if (level.isClientSide) {
-            getBlockEntityOptional(level, pos).ifPresent(be -> openScreen(pos, be.design(), creative()));
+            getBlockEntityOptional(level, pos).ifPresent(be -> openScreen(pos, be.design(), be.other(), creative()));
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -111,9 +113,9 @@ public class DraftingTableBlock extends Block implements IBE<DraftingTableBlockE
         return false;
     }
 
-    private static void openScreen(BlockPos pos, String design, boolean creative) {
+    private static void openScreen(BlockPos pos, String design, String other, boolean creative) {
         if (FMLEnvironment.dist.isClient()) {
-            io.github.bernasdzn.voltaic.client.board.DraftingTableScreen.open(pos, design, creative);
+            io.github.bernasdzn.voltaic.client.board.DraftingTableScreen.open(pos, design, other, creative);
         }
     }
 

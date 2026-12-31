@@ -21,7 +21,7 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import io.github.bernasdzn.voltaic.VoltaicItems;
-import io.github.bernasdzn.voltaic.content.board.CircuitCardItem;
+import io.github.bernasdzn.voltaic.content.board.CustomChipItem;
 import io.github.bernasdzn.voltaic.content.board.DesignItem;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
 import io.github.bernasdzn.voltaic.grid.ReadingNews;
@@ -29,7 +29,6 @@ import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.grid.device.ResistorDevice;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -158,15 +157,26 @@ public class AssemblyBenchBlockEntity extends SmartBlockEntity implements FabMac
         return ItemStack.EMPTY;
     }
 
+    private BoardDesign neededFor;
+    private List<CustomChipItem.Need> needed = List.of();
+
+    private List<CustomChipItem.Need> needs(BoardDesign d) {
+        if (d != neededFor) {
+            neededFor = d;
+            needed = CustomChipItem.needs(d);
+        }
+        return needed;
+    }
+
     @Nullable
     private BoardDesign design() {
         return made.of(slots.board());
     }
 
-    private int count(Item item) {
+    private int count(CustomChipItem.Need need) {
         int n = 0;
         for (int i = 0; i < tray.getSlots(); i++) {
-            if (tray.getStackInSlot(i).is(item)) {
+            if (need.isMetBy(tray.getStackInSlot(i))) {
                 n += tray.getStackInSlot(i).getCount();
             }
         }
@@ -180,11 +190,10 @@ public class AssemblyBenchBlockEntity extends SmartBlockEntity implements FabMac
         if (d == null) {
             return out;
         }
-        for (Map.Entry<BoardDesign.Kind, Integer> e : CircuitCardItem.billOfMaterials(d).entrySet()) {
-            Item item = VoltaicItems.component(e.getKey());
-            int short_ = e.getValue() - count(item);
+        for (CustomChipItem.Need need : needs(d)) {
+            int short_ = need.count() - count(need);
             if (short_ > 0) {
-                out.add(Component.literal(short_ + "× ").append(item.getDescription()));
+                out.add(Component.literal(short_ + "× ").append(need.description()));
             }
         }
         return out;
@@ -192,7 +201,7 @@ public class AssemblyBenchBlockEntity extends SmartBlockEntity implements FabMac
 
     private int partCount() {
         BoardDesign d = design();
-        return d == null ? 0 : CircuitCardItem.billOfMaterials(d).values().stream().mapToInt(Integer::intValue).sum();
+        return d == null ? 0 : needs(d).stream().mapToInt(CustomChipItem.Need::count).sum();
     }
 
     @Override
@@ -236,11 +245,10 @@ public class AssemblyBenchBlockEntity extends SmartBlockEntity implements FabMac
 
     private void finish() {
         BoardDesign d = design();
-        for (Map.Entry<BoardDesign.Kind, Integer> e : CircuitCardItem.billOfMaterials(d).entrySet()) {
-            Item item = VoltaicItems.component(e.getKey());
-            int need = e.getValue();
+        for (CustomChipItem.Need part : needs(d)) {
+            int need = part.count();
             for (int i = 0; i < tray.getSlots() && need > 0; i++) {
-                if (tray.getStackInSlot(i).is(item)) {
+                if (part.isMetBy(tray.getStackInSlot(i))) {
                     need -= tray.extractItem(i, need, false).getCount();
                 }
             }

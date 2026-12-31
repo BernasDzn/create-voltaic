@@ -65,7 +65,15 @@ public class DesignItem extends Item {
                 d.name().isBlank() ? Component.translatable("voltaic.card.tooltip.unnamed") : Component.literal(d.name()))
                 .withStyle(ChatFormatting.GRAY));
         }
-        if (core) {
+        if (d != null && d.isDie()) {
+            io.github.bernasdzn.voltaic.solver.board.ChipDesign chip = CustomChipItem.chip(stack);
+            if (chip != null) {
+                CustomChipItem.describe(chip, tooltip);
+                if (!stack.is(io.github.bernasdzn.voltaic.VoltaicItems.CHIP_DIE.get())) {
+                    tooltip.add(Component.translatable("voltaic.chip_item.per_wafer", chip.diesPerWafer()).withStyle(ChatFormatting.GRAY));
+                }
+            }
+        } else if (core) {
             tooltip.add(Component.translatable("voltaic.fab.tooltip.core").withStyle(ChatFormatting.GOLD));
         } else if (d != null && d.layers() > 1) {
             boolean unplated = stack.is(io.github.bernasdzn.voltaic.VoltaicItems.DRILLED_PANEL.get())

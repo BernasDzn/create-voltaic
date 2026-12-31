@@ -52,7 +52,7 @@ public class UvExposureBlockEntity extends SmartBlockEntity implements FabMachin
     public static final double DOSE = 3200;
 
     private final BoardSlots slots = new BoardSlots(s -> s.is(VoltaicItems.LAMINATED_BOARD.get())
-            || s.is(VoltaicItems.LAMINATED_CORE.get()),
+            || s.is(VoltaicItems.LAMINATED_CORE.get()) || s.is(VoltaicItems.COATED_WAFER.get()),
         s -> s.is(VoltaicItems.PHOTOMASK.get()) && DesignItem.design(s) != null, this::changed);
     private final DesignCache boardDesign = new DesignCache();
     private final DesignCache maskDesign = new DesignCache();
@@ -90,14 +90,17 @@ public class UvExposureBlockEntity extends SmartBlockEntity implements FabMachin
     private Boolean maskMatches() {
         BoardDesign board = boardDesign.of(slots.board());
         BoardDesign mask = maskDesign.of(slots.aux());
+        if (mask != null && slots.board().is(VoltaicItems.COATED_WAFER.get())) {
+            return mask.isDie(); // the wafer takes its circuit from the mask, over and over across it
+        }
         if (mask != null && slots.board().is(VoltaicItems.LAMINATED_CORE.get())) {
             // an inner core takes its inner layers from any 4-layer mask, and its design from it
-            return mask.layers() == BoardDesign.MAX_LAYERS;
+            return !mask.isDie() && mask.layers() == BoardDesign.MAX_LAYERS;
         }
         if (board == null || mask == null) {
             return null;
         }
-        return board.layers() == mask.layers() && board.parts().equals(mask.parts())
+        return !mask.isDie() && board.layers() == mask.layers() && board.parts().equals(mask.parts())
             && board.pins().equals(mask.pins());
     }
 
@@ -130,6 +133,8 @@ public class UvExposureBlockEntity extends SmartBlockEntity implements FabMachin
             dose = 0;
             if (slots.board().is(VoltaicItems.LAMINATED_CORE.get())) {
                 slots.advance(VoltaicItems.EXPOSED_CORE.get(), DesignItem.design(slots.aux()));
+            } else if (slots.board().is(VoltaicItems.COATED_WAFER.get())) {
+                slots.advance(VoltaicItems.EXPOSED_WAFER.get(), DesignItem.design(slots.aux()));
             } else {
                 slots.advance(VoltaicItems.EXPOSED_BOARD.get(), null);
             }

@@ -554,8 +554,16 @@ public final class PartSymbols {
                 g.pose().popPose();
             }
             default -> {
+                if (k.isCell()) {
+                    s.cell(k);
+                    return true;
+                }
                 if (!k.isIntegrated()) {
                     return false;
+                }
+                if (k.isCustom()) {
+                    s.chip(p.marking(), "", failed);
+                    return true;
                 }
                 s.chip(k.marking().substring(2), role(k), failed);
             }
@@ -637,6 +645,9 @@ public final class PartSymbols {
     public static String describe(Part p, int index, @Nullable Board live, String nameKey) {
         StringBuilder sb = new StringBuilder(Component.translatable(nameKey).getString());
         Kind k = p.kind();
+        if (k.isCustom()) {
+            return p.marking();
+        }
         if (k.hasText() && k != Kind.MICROCONTROLLER) {
             sb.append(" \"").append(p.text()).append('"');
         } else if (k == Kind.LED || k == Kind.SEVEN_SEGMENT) {
@@ -644,7 +655,7 @@ public final class PartSymbols {
         } else if (k.hasValue()) {
             sb.append(' ').append(BoardDesign.formatValue(p.value())).append(k.unit);
         }
-        if (live != null && k != Kind.LABEL) {
+        if (live != null && k != Kind.LABEL && !k.isCell()) {
             if (live.partFailed(index)) {
                 sb.append(", ").append(Component.translatable("voltaic.drafting.failed").getString());
             } else {
@@ -956,12 +967,141 @@ public final class PartSymbols {
             // both lines need a chip lying down, or one long enough; else the number alone
             boolean room = !role.isEmpty() && (vy == 0 ? x1 - x0 + 2 * pad : x1 - x0 - 2 * inset)
                 > Minecraft.getInstance().font.width(role) / 2;
-            text(marking, c[0], c[1] - (room ? 3 : 0), failed ? BAD : 0xFFECECE4);
+            Font font = Minecraft.getInstance().font;
+            int most = 2 * (vy == 0 ? x1 - x0 + 2 * pad : x1 - x0 - 2 * inset) - 6; // a name can be long
+            text(font.width(marking) > most ? font.plainSubstrByWidth(marking, most) : marking, c[0], c[1] - (room ? 3 : 0), failed ? BAD : 0xFFECECE4);
             if (room) {
                 text(role, c[0], c[1] + 3, failed ? BAD : 0xFFA8B0B8);
             }
             if (failed) {
                 cross(c[0], c[1] + 4, BAD);
+            }
+        }
+
+        /** The place {@code a} pixels along and {@code b} across from the part's point. */
+        private double[] from(double a, double b) {
+            int[] o = at(p.x(), p.y());
+            int wx = BoardDesign.DX[(p.dir() + 1) & 3], wy = BoardDesign.DY[(p.dir() + 1) & 3];
+            return new double[] {o[0] + a * vx + b * wx, o[1] + a * vy + b * wy};
+        }
+
+        private void stroke(int colour, double... ab) {
+            for (int i = 0; i + 3 < ab.length; i += 2) {
+                double[] u = from(ab[i], ab[i + 1]), v = from(ab[i + 2], ab[i + 3]);
+                Nib.line(g, u[0], u[1], v[0], v[1], 2, colour);
+            }
+        }
+
+        /** A body with corners at {@code ab}, along and across, closed. */
+        private void shape(int fill, double... ab) {
+            double[] at = new double[ab.length], round = java.util.Arrays.copyOf(ab, ab.length + 2);
+            for (int i = 0; i < ab.length; i += 2) {
+                double[] q = from(ab[i], ab[i + 1]);
+                at[i] = q[0];
+                at[i + 1] = q[1];
+            }
+            round[ab.length] = ab[0];
+            round[ab.length + 1] = ab[1];
+            Nib.shape(g, fill, at);
+            stroke(EDGE, round);
+        }
+
+        /** Corners along the curve from (a0, b0) to (a2, b2) that is pulled towards (a1, b1), the last left out. */
+        private static void curve(java.util.List<Double> into, double a0, double b0, double a1, double b1, double a2, double b2) {
+            for (int i = 0; i < 7; i++) {
+                double t = i / 7.0, u = 1 - t;
+                into.add(u * u * a0 + 2 * u * t * a1 + t * t * a2);
+                into.add(u * u * b0 + 2 * u * t * b1 + t * t * b2);
+            }
+        }
+
+        private void word(String text, double a, double b, int colour) {
+            double[] q = from(a, b);
+            text(text, (int) Math.round(q[0]), (int) Math.round(q[1]), colour);
+        }
+
+        /** A cell of a chip by the symbol it has in every circuit diagram; what it puts out shines through it. */
+        void cell(Kind k) {
+            int[][] t = p.terminals();
+            String[] names = k.leadNames();
+            int out = k == Kind.CELL_LATCH || k == Kind.CELL_FLIP_FLOP || k == Kind.CELL_ADDER ? 3 : t.length - 1;
+            int fill = io.github.bernasdzn.voltaic.client.gui.Ink.mix(0xFF33303F, pointColor.applyAsInt(t[out][0], t[out][1]), 0.3);
+            double c1 = cell, c2 = 2 * cell; // a step, two steps
+            for (int i = 0; i < t.length; i++) { // every lead, to well inside the body
+                int[] q = at(t[i][0], t[i][1]), o = at(p.x(), p.y());
+                double a = (q[0] - o[0]) * vx + (q[1] - o[1]) * vy;
+                boolean left = a < 1, below = !left && i < t.length - 1 && t.length == 3;
+                int wx = BoardDesign.DX[(p.dir() + 1) & 3], wy = BoardDesign.DY[(p.dir() + 1) & 3];
+                double b = (q[0] - o[0]) * wx + (q[1] - o[1]) * wy;
+                stroke(pointColor.applyAsInt(t[i][0], t[i][1]), a, b, below ? a : left ? a + 9 : a - 7, below ? b - 9 : b);
+            }
+            java.util.List<Double> ab = new java.util.ArrayList<>();
+            boolean inverts = false;
+            double tip = 18, mid = c1;
+            switch (k) {
+                case CELL_NOT, CELL_SCHMITT, CELL_BUFFER, CELL_TRISTATE -> {
+                    shape(fill, 5, -7, tip, 0, 5, 7);
+                    mid = 0;
+                    inverts = k == Kind.CELL_NOT || k == Kind.CELL_SCHMITT;
+                    if (k == Kind.CELL_SCHMITT) {
+                        stroke(EDGE, 6.5, 1.5, 9, 1.5, 9, -1.5, 11.5, -1.5);
+                    }
+                }
+                case CELL_SWITCH -> {
+                    shape(fill, 5, -6, c1, 0, 5, 6);
+                    shape(fill, c2 - 5, -6, c1, 0, c2 - 5, 6);
+                }
+                case CELL_NAND, CELL_AND, CELL_NAND3 -> {
+                    ab.addAll(java.util.List.of(5.0, -3.0));
+                    curve(ab, 8, -3, tip, -3, tip, mid);
+                    curve(ab, tip, mid, tip, c2 + 3, 8, c2 + 3);
+                    ab.addAll(java.util.List.of(8.0, c2 + 3, 5.0, c2 + 3));
+                    inverts = k != Kind.CELL_AND;
+                }
+                case CELL_NOR, CELL_OR, CELL_XOR, CELL_NOR3 -> {
+                    double back = k == Kind.CELL_XOR ? 6 : 4;
+                    curve(ab, back, -3, 14, -2, tip, mid);
+                    curve(ab, tip, mid, 14, c2 + 2, back, c2 + 3);
+                    curve(ab, back, c2 + 3, back + 6, mid, back, -3);
+                    inverts = k == Kind.CELL_NOR || k == Kind.CELL_NOR3;
+                }
+                case CELL_MUX -> {
+                    shape(fill, 5, -5, c2 - 5, 3, c2 - 5, c2 - 3, 5, c2 + 5);
+                    word("0", 8, 0, EDGE);
+                    word("1", 8, c1, EDGE);
+                    word("S", 8, c2 - 1, EDGE);
+                }
+                default -> {
+                    double wide = 3 * cell;
+                    shape(fill, 5, -5, wide - 5, -5, wide - 5, c2 + 5, 5, c2 + 5);
+                    if (k == Kind.CELL_ADDER) {
+                        word("+", wide / 2, c1 - 1, EDGE);
+                    }
+                    for (int i = 0; i < t.length; i++) {
+                        boolean left = i < out;
+                        double b = left ? k == Kind.CELL_LATCH ? i * c2 : i * c1 : (i - out) * c2;
+                        String name = names[i].equals("SUM") ? "S" : names[i].equals("COUT") ? "CO" : names[i].equals("CIN") ? "CI" : names[i];
+                        if (name.equals("CLK")) { // the wedge of a clock
+                            stroke(EDGE, 5, b - 3, 9, b, 5, b + 3);
+                        } else {
+                            word(name, left ? 10 : wide - 10, b, 0xFFD8D4E0);
+                        }
+                    }
+                }
+            }
+            if (!ab.isEmpty()) {
+                shape(fill, ab.stream().mapToDouble(Double::doubleValue).toArray());
+                if (k == Kind.CELL_XOR) {
+                    ab.clear();
+                    curve(ab, 3, -3, 9, mid, 3, c2 + 3);
+                    ab.addAll(java.util.List.of(3.0, c2 + 3));
+                    stroke(EDGE, ab.stream().mapToDouble(Double::doubleValue).toArray());
+                }
+            }
+            if (inverts) {
+                double[] q = from(tip + 1.5, mid);
+                Nib.disc(g, q[0], q[1], 7, EDGE);
+                Nib.disc(g, q[0], q[1], 3, 0xFF33303F);
             }
         }
 
@@ -981,6 +1121,24 @@ public final class PartSymbols {
             g.drawString(font, text, 0, 0, color, false);
             g.pose().popPose();
         }
+    }
+
+    /** A cell's symbol for a drawer or a tag, {@code size} pixels across from (x, y). */
+    static void cellIcon(GuiGraphics g, Kind kind, int x, int y, int size) {
+        Part p = new Part(kind, 0, 0, 0, kind.defaultValue);
+        int along = 0, across = 0;
+        for (int[] t : p.terminals()) {
+            along = Math.max(along, t[0]);
+            across = Math.max(across, t[1]);
+        }
+        float scale = size / (float) (12 * Math.max(along, across) + 4);
+        g.pose().pushPose();
+        g.pose().translate(x + size / 2f, y + size / 2f, 0);
+        g.pose().scale(scale, scale, 1);
+        // the middle of the symbol, which hangs half a square in from the corner of its first point
+        g.pose().translate(-6 - 6 * along - 0.5f, -6 - 6 * across - 0.5f, 0);
+        draw(g, p, 0, null, 0, 0, 12, (i, j) -> LEAD, 0);
+        g.pose().popPose();
     }
 
     /** The fallback symbol: a labelled body with a lead to each terminal. */

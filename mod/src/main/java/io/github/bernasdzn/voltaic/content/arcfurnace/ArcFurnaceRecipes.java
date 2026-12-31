@@ -40,12 +40,15 @@ import org.jetbrains.annotations.Nullable;
  *   what the item was made of, less the wear: a worn pickaxe gives back less.</li>
  *   <li><b>Bulk smelting.</b> Anything with a blasting recipe (raw and crushed ores,
  *   ore blocks) is smelted at about two items a second, with no fuel.</li>
+ *   <li><b>Silicon.</b> Sand with coal in it gives up its oxygen to the coal, which no other furnace is hot enough for.</li>
  * </ul>
  */
 public final class ArcFurnaceRecipes {
     /** Energy per ingot recycled and per item smelted, in joules. */
     public static final double JOULES_PER_INGOT = 10_000;
     public static final double JOULES_PER_SMELT = 15_000;
+    /** Sand holds on to its oxygen far harder than any ore: only an arc is hot enough to part them. */
+    public static final double JOULES_PER_SILICON = 30_000;
 
     /** A recycling entry: the metal and how many ingots' worth the item holds. */
     private record Scrap(Item ingot, Item nugget, double ingots) {}
@@ -127,6 +130,9 @@ public final class ArcFurnaceRecipes {
                 out.add(new ItemStack(scrap.nugget(), nuggets % 9));
             }
             return new Melt(out, JOULES_PER_INGOT * Math.max(1, scrap.ingots() * wear));
+        }
+        if (stack.is(io.github.bernasdzn.voltaic.VoltaicItems.SILICA_CHARGE.get())) {
+            return new Melt(List.of(new ItemStack(io.github.bernasdzn.voltaic.VoltaicItems.RAW_SILICON.get())), JOULES_PER_SILICON);
         }
         Optional<RecipeHolder<BlastingRecipe>> blasting = level.getRecipeManager()
             .getRecipeFor(RecipeType.BLASTING, new SingleRecipeInput(stack), level);

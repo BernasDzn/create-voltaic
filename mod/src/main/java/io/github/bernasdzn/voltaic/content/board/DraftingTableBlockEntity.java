@@ -22,6 +22,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.solver.board.Board;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
+import io.github.bernasdzn.voltaic.solver.board.ChipDesign;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
@@ -42,8 +43,9 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Keeps the design on the drawing board, shared by everyone who uses the table. */
 public class DraftingTableBlockEntity extends SmartBlockEntity {
     /** Longest design text accepted from a client. */
-    public static final int MAX_DESIGN_LENGTH = 30_000;
+    public static final int MAX_DESIGN_LENGTH = 60_000;
     private String design = new BoardDesign().encode();
+    private String other = BoardDesign.forChip().encode();
 
     public DraftingTableBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -56,6 +58,11 @@ public class DraftingTableBlockEntity extends SmartBlockEntity {
         return design;
     }
 
+    /** The sheet under the one on top: the chip's while a board is drawn, the board's while a chip is. */
+    public String other() {
+        return other;
+    }
+
     /** Puts a design on the board. Malformed text is ignored. */
     public void setDesign(String text) {
         if (text.length() > MAX_DESIGN_LENGTH || text.equals(design)) {
@@ -65,6 +72,9 @@ public class DraftingTableBlockEntity extends SmartBlockEntity {
             BoardDesign.decode(text);
         } catch (IllegalArgumentException e) {
             return;
+        }
+        if (BoardDesign.isDie(text) != BoardDesign.isDie(design)) {
+            other = design; // the sheet that lay on top goes under the new one
         }
         design = text;
         setChanged();
@@ -89,6 +99,10 @@ public class DraftingTableBlockEntity extends SmartBlockEntity {
                 + board.problems().get(0).name().toLowerCase(Locale.ROOT)).withStyle(ChatFormatting.RED), true);
             return;
         }
+        if (d.isDie() && (!ChipDesign.sheet(d).isSound() || ChipDesign.pack(d).length() > ChipDesign.MAX_PACKED)) {
+            player.displayClientMessage(Component.translatable("voltaic.board.problem.too_big").withStyle(ChatFormatting.RED), true);
+            return;
+        }
         ItemStack out;
         if (getBlockState().getBlock() instanceof DraftingTableBlock table && table.creative()) {
             if (!player.getAbilities().instabuild) {
@@ -96,7 +110,7 @@ public class DraftingTableBlockEntity extends SmartBlockEntity {
                     .withStyle(ChatFormatting.RED), true);
                 return;
             }
-            out = CircuitCardItem.make(d);
+            out = d.isDie() ? CustomChipItem.make(d, 1) : CircuitCardItem.make(d);
         } else {
             // one film per copper layer: the mask is the set of them, registered together
             int films = d.layers();
@@ -118,7 +132,7 @@ public class DraftingTableBlockEntity extends SmartBlockEntity {
         }
         level.playSound(null, worldPosition, SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, SoundSource.BLOCKS, 1, 1);
         player.displayClientMessage(Component.translatable(out.getItem() instanceof CircuitCardItem
-            ? "voltaic.drafting.printed" : "voltaic.drafting.plotted").withStyle(ChatFormatting.GREEN), true);
+            ? "voltaic.drafting.printed" : out.getItem() instanceof CustomChipItem ? "voltaic.drafting.printed_chip" : "voltaic.drafting.plotted").withStyle(ChatFormatting.GREEN), true);
     }
 
     private static void take(Inventory inv, Item item, int count) {
@@ -136,6 +150,7 @@ public class DraftingTableBlockEntity extends SmartBlockEntity {
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
         tag.putString("Design", design);
+        tag.putString("Other", other);
     }
 
     @Override
@@ -143,6 +158,9 @@ public class DraftingTableBlockEntity extends SmartBlockEntity {
         super.read(tag, registries, clientPacket);
         if (tag.contains("Design")) {
             design = tag.getString("Design");
+        }
+        if (tag.contains("Other")) {
+            other = tag.getString("Other");
         }
     }
 }

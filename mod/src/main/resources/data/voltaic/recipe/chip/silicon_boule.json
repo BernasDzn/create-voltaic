@@ -1,0 +1,26 @@
+{
+  "type": "create:mixing",
+  "heat_requirement": "heated",
+  "ingredients": [
+    {
+      "item": "voltaic:raw_silicon"
+    },
+    {
+      "item": "voltaic:raw_silicon"
+    },
+    {
+      "item": "voltaic:raw_silicon"
+    },
+    {
+      "item": "voltaic:raw_silicon"
+    },
+    {
+      "item": "minecraft:redstone"
+    }
+  ],
+  "results": [
+    {
+      "id": "voltaic:silicon_boule"
+    }
+  ]
+}

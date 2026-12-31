@@ -24,6 +24,7 @@ import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Pin;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.PinKind;
+import io.github.bernasdzn.voltaic.solver.board.ChipDesign;
 import io.github.bernasdzn.voltaic.solver.board.Copper;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -63,7 +64,7 @@ final class Drawing {
     /** The copper layer being drawn on: 0 is the top, {@code layers - 1} the bottom. */
     private int layer;
     /** Points with a hole through the board (leads, pins, vias, ties). */
-    private boolean[] holes = new boolean[BoardDesign.WIDTH * BoardDesign.HEIGHT];
+    private boolean[] holes = {};
 
     /** Earlier drawings (in the design's text form), the latest first, and those undone. */
     private final Deque<String> undo = new ArrayDeque<>();
@@ -239,10 +240,12 @@ final class Drawing {
 
     /** An empty design with this one's name, supply, layers and planes. */
     private BoardDesign blankLike() {
-        BoardDesign d = new BoardDesign();
+        BoardDesign d = design.isDie() ? BoardDesign.forChip() : new BoardDesign();
         d.setName(design.name());
         d.setSupplyVoltage(design.supplyVoltage());
-        d.setLayers(design.layers());
+        if (!d.isDie()) {
+            d.setLayers(design.layers());
+        }
         for (int l = 0; l < design.layers(); l++) {
             if (design.isPlane(l)) {
                 d.setPlane(l, true);
@@ -286,6 +289,22 @@ final class Drawing {
     void add(Part p) {
         design.addPart(p);
         rebuild();
+    }
+
+    /** Puts the chip {@code to} (its text) in place of every {@code from}. Returns whether they all fit. */
+    boolean renew(String from, String to) {
+        Kind kind = ChipDesign.of(to).kind();
+        List<Part> parts = new ArrayList<>(design.parts());
+        parts.replaceAll(p -> p.kind().isCustom() && p.text().equals(from) ? new Part(kind, p.x(), p.y(), p.dir(), p.value(), p.layer(), to) : p);
+        if (!parts.stream().allMatch(design::holds)) {
+            return false;
+        }
+        BoardDesign d = blankLike();
+        parts.forEach(d::addPart);
+        design.pins().forEach(d::addPin);
+        design = d;
+        rebuild();
+        return true;
     }
 
     void remove(Part p) {
@@ -367,7 +386,7 @@ final class Drawing {
             return false;
         }
         trace(x0, y0, x1, y1);
-        if (!holes[y1 * BoardDesign.WIDTH + x1]) {
+        if (!holes[y1 * design.size() + x1]) {
             design.addPart(new Part(Kind.VIA, x1, y1, 0, 0));
         }
         layer = next;
@@ -407,8 +426,8 @@ final class Drawing {
         Pin there = design.pinAt(x, y);
         if (there != null && there.kind() == kind) {
             design.removePin(there);
-        } else {
-            design.addPin(new Pin(kind, 0, x, y));
+        } else if (design.addPin(new Pin(kind, 0, x, y)) == null) {
+            refused.accept(Component.translatable("voltaic.drafting.too_many_pins", design.maxPins()));
         }
         rebuild();
     }

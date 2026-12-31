@@ -13,6 +13,11 @@
     "voltaic:exposed_core",
     "voltaic:developed_core",
     "voltaic:etched_core",
-    "voltaic:inner_core"
+    "voltaic:inner_core",
+    "voltaic:etched_wafer",
+    "voltaic:doped_wafer",
+    "voltaic:chip_wafer",
+    "voltaic:chip_die",
+    "voltaic:custom_chip"
   ]
 }

@@ -1,0 +1,19 @@
+{
+  "type": "voltaic:electrolysis",
+  "charge": 2300,
+  "ingredients": [
+    {
+      "item": "voltaic:doped_wafer"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "voltaic:plating_bath",
+      "amount": 50
+    }
+  ],
+  "results": [
+    {
+      "id": "voltaic:chip_wafer"
+    }
+  ]
+}

@@ -27,7 +27,7 @@ import io.github.bernasdzn.voltaic.client.gui.PanelScreen;
 import io.github.bernasdzn.voltaic.client.gui.Scroll;
 import io.github.bernasdzn.voltaic.client.gui.Spot;
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
-import io.github.bernasdzn.voltaic.content.board.CircuitCardItem;
+import io.github.bernasdzn.voltaic.content.board.CustomChipItem;
 import io.github.bernasdzn.voltaic.content.board.DraftingTableBlockEntity;
 import io.github.bernasdzn.voltaic.content.creative.CreativeParam;
 import io.github.bernasdzn.voltaic.network.DraftingTablePayload;
@@ -37,10 +37,12 @@ import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Part;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Pin;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.PinKind;
+import io.github.bernasdzn.voltaic.solver.board.ChipDesign;
 import io.github.bernasdzn.voltaic.solver.board.Copper;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -52,6 +54,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -66,11 +69,13 @@ import org.lwjgl.glfw.GLFW;
  * leads on a point (scroll or R to turn them), pins on points. The other mouse button removes. The
  * circuit runs live while it is drawn: nets are tinted by voltage (green above ground, red below)
  * and dots crawl along parts with their current.
+ *
+ * <p>A second sheet lies under the first, for what is etched on a chip of one's own. A chip that is drawn there is a part
+ * for the board: it is among the drawers at once, and as an item once it is made.
  */
 public class DraftingTableScreen extends PanelScreen {
     /** The sheet is drawn in pixels of its own, twelve to a square. */
     private static final int CELL = 12;
-    private static final int SHEET = BoardDesign.WIDTH * CELL;
     private static final int RULE = 9;
     private static final int STRIP = 20;
     /** The drafting machine's hairlines, and the ring round the point they cross at. */
@@ -97,13 +102,22 @@ public class DraftingTableScreen extends PanelScreen {
         if (k == Kind.POT || k == Kind.JUMPER) {
             return false;
         }
-        return k.isTransistor() || new Part(k, 8, 8, 0, k.defaultValue).terminals().length != 2;
+        return k.isTransistor() || k.isCell() || new Part(k, 8, 8, 0, k.defaultValue).terminals().length != 2;
     }
 
     private final BlockPos pos;
     private final boolean creative;
-    private final Drawing drawing;
+    private Drawing drawing;
+    /** The sheet beneath: the chip's while a board is drawn, the board's while a chip is. */
+    private Drawing beneath;
+    /** What the table has on top, as it was last sent there. */
     private String savedText;
+    /** The player's own chips there are to put down, by their text. */
+    private Map<String, Tool> chips = Map.of();
+    /** The chip on the sheet as {@link #chipText} has it, for its size and its leads. */
+    @Nullable
+    private ChipDesign chip;
+    private String chipText = "";
     private Tool tool = Tool.WIRE;
     private int rotation;
     /** Show only the active layer's copper, not the others dimmed beneath it. */
@@ -150,23 +164,104 @@ public class DraftingTableScreen extends PanelScreen {
     private boolean noteBad;
     private double noteUntil;
 
-    public static void open(BlockPos pos, String designText, boolean creative) {
-        Minecraft.getInstance().setScreen(new DraftingTableScreen(pos, designText, creative));
+    /** @param otherText the sheet beneath */
+    public static void open(BlockPos pos, String designText, String otherText, boolean creative) {
+        Minecraft.getInstance().setScreen(new DraftingTableScreen(pos, designText, otherText, creative));
     }
 
-    protected DraftingTableScreen(BlockPos pos, String designText, boolean creative) {
+    protected DraftingTableScreen(BlockPos pos, String designText, String otherText, boolean creative) {
         super(Component.translatable(creative ? "block.voltaic.creative_pcb_table" : "block.voltaic.drafting_table"),
             creative ? Front.VIOLET : Front.WOOD);
         this.pos = pos;
         this.creative = creative;
-        BoardDesign d;
-        try {
-            d = BoardDesign.decode(designText);
-        } catch (IllegalArgumentException e) {
-            d = new BoardDesign();
-        }
+        BoardDesign d = read(designText, null);
         savedText = designText;
         drawing = new Drawing(d, text -> note(text, true));
+        beneath = new Drawing(read(otherText, !d.isDie()), text -> note(text, true));
+        lookForChips();
+    }
+
+    private static BoardDesign read(String text, @Nullable Boolean die) {
+        try {
+            BoardDesign d = BoardDesign.decode(text);
+            if (die == null || d.isDie() == die) {
+                return d;
+            }
+        } catch (IllegalArgumentException e) {
+            // an empty sheet, then
+        }
+        return die != null && die ? BoardDesign.forChip() : new BoardDesign();
+    }
+
+    /** Fills the drawer of the player's own chips: the one on the sheet beneath, those in their pockets, and those they saved. */
+    private void lookForChips() {
+        Map<String, Tool> found = new LinkedHashMap<>();
+        java.util.function.Consumer<BoardDesign> add = d -> {
+            if (d != null && d.isDie() && !d.parts().isEmpty()) {
+                String text = ChipDesign.pack(d);
+                ChipDesign c = ChipDesign.of(text);
+                if (c != null && c.isSound()) {
+                    found.computeIfAbsent(text, t -> new Tool(c, t));
+                }
+            }
+        };
+        if (!design().isDie()) {
+            add.accept(beneath.design());
+        }
+        Player player = Minecraft.getInstance().player;
+        if (player != null) {
+            for (ItemStack stack : player.getInventory().items) {
+                String text = CustomChipItem.text(stack);
+                if (text != null) {
+                    found.computeIfAbsent(text, t -> new Tool(ChipDesign.of(t), t));
+                }
+            }
+        }
+        LayoutLibrary.chips().forEach(add);
+        chips = found;
+    }
+
+    /** Turns to the other sheet: from the board to the chip, or back. */
+    private void turnSheet() {
+        stopTyping(true);
+        String top = design().encode();
+        if (!top.equals(savedText)) {
+            send(false);
+        }
+        Drawing on = drawing;
+        drawing = beneath;
+        beneath = on;
+        send(false); // so that the table shows this one from now on
+        dragX = dragY = moveFromX = moveFromY = -1;
+        movingPart = null;
+        movingPin = null;
+        turning = null;
+        pick(null);
+        drawers.top();
+        pinScroll.top();
+        lookForChips();
+    }
+
+    /** Turns to the sheet of chips, or of boards. */
+    private void turnTo(boolean die) {
+        if (design().isDie() != die) {
+            turnSheet();
+        }
+    }
+
+    /** The chip on the sheet, as far as it is drawn. */
+    private ChipDesign chip() {
+        String now = design().encode();
+        if (chip == null || !now.equals(chipText)) {
+            chip = ChipDesign.sheet(design());
+            chipText = now;
+        }
+        return chip;
+    }
+
+    /** The sheet's width in pixels of its own. */
+    private int wide() {
+        return design().size() * CELL;
     }
 
     @Override
@@ -226,6 +321,7 @@ public class DraftingTableScreen extends PanelScreen {
             String file = LayoutLibrary.fileName(design().name());
             note(Component.translatable(replaced ? "voltaic.drafting.updated" : "voltaic.drafting.saved",
                 file.substring(0, file.length() - LayoutLibrary.EXTENSION.length())), false);
+            lookForChips();
         } catch (IOException | RuntimeException e) {
             note(Component.translatable("voltaic.drafting.save_failed"), true);
         }
@@ -237,6 +333,7 @@ public class DraftingTableScreen extends PanelScreen {
             note(Component.translatable("voltaic.drafting.load_too_big"), true);
             return;
         }
+        turnTo(loaded.isDie());
         drawing.load(loaded);
         pick(null);
         note(Component.translatable("voltaic.drafting.loaded"), false);
@@ -264,9 +361,9 @@ public class DraftingTableScreen extends PanelScreen {
         front(x, y, w, h, title);
 
         // the sheet takes as many whole window pixels to each of its own as there is room for
-        double most = Math.min((bottom - top - RULE - 5 - STRIP) / (double) SHEET, (right - left - 160 - 34 - RULE - 140) / (double) SHEET);
-        k = Math.max(1, Math.floor(most * scale + 0.001) / scale);
-        int size = (int) Math.round(SHEET * k);
+        double most = Math.min((bottom - top - RULE - 5 - STRIP) / (double) wide(), (right - left - 160 - 34 - RULE - 140) / (double) wide());
+        k = Math.max(design().isDie() ? 1.0 / scale : 1, Math.floor(most * scale + 0.001) / scale);
+        int size = (int) Math.round(wide() * k);
         int spare = right - left - 34 - RULE - size;
         int listWide = Math.min(190, spare * 52 / 100), sideX = left + listWide + 34 + RULE + size;
         bx = left + listWide + 28 + RULE;
@@ -288,6 +385,13 @@ public class DraftingTableScreen extends PanelScreen {
             s -> setSupply(typed(s)), n -> setSupply(CreativeParam.ladder(volts, n)));
         tip(sx, y + RAIL + 3, 52, 16, supply, Component.translatable("voltaic.drafting.supply.tip"));
 
+        for (int i = 0; i < 2; i++) {
+            boolean die = i == 1;
+            String what = die ? "chip" : "board";
+            new Key(this, "sheet_" + what, sideX + i * 47, y + RAIL + 2, 46, 17).label(Component.translatable("voltaic.drafting.sheet." + what))
+                .on(design().isDie() == die).tip(Component.translatable("voltaic.drafting.sheet." + what),
+                    Component.translatable("voltaic.drafting.sheet." + what + ".tip")).press(() -> turnTo(die));
+        }
         palette(left, top, listWide, bottom - top);
         tools(left + listWide + 5, top);
         sheet(size);
@@ -322,20 +426,26 @@ public class DraftingTableScreen extends PanelScreen {
 
     /** Whether the table offers a tool for this design: vias need two layers, plane ties a plane. */
     private boolean offered(Tool t) {
-        return t == Tool.VIA ? design().layers() > 1 : t != Tool.TIE || design().planeMask() != 0;
+        if (t.pin == PinKind.AERIAL || t.pin == PinKind.EARTH) {
+            return !design().isDie();
+        }
+        return (t.kind == null || design().takes(t.kind)) && (t == Tool.VIA ? design().layers() > 1 : t != Tool.TIE || design().planeMask() != 0);
     }
 
     private List<Object> rows() {
         String q = search.trim().toLowerCase(Locale.ROOT);
         List<Object> rows = new ArrayList<>();
         List<String> order = new ArrayList<>(Tool.CATEGORIES);
-        for (Tool t : Tool.ALL) {
+        List<Tool> all = new ArrayList<>(Tool.ALL);
+        all.addAll(chips.values());
+        all.removeIf(t -> !offered(t));
+        for (Tool t : all) {
             if (!order.contains(t.category) && !t.category.equals("tools")) {
                 order.add(order.size() - 1, t.category);
             }
         }
         for (String cat : order) {
-            List<Tool> in = Tool.ALL.stream().filter(t -> t.category.equals(cat) && t.matches(q)).toList();
+            List<Tool> in = all.stream().filter(t -> t.category.equals(cat) && t.matches(q)).toList();
             if (!in.isEmpty()) {
                 rows.add(new Heading(cat, in.size()));
                 if (!q.isEmpty() || !FOLDED.contains(cat)) {
@@ -412,6 +522,8 @@ public class DraftingTableScreen extends PanelScreen {
         }
         if (t.pin != null) {
             tag(t.pin, "", x + 6, y + 5);
+        } else if (t.kind.isCell()) {
+            PartSymbols.cellIcon(c.g, t.kind, x + 3, y + 1, 18);
         } else if (!t.icon.isEmpty()) {
             c.item(t.icon, x + 4, y + 2);
         } else {
@@ -421,7 +533,7 @@ public class DraftingTableScreen extends PanelScreen {
         boolean chip = t.kind != null && t.kind.isIntegrated();
         c.text(c.fit(Component.literal(t.plainName()), w - 27), x + 25, y + (chip ? 2 : 6), colour);
         if (chip) {
-            c.text(t.kind.marking(), x + 25, y + 11, Ink.FAINT);
+            c.text(t.kind.isCustom() ? Component.translatable("voltaic.drafting.chip_leads", t.kind.leads()).getString() : t.kind.marking(), x + 25, y + 11, Ink.FAINT);
         }
         if (!t.icon.isEmpty()) {
             tip(x, y, w, 21, t.icon);
@@ -430,14 +542,7 @@ public class DraftingTableScreen extends PanelScreen {
 
     /** A pin's tag as it is on the sheet. */
     private void tag(PinKind kind, String number, int x, int y) {
-        int bg = switch (kind) {
-            case VCC -> 0xFFB03020;
-            case GND -> 0xFF303030;
-            case IN -> 0xFF2060A0;
-            case OUT -> 0xFFA07020;
-            case AERIAL -> 0xFFA85A2A;
-            case EARTH -> 0xFF2F7A3A;
-        };
+        int bg = padColour(kind);
         String letter = switch (kind) {
             case VCC -> "+";
             case GND -> "G";
@@ -505,11 +610,11 @@ public class DraftingTableScreen extends PanelScreen {
         BoardDesign d = design();
         BoardPainter painter = painter(d, drawing.nets());
         c.g.drawManaged(() -> {
-            painter.paper(0, 0, BoardDesign.WIDTH - 1, BoardDesign.HEIGHT - 1);
+            painter.paper(0, 0, d.size() - 1, d.size() - 1);
             if (active) {
                 int x = at(pointAt(px)), y = at(pointAt(py));
-                Nib.line(c.g, 0, y, SHEET - 1, y, 1, HAIR);
-                Nib.line(c.g, x, 0, x, SHEET - 1, 1, HAIR);
+                Nib.line(c.g, 0, y, wide() - 1, y, 1, HAIR);
+                Nib.line(c.g, x, 0, x, wide() - 1, 1, HAIR);
             }
             painter.copper(solo, active ? pointedNet() : -1);
             painter.parts();
@@ -528,7 +633,7 @@ public class DraftingTableScreen extends PanelScreen {
         c.g.pose().popPose();
         c.unclip();
         if (d.parts().isEmpty() && d.pins().isEmpty() && !held("sheet")) {
-            List<FormattedCharSequence> lines = c.wrap(Component.translatable("voltaic.drafting.hint"), size - 50);
+            List<FormattedCharSequence> lines = c.wrap(Component.translatable(d.isDie() ? "voltaic.drafting.hint_chip" : "voltaic.drafting.hint"), size - 50);
             for (int i = 0; i < lines.size(); i++) {
                 c.text(lines.get(i), bx + (size - c.font.width(lines.get(i))) / 2, by + size / 2 - lines.size() * 6 + i * 12, CHALK);
             }
@@ -545,7 +650,7 @@ public class DraftingTableScreen extends PanelScreen {
         c.fill(bx - RULE, by - RULE, RULE, RULE, 0xFFB07F4B);
         c.fill(bx - RULE, by - RULE, RULE, 1, 0xFFF4D078);
         c.sprite("screw_brass_0", bx - RULE + 2, by - RULE + 2, 6, 6);
-        for (int i = 0; i < BoardDesign.WIDTH; i++) {
+        for (int i = 0; i < design().size(); i++) {
             int m = (int) Math.round((i + 0.5) * CELL * k), len = i % 4 == 0 ? 5 : 3;
             c.fill(bx + m, by - 1 - len, 1, len, 0xFF5E2C1C);
             c.fill(bx - 1 - len, by + m, len, 1, 0xFF5E2C1C);
@@ -573,8 +678,8 @@ public class DraftingTableScreen extends PanelScreen {
     }
 
     /** The point a place on the sheet belongs to, the nearest on the board. */
-    private static int pointAt(double p) {
-        return Mth.clamp((int) Math.floor(p / CELL), 0, BoardDesign.WIDTH - 1);
+    private int pointAt(double p) {
+        return Mth.clamp((int) Math.floor(p / CELL), 0, design().size() - 1);
     }
 
     private void brackets(int[] b, int colour) {
@@ -625,9 +730,9 @@ public class DraftingTableScreen extends PanelScreen {
             }
             laid = dragged(to[0], to[1]);
         } else if (tool.kind != null && placedByClick(tool.kind) && !tool.kind.isHole()) {
-            laid = new Part(tool.kind, x, y, rotation, tool.kind.defaultValue);
+            laid = tool.part(design(), x, y, rotation);
         }
-        if (laid != null && BoardDesign.fits(laid)) {
+        if (laid != null && design().holds(laid)) {
             c.g.flush();
             c.g.setColor(1, 1, 1, 0.6f);
             new BoardPainter(c.g, design(), null, 0, 0, CELL, 0, drawing.time(), p -> false).part(laid, 0);
@@ -648,7 +753,7 @@ public class DraftingTableScreen extends PanelScreen {
         if (dir < 0 || tool.kind == null) {
             return null;
         }
-        double value = tool == Tool.JUMPER ? Mth.clamp(Math.abs(x - dragX) + Math.abs(y - dragY), 2, 5) : tool.kind.defaultValue;
+        double value = tool == Tool.JUMPER ? Mth.clamp(Math.abs(x - dragX) + Math.abs(y - dragY), 2, 5) : design().defaultValue(tool.kind);
         return new Part(tool.kind, dragX, dragY, dir, value);
     }
 
@@ -685,7 +790,7 @@ public class DraftingTableScreen extends PanelScreen {
             String lead = leadUnder(p, x, y);
             lines.add(Component.literal(PartSymbols.describe(p, index, null, labelKeyOf(p.kind())) + (lead == null ? "" : "  " + lead)));
             colours.add(Ink.CREAM);
-            if (live != null && index >= 0 && p.kind() != Kind.LABEL) {
+            if (live != null && index >= 0 && p.kind() != Kind.LABEL && (live.partFailed(index) || !p.kind().isCell() && !p.kind().isCustom())) {
                 boolean failed = live.partFailed(index);
                 lines.add(failed ? Component.translatable("voltaic.drafting.failed")
                     : Component.literal(CreativeParam.si(Math.abs(live.partCurrent(index)), "A")));
@@ -750,6 +855,9 @@ public class DraftingTableScreen extends PanelScreen {
         } else if (drawing.melted()) {
             text = Component.translatable("voltaic.drafting.melted_status");
             lamp = "red";
+        } else if (live != null && live.chipFailed()) {
+            text = Component.translatable("voltaic.drafting.chip_burnt");
+            lamp = "red";
         } else {
             boolean slow = drawing.speed() < 0.95;
             text = Component.translatable(slow ? "voltaic.drafting.slow" : "voltaic.drafting.live");
@@ -770,7 +878,7 @@ public class DraftingTableScreen extends PanelScreen {
         int ww = 64, at = x + w - 2 * ww - 3, wy = y + (h - 16) / 2;
         reading(at, wy, ww, 16, CreativeParam.si(amps, "A"), false, Ink.AMPS);
         tip(at, wy, ww, 16, Component.translatable("voltaic.drafting.supply_current"), null);
-        reading(at + ww + 3, wy, ww, 16, CreativeParam.si(amps * design().supplyVoltage(), "W"), false, Ink.WATTS);
+        reading(at + ww + 3, wy, ww, 16, CreativeParam.si(design().isDie() ? live.chipWatts() : amps * design().supplyVoltage(), "W"), false, Ink.WATTS);
         tip(at + ww + 3, wy, ww, 16, Component.translatable("voltaic.drafting.supply_power"), null);
         Copper.Segment hot = live.copper() == null ? null : live.copper().hottest();
         if (hot != null && hot.temperature() >= 40) {
@@ -784,11 +892,19 @@ public class DraftingTableScreen extends PanelScreen {
 
     private void side(int x, int y, int w, int h) {
         int layersHigh = design().layers() > 1 ? 45 : 25;
-        layers(x, y, w, layersHigh);
+        if (design().isDie()) {
+            metals(x, y, w, layersHigh);
+        } else {
+            layers(x, y, w, layersHigh);
+        }
         int plot = 22, costHigh = 62, pickedHigh = 72;
         pins(x, y + layersHigh + 4, w, h - layersHigh - costHigh - pickedHigh - plot - 16);
         picked(x, y + h - plot - costHigh - pickedHigh - 8, w, pickedHigh);
-        takes(x, y + h - plot - costHigh - 4, w, costHigh);
+        if (design().isDie()) {
+            leads(x, y + h - plot - costHigh - 4, w, costHigh);
+        } else {
+            takes(x, y + h - plot - costHigh - 4, w, costHigh);
+        }
         plot(x, y + h - plot, w, plot);
     }
 
@@ -830,9 +946,82 @@ public class DraftingTableScreen extends PanelScreen {
         }
     }
 
+    /** A chip's two metals, how much is on it, and how many of it a wafer makes. */
+    private void metals(int x, int y, int w, int h) {
+        group(x, y, w, h);
+        write(Component.translatable("voltaic.drafting.metals"), x + 6, y + 8);
+        int at = x + w - 4 - 3 * 21;
+        for (int l = 0; l < 2; l++) {
+            int layer = l;
+            new Key(this, "layer" + l, at, y + 4, 20, 17).label(String.valueOf(l + 1)).cap(BoardPainter.layerColor(design(), l)).on(l == drawing.layer())
+                .tip(Component.translatable("voltaic.drafting.metal", l + 1), Component.translatable("voltaic.drafting.metal.tip", l + 1))
+                .press(() -> drawing.layer(layer));
+            at += 21;
+        }
+        new Key(this, "solo", at, y + 4, 20, 17).icon(solo ? "eye_off" : "eye").on(solo)
+            .tip(Component.translatable("voltaic.drafting.solo"), Component.translatable("voltaic.drafting.solo.tip")).press(() -> solo = !solo);
+        ChipDesign chip = chip();
+        boolean big = chip.isTooBig();
+        Component fets = Component.translatable("voltaic.drafting.transistors", String.format(Locale.ROOT, "%,d", chip.transistors()));
+        Component dies = Component.translatable("voltaic.drafting.per_wafer", chip.diesPerWafer());
+        c.text(fets, x + 6, y + 24, big ? Ink.BAD : front.faint);
+        c.text(dies, x + 6, y + 34, front.faint);
+        tip(x + 4, y + 23, w - 8, 20, fets, Component.translatable("voltaic.drafting.transistors.tip",
+            String.format(Locale.ROOT, "%,d", ChipDesign.MOST_TRANSISTORS)));
+    }
+
+    /** The package the chip goes into, seen from above: which pad is on which lead. */
+    private void leads(int x, int y, int w, int h) {
+        group(x, y, w, h);
+        ChipDesign chip = chip();
+        List<Pin> pads = design().pins();
+        int[] on = chip.padOfLead();
+        String[] names = chip.leadNames();
+        int half = on.length / 2, step = Math.min(14, (w - 12) / half), long0 = step * half;
+        write(Component.translatable("voltaic.drafting.package", on.length), x + 6, y + 4);
+        int left = x + (w - long0) / 2, top = y + 25, deep = 18;
+        c.fill(left - 1, top, long0 + 2, deep, 0xFF0C0C10);
+        c.fill(left, top + 1, long0, deep - 2, 0xFF26262E);
+        c.fill(left, top + 1, long0, 1, 0xFF3A3A44);
+        c.fill(left, top + deep / 2 - 2, 2, 4, 0xFF0C0C10); // the notch
+        String name = design().name().isBlank() ? "" : design().name();
+        FormattedCharSequence printed = c.fit(Component.literal(name), long0 - 8);
+        c.text(printed, left + (long0 - c.font.width(printed)) / 2 + 1, top + 5, 0xFFB8B8C0);
+        for (int i = 0; i < on.length; i++) {
+            boolean low = i < half;
+            int lx = left + (low ? i : on.length - 1 - i) * step + step / 2 - 2, ly = low ? top + deep : top - 7;
+            Pin pad = on[i] < 0 || on[i] >= pads.size() ? null : pads.get(on[i]);
+            boolean lit = pad != null && (pad.equals(selectedPin) || pad.equals(pointedPin));
+            c.fill(lx, ly, 5, 7, pad == null ? 0xFF6A6E72 : lit ? 0xFFFFD040 : 0xFFD6DADF);
+            if (pad != null) {
+                c.fill(lx + 1, ly + (low ? 3 : 1), 3, 3, padColour(pad.kind()));
+                Spot s = spot("lead" + i, lx - 2, ly - 1, step, 9).press(() -> {
+                    pick(null);
+                    selectedPin = pad;
+                });
+                if (s.hot) {
+                    pointedPin = pad;
+                }
+            }
+            tip(lx - 2, ly - 1, step, 9, Component.translatable("voltaic.drafting.lead", i + 1,
+                pad == null ? Component.translatable("voltaic.drafting.lead_free") : Component.literal(names[i])), null);
+        }
+    }
+
+    private static int padColour(PinKind kind) {
+        return switch (kind) {
+            case VCC -> 0xFFB03020;
+            case GND -> 0xFF303030;
+            case IN -> 0xFF2060A0;
+            case OUT -> 0xFFA07020;
+            case AERIAL -> 0xFFA85A2A;
+            case EARTH -> 0xFF2F7A3A;
+        };
+    }
+
     private void pins(int x, int y, int w, int h) {
         group(x, y, w, h);
-        write(Component.translatable("voltaic.drafting.pins"), x + 6, y + 4);
+        write(Component.translatable(design().isDie() ? "voltaic.drafting.pads" : "voltaic.drafting.pins"), x + 6, y + 4);
         List<Pin> pins = design().pins();
         pointedPin = null;
         if (pins.isEmpty()) {
@@ -902,11 +1091,13 @@ public class DraftingTableScreen extends PanelScreen {
     }
 
     private void pickedPart(Part p, int x, int y, int w, int h) {
-        Tool t = Tool.of(p.kind());
+        Tool t = Tool.of(p);
         c.sprite("drawer", x + 5, y + 5, 20, 20);
         if (!t.icon.isEmpty()) {
             c.item(t.icon, x + 7, y + 7);
             tip(x + 5, y + 5, 20, 20, t.icon);
+        } else if (p.kind().isCell()) {
+            PartSymbols.cellIcon(c.g, p.kind(), x + 6, y + 6, 18);
         }
         List<FormattedCharSequence> name = c.wrap(Component.literal(t.plainName()), w - 34);
         for (int i = 0; i < Math.min(2, name.size()); i++) {
@@ -924,6 +1115,18 @@ public class DraftingTableScreen extends PanelScreen {
             Component label = Component.translatable("voltaic.drafting.program");
             new Key(this, "program", x + 5, ry, w - 10, 17).icon("code").label(label).cream()
                 .tip(label, Component.translatable("voltaic.drafting.program.tip")).press(() -> program(p));
+        } else if (kind.isCustom()) {
+            Component open = Component.translatable("voltaic.drafting.open_chip");
+            new Key(this, "openchip", x + 5, ry, w - 32, 17).icon("trace").label(open).cream()
+                .tip(open, Component.translatable("voltaic.drafting.open_chip.tip")).press(() -> openChip(p));
+            String newer = newer(p);
+            new Key(this, "renew", x + w - 24, ry, 20, 17).icon("reset").works(newer != null)
+                .tip(Component.translatable("voltaic.drafting.renew_chip"), Component.translatable("voltaic.drafting.renew_chip.tip")).press(() -> {
+                    if (!drawing.renew(p.text(), newer)) {
+                        note(Component.translatable("voltaic.drafting.renew_no_room"), true);
+                    }
+                    pick(null);
+                });
         } else if (kind.hasText()) {
             field("text", x + 5, ry, w - 10, 16, p.text(), PartSymbols.valueNote(p), true, s -> {
                 if (selected != null && selected.kind().hasText()) {
@@ -935,29 +1138,53 @@ public class DraftingTableScreen extends PanelScreen {
                 s -> {
                     double v = typed(s);
                     if (selected != null && selected.kind().hasValue() && !Double.isNaN(v)) {
-                        change(selected, selected.withValue(selected.kind().clampValue(v)));
+                        change(selected, selected.withValue(design().clampValue(selected.kind(), v)));
                     }
-                }, n -> change(p, p.withValue(kind.clampValue(CreativeParam.ladder(p.value(), n)))));
+                }, n -> change(p, p.withValue(design().clampValue(kind, CreativeParam.ladder(p.value(), n)))));
             tip(x + 5, ry, w - 10, 16, Component.translatable("voltaic.drafting.value"), Component.translatable("voltaic.drafting.value.tip",
-                engineering(kind.minValue, kind.unit), engineering(kind.maxValue, kind.unit)));
+                engineering(design().clampValue(kind, kind.minValue), kind.unit), engineering(design().clampValue(kind, kind.maxValue), kind.unit)));
         } else if (kind.isIntegrated()) {
             c.text(kind.marking(), x + 7, ry + 4, front.faint);
         }
         int ky = y + h - 21;
         Board live = drawing.live();
         int index = design().parts().indexOf(p);
-        if (live != null && index >= 0 && kind != Kind.LABEL && !kind.isTrace() && !kind.isHole()) {
+        if (live != null && index >= 0 && kind != Kind.LABEL && !kind.isTrace() && !kind.isHole() && !kind.isCell() && !kind.isCustom()) {
             String amps = CreativeParam.si(Math.abs(live.partCurrent(index)), "A");
             reading(x + 5, ky + 1, w - 52, 16, amps, false, Ink.AMPS);
             tip(x + 5, ky + 1, w - 52, 16, Component.translatable("voltaic.drafting.part_current"), null);
         }
         Part turned = p.turned();
-        new Key(this, "turn", x + w - 45, ky, 20, 17).icon("reset").works(BoardDesign.fits(turned) && !kind.isHole())
+        new Key(this, "turn", x + w - 45, ky, 20, 17).icon("reset").works(design().holds(turned) && !kind.isHole())
             .tip(Component.translatable("voltaic.drafting.turn"), null).press(() -> change(p, turned));
         new Key(this, "remove", x + w - 24, ky, 20, 17).icon("clear").tip(Component.translatable("voltaic.drafting.remove"), null).press(() -> {
             drawing.remove(p);
             pick(null);
         });
+    }
+
+    /** Puts the sheet of a chip that is on this one on the table for chips. */
+    private void openChip(Part p) {
+        ChipDesign chip = ChipDesign.of(p.text());
+        if (chip != null) {
+            loadLayout(chip.design());
+            note(Component.translatable("voltaic.drafting.chip_opened"), false);
+        }
+    }
+
+    /** The chip that has the name of {@code p} now, if it isn't the same any more: the one on the sheet beneath, or else a saved one. */
+    @Nullable
+    private String newer(Part p) {
+        ChipDesign was = ChipDesign.of(p.text());
+        if (was == null || was.name().isBlank()) {
+            return null;
+        }
+        for (Tool t : chips.values()) { // (the sheet beneath is first)
+            if (ChipDesign.of(t.text).name().equals(was.name())) {
+                return t.text.equals(p.text()) ? null : t.text;
+            }
+        }
+        return null;
     }
 
     /** Opens the program of a microcontroller on the sheet; it runs on there while one writes. */
@@ -1020,7 +1247,7 @@ public class DraftingTableScreen extends PanelScreen {
             c.text(holes, x + w - 6 - hw, y + 4, front.faint);
             tip(x + w - 6 - hw, y + 3, hw, 10, Component.translatable("voltaic.drafting.fab", d.layers(), drawing.holeCount(), vias), null);
         }
-        List<Map.Entry<Kind, Integer>> bom = List.copyOf(CircuitCardItem.billOfMaterials(d).entrySet());
+        List<CustomChipItem.Need> bom = CustomChipItem.needs(d);
         int across = (w - 8) / 21, room = across * 2;
         for (int i = 0; i < Math.min(bom.size(), room); i++) {
             int ix = x + 4 + i % across * 21, iy = y + 15 + i / across * 22;
@@ -1030,8 +1257,8 @@ public class DraftingTableScreen extends PanelScreen {
                 c.text(more, ix + 10 - c.font.width(more) / 2, iy + 6, Ink.CREAM);
                 continue;
             }
-            ItemStack stack = Tool.of(bom.get(i).getKey()).icon;
-            count(stack, ix + 2, iy + 2, bom.get(i).getValue());
+            ItemStack stack = bom.get(i).stack();
+            count(stack, ix + 2, iy + 2, bom.get(i).count());
             tip(ix, iy, 20, 20, stack);
         }
     }
@@ -1059,9 +1286,9 @@ public class DraftingTableScreen extends PanelScreen {
             }
             kx = x + 45;
         }
-        Component name = Component.translatable(creative ? "voltaic.drafting.print" : "voltaic.drafting.plot");
+        Component name = Component.translatable(creative ? design().isDie() ? "voltaic.drafting.print_chip" : "voltaic.drafting.print" : "voltaic.drafting.plot");
         new Key(this, "print", kx, y, x + w - kx, h).icon("print").label(name).cream().works(!design().parts().isEmpty() || !design().pins().isEmpty())
-            .tip(name, Component.translatable(creative ? "voltaic.drafting.print.tip" : "voltaic.drafting.plot.tip")).press(() -> {
+            .tip(name, Component.translatable(creative ? design().isDie() ? "voltaic.drafting.print_chip.tip" : "voltaic.drafting.print.tip" : "voltaic.drafting.plot.tip")).press(() -> {
                 stopTyping(true);
                 send(true);
             });
@@ -1109,12 +1336,12 @@ public class DraftingTableScreen extends PanelScreen {
             Part there = bodyAt(x, y);
             if (there != null) {
                 Part turned = there.turned();
-                if (BoardDesign.fits(turned)) {
+                if (design().holds(turned)) {
                     change(there, turned);
                 }
                 return;
             }
-            lay(new Part(tool.kind, x, y, rotation, tool.kind.defaultValue));
+            lay(tool.part(design(), x, y, rotation));
         } else {
             dragX = x;
             dragY = y;
@@ -1122,7 +1349,7 @@ public class DraftingTableScreen extends PanelScreen {
     }
 
     private void lay(@Nullable Part p) {
-        if (p != null && BoardDesign.fits(p)) {
+        if (p != null && design().holds(p)) {
             drawing.add(p);
             pick(p);
         }
@@ -1168,7 +1395,7 @@ public class DraftingTableScreen extends PanelScreen {
             boolean step = t.length == 2 && Math.abs(t[1][0] - fromX) + Math.abs(t[1][1] - fromY) == 1;
             if (!step) {
                 lay(laid); // a part that spans more than one step (a gauge, a bulb, a fuse holder)
-            } else if (BoardDesign.fits(laid)) {
+            } else if (design().holds(laid)) {
                 drawing.addOnEdge(laid);
                 pick(laid);
             }
@@ -1177,9 +1404,9 @@ public class DraftingTableScreen extends PanelScreen {
 
     /** The part moved by (dx, dy), or null if it would leave the board. */
     @Nullable
-    private static Part shifted(Part p, int dx, int dy) {
+    private Part shifted(Part p, int dx, int dy) {
         Part q = new Part(p.kind(), p.x() + dx, p.y() + dy, p.dir(), p.value(), p.layer(), p.text());
-        return BoardDesign.fits(q) ? q : null;
+        return design().holds(q) ? q : null;
     }
 
     private void drop(int dx, int dy) {
@@ -1254,6 +1481,9 @@ public class DraftingTableScreen extends PanelScreen {
                 cx = (at(t[0][0]) + at(t[t.length - 1][0])) / 2.0;
                 cy = (at(t[0][1]) + at(t[t.length - 1][1])) / 2.0;
             }
+            if (p.kind().isCell()) {
+                continue; // (by its body, below)
+            }
             double d = Math.hypot(px - cx, py - cy);
             if (d < least) {
                 least = d;
@@ -1268,7 +1498,7 @@ public class DraftingTableScreen extends PanelScreen {
     @Nullable
     private Part chipAt(@Nullable Part other) {
         for (Part p : design().parts()) {
-            if (p.kind().leads() >= 6) {
+            if (p.kind().leads() >= 6 || p.kind().isCell()) {
                 double x0 = Double.MAX_VALUE, y0 = x0, x1 = -x0, y1 = -x0;
                 for (int[] t : p.terminals()) {
                     x0 = Math.min(x0, at(t[0]));
@@ -1277,6 +1507,13 @@ public class DraftingTableScreen extends PanelScreen {
                     y1 = Math.max(y1, at(t[1]));
                 }
                 double in = CELL * 0.3; // (past the leads themselves, where traces end)
+                if (p.kind().isCell()) {
+                    boolean flat = (p.dir() & 1) == 0;
+                    if (px >= x0 + (flat ? in : -5) && px <= x1 - (flat ? in : -5) && py >= y0 + (flat ? -5 : in) && py <= y1 - (flat ? -5 : in)) {
+                        return p;
+                    }
+                    continue;
+                }
                 if ((p.dir() & 1) == 0 ? px >= x0 - in && px <= x1 + in && py >= y0 + in && py <= y1 - in
                     : px >= x0 + in && px <= x1 - in && py >= y0 - in && py <= y1 + in) {
                     return p;
@@ -1314,7 +1551,7 @@ public class DraftingTableScreen extends PanelScreen {
         if (p.kind().leads() < 3 || p.kind() == Kind.POT) {
             return null;
         }
-        String[] names = p.kind().leadNames();
+        String[] names = p.leadNames();
         int[][] t = p.terminals();
         for (int i = 0; i < t.length && i < names.length; i++) {
             if (t[i][0] == x && t[i][1] == y && names[i] != null) {

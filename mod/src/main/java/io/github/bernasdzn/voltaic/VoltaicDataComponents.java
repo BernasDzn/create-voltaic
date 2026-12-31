@@ -32,7 +32,7 @@ public final class VoltaicDataComponents {
 
     /** A circuit card's board design, as {@link io.github.bernasdzn.voltaic.solver.board.BoardDesign#encode} text. */
     public static final Supplier<DataComponentType<String>> BOARD_DESIGN = REGISTER.register("board_design",
-        () -> DataComponentType.<String>builder().persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8)
+        () -> DataComponentType.<String>builder().persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.stringUtf8(65535))
             .build());
 
     /** Set on a circuit card that burnt out. */

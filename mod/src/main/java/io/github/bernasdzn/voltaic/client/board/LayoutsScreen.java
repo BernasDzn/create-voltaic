@@ -25,10 +25,10 @@ import io.github.bernasdzn.voltaic.client.gui.PanelScreen;
 import io.github.bernasdzn.voltaic.client.gui.Scroll;
 import io.github.bernasdzn.voltaic.client.gui.Spot;
 import io.github.bernasdzn.voltaic.client.guide.GuideClient;
-import io.github.bernasdzn.voltaic.content.board.CircuitCardItem;
+import io.github.bernasdzn.voltaic.content.board.CustomChipItem;
 import io.github.bernasdzn.voltaic.guide.GuidePage;
-import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
+import io.github.bernasdzn.voltaic.solver.board.ChipDesign;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.time.Instant;
@@ -57,7 +57,6 @@ import org.jetbrains.annotations.Nullable;
  */
 public class LayoutsScreen extends PanelScreen {
     private static final int SHEET = BoardDesign.WIDTH * 12;
-    private static final int PAPER = 0xFF1C2833;
     private static final String OWN = "own";
     /** The group last looked at, kept while the game runs. */
     private static String group = OWN;
@@ -318,8 +317,8 @@ public class LayoutsScreen extends PanelScreen {
 
     /** The drawing itself, {@code size} pixels across. */
     private void sheet(LayoutLibrary.Entry e, int x, int y, int size) {
-        c.fill(x, y, size, size, PAPER);
         BoardDesign d = e.design();
+        c.fill(x, y, size, size, BoardPainter.paper(d));
         if (d == null) {
             c.icon("close", x + size / 2 - 6, y + size / 2 - 6, Ink.BAD);
             return;
@@ -327,9 +326,10 @@ public class LayoutsScreen extends PanelScreen {
         c.clip(x, y, size, size);
         c.g.pose().pushPose();
         c.g.pose().translate(x, y, 0);
-        c.g.pose().scale(size / (float) SHEET, size / (float) SHEET, 1);
+        float each = size / (float) (d.size() * 12);
+        c.g.pose().scale(each, each, 1);
         BoardPainter painter = new BoardPainter(c.g, d, null, 0, 0, 12, 0, c.time, p -> false);
-        if (size < SHEET) {
+        if (each < (d.isDie() ? 0.5f : 1)) {
             painter.plain();
         }
         c.g.drawManaged(() -> {
@@ -346,7 +346,7 @@ public class LayoutsScreen extends PanelScreen {
         c.sprite("shadow", x - 4, y - 3, w + 8, w + 9);
         c.fill(x, y, w, w, 0xFF0C0806);
         if (e == null) {
-            c.fill(x + 1, y + 1, SHEET, SHEET, PAPER);
+            c.fill(x + 1, y + 1, SHEET, SHEET, BoardPainter.PAPER);
             return;
         }
         sheet(e, x + 1, y + 1, SHEET);
@@ -361,11 +361,12 @@ public class LayoutsScreen extends PanelScreen {
             return;
         }
         int count = 0;
-        List<Map.Entry<Kind, Integer>> bom = List.copyOf(CircuitCardItem.billOfMaterials(d).entrySet());
-        for (Map.Entry<Kind, Integer> part : bom) {
-            count += part.getValue();
+        List<CustomChipItem.Need> bom = CustomChipItem.needs(d);
+        for (CustomChipItem.Need part : bom) {
+            count += part.count();
         }
-        Component info = Component.translatable(d.layers() > 1 ? "voltaic.layouts.info_layers" : "voltaic.layouts.info", count, d.pins().size(),
+        Component info = d.isDie() ? Component.translatable("voltaic.layouts.info_chip", ChipDesign.sheet(d).transistors(), d.pins().size(),
+            BoardDesign.formatValue(d.supplyVoltage())) : Component.translatable(d.layers() > 1 ? "voltaic.layouts.info_layers" : "voltaic.layouts.info", count, d.pins().size(),
             BoardDesign.formatValue(d.supplyVoltage()), d.layers());
         c.text(info, x + 2, ty + 2, front.faint);
         ty += 12;
@@ -384,8 +385,8 @@ public class LayoutsScreen extends PanelScreen {
                 c.text(more, ix + 10 - c.font.width(more) / 2, iy + 6, Ink.CREAM);
                 continue;
             }
-            ItemStack icon = Tool.of(bom.get(i).getKey()).icon;
-            count(icon, ix + 2, iy + 2, bom.get(i).getValue());
+            ItemStack icon = bom.get(i).stack();
+            count(icon, ix + 2, iy + 2, bom.get(i).count());
             tip(ix, iy, 20, 20, icon);
         }
         c.text(Component.translatable("voltaic.layouts.hint"), x + 2, y + h - 9, front.faint);

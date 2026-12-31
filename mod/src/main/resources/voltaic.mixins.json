@@ -11,6 +11,7 @@
     "LightningBoltAccessor",
     "LightningRodMixin",
     "PlayerListMixin",
+    "SawBlockEntityMixin",
     "StructureTemplatePoolAccessor",
     "TrainMixin"
   ],
