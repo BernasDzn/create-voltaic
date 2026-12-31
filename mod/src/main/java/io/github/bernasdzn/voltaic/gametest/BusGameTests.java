@@ -30,6 +30,9 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.VoltaicBlocks;
+import io.github.bernasdzn.voltaic.solver.board.DrumPort;
+import io.github.bernasdzn.voltaic.VoltaicDataComponents;
+import io.github.bernasdzn.voltaic.content.bus.MagneticDrumBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlock;
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
 import io.github.bernasdzn.voltaic.content.board.CircuitCardItem;
@@ -344,4 +347,28 @@ public final class BusGameTests {
 
     /** What is waited for, and what is done once it is so. */
     private record Step(String what, java.util.function.BooleanSupplier done, Runnable then) {}
+
+    /** What is on a drum goes with it when it is picked up, and is there where it is put down again. */
+    @GameTest(template = "bench", timeoutTicks = 100)
+    public static void aDrumKeepsWhatIsOnIt(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "aDrumKeepsWhatIsOnIt")) {
+            return;
+        }
+        BlockPos at = h.absolutePos(new BlockPos(1, 2, 1)), other = h.absolutePos(new BlockPos(3, 2, 1));
+        BlockState state = VoltaicBlocks.MAGNETIC_DRUM.getDefaultState();
+        h.getLevel().setBlock(at, state, Block.UPDATE_ALL);
+        MagneticDrumBlockEntity drum = (MagneticDrumBlockEntity) h.getLevel().getBlockEntity(at);
+        List<ItemStack> blank = Block.getDrops(state, h.getLevel(), at, drum);
+        h.assertTrue(blank.size() == 1 && !blank.get(0).has(VoltaicDataComponents.DRUM_RECORDING.get()), "a blank one is like any other: " + blank);
+        byte[] skin = new byte[DrumPort.BYTES];
+        new java.util.Random(65).nextBytes(skin);
+        drum.load(skin.clone());
+        List<ItemStack> drops = Block.getDrops(state, h.getLevel(), at, drum);
+        h.assertTrue(drops.size() == 1 && drops.get(0).has(VoltaicDataComponents.DRUM_RECORDING.get()), "it takes along what is on it: " + drops);
+        h.getLevel().removeBlock(at, false);
+        h.getLevel().setBlock(other, state, Block.UPDATE_ALL);
+        state.getBlock().setPlacedBy(h.getLevel(), other, state, null, drops.get(0));
+        h.assertTrue(java.util.Arrays.equals(skin, ((MagneticDrumBlockEntity) h.getLevel().getBlockEntity(other)).skin()), "and has all of it at its new place");
+        h.succeed();
+    }
 }

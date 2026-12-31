@@ -5,7 +5,7 @@ order: 0
 icon: stock_port
 summary: A whole factory, run by its own computer: river and steam power, four production cells, a warehouse, and a control room.
 tags: factory, automation, computer, dashboard, press, crusher, mixer, refinery, warehouse, boiler, steam, water wheel, control room, stock, big, hall
-see: computers/running_a_factory, computers/stock_port, ready/voltaic65
+see: computers/running_a_factory, computers/stock_port, ready/voltaic65, ready/network
 ---
 ```machine
 file: factory
@@ -39,7 +39,7 @@ Bring ore, charcoal or anything else to the **warehouse**: right-click the funne
 
 | Room | There is |
 |---|---|
-| Control room | five cabinets: power, processor, memory, six free slots, and the [three ports](guide:computers/running_a_factory). Under the glass runs the bus |
+| Control room | five cabinets: power, processor, memory, five free slots beside the port for a cable, and the [three ports](guide:computers/running_a_factory). Under the glass runs the bus |
 | Switch room | batteries, and a breaker with a meter for everything that leaves here |
 | Power house | the river's two dynamos, and one steam engine with a [station dynamo](item:voltaic:station_dynamo) |
 | Hall | the warehouse, then PRESS, MIXER, CRUSHER and REFINERY between the two belts |
@@ -53,6 +53,21 @@ Bring ore, charcoal or anything else to the **warehouse**: right-click the funne
 - Open the **main switch** in the first cabinet. Without the computer there are no signals, and the cells stop. Close it, and all of it starts again.
 - Trip a breaker by hand. The screen says which cell it was. Press its number, and it goes on.
 - Set the sheets to 0 and the ingots to 320, and see what it does first.
+
+## From another computer
+
+Under the sign CABLE on the outer wall, a few steps to the left of the stairs, are two insulators. Take two wires from there to the [Network Port](guide:computers/network_port) of any other computer, such as one in the [Computer Centre](guide:ready/network). The factory is **station 4**, and after `ASK 4` you have:
+
+| | |
+|---|---|
+| `SHARED(1)` to `SHARED(4)` | the amperes of its four cells |
+| `SHARED(5)`, `SHARED(8)` | the volts of the house, and how full the batteries are |
+| `SHARED(9)` to `SHARED(11)` | steam: volts, amperes, RPM |
+| `SHARED(14)` to `SHARED(17)` | iron in stock: raw, crushed, ingots, sheets |
+| `SHARED(18)`, `SHARED(22)` and on | the same for copper and zinc |
+| `SHARED(26)`, `SHARED(28)`, `SHARED(29)` | charcoal, brass ingots, brass sheets |
+
+`SEND 4,"3"` does what key 3 does there, and so do the other keys. A longer text appears in its book.
 
 ## Making it yours
 

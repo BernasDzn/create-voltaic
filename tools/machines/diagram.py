@@ -618,7 +618,8 @@ def wiring(m):
     """A machine's schematic, its nets, and its blocks that are no boards: {name: (position, block, properties, nbt)}."""
     s = m.source.schematic(m)
     nets = nets_of(s)
-    for plugged in m.plugged():
+    for (first, *_), plugged in zip((b[0] for b in m.buses), m.plugged()):
+        whose = ' ' + first.split()[0].upper() if len(m.buses) > 1 else ''      # (each bus has volts of its own)
         for wire, ends in plugged.items():
             n = Net()
             n.ends, n.bus = [tuple(e.split('.', 1)) for e in ends], True
@@ -626,7 +627,7 @@ def wiring(m):
                 n.ends += [e for e in old.ends if e not in n.ends]
                 nets.remove(old)
             if wire in ('VCC', 'GND'):
-                n.rail = (f'+{m.volts}V', UP) if wire == 'VCC' else ('GND', DOWN)
+                n.rail = (f'+{m.volts}V{whose}', UP) if wire == 'VCC' else ('GND', DOWN)
             nets.append(n)
     nets = [n for n in nets if len(n.ends) > 1]
     for end, sign in getattr(s, 'signs', {}).items():

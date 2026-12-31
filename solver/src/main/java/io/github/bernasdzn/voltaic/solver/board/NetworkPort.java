@@ -33,6 +33,8 @@ import java.util.List;
  * transformer, so the computers have no more in common than the cable.
  */
 public final class NetworkPort extends BusPort {
+    /** What it uses of the bus besides the supply. */
+    public static final List<String> WIRES = wiresOf("A7", "/IRQ", "/RES");
     /** The resistor that sets how fast it speaks: 4800 bits a second. */
     private static final double PACE = 10_400;
     private static final double PULL = 10_000, CONTACT = 1, OPEN = 1e10;
@@ -44,7 +46,7 @@ public final class NetworkPort extends BusPort {
     private int saying, hearing;
 
     public NetworkPort() {
-        super(3, wiresOf("A7", "/IRQ", "/RES"));
+        super(3, WIRES);
     }
 
     @Override

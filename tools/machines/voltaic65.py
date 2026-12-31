@@ -16,6 +16,7 @@ D = [f'd{i}' for i in range(8)]
 SCREEN = ['VCC', 'GND', 'A0', 'A1', 'A8', 'A9', '/IO', 'PHI2', 'RW'] + [f'D{i}' for i in range(8)]
 KEYS = SCREEN + ['/RES', '/IRQ', '/NMI']
 PORT = ['VCC', 'GND'] + [f'A{i}' for i in range(12) if i != 7] + ['/EXT', 'PHI2', 'RW'] + [f'D{i}' for i in range(8)]
+NET = PORT[:2] + ['A7', '/IRQ', '/RES'] + PORT[2:]        # a network port
 
 
 def card(name):

@@ -263,6 +263,7 @@ CAPTIONS = {
         'meter': ('Meter Port', 'Display Links write on its 32 lines, METER reads them.'),
         'link': ('Link Port', 'LINK sends on its 16 channels and hears on them: 1 to 4 switch the cells, 5 to 8 say that one is at work.'),
         'stock': ('Stock Port', 'Asks the warehouse for its stock and orders packages from it.'),
+        'net': ('Network Port', 'Two wires go out to other computers. What the meters say and what is in stock is on its places 1 to 29, for whoever asks.'),
         'screen': ('Screen', '64 x 48 letters at $8000. Its chip keeps the letters and their colours, and lights the LEDs.'),
         'press breaker': ('Press', 'The switch gives the motor its field first, all of it. Its armature comes in through the bank, whose ohms fall as the '
                           "computer's signal rises, so that the current stays within what the breaker bears."),

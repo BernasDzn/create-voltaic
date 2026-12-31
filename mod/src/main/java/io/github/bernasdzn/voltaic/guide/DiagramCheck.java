@@ -34,6 +34,9 @@ import io.github.bernasdzn.voltaic.solver.board.Board;
 import io.github.bernasdzn.voltaic.solver.board.BoardBus;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BusPort;
+import io.github.bernasdzn.voltaic.solver.board.NetworkPort;
+import io.github.bernasdzn.voltaic.content.bus.MagneticDrumBlock;
+import io.github.bernasdzn.voltaic.content.bus.NetworkPortBlock;
 import io.github.bernasdzn.voltaic.solver.board.Keyboard;
 import io.github.bernasdzn.voltaic.solver.board.LedScreen;
 import java.util.ArrayDeque;
@@ -377,11 +380,16 @@ final class DiagramCheck {
         differ("between the boards", drawn.among(keys), there.among(keys));
     }
 
+    private static final String SCREW = "line_";
+
     /** The wires of a screen, a keyboard or a port by the numbers that a diagram has for them; empty for any other block. */
     private static List<String> fitting(BlockState state) {
         List<String> own = state.getBlock() instanceof LedScreenBlock ? LedScreen.WIRES : state.getBlock() instanceof KeyboardBlock ? Keyboard.WIRES
-            : state.getBlock() instanceof PortBlock<?> ? BusPort.WIRES : List.of();
-        return own.isEmpty() ? own : Stream.concat(Stream.of("VCC", "GND"), own.stream()).toList();
+            : state.getBlock() instanceof NetworkPortBlock ? NetworkPort.WIRES
+            : state.getBlock() instanceof PortBlock<?> || state.getBlock() instanceof MagneticDrumBlock ? BusPort.WIRES : List.of();
+        // the screws of its cable come first
+        Stream<String> before = state.getBlock() instanceof NetworkPortBlock ? Stream.of(SCREW + "a", SCREW + "b", "VCC", "GND") : Stream.of("VCC", "GND");
+        return own.isEmpty() ? own : Stream.concat(before, own.stream()).toList();
     }
 
     /** Joins what is on one bus by the names of its wires, as {@link Buses} does in the world. */
@@ -414,6 +422,9 @@ final class DiagramCheck {
                 BlockPos home = whole.stream().filter(drawn::contains).findFirst().orElseGet(() -> Collections.min(whole));
                 wired.add(home);
                 for (int i = 0; i < wires.size(); i++) {
+                    if (wires.get(i).startsWith(SCREW)) {
+                        continue;
+                    }
                     String wire = wires.get(i).equals("VCC") ? BoardBus.supplyWire(volts) : wires.get(i);
                     there.join(new Terminal(home, i), List.of(seed, wire));
                 }

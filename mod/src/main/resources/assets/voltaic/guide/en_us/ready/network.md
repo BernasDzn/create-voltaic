@@ -23,7 +23,7 @@ One computer can't look at everything at once. Here two share the work, and a th
 
 The knife switch at the far left is for a kettle that no computer has a say in. Close it.
 
-- The curve goes past the red line. The grid desk calls out: `TOO MUCH: 42 A AT 113 V`.
+- The curve goes past the red line. The grid desk calls out: `TOO MUCH: 36 A AT 105 V`.
 - The works desk reads that and switches off the heater, the last on its list. Lamps, fan and mill go on.
 - It says `WAITS FOR 17 A`. Open the switch again, and the heater comes back by itself.
 

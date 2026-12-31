@@ -10,7 +10,7 @@ Two belts run the length of the hall, level with the floor. The northern one bri
 cell whose name is on them, the southern one takes home what comes out. One shaft under the floor drives every belt.
 """
 import voltaic65
-from voltaic65 import KEYS, PORT, SCREEN, clock, join, lamps_data, lamps_high, lamps_low, memory, plaque, processor, regulators  # noqa: F401
+from voltaic65 import KEYS, NET, PORT, SCREEN, clock, join, lamps_data, lamps_high, lamps_low, memory, plaque, processor, regulators  # noqa: F401
 from works import NETWORK, Works, item
 
 F = 3                       # the layer one walks on; under it is room for wires
@@ -26,6 +26,7 @@ LIGHT, WALK = 'ochre_froglight', 'create:polished_cut_andesite'
 
 # the link port's channels: 1 to 4 switch the cells, 5 to 8 tell of them
 SWITCH, BUSY = 1, 5
+STATION = 4                 # its number on a cable
 LAMPS, FIELD = 9, 10        # the lamps of the hall; how much field the steam dynamo gets
 RESET = 16                  # closes tripped breakers
 # the lines of the meter port after the cells' amperes
@@ -384,6 +385,12 @@ def plate(s, title, under, pos, facing):
     s.board(f'{title} plate {pos}', plaque((6 if under else 7, 2.4, title), *([(10, 1.4, under)] if under else [])), pos, facing=facing, cover='brass')
 
 
+def on_bus(s, name, pos, wires, first=0):
+    """What is plugged into the bus at `pos` and is no board: its wires get numbers from `first` on."""
+    known = s.named.get(name, (pos, {}))[1]
+    s.named[name] = pos, {**{w: (i + first, (0.5, 0.5, 0.5)) for i, w in enumerate(wires)}, **known}
+
+
 def cabinet(s, bay, title, under='', ports=False):
     for x in range(bay - 2, bay + 3):
         post = abs(x - bay) == 2
@@ -430,6 +437,14 @@ def computer(s, m):
         s.set(*s.port[name], f'voltaic:{name}_port', {'id': f'voltaic:{name}_port', **nbt} if nbt else None, facing='south')
         s.named[name] = s.port[name], {w: (i, (0.5, 0.5, 0.5)) for i, w in enumerate(PORT)}
         plate(s, {'meter': 'METERS', 'link': 'LINKS', 'stock': 'STOCK'}[name], '', slot(ports, column, 0), 'south')
+    # the way to other computers: a cable from its port goes out through the wall, to two insulators beside the steps
+    s.gear('net', 'network_port', slot(free, 1, 1), {'Station': STATION}, facing='south')
+    on_bus(s, 'net', slot(free, 1, 1), NET, 2)
+    plate(s, 'CABLE', f'STATION {STATION}', slot(free, 1, 0), 'south')
+    s.post('cable', (free, F + 2, NORTH_WALL - 1), facing='north')
+    s.lay('net.line_a', 'cable.+')
+    s.lay('net.line_b', 'cable.-')
+    plate(s, 'CABLE', '', (free, F + 3, NORTH_WALL - 1), 'north')
     bus(s)
     # its volts come from the slow dynamo, through a switch, to the two cards that make five of them
     s.gear('main', 'knife_switch', slot(power, 1, 0), face='wall', facing='south', open=False)
@@ -566,7 +581,7 @@ def machine(m):
                           ('data', 'lamps_data'), ('processor', 'processor'), ('memory', 'memory'), ('program', 'program')):
         m.board(name, drawing)
     m.controls['clock'] = {m.part('clock', 'T'): 0.8}
-    m.bus(*m.boards, screen=SCREEN, keys=KEYS, meter=PORT, link=PORT, stock=PORT)
+    m.bus(*m.boards, screen=SCREEN, keys=KEYS, meter=PORT, link=PORT, stock=PORT, net=NET)
     m.spare('raw left.RAW', 'raw right.RAW')
 
 
