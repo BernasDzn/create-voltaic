@@ -423,6 +423,18 @@ class Schematic:
         """A block must come to have this block state property."""
         self.script.append(f'state {self.where(at)} {prop} {str(value).lower()} {ticks}')
 
+    def tune(self, at, step, part=0):
+        """Turns what one holds and drags on a machine."""
+        self.script.append(f'tune {self.where(at)} {part} {step}')
+
+    def reads(self, at, low, high, ticks=100):
+        """A reactor's gauge or a meter must come to show this much."""
+        self.script.append(f'reads {self.where(at)} {low} {high} {ticks}')
+
+    def operate(self, lever, heat, rate, until, watts, value, ticks):
+        """Works a reactor's rods by their lever so that the gauge `heat` shows about so many watts, until another shows `value`."""
+        self.script.append(f'operate {self.where(lever)} {self.where(heat)} {self.where(rate)} {self.where(until)} {watts} {value} {ticks}')
+
     def block(self, at, block, ticks=100):
         """A place must come to hold this block."""
         self.script.append(f'block {self.where(at)} {block if ":" in block else "minecraft:" + block} {ticks}')

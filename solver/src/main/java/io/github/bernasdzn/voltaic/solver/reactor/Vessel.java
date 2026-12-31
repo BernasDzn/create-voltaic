@@ -397,7 +397,9 @@ public final class Vessel {
             int k = h + 1;
             double wet = share(k, level), t = celsius[k];
             double turbulent = 0.023 * Math.pow(Math.max(3000, speed * 0.0118 / 9.2e-5), 0.8) * 0.95 * 0.56 / 0.0118;
-            double limit = most * Math.max(0.05, 1 - bubbles[k]) * (0.6 + 0.4 * Math.min(1, speed / 800));
+            // cold water around it takes more: it swallows the bubbles where they grow (Ivey and Morris)
+            double cold = 1 + Math.min(4, 0.1 * Math.pow(rhoW / rhoV, 0.75) * Steam.capacity(t) * Math.max(0, boils - t) / latent);
+            double limit = most * cold * Math.max(0.05, 1 - bubbles[k]) * (0.6 + 0.4 * Math.min(1, speed / 800));
             double gave = 0, tookSteam = 0, wind = Math.min(150, 12 + 14 * steaming);
             if (wet >= 1) {
                 gas = t;

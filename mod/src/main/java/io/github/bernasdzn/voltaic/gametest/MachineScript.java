@@ -22,6 +22,7 @@ import io.github.bernasdzn.voltaic.content.board.PanelLayout;
 import io.github.bernasdzn.voltaic.content.bus.KeyboardBlockEntity;
 import io.github.bernasdzn.voltaic.content.bus.LedScreenBlock;
 import io.github.bernasdzn.voltaic.content.bus.LedScreenBlockEntity;
+import io.github.bernasdzn.voltaic.content.nuclear.ReactorGaugeBlockEntity;
 import io.github.bernasdzn.voltaic.content.recorder.TapeRecorderBlock;
 import io.github.bernasdzn.voltaic.content.recorder.TapeRecorderBlockEntity;
 import io.github.bernasdzn.voltaic.content.telephone.TelephoneBlockEntity;
@@ -32,10 +33,12 @@ import io.github.bernasdzn.voltaic.solver.board.BoardDesign;
 import io.github.bernasdzn.voltaic.solver.board.BoardDevice;
 import io.github.bernasdzn.voltaic.solver.board.LedScreen;
 import io.github.bernasdzn.voltaic.solver.element.MagneticTape;
+import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
 import io.github.bernasdzn.voltaic.solver.telephone.LineSelectorDevice;
 import io.github.bernasdzn.voltaic.sound.SoundStreams;
 import io.github.bernasdzn.voltaic.sound.Voices;
 import io.github.bernasdzn.voltaic.util.Placement;
+import io.github.bernasdzn.voltaic.util.Tunable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -372,6 +375,27 @@ public final class MachineScript {
                     be.device().board().largestCarrier(), be.device().board().carrierBand().frequency(), aerial < 0 ? 0 : be.device().aerialEmf(aerial));
                 return true;
             }
+            case "tune" -> {
+                BlockPos p = pos(w, 1);
+                BlockState s = level.getBlockState(p);
+                ((Tunable) s.getBlock()).tune(s, level, p, Integer.parseInt(w[4]), Integer.parseInt(w[5]));
+                return true;
+            }
+            case "reads" -> {
+                double v = shows(pos(w, 1));
+                return check(l, waited, v >= Double.parseDouble(w[4]) && v <= Double.parseDouble(w[5]), String.format(Locale.ROOT, "reads %.4g", v));
+            }
+            case "operate" -> {
+                // somebody at the lever of a reactor's rods: a little out while it makes less heat than wanted and doesn't rise fast
+                double heat = shows(pos(w, 4)), rate = shows(pos(w, 7)), end = shows(pos(w, 10)), want = Double.parseDouble(w[13]);
+                boolean there = end >= Double.parseDouble(w[14]);
+                BlockPos p = pos(w, 1);
+                BlockState s = level.getBlockState(p);
+                if (waited % 10 == 0 || there) {
+                    ((Tunable) s.getBlock()).tune(s, level, p, 0, there ? 10 : heat > 1.5 * want ? 5 : heat < want && rate < (heat < 1e3 ? 4 : 1.5) ? 14 : 10);
+                }
+                return check(l, waited, there, String.format(Locale.ROOT, "%.4g W, %.4g", heat, end));
+            }
             case "state" -> {
                 BlockState s = level.getBlockState(pos(w, 1));
                 String v = s.getProperties().stream().filter(p -> p.getName().equals(w[4])).findFirst()
@@ -494,6 +518,11 @@ public final class MachineScript {
             return be;
         }
         throw new IllegalStateException("no board at " + p.subtract(at).toShortString());
+    }
+
+    private double shows(BlockPos p) {
+        return level.getBlockEntity(p) instanceof ReactorGaugeBlockEntity g ? g.value()
+            : LevelGrid.get(level).device(p) instanceof MeterDevice m ? m.reading() : Double.NaN;
     }
 
     private double volts(BlockPos p, int terminal) {

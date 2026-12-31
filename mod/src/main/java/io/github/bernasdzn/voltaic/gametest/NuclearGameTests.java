@@ -111,6 +111,9 @@ public class NuclearGameTests {
      */
     @GameTest(template = "machine_hall", batch = "reactor", timeoutTicks = 3000)
     public static void aReactorDrivesABoiler(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "aReactorDrivesABoiler")) {
+            return;
+        }
         LevelGrid grid = LevelGrid.get(h.getLevel());
         BlockPos c = new BlockPos(4, 3, 5);
         ReactorVesselBlockEntity be = vessel(h, c);

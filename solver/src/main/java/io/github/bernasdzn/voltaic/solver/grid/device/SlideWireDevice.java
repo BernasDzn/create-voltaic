@@ -36,9 +36,10 @@ public class SlideWireDevice extends Device {
         super(id);
     }
 
+    /** Its three, and one that is not there. */
     @Override
     public int terminalCount() {
-        return 3;
+        return 4;
     }
 
     @Override

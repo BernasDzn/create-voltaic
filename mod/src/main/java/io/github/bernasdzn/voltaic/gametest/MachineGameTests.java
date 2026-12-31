@@ -29,6 +29,9 @@ import java.util.Collection;
 import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
@@ -65,7 +68,7 @@ public final class MachineGameTests {
                 for (String l : script) {
                     String[] w = l.split(" ");
                     ticks += switch (w[0]) {
-                        case "wait", "digits", "level", "state", "block", "screen", "copied", "hear", "rings", "ear", "line", "stands" -> Integer.parseInt(w[w.length - 1]);
+                        case "wait", "digits", "level", "state", "block", "screen", "copied", "hear", "rings", "ear", "line", "stands", "reads", "operate" -> Integer.parseInt(w[w.length - 1]);
                         case "voice" -> 20 * Integer.parseInt(w[w.length - 1]);
                         default -> 5;
                     };
@@ -76,7 +79,7 @@ public final class MachineGameTests {
                 boolean pair = script.stream().anyMatch(l -> l.startsWith("print "));
                 // the other radios hear each other over the whole world too, and what one's microphone picks up would sound in all of them
                 boolean onAir = pair || name.contains("radio") || name.equals("outpost") || name.equals("studio") || name.equals("television");
-                String ground = name.equals("factory") || pair ? ":machine_yard" : ":machine_hall";
+                String ground = name.equals("factory") || name.equals("nuclear") || pair ? ":machine_yard" : ":machine_hall";
                 out.add(new TestFunction(onAir ? "machines-" + name : "machines", test, Voltaic.MOD_ID + ground, Rotation.NONE, ticks, 0, true, false, 1, 1,
                     true, h -> run(h, test, name, script)));
             }
@@ -123,6 +126,12 @@ public final class MachineGameTests {
             if (h.getTick() < 10) {
                 return; // wires join and boards start in the first ticks
             }
+            if (h.getTick() == 10) {
+                String lost = lostWires(h, name, at);
+                if (!lost.isEmpty()) {
+                    h.fail(name + ": these wires aren't there:" + lost);
+                }
+            }
             run.tick(h.getTick());
             if (run.failure() != null) {
                 h.fail(run.failure());
@@ -130,6 +139,25 @@ public final class MachineGameTests {
                 h.succeed();
             }
         });
+    }
+
+    /** The wires of the schematic that nobody strung, since what they were to hang on fell off, or was too far away. */
+    private static String lostWires(GameTestHelper h, String name, BlockPos at) {
+        StructureTemplate t = h.getLevel().getStructureManager().get(ResourceLocation.fromNamespaceAndPath(Voltaic.MOD_ID, "machines/" + name)).orElseThrow();
+        StringBuilder lost = new StringBuilder();
+        for (Tag block : t.save(new CompoundTag()).getList("blocks", Tag.TAG_COMPOUND)) {
+            ListTag at3 = ((CompoundTag) block).getList("pos", Tag.TAG_INT);
+            BlockPos near = new BlockPos(at3.getInt(0), at3.getInt(1), at3.getInt(2));
+            for (Tag tag : ((CompoundTag) block).getCompound("nbt").getList("VoltaicWires", Tag.TAG_COMPOUND)) {
+                CompoundTag w = (CompoundTag) tag;
+                BlockPos far = near.offset(w.getInt("DX"), w.getInt("DY"), w.getInt("DZ"));
+                if (near.compareTo(far) <= 0 && LevelGrid.get(h.getLevel()).findCable(at.offset(near), w.getInt("Term"), at.offset(far), w.getInt("FarTerm")) == null) {
+                    lost.append(' ').append(near.toShortString()).append('/').append(w.getInt("Term")).append(" to ").append(far.toShortString()).append('/')
+                        .append(w.getInt("FarTerm")).append(';');
+                }
+            }
+        }
+        return lost.toString();
     }
 
     /** Prints a machine with its corner {@code at}, and adds its boards to {@code boards}. */

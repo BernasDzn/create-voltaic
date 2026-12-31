@@ -40,7 +40,7 @@ public class RodDriveDevice extends Device {
     public static final double MAGNET_OHMS = 240, MAGNET_HENRIES = 24;
     /** It holds down to this, and catches from this on, amps. */
     public static final double HOLDS = 0.2, CATCHES = 0.33;
-    private static final double MOTOR_OHMS = 15, FRICTION_AMPS = 0.35, SPIN_UP = 0.3;
+    private static final double MOTOR_OHMS = 40, FRICTION_AMPS = 0.12, SPIN_UP = 0.3;
     /** From one end to the other at the rated voltage, seconds. */
     public static final double TRAVEL = 90;
     private static final double RATED = VOLTS - MOTOR_OHMS * FRICTION_AMPS;
