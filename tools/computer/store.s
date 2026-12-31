@@ -1,4 +1,4 @@
-; The program of a store: a Voltaic-65 without a keyboard, with a network port and a magnetic drum on its bus. It keeps programs,
+; The program of a store: a Voltaic-65 without a keyboard and with a network port and a magnetic drum on its bus. It keeps programs,
 ; and lines of text, for all the computers on the cable.
 ;
 ; Whoever wants something sends a page, or four, and is answered by one or four. They begin with 16 bytes:
@@ -101,7 +101,18 @@ loop:   lda #$80
         bmi @come
         wai                     ; (it is only here to be woken; nothing has to be done for that)
         bra @w
-@come:  stz NPAGE
+@come:  jsr take
+        bcs @no
+        lda WHAT
+        asl a
+        tax
+        jsr @do
+        bra loop
+@do:    jmp (does-2,x)
+@no:    stz NFREE
+        bra loop
+; the first bytes of what came. C if it is nothing for a store
+take:   stz NPAGE
         ldy #15
 @h:     lda NET,y
         sta RQ,y
@@ -113,14 +124,9 @@ loop:   lda #$80
         lda WHAT
         beq @no
         cmp #7
-        bcs @no
-        asl a
-        tax
-        jsr @do
-        bra loop
-@do:    jmp (does-2,x)
-@no:    stz NFREE
-        bra loop
+        rts
+@no:    sec
+        rts
 does:   .word read, write, list, delete, keep, kept
 
 ; a piece of a file
@@ -192,16 +198,16 @@ write:  jsr place
         stz SMANY,x
         stz SHOW,x
         lda WHICH
-@on:    cmp SMANY,x
+@on:    ldy SHOW,x              ; (it went wrong before: that is what the last piece is told)
+        bne @twice
+        cmp SMANY,x
         beq @new
         inc a
         cmp SMANY,x
         beq @twice              ; (it has that already, but the sender wasn't told)
         lda #MIXED
         bra @bad
-@new:   lda SHOW,x
-        bne @twice
-        ldy #3                  ; a free block
+@new:   ldy #3                  ; a free block
 @f:     lda FAT,y
         beq @have
         iny
@@ -575,7 +581,7 @@ keepall: jsr ready
 @r:     rts
 magic:  .byte "V65D"
 
-; what is on the drum? It waits until there is one that turns. A new one gets an empty directory
+; what is on the drum? It waits until there is one that turns, and says so. A new one gets an empty directory
 mount:  ldx #0
 @w:     stz DPAGE
         lda DRUM+6
@@ -591,7 +597,19 @@ mount:  ldx #0
         ldx #1
 @t:     phx
         jsr pause
-        plx
+        bit NTO
+        bpl @q
+        jsr take
+        stz NFREE
+        bcs @q
+        lda WHAT                ; (one who saves only waits for an answer to the last piece)
+        cmp #2
+        bne @a1
+        lda FINAL
+        beq @q
+@a1:    lda #STILL
+        jsr failed
+@q:     plx
         bra @w
 @turns: lda #6
         sta DPAGE
@@ -701,11 +719,14 @@ fetch:  lda BLOCK
         jsr start
 ; waits until the drum has done what it was told. Z if that went well, else A is STILL
 ready:  stz DPAGE
-@w:     lda DRUM
+@w:     lda DRUM+6
+        cmp #1
+        bne @s                  ; (somebody took it away)
+        lda DRUM
         bne @w
         lda DRUM+4
         beq @r
-        stz HELDB
+@s:     stz HELDB
         lda #STILL
 @r:     rts
 ; reads BLOCK, once the drum is free, and doesn't wait for it
@@ -814,11 +835,14 @@ pause:  phx                     ; a tenth of a second, or two
 
 ; is there one? It has its cursor where it was put
 seek:   stz SCREEN
-        lda #5
+        ldx #2                  ; (twice: one that was just switched on may have missed the first)
+@t:     lda #5
         sta COL
         ldy #0
 @w:     dey
         bne @w
+        dex
+        bne @t
         lda COL
         cmp #5
         bne @r

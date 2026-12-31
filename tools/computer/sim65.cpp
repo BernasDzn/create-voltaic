@@ -11,7 +11,7 @@
 // -a has a second computer with the keys in that file, and a radio card in each; -b loses every so many-th byte on the air;
 // -o is another image for the second one.
 // -N image:keys:station,... has others on a cable with this one, whose station -y says; keys may be -. A store (store.s) finds a drum,
-// which is what the file after -D holds. The chips are not here (see check/net.cpp), only what they do.
+// which is what the file after -D holds, and which turns -R times a minute. The chips are not here (see check/net.cpp), only what they do.
 //
 // Keys come from standard input, each once the one before has been taken; what is not a key: \e escape, \b break, \w a second
 // without one, \u \d \l \r the arrows, \s prints the screen. It ends when the keys have run out and the processor waits.
@@ -140,7 +140,7 @@ static struct Port netPort, drumPort;
 static u8 skin[32768];
 static const char *skinFile;
 static long long turned;
-static const long long SECTOR = 351; // 64 revolutions a minute
+static int rpm = 64;
 
 static void frame(u8 to, u8 kind, const u8 *data) {
     int bytes = kind & 64 ? kind & 32 ? 256 : 64 : 0;
@@ -211,8 +211,10 @@ static void toCable(int r, u8 v) {
 
 static void drum() {
     u8 *c = drumPort.cells;
-    c[5] = 64; c[6] = 1;
+    c[5] = rpm; c[6] = 1;
     if (!c[0] || count < turned) return;
+    if (rpm < 16) { c[4] = 1; c[0] = 0; return; }
+    const long long SECTOR = 22500 / rpm;
     int first = c[1] | c[2] << 8, many = max<int>(1, c[3]);
     if (!turned) { // from the beginning of the next that is the first of them
         long long s = count / SECTOR + 1;
@@ -509,6 +511,7 @@ int main(int n, char **a) {
             case 'o': image = a[i + 1]; break;
             case 'N': others = a[i + 1]; break;
             case 'y': net.number = v; break;
+            case 'R': rpm = v; break;
             case 'D': drumFile = a[i + 1]; break;
             case 'l': {
                 FILE *t = fopen(a[i + 1], "rb");

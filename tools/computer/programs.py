@@ -1,5 +1,6 @@
-"""Puts the programs in programs/ into the Voltaic-65's program memories and makes those: basic.rom, with games, and factory.rom and
-outpost.rom, whose first program starts by itself. They end up among the solver's resources.
+"""Puts the programs in programs/ into the Voltaic-65's program memories and makes those: basic.rom, with games, factory.rom, outpost.rom
+and relay.rom, whose first program starts by itself, terminal.rom, which runs what a store has for it, and store.rom, which is one.
+They end up among the solver's resources.
 
     python3 tools/computer/programs.py [listing]
 
@@ -15,12 +16,12 @@ import asm
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESOURCES = os.path.join(HERE, '../../solver/src/main/resources/io/github/bernasdzn/voltaic/solver/board')
 OUT = os.path.join(RESOURCES, 'basic.rom')
-IMAGES = {'factory': ['factory'], 'outpost': ['outpost'], 'relay': ['relay'], 'basic': ['snake', 'bricks', 'guess', 'curves', 'maze', 'panel', 'radio']}
+IMAGES = {'factory': ['factory'], 'outpost': ['outpost'], 'relay': ['relay'], 'terminal': [], 'basic': ['snake', 'bricks', 'guess', 'curves', 'maze', 'panel', 'radio']}
 
 BARE = ('factory',)
 
 
-def rom(programs, starts=False, relays=False, bare=False):
+def rom(programs, starts=False, relays=False, bare=False, terminal=False):
     """The image, the addresses of its names, a listing and how many bytes are taken. With `starts` the first program runs by itself.
     `relays` has station 0 hand on what it hears; a `bare` one knows nothing of radio cards or stores, which leaves more room for its program."""
     with open(os.path.join(HERE, 'programs.s'), 'w') as f:
@@ -29,7 +30,7 @@ def rom(programs, starts=False, relays=False, bare=False):
             f.write(f'        .byte {len(name)}, "{name.upper()}"\n        .word {len(data)}\n')
             for i in range(0, len(data), 24):
                 f.write('        .byte ' + ', '.join(str(b) for b in data[i:i + 24]) + '\n')
-    code, names, listing = asm.assemble(f'STARTS = {0 if starts else 255}\nRELAYS = {int(relays)}\nRADIO = {int(not bare)}\nWIRED = {int(bare)}\nSTORE = {int(not bare)}\nNOSTORE = {int(bare)}\n' + asm.source(os.path.join(HERE, 'basic.s')))
+    code, names, listing = asm.assemble(f'STARTS = {1 if terminal else 0 if starts else 255}\nRELAYS = {int(relays)}\nRADIO = {int(not bare)}\nWIRED = {int(bare)}\nSTORE = {int(not bare)}\nNOSTORE = {int(bare)}\n' + asm.source(os.path.join(HERE, 'basic.s')))
     image = bytearray([255] * 32768)
     for at, b in code.items():
         image[at - 0x8000] = b
@@ -102,7 +103,7 @@ if __name__ == '__main__':
     _, _, _, size = rom([])
     print(f'{size} bytes of BASIC')
     for image_name, order in IMAGES.items():
-        how = dict(relays=image_name == 'relay', bare=image_name in BARE)
+        how = dict(relays=image_name == 'relay', bare=image_name in BARE, terminal=image_name == 'terminal')
         empty, names, _, _ = rom([], **how)
         parts = []
         for n in order:
@@ -113,7 +114,7 @@ if __name__ == '__main__':
             done = [(n, heads + b''.join(packed(p, piece) for p in rest)) for n, (heads, *rest) in zip(order, parts)]
             if names['programs'] + sum(len(n) + 3 + len(d) for n, d in done) < names['AUTO']:
                 break
-        made, _, listing, whole = rom(done, starts=image_name != 'basic', **how)
+        made, _, listing, whole = rom(done, starts=bool(order) and image_name != 'basic', **how)
         with open(os.path.join(RESOURCES, image_name + '.rom'), 'wb') as f:
             f.write(made)
         print(f'{image_name}: {whole} of 24576 bytes, ' + ', '.join(f'{n} {sum(map(len, p))} in {len(d)}' for (n, d), p in zip(done, parts)), f'({piece})')
@@ -121,3 +122,7 @@ if __name__ == '__main__':
             with open(sys.argv[1], 'w') as f:
                 for pc, data, line, _ in listing:
                     f.write(f'{pc:04X}  {" ".join(f"{b:02X}" for b in data[:8]):24} {line}\n')
+    code, _, _ = asm.assemble(asm.source(os.path.join(HERE, 'store.s')))
+    with open(os.path.join(RESOURCES, 'store.rom'), 'wb') as f:
+        f.write(bytes(code.get(at, 255) for at in range(0x8000, 0x10000)))
+    print(f'store: {len(code)} bytes')

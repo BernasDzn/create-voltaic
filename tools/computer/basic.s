@@ -148,6 +148,7 @@ NPIECE  = $067B         ; which piece of a program, and where in it
 NPOS    = $067C
 NBYTE   = $067D
 TOSTORE = $067E         ; bit 7 up: SAVE is to a store, not to a tape
+STARTIT = $067F         ; a terminal: what is being loaded is to run
 STRS    = $0680         ; A$ to Z$, 48 bytes each: length, letters
 TEMPS   = $0C00         ; four texts being put together, 64 bytes each
 REFTAB  = $0D00         ; jumps: where the address goes, the line it means
@@ -246,7 +247,15 @@ warm:   jsr say
         jsr say
         .byte " BYTES FREE", 13, 0
         lda AUTO
+.if STORE
+        beq @first
+        bmi ready
+        jmp terminal
+@first:
+.endif
+.if NOSTORE
         bne ready
+.endif
         jsr say
         .byte "LOADING", 0
         ldx #<programs
@@ -3049,5 +3058,5 @@ programs: .include "programs.s"
         .byte 0
 
         .org $FFF9
-AUTO:   .byte STARTS            ; 0 has the first program start by itself
+AUTO:   .byte STARTS            ; 0 has the first program start by itself, 1 what the store has for this station
         .word break, reset, called

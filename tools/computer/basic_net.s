@@ -272,12 +272,65 @@ onstation: pha
         jsr number
         lda EV
         sta NSTORE
+        jsr ours
         pla
         sec
         rts
 @no:    pla
         clc
         rts
+
+; the name * stands for the program this station starts with, if it is a terminal: DESK and its number
+ours:   lda WORD
+        cmp #'*'
+        bne @r
+        ldx #3
+@c:     lda desk,x
+        sta WORD,x
+        dex
+        bpl @c
+        lda NWHAT
+        ldy #'0'-1
+        sec
+@t:     iny
+        sbc #10
+        bcs @t
+        adc #'0'+10
+        cpy #'0'
+        beq @one
+        sty WORD+4
+        inx
+@one:   sta WORD+5,x
+        stz WORD+6,x
+@r:     rts
+desk:   .byte "DESK"
+; a terminal has just been switched on: it runs that program, as soon as there is a store that has it
+terminal: inc RUNS
+        lda NCARD
+        bne @a
+@no:    jmp ready
+@a:     jsr say
+        .byte "WAITING FOR THE STORE", 13, 0
+        ldx #7
+@z:     stz WORD,x
+        dex
+        bne @z
+        lda #'*'
+        sta WORD
+        jsr ours
+@l:     lda #200                ; (there is never such a piece: is there the program?)
+        sta NPIECE
+        lda #1
+        sta STARTIT
+        jsr asks
+        stz NFREE
+        cmp #2
+        beq fromstore
+        cmp #1
+        beq why
+        lda #16
+        jsr waitfor
+        bra @l
 
 ; what went wrong
 why:    stz NFREE

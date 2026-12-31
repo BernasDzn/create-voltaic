@@ -2660,7 +2660,11 @@ help:   .byte "10 PRINT ", '"', "HI", '"', "  A LINE WITH A NUMBER IS KEPT", 13
 ; LOAD name, or LOAD alone for the names there are; what isn't in here is looked for on the tape, and so is a name in quotes,
 ; which SAVE may have been given for another program than the one in here. A program in here is what
 ; the memory held once it had been typed in: its name, how long the rest is, then what images says
-c_load: jsr peek
+c_load:
+.if STORE
+        stz STARTIT
+.endif
+        jsr peek
         beq @names
         pha
         jsr filename
@@ -3252,6 +3256,12 @@ fromtext: jsr say
         bra @line
 @done:  jsr clear
         jsr newline
+.if STORE
+        lda STARTIT
+        beq @r2
+        jmp c_run
+@r2:
+.endif
         jmp ready
 @take:  lda (TAPE)
         inc TAPE
