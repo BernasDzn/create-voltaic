@@ -181,7 +181,7 @@ class Assembler:
         self.listing = []
         self.sizes = getattr(self, 'sizes', {})
         here = set()
-        skips = False
+        skips = []
 
         def val(t, or_else=0x1234):
             try:
@@ -193,9 +193,12 @@ class Assembler:
             try:
                 l = line.strip()
                 if l.startswith('.if ') or l == '.endif':
-                    skips = l != '.endif' and not val(l[4:])
+                    if l == '.endif':
+                        skips.pop()
+                    else:
+                        skips.append(any(skips) or not val(l[4:]))
                     continue
-                if skips:
+                if any(skips):
                     continue
                 m = re.match(r'([A-Za-z_]\w*)\s*=\s*(.+)$', l)
                 if m:

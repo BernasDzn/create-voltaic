@@ -474,47 +474,64 @@ MARK1   = $AA
 MARK2   = $4D
 
 ; is there a radio card? One that has just been reset can take a byte and has none
-radio:  stz RCARD
+radio:  jsr hush
+        stz RCARD
+.if RADIO
         lda RSET
         cmp #$60
         bne quit
         inc RCARD
-; whatever it does is over, and there is no message
+.endif
+        rts
+; there is no message
 hush:   stz RHEAD
         stz RTAIL
 forget: ldx #15
 @l:     stz LASTS,x
         dex
         bpl @l
+        rts
+.if WIRED
+quit = p_r3
+open = p_r3
+station = e_net
+.endif
+.if RADIO
+; whatever it does is over
 quit:   stz RON
         lda RCARD
-        beq @r
+        beq p_r3
         stz RSET
         stz RCTL
-@r:     rts
+        rts
 
 station: tay
         txa
         bne e_range3
         lda RCARD
-        beq e_radio
+        beq e_net
         sty STATION
         lda BEAT                ; (so that others don't take its next message for one from before it was switched off)
         and #$7F
         sta RNEXT
         jsr hush
+        jsr quit
 ; from now on a call finds the processor
 open:   lda RCARD
         beq p_r3
         cli
+        rts
+.endif
 p_r3:   rts
 e_range3: jmp e_range
-e_radio: jsr error
-        .byte "NO RADIO", 0
+e_net:  jsr error
+        .byte "NOT CONNECTED", 0
 
 ; the oldest message, taken away, or an empty text. RFROM is whom it is from, or 0
 heard:  lda RCARD
-        beq e_radio
+        ora NCARD
+        beq e_net
+        jsr intake
         jsr temp
         lda #0
         sta (S1)
@@ -571,22 +588,40 @@ sendtext: sta SNDP
         stz SENT
         stz SENT+1
         lda RCARD
-        beq e_radio
-        lda STATION
-        bne @on
-        jsr error
-        .byte "NO STATION", 0
-@long:  jmp e_long
-@on:    lda (S0)
+        ora NCARD
+        beq e_net
+        lda (S0)
         cmp #STRLEN+1
         bcs @long
-        lda RNEXT
-        inc a
-        and #$7F
-        bne @n
-        inc a
-@n:     sta RNEXT
-        sei
+        jsr nextnum
+        lda NCARD               ; by the cable, and if it isn't on that by radio
+        beq @air
+        lda #0
+        jsr head
+        lda (S0)
+        tay
+@c:     lda (S0),y
+        sta NET+3,y
+        dey
+        bpl @c
+        lda #ONEPAGE
+        jsr over_
+        bne @sent
+@air:
+.if RADIO
+        lda RCARD
+        beq @sent
+        lda STATION
+        bne @on
+        lda NCARD
+        bne @sent
+        jsr error
+        .byte "NO STATION", 0
+.endif
+@sent:  rts
+@long:  jmp e_long
+.if RADIO
+@on:    sei
         lda #5
         sta RTRY
 @try:   jsr quiet
@@ -669,15 +704,6 @@ quiet:  lda #8
         jsr keepit
         bra @a
 @no:    sec
-        rts
-
-; waits A sixteenths of a second, the first of them short
-beats:  tax
-@l:     lda BEAT
-@s:     cmp BEAT
-        beq @s
-        dex
-        bne @l
         rts
 
 ; sends the text at RP to RTO, as number RSEQ
@@ -897,6 +923,24 @@ over:   jsr quit
         plx
 answered: pla
         rti
+.endif
+
+; the number of the next message, or request
+nextnum: lda RNEXT
+        inc a
+        and #$7F
+        bne @n
+        inc a
+@n:     sta RNEXT
+        rts
+; waits A sixteenths of a second, the first of them short
+beats:  tax
+@l:     lda BEAT
+@s:     cmp BEAT
+        beq @s
+        dex
+        bne @l
+        rts
 
 .if RELAYS
 ; Station 0 of a relay hears what is for others, and says it again for those too far away to have heard it: once, and not what they
@@ -1001,6 +1045,12 @@ relay:  phx
 @over:  jmp over
 .endif
 
+.if WIRED
+called: pla
+        jmp break
+calls = p_r3
+.endif
+.if RADIO
 calls:  ldx RCARD
         beq @r
         stz HELD
@@ -1009,6 +1059,9 @@ calls:  ldx RCARD
         sei
         sta HELD
 @r:     rts
+.endif
+
+.include "basic_net.s"
 
 ; ---- keys and time ---------------------------------------------------------------------------------------------------------
 
@@ -2596,7 +2649,13 @@ help:   .byte "10 PRINT ", '"', "HI", '"', "  A LINE WITH A NUMBER IS KEPT", 13
         .byte "WIDTH HEIGHT CHAR PEEK LEN ASC VAL", 13
         .byte "CHR$ STR$ LEFT$ RIGHT$ MID$ KEY$", 13
         .byte "METER METER$ LINK STOCK STOCK$ ORDER SENT", 13
-        .byte "STATION SEND HEARD$ FROM", 13, 0
+        .byte "STATION SEND HEARD$ FROM", 13
+        .byte "SHARE ASK SHARED"
+.if STORE
+        .byte " KEEP KEPT$", 13
+        .byte "SAVE ", '"', "NAME", '"', ",1  LOAD ", '"', "NAME", '"', ",1  FILES 1"
+.endif
+        .byte 13, 0
 
 ; LOAD name, or LOAD alone for the names there are; what isn't in here is looked for on the tape, and so is a name in quotes,
 ; which SAVE may have been given for another program than the one in here. A program in here is what
@@ -2606,6 +2665,10 @@ c_load: jsr peek
         pha
         jsr filename
         pla
+.if STORE
+        jsr onstation
+        bcs @store
+.endif
         cmp #'"'
         beq @none
         ldx #<programs
@@ -2627,6 +2690,9 @@ c_load: jsr peek
 @next:  jsr after
         bra @l
 @none:  jmp fromtape
+.if STORE
+@store: jmp fromstore
+.endif
 @names: ldx #<programs
         ldy #>programs
 @p:     jsr image
@@ -2806,6 +2872,8 @@ filename: jsr peek
         beq @r
         cmp #'"'
         beq @r
+        cmp #','
+        beq @r
         cmp #'a'
         bcc @k
         cmp #'z'+1
@@ -2834,7 +2902,13 @@ hastape: lda #1
         jmp ready
 
 c_save: jsr filename
+.if STORE
+        jsr onstation
+        ror TOSTORE
+        bmi @to
+.endif
         jsr hastape
+@to:
         inc RUNS                ; (so that it can be stopped)
         lda WORD
         bne @named
@@ -2870,7 +2944,18 @@ c_save: jsr filename
         jsr say
         .byte "THERE IS NO PROGRAM", 13, 0
         jmp ready
-@some:  jsr say
+@some:
+.if STORE
+        bit TOSTORE
+        bpl @tape
+        stz NPIECE
+        lda #16
+        sta NPOS
+        jsr @body
+        lda #1
+        jmp lastpiece
+.endif
+@tape:  jsr say
         .byte "PRESS RECORD, THEN RETURN", 13, 0
         lda N0                  ; (waiting uses N0)
         pha
@@ -2913,9 +2998,15 @@ c_save: jsr filename
         jsr waitfor
         stz SUM
         stz SUM+1
-        jsr @first
+        jsr @body
+        lda SUM
+        jsr send
+        lda SUM+1
+        jsr send
+        bra @all
+@body:  jsr @first
 @line:  jsr @more
-        beq @sum
+        beq @r
         ldy #L_NUM
         lda (S0),y
         jsr sendsum
@@ -2930,10 +3021,7 @@ c_save: jsr filename
         bne @t
         jsr @next
         bra @line
-@sum:   lda SUM
-        jsr send
-        lda SUM+1
-        jsr send
+@r:     rts
 @all:   lda SSET
         and #$20
         beq @all
@@ -2970,10 +3058,18 @@ sendsum: pha
         sta SUM+1
         jsr dot
         pla
-send:   bit SSET
-        bvc send
+send:
+.if STORE
+        bit TOSTORE
+        bmi @s
+.endif
+@t:     bit SSET
+        bvc @t
         sta SDATA
         rts
+.if STORE
+@s:     jmp piecemeal
+.endif
 
 ; one for every 64 letters: a program takes half a minute, and is to be seen to get on
 dot:    inc N0
@@ -3077,8 +3173,14 @@ fromtape: jsr hastape
         jsr say
         .byte "NOT FOUND ON THE TAPE", 13, 0
         jmp ready
-@mine:  jsr new
-        sec                     ; its text goes to the end of the memory
+@mine:  jsr roomfor
+        jsr say
+        .byte "READING", 0
+        bra readtape
+@tape:  .byte "TAPE", 0
+; the text of a program, of N0 bytes, goes to the end of the memory. S1 is where
+roomfor: jsr new
+        sec
         lda #<RAMEND
         sbc N0
         sta S1
@@ -3090,13 +3192,11 @@ fromtape: jsr hastape
         sta TAPE+1
         sta ATOP+1
         cmp #>HEAP+3
-        bcs @room
+        bcs @r
         stz SSET
         jmp e_mem
-@tape:  .byte "TAPE", 0
-@room:  jsr say
-        .byte "READING", 0
-        stz SUM
+@r:     rts
+readtape: stz SUM
         stz SUM+1
 @b:     lda SSET                ; (some 70 cycles a byte, of 156)
         bmi @got
@@ -3126,7 +3226,7 @@ fromtape: jsr hastape
         bne badtape
         stz SSET
         jsr fresh
-        jsr say
+fromtext: jsr say
         .byte "LOADING", 0
 @line:  lda TAPE+1              ; line by line it becomes a program
         cmp #>RAMEND

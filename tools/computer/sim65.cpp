@@ -10,6 +10,8 @@
 // -w keeps what is sent to the tape, -l has it on the tape that is played.
 // -a has a second computer with the keys in that file, and a radio card in each; -b loses every so many-th byte on the air;
 // -o is another image for the second one.
+// -N image:keys:station,... has others on a cable with this one, whose station -y says; keys may be -. A store (store.s) finds a drum,
+// which is what the file after -D holds. The chips are not here (see check/net.cpp), only what they do.
 //
 // Keys come from standard input, each once the one before has been taken; what is not a key: \e escape, \b break, \w a second
 // without one, \u \d \l \r the arrows, \s prints the screen. It ends when the keys have run out and the processor waits.
@@ -119,6 +121,110 @@ static void toAir(int r, u8 v) {
     }
 }
 
+// ---- the cable (net.v): each computer is a process, as on the air ----
+static const long long FAR = 600, QUIET = 960; // instructions
+struct Frame { long long from, until; u8 to, by, kind, data[256]; };
+static struct Cable {
+    atomic<long long> now[4], events[4];
+    atomic<int> over;
+    Frame said[4][1024];
+} *cable;
+static int stations, place;
+static struct {
+    u8 number, to, what;
+    bool came, sends, waits, got, answers;
+    u8 back, backTo;
+    long long until, taken[4], heard;
+} net;
+static struct Port netPort, drumPort;
+static u8 skin[32768];
+static const char *skinFile;
+static long long turned;
+static const long long SECTOR = 351; // 64 revolutions a minute
+
+static void frame(u8 to, u8 kind, const u8 *data) {
+    int bytes = kind & 64 ? kind & 32 ? 256 : 64 : 0;
+    Frame &f = cable->said[place][cable->events[place] & 1023];
+    f.from = count; f.until = count + (58 + 8 * bytes) * 5 / 4;
+    f.to = to; f.by = net.number; f.kind = kind;
+    memcpy(f.data, data, bytes);
+    net.heard = f.until + FAR;
+    cable->events[place]++;
+}
+
+static void onCable() {
+    cable->now[place] = count;
+    for (int j = 0; j < stations; j++) {
+        if (j == place) continue;
+        while (cable->now[j] < count - FAR / 2 && !cable->over) sched_yield();
+        for (long long k = net.taken[j]; k < cable->events[j]; k++) {
+            Frame &f = cable->said[j][k & 1023];
+            if (f.from + FAR <= count) net.heard = max(net.heard, f.until + FAR);
+            if (f.until + FAR > count) break;
+            net.taken[j]++;
+            bool lost = losing && rand() % losing == 0;
+            for (int i = 0; i < stations; i++) {
+                for (long long q = max(0LL, cable->events[i] - 8); i != j && q < cable->events[i]; q++) {
+                    Frame &o = cable->said[i][q & 1023];
+                    lost |= o.from < f.until && f.from < o.until;
+                }
+            }
+            int bytes = f.kind & 32 ? 256 : 64;
+            if (lost) continue;
+            bool mine = f.to == net.number;
+            switch (f.kind >> 6) {
+                case 1: if ((mine || !f.to) && !net.came) {
+                    memcpy(netPort.cells, f.data, bytes);
+                    net.came = true;
+                    if (mine) net.answers = true, net.back = f.kind & 63, net.backTo = f.by;
+                } break;
+                case 2: if (mine) net.answers = true, net.back = f.kind | 64, net.backTo = f.by; break;
+                default: if (mine && net.waits) {
+                    if (f.kind & 64) memcpy(netPort.cells + 512, f.data, bytes);
+                    net.sends = net.waits = false;
+                    net.got = true;
+                }
+            }
+        }
+    }
+    if (net.answers && count > net.heard) {
+        net.answers = false;
+        frame(net.backTo, net.back, netPort.cells + 64 * (net.back & 31));
+    } else if (net.sends && !net.waits && count > net.heard + QUIET) {
+        frame(net.to & 127, net.what, netPort.cells + 256);
+        if (net.to & 127) net.waits = true; else net.sends = false, net.got = true;
+    } else if (net.waits && count > net.heard + QUIET) {
+        net.waits = net.sends = net.got = false;
+    }
+}
+
+static u8 fromCable(int r) {
+    if (r & 1) return net.number;
+    return (net.came ? 128 : 0) | (net.sends ? 64 : 0) | (net.got ? 32 : 0) | (count < net.heard ? 16 : 0);
+}
+
+static void toCable(int r, u8 v) {
+    if (r & 2) net.came = false;
+    else if (r & 1) net.what = v, net.sends = true, net.got = false;
+    else net.to = v;
+}
+
+static void drum() {
+    u8 *c = drumPort.cells;
+    c[5] = 64; c[6] = 1;
+    if (!c[0] || count < turned) return;
+    int first = c[1] | c[2] << 8, many = max<int>(1, c[3]);
+    if (!turned) { // from the beginning of the next that is the first of them
+        long long s = count / SECTOR + 1;
+        while (s % 16 != first % 16) s++;
+        turned = (s + many) * SECTOR;
+        return;
+    }
+    if (c[0] == 2) memcpy(skin + 64 * first, c + 256, 64 * many); else memcpy(c + 256, skin + 64 * first, 64 * many);
+    turned = 0;
+    c[4] = c[0] = 0;
+}
+
 #include "plant.h"
 static Plant *plant;
 
@@ -143,7 +249,10 @@ static void serve() {
     c[1] = answer; c[2] = answer >> 8; c[0] = 0;
 }
 
-static u8 *port(u16 a) { return plugged && a >= 0x9800 && a < 0x9B00 ? ports[a - 0x9800 >> 8].cells : 0; }
+static Port *port(u16 a) {
+    return plugged && a >= 0x9800 && a < 0x9B00 ? &ports[a - 0x9800 >> 8] : cable && a >> 8 == 0x9B ? &netPort
+        : skinFile && a >> 8 == 0x9C ? &drumPort : 0;
+}
 
 static void show(FILE *f) {
     fprintf(f, "+%s+ %lld instructions\n", string(cols, '-').c_str(), count);
@@ -170,7 +279,8 @@ static void newline() {
 static u8 rd(u16 a) {
     if ((a & 0xE000) != 0x8000) return mem[a];
     if (air && a >= 0x9000 && a < 0x9800) return heardOnAir(a & 1);
-    if (a >= 0x9000) return port(a) && !(a & 64) ? port(a)[64 * ports[a - 0x9800 >> 8].page + (a & 63)] : a >> 8;
+    if (cable && a >> 8 == 0x9B && a & 128) return fromCable(a & 3);
+    if (a >= 0x9000) return port(a) && !(a & 64) ? port(a)->cells[64 * port(a)->page + (a & 63)] : a >> 8;
     int page = a >> 8 & 3, r = a & 3;
     if (page == 0) return r == 0 ? chars[row][col] : r == 1 ? col : r == 2 ? row : attr[row][col];
     if (page == 1) {
@@ -193,7 +303,8 @@ static void wr(u16 a, u8 v) {
     if (air && a >= 0x9000 && a < 0x9800) { toAir(a & 3, v); return; }
     if (a >= 0x9000) {
         if (!port(a)) return;
-        Port &p = ports[a - 0x9800 >> 8];
+        if (cable && a >> 8 == 0x9B && a & 128) { toCable(a & 3, v); return; }
+        Port &p = *port(a);
         if (a & 64) p.page = v & 31;
         else p.cells[64 * p.page + (a & 63)] = v;
         if (a >> 8 == 0x9A && p.cells[0]) serve();
@@ -373,7 +484,9 @@ static bool step() {
 }
 
 int main(int n, char **a) {
-    const char *profile = 0, *dump = 0, *picture = 0, *save = 0, *other = 0, *image = a[1];
+    const char *profile = 0, *dump = 0, *picture = 0, *save = 0, *other = 0, *image = a[1], *drumFile = 0;
+    string others;
+    net.number = 2;
     bool trace = false, measure = false;
     long long done = 0, since = 0; // instructions in all, and up to the last RETURN
     for (int i = 2; i + 1 < n; i += 2) {
@@ -394,6 +507,9 @@ int main(int n, char **a) {
             case 'a': other = a[i + 1]; break;
             case 'b': losing = v; break;
             case 'o': image = a[i + 1]; break;
+            case 'N': others = a[i + 1]; break;
+            case 'y': net.number = v; break;
+            case 'D': drumFile = a[i + 1]; break;
             case 'l': {
                 FILE *t = fopen(a[i + 1], "rb");
                 for (int c; t && (c = fgetc(t)) != EOF; ) tapeIn += (char) c;
@@ -407,11 +523,30 @@ int main(int n, char **a) {
         air = (Station *) mmap(0, 2 * sizeof(Station), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
         if (!fork()) self = 1;
     }
+    string mine;
+    if (!others.empty()) {
+        cable = (Cable *) mmap(0, sizeof(Cable), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+        stations = 2;
+        for (char c : others) stations += c == ',';
+        for (int k = 1; k < stations && !place; k++) {
+            string o = others.substr(0, others.find(','));
+            others.erase(0, o.size() + 1);
+            if (fork()) continue;
+            place = k;
+            mine = o.substr(0, o.find(':'));
+            image = strdup(mine.c_str());
+            o.erase(0, mine.size() + 1);
+            mine = o.substr(0, o.find(':'));
+            net.number = atoi(o.c_str() + mine.size() + 1);
+        }
+        FILE *d = drumFile && string(image).find("store") != string::npos ? fopen(skinFile = drumFile, "rb") : 0;
+        if (d) { fread(skin, 1, sizeof skin, d); fclose(d); }
+    }
     FILE *f = fopen(self || !other ? image : a[1], "rb");
     if (!f || !fread(mem + 0x8000, 1, 32768, f)) return 1;
-    FILE *typed = self ? fopen(other, "rb") : stdin;
+    FILE *typed = self ? fopen(other, "rb") : place ? fopen(mine == "-" ? "/dev/null" : mine.c_str(), "rb") : stdin;
     for (int c; (c = fgetc(typed)) != EOF; ) keys += (char) c;
-    srand(1 + self);
+    srand(1 + self + place);
     for (int i = 0; i < 0x8000; i++) mem[i] = rand();
     for (int i = 0; i < 0x2000; i++) mem[i + 0x8000] = 0xFF;
     memset(chars, 'x', sizeof chars);
@@ -429,10 +564,16 @@ int main(int n, char **a) {
             else memcpy(ports[1].cells, ports[1].cells + 16, 16);
         }
         if (air) onAir();
-        bool irq = waits && control & 1 || beat != beatSeen && control & 2 || radio.call;
+        if (cable) {
+            onCable();
+            if (skinFile) drum();
+            if (place && cable->over) break;
+        }
+        bool irq = waits && control & 1 || beat != beatSeen && control & 2 || radio.call || net.came && net.to & 128;
         if (waiting) {
-            if (!irq && air) {
+            if (!irq && (air || cable)) {
                 count++; // (the other one goes on)
+                if (cable && !place && k >= keys.size() && !waits && count - start > 40000) break;
             } else if (!irq) {
                 if (control & 2) { count = (long long) next; quiet++; if (k >= keys.size() && !waits && quiet > 80) break; }
                 else if (k >= keys.size()) break;
@@ -488,6 +629,18 @@ int main(int n, char **a) {
         FILE *p = fopen(profile, "w");
         for (int i = 0; i < 65536; i++) if (ran[i]) fprintf(p, "%04X %lld\n", i, ran[i]);
         fclose(p);
+    }
+    if (cable) {
+        cable->now[place] = 1LL << 60;
+        if (!place) {
+            cable->over = 1;
+            while (wait(0) > 0) ;
+        }
+        if (skinFile) {
+            FILE *d = fopen(skinFile, "wb");
+            fwrite(skin, 1, sizeof skin, d);
+            fclose(d);
+        }
     }
     if (air) {
         air[self].now = 1LL << 60;

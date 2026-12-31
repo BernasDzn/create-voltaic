@@ -17,17 +17,19 @@ RESOURCES = os.path.join(HERE, '../../solver/src/main/resources/io/github/bernas
 OUT = os.path.join(RESOURCES, 'basic.rom')
 IMAGES = {'factory': ['factory'], 'outpost': ['outpost'], 'relay': ['relay'], 'basic': ['snake', 'bricks', 'guess', 'curves', 'maze', 'panel', 'radio']}
 
+BARE = ('factory',)
 
-def rom(programs, starts=False, relays=False):
+
+def rom(programs, starts=False, relays=False, bare=False):
     """The image, the addresses of its names, a listing and how many bytes are taken. With `starts` the first program runs by itself.
-    `relays` has station 0 hand on what it hears."""
+    `relays` has station 0 hand on what it hears; a `bare` one knows nothing of radio cards or stores, which leaves more room for its program."""
     with open(os.path.join(HERE, 'programs.s'), 'w') as f:
         f.write('; made by programs.py from programs/*.bas\n')
         for name, data in programs:
             f.write(f'        .byte {len(name)}, "{name.upper()}"\n        .word {len(data)}\n')
             for i in range(0, len(data), 24):
                 f.write('        .byte ' + ', '.join(str(b) for b in data[i:i + 24]) + '\n')
-    code, names, listing = asm.assemble(f'STARTS = {0 if starts else 255}\nRELAYS = {int(relays)}\n' + asm.source(os.path.join(HERE, 'basic.s')))
+    code, names, listing = asm.assemble(f'STARTS = {0 if starts else 255}\nRELAYS = {int(relays)}\nRADIO = {int(not bare)}\nWIRED = {int(bare)}\nSTORE = {int(not bare)}\nNOSTORE = {int(bare)}\n' + asm.source(os.path.join(HERE, 'basic.s')))
     image = bytearray([255] * 32768)
     for at, b in code.items():
         image[at - 0x8000] = b
@@ -100,18 +102,18 @@ if __name__ == '__main__':
     _, _, _, size = rom([])
     print(f'{size} bytes of BASIC')
     for image_name, order in IMAGES.items():
-        relays = image_name == 'relay'
-        bare, names, _, _ = rom([], relays=relays)
+        how = dict(relays=image_name == 'relay', bare=image_name in BARE)
+        empty, names, _, _ = rom([], **how)
         parts = []
         for n in order:
             with open(os.path.join(HERE, 'programs', n + '.bas')) as f:
-                parts.append(typed(exe, bare, names, f.read()))
+                parts.append(typed(exe, empty, names, f.read()))
         # as fast as there is room for
         for piece in (99, 20, 10, 6, 4, 3, 2, 1, 0):
             done = [(n, heads + b''.join(packed(p, piece) for p in rest)) for n, (heads, *rest) in zip(order, parts)]
             if names['programs'] + sum(len(n) + 3 + len(d) for n, d in done) < names['AUTO']:
                 break
-        made, _, listing, whole = rom(done, starts=image_name != 'basic', relays=relays)
+        made, _, listing, whole = rom(done, starts=image_name != 'basic', **how)
         with open(os.path.join(RESOURCES, image_name + '.rom'), 'wb') as f:
             f.write(made)
         print(f'{image_name}: {whole} of 24576 bytes, ' + ', '.join(f'{n} {sum(map(len, p))} in {len(d)}' for (n, d), p in zip(done, parts)), f'({piece})')

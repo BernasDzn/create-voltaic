@@ -14,7 +14,7 @@
 //
 //   $00 to $3F   the bytes of the page chosen
 //   $40 to $7F   written, chooses the page
-//   write $80    whom the next one is for
+//   write $80    whom the next one is for, and bit 7 up if the processor is to be called (irq) when something has come in
 //   write $81    what it is: this sends it, once the line has been quiet for a while
 //   write $82    what came in has been read, and the next may come
 //   read $80     7 something came in, 6 what was to be sent is still on its way, 5 the last one got there, 4 somebody speaks
@@ -143,7 +143,7 @@ module net (
                 if (count == 4'd15) begin
                     stage <= HEAD;
                     head <= 2'd0;
-                    shift <= answers ? from : to;
+                    shift <= answers ? from : {1'b0, to[6:0]};
                     sum <= 16'hFFFF;
                 end
             end
@@ -185,8 +185,8 @@ module net (
                     tx_on <= 1'b0;
                     stage <= REST;
                     if (~answers) begin
-                        waits <= to != 8'd0;
-                        if (to == 8'd0) begin
+                        waits <= to[6:0] != 7'd0;
+                        if (to[6:0] == 7'd0) begin
                             got <= wanted;
                             ok <= 1'b1;
                         end
@@ -273,5 +273,5 @@ module net (
 
     assign q = ~a[7] ? mo : a[0] ? id : {came ^ taken, want ^ got, ok, ~lost, 4'd0};
     assign q_on = phi2 & sel & rw & (a[7] | ~a[6]);
-    assign irq = came ^ taken;
+    assign irq = (came ^ taken) & to[7];
 endmodule
