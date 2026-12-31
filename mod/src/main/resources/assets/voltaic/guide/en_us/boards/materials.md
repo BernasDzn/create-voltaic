@@ -17,7 +17,7 @@ All of them are ordinary recipes, most of them Create's mixing, compacting and s
 | [Resist stripper](item:voltaic:stripper_bucket) | takes the rest of the resist off |
 | [Copper plating bath](item:voltaic:plating_bath_bucket) | lines drilled holes with copper, under the electrodes |
 
-Every chip starts as a wafer: a [CMOS Wafer](item:voltaic:cmos_wafer) for logic, a [Bipolar Wafer](item:voltaic:bipolar_wafer) for amplifiers, regulators and drivers.
+Every ready-made chip starts as a wafer: a [CMOS Wafer](item:voltaic:cmos_wafer) for logic, a [Bipolar Wafer](item:voltaic:bipolar_wafer) for amplifiers, regulators and drivers. For a chip that you draw yourself, see [From sand to a chip](guide:boards/chip_making).
 
 ```recipe
 item: phenolic_resin, kelp_ash, soda_ash, acetate_film, photoresist_roll, developer_bucket, etchant_bucket, stripper_bucket, green_mask_ink_bucket, white_legend_ink_bucket, plating_bath_bucket, cmos_wafer, bipolar_wafer

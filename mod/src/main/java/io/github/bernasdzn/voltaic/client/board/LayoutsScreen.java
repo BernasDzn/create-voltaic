@@ -76,17 +76,21 @@ public class LayoutsScreen extends PanelScreen {
     @Nullable
     private LayoutLibrary.Entry shown;
 
-    static void open(PanelScreen parent, Front front, Consumer<BoardDesign> onPick) {
-        Minecraft.getInstance().setScreen(new LayoutsScreen(parent, front, onPick));
+    /** {@code chip}: whether it is a chip's sheet that is being drawn, and chips that are looked for. */
+    static void open(PanelScreen parent, Front front, boolean chip, Consumer<BoardDesign> onPick) {
+        Minecraft.getInstance().setScreen(new LayoutsScreen(parent, front, chip, onPick));
     }
 
-    private LayoutsScreen(Screen parent, Front front, Consumer<BoardDesign> onPick) {
+    private LayoutsScreen(Screen parent, Front front, boolean chip, Consumer<BoardDesign> onPick) {
         super(Component.translatable("voltaic.layouts.title"), front);
         this.parent = parent;
         this.onPick = onPick;
         readOwn();
+        if (!group.equals(OWN) && chip != group.equals(LayoutLibrary.CHIPS)) {
+            group = chip ? LayoutLibrary.CHIPS : OWN; // the player's own are of both sorts
+        }
         if (own.isEmpty() && group.equals(OWN) && !readyMade.isEmpty()) {
-            group = readyMade.get(0).group();
+            group = chip ? LayoutLibrary.CHIPS : readyMade.get(0).group();
         }
     }
 

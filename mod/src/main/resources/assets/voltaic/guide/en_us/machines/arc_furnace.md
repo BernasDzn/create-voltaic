@@ -11,7 +11,7 @@ terminals:
   -: The other side. Blue cap.
   earth: The shell.
 ---
-It takes anything with a blasting recipe, and iron or gold tools, armour and horse armour, which come back as most of their metal. No fuel: 30 kW of arc.
+It takes anything with a blasting recipe, and iron or gold tools, armour and horse armour, which come back as most of their metal. No fuel: 30 kW of arc. It also melts a [Silica Charge](item:voltaic:silica_charge) into [silicon](guide:boards/chip_making).
 
 **Right-click with ore or gear** to load it, with an empty hand to take the metal. Funnels and arms work on any part of it.
 

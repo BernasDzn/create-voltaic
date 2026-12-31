@@ -24,4 +24,6 @@ caption: Two transistors make a NOT gate. Click the input pin to flip it.
 2. **Make** it: at the [Creative PCB Table](item:voltaic:creative_pcb_table) in one click, or in survival on the [fabrication line](guide:boards/fabrication).
 3. **Lay** the card down with a right-click and wire its posts.
 
+When a board gets crowded, [draw a chip of your own](guide:boards/chip_sheet) for it. You can make it [from sand](guide:boards/chip_making).
+
 The [Board parts](guide:parts/index) chapter explains every part. [Your first board](guide:learn/first_board) builds one with you.

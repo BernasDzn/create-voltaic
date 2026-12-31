@@ -572,7 +572,7 @@ public class DraftingTableScreen extends PanelScreen {
         at = act("undo", drawing.canUndo(), x, at, () -> stepped(drawing::undo));
         at = act("redo", drawing.canRedo(), x, at, () -> stepped(drawing::redo));
         at = act("clear", !design().parts().isEmpty() || !design().pins().isEmpty(), x, at, () -> stepped(drawing::clear)) + 5;
-        at = act("load", true, x, at, () -> LayoutsScreen.open(this, front, this::loadLayout));
+        at = act("load", true, x, at, () -> LayoutsScreen.open(this, front, design().isDie(), this::loadLayout));
         act("save", true, x, at, this::saveLayout);
     }
 
@@ -1120,7 +1120,7 @@ public class DraftingTableScreen extends PanelScreen {
             new Key(this, "openchip", x + 5, ry, w - 32, 17).icon("trace").label(open).cream()
                 .tip(open, Component.translatable("voltaic.drafting.open_chip.tip")).press(() -> openChip(p));
             String newer = newer(p);
-            new Key(this, "renew", x + w - 24, ry, 20, 17).icon("reset").works(newer != null)
+            new Key(this, "renew", x + w - 24, ry, 20, 17).icon("redo").works(newer != null)
                 .tip(Component.translatable("voltaic.drafting.renew_chip"), Component.translatable("voltaic.drafting.renew_chip.tip")).press(() -> {
                     if (!drawing.renew(p.text(), newer)) {
                         note(Component.translatable("voltaic.drafting.renew_no_room"), true);

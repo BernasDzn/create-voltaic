@@ -80,11 +80,20 @@ public class CustomChipItem extends DesignItem {
         if (text == null) {
             return false;
         }
-        if (text.equals(part.text())) {
-            return true;
+        return same(text, part.text());
+    }
+
+    private static boolean same(@Nullable String a, @Nullable String b) {
+        if (a == null || b == null || a.equals(b)) {
+            return a != null && a.equals(b);
         }
-        ChipDesign mine = ChipDesign.of(text), other = ChipDesign.of(part.text());
-        return other != null && mine.design().sameLayout(other.design());
+        ChipDesign one = ChipDesign.of(a), other = ChipDesign.of(b);
+        return one != null && other != null && one.design().sameLayout(other.design());
+    }
+
+    /** Whether one item does for both. */
+    private static boolean same(BoardDesign.Part a, BoardDesign.Part b) {
+        return a.kind() == b.kind() && (!a.kind().isCustom() || same(a.text(), b.text()));
     }
 
     private static final Map<String, ItemStack> STACKS = Collections.synchronizedMap(new LinkedHashMap<>(64, 0.75f, true) {
@@ -126,10 +135,18 @@ public class CustomChipItem extends DesignItem {
 
     /** The parts a design needs, item by item: chips of a player's own each by what is on them (traces and vias are copper, not parts). */
     public static List<Need> needs(BoardDesign d) {
-        Map<Object, Need> needs = new LinkedHashMap<>();
+        List<Need> needs = new ArrayList<>();
         d.parts().stream().filter(p -> VoltaicItems.component(p.kind()) != null).sorted(java.util.Comparator.comparing(BoardDesign.Part::kind))
-            .forEach(p -> needs.merge(p.kind().isCustom() ? p.text() : p.kind(), new Need(p, 1), (a, b) -> new Need(a.part, a.count + 1)));
-        return new ArrayList<>(needs.values());
+            .forEach(p -> {
+                for (int i = 0; i < needs.size(); i++) {
+                    if (same(needs.get(i).part, p)) {
+                        needs.set(i, new Need(needs.get(i).part, needs.get(i).count + 1));
+                        return;
+                    }
+                }
+                needs.add(new Need(p, 1));
+            });
+        return needs;
     }
 
     @Override

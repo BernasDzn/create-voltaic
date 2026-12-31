@@ -199,6 +199,11 @@ public class AssemblyBenchBlockEntity extends SmartBlockEntity implements FabMac
         return out;
     }
 
+    /** Whether the tray has every part of the board on the bench. */
+    public boolean missingNothing() {
+        return slots.hasInput() && missing().isEmpty();
+    }
+
     private int partCount() {
         BoardDesign d = design();
         return d == null ? 0 : needs(d).stream().mapToInt(CustomChipItem.Need::count).sum();
@@ -211,7 +216,7 @@ public class AssemblyBenchBlockEntity extends SmartBlockEntity implements FabMac
 
     @Override
     public boolean working() {
-        return slots.hasInput() && missing().isEmpty() && (progress > 0 || heater.temperature() >= READY);
+        return missingNothing() && (progress > 0 || heater.temperature() >= READY);
     }
 
     @Override

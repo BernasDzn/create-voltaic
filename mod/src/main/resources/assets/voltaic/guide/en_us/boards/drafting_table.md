@@ -36,6 +36,10 @@ Pins are where wires from the world go on. Put them anywhere, up to 32: **VCC** 
 
 Set the board's supply voltage at the top. 12 V to begin with, 120 V to run straight off a battery or dynamo, 5 V for logic. Below 80 % of it the board browns out, and **above one and a half times it burns out**.
 
+## A chip of your own
+
+**Chip**, at the top right, turns to a second sheet, where you [draw your own chip](guide:boards/chip_sheet). It joins the drawers of the board as soon as it works.
+
 ## Saving
 
 The **disk** (or **Ctrl+S**) keeps the layout on your computer under the board's name, as a `.pcb` file in the `pcb_layouts` folder of your game folder. The **folder** above it opens the saved layouts with a picture of each: yours, then the ones that come with the mod, for power, logic, radio, computers and sensors, and every board inside the [machines to print](guide:ready). They all work as they are, and they are good to take apart.
