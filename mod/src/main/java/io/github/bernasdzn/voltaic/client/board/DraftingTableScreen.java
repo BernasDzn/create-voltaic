@@ -375,11 +375,13 @@ public class DraftingTableScreen extends PanelScreen {
         }
 
         int hx = bx - RULE;
-        field("name", hx, y + RAIL + 3, 150, 16, design().name(), Component.translatable("voltaic.drafting.name"), true,
-            s -> design().setName(s.length() > 32 ? s.substring(0, 32) : s));
         Component supply = Component.translatable("voltaic.drafting.supply");
-        write(supply, hx + 160, y + RAIL + 7);
-        int sx = hx + 165 + c.font.width(supply);
+        // the supply stands before the two keys over the side, however small the sheet
+        int nameWide = Math.min(150, sideX - 6 - 52 - 15 - c.font.width(supply) - hx);
+        field("name", hx, y + RAIL + 3, nameWide, 16, design().name(), Component.translatable("voltaic.drafting.name"), true,
+            s -> design().setName(s.length() > 32 ? s.substring(0, 32) : s));
+        write(supply, hx + nameWide + 10, y + RAIL + 7);
+        int sx = hx + nameWide + 15 + c.font.width(supply);
         double volts = design().supplyVoltage();
         number("supply", sx, y + RAIL + 3, 52, 16, engineering(volts, "V"), false, Ink.VOLTS, true, BoardDesign.formatValue(volts),
             s -> setSupply(typed(s)), n -> setSupply(CreativeParam.ladder(volts, n)));

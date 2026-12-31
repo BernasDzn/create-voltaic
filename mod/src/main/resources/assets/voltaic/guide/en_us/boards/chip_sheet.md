@@ -16,7 +16,7 @@ layout: dies/inverter
 toggle: A | Input
 read: A | Input, V
 read: Y | Output, V
-goal: Bring the output to 0 V | Y < 0.5
+goal: Bring the output to 0 V | Y < 0.5 and A > 4
 solve: A=5 wait=0.1
 caption: The smallest chip there is: two transistors, a NOT gate. It is among the saved layouts, group Chips.
 ```

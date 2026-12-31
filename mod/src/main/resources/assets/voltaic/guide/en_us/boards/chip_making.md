@@ -37,7 +37,7 @@ Draw the chip on the [chip sheet](guide:boards/chip_sheet) and press **Plot mask
 
 Bone meal brings the phosphorus that makes silicon N, and redstone does for what makes it P. The metal takes 2300 coulombs, about 55 seconds at 42 A.
 
-How many dies a wafer gives depends on how much is on them: some fifteen of a few gates, one of the largest. The drafting table tells you before you begin.
+How many dies a wafer gives depends on how much is on them: sixteen of a few gates, one of the largest. The drafting table tells you before you begin.
 
 > [!TIP]
 > In creative, the [Creative PCB Table](item:voltaic:creative_pcb_table) hands you the finished chip in one click.
