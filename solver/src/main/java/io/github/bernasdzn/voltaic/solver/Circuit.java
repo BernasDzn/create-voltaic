@@ -488,6 +488,11 @@ public final class Circuit {
         return d;
     }
 
+    /** Whether {@link #addDie} takes a die that is supplied from {@code vcc}. */
+    public boolean takesDies(int vcc) {
+        return dieRail == 0 || dieRail == vcc;
+    }
+
     /** See {@link #standsBetween}. */
     private final java.util.BitSet between = new java.util.BitSet();
 

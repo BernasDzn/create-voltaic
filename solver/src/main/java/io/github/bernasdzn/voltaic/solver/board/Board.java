@@ -280,11 +280,16 @@ public final class Board {
         /** A VCC pin is on the GND net. */
         SUPPLY_SHORTED,
         /** No longer raised: every pin meets the outside through its own equivalent, so tied inputs are just copper. */
-        INPUT_SHORTED
+        INPUT_SHORTED,
+        /** A chip with gates on it has no VCC pad to feed them. */
+        CELLS_UNFED,
+        /** More transistors than a die has room for. */
+        TOO_BIG
     }
 
     private final BoardDesign design;
-    private static final int PLANE = BoardDesign.WIDTH * BoardDesign.HEIGHT;
+    /** Grid points along each side, and on each layer. */
+    private final int wide, points;
     /** Net of each point of each layer, layer by layer. */
     private final int[] netOfPoint;
     private final int layers;
@@ -393,84 +398,12 @@ public final class Board {
         edgeFar = bus == null ? new java.util.BitSet() : bus.edgeFar;
         this.design = design.copy();
         BoardDesign d = this.design;
-        int w = BoardDesign.WIDTH;
         layers = d.layers();
-        netOfPoint = new int[PLANE * layers];
-
-        // nets: union-find over the points of every copper layer. Traces join points on
-        // their own layer; anything through the board (leads, pins, vias) joins every
-        // layer at its point, and a jumper joins its two ends.
-        int[] parent = new int[netOfPoint.length];
-        boolean[] used = new boolean[netOfPoint.length];
-        for (int i = 0; i < parent.length; i++) {
-            parent[i] = i;
-        }
-        // a plane (an inner layer poured solid) joins the holes tied to it, and passes every
-        // other hole in a clearance ring: those points of the plane are not copper
-        boolean[] tied = new boolean[netOfPoint.length];
-        boolean[] hole = holes(d);
-        for (BoardDesign.Part p : d.parts()) {
-            int[][] t = p.terminals();
-            if (p.kind().isTrace()) {
-                int base = p.layer() * PLANE;
-                for (int[] pt : t) {
-                    used[base + pt[1] * w + pt[0]] = true;
-                }
-                union(parent, base + t[0][1] * w + t[0][0], base + t[1][1] * w + t[1][0]);
-                continue;
-            }
-            for (int[] pt : t) {
-                throughHole(parent, used, pt[1] * w + pt[0]);
-            }
-            if (p.kind() == BoardDesign.Kind.TIE && d.isPlane(p.layer())) {
-                int at = p.y() * w + p.x();
-                tied[p.layer() * PLANE + at] = true;
-                used[p.layer() * PLANE + at] = true;
-                union(parent, at, p.layer() * PLANE + at);
-            }
-            if (p.kind() == BoardDesign.Kind.JUMPER) {
-                union(parent, t[0][1] * w + t[0][0], t[1][1] * w + t[1][0]);
-            }
-        }
-        for (BoardDesign.Pin pin : d.pins()) {
-            throughHole(parent, used, pin.y() * w + pin.x());
-        }
-        for (int l = 0; l < layers; l++) {
-            if (!d.isPlane(l)) {
-                continue;
-            }
-            int first = -1;
-            for (int i = 0; i < PLANE; i++) {
-                if (tied[l * PLANE + i]) {
-                    first = l * PLANE + i;
-                    break;
-                }
-            }
-            if (first < 0) {
-                continue; // a plane tied to nothing is copper on no net
-            }
-            for (int i = 0; i < PLANE; i++) {
-                int k = l * PLANE + i;
-                if (tied[k] || !hole[i]) {
-                    used[k] = true;
-                    union(parent, first, k);
-                }
-            }
-        }
-        int[] netOfRoot = new int[parent.length];
-        Arrays.fill(netOfRoot, -1);
-        Arrays.fill(netOfPoint, -1);
-        int nets = 0;
-        for (int i = 0; i < parent.length; i++) {
-            if (used[i]) {
-                int r = find(parent, i);
-                if (netOfRoot[r] < 0) {
-                    netOfRoot[r] = nets++;
-                }
-                netOfPoint[i] = netOfRoot[r];
-            }
-        }
-        netCount = nets;
+        wide = d.size();
+        points = wide * wide;
+        Nets nets = new Nets(d);
+        netOfPoint = nets.ofPoint;
+        netCount = nets.count;
 
         List<BoardDesign.Pin> pins = d.pins();
         pinNet = new int[pins.size()];
@@ -495,6 +428,16 @@ public final class Board {
             if (pins.get(i).kind() == BoardDesign.PinKind.VCC && gnd >= 0 && pinNet[i] == gnd
                 && !problems.contains(Problem.SUPPLY_SHORTED)) {
                 problems.add(Problem.SUPPLY_SHORTED);
+            }
+        }
+
+        if (d.isDie() && gnd >= 0) {
+            boolean fed = d.pins().stream().anyMatch(p -> p.kind() == BoardDesign.PinKind.VCC);
+            if (!fed && d.has(BoardDesign.Kind::isCell)) {
+                problems.add(Problem.CELLS_UNFED);
+            }
+            if (ChipDesign.sheet(d).isTooBig()) {
+                problems.add(Problem.TOO_BIG);
             }
         }
 
@@ -527,16 +470,19 @@ public final class Board {
         // unknowns was 70 % of a tone detector's time (sparse made it and the audio amplifier
         // 2.5 times cheaper with a whistle on, the same steps and the same answers)
         circuit.setSparseThreshold(Math.min(Circuit.DEFAULT_SPARSE_THRESHOLD, SPARSE_THRESHOLD));
-        for (int n = 0; n < netCount; n++) {
+        for (int n = 0; n < netCount && !d.isDie(); n++) {
             nodeOfNet[n] = n == gnd ? Circuit.GROUND : circuit.addNode();
         }
         tuning = new Object[d.parts().size()][];
         if (wantsCarrierBand(d)) {
             plane = new CarrierPlane(circuit, initialFrequency(gnd), d.encode().hashCode());
         }
+        if (d.isDie()) {
+            etched = CustomChip.sheet(this, ChipDesign.sheet(d), gnd);
+        }
         List<BoardDesign.Part> parts = d.parts();
         java.util.BitSet inside = new java.util.BitSet(); // the inner nodes of parts that aren't chips
-        for (int i = 0; i < parts.size(); i++) {
+        for (int i = 0; i < parts.size() && !d.isDie(); i++) {
             int first = circuit.nodeCount();
             partElements[i] = addPart(parts.get(i), i);
             if (!parts.get(i).kind().isChip()) {
@@ -606,6 +552,9 @@ public final class Board {
             for (PartModel m : modelled) {
                 m.stepped(dt);
             }
+            if (etched != null) {
+                etched.model.stepped(dt);
+            }
             sinceSample += dt;
             if (sinceSample >= Copper.SAMPLE_INTERVAL) {
                 each(Board::sampleCopper);
@@ -633,12 +582,16 @@ public final class Board {
             // behind its series resistance: held, that kept a slow timer's capacitor from
             // ever running down
             inside.stream().forEach(circuit::keepAwake);
-            each(Board::keepPartsAwake);
+            if (!d.isDie()) {
+                each(Board::keepPartsAwake);
+            }
             updateLatency();
         } else {
             circuit.setLatencyEnabled(false);
         }
-        each(Board::buildCopper);
+        if (!d.isDie()) {
+            each(Board::buildCopper);
+        }
         aerials = new Aerial[pins.size()];
         if (plane != null) {
             int earthNode = Circuit.GROUND;
@@ -784,7 +737,7 @@ public final class Board {
     private static final byte ELEMENT = 0, BASE = 1, EMITTER = 2, EDGE = 3;
 
     private int port(int x, int y) {
-        int at = y * BoardDesign.WIDTH + x;
+        int at = y * wide + x;
         if (portOfPoint[at] < 0) {
             portOfPoint[at] = portPoint.length;
             portPoint = Arrays.copyOf(portPoint, portPoint.length + 1);
@@ -817,7 +770,7 @@ public final class Board {
     }
 
     private void buildCopper() {
-        portOfPoint = new int[PLANE];
+        portOfPoint = new int[points];
         Arrays.fill(portOfPoint, -1);
         List<BoardDesign.Part> parts = design.parts();
         for (int i = 0; i < parts.size(); i++) {
@@ -913,8 +866,8 @@ public final class Board {
         for (int p = 0; p < tieCurrent.length; p++) {
             if (tieCurrent[p] != 0 && pinTie[p] >= 0) {
                 BoardDesign.Pin a = pins.get(p), b = pins.get(pinTie[p]);
-                v[portOfPoint[a.y() * BoardDesign.WIDTH + a.x()]] += tieCurrent[p];
-                v[portOfPoint[b.y() * BoardDesign.WIDTH + b.x()]] -= tieCurrent[p];
+                v[portOfPoint[a.y() * wide + a.x()]] += tieCurrent[p];
+                v[portOfPoint[b.y() * wide + b.x()]] -= tieCurrent[p];
             }
         }
         return v;
@@ -1218,8 +1171,12 @@ public final class Board {
         for (int i = 0; i < t.length; i++) {
             n[i] = nodeOfNet[netAt(t[i][0], t[i][1])];
         }
+        return element(p, index, n, controls[index]);
+    }
+
+    /** Makes a part between the nodes {@code n}; {@code index}: its place in the design, or -1 for one inside a chip of a player's own. */
+    Element element(BoardDesign.Part p, int index, int[] n, double ctl) {
         double v = p.kind().clampValue(p.value());
-        double ctl = controls[index];
         return switch (p.kind()) {
             case WIRE, JUMPER, VIA, TIE, LABEL -> null;
             case RESISTOR -> n[0] == n[1] ? null : res(n[0], n[1], v);
@@ -1393,14 +1350,6 @@ public final class Board {
                 pendingGaps.add(new Object[] {gap, n[0], n[1]});
                 yield model(index, new PartModel.Spark(base, gap));
             }
-            case SHIFT_REGISTER -> chip(index, LogicIc.shiftRegister(circuit, n, design.supplyVoltage()), n[LogicIc.SR_VCC], n[LogicIc.SR_GND]);
-            case DUAL_FLIP_FLOP -> chip(index, LogicIc.dualFlipFlop(circuit, n, design.supplyVoltage()), n[LogicIc.FF_VCC], n[LogicIc.FF_GND]);
-            case REGISTER -> chip(index, LogicIc.register(circuit, n, design.supplyVoltage()), n[LogicIc.RG_VCC],
-                n[LogicIc.RG_GND]);
-            case ADDER -> chip(index, LogicIc.adder(circuit, n, design.supplyVoltage()), n[LogicIc.AD_VCC], n[LogicIc.AD_GND]);
-            case MUX -> chip(index, LogicIc.mux(circuit, n, design.supplyVoltage()), n[LogicIc.MX_VCC], n[LogicIc.MX_GND]);
-            case PROM -> chip(index, LogicIc.prom(circuit, n, design.supplyVoltage(), LogicIc.program(p.text())),
-                n[LogicIc.PR_VCC], n[LogicIc.PR_GND]);
             case THERMISTOR -> {
                 Thermistor th = circuit.add(new Thermistor(n[0], n[1], v));
                 thermistors.add(th);
@@ -1447,9 +1396,10 @@ public final class Board {
                 PartModel.Coil tapper = new PartModel.Coil(circuit, n[2], n[3], v, TAPPER_WATTS, 0.004, plane != null);
                 yield model(index, new PartModel.Coherer(filings, env, tapper, TAPPER_WATTS));
             }
+            case CUSTOM_8, CUSTOM_14, CUSTOM_20, CUSTOM_28 -> CustomChip.build(this, index, p, n);
             default -> {
                 if (LogicDies.builds(p.kind())) {
-                    LogicIc ic = LogicDies.build(circuit, p.kind(), n, design.supplyVoltage());
+                    LogicIc ic = LogicDies.build(circuit, p.kind(), n, design.supplyVoltage(), p.text());
                     yield chip(index, ic, ic.vcc, ic.gnd);
                 }
                 if (BigChips.builds(p.kind())) {
@@ -1716,8 +1666,15 @@ public final class Board {
         return model(index, new PartModel.Chip(leak, ic));
     }
 
+    /** What was modelled of the insides of a chip of a player's own, until that takes them. */
+    List<PartModel> inner = new ArrayList<>();
+
     Element model(int index, PartModel m) {
-        models[index] = m;
+        if (index < 0) {
+            inner.add(m);
+        } else {
+            models[index] = m;
+        }
         return m.main;
     }
 
@@ -1895,14 +1852,14 @@ public final class Board {
 
     /** Points with a hole through the board: a part's lead, a pin, a via or a plane tie. */
     public static boolean[] holes(BoardDesign d) {
-        int w = BoardDesign.WIDTH;
-        boolean[] hole = new boolean[PLANE];
+        int w = d.size();
+        boolean[] hole = new boolean[w * w];
         for (BoardDesign.Part p : d.parts()) {
             if (p.kind().isTrace() || p.kind() == BoardDesign.Kind.LABEL) {
                 continue;
             }
             for (int[] pt : p.terminals()) {
-                if (BoardDesign.inBounds(pt[0], pt[1])) {
+                if (d.holds(pt[0], pt[1])) {
                     hole[pt[1] * w + pt[0]] = true;
                 }
             }
@@ -1911,31 +1868,6 @@ public final class Board {
             hole[pin.y() * w + pin.x()] = true;
         }
         return hole;
-    }
-
-    /** A hole at {@code point}: it joins every signal layer there (a plane only where it is tied, see the constructor). */
-    private void throughHole(int[] parent, boolean[] used, int point) {
-        for (int l = 0; l < layers; l++) {
-            if (design.isPlane(l)) {
-                continue;
-            }
-            used[l * PLANE + point] = true;
-            if (l > 0) {
-                union(parent, point, l * PLANE + point);
-            }
-        }
-    }
-
-    private static int find(int[] parent, int i) {
-        while (parent[i] != i) {
-            parent[i] = parent[parent[i]];
-            i = parent[i];
-        }
-        return i;
-    }
-
-    private static void union(int[] parent, int a, int b) {
-        parent[find(parent, a)] = find(parent, b);
     }
 
     public BoardDesign design() {
@@ -1968,13 +1900,51 @@ public final class Board {
 
     /** The net at a grid point of {@code layer}, or -1 if nothing touches it there. */
     public int netAt(int layer, int x, int y) {
-        return BoardDesign.inBounds(x, y) && layer >= 0 && layer < layers
-            ? netOfPoint[layer * PLANE + y * BoardDesign.WIDTH + x] : -1;
+        return design.holds(x, y) && layer >= 0 && layer < layers ? netOfPoint[layer * points + y * wide + x] : -1;
     }
 
     /** Voltage of a net above the board's ground, or 0 if the board can't run. */
     public double netVoltage(int net) {
-        return circuit == null || net < 0 ? 0 : circuit.nodeVoltage(nodeOfNet[net]);
+        return circuit == null || net < 0 ? 0 : etched != null ? etched.volts(net) : circuit.nodeVoltage(nodeOfNet[net]);
+    }
+
+    /** On a chip's sheet: what the chip turns into heat now, watts. */
+    public double chipWatts() {
+        return etched == null ? 0 : etched.model.watts;
+    }
+
+    /** On a chip's sheet: whether it would have burnt out. */
+    public boolean chipFailed() {
+        return etched != null && etched.model.failed();
+    }
+
+    /** The chip that is drawn here, for a chip's sheet; else null. */
+    private CustomChip etched;
+
+    int[] nodeOfNet() {
+        return nodeOfNet;
+    }
+
+    PartModel modelOf(int index) {
+        return models[index];
+    }
+
+    /** Puts what a chip's sheet has at {@code index} of its parts into the list of parts. */
+    void isPart(int index, Element e) {
+        partElements[index] = e;
+    }
+
+    /** Whether {@code node} is a supply pin's, or what a regulator here keeps up: the dies of big chips run on nothing weaker. */
+    boolean feedsDies(int node) {
+        Board all = whole();
+        return all.any(b -> {
+            for (int p = 0; p < b.pinNet.length; p++) {
+                if (b.design.pins().get(p).kind() == BoardDesign.PinKind.VCC && b.nodeOfNet[b.pinNet[p]] == node) {
+                    return true;
+                }
+            }
+            return false;
+        });
     }
 
     /** Voltage at a grid point, or NaN if nothing touches it. */
@@ -2141,9 +2111,12 @@ public final class Board {
             }
         }
         for (BoardDesign.Part part : design.parts()) {
-            if (part.kind().isChip()) {
-                List<String> names = List.of(part.kind().leadNames());
+            if (part.kind().isChip() && !part.kind().isCell()) {
+                List<String> names = Arrays.asList(part.leadNames());
                 for (String lead : List.of("VCC", "GND")) {
+                    if (part.kind().isCustom() && !names.contains(lead)) {
+                        continue;
+                    }
                     int[] t = part.terminals()[names.indexOf(lead)];
                     int net = netAt(t[0], t[1]);
                     if (net < 0 || !fed.get(net)) {

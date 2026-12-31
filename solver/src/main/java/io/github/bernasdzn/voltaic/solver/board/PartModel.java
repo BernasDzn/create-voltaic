@@ -221,6 +221,49 @@ abstract class PartModel {
         }
     }
 
+    /**
+     * A chip of a player's own: wears from the heat of all that is on it. It fails as others do, from that, from too much supply,
+     * or when something on it burns out.
+     */
+    static final class Custom extends PartModel {
+        final CustomChip on;
+
+        Custom(Resistor across, CustomChip on, int leads) {
+            super(across);
+            this.on = on;
+            ratedPower = on == null ? 0 : leads <= 14 ? 0.6 : leads <= 20 ? 0.8 : 1;
+            burnRatio = 2;
+            wearSeconds = 2;
+        }
+
+        @Override
+        double dissipation() {
+            return on.dissipation() + Math.abs(main.power());
+        }
+
+        @Override
+        void update(double dt) {
+            showA = watts;
+            if (on != null) {
+                on.stepped(dt);
+            }
+        }
+
+        @Override
+        boolean brokeItself() {
+            if (on != null && (Math.abs(main.voltageDiff()) > LogicIc.MAX_SUPPLY || on.hasFailedPart())) {
+                breakIt();
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        void breakIt() {
+            ((Resistor) main).setResistance(Packaged.FAILED_OHMS);
+        }
+    }
+
     /** Any other chip: wears from its die's heat, fails short across its supply leads from that or from too much supply. */
     static class Packaged extends PartModel {
         /** Resistance between the supply leads of a failed one. */

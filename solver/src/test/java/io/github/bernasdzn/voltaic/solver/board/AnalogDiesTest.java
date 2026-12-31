@@ -46,8 +46,11 @@ class AnalogDiesTest {
         if (kind == Kind.TIE) {
             return; // joins two layers, and this board has one
         }
+        if (kind.isCell()) {
+            return; // only on a chip (see CustomChipTest)
+        }
         BoardDesign d = new BoardDesign();
-        d.addPart(new Part(kind, kind.category.equals("computer") ? 0 : 6, 6, 0, kind.defaultValue));
+        d.addPart(new Part(kind, kind.category.equals("computer") || kind.isCustom() ? 0 : 6, 6, 0, kind.defaultValue));
         d.addPin(new Pin(PinKind.VCC, 1, 1, 1));
         d.addPin(new Pin(PinKind.GND, 1, 1, 2));
         d.setSupplyVoltage(5);

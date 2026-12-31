@@ -20,6 +20,7 @@ package io.github.bernasdzn.voltaic.solver.board;
 import io.github.bernasdzn.voltaic.solver.Circuit;
 import io.github.bernasdzn.voltaic.solver.board.BoardDesign.Kind;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -34,23 +35,44 @@ final class LogicDies {
     private final LogicIc ic;
     private final Map<String, Integer> leads = new HashMap<>();
 
-    private LogicDies(Circuit c, Kind kind, int[] n, double supply) {
+    private LogicDies(LogicIc ic, Kind kind, int[] n) {
         String[] names = kind.leadNames();
         for (int i = 0; i < names.length; i++) {
             leads.put(names[i], n[i]);
         }
-        ic = new LogicIc(c, lead("VCC"), lead("GND"), supply);
+        this.ic = ic;
     }
 
     /** Whether this class has a die for {@code kind}. */
     static boolean builds(Kind kind) {
+        return switch (kind) {
+            case SHIFT_REGISTER, DUAL_FLIP_FLOP, REGISTER, ADDER, MUX, PROM -> true;
+            default -> hasGates(kind);
+        };
+    }
+
+    private static boolean hasGates(Kind kind) {
         return kind.ordinal() >= Kind.QUAD_NAND.ordinal() && kind.ordinal() <= Kind.OSCILLATOR_COUNTER.ordinal();
     }
 
-    /** Builds {@code kind}'s die between the nodes {@code n} of its leads. */
-    static LogicIc build(Circuit c, Kind kind, int[] n, double supply) {
-        LogicDies d = new LogicDies(c, kind, n, supply);
+    /** Builds {@code kind}'s die between the nodes {@code n} of its leads; {@code text}: a PROM's words. */
+    static LogicIc build(Circuit c, Kind kind, int[] n, double supply, String text) {
+        List<String> names = List.of(kind.leadNames());
+        LogicIc ic = new LogicIc(c, n[names.indexOf("VCC")], n[names.indexOf("GND")], supply);
+        place(ic, kind, n, text);
+        return ic;
+    }
+
+    /** Lays the transistors of a {@code kind} between the nodes {@code n} of its leads, on {@code ic}. */
+    static void place(LogicIc ic, Kind kind, int[] n, String text) {
+        LogicDies d = new LogicDies(ic, kind, n);
         switch (kind) {
+            case SHIFT_REGISTER -> LogicIc.shiftRegister(ic, n);
+            case DUAL_FLIP_FLOP -> LogicIc.dualFlipFlop(ic, n);
+            case REGISTER -> LogicIc.register(ic, n);
+            case ADDER -> LogicIc.adder(ic, n);
+            case MUX -> LogicIc.mux(ic, n);
+            case PROM -> LogicIc.prom(ic, n, LogicIc.program(text));
             case QUAD_NAND -> d.gates(4, "nand");
             case QUAD_NOR -> d.gates(4, "nor");
             case QUAD_AND -> d.gates(4, "and");
@@ -83,7 +105,6 @@ final class LogicDies {
             case OSCILLATOR_COUNTER -> d.oscillatorCounter();
             default -> throw new IllegalStateException("no die for " + kind);
         }
-        return d.ic;
     }
 
     private int lead(String name) {

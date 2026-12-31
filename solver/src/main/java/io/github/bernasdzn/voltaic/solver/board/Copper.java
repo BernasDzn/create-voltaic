@@ -204,8 +204,8 @@ public final class Copper {
     static Copper build(Board board, int[] portPoints) {
         BoardDesign d = board.design();
         int layers = d.layers();
-        int w = BoardDesign.WIDTH;
-        int plane = BoardDesign.WIDTH * BoardDesign.HEIGHT;
+        int w = d.size();
+        int plane = w * w;
         boolean[] hole = Board.holes(d);
         // a hole with a lead or a pin in it is filled with solder: every layer it joins is
         // one node there. A via or tie is an empty barrel, a resistance between its layers
@@ -331,7 +331,7 @@ public final class Copper {
                 }
                 for (int dir = 0; dir < 2; dir++) {
                     int nx = x + (dir == 0 ? 1 : 0), ny = y + (dir == 1 ? 1 : 0);
-                    if (!BoardDesign.inBounds(nx, ny)) {
+                    if (!d.holds(nx, ny)) {
                         continue;
                     }
                     int there = node[l * plane + ny * w + nx];

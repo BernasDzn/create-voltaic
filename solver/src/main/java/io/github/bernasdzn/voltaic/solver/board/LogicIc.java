@@ -76,6 +76,9 @@ final class LogicIc implements Dissipates {
     private Object hereWhile;
     private int hereOf;
 
+    /** On a die: the nodes that transistors' channels end on. */
+    final java.util.BitSet channels = new java.util.BitSet();
+
     /** The big die behind these pads (see {@link BigChips}), or null. */
     Circuit.PlacedDie inside;
 
@@ -118,8 +121,7 @@ final class LogicIc implements Dissipates {
      * once. Q4 is also the serial out: wire it to the next chip's SER to make 8, 12, 16 bits.
      * {@code n} are the nodes of its 14 leads.
      */
-    static LogicIc shiftRegister(Circuit c, int[] n, double supply) {
-        LogicIc ic = new LogicIc(c, n[SR_VCC], n[SR_GND], supply);
+    static void shiftRegister(LogicIc ic, int[] n) {
         int clkN = ic.inverter(n[SR_CLK], true);
         int clk = ic.inverter(clkN);
         int loadN = ic.inverter(n[SR_LOAD], true);
@@ -136,7 +138,6 @@ final class LogicIc implements Dissipates {
             ic.buffer(q, n[SR_Q1 - bit]);
             prev = ic.delayed(q);
         }
-        return ic;
     }
 
     /** Lead order of a {@link BoardDesign.Kind#DUAL_FLIP_FLOP} (a 74HC74 without presets). */
@@ -144,8 +145,7 @@ final class LogicIc implements Dissipates {
         FF_CLK2 = 10, FF_D2 = 11, FF_CLR2 = 12, FF_VCC = 13;
 
     /** Two D flip-flops, rising-edge, each with Q, Q-bar and an asynchronous clear. */
-    static LogicIc dualFlipFlop(Circuit c, int[] n, double supply) {
-        LogicIc ic = new LogicIc(c, n[FF_VCC], n[FF_GND], supply);
+    static void dualFlipFlop(LogicIc ic, int[] n) {
         int[][] halves = {{n[FF_D1], n[FF_CLK1], n[FF_CLR1], n[FF_Q1], n[FF_QN1]},
             {n[FF_D2], n[FF_CLK2], n[FF_CLR2], n[FF_Q2], n[FF_QN2]}};
         for (int[] h : halves) {
@@ -157,15 +157,13 @@ final class LogicIc implements Dissipates {
             ic.buffer(q, h[3]);
             ic.invertingBuffer(q, h[4]);
         }
-        return ic;
     }
 
     /** Lead order of a {@link BoardDesign.Kind#REGISTER}: the shift register's, with D for P and EN for LOAD. */
     static final int RG_D1 = 1, RG_EN = 5, RG_GND = 6, RG_CLK = 7, RG_CLR = 8, RG_Q1 = 12, RG_VCC = 13;
 
     /** A 4-bit register: Q takes D on a rising CLK edge while EN is high, else holds; CLR clears. */
-    static LogicIc register(Circuit c, int[] n, double supply) {
-        LogicIc ic = new LogicIc(c, n[RG_VCC], n[RG_GND], supply);
+    static void register(LogicIc ic, int[] n) {
         int clkN = ic.inverter(n[RG_CLK], true);
         int clk = ic.inverter(clkN);
         int enN = ic.inverter(n[RG_EN], true);
@@ -183,7 +181,6 @@ final class LogicIc implements Dissipates {
             ic.joinDelayed(out, q);
             ic.buffer(out, n[RG_Q1 - bit]);
         }
-        return ic;
     }
 
     /** Lead order of a {@link BoardDesign.Kind#ADDER}. */
@@ -194,47 +191,16 @@ final class LogicIc implements Dissipates {
      * A 4-bit ripple-carry adder of mirror full adders: each bit's inverted carry and sum
      * come straight from 24 transistors, and an inverter on each turns them right way up.
      */
-    static LogicIc adder(Circuit c, int[] n, double supply) {
-        LogicIc ic = new LogicIc(c, n[AD_VCC], n[AD_GND], supply);
+    static void adder(LogicIc ic, int[] n) {
         int carry = n[AD_CIN];
         for (int bit = 0; bit < 4; bit++) {
             int a = n[AD_A[bit]], b = n[AD_B[bit]];
-            int carryN = ic.node(true);
-            // carry: low when two or three of a, b, carry are high
-            int p1 = ic.node(), p2 = ic.node(), n1 = ic.node(), n2 = ic.node();
-            ic.fet(true, a, p1, ic.vcc, BETA);
-            ic.fet(true, b, carryN, p1, BETA);
-            ic.fet(true, a, p2, ic.vcc, BETA);
-            ic.fet(true, b, p2, ic.vcc, BETA);
-            ic.fet(true, carry, carryN, p2, BETA);
-            ic.fet(false, a, n1, ic.gnd, BETA);
-            ic.fet(false, b, carryN, n1, BETA);
-            ic.fet(false, a, n2, ic.gnd, BETA);
-            ic.fet(false, b, n2, ic.gnd, BETA);
-            ic.fet(false, carry, carryN, n2, BETA);
-            // sum: low when all three are high, or one is and the carry isn't
-            int sumN = ic.node(true);
-            int q1 = ic.node(), q2 = ic.node(), q3 = ic.node(), m1 = ic.node(), m2 = ic.node(), m3 = ic.node();
-            ic.fet(true, a, q1, ic.vcc, BETA);
-            ic.fet(true, b, q1, ic.vcc, BETA);
-            ic.fet(true, carry, q1, ic.vcc, BETA);
-            ic.fet(true, carryN, sumN, q1, BETA);
-            ic.fet(true, a, q2, ic.vcc, BETA);
-            ic.fet(true, b, q3, q2, BETA);
-            ic.fet(true, carry, sumN, q3, BETA);
-            ic.fet(false, a, m1, ic.gnd, BETA);
-            ic.fet(false, b, m1, ic.gnd, BETA);
-            ic.fet(false, carry, m1, ic.gnd, BETA);
-            ic.fet(false, carryN, sumN, m1, BETA);
-            ic.fet(false, a, m2, ic.gnd, BETA);
-            ic.fet(false, b, m3, m2, BETA);
-            ic.fet(false, carry, sumN, m3, BETA);
-            ic.inverter(sumN, n[AD_S[bit]], OUT_BETA);
-            carry = ic.inverter(carryN, false);
+            int[] low = ic.addBit(a, b, carry);
+            ic.inverter(low[1], n[AD_S[bit]], OUT_BETA);
+            carry = ic.inverter(low[0], false);
         }
         // the top carry out through a wide inverter of its own
         ic.inverter(ic.inverter(carry, true), n[AD_COUT], OUT_BETA);
-        return ic;
     }
 
     /** Lead order of a {@link BoardDesign.Kind#MUX}. */
@@ -242,8 +208,7 @@ final class LogicIc implements Dissipates {
     static final int MX_SEL = 0, MX_GND = 7, MX_VCC = 15;
 
     /** Four 2-to-1 multiplexers on one select: transmission gates, then a buffer to each Y. */
-    static LogicIc mux(Circuit c, int[] n, double supply) {
-        LogicIc ic = new LogicIc(c, n[MX_VCC], n[MX_GND], supply);
+    static void mux(LogicIc ic, int[] n) {
         int selN = ic.inverter(n[MX_SEL], true);
         int sel = ic.inverter(selN);
         for (int bit = 0; bit < 4; bit++) {
@@ -252,7 +217,6 @@ final class LogicIc implements Dissipates {
             ic.transmission(n[MX_B[bit]], m, sel, selN);
             ic.buffer(m, n[MX_Y[bit]]);
         }
-        return ic;
     }
 
     /** Lead order of a {@link BoardDesign.Kind#PROM}. */
@@ -268,8 +232,7 @@ final class LogicIc implements Dissipates {
      * inverter on each line turns them back to 1s at D0..D7. {@code program} is the
      * contents, a byte per word.
      */
-    static LogicIc prom(Circuit c, int[] n, double supply, int[] program) {
-        LogicIc ic = new LogicIc(c, n[PR_VCC], n[PR_GND], supply);
+    static void prom(LogicIc ic, int[] n, int[] program) {
         int[] addr = new int[4], addrN = new int[4];
         for (int i = 0; i < 4; i++) {
             addrN[i] = ic.inverter(n[PR_A[i]], true);
@@ -300,7 +263,6 @@ final class LogicIc implements Dissipates {
         for (int b = 0; b < 8; b++) {
             ic.inverter(bitLine[b], n[PR_D[b]], OUT_BETA);
         }
-        return ic;
     }
 
     /** A PROM's program from its part text: see {@link BoardDesign#promWords}. */
@@ -398,6 +360,12 @@ final class LogicIc implements Dissipates {
      */
     int nand(int... in) {
         int out = node(true);
+        nandInto(out, in);
+        return out;
+    }
+
+    /** {@link #nand(int...)} with its output on {@code out}. */
+    void nandInto(int out, int... in) {
         int down = out;
         for (int i = 0; i < in.length; i++) {
             fet(true, in[i], out, vcc, BETA);
@@ -405,12 +373,17 @@ final class LogicIc implements Dissipates {
             fet(false, in[i], down, next, BETA);
             down = next;
         }
-        return out;
     }
 
     /** A NOR of any number of inputs; {@code high}: how its output starts. */
     int nor(boolean high, int... in) {
         int out = node(high);
+        norInto(out, high, in);
+        return out;
+    }
+
+    /** {@link #nor(boolean, int...)} with its output on {@code out}. */
+    void norInto(int out, boolean high, int... in) {
         int up = vcc;
         for (int i = 0; i < in.length; i++) {
             int next = i == in.length - 1 ? out : node(high);
@@ -418,7 +391,6 @@ final class LogicIc implements Dissipates {
             fet(false, in[i], out, gnd, BETA);
             up = next;
         }
-        return out;
     }
 
     /** An AND: a NAND and an inverter. */
@@ -598,6 +570,8 @@ final class LogicIc implements Dissipates {
 
     void fet(boolean p, int gate, int drain, int source, double beta) {
         if (die != null) {
+            channels.set(drain);
+            channels.set(source);
             die.transistor(p, gate, drain, source, Board.THRESHOLD, beta, LAMBDA);
             return;
         }
@@ -605,6 +579,41 @@ final class LogicIc implements Dissipates {
             : Mosfet.nChannel(gate, drain, source, Board.THRESHOLD, beta);
         transistors.add(circuit.add(m));
         circuit.chipGate(m, this, vcc, gnd);
+    }
+
+    /** A mirror full adder: returns {not the carry out, not the sum}. */
+    int[] addBit(int a, int b, int carry) {
+        int carryN = node(true);
+        // carry: low when two or three of a, b, carry are high
+        int p1 = node(), p2 = node(), n1 = node(), n2 = node();
+        fet(true, a, p1, vcc, BETA);
+        fet(true, b, carryN, p1, BETA);
+        fet(true, a, p2, vcc, BETA);
+        fet(true, b, p2, vcc, BETA);
+        fet(true, carry, carryN, p2, BETA);
+        fet(false, a, n1, gnd, BETA);
+        fet(false, b, carryN, n1, BETA);
+        fet(false, a, n2, gnd, BETA);
+        fet(false, b, n2, gnd, BETA);
+        fet(false, carry, carryN, n2, BETA);
+        // sum: low when all three are high, or one is and the carry isn't
+        int sumN = node(true);
+        int q1 = node(), q2 = node(), q3 = node(), m1 = node(), m2 = node(), m3 = node();
+        fet(true, a, q1, vcc, BETA);
+        fet(true, b, q1, vcc, BETA);
+        fet(true, carry, q1, vcc, BETA);
+        fet(true, carryN, sumN, q1, BETA);
+        fet(true, a, q2, vcc, BETA);
+        fet(true, b, q3, q2, BETA);
+        fet(true, carry, sumN, q3, BETA);
+        fet(false, a, m1, gnd, BETA);
+        fet(false, b, m1, gnd, BETA);
+        fet(false, carry, m1, gnd, BETA);
+        fet(false, carryN, sumN, m1, BETA);
+        fet(false, a, m2, gnd, BETA);
+        fet(false, b, m3, m2, BETA);
+        fet(false, carry, sumN, m3, BETA);
+        return new int[] {carryN, sumN};
     }
 
     /** A new node on the die, with its capacitance to the chip's ground, discharged. */

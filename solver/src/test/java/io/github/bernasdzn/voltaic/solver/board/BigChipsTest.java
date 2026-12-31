@@ -85,7 +85,7 @@ class BigChipsTest {
             for (int i = 0; i < n.length; i++) {
                 n[i] = net(on.getOrDefault(names[i], names[i]));
             }
-            return BigChips.builds(kind) ? BigChips.build(kind, c, n, 5) : LogicDies.build(c, kind, n, 5);
+            return BigChips.builds(kind) ? BigChips.build(kind, c, n, 5) : LogicDies.build(c, kind, n, 5, "");
         }
 
         void resistor(String a, String b, double ohms) {

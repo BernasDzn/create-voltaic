@@ -41,12 +41,17 @@ import java.util.Set;
 public final class BoardDesign {
     public static final int WIDTH = 16;
     public static final int HEIGHT = 16;
+    /** Points along each side of a chip's sheet (see {@link #forChip}). */
+    public static final int DIE = 32;
+    /** Most pads a chip can have: as many as its biggest package has leads. */
+    public static final int MAX_PADS = 28;
     /** Most pins a board can have: each is a terminal for a wire. */
     public static final int MAX_PINS = 32;
     /** Most copper layers a board can have. */
     public static final int MAX_LAYERS = 4;
     private static final String MAGIC = "VB2";
     private static final String MAGIC_V1 = "VB1";
+    private static final String MAGIC_DIE = "VD1";
 
     public enum Kind {
         WIRE("W", 0, "", 0, 0, "traces", TWO), RESISTOR("R", 10_000, "\u03a9", 0.1, 1e9, "passive", TWO),
@@ -394,7 +399,42 @@ public final class BoardDesign {
          * A whole small computer on one chip: a processor, 2048 words of program, 128 of memory, clocks, eleven pins, a tone. Its
          * text is its program (see {@link ChipProgram}).
          */
-        MICROCONTROLLER("U430", "VT430", "computer", DIP14, "P1 P2 P3 P4 P5 P6 GND P7 P8 P9 P10 P11 SPK VCC");
+        MICROCONTROLLER("U430", "VT430", "computer", DIP14, "P1 P2 P3 P4 P5 P6 GND P7 P8 P9 P10 P11 SPK VCC"),
+
+        // ---- a player's own chips (see ChipDesign) --------------------------------------------------
+
+        /** A chip of the player's own in the smallest package its pads fit. Its text is what is etched on it, packed. */
+        CUSTOM_8("CC8", "CUSTOM", "custom", DIP8, null),
+        CUSTOM_14("CC14", "CUSTOM", "custom", DIP14, null),
+        CUSTOM_20("CC20", "CUSTOM", "custom", DIP20, null),
+        CUSTOM_28("CC28", "CUSTOM", "custom", rows(28, 6), null),
+
+        // ---- cells, which are only drawn on a chip's sheet (see Cells). The chip's own rails feed them. ---------
+
+        CELL_NOT("GI", IN_OUT, "A Y"),
+        /** An inverter and a wide one after it: for a pad with a load on it. */
+        CELL_BUFFER("GB", IN_OUT, "A Y"),
+        /** An inverter whose thresholds lie apart: slow and noisy edges come out clean. */
+        CELL_SCHMITT("GS", IN_OUT, "A Y"),
+        CELL_NAND("GN", TWO_IN, "A B Y"),
+        CELL_NOR("GR", TWO_IN, "A B Y"),
+        CELL_AND("GA", TWO_IN, "A B Y"),
+        CELL_OR("GO", TWO_IN, "A B Y"),
+        CELL_XOR("GX", TWO_IN, "A B Y"),
+        CELL_NAND3("GN3", THREE_IN, "A B C Y"),
+        CELL_NOR3("GR3", THREE_IN, "A B C Y"),
+        /** Y follows B while S is high, else A. */
+        CELL_MUX("GM", THREE_IN, "A B S Y"),
+        /** Y follows A while EN is high, and is let go while it is low. */
+        CELL_TRISTATE("GT", GATED, "A EN Y"),
+        /** Two transistors side by side that join A and B while EN is high, either way. */
+        CELL_SWITCH("GW", GATED, "A EN B"),
+        /** Q follows D while EN is high, and holds while it is low. */
+        CELL_LATCH("GL", new int[][] {{0, 0}, {0, 2}, {3, 0}, {3, 2}}, "D EN Q /Q"),
+        /** Q takes D as CLK rises; CLR high clears it. */
+        CELL_FLIP_FLOP("GF", new int[][] {{0, 0}, {0, 1}, {0, 2}, {3, 0}, {3, 2}}, "D CLK CLR Q /Q"),
+        /** One bit of an adder: A, B and the carry from below, their sum and the carry to the next. */
+        CELL_ADDER("GD", new int[][] {{0, 0}, {0, 1}, {0, 2}, {3, 0}, {3, 2}}, "A B CIN SUM COUT");
 
         public final String code;
         public final double defaultValue;
@@ -414,6 +454,11 @@ public final class BoardDesign {
         private final String marking;
         /** Lead names in terminal order, or null for the older kinds {@link #leadNames} lists itself. */
         private final String[] leads;
+
+        /** A cell of a chip. */
+        Kind(String code, int[][] footprint, String leads) {
+            this(code, 0, "", 0, 0, "cells", footprint, null, leads);
+        }
 
         /** A chip: what is printed on it, its package and its leads' names in terminal order. */
         Kind(String code, String marking, String category, int[][] footprint, String leads) {
@@ -458,12 +503,52 @@ public final class BoardDesign {
 
         /** Whether the part carries text (a label's words, a PROM's or a microcontroller's program). */
         public boolean hasText() {
-            return this == LABEL || this == PROM || this == EPROM || this == MICROCONTROLLER;
+            return this == LABEL || this == PROM || this == EPROM || this == MICROCONTROLLER || isCustom();
         }
+
+        /** Whether it is a chip that a player drew. */
+        public boolean isCustom() {
+            return category.equals("custom");
+        }
+
+        /** Whether it is a cell, which there is only on a chip. */
+        public boolean isCell() {
+            return category.equals("cells");
+        }
+
+        /**
+         * Whether it can be etched on a chip: what is made of silicon, oxide and metal alone, and draws little. No coils, no
+         * lamps, nothing that moves; nor a whole computer's chip, which fills a die by itself.
+         */
+        public boolean isOnDie() {
+            return switch (this) {
+                case WIRE, VIA, LABEL, RESISTOR, CAPACITOR, DIODE, SCHOTTKY, NMOS, PMOS, NPN, PNP, JFET, SHUNT_REFERENCE -> true;
+                case AUDIO_AMP, BAR_DRIVER -> false;
+                default -> switch (category) {
+                    case "cells", "custom", "logic", "decoders", "registers", "counters", "analog" -> true;
+                    default -> false;
+                };
+            };
+        }
+
+        /** {@link #clampValue} for a part etched on a chip, where there is no room for much. */
+        public double clampOnDie(double v) {
+            double c = clampValue(v);
+            return switch (this) {
+                case RESISTOR -> Math.max(10, Math.min(10e6, c));
+                case CAPACITOR -> Math.max(1e-12, Math.min(DIE_FARADS, c));
+                case DIODE -> Math.min(30, c);
+                case NMOS, PMOS -> Math.min(0.05, c);
+                default -> c;
+            };
+        }
+
+        /** The largest capacitor a die has room for. */
+        public static final double DIE_FARADS = 10e-9;
 
         /** The longest text it may carry. */
         public int maxText() {
-            return this == MICROCONTROLLER ? ChipProgram.MAX_PACKED : Part.MAX_TEXT;
+            return this == MICROCONTROLLER ? ChipProgram.MAX_PACKED : isCustom() ? ChipDesign.MAX_PACKED : Part.MAX_TEXT;
         }
 
         /** What is printed on a chip's package. */
@@ -571,14 +656,14 @@ public final class BoardDesign {
         /** Whether the part is a logic chip (a die of CMOS gates that switches rail to rail). */
         public boolean isChip() {
             return switch (category) {
-                case "logic", "decoders", "registers", "counters", "computer" -> true;
+                case "logic", "decoders", "registers", "counters", "computer", "custom", "cells" -> true;
                 default -> false;
             };
         }
 
         /** Whether the part is an integrated circuit of any sort: something with a type number on its package. */
         public boolean isIntegrated() {
-            return marking != null || isChip() || this == OPAMP;
+            return marking != null || isChip() && !isCell() || this == OPAMP;
         }
 
         /** Whether the part's point is its body rather than one of its leads. */
@@ -672,6 +757,13 @@ public final class BoardDesign {
     private static final int[][] DIP18 = rows(18, 3);
     private static final int[][] DIP20 = rows(20, 3);
 
+    // cells: inputs down the left, outputs down the right
+    private static final int[][] IN_OUT = {{0, 0}, {2, 0}};
+    private static final int[][] TWO_IN = {{0, 0}, {0, 2}, {2, 1}};
+    private static final int[][] THREE_IN = {{0, 0}, {0, 1}, {0, 2}, {2, 1}};
+    /** What goes through it left and right, what lets it through below. */
+    private static final int[][] GATED = {{0, 0}, {1, 1}, {2, 0}};
+
     /** Two rows of leads {@code apart} points apart, numbered as a dual in-line package is. */
     private static int[][] rows(int leads, int apart) {
         int half = leads / 2;
@@ -752,6 +844,21 @@ public final class BoardDesign {
 
         public Part(Kind kind, int x, int y, int dir, double value, int layer) {
             this(kind, x, y, dir, value, layer, "");
+        }
+
+        /** Names of its leads, in terminal order: its kind's, or for a player's own chip those of its pads (null: none there). */
+        public String[] leadNames() {
+            if (kind.isCustom()) {
+                ChipDesign chip = ChipDesign.of(text);
+                return chip != null && chip.kind() == kind ? chip.leadNames() : new String[kind.leads()];
+            }
+            return kind.leadNames();
+        }
+
+        /** What is printed on its package: its kind's marking, or the name a player gave a chip. */
+        public String marking() {
+            ChipDesign chip = kind.isCustom() ? ChipDesign.of(text) : null;
+            return chip == null || chip.name().isBlank() ? kind.marking() : chip.name();
         }
 
         /** The same part with another value. */
@@ -869,9 +976,59 @@ public final class BoardDesign {
     private final List<Pin> pins = new ArrayList<>();
     private double supplyVoltage = 12;
     private int layers = 1;
+    private boolean die;
     /** Inner layers poured as solid copper planes, one bit per layer (bits 1 and 2 of a 4-layer board). */
     private int planes;
     private String name = "";
+
+    /** An empty sheet for a chip: finer than a board's, two layers of metal over the silicon, on 5 V. */
+    public static BoardDesign forChip() {
+        BoardDesign d = new BoardDesign();
+        d.die = true;
+        d.layers = 2;
+        d.supplyVoltage = LogicIc.RATED_SUPPLY;
+        return d;
+    }
+
+    /** Whether this is what is etched on a chip, not a board. */
+    public boolean isDie() {
+        return die;
+    }
+
+    /** Points along each side. */
+    public int size() {
+        return die ? DIE : WIDTH;
+    }
+
+    /** Whether a part of this kind can be on it. */
+    public boolean takes(Kind kind) {
+        return die ? kind.isOnDie() : !kind.isCell();
+    }
+
+    /** The nearest value to {@code v} that a part of this kind can have on it. */
+    public double clampValue(Kind kind, double v) {
+        return die ? kind.clampOnDie(v) : kind.clampValue(v);
+    }
+
+    /** What a part of this kind starts with on it. */
+    public double defaultValue(Kind kind) {
+        return die && kind == Kind.CAPACITOR ? 1e-9 : clampValue(kind, kind.defaultValue);
+    }
+
+    /** Whether the point (x, y) is on it. */
+    public boolean holds(int x, int y) {
+        return x >= 0 && y >= 0 && x < size() && y < size();
+    }
+
+    /** Whether every terminal of a part lands on it. */
+    public boolean holds(Part p) {
+        for (int[] t : p.terminals()) {
+            if (!holds(t[0], t[1])) {
+                return false;
+            }
+        }
+        return holds(p.x(), p.y());
+    }
 
     public List<Part> parts() {
         return Collections.unmodifiableList(parts);
@@ -902,7 +1059,7 @@ public final class BoardDesign {
     public Pin addPin(Pin p) {
         int px = p.x(), py = p.y();
         pins.removeIf((q) -> q.x() == px && q.y() == py);
-        if (pins.size() >= MAX_PINS) {
+        if (pins.size() >= maxPins()) {
             return null;
         }
         if (p.index() <= 0) {
@@ -914,6 +1071,11 @@ public final class BoardDesign {
         }
         pins.add(p);
         return p;
+    }
+
+    /** Most pins it can have. */
+    public int maxPins() {
+        return die ? MAX_PADS : MAX_PINS;
     }
 
     private boolean pinNumbered(PinKind kind, int n) {
@@ -947,7 +1109,7 @@ public final class BoardDesign {
     public boolean movePin(Pin p, int x, int y) {
         int i = pins.indexOf(p);
         Pin there = pinAt(x, y);
-        if (i < 0 || !inBounds(x, y) || (there != null && !there.equals(p))) {
+        if (i < 0 || !holds(x, y) || (there != null && !there.equals(p))) {
             return false;
         }
         pins.set(i, new Pin(p.kind(), p.index(), x, y, p.volts(), p.name()));
@@ -996,13 +1158,17 @@ public final class BoardDesign {
     }
 
     public void setLayers(int layers) {
-        if (layers != 1 && layers != 2 && layers != MAX_LAYERS) {
+        if (layers != 1 && layers != 2 && layers != MAX_LAYERS || die && layers != 2) {
             throw new IllegalArgumentException("layers " + layers);
         }
         this.layers = layers;
         if (layers != MAX_LAYERS) {
             planes = 0;
         }
+    }
+
+    private int maxLayers() {
+        return die ? layers : MAX_LAYERS;
     }
 
     /** Whether {@code layer} is an inner layer poured as a copper plane (4-layer boards only). */
@@ -1061,14 +1227,15 @@ public final class BoardDesign {
      * places. Names, labels, colours, programs and values may differ; they cost nothing.
      */
     public boolean sameLayout(BoardDesign other) {
-        return layers == other.layers && planes == other.planes && layout().equals(other.layout());
+        return die == other.die && layers == other.layers && planes == other.planes && layout().equals(other.layout());
     }
 
     private Set<String> layout() {
         Set<String> out = new HashSet<>();
         for (Part p : parts) {
             if (p.kind() != Kind.LABEL) {
-                out.add(p.kind().code + p.layer() + Arrays.deepToString(p.terminals()));
+                // (what is etched on a chip of one's own is no program that anyone could put into another)
+                out.add(p.kind().code + p.layer() + Arrays.deepToString(p.terminals()) + (p.kind().isCustom() ? p.text() : ""));
             }
         }
         for (Pin p : pins) {
@@ -1201,13 +1368,27 @@ public final class BoardDesign {
     }
 
     public String encode() {
-        StringBuilder sb = new StringBuilder(MAGIC).append('|')
+        StringBuilder sb = new StringBuilder(die ? MAGIC_DIE : MAGIC).append('|')
             .append(String.format(Locale.ROOT, "%s", supplyVoltage)).append('|').append(name).append('|')
             .append(layers).append(planes != 0 ? "/" + planes : "").append('|');
         for (int i = 0; i < parts.size(); i++) {
             Part p = parts.get(i);
             if (i > 0) {
                 sb.append(';');
+            }
+            if (die && p.kind() == Kind.WIRE) {
+                // a run of traces, one after another as they were laid: how many of them
+                int run = 1;
+                while (i + run < parts.size() && parts.get(i + run).equals(new Part(Kind.WIRE, p.x() + run * DX[p.dir()], p.y() + run * DY[p.dir()],
+                    p.dir(), p.value(), p.layer()))) {
+                    run++;
+                }
+                sb.append("W,").append(p.x()).append(',').append(p.y()).append(',').append(p.dir()).append(',').append(run);
+                if (p.layer() != 0) {
+                    sb.append(',').append(p.layer());
+                }
+                i += run - 1;
+                continue;
             }
             sb.append(p.kind().code).append(',').append(p.x()).append(',').append(p.y()).append(',')
                 .append(p.dir()).append(',').append(String.format(Locale.ROOT, "%s", p.value()));
@@ -1242,10 +1423,12 @@ public final class BoardDesign {
             // version 1 had no layer count: insert it
             f = new String[] {MAGIC, f[1], f[2], "1", f[3], f[4]};
         }
-        if (f.length != 6 || !f[0].equals(MAGIC)) {
+        boolean die = f[0].equals(MAGIC_DIE);
+        if (f.length != 6 || !die && !f[0].equals(MAGIC)) {
             throw new IllegalArgumentException("not a board design");
         }
-        BoardDesign d = new BoardDesign();
+        BoardDesign d = die ? forChip() : new BoardDesign();
+        int most = d.size() * d.size() * 2 * d.maxLayers();
         try {
             d.supplyVoltage = Double.parseDouble(f[1]);
             d.name = f[2];
@@ -1264,6 +1447,17 @@ public final class BoardDesign {
             if (!f[3].isEmpty()) {
                 for (String s : f[3].split(";")) {
                     String[] p = s.split(",");
+                    if (die && p[0].equals(Kind.WIRE.code)) {
+                        int x = Integer.parseInt(p[1]), y = Integer.parseInt(p[2]), dir = Integer.parseInt(p[3]), run = (int) Double.parseDouble(p[4]);
+                        for (int i = 0; i < Math.max(1, run); i++) {
+                            Part wire = new Part(Kind.WIRE, x + i * DX[dir], y + i * DY[dir], dir, 0, p.length > 5 ? Integer.parseInt(p[5]) : 0);
+                            if (!d.holds(wire) || wire.layer() >= d.layers || d.parts.size() >= most) {
+                                throw new IllegalArgumentException("part off the chip: " + s);
+                            }
+                            d.parts.add(wire);
+                        }
+                        continue;
+                    }
                     Part part = new Part(Kind.of(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]),
                         Integer.parseInt(p[3]), Double.parseDouble(p[4]), p.length > 5 ? Integer.parseInt(p[5]) : 0,
                         p.length > 6 ? p[6] : "");
@@ -1274,7 +1468,13 @@ public final class BoardDesign {
                         || part.kind() == Kind.TIE && !d.isPlane(part.layer())) {
                         throw new IllegalArgumentException("part on the wrong kind of layer: " + s);
                     }
-                    if (!fits(part) || !(part.value() >= 0) || Double.isInfinite(part.value())) {
+                    if (!d.takes(part.kind())) {
+                        throw new IllegalArgumentException("part in the wrong place: " + s);
+                    }
+                    if (die && part.kind().hasValue()) {
+                        part = part.withValue(part.kind().clampOnDie(part.value()));
+                    }
+                    if (!d.holds(part) || !(part.value() >= 0) || Double.isInfinite(part.value())) {
                         throw new IllegalArgumentException("part off the board: " + s);
                     }
                     d.parts.add(part);
@@ -1285,9 +1485,9 @@ public final class BoardDesign {
                     String[] p = s.split(",");
                     Pin pin = new Pin(PinKind.of(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]),
                         p.length > 4 ? Double.parseDouble(p[4]) : 0, p.length > 5 ? p[5] : "");
-                    if (!inBounds(pin.x(), pin.y()) || pin.index() < 0 || pin.index() > 999
+                    if (!d.holds(pin.x(), pin.y()) || die && (pin.kind() == PinKind.AERIAL || pin.kind() == PinKind.EARTH) || pin.index() < 0 || pin.index() > 999
                         || !(pin.volts() >= 0) || pin.volts() > 1000 || (pin.volts() > 0 && pin.kind() != PinKind.VCC)
-                        || d.pins.size() >= MAX_PINS || d.pinAt(pin.x(), pin.y()) != null) {
+                        || d.pins.size() >= d.maxPins() || d.pinAt(pin.x(), pin.y()) != null) {
                         throw new IllegalArgumentException("bad pin: " + s);
                     }
                     d.pins.add(pin);
@@ -1296,7 +1496,7 @@ public final class BoardDesign {
         } catch (RuntimeException e) {
             throw new IllegalArgumentException("malformed board design: " + e.getMessage(), e);
         }
-        if (!(d.supplyVoltage > 0) || d.supplyVoltage > 1000 || d.parts.size() > WIDTH * HEIGHT * 2 * MAX_LAYERS) {
+        if (!(d.supplyVoltage > 0) || d.supplyVoltage > 1000 || d.parts.size() > most) {
             throw new IllegalArgumentException("malformed board design");
         }
         return d;
