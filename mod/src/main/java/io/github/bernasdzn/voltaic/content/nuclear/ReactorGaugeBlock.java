@@ -137,7 +137,7 @@ public class ReactorGaugeBlock extends Block implements PlacedBlock, IBE<Reactor
 
     @Override
     public int terminalTint(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
-        return terminal == 0 ? TINT_NEGATIVE : terminal == 2 ? TINT_POSITIVE : ElectricalBlock.super.terminalTint(level, pos, state, 3);
+        return terminal == 0 ? TINT_NEGATIVE : terminal == 2 ? TINT_POSITIVE : TINT_INLINE;
     }
 
     /** What it shows. */

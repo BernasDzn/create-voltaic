@@ -122,7 +122,7 @@ public class RodDriveBlock extends Block implements PlacedBlock, IBE<RodDriveBlo
 
     @Override
     public int terminalTint(BlockGetter level, BlockPos pos, BlockState state, int terminal) {
-        return terminal == 2 ? TINT_POSITIVE : terminal == 3 ? TINT_NEGATIVE : ElectricalBlock.super.terminalTint(level, pos, state, 0);
+        return terminal == 2 ? TINT_POSITIVE : terminal == 3 ? TINT_NEGATIVE : TINT_INLINE;
     }
 
     @Override
