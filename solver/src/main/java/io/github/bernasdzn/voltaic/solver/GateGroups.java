@@ -673,7 +673,13 @@ final class GateGroups {
         now -= t;
         summed -= t;
         circuitTime = 0;
-        Arrays.fill(trailLength, 0);
+        // (what the circuit has yet to see of its outputs stays: an advance may end anywhere, on a busy server in the middle of one's swing,
+        // and one forgotten there was seen only when the circuit next took a step for something else)
+        for (int k = 0; k < outputs.length; k++) {
+            for (int j = 0; j < trailLength[k]; j++) {
+                trailTime[k][j] -= t;
+            }
+        }
         settleTrails(0);
     }
 

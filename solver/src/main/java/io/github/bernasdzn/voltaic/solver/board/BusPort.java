@@ -41,6 +41,7 @@ public abstract class BusPort implements BoardBus.Fitting {
     public static final List<String> WIRES = wiresOf();
 
     private final int number;
+    private final List<String> wires;
     private Circuit.PlacedDie chip;
     private byte[] cells;
     /** What is still to be put in, in its order: where, and what. */
@@ -51,11 +52,17 @@ public abstract class BusPort implements BoardBus.Fitting {
 
     /** @param number which block of 256 addresses it has, from $9800 on */
     BusPort(int number) {
-        this.number = number;
+        this(number, WIRES);
     }
 
-    private static List<String> wiresOf() {
-        List<String> all = new ArrayList<>();
+    /** One with a chip of its own (see {@link #die}), that is on more wires than the others: {@code wires}. */
+    BusPort(int number, List<String> wires) {
+        this.number = number;
+        this.wires = wires;
+    }
+
+    static List<String> wiresOf(String... more) {
+        List<String> all = new ArrayList<>(List.of(more));
         for (int i = 0; i < 12; i++) {
             if (i != 7) {
                 all.add("A" + i);
@@ -70,7 +77,7 @@ public abstract class BusPort implements BoardBus.Fitting {
 
     @Override
     public final List<String> wires() {
-        return WIRES;
+        return wires;
     }
 
     @Override
@@ -81,14 +88,19 @@ public abstract class BusPort implements BoardBus.Fitting {
         pads.port("sel", BusPads.outer(ic, pads, number));
         pads.in("phi2", false, "PHI2");
         pads.in("rw", true, "RW");
-        pads.in("a", false, "A0", "A1", "A2", "A3", "A4", "A5", "A6");
         pads.in("d", false, "D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7");
         BusPads.answer(ic, pads);
-        BigDies.Drawn die = BigDies.port();
+        BigDies.Drawn die = die(c, ic, pads, supply);
         chip = c.addDie(die.die(), ic, vcc, pads.nodes(die));
         ic.inside = chip;
         cells = chip.memory(0);
         chip.whenWritten(0, at -> held = at == -1 || held && at >= 0);
+    }
+
+    /** Its chip, the first memory of which is the one to meet over, with {@code pads} for all of its ports that others don't have. */
+    BigDies.Drawn die(Circuit c, LogicIc ic, BigChips.Pads pads, double supply) {
+        pads.in("a", false, "A0", "A1", "A2", "A3", "A4", "A5", "A6");
+        return BigDies.port();
     }
 
     /** Puts a byte into the memory: now, or as soon as the processor isn't at it. What is put first is there first. */

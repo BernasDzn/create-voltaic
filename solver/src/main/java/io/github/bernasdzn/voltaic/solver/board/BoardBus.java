@@ -21,6 +21,7 @@ import io.github.bernasdzn.voltaic.solver.Circuit;
 import io.github.bernasdzn.voltaic.solver.element.Wire;
 import io.github.bernasdzn.voltaic.solver.grid.Connection;
 import io.github.bernasdzn.voltaic.solver.grid.ElectricalGrid;
+import io.github.bernasdzn.voltaic.solver.grid.device.NetworkLineDevice;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -100,6 +101,7 @@ public final class BoardBus {
         ground.setSupplyVoltage(volts);
         ground.addPin(new BoardDesign.Pin(BoardDesign.PinKind.GND, 0, 0, 0));
         this.fittings = List.copyOf(fittings);
+        lines = fittings.stream().filter(NetworkPort.class::isInstance).map(f -> ((NetworkPort) f).line()).filter(java.util.Objects::nonNull).toList();
         bus = new Board(ground, boards, this.fittings);
         for (int k = 0; k < boards.size(); k++) {
             devices.add(null);
@@ -127,6 +129,13 @@ public final class BoardBus {
     Board board(int place) {
         return bus.card(place);
     }
+
+    /** The screws of its {@linkplain NetworkPort ways to other computers}. */
+    List<NetworkLineDevice> lines() {
+        return lines;
+    }
+
+    private final List<NetworkLineDevice> lines;
 
     /** The device for board {@code place}, to stand in the grid for it. */
     public BoardDevice device(long id, int place) {

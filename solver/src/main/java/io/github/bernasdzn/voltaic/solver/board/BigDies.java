@@ -403,6 +403,43 @@ public final class BigDies {
         });
     }
 
+    /**
+     * What stands between a processor and a cable to others (tools/computer/net.v). Its {@link #paced} oscillator goes round eight
+     * times a bit, and rests while the line does. Ports as in the Verilog, and {@code bias}.
+     */
+    static synchronized Drawn net() {
+        return MEMORIES.computeIfAbsent("net", (k) -> {
+            Die.Builder die = new Die.Builder();
+            LogicIc ic = new LogicIc(die);
+            Map<String, int[]> ports = new HashMap<>();
+            Map<String, int[]> inner = new HashMap<>();
+            for (Object[] n : new Object[][] {{"ma", 11}, {"m_ce", 1}, {"m_we", 1}, {"mi", 8}, {"mo", 8}, {"osc", 1}, {"osc_on", 1}}) {
+                inner.put((String) n[0], wires(ic, (int) n[1]));
+            }
+            int[] phi2 = in(die, ic, ports, "phi2", 1, false);
+            inner.put("phi2", phi2);
+            int late = late(ic, phi2[0]);
+            inner.put("late", new int[] {late});
+            inner.put("later", new int[] {late(ic, late)});
+            netlist("net.net", die, ic, ports, inner, false);
+            int[] column = store(die, ic, 2048, 8, inner.get("ma"), inner.get("m_ce")[0], inner.get("m_we")[0], inner.get("mi"), true);
+            for (int b = 0; b < 8; b++) {
+                ic.inverter(column[b], inner.get("mo")[b], LogicIc.BETA);
+            }
+            int last = paced(die, ic, ports, inner.get("osc_on")[0]);
+            ic.inverter(ic.inverter(last, true), inner.get("osc")[0], LogicIc.BETA);
+            return new Drawn(die.build(), ports);
+        });
+    }
+
+    /** A low {@code node} as it was four inverters ago. */
+    private static int late(LogicIc ic, int node) {
+        for (int i = 0; i < 2; i++) {
+            node = ic.inverter(ic.inverter(node, true), false);
+        }
+        return node;
+    }
+
     /** What {@code node} does, {@code times} times halved: flip-flops, each counting the one before. */
     private static int halved(LogicIc ic, int node, int times) {
         int q = node;

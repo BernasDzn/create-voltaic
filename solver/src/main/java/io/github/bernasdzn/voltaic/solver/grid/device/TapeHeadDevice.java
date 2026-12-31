@@ -24,6 +24,7 @@ import io.github.bernasdzn.voltaic.solver.element.Resistor;
 import io.github.bernasdzn.voltaic.solver.element.Switch;
 import io.github.bernasdzn.voltaic.solver.element.TapeHead;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
+import io.github.bernasdzn.voltaic.solver.grid.TakesTurns;
 
 /**
  * A tape recorder's electrics: one head, and the switch that its keys throw. Recording, the head is on the
@@ -32,7 +33,7 @@ import io.github.bernasdzn.voltaic.solver.grid.Device;
  * that each has its pair. What the tape does to
  * the coil and the coil to the tape is {@link TapeHead}'s.
  */
-public class TapeHeadDevice extends Device {
+public class TapeHeadDevice extends Device implements TakesTurns {
     public static final int RECORD = 0, COMMON = 1, PLAY = 2, PLAY_COMMON = 3;
     /** The coil's resistance and inductance. */
     public static final double OHMS = 320, HENRIES = 0.75;
@@ -104,6 +105,7 @@ public class TapeHeadDevice extends Device {
      * Has the tape run for {@code seconds} more of the network's time and then wait, for a circuit on these wires that keeps its
      * own time and is still busy with what it had of the tape; infinite, it waits for nobody. Only between ticks.
      */
+    @Override
     public void letRun(double seconds) {
         toRun = seconds;
         if (head != null) {
@@ -112,6 +114,7 @@ public class TapeHeadDevice extends Device {
     }
 
     /** How much longer it is to run before it waits, s. */
+    @Override
     public double toRun() {
         return toRun;
     }
@@ -154,6 +157,7 @@ public class TapeHeadDevice extends Device {
     }
 
     /** Whether there is a tape and it moves. */
+    @Override
     public boolean isRunning() {
         return tape != null && speed > 0;
     }

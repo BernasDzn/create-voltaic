@@ -309,6 +309,10 @@ public final class LockstepSimulator {
             this.stretch = stretch;
         }
 
+        public Set<Board> members() {
+            return members;
+        }
+
         /** Takes over from what its boards were in: one that was in the middle of a round finishes it. */
         private void form() {
             for (Board b : members) {
