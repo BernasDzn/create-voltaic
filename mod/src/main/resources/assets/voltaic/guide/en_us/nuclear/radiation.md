@@ -39,7 +39,7 @@ It does the same to animals and to monsters.
 
 ## What a meltdown leaves
 
-**Corium** is fuel, steel and floor in one. It burns whoever steps on it, and gives off 800 sieverts an hour in the beginning, less each time it cools. After a quarter of an hour it still gives 8, and that is a minute's work at arm's length before you feel it. Bring the counter and a diamond pickaxe. It gives nothing.
+**Corium** is fuel, steel and floor in one. It burns whoever steps on it, and gives off 800 sieverts an hour in the beginning, less each time it cools: 200 after some twenty minutes, 40 after another hour, and 8 after about four hours in all. Even then it is half a minute's work at arm's length before you feel it. Bring the counter and a diamond pickaxe. It gives nothing.
 
 ## Depleted uranium
 
