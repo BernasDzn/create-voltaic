@@ -435,6 +435,10 @@ class Schematic:
         """Works a reactor's rods by their lever so that the gauge `heat` shows about so many watts, until another shows `value`."""
         self.script.append(f'operate {self.where(lever)} {self.where(heat)} {self.where(rate)} {self.where(until)} {watts} {value} {ticks}')
 
+    def challenge(self, at, name, ticks=100):
+        """One of the guide's challenges must be met by what stands around a place."""
+        self.script.append(f'challenge {self.where(at)} {name} {ticks}')
+
     def block(self, at, block, ticks=100):
         """A place must come to hold this block."""
         self.script.append(f'block {self.where(at)} {block if ":" in block else "minecraft:" + block} {ticks}')

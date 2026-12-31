@@ -25,6 +25,7 @@ import com.simibubi.create.foundation.gui.ModularGuiLineBuilder;
 import com.simibubi.create.foundation.utility.CreateLang;
 import io.github.bernasdzn.voltaic.content.battery.BatteryBlockEntity;
 import io.github.bernasdzn.voltaic.content.meter.WattHourMeterBlockEntity;
+import io.github.bernasdzn.voltaic.content.nuclear.ReactorGaugeBlockEntity;
 import io.github.bernasdzn.voltaic.grid.Readout;
 import io.github.bernasdzn.voltaic.util.Units;
 import java.util.Locale;
@@ -88,6 +89,25 @@ public final class ElectricalDisplaySources {
         @Override
         protected boolean allowsLabeling(DisplayLinkContext context) {
             return true;
+        }
+    }
+
+    /** What a reactor gauge is set to, as its goggles say it. */
+    public static class Gauge extends NumericSingleLineDisplaySource {
+        @Override
+        protected MutableComponent provideLine(DisplayLinkContext context, DisplayTargetStats stats) {
+            return context.getSourceBlockEntity() instanceof ReactorGaugeBlockEntity gauge && gauge.connected() ? Component.empty().append(gauge.reading().text(gauge.value()))
+                : Component.literal("-");
+        }
+
+        @Override
+        protected boolean allowsLabeling(DisplayLinkContext context) {
+            return true;
+        }
+
+        @Override
+        public int getPassiveRefreshTicks() {
+            return 10;
         }
     }
 

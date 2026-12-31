@@ -43,6 +43,7 @@ public record Challenge(String id, List<String> steps, Trial trial) {
         new Challenge("sun", List.of("light", "charged", "alone"), Trials::sun),
         new Challenge("steady", List.of("jump", "holds"), Trials::steady),
         new Challenge("far", List.of("distance", "power", "loss"), Trials::far),
+        new Challenge("critical", List.of("heat", "power", "itself"), ReactorTrials::critical),
         new Challenge("board", List.of("power", "light"), Trials::board),
         new Challenge("blink", List.of("flashes", "even"), Trials::blink),
         new Challenge("stairs", List.of("two", "four", "each"), Trials::stairs),

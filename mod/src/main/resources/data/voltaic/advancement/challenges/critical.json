@@ -1,0 +1,24 @@
+{
+  "parent": "voltaic:challenges/far",
+  "display": {
+    "icon": {
+      "id": "voltaic:reactor_vessel"
+    },
+    "title": {
+      "translate": "challenge.voltaic.critical"
+    },
+    "description": {
+      "translate": "challenge.voltaic.critical.goal"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 150
+  },
+  "sends_telemetry_event": false
+}

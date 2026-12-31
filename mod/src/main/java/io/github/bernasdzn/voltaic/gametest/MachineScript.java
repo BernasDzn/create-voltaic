@@ -18,6 +18,9 @@
 package io.github.bernasdzn.voltaic.gametest;
 
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
+import io.github.bernasdzn.voltaic.content.challenge.Attempt;
+import io.github.bernasdzn.voltaic.content.challenge.Challenge;
+import io.github.bernasdzn.voltaic.content.challenge.Challenges;
 import io.github.bernasdzn.voltaic.content.board.PanelLayout;
 import io.github.bernasdzn.voltaic.content.bus.KeyboardBlockEntity;
 import io.github.bernasdzn.voltaic.content.bus.LedScreenBlock;
@@ -45,6 +48,7 @@ import java.util.Locale;
 import java.util.Random;
 import java.util.UUID;
 import java.util.function.IntToDoubleFunction;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -95,6 +99,7 @@ import net.minecraft.world.phys.Vec3;
  *   note X Y Z PITCH                            a note block's harp sounds at a place, pitch 0.5 to 2
  *   record X Y Z SEED SECONDS                   the tape on a recorder holds that long a piece of data, another for each seed
  *   copied X Y Z SEED SECONDS WITHIN            and a recorder's tape holds a copy of it: every flip there, none further off than data stands
+ *   challenge X Y Z ID TICKS                    the guide's challenge ID is met by what stands around a place
  *   loop                                        the lines from here on are played again and again
  * </pre>
  */
@@ -119,6 +124,10 @@ public final class MachineScript {
     private int failures;
     /** Who talks while the script goes on. */
     private final List<Talker> talkers = new ArrayList<>();
+
+    /** A challenge the guide looks at while the script waits for it, and how it looks. */
+    private Attempt attempt;
+    private Consumer<LevelGrid> looks;
 
     private record Talker(UUID who, Vec3 mouth, long from, int ticks) {}
 
@@ -385,6 +394,24 @@ public final class MachineScript {
             case "reads" -> {
                 double v = shows(pos(w, 1));
                 return check(l, waited, v >= Double.parseDouble(w[4]) && v <= Double.parseDouble(w[5]), String.format(Locale.ROOT, "reads %.4g", v));
+            }
+            case "challenge" -> {
+                if (attempt == null) {
+                    Attempt a = attempt = new Attempt(Challenge.get(w[4]));
+                    Vec3 stands = pos(w, 1).getCenter();
+                    looks = g -> {
+                        if (g == LevelGrid.get(level)) {
+                            a.look(level, g, stands, player);
+                        }
+                    };
+                    Challenges.watch(looks);
+                }
+                boolean met = check(l, waited, attempt.done(), "shows " + attempt.marks().readings());
+                if (met || failure != null) {
+                    Challenges.unwatch(looks);
+                    attempt = null;
+                }
+                return met;
             }
             case "operate" -> {
                 // somebody at the lever of a reactor's rods: a little out while it makes less heat than wanted and doesn't rise fast

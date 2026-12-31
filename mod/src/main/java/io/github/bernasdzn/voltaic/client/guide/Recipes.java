@@ -164,6 +164,9 @@ final class Recipes {
             }
             if (p instanceof ElectrolysisRecipe e) {
                 needs.add(Component.translatable("voltaic.guide.charge", Numbers.of(e.charge(), "C")));
+                if (e.field() > 0) {
+                    needs.add(Component.translatable("voltaic.guide.field", Numbers.of(e.field(), "T")));
+                }
             }
         } else {
             out.add(new Slot(List.of(r.getResultItem(Minecraft.getInstance().level.registryAccess())), List.of(), ""));

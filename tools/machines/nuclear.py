@@ -27,15 +27,24 @@ def keeper():
     b.label(3, 8, 'AUTO', size=1.1)
     b.part('POT', ['cold', 'set', 'hot'], '10k', at=(10, 4, 0))
     b.label(10, 8, 'WATER', size=1.1)
-    for k in range(2):
+    for k in range(3):
         b.r('47k', 'vcc', 'v15')
     b.part('TVS', ['v15', 'gnd'], 15)
     # 200 to 280 degrees of the gauge's 350, a tenth of it
     b.r('390k', 'vcc', 'hot')
     b.r('24k', 'cold', 'gnd')
+    # a slow swing on top of what the knob says, some six degrees each way in nine seconds: so near the right heat it nudges the rods and waits
+    # to see what comes of it, for the water is a quarter of a minute behind them
+    b.part('COMPARATOR_DUAL', {'VCC': 'v15', '1IN+': 'turn', '1IN-': 'c', '1OUT': 'beat', '2IN+': 'gnd', '2IN-': 'v15'})
+    for to in ('v15', 'gnd', 'beat'):
+        b.r('100k', to, 'turn')
+    b.r('10k', 'v15', 'beat')
+    b.r('130k', 'beat', 'c')
+    b.c('47u', 'c', 'gnd')
+    b.r('330k', 'c', 'set')
     # the water, and a little under it: between the two it lets the rods be
     b.r('910k', 'water', 'warm')
-    b.r('3.3k', 'warm', 'less')
+    b.r('4.7k', 'warm', 'less')
     b.r('100k', 'less', 'gnd')
     # how much heat it may make at this temperature: little in cold water
     b.r('910k', 'water', 'may')
@@ -203,6 +212,7 @@ def schematic(m):
     s.reads('line 1 volts', 2200, 2600, 4000), s.reads('line 2 volts', 2200, 2600, 1200), s.reads('bus volts', 122, 135, 2400)
     s.wait(1200)
     s.reads(gauge['water'], 228, 252, 5), s.reads(gauge['tubes'], 0, 300, 5), s.reads(gauge['heat'], 2.2e5, 4.2e5, 5)
+    s.challenge((CX, 2, CZ), 'critical', 100)
     s.use('scram')
     s.reads(gauge['heat'], 0, 8e4, 200)
     return s
@@ -214,7 +224,7 @@ def control(s, m):
     # ---- the house bus: three batteries side by side, and the breakers of all that runs on it
     for i in range(3):
         s.gear(f'battery {i + 1}', 'lead_acid_battery', (29 + i, 1, back), facing='east')
-    names = (('instruments', 'REACTOR', 15), ('pump a', 'PUMP A', 40), ('fill', 'FILL REACTOR', 40), ('pump b', 'PUMP B', 40), ('feed', 'BOILER FEED', 40),
+    names = (('instruments', 'REACTOR', 20), ('pump a', 'PUMP A', 40), ('fill', 'FILL REACTOR', 40), ('pump b', 'PUMP B', 40), ('feed', 'BOILER FEED', 40),
              ('lights', 'LIGHTS', 20))
     at = {}
     for i, (name, label, amps) in enumerate(names):
@@ -226,12 +236,13 @@ def control(s, m):
     s.gear('bus volts', 'voltmeter', (30, 3, z), {'VoltaicSettings': {'Range': 200.0}}, face='wall', facing='north')
     sign(s, (30, 2, z), '', 'HOUSE BUS', '120 V')
     s.lay('battery 3.+', 'bus volts.+'), s.lay('battery 3.-', 'bus volts.-')
-    # ---- the motors: a resistor behind each breaker lets them start gently; the lines run over the hall
+    # ---- the motors: a resistor behind each breaker lets them start gently, and keeps a pump that has little to do under the 256 RPM at which its
+    # cogwheels break, also on a bus of full batteries; the lines run over the hall
     # (from left to right as they fan out to the hall, so that none crosses another)
     far = {'pump a': ('motor a', 17, CZ - 3), 'pump b': ('motor b', 17, CZ + 3), 'fill': ('motor fill', 15, CZ - 1), 'feed': ('motor feed', 31, CZ + 1)}
     for name, (motor, x, mz) in far.items():
         bx = at[name]
-        s.gear(f'{name} starter', 'resistor_bank', (bx, 1, back), {'Setting': 0.5}, facing='north', hot=False)
+        s.gear(f'{name} starter', 'resistor_bank', (bx, 1, back), {'Setting': {'fill': 2.0, 'feed': 0.5}.get(name, 1.0)}, facing='north', hot=False)
         s.post(f'{name} line', (bx, TOP, back), facing='down')
         s.post(f'{name} drop', (x, TOP, mz), facing='down')
         s.lay(f'{name} breaker.load', f'{name} starter.line', gauge='MEDIUM')
@@ -288,12 +299,13 @@ def control(s, m):
     # ---- the keeper: a board that works the rods by itself, by two relays that pull the motors' line to one side or the other, gently
     s.board('keeper', m.text('keeper'), (20, 2, z), facing='north', cover='brass')
     sign(s, (20, 1, z), 'ROD KEEPER', 'holds water at', '200 to 280 °C')
-    s.gear('crawl', 'resistor_bank', (18, 1, back), {'Setting': 5.0}, facing='north', hot=False)
+    # (a resistor for each, so that nothing happens if both should ever be drawn at once)
     for name, x, pole in (('out', 17, '+'), ('in', 19, '-')):
+        s.gear(f'crawl {name}', 'resistor_bank', (x, 1, back), {'Setting': 20.0}, facing='north', hot=False)
         s.gear(f'draws {name}', 'relay', (x, 3, back), face='wall', facing='south', powered=False, normally_closed=False, cut_out=False)
         s.lay(f'{supply} a.+', f'draws {name}.+'), s.lay(f'draws {name}.-', f'keeper.{name.upper()}')
-        s.lay(f'{supply} a.{pole}', f'draws {name}.line'), s.lay(f'draws {name}.load', 'crawl.line')
-    s.lay('crawl.load', f'{drive} a.+')
+        s.lay(f'{supply} a.{pole}', f'draws {name}.line'), s.lay(f'draws {name}.load', f'crawl {name}.line')
+        s.lay(f'crawl {name}.load', f'{drive} a.+')
     s.lay(f'{supply} a.+', 'keeper.VCC'), s.lay(f'{supply} a.-', 'keeper.GND')
     for name in ('water', 'heat', 'rate'):
         s.lay(f'{name} meter.+', f'keeper.{name.upper()}')

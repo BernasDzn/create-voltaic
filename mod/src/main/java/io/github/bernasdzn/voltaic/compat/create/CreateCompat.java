@@ -69,6 +69,8 @@ public final class CreateCompat {
         SOURCES.register("frequency", () -> new ElectricalDisplaySources.Reading(Readout::readoutFrequency, "Hz"));
     public static final DeferredHolder<DisplaySource, ElectricalDisplaySources.Energy> ENERGY =
         SOURCES.register("energy", ElectricalDisplaySources.Energy::new);
+    public static final DeferredHolder<DisplaySource, ElectricalDisplaySources.Gauge> REACTOR_GAUGE =
+        SOURCES.register("reactor_gauge", ElectricalDisplaySources.Gauge::new);
     public static final DeferredHolder<DisplaySource, ElectricalDisplaySources.BatteryCharge> BATTERY_CHARGE =
         SOURCES.register("battery_charge", ElectricalDisplaySources.BatteryCharge::new);
 
@@ -104,7 +106,7 @@ public final class CreateCompat {
                 VoltaicBlockEntityTypes.SOLENOID_SWITCH, VoltaicBlockEntityTypes.ARC_FURNACE,
                 VoltaicBlockEntityTypes.INDUCTION_MOTOR, VoltaicBlockEntityTypes.THREE_PHASE_MOTOR,
                 VoltaicBlockEntityTypes.CONVERTER, VoltaicBlockEntityTypes.ALTERNATOR,
-                VoltaicBlockEntityTypes.ELECTROMAGNET, VoltaicBlockEntityTypes.LIFTING_MAGNET,
+                VoltaicBlockEntityTypes.ELECTROMAGNET, VoltaicBlockEntityTypes.LIFTING_MAGNET, VoltaicBlockEntityTypes.ROD_DRIVE,
                 VoltaicBlockEntityTypes.LED_PILOT_LIGHT, VoltaicBlockEntityTypes.HORN_SPEAKER,
                 VoltaicBlockEntityTypes.CREATIVE_SOURCE)) {
                 DisplaySource.BY_BLOCK_ENTITY.add(type.get(), VOLTAGE.get());
@@ -117,6 +119,7 @@ public final class CreateCompat {
             DisplaySource.BY_BLOCK_ENTITY.add(VoltaicBlockEntityTypes.THREE_PHASE_MOTOR.get(), FREQUENCY.get());
             // what leaks past it, the current it trips on
             DisplaySource.BY_BLOCK_ENTITY.add(VoltaicBlockEntityTypes.EARTH_LEAKAGE_BREAKER.get(), CURRENT.get());
+            DisplaySource.BY_BLOCK_ENTITY.add(VoltaicBlockEntityTypes.REACTOR_GAUGE.get(), REACTOR_GAUGE.get());
             DisplaySource.BY_BLOCK_ENTITY.add(VoltaicBlockEntityTypes.BATTERY.get(), BATTERY_CHARGE.get());
             DisplaySource.BY_BLOCK_ENTITY.add(VoltaicBlockEntityTypes.CAPACITOR_BANK.get(), VOLTAGE.get());
             DisplaySource.BY_BLOCK_ENTITY.add(VoltaicBlockEntityTypes.TEST_FIXTURE.get(), VOLTAGE.get());
