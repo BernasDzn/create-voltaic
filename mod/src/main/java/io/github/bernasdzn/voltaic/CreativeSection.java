@@ -64,7 +64,8 @@ public enum CreativeSection {
         }
         s.add(VoltaicItems.BURNT_OUT_BULB, VoltaicBlocks.LED_PILOT_LIGHT, VoltaicBlocks.ELECTRIC_HEATER,
             VoltaicBlocks.RESISTOR_BANK, VoltaicBlocks.ARC_FURNACE, VoltaicBlocks.ELECTRODES,
-            VoltaicBlocks.ELECTROMAGNET, VoltaicBlocks.LIFTING_MAGNET);
+            VoltaicBlocks.ELECTROMAGNET, VoltaicBlocks.LIFTING_MAGNET, VoltaicBlocks.TESLA_COIL, VoltaicBlocks.SECONDARY_WINDING,
+            VoltaicBlocks.TOROID, VoltaicBlocks.RECEIVING_COIL, VoltaicBlocks.DISCHARGE_TUBE);
     }),
     RAILWAY(s -> s.add(VoltaicItems.CONTACT_WIRE, VoltaicBlocks.CATENARY_BRACKET, VoltaicBlocks.RAIL_BOND,
         VoltaicBlocks.PANTOGRAPH, VoltaicBlocks.TRACTION_MOTOR, VoltaicBlocks.MAGLEV_TRACK,

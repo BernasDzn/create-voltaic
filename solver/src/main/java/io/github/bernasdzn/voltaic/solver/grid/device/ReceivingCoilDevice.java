@@ -75,6 +75,10 @@ public class ReceivingCoilDevice extends Device {
         earthOhms = Math.min(TeslaCoilDevice.UNEARTHED_OHMS, Math.max(1, ohms));
     }
 
+    public double earthOhms() {
+        return earthOhms;
+    }
+
     /** Which of {@link #RATIOS} it is set to. */
     public void setRatio(int ratio) {
         this.ratio = Math.max(0, Math.min(RATIOS.length - 1, ratio));

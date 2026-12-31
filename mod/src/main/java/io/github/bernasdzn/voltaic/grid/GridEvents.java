@@ -80,6 +80,7 @@ public final class GridEvents {
     @SubscribeEvent
     public static void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
         io.github.bernasdzn.voltaic.content.earthing.FrameService.clear();
+        io.github.bernasdzn.voltaic.content.tesla.Fields.clear();
     }
 
     @SubscribeEvent

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WPW",
+    "WPW",
+    "WPW"
+  ],
+  "key": {
+    "W": {
+      "item": "voltaic:copper_wire_light"
+    },
+    "P": {
+      "item": "minecraft:paper"
+    }
+  },
+  "result": {
+    "id": "voltaic:secondary_winding",
+    "count": 2
+  }
+}

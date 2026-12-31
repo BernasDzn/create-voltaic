@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " W ",
+    "CWC",
+    "DBE"
+  ],
+  "key": {
+    "W": {
+      "item": "voltaic:copper_wire_heavy"
+    },
+    "C": {
+      "item": "create:copper_sheet"
+    },
+    "D": {
+      "item": "voltaic:bridge_rectifier"
+    },
+    "B": {
+      "item": "create:brass_casing"
+    },
+    "E": {
+      "item": "voltaic:electrolytic_capacitor"
+    }
+  },
+  "result": {
+    "id": "voltaic:receiving_coil",
+    "count": 1
+  }
+}

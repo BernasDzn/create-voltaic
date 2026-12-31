@@ -53,10 +53,10 @@ public class MachineFrameBlock extends Block implements IProxyHoveringInformatio
     static final ThreadLocal<Boolean> TURNING = ThreadLocal.withInitial(() -> false);
 
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    /** Model-frame offset from the controller, shifted to be non-negative: x+1, y+1, z. */
+    /** Model-frame offset from the controller, shifted to be non-negative: x+1, y+1, and z, of which 2 stands for -1. */
     public static final IntegerProperty OX = IntegerProperty.create("ox", 0, 2);
     public static final IntegerProperty OY = IntegerProperty.create("oy", 0, 2);
-    public static final IntegerProperty OZ = IntegerProperty.create("oz", 0, 1);
+    public static final IntegerProperty OZ = IntegerProperty.create("oz", 0, 2);
 
     public MachineFrameBlock(Properties properties) {
         super(properties);
@@ -70,7 +70,7 @@ public class MachineFrameBlock extends Block implements IProxyHoveringInformatio
     }
 
     public BlockState stateFor(Direction facing, int x, int y, int z) {
-        return defaultBlockState().setValue(FACING, facing).setValue(OX, x + 1).setValue(OY, y + 1).setValue(OZ, z);
+        return defaultBlockState().setValue(FACING, facing).setValue(OX, x + 1).setValue(OY, y + 1).setValue(OZ, Math.floorMod(z, 3));
     }
 
     /** The frame state for offset {@code o} of a machine facing {@code facing}. */
@@ -84,7 +84,7 @@ public class MachineFrameBlock extends Block implements IProxyHoveringInformatio
         Direction facing = state.getValue(FACING);
         int x = state.getValue(OX) - 1;
         int y = state.getValue(OY) - 1;
-        int z = state.getValue(OZ);
+        int z = state.getValue(OZ) == 2 ? -1 : state.getValue(OZ);
         Direction east = facing.getClockWise();
         Direction back = facing.getOpposite();
         return pos.relative(east, -x).relative(back, -z).below(y);

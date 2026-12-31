@@ -92,6 +92,8 @@ import io.github.bernasdzn.voltaic.solver.grid.device.SolarPanelDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SwitchDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.SynchroscopeDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.ThermopileDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.ReceivingCoilDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.TeslaCoilDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.TransformerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.TwoTerminalDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.VoltageRegulatorDevice;
@@ -99,7 +101,9 @@ import io.github.bernasdzn.voltaic.solver.grid.device.WattHourMeterDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.WoundDcMachineDevice;
 import io.github.bernasdzn.voltaic.solver.solar.Sky;
 import io.github.bernasdzn.voltaic.solver.solar.SolarCells;
+import io.github.bernasdzn.voltaic.content.tesla.TeslaCoilBlockEntity;
 import io.github.bernasdzn.voltaic.solver.telephone.LineSelectorDevice;
+import io.github.bernasdzn.voltaic.solver.tesla.CoilShape;
 import io.github.bernasdzn.voltaic.solver.telephone.TelephoneDevice;
 import io.github.bernasdzn.voltaic.solver.television.SetSupplyDevice;
 import java.util.ArrayList;
@@ -144,6 +148,8 @@ public final class RigPart {
     private int signal;
     /** Of a solar panel: the time of day, the rain, percent of it that lies in the shade, and how far a tracker has turned. */
     private double hour = 12, rain, shaded, turned;
+    /** Of a Tesla coil: what was last seen of it. */
+    private TeslaCoilBlockEntity.Seen seen = TeslaCoilBlockEntity.Seen.NONE;
     private boolean powered;
     private boolean testing;
     private boolean touched;
@@ -307,6 +313,10 @@ public final class RigPart {
             case "temperature", "cells" -> "\u00b0C";
             case "filament" -> "K";
             case "kwh" -> "kWh";
+            case "top" -> "kV";
+            case "spark" -> "m";
+            case "tank", "winding" -> "kHz";
+            case "bangs" -> "/s";
             case "angle", "tilt", "turned" -> "\u00b0";
             default -> "";
         };
@@ -399,6 +409,26 @@ public final class RigPart {
                 // a dynamo's current is counted out of it, as its goggles do
                 case "amps" -> block instanceof DcMotorBlock ? d.current() : -d.current();
                 case "watts" -> block instanceof DcMotorBlock ? d.power() : -d.power();
+                default -> null;
+            };
+            case TeslaCoilDevice d -> switch (key) {
+                case "rpm" -> rpm;
+                case "volts" -> d.volts();
+                case "amps" -> d.amps();
+                case "watts" -> d.watts();
+                case "turns" -> d.turns();
+                case "bangs" -> d.bangsPerSecond();
+                case "top" -> d.topVolts() / 1000;
+                case "spark" -> d.sparkLength();
+                case "tank" -> TeslaCoilDevice.tankHertz(d.turns()) / 1000;
+                case "winding" -> CoilShape.windingHertz(Math.max(1, d.blocks()), d.hasToroid()) / 1000;
+                default -> null;
+            };
+            case ReceivingCoilDevice d -> switch (key) {
+                case "volts" -> d.volts();
+                case "amps" -> d.amps();
+                case "watts" -> d.watts();
+                case "ratio" -> (double) d.ratio();
                 default -> null;
             };
             case AlternatorDevice d -> switch (key) {
@@ -713,6 +743,9 @@ public final class RigPart {
             case WoundDcMachineDevice d when key.equals("rpm") && !(block instanceof DcMotorBlock) -> rpm = v;
             case WoundDcMachineDevice d when key.equals("rheostat") -> d.setRheostat(v);
             case WoundDcMachineDevice d when key.equals("load") && block instanceof DcMotorBlock -> load = v;
+            case TeslaCoilDevice d when key.equals("rpm") -> rpm = v;
+            case TeslaCoilDevice d when key.equals("turns") -> d.setTurns(v);
+            case ReceivingCoilDevice d when key.equals("ratio") -> d.setRatio((int) Math.round(v));
             case AlternatorDevice d when key.equals("rpm") -> rpm = v;
             case AlternatorDevice d when key.equals("excitation") -> d.setExcitation(v);
             case InductionMotorDevice d when key.equals("load") -> load = v;
@@ -947,6 +980,10 @@ public final class RigPart {
             }
             // as DynamoBlockEntity does: either way round, and free at rest
             case WoundDcMachineDevice d -> d.drive(Math.abs(rpm), rpm == 0 ? 0 : Double.POSITIVE_INFINITY);
+            case TeslaCoilDevice d -> {
+                seen = TeslaCoilBlockEntity.Seen.of(d, seen);
+                d.setRpm(rpm);
+            }
             case AlternatorDevice d -> d.setRpm(rpm);
             case TelephoneDevice d -> {
                 int strokes = d.takeStrikes();
@@ -1057,6 +1094,18 @@ public final class RigPart {
                 t.putFloat("Flux", (float) d.fluxPu());
                 t.putBoolean("Linked", d.isShuntLinked());
                 t.putFloat("Rheostat", (float) d.rheostat());
+            }
+            case TeslaCoilDevice d -> {
+                TeslaCoilBlockEntity.Seen.of(d, seen).write(t);
+                t.putDouble("Turns", d.turns());
+            }
+            case ReceivingCoilDevice d -> {
+                t.putFloat("V", (float) d.volts());
+                t.putFloat("I", (float) d.amps());
+                t.putFloat("W", (float) d.watts());
+                t.putFloat("Top", (float) d.topVolts());
+                t.putInt("Ratio", d.ratio());
+                t.putDouble("Earth", d.earthOhms());
             }
             case AlternatorDevice d -> {
                 t.putFloat("Hz", (float) get("hz"));

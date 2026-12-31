@@ -417,6 +417,57 @@ public final class VoltaicBlocks {
             .item().model((c, p) -> {}).build()
             .register();
 
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.tesla.TeslaCoilBlock> TESLA_COIL =
+        REGISTRATE.block("tesla_coil", io.github.bernasdzn.voltaic.content.tesla.TeslaCoilBlock::new)
+            .initialProperties(SharedProperties::stone)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(4.0f).sound(SoundType.NETHERITE_BLOCK))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item(io.github.bernasdzn.voltaic.content.tesla.TeslaCoilItem::new).model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.tesla.SecondaryWindingBlock> SECONDARY_WINDING =
+        REGISTRATE.block("secondary_winding", io.github.bernasdzn.voltaic.content.tesla.SecondaryWindingBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.COLOR_ORANGE).noOcclusion().strength(1.5f).sound(SoundType.COPPER))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.tesla.ToroidBlock> TOROID =
+        REGISTRATE.block("toroid", io.github.bernasdzn.voltaic.content.tesla.ToroidBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(1.5f).sound(SoundType.METAL)
+                .lightLevel(s -> s.getValue(io.github.bernasdzn.voltaic.content.tesla.ToroidBlock.LIT) ? 14 : 0))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.tesla.ReceivingCoilBlock> RECEIVING_COIL =
+        REGISTRATE.block("receiving_coil", io.github.bernasdzn.voltaic.content.tesla.ReceivingCoilBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.METAL).noOcclusion().strength(3.0f).sound(SoundType.NETHERITE_BLOCK))
+            .transform(pickaxeOnly())
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
+    public static final BlockEntry<io.github.bernasdzn.voltaic.content.tesla.DischargeTubeBlock> DISCHARGE_TUBE =
+        REGISTRATE.block("discharge_tube", io.github.bernasdzn.voltaic.content.tesla.DischargeTubeBlock::new)
+            .initialProperties(SharedProperties::softMetal)
+            .properties(p -> p.mapColor(MapColor.NONE).noOcclusion().strength(0.3f).sound(SoundType.GLASS)
+                .lightLevel(s -> 2 * s.getValue(io.github.bernasdzn.voltaic.content.tesla.DischargeTubeBlock.GLOW)))
+            .blockstate((c, p) -> {})
+            .loot((lt, b) -> {})
+            .item().model((c, p) -> {}).build()
+            .register();
+
     public static final BlockEntry<AlternatorBlock> ALTERNATOR =
         REGISTRATE.block("alternator", AlternatorBlock::new)
             .initialProperties(SharedProperties::stone)

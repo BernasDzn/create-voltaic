@@ -1,0 +1,107 @@
+{
+  "parent": "voltaic:block/tesla_coil/item",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0.0,
+        0.27,
+        1.0206
+      ],
+      "scale": [
+        0.2083,
+        0.2083,
+        0.2083
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0.0,
+        3.0,
+        -0.6667
+      ],
+      "scale": [
+        0.0833,
+        0.0833,
+        0.0833
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0.0,
+        0.0,
+        -1.3333
+      ],
+      "scale": [
+        0.1667,
+        0.1667,
+        0.1667
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        -0.7071,
+        3.183,
+        -0.183
+      ],
+      "scale": [
+        0.125,
+        0.125,
+        0.125
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "translation": [
+        -0.7542,
+        0.0,
+        -0.7542
+      ],
+      "scale": [
+        0.1333,
+        0.1333,
+        0.1333
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        225,
+        0
+      ],
+      "translation": [
+        0.7542,
+        0.0,
+        0.7542
+      ],
+      "scale": [
+        0.1333,
+        0.1333,
+        0.1333
+      ]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "point=false": {
+      "model": "voltaic:block/toroid"
+    },
+    "point=true": {
+      "model": "voltaic:block/toroid/point"
+    }
+  }
+}

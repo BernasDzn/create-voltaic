@@ -5,7 +5,7 @@ order: 3
 icon: tuning_coil
 summary: A coil and a capacitor hand the same energy back and forth. At their own pace, a tiny push builds up to a large swing.
 tags: tuned circuit, lc, tank, frequency, q, filter, ring, radio
-see: parts/coil, parts/varcap, principles/modulation, parts/quartz
+see: machines/tesla_coil, parts/coil, parts/varcap, principles/modulation, parts/quartz
 ---
 Push a child on a swing at the right moment, a little each time, and it goes high. A capacitor that empties into a coil, and a coil that fills the capacitor again, are such a swing.
 

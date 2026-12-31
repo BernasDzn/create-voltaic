@@ -97,7 +97,7 @@ public final class Voices {
     }
 
     /** A loudspeaker plays a tick of sound, {@code pascals} at one metre. The microphone on its own board doesn't hear it. */
-    static void played(long key, ServerLevel level, Vec3 at, float[] samples, double pascals) {
+    public static void played(long key, ServerLevel level, Vec3 at, float[] samples, double pascals) {
         if (!Microphones.anyMicrophones()) {
             return;
         }

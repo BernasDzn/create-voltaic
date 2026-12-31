@@ -41,6 +41,17 @@
       }
     ]
   },
+  "stream.tesla_coil": {
+    "subtitle": "subtitles.voltaic.stream.tesla_coil",
+    "sounds": [
+      {
+        "name": "minecraft:note/harp",
+        "stream": true,
+        "attenuation_distance": 48,
+        "preload": false
+      }
+    ]
+  },
   "stream.handset": {
     "subtitle": "subtitles.voltaic.stream.handset",
     "sounds": [

@@ -39,6 +39,7 @@ public final class VoltaicSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> HORN_STREAM = event("stream.horn");
     public static final DeferredHolder<SoundEvent, SoundEvent> HANDSET_STREAM = event("stream.handset");
     public static final DeferredHolder<SoundEvent, SoundEvent> BELL_STREAM = event("stream.bell");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COIL_STREAM = event("stream.tesla_coil");
     public static final DeferredHolder<SoundEvent, SoundEvent> TELEVISION_STREAM = event("stream.television");
 
     /** A telephone's handset lifted and put back, its dial running back, and the relays and shafts of an exchange. */

@@ -54,6 +54,7 @@ public final class VoltaicPartialModels {
     public static final PartialModel GAUGE_NEEDLE = block("gauge/needle");
     public static final PartialModel THREE_PHASE_MOTOR_ROTOR = block("three_phase_motor/rotor");
     public static final PartialModel INDUCTION_MOTOR_ROTOR = block("induction_motor/rotor");
+    public static final PartialModel TESLA_COIL_WHEEL = block("tesla_coil/wheel"), TESLA_COIL_TAP = block("tesla_coil/tap");
     public static final PartialModel ALTERNATOR_ROTOR = block("alternator/rotor");
     public static final PartialModel TRANSFORMER_TAP_HANDLE = block("power_transformer/tap_handle");
     public static final PartialModel ARC_FURNACE_ELECTRODES = block("arc_furnace/electrodes");

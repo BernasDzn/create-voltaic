@@ -1,0 +1,100 @@
+{
+  "variants": {
+    "axis=y,glow=0": {
+      "model": "voltaic:block/discharge_tube"
+    },
+    "axis=z,glow=0": {
+      "model": "voltaic:block/discharge_tube",
+      "x": 90
+    },
+    "axis=x,glow=0": {
+      "model": "voltaic:block/discharge_tube",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,glow=1": {
+      "model": "voltaic:block/discharge_tube/glow"
+    },
+    "axis=z,glow=1": {
+      "model": "voltaic:block/discharge_tube/glow",
+      "x": 90
+    },
+    "axis=x,glow=1": {
+      "model": "voltaic:block/discharge_tube/glow",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,glow=2": {
+      "model": "voltaic:block/discharge_tube/glow"
+    },
+    "axis=z,glow=2": {
+      "model": "voltaic:block/discharge_tube/glow",
+      "x": 90
+    },
+    "axis=x,glow=2": {
+      "model": "voltaic:block/discharge_tube/glow",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,glow=3": {
+      "model": "voltaic:block/discharge_tube/glow"
+    },
+    "axis=z,glow=3": {
+      "model": "voltaic:block/discharge_tube/glow",
+      "x": 90
+    },
+    "axis=x,glow=3": {
+      "model": "voltaic:block/discharge_tube/glow",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,glow=4": {
+      "model": "voltaic:block/discharge_tube/glow"
+    },
+    "axis=z,glow=4": {
+      "model": "voltaic:block/discharge_tube/glow",
+      "x": 90
+    },
+    "axis=x,glow=4": {
+      "model": "voltaic:block/discharge_tube/glow",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,glow=5": {
+      "model": "voltaic:block/discharge_tube/glow"
+    },
+    "axis=z,glow=5": {
+      "model": "voltaic:block/discharge_tube/glow",
+      "x": 90
+    },
+    "axis=x,glow=5": {
+      "model": "voltaic:block/discharge_tube/glow",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,glow=6": {
+      "model": "voltaic:block/discharge_tube/glow"
+    },
+    "axis=z,glow=6": {
+      "model": "voltaic:block/discharge_tube/glow",
+      "x": 90
+    },
+    "axis=x,glow=6": {
+      "model": "voltaic:block/discharge_tube/glow",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,glow=7": {
+      "model": "voltaic:block/discharge_tube/glow"
+    },
+    "axis=z,glow=7": {
+      "model": "voltaic:block/discharge_tube/glow",
+      "x": 90
+    },
+    "axis=x,glow=7": {
+      "model": "voltaic:block/discharge_tube/glow",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

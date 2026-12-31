@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NGN"
+  ],
+  "key": {
+    "N": {
+      "item": "create:brass_nugget"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    }
+  },
+  "result": {
+    "id": "voltaic:discharge_tube",
+    "count": 2
+  }
+}

@@ -435,6 +435,22 @@ public final class VoltaicBlockEntityTypes {
         .renderer(() -> PowerTransformerRenderer::new)
         .register();
 
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.tesla.TeslaCoilBlockEntity> TESLA_COIL = REGISTRATE
+        .blockEntity("tesla_coil", io.github.bernasdzn.voltaic.content.tesla.TeslaCoilBlockEntity::new)
+        .validBlocks(VoltaicBlocks.TESLA_COIL)
+        .renderer(() -> io.github.bernasdzn.voltaic.client.tesla.TeslaCoilRenderer::new)
+        .register();
+
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.tesla.ReceivingCoilBlockEntity> RECEIVING_COIL = REGISTRATE
+        .blockEntity("receiving_coil", io.github.bernasdzn.voltaic.content.tesla.ReceivingCoilBlockEntity::new)
+        .validBlocks(VoltaicBlocks.RECEIVING_COIL)
+        .register();
+
+    public static final BlockEntityEntry<io.github.bernasdzn.voltaic.content.tesla.DischargeTubeBlockEntity> DISCHARGE_TUBE = REGISTRATE
+        .blockEntity("discharge_tube", io.github.bernasdzn.voltaic.content.tesla.DischargeTubeBlockEntity::new)
+        .validBlocks(VoltaicBlocks.DISCHARGE_TUBE)
+        .register();
+
     public static final BlockEntityEntry<AlternatorBlockEntity> ALTERNATOR = REGISTRATE
         .blockEntity("alternator", AlternatorBlockEntity::new)
         .validBlocks(VoltaicBlocks.ALTERNATOR)

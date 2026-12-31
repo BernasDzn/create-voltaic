@@ -1,0 +1,42 @@
+{
+  "parent": "voltaic:block/discharge_tube",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "voltaic:glow": 0.05
+      },
+      "model": "voltaic:item/discharge_tube_2"
+    },
+    {
+      "predicate": {
+        "voltaic:glow": 0.4
+      },
+      "model": "voltaic:item/discharge_tube_4"
+    },
+    {
+      "predicate": {
+        "voltaic:glow": 0.75
+      },
+      "model": "voltaic:item/discharge_tube_7"
+    }
+  ]
+}

@@ -203,6 +203,7 @@ public final class RigBench implements Bench {
 
     private static final double TICK = 0.05;
 
+    private final RigCoils coils;
     private final Plan plan;
     private final ElectricalGrid grid = new ElectricalGrid();
     private final Map<String, RigPart> parts = new LinkedHashMap<>();
@@ -260,6 +261,8 @@ public final class RigBench implements Bench {
                 throw new GuideException("line " + j.line + ": " + e.getMessage());
             }
         }
+        coils = new RigCoils(this);
+        coils.tick(); // (so that they know what stands on them)
         // a page's circuit is small; it may take the time its frame allows, not a game tick's
         grid.setBudgetNanos(20_000_000L);
     }
@@ -355,6 +358,7 @@ public final class RigBench implements Bench {
         while (owed >= plan.tick - 1e-9 && (deadline == Long.MAX_VALUE || System.nanoTime() < deadline)) {
             if (sinceWorldTick >= TICK - 1e-9) {
                 sinceWorldTick = 0;
+                coils.tick();
                 parts.values().forEach(p -> p.worldTick(TICK));
                 burn();
             }

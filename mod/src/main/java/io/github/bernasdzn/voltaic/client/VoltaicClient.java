@@ -37,6 +37,7 @@ public final class VoltaicClient {
         net.createmod.ponder.foundation.PonderIndex.addPlugin(new io.github.bernasdzn.voltaic.client.ponder.VoltaicPonderPlugin());
         NeoForge.EVENT_BUS.addListener(CableRenderer::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(VoltaicClient::onLogout);
+        io.github.bernasdzn.voltaic.client.tesla.TubeColours.init(modEventBus);
         TuningHandler.init();
         io.github.bernasdzn.voltaic.client.control.BoardTouch.init();
         ConnectingHandler.init();

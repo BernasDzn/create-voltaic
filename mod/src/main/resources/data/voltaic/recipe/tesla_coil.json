@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CWC",
+    "KTR",
+    "BSB"
+  ],
+  "key": {
+    "C": {
+      "item": "create:copper_sheet"
+    },
+    "W": {
+      "item": "voltaic:copper_wire_heavy"
+    },
+    "K": {
+      "item": "voltaic:capacitor_bank"
+    },
+    "T": {
+      "item": "voltaic:power_transformer"
+    },
+    "R": {
+      "item": "voltaic:rectifier"
+    },
+    "B": {
+      "item": "create:brass_casing"
+    },
+    "S": {
+      "item": "voltaic:spark_gap"
+    }
+  },
+  "result": {
+    "id": "voltaic:tesla_coil",
+    "count": 1
+  }
+}

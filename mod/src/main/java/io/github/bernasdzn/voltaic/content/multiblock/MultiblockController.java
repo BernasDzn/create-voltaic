@@ -50,7 +50,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
  * controller ({@link #wrenchTurn}), wires and all, when the space it turns into is free.
  */
 public interface MultiblockController {
-    /** The machine's blocks other than the controller, as {x, y, z} model-frame offsets in -1..1, -1..1, 0..1. */
+    /** The machine's blocks other than the controller, as {x, y, z} model-frame offsets in -1..1. */
     List<int[]> frameOffsets();
 
     /** The controller's facing (the side the machine's front looks at). */

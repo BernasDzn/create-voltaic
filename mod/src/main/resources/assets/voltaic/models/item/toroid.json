@@ -1,0 +1,107 @@
+{
+  "parent": "voltaic:block/toroid/point",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0.0,
+        -0.24,
+        1.0206
+      ],
+      "scale": [
+        0.4082,
+        0.4082,
+        0.4082
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0.0,
+        3.0,
+        -0.6667
+      ],
+      "scale": [
+        0.1166,
+        0.1166,
+        0.1166
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0.0,
+        0.0,
+        -1.3333
+      ],
+      "scale": [
+        0.2334,
+        0.2334,
+        0.2334
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        -0.7071,
+        3.183,
+        -0.183
+      ],
+      "scale": [
+        0.175,
+        0.175,
+        0.175
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "translation": [
+        -0.7542,
+        0.0,
+        -0.7542
+      ],
+      "scale": [
+        0.1866,
+        0.1866,
+        0.1866
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        225,
+        0
+      ],
+      "translation": [
+        0.7542,
+        0.0,
+        0.7542
+      ],
+      "scale": [
+        0.1866,
+        0.1866,
+        0.1866
+      ]
+    }
+  }
+}

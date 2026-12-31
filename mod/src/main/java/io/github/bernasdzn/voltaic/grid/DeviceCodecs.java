@@ -122,6 +122,29 @@ public final class DeviceCodecs {
             return d;
         }),
 
+        new Codec<>("tesla_coil", io.github.bernasdzn.voltaic.solver.grid.device.TeslaCoilDevice.class, (d, t) -> {
+            t.putDouble("Turns", d.turns());
+            t.putInt("Blocks", d.blocks());
+            t.putBoolean("Toroid", d.hasToroid());
+            t.putBoolean("Point", d.hasPoint());
+            t.putDouble("Earth", d.earthOhms());
+        }, (id, t) -> {
+            var d = new io.github.bernasdzn.voltaic.solver.grid.device.TeslaCoilDevice(id);
+            d.setTurns(t.getDouble("Turns"));
+            d.setTower(t.getInt("Blocks"), t.getBoolean("Toroid"), t.getBoolean("Point"));
+            d.setEarthOhms(t.getDouble("Earth"));
+            return d;
+        }),
+
+        new Codec<>("receiving_coil", io.github.bernasdzn.voltaic.solver.grid.device.ReceivingCoilDevice.class, (d, t) -> {
+            t.putDouble("Stored", d.stored());
+            t.putInt("Ratio", d.ratio());
+        }, (id, t) -> {
+            var d = new io.github.bernasdzn.voltaic.solver.grid.device.ReceivingCoilDevice(id);
+            d.restore(t.getDouble("Stored"), t.getInt("Ratio"));
+            return d;
+        }),
+
         new Codec<>("solar_panel", SolarPanelDevice.class, (d, t) -> {
             double[] n = d.aspect();
             t.putDouble("Nx", n[0]);

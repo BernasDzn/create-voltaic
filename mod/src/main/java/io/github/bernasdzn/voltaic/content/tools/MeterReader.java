@@ -40,6 +40,8 @@ import io.github.bernasdzn.voltaic.solver.grid.device.ThreePhaseMotorDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.RelayLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.SolarChargerLink;
 import io.github.bernasdzn.voltaic.solver.grid.device.ThreePhaseSourceDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.ReceivingCoilDevice;
+import io.github.bernasdzn.voltaic.solver.grid.device.TeslaCoilDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.TransformerDevice;
 import io.github.bernasdzn.voltaic.solver.grid.device.TwoTerminalDevice;
 import java.util.ArrayList;
@@ -190,6 +192,8 @@ public final class MeterReader {
             case SolarChargerLink.PanelSide side -> side.amps();
             case SolarChargerLink.BatterySide side -> side.amps();
             case ThreePhaseMotorDevice motor -> motor.current();
+            case TeslaCoilDevice coil -> coil.amps();
+            case ReceivingCoilDevice coil -> coil.amps();
             case RelayLink.Coil coil -> coil.current();
             case ElectromagnetDevice magnet -> magnet.current();
             case EarthElectrodeDevice earth -> earth.earthCurrent();
@@ -207,6 +211,8 @@ public final class MeterReader {
             case SolarChargerLink.PanelSide side -> side.watts();
             case SolarChargerLink.BatterySide side -> side.watts();
             case ThreePhaseMotorDevice motor -> Math.abs(motor.power());
+            case TeslaCoilDevice coil -> Math.abs(coil.watts());
+            case ReceivingCoilDevice coil -> Math.abs(coil.watts());
             case ElectromagnetDevice magnet -> Math.abs(magnet.power());
             // volts times amps is the power only where nothing alternates
             default -> ac ? Double.NaN : Math.abs(volts * amps);
