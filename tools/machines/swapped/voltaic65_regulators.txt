@@ -1,5 +1,5 @@
 261f62b211347d0f6c943c01d72f46f6
-gnd vcc
+vcc gnd
 raw gnd
 vcc gnd
 vcc gnd
@@ -11,5 +11,5 @@ five1 vcc
 raw gnd five2
 vcc five2
 vcc gnd
-vcc on
+on vcc
 on gnd

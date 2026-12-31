@@ -423,6 +423,34 @@ class BoardBusTest {
     }
 
     /**
+     * A screen that turns white takes ten amperes more from one moment to the next, and an armature's current takes its time. The volts
+     * fell so low that the computer started over, though not at every moment within a tick: with one language it did, with the next not.
+     */
+    @Test
+    void aWhiteScreenDoesNotStopItOnItsDynamo() throws IOException {
+        List<BoardDesign> boards = new ArrayList<>();
+        for (String n : List.of("processor", "memory", "program", "clock", "regulators", "regulators")) {
+            boards.add(BoardDesign.decode(Files.readString(COMPUTER.resolve("voltaic65_" + n + ".pcb")).trim()));
+        }
+        for (String before : List.of("", "x=1:", "x=1:y=x:", "x=rnd(9):")) {
+            world();
+            LedScreen screen = new LedScreen(4, 3, Programs.font());
+            Keyboard keyboard = new Keyboard();
+            plugIn(boards, screen, keyboard);
+            dynamo(on.get(4));
+            waitFor(screen, "READY.");
+            keyboard.feed(before + "cls:color 15,15:cls:for i=1 to 500:next:cls:print i\r");
+            double low = 5;
+            for (int i = 0; i < 125; i++) {
+                run(1);
+                low = Math.min(low, on.get(0).pinVoltage(pin(on.get(0), "VCC")));
+            }
+            assertTrue(low > 4.5, before + low);
+            waitFor(screen, "501");
+        }
+    }
+
+    /**
      * The volts of a warm regulator are a little higher than those of a cold one. So of several side by side one took all the
      * load, got warmer still, and after some minutes switched itself off, and the computer lost its supply. A small resistor
      * behind each has them share it.

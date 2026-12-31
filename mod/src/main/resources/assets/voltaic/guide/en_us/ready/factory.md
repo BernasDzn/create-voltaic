@@ -56,7 +56,7 @@ Bring ore, charcoal or anything else to the **warehouse**: right-click the funne
 
 ## From another computer
 
-Under the sign CABLE on the outer wall, a few steps to the left of the stairs, are two insulators. Take two wires from there to the [Network Port](guide:computers/network_port) of any other computer, such as one in the [Computer Centre](guide:ready/network). The factory is **station 4**, and after `ASK 4` you have:
+Under the sign CABLE on the outer wall, some twenty blocks to the left of the stairs, are two insulators. Take two wires from there to the [Network Port](guide:computers/network_port) of any other computer, such as one in the [Computer Centre](guide:ready/network). The factory is **station 4**, and after `ASK 4` you have:
 
 | | |
 |---|---|

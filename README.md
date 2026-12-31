@@ -89,6 +89,8 @@ The largest two belong together. The **Voltaic-65** is a home computer in a hall
 
 The **Voltaic Works** put that computer to use. It is a factory that keeps as many ingots, sheets and brass in stock as you tell it to: its program reads the meters and the warehouse, raises steam when there is work, starts the crusher, refinery, press and mixer one after the other, and sends each its goods by package. River and steam make the power. The program is plain BASIC, yours to change.
 
+Several of these computers can share **one cable**. A Network Port on each sends messages, hands out readings and loads programs from a store, whose Magnetic Drum keeps them without power as long as a shaft turns it. In the **Computer Centre** one desk watches the power grid and the other runs the works: when the grid is overloaded the second desk switches a machine off, and brings it back when there is power to spare. The factory has a port too, so another computer can read its gauges and press its keys.
+
 With a radio, one Voltaic-65 talks to another a thousand blocks away. A small **outpost** goes with it, for a mine or a farm: it reports what changes there, and switches what you tell it to from home.
 
 <table>

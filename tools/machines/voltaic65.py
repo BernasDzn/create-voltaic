@@ -49,9 +49,10 @@ def supply():
 def regulators():
     """The power card for a rough supply, 8 to 15 volts from a dynamo that turns slowly: three regulators side by side make the
     bus's five. A warm regulator gives a little more than a cold one, so without a resistor behind each the warmest takes all of
-    the load, until it is so hot that it switches itself off."""
+    the load, until it is so hot that it switches itself off. A dynamo's armature won't have its current change at once: when the
+    whole screen turns white the large capacitor gives the ten amperes until it has."""
     b = card('Regulator Card')
-    b.part('ELECTROLYTIC', ['raw', 'gnd'], '470u')
+    b.part('ELECTROLYTIC', ['raw', 'gnd'], '22m')
     b.part('ELECTROLYTIC', ['vcc', 'gnd'], '220u')
     b.part('ELECTROLYTIC', ['vcc', 'gnd'], '220u')
     b.part('TVS', ['raw', 'gnd'], 18)
@@ -511,7 +512,7 @@ def schematic(m):
     s.type_in('keys', 'new', 'load tape')
     s.says('screen', 'PRESS PLAY', 100)
     s.press('deck', 'PLAY')
-    s.says('screen', r'FOUND HI\s+LOADING\.*\s+READY', 300)
+    s.says('screen', r'FOUND HI\s+READING\.*\s+LOADING\.*\s+READY', 300)
     s.type_in('keys', 'run')
     s.says('screen', r'RUN\s+HI THERE\s+READY', 100)
     return s
