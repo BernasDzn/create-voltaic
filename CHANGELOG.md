@@ -32,7 +32,7 @@ It is an **alpha**. Expect bugs, and changes in later versions that can break a 
 
 ### In the world, and to learn
 - Broken machines in villages and ruins, with a repair order that pays for mending them.
-- A guide in the game (press **H**) with lessons, a page for every block and part, circuits that run on the page, and eighteen challenges that watch what you build.
+- A guide in the game (press **H**): a path from the first lamp to your first circuit board that ticks itself off, lessons, a page for every block and part, circuits that run on the page, and eighteen challenges that watch what you build.
 
 ### Known limits
 - No converter to FE or RF. A shaft is the way across to other mods.
