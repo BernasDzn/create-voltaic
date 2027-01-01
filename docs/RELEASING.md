@@ -10,6 +10,8 @@
    git push origin v1.1.0
    ```
 
+   Or [publish a release](https://github.com/BernasDzn/create-voltaic/releases/new) with a new tag of that name on GitHub's page: the jar and the text are added to it by the same job.
+
 5. Then set `mod_version` to the next version, so that playtest builds don't carry the number of the one just published.
 
 The [build workflow](../.github/workflows/build.yml) checks that the tag, `mod_version` and the changelog agree, runs the solver tests, builds the jar, and publishes it on GitHub as the latest release. A red check publishes nothing. The in-game tests don't run there: run `./gradlew :mod:runGameTestServer` yourself first.

@@ -147,9 +147,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.jar --latest \
-            --verify-tag --notes-file notes.md \
-            --title "Create: Voltaic ${GITHUB_REF_NAME#v}"
+          title="Create: Voltaic ${GITHUB_REF_NAME#v}"
+          # publishing a release on GitHub's page makes the tag, so there can be one already
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/*.jar --clobber
+            gh release edit "$GITHUB_REF_NAME" --latest --notes-file notes.md --title "$title"
+          else
+            gh release create "$GITHUB_REF_NAME" dist/*.jar --latest \
+              --verify-tag --notes-file notes.md --title "$title"
+          fi
       # The README's version badges, kept on their own branch as a single commit.
       # (Pushes made with this token don't start workflows.)
       - name: Update badges
