@@ -266,8 +266,7 @@ public final class RigBench implements Bench {
         reactor = RigReactor.in(plan, parts.values());
         coils = new RigCoils(this);
         coils.tick(); // (so that they know what stands on them)
-        // a page's circuit is small; it may take the time its frame allows, not a game tick's
-        grid.setBudgetNanos(20_000_000L);
+        // (its network may take what any other may, 20 ms a tick, unless a test lifts that: see ElectricalGrid)
     }
 
     public Plan plan() {
