@@ -11,7 +11,8 @@ python3 tools/wiki/make.py /tmp/wiki /tmp/wiki/out
 python3 tools/wiki/check.py /tmp/wiki/out      # dead links, missing pictures
 ```
 
-Then commit and push in `/tmp/wiki/out`. `make.py` writes every page and picture afresh, so an edit made
+Then commit in `/tmp/wiki/out`, and push to the wiki itself. Without access to it, push the commit to this
+repository's branch `wiki` and start the workflow *Wiki* under *Actions*, which hands it on. `make.py` writes every page and picture afresh, so an edit made
 on GitHub itself is lost: bring it into the guide or into `pages/` first.
 
 | File | What it is |

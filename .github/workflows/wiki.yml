@@ -1,0 +1,21 @@
+# Uploads the branch "wiki" to the GitHub wiki, as it is. Started by hand: Actions, Wiki, Run workflow.
+# How the pages are made: tools/wiki/README.md
+name: Wiki
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    name: Upload the wiki
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: wiki
+          fetch-depth: 0
+      # No force: if somebody has edited the wiki on GitHub, this fails and the edit stays.
+      - run: git push "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.wiki.git" HEAD:master
