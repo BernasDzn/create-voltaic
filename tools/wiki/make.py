@@ -64,7 +64,7 @@ sections = sorted((p for p in pages.values() if p.index), key=lambda p: p.order)
 
 
 def slug(title):
-    s = title.replace('−', 'Minus ').replace('&', 'and').replace('×', 'x').replace('/', ' ')
+    s = re.sub('^[-−]', 'Minus ', title).replace('&', 'and').replace('×', 'x').replace('/', ' ')
     return re.sub(r'-+', '-', re.sub(r'[^A-Za-z0-9. ()-]', '', s).replace('(', '').replace(')', '').strip().replace(' ', '-'))
 
 
