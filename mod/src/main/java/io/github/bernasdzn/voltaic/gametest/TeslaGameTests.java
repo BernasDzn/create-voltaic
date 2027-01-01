@@ -110,7 +110,8 @@ public class TeslaGameTests {
     }
 
     /** It lights a tube, kills a zombie but not one in chain mail, hits a lightning rod, and a redstone signal stops it. */
-    @GameTest(template = "bench", batch = "tesla1", timeoutTicks = 900, skyAccess = true)
+    // (where each spark goes is luck: once the rod took so many that the zombie still stood after 45 s)
+    @GameTest(template = "bench", batch = "tesla1", timeoutTicks = 3600, skyAccess = true)
     public static void aTeslaCoilThrowsSparks(GameTestHelper h) {
         if (RadioGameTests.skip(h, "aTeslaCoilThrowsSparks")) {
             return;
