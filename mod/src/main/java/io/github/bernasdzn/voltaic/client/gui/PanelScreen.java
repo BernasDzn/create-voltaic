@@ -176,6 +176,8 @@ public abstract class PanelScreen extends Screen {
         g.pose().pushPose();
         g.pose().scale(k, k, 1);
         g.flush();
+        // shader packs can leave the blending they drew the world with
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         draw();
         g.flush();
         laid = List.copyOf(spots);

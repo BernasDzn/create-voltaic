@@ -3,6 +3,10 @@
 Versions are numbered `major.minor.patch`, with `-beta` behind a version that is published to be tried out.
 The release job takes its notes from the section of the version it publishes (see [docs/RELEASING.md](docs/RELEASING.md)).
 
+## 1.0.1
+
+- Fixed: with a shader pack on, the shadows and unlit digits in the mod's menus could turn white.
+
 ## 1.0.0
 
 The first public version, for Minecraft 1.21.1 with NeoForge and Create 6.0.10.
