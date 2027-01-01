@@ -1,0 +1,40 @@
+# Changelog
+
+Versions are numbered `major.minor.patch`, with `-alpha` or `-beta` behind them as long as the mod is one.
+The release job takes its notes from the section of the version it publishes (see [docs/RELEASING.md](docs/RELEASING.md)).
+
+## 0.1.0-alpha
+
+The first public version, for Minecraft 1.21.1 with NeoForge and Create 6.0.10.
+
+It is an **alpha**. Expect bugs, and changes in later versions that can break a world. Keep backups.
+
+### Electricity
+- A circuit simulator that runs while you play: DC, and AC as a real waveform. Loads sag, motors surge, shorts draw a fault current, wires heat and melt.
+- Dynamos, alternators, a thermopile, solar panels, batteries, transformers, rectifiers, inverters and motor drives. 1 SU of stress is 1 watt, both ways.
+- Switches, relays, fuses, breakers, regulators, earthing, surge arresters, and lightning that finds the line you left bare.
+- Motors, heaters, electrolysis, an arc furnace, electromagnets, lamps, gas tubes and a Tesla coil.
+- Electric trains under a contact wire, and maglev.
+- Multimeter, panel meters, watt-hour meter, synchroscope and a four-channel oscilloscope.
+
+### Circuit boards
+- A drafting table on which a board runs while you draw it, up to four copper layers, and a way to make it that mostly uses Create's own machines.
+- Well over a hundred parts, from resistors and vacuum tubes to logic chips and a microcontroller you program in a few lines of BASIC.
+- Chips of your own, drawn as transistors and made from sand.
+
+### Radio, sound and pictures
+- Transmitters and receivers with real carriers, aerials, range and static: Morse, data, tapes and voices.
+- Microphones that hear the world, a tape recorder, telephones with a relay exchange, and television.
+- Voices of the players nearby, with Simple Voice Chat installed.
+
+### Machines to print
+- Thirty-three finished machines as schematics, among them the Voltaic-65 home computer with BASIC, a cable network of them, a factory run by one, a grid control room, and a nuclear power station.
+
+### In the world, and to learn
+- Broken machines in villages and ruins, with a repair order that pays for mending them.
+- A guide in the game (press **H**) with lessons, a page for every block and part, circuits that run on the page, and eighteen challenges that watch what you build.
+
+### Known limits
+- No converter to FE or RF. A shaft is the way across to other mods.
+- When there are more circuits than the processor has time for, they run in slow motion and the game goes on.
+- A circuit board sees the television signal only as its average, so boards can't change the picture yet.

@@ -151,8 +151,8 @@ The mod has to be on **both the client and the server**.
 
 | Download | What it is |
 |---|---|
+| **v…** | A numbered version, and what most players want. The newest one is marked *Latest* |
 | **playtest** | The newest build of `main`, replaced after each change that passes its tests |
-| **v…** | Numbered versions, once there are any |
 
 ## Your first lamp
 
@@ -194,7 +194,7 @@ On Windows, use `gradlew.bat`.
 ./gradlew :mod:runGameTestServer                    # in-game tests on a real server
 ```
 
-GitHub Actions runs the solver tests and builds the jar on every push. When a push to `main` passes, it replaces the **playtest** release and redraws the version badges above. A tag such as `v0.1.0-alpha` publishes a numbered release.
+GitHub Actions runs the solver tests and builds the jar on every push. When a push to `main` passes, it replaces the **playtest** release and redraws the version badges above. A tag such as `v0.1.0-alpha` publishes a numbered release, as [Releasing](docs/RELEASING.md) explains. What changed is in the [changelog](CHANGELOG.md).
 
 ### Writing guide pages
 
