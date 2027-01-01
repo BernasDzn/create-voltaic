@@ -284,7 +284,7 @@ index 00000000..4ba09a71
 +                    for (String id : w.fields().list("item")) r.addAll(Recipes.making(BuiltInRegistries.ITEM.get(GuidePage.id(id)), 2));
 +                    widgets.put("" + w.line(), recipes(r));
 +                }
-+                if (List.of("cards", "challenge").contains(w.type()) || !take) continue;
++                if (List.of("cards", "challenge", "path", "stage").contains(w.type()) || !take) continue;
 +                jobs.add(new Job(base + "-" + w.line(), () -> maker.widget(w)));
 +            }
 +            if (take && !own && !rs.isEmpty()) jobs.add(new Job(base + "-recipe", () -> new RecipeView(maker, rs)));
