@@ -1,13 +1,13 @@
 # Changelog
 
-Versions are numbered `major.minor.patch`, with `-alpha` or `-beta` behind them as long as the mod is one.
+Versions are numbered `major.minor.patch`, with `-beta` behind a version that is published to be tried out.
 The release job takes its notes from the section of the version it publishes (see [docs/RELEASING.md](docs/RELEASING.md)).
 
-## 0.1.0-alpha
+## 1.0.0
 
 The first public version, for Minecraft 1.21.1 with NeoForge and Create 6.0.10.
 
-It is an **alpha**. Expect bugs, and changes in later versions that can break a world. Keep backups.
+More updates are coming, so back up your world before you install a new version. Bugs and ideas are welcome in the [issues](https://github.com/BernasDzn/create-voltaic/issues).
 
 ### Electricity
 - A circuit simulator that runs while you play: DC, and AC as a real waveform. Loads sag, motors surge, shorts draw a fault current, wires heat and melt.

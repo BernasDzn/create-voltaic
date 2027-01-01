@@ -33,6 +33,6 @@ On a server, the mod has to be on **both** the server and every player's compute
 
 ## Before you update
 
-It is an alpha: a new version can change blocks that stand in your world. **Copy the world first.**
+A new version can change blocks that stand in your world. **Copy the world first.**
 
 **Next:** [light your first lamp](guide:learn/first_lamp).

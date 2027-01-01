@@ -20,8 +20,8 @@ Every volt is worked out by a circuit simulator, not read from a table.
 
 </div>
 
-> [!WARNING]
-> **This is an alpha.** Expect bugs, and changes between builds that can break a world. Keep backups.
+> [!NOTE]
+> More updates are coming, so back up your world before you install a new version. Bugs and ideas are welcome in the [issues](https://github.com/BernasDzn/create-voltaic/issues).
 
 ## What makes it different
 
@@ -194,7 +194,7 @@ On Windows, use `gradlew.bat`.
 ./gradlew :mod:runGameTestServer                    # in-game tests on a real server
 ```
 
-GitHub Actions runs the solver tests and builds the jar on every push. When a push to `main` passes, it replaces the **playtest** release and redraws the version badges above. A tag such as `v0.1.0-alpha` publishes a numbered release, as [Releasing](docs/RELEASING.md) explains. What changed is in the [changelog](CHANGELOG.md).
+GitHub Actions runs the solver tests and builds the jar on every push. When a push to `main` passes, it replaces the **playtest** release and redraws the version badges above. A tag such as `v1.0.0` publishes a numbered release, as [Releasing](docs/RELEASING.md) explains. What changed is in the [changelog](CHANGELOG.md).
 
 ### Writing guide pages
 

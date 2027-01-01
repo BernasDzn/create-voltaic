@@ -122,8 +122,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-  # Pushing a tag like v0.1.0-alpha publishes that version on GitHub, with its section of
-  # CHANGELOG.md. It is marked as the latest release even as an alpha, or the playtest build,
+  # Pushing a tag like v1.0.0 publishes that version on GitHub, with its section of
+  # CHANGELOG.md. It is marked as the latest release, even an alpha or beta, or the playtest build,
   # which is newer after every push, would stand above it. See docs/RELEASING.md.
   release:
     name: Tagged release

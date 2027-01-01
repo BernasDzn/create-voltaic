@@ -2,7 +2,7 @@
 
 **Real electricity for [Create](https://github.com/Creators-of-Create/Create).** Turn a shaft, string a wire, light a lamp. Then draw your own circuit boards, and build a radio, a television, a home computer or a nuclear power station out of them. Every volt is worked out by a circuit simulator while you play.
 
-> **This is an alpha.** Expect bugs, and changes between builds that can break a world. Keep backups.
+> More updates are coming, so back up your world before you install a new version. Bugs and ideas are welcome in the [issues](https://github.com/BernasDzn/create-voltaic/issues).
 
 ## Begin here
 
