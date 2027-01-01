@@ -1,0 +1,16 @@
+[
+  ["learn/index", "Every circuit in them runs, so try things and break things.", "In the game every circuit in them runs, so try things and break things."],
+  ["learn/index", "Each lesson has a circuit with a **goal**. Reach it, and a tick appears. A burnt part costs nothing here.", "Each lesson has a circuit with something to **try**. Open the same page in the game with [](key:key.voltaic.guide) and it runs: reach the goal, and a tick appears. A burnt part costs nothing there."],
+  ["learn/index", "The [challenges](guide:challenges/index) ask for the same things in your own world, and check them there.", "The [challenges](guide:challenges/index) ask for the same things in your own world, and the game checks them there."],
+  ["challenges/index", "The guide checks them on your real circuits.", "The game checks them on your real circuits."],
+  ["challenges/index", "The [lessons](guide:learn/index) run on the page.", "The [lessons](guide:learn/index) run on the pages of the game's guide."],
+  ["challenges/index", "1. Open a challenge and build it any way you like.", "1. Open a challenge in the game's guide ([](key:key.voltaic.guide)) and build it any way you like."],
+  ["principles/index", "each with something to turn.", "each with a circuit or a curve."],
+  ["principles/index", "Every graph and every circuit here is worked out by the same simulation as the world. Nothing is a drawing.", "Every graph and every circuit here was worked out by the same simulation as the world. In the game's guide ([](key:key.voltaic.guide)) you can turn their knobs."],
+  ["ready/index", "**Look inside** takes", "In the game's guide ([](key:key.voltaic.guide)) each machine has three keys under its picture. **Look inside** takes"],
+  ["ready/index", "1. Open its page and click", "1. Open its page in the game's guide and click"],
+  ["ready/voltaic65", "Point at a chip in the **Circuit diagram** to", "Point at a chip in the **Circuit diagram** of the game's guide to"],
+  ["computers/basic", "Every program in this guide has a **Copy** key. Sit down at the keyboard and press Ctrl+V: it types it in for you.", "Copy a program from here or from the game's guide. Sit down at the keyboard and press Ctrl+V: it types it in for you."],
+  ["computers/chip_language", "Every program in this guide has a **Copy** key. Ctrl+V puts it into the chip's window.", "Copy a program from here or from the game's guide. Ctrl+V puts it into the chip's window."],
+  ["builds/sensor_boards", "Try that one in the world: this page has no ears.", "Try that one in the world."]
+]

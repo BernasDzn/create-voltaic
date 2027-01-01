@@ -2,7 +2,7 @@
 title: The fabrication line
 group: make
 order: 1
-summary: Ten steps from paper and copper to a tested card, most of them in Create's own machines.
+summary: Eleven steps from paper and copper to a tested card, most of them in Create's own machines.
 icon: etched_board
 items: blank_circuit_card, drilled_board, laminated_board, exposed_board, developed_board, etched_board, bare_board, masked_board, assembled_card
 tags: survival, make, pcb, factory, etch, laminate

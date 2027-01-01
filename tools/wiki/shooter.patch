@@ -1,0 +1,425 @@
+diff --git a/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/CurvePlot.java b/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/CurvePlot.java
+index c110e3bc..2012580d 100644
+--- a/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/CurvePlot.java
++++ b/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/CurvePlot.java
+@@ -27,7 +27,7 @@ import net.minecraft.network.chat.Component;
+ 
+ /** A curve measured on the mod's own simulator as the page opens. */
+ final class CurvePlot extends Prose.Linked {
+-    private static final int PLOT = 168;
++    static final int PLOT = 168;
+     private final Curve curve;
+     private final CompletableFuture<List<Curve.Line>> lines;
+     private Flow caption;
+@@ -39,6 +39,8 @@ final class CurvePlot extends Prose.Linked {
+         above = 9;
+     }
+ 
++    boolean ready() { return lines.isDone(); }
++
+     @Override
+     protected int layout(int width) {
+         caption = curve.caption.isEmpty() ? null : new Flow(Words.of(curve.caption), width - 12);
+diff --git a/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/GuideScreen.java b/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/GuideScreen.java
+index 44f71c5b..7c88a557 100644
+--- a/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/GuideScreen.java
++++ b/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/GuideScreen.java
+@@ -212,6 +212,7 @@ final class GuideScreen extends Screen {
+     }
+ 
+     private void measure() {
++        if (Shooter.on()) { scale = 2; width_ = minecraft.getWindow().getWidth() / 2; height_ = minecraft.getWindow().getHeight() / 2; return; }
+         Window w = minecraft.getWindow();
+         scale = scaleFor(w);
+         width_ = w.getWidth() / scale;
+@@ -249,8 +250,10 @@ final class GuideScreen extends Screen {
+         g.pose().pushPose();
+         g.pose().scale(k, k, 1);
+         g.flush();
+-        frame(c);
++        boolean shoot = Shooter.on();
++        if (shoot) { Shooter.frame(this, book, c); } else { frame(c); }
+         g.flush();
++        if (shoot) { Shooter.after(scale); }
+         g.pose().popPose();
+         if (!c.tipItem().isEmpty()) {
+             List<Component> lines = new ArrayList<>(getTooltipFromItem(minecraft, c.tipItem()));
+diff --git a/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/Hero.java b/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/Hero.java
+index fddfa8cc..582002d8 100644
+--- a/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/Hero.java
++++ b/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/Hero.java
+@@ -52,7 +52,7 @@ final class Hero extends Prose.Linked {
+     private static final int SPARE = 60;
+ 
+     /** A terminal or lead in the list: what it is called, and what for. */
+-    private record Entry(String key, Component name, int color, String text) {}
++    record Entry(String key, Component name, int color, String text) {}
+ 
+     private final GuidePage page;
+     private final PageMaker maker;
+@@ -61,13 +61,13 @@ final class Hero extends Prose.Linked {
+     private final Component kicker;
+     private final boolean ponder;
+     @Nullable
+-    private Scene scene;
++    Scene scene;
+     @Nullable
+     private BlockState state;
+     private List<Posts.Post> posts = List.of();
+-    private final List<Entry> entries = new ArrayList<>();
++    final List<Entry> entries = new ArrayList<>();
+     @Nullable
+-    private BoardDesign symbol;
++    BoardDesign symbol;
+ 
+     private Flow titleFlow;
+     private Flow summary;
+@@ -75,10 +75,10 @@ final class Hero extends Prose.Linked {
+     private int[] rows = new int[0];
+     private int nameWidth;
+     private int leftWidth;
+-    private int viewHeight;
+-    private int viewWide;
++    int viewHeight;
++    int viewWide;
+     /** How far down the picture starts. */
+-    private int viewTop;
++    int viewTop;
+     private int[] ponderBox;
+     /** The terminal the mouse is on, in the list or the picture. */
+     @Nullable
+diff --git a/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/Live.java b/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/Live.java
+index b61fcd5d..60049e0b 100644
+--- a/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/Live.java
++++ b/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/Live.java
+@@ -42,7 +42,7 @@ abstract class Live extends Element {
+     private static final int GAP = 8;
+     private static final int STRIP = 72;
+     /** Most real time spent on one frame's worth of circuit. */
+-    private static final long BUDGET_NANOS = 7_000_000L;
++    private static final long BUDGET_NANOS = 400_000_000L;
+     private static final int POINTS = 400;
+ 
+     private final PageMaker maker;
+@@ -134,7 +134,7 @@ abstract class Live extends Element {
+     /** A fresh circuit is in place: the picture shows that one from now on. */
+     abstract void built(Bench b);
+ 
+-    private void run(double now) {
++    void run(double now) {
+         double dt = Double.isNaN(lastFrame) ? 0 : Math.min(0.1, now - lastFrame);
+         lastFrame = now;
+         if (bench == null || !error.isEmpty()) {
+@@ -164,6 +164,27 @@ abstract class Live extends Element {
+         }
+     }
+ 
++    boolean warming() { return bench != null && error.isEmpty() && warming > 0; }
++    double span() { return span; }
++    int[] box() { return new int[] {x + 1, y + BAR, w - 2, bodyHeight + stripsHeight()}; }
++    boolean solve() {
++        java.util.List<LiveSpec.Step> steps = spec.solution();
++        if (steps.isEmpty() || bench == null) return false;
++        for (LiveSpec.Step s : steps) {
++            s.set().forEach(bench::set);
++            double grain = Math.min(s.seconds() / 100, span / POINTS);
++            if (s.seconds() / grain > 4000) grain = s.seconds() / 4000;
++            long stop = System.nanoTime() + 20_000_000_000L;
++            double end = bench.time() + s.seconds();
++            while (bench.time() < end - 1e-12 && System.nanoTime() < stop && bench.runs()) {
++                bench.advance(Math.min(grain, end - bench.time()), stop);
++                sample();
++            }
++        }
++        for (Bench.Goal g : goals) if (!g.done().holds(bench::get)) System.out.println("SHOOTER unmet " + key + " " + g.text());
++        return true;
++    }
++
+     private void sample() {
+         if (plots.isEmpty()) {
+             return;
+diff --git a/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/MachineView.java b/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/MachineView.java
+index a4f34c0e..bcb7117f 100644
+--- a/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/MachineView.java
++++ b/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/MachineView.java
+@@ -171,7 +171,7 @@ final class MachineView extends Element {
+             ? block.terminalAnchor(scene.level, pos, state, terminal).add(at.getX(), at.getY(), at.getZ()) : null;
+     }
+ 
+-    private void show(boolean open) {
++    void show(boolean open) {
+         Scene from = shown;
+         shown = !open ? whole : inside.length == 1 || Math.sin(Math.toRadians(from.yaw)) > 0 ? inside[0] : inside[1];
+         shown.turnAs(from);
+diff --git a/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/RecipeView.java b/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/RecipeView.java
+index f36b9722..3de916db 100644
+--- a/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/RecipeView.java
++++ b/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/RecipeView.java
+@@ -33,14 +33,14 @@ final class RecipeView extends Element {
+     /** Room for the machine over its arrow. */
+     private static final int BODY = 27;
+ 
+-    private record Box(Recipes.Shown recipe, int x, int y, int w, int h) {}
++    record Box(Recipes.Shown recipe, int x, int y, int w, int h) {}
+ 
+     /** An item on the page that can be clicked for its own page. */
+     private record Spot(int x, int y, ItemStack stack) {}
+ 
+     private final PageMaker maker;
+     private final List<Recipes.Shown> recipes;
+-    private final List<Box> boxes = new ArrayList<>();
++    final List<Box> boxes = new ArrayList<>();
+     private final List<Spot> spots = new ArrayList<>();
+ 
+     RecipeView(PageMaker maker, List<Recipes.Shown> recipes) {
+diff --git a/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/Shooter.java b/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/Shooter.java
+new file mode 100644
+index 00000000..53a828d0
+--- /dev/null
++++ b/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/Shooter.java
+@@ -0,0 +1,229 @@
++package io.github.bernasdzn.voltaic.client.guide;
++
++import com.google.gson.GsonBuilder;
++import com.mojang.blaze3d.platform.NativeImage;
++import io.github.bernasdzn.voltaic.client.gui.Canvas;
++import io.github.bernasdzn.voltaic.guide.GuideBook;
++import io.github.bernasdzn.voltaic.guide.GuidePage;
++import io.github.bernasdzn.voltaic.guide.Markdown;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.*;
++import net.minecraft.client.Minecraft;
++import net.minecraft.client.Screenshot;
++import net.minecraft.core.registries.BuiltInRegistries;
++import net.minecraft.world.item.Item;
++import net.minecraft.world.item.ItemStack;
++
++/** Takes the wiki's pictures. Never to be committed. */
++final class Shooter {
++    static final Path OUT = Path.of("/tmp/wiki/shots");
++    private record Job(String name, java.util.function.Supplier<Element> make) {}
++    private static final Deque<Job> jobs = new ArrayDeque<>();
++    private static boolean listed;
++    private static Element now;
++    private static String name;
++    private static int phase;
++    private static double time = 1000;
++    private static int[] crop;
++    private static String save;
++    private static int sheet;
++    private static List<ItemStack> icons;
++    private static final Map<String, Object> dump = new LinkedHashMap<>();
++
++    static boolean on() { return Files.exists(Path.of("/tmp/wiki/go")); }
++
++    private static String nm(net.minecraft.network.chat.Component c) { return c.getString(); }
++
++    private static List<Map<String, Object>> slots(List<Recipes.Slot> in) {
++        List<Map<String, Object>> out = new ArrayList<>();
++        for (Recipes.Slot s : in) {
++            Map<String, Object> m = new LinkedHashMap<>();
++            m.put("any", s.any().stream().map(i -> BuiltInRegistries.ITEM.getKey(i.getItem()).toString()).toList());
++            m.put("name", s.any().isEmpty() ? "" : nm(s.any().get(0).getHoverName()));
++            m.put("count", s.any().isEmpty() ? 0 : s.any().get(0).getCount());
++            m.put("amount", s.amount());
++            m.put("notes", s.notes().stream().map(Shooter::nm).toList());
++            out.add(m);
++        }
++        return out;
++    }
++
++    private static List<Map<String, Object>> recipes(List<Recipes.Shown> all) {
++        List<Map<String, Object>> out = new ArrayList<>();
++        for (Recipes.Shown r : all) {
++            Map<String, Object> m = new LinkedHashMap<>();
++            m.put("how", nm(r.how()));
++            m.put("needs", r.needs().stream().map(Shooter::nm).toList());
++            m.put("in", slots(r.in()));
++            m.put("out", slots(r.out()));
++            out.add(m);
++        }
++        return out;
++    }
++
++    private static void list(GuideScreen screen, GuideBook book) throws Exception {
++        listed = true;
++        Files.createDirectories(OUT);
++        String only = Files.readString(Path.of("/tmp/wiki/go")).strip();
++        Map<String, Object> pages = new LinkedHashMap<>();
++        for (GuidePage p : book.pages()) {
++            PageMaker maker = new PageMaker(screen, book, p);
++            Map<String, Object> d = new LinkedHashMap<>();
++            pages.put(p.id, d);
++            d.put("title", nm(Words.title(p)));
++            ItemStack icon = Words.icon(p);
++            d.put("icon", icon.isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(icon.getItem()).toString());
++            Hero h = new Hero(p, maker);
++            d.put("picture", h.scene != null ? "block" : h.symbol != null ? "part" : "");
++            List<List<String>> ends = new ArrayList<>();
++            h.entries.forEach(e -> ends.add(List.of(e.key(), nm(e.name()), e.text())));
++            d.put("ends", ends);
++            Set<Item> subject = new LinkedHashSet<>();
++            if (GuideBook.itemOf(p) != null) subject.add(BuiltInRegistries.ITEM.get(GuideBook.itemOf(p)));
++            p.items.forEach(i -> subject.add(BuiltInRegistries.ITEM.get(i)));
++            List<Recipes.Shown> rs = new ArrayList<>();
++            subject.forEach(i -> rs.addAll(Recipes.making(i, 3)));
++            d.put("subject", subject.stream().map(i -> BuiltInRegistries.ITEM.getKey(i).toString()).toList());
++            d.put("recipes", recipes(rs));
++            Set<Item> uses = new LinkedHashSet<>();
++            subject.forEach(i -> uses.addAll(Recipes.uses(i)));
++            uses.removeAll(subject);
++            d.put("uses", uses.stream().map(i -> BuiltInRegistries.ITEM.getKey(i).toString()).sorted().toList());
++            String base = p.id.replace('/', '-');
++            if (!p.id.matches(only)) continue;
++            if (h.scene != null || h.symbol != null) jobs.add(new Job(base, () -> h));
++            Map<String, Object> widgets = new LinkedHashMap<>();
++            d.put("widgets", widgets);
++            boolean own = false;
++            for (Markdown.Node n : p.body) {
++                if (!(n instanceof Markdown.Widget w)) continue;
++                own |= w.type().equals("recipe");
++                if (w.type().equals("recipe")) {
++                    List<Recipes.Shown> r = new ArrayList<>();
++                    for (String id : w.fields().list("item")) r.addAll(Recipes.making(BuiltInRegistries.ITEM.get(GuidePage.id(id)), 2));
++                    widgets.put("" + w.line(), recipes(r));
++                }
++                if (List.of("cards", "challenge").contains(w.type())) continue;
++                jobs.add(new Job(base + "-" + w.line(), () -> maker.widget(w)));
++            }
++            if (!own && !rs.isEmpty()) jobs.add(new Job(base + "-recipe", () -> new RecipeView(maker, rs)));
++        }
++        dump.put("pages", pages);
++        Map<String, String> items = new LinkedHashMap<>();
++        icons = new ArrayList<>();
++        for (Item i : BuiltInRegistries.ITEM) {
++            String id = BuiltInRegistries.ITEM.getKey(i).toString();
++            items.put(id, nm(new ItemStack(i).getHoverName()));
++            if (id.startsWith("voltaic:") || pages.values().stream().anyMatch(d -> ((Map<?, ?>) d).get("icon").equals(id))) icons.add(new ItemStack(i));
++        }
++        dump.put("items", items);
++        dump.put("icons", icons.stream().map(i -> BuiltInRegistries.ITEM.getKey(i.getItem()).toString()).toList());
++        Files.writeString(Path.of("/tmp/wiki/dump.json"), new GsonBuilder().setPrettyPrinting().create().toJson(dump));
++        System.out.println("SHOOTER " + jobs.size() + " jobs, " + icons.size() + " icons");
++    }
++
++    private static void ask(String as, int x, int y, int w, int h) {
++        save = as;
++        crop = new int[] {x, y, w, h};
++    }
++
++    /** Draws what is to be photographed this frame. */
++    static void frame(GuideScreen screen, GuideBook book, Canvas like) {
++        try {
++            if (!listed) list(screen, book);
++            time += 0.05;
++            Canvas c = new Canvas("guide/", like.g, like.scale, like.width, like.height, -1000, -1000, 0, time);
++            int W = like.width, H = like.height;
++            if (sheet * 120 < icons.size() * 2) {
++                c.fill(0, 0, W, H, sheet % 2 == 0 ? 0xFF000000 : 0xFFFFFFFF);
++                int from = sheet / 2 * 240;
++                for (int i = from; i < Math.min(icons.size(), from + 240); i++)
++                    c.item(icons.get(i), 4 + (i - from) % 12 * 40, 4 + (i - from) / 12 * 40, 32);
++                ask("_icons-" + sheet / 2 + (sheet % 2 == 0 ? "-black" : "-white"), 0, 0, 480, 800);
++                sheet++;
++                return;
++            }
++            c.fill(0, 0, W, H, 0xFF1B2631);
++            if (now == null) {
++                if (jobs.isEmpty()) {
++                    Files.deleteIfExists(Path.of("/tmp/wiki/go"));
++                    System.out.println("SHOOTER done");
++                    return;
++                }
++                Job j = jobs.poll();
++                name = j.name;
++                phase = 0;
++                if (Files.exists(OUT.resolve(name + ".png"))) return;
++                now = j.make.get();
++                int width = now instanceof RecipeView ? 380 : now instanceof Hero ? 500 : 480;
++                now.fit(width);
++                now.x = 20;
++                now.y = 20;
++                if (now.h > H - 40) System.out.println("SHOOTER tall " + name + " " + now.h);
++            }
++            now.tick();
++            if (now instanceof Live live) {
++                long start = System.nanoTime();
++                if (phase == 0) {
++                    while (live.warming() && System.nanoTime() - start < 1e9) live.run(time += 0.1);
++                    if (!live.warming()) phase = 1;
++                } else if (phase == 1) {
++                    double run = Math.max(3, Math.min(20, live.span() / live.spec.speed * 1.02));
++                    for (double t = 0; t < run && System.nanoTime() - start < 30e9; t += 0.1) live.run(time += 0.1);
++                    phase = 2;
++                } else if (phase >= 2 && phase < 12 || phase >= 13 && phase < 24) {
++                    phase++;
++                } else if (phase == 12) {
++                    if (!live.solve()) { done(); return; }
++                    phase = 13;
++                }
++                now.draw(c);
++                int[] b = live.box();
++                if (phase == 12) ask(name, b[0], b[1], b[2], b[3]);
++                if (phase == 24) { ask(name + "-b", b[0], b[1], b[2], b[3]); done(); }
++                return;
++            }
++            now.draw(c);
++            phase++;
++            if (now instanceof Hero h) {
++                if (phase == 4) { ask(name, h.x + h.w - h.viewWide, h.y + h.viewTop, h.viewWide, h.viewHeight); done(); }
++            } else if (now instanceof CurvePlot p) {
++                if (p.ready() && phase > 3) { ask(name, p.x, p.y, p.w, CurvePlot.PLOT); done(); }
++            } else if (now instanceof MachineView m) {
++                if (phase == 4) { ask(name, m.x, m.y, m.w, m.h - 20); m.show(true); }
++                if (phase == 8) { ask(name + "-b", m.x, m.y, m.w, m.h - 20); done(); }
++            } else if (now instanceof RecipeView r) {
++                if (phase == 4) { int rw = r.boxes.stream().mapToInt(b -> b.x() + b.w()).max().orElse(r.w); ask(name, r.x, r.y, rw, r.h); done(); }
++            } else if (phase == 4) {
++                ask(name, now.x, now.y, now.w, now.h);
++                done();
++            }
++        } catch (Throwable e) {
++            System.out.println("SHOOTER failed " + name + " " + e);
++            e.printStackTrace(System.out);
++            now = null;
++        }
++    }
++
++    private static void done() {
++        if (now != null) now.close();
++        now = null;
++    }
++
++    /** Saves what was drawn, if it was asked for. */
++    static void after(int scale) {
++        if (save == null) return;
++        try (NativeImage all = Screenshot.takeScreenshot(Minecraft.getInstance().getMainRenderTarget())) {
++            int x = crop[0] * scale, y = crop[1] * scale;
++            int w = Math.min(all.getWidth() - x, crop[2] * scale), h = Math.min(all.getHeight() - y, crop[3] * scale);
++            try (NativeImage cut = new NativeImage(w, h, false)) {
++                for (int i = 0; i < w; i++) for (int j = 0; j < h; j++) cut.setPixelRGBA(i, j, all.getPixelRGBA(x + i, y + j) | 0xFF000000);
++                cut.writeToFile(OUT.resolve(save + ".png"));
++            }
++        } catch (Exception e) {
++            e.printStackTrace(System.out);
++        }
++        save = null;
++    }
++}
+diff --git a/mod/src/main/java/io/github/bernasdzn/voltaic/guide/LiveSpec.java b/mod/src/main/java/io/github/bernasdzn/voltaic/guide/LiveSpec.java
+index d70e5af7..a9726c95 100644
+--- a/mod/src/main/java/io/github/bernasdzn/voltaic/guide/LiveSpec.java
++++ b/mod/src/main/java/io/github/bernasdzn/voltaic/guide/LiveSpec.java
+@@ -149,9 +149,9 @@ public final class LiveSpec {
+     }
+ 
+     /** What the check does to reach the goals: values to set, then seconds to let the circuit run. */
+-    record Step(Map<String, Double> set, double seconds) {}
++    public record Step(Map<String, Double> set, double seconds) {}
+ 
+-    List<Step> solution() {
++    public List<Step> solution() {
+         List<Step> out = new ArrayList<>();
+         for (Fields.Field f : fields.each("solve")) {
+             out.add(at(f, () -> {
