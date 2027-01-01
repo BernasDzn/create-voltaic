@@ -81,6 +81,10 @@ def machine(m):
 
 def sign(s, pos, *lines, facing='north', wood='dark_oak'):
     """A sign on the wall behind it."""
+    for line in lines:
+        # (the game cuts off what is wider than 90 dots)
+        wide = sum(2 if c in "i!,.:;|" else 3 if c in "l'" else 4 if c in 'It []' else 5 if c in 'fk<>"(){}*' else 6 for c in line)
+        assert wide <= 90, f'"{line}" is {wide} wide, too much for a sign'
     lines = [*lines, '', '', '', ''][:4]
     text = {'messages': [json.dumps(t) for t in lines], 'color': 'white', 'has_glowing_text': True}
     s.set(*pos, f'{wood}_wall_sign', {'id': 'minecraft:sign', 'front_text': text, 'is_waxed': True}, facing=facing, waterlogged=False)
@@ -123,7 +127,7 @@ def reactor(s):
         s.gear(f'rods {name}', 'rod_drive', (CX + x, 6, CZ + z), facing='east')
     # what is measured on it: name, reading
     for name, reading, y, z in (('water', 'WATER', 3, -1), ('heat', 'HEAT', 3, 1), ('tubes', 'TUBES', 2, -1), ('rate', 'RATE', 2, 1),
-                                ('level', 'LEVEL', 2, 0)):
+                                ('level', 'LEVEL', 2, 0), ('rods', 'RODS', 4, 0)):
         s.gear(f'{name} gauge', 'reactor_gauge', (CX + 2, y, CZ + z), {'id': 'voltaic:reactor_gauge', 'Reading': reading}, face='wall', facing='east')
 
 
@@ -193,9 +197,9 @@ def schematic(m):
     engines(s)
     control(s, m)
     halls(s)
-    s.signs = {'battery 3.+': ('+120V', 'up'), 'battery 3.-': ('0V', 'down'), 'instruments breaker.load': ('REACTOR', 'up')}
+    s.signs = {'battery 3.+': ('+120V', 'up'), 'battery 3.-': ('0V', 'down'), 'instruments breaker.load': ('METERS + RODS', 'up')}
     # brought up as a player would: fuel, water, the pumps, the magnets, and then the rods out bit by bit
-    core, gauge = s.where((CX, 2, CZ)), {n: f'{n} gauge' for n in ('level', 'heat', 'rate', 'water', 'tubes')}
+    core, gauge = s.where((CX, 2, CZ)), {n: f'{n} gauge' for n in ('level', 'heat', 'rate', 'water', 'tubes', 'rods')}
     s.script += [f'give {core} voltaic:fuel_assembly 1'] * 45
     s.use('fill breaker'), s.use('instruments breaker')
     s.reads(gauge['level'], 0.98, 1, 1600)
@@ -223,8 +227,8 @@ def control(s, m):
     z, back = PANEL - 1, PANEL + 1
     # ---- the house bus: three batteries side by side, and the breakers of all that runs on it
     for i in range(3):
-        s.gear(f'battery {i + 1}', 'lead_acid_battery', (29 + i, 1, back), facing='east')
-    names = (('instruments', 'REACTOR', 20), ('pump a', 'PUMP A', 40), ('fill', 'FILL REACTOR', 40), ('pump b', 'PUMP B', 40), ('feed', 'BOILER FEED', 40),
+        s.gear(f'battery {i + 1}', 'lead_acid_battery', (29 + i, 1, back), {'Charge': 0.95, 'Pending': True}, facing='east')
+    names = (('instruments', 'METERS + RODS', 20), ('pump a', 'PUMP A', 40), ('fill', 'FILL REACTOR', 40), ('pump b', 'PUMP B', 40), ('feed', 'BOILER FEED', 40),
              ('lights', 'LIGHTS', 20))
     at = {}
     for i, (name, label, amps) in enumerate(names):
@@ -271,9 +275,10 @@ def control(s, m):
     supply, first, second, third, hold, drive = (f'cable {i}' for i in range(6))
     s.lay('instruments breaker.load', f'{supply} a.+'), s.lay('pump a line.-', f'{supply} a.-')
     s.lay(f'{supply} c.+', 'tubes gauge.high', 'water gauge.high', 'heat gauge.high', 'rate gauge.high', 'level gauge.high')
+    s.lay('heat gauge.high', 'rods gauge.high'), s.lay('heat gauge.low', 'rods gauge.low')
     s.lay(f'{supply} c.-', 'tubes gauge.low', 'water gauge.low', 'heat gauge.low', 'rate gauge.low', 'level gauge.low')
     meters = (('water', first, '+', 14, ('WATER', '120 V = 350 °C')), ('heat', first, '-', 16, ('HEAT', '120 V = 1250 kW')),
-              ('tubes', second, '+', 18, ('FUEL', '120 V = 1500 °C', 'above 400:', 'less heat!')), ('rate', second, '-', 20, ('RATE', '30 V: steady', 'more: rising')),
+              ('tubes', second, '+', 18, ('FUEL', '120 V = 1500 °C', 'above 400:', 'less heat!')), ('rate', second, '-', 20, ('RATE', '30 V: steady', 'over 60 V breaks', 'the fuel')),
               ('level', third, '+', 22, ('LEVEL', '120 V = full')))
     minus = f'{supply} a.-'
     for name, cable, pole, x, label in meters:
@@ -282,12 +287,16 @@ def control(s, m):
         s.lay(f'{name} gauge.contact', f'{cable} c.{pole}'), s.lay(f'{cable} a.{pole}', f'{name} meter.+')
         s.lay(minus, f'{name} meter.-')
         minus = f'{name} meter.-'
+    # beside the lever, where the rods really are, for a drive may be on its way without one
+    s.gear('rods meter', 'voltmeter', (17, 2, z), {'VoltaicSettings': {'Range': 200.0}}, face='wall', facing='north')
+    sign(s, (17, 1, z), 'RODS OUT', '120 V = all')
+    s.lay('rods gauge.contact', f'{third} c.-'), s.lay(f'{third} a.-', 'rods meter.+'), s.lay('rods meter.-', 'heat meter.-')
     # the switch that lets the rods fall, and the lever that moves them
     s.gear('scram', 'knife_switch', (15, 2, z), face='wall', facing='north', open=True)
     s.gear('held', 'led_pilot_light', (15, 5, z), face='wall', facing='north', color='red', supply=120, lit=False)
-    sign(s, (15, 1, z), 'SCRAM', 'open: all rods', 'fall in')
+    sign(s, (15, 1, z), 'SCRAM', 'on: to run', 'off: all rods', 'fall in')
     s.gear('lever', 'field_controller', (18, 1, z), facing='north', handle=2)
-    sign(s, (18, 2, z), 'RODS', 'forward: out', 'back: in')
+    sign(s, (18, 2, z), 'RODS', 'forward: out', 'back: in, first', 'after a SCRAM')
     s.lay(f'{supply} a.+', 'scram.line'), s.lay('scram.load', f'{hold} a.+'), s.lay(f'{supply} a.-', f'{hold} a.-')
     s.lay('scram.load', 'held.+'), s.lay('held.-', f'{supply} a.-')
     s.lay(f'{supply} a.+', 'lever.supply_pos'), s.lay(f'{supply} a.-', 'lever.supply_neg')
@@ -426,9 +435,10 @@ def halls(s):
     for x in (16, 18, 22, 24):
         s.set(x, 1, 6, 'create:gray_seat', waterlogged=False)
     # how it is started, on the wall to the left of the meters
-    for i, lines in enumerate((('1. FUEL', '45 assemblies', 'into the reactor'), ('2. FILL REACTOR', 'on, until LEVEL', 'shows 120 V,', 'then off'),
-                               ('3. PUMP A, B', 'and BOILER FEED', 'on. They stay on!'), ('4. REACTOR on,', 'SCRAM closed:', 'magnets hold', 'the rods'),
-                               ('5. RODS out', 'a little at a time', 'until RATE is', 'over 30 V'), ('6. HEAT to 15 V', 'and wait for', 'WATER: 65 V'),
-                               ('7. AUTO on:', 'the rod keeper', 'does the rest', 'from there'), ('8. STOPPING', 'open SCRAM.', 'The pumps run on:', 'it stays hot!'))):
+    for i, lines in enumerate((('1. FUEL', '45 assemblies', 'into the reactor'), ('2. METERS on.', 'FILL REACTOR on', 'until LEVEL is', '120 V, then off'),
+                               ('3. PUMP A, B', 'and BOILER FEED', 'on. They stay on!'), ('4. RODS in the', 'middle. SCRAM', 'on: its lamp', 'lights'),
+                               ('5. RODS forward', 'until RODS OUT is', '15 V, then back', 'to the middle'),
+                               ('6. AUTO on. The', 'keeper does the', 'rest, in about', '15 minutes'), ('7. IF EVER RATE', 'goes over 60 V:', 'SCRAM off!'),
+                               ('8. TO STOP', 'SCRAM off. But', 'leave pumps on:', 'it stays hot!'))):
         sign(s, (EAST - 2, 4 - i // 4, 3 + i % 4), *lines, facing='west')
     sign(s, (22, 3, 0), 'VOLTAIC', 'NUCLEAR POWER', 'STATION')

@@ -32,6 +32,8 @@ public record ReactorOrderPayload(BlockPos pos, What what, int value) implements
     public enum What {
         /** Takes the assembly at a place out, or puts one in. */
         PLACE,
+        /** Fills the empty places from the middle outwards with all that the player has. */
+        FILL,
         /** Holds the relief valve open (1) or leaves it to its spring (0). */
         VALVE
     }

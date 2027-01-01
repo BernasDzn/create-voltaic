@@ -32,7 +32,7 @@ import io.github.bernasdzn.voltaic.solver.grid.Signal;
  * carriage has to go down after it to fetch it again.
  *
  * <p>Terminals: 0 and 1 the magnet (either way round), 2 and 3 the motor, which draws the rod out when 2 is the positive one.
- * Limit switches stop the motor at the ends, for the one way only.
+ * Limit switches stop the motor at the ends, for the one way only, and one under the magnet keeps it from going up without the rod.
  */
 public class RodDriveDevice extends Device {
     public static final double VOLTS = 120;
@@ -102,7 +102,7 @@ public class RodDriveDevice extends Device {
         omega = omega != 0 && next * omega < 0 && Math.abs(push) < FRICTION_AMPS ? 0 : next;
         double way = vMotor;
         carriage += omega / RATED / TRAVEL * dt;
-        boolean end = carriage >= 1 && way > 0 || carriage <= 0 && way < 0;
+        boolean end = (carriage >= 1 || !holds) && way > 0 || carriage <= 0 && way < 0;
         if (carriage >= 1 || carriage <= 0) {
             carriage = Math.max(0, Math.min(1, carriage));
             if (carriage > 0 == omega > 0) {

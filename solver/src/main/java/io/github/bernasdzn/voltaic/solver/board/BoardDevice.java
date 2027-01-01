@@ -130,6 +130,8 @@ public final class BoardDevice extends Device {
     private final double[] pinPeak;
     /** Each pin's current in the last tick that had no kick, amps, and the coil's kick it is being tried with, volts (0: none). */
     private final double[] pinCurrentBefore, kick;
+    /** Each pin's mean current as it flowed in the branch, amps: {@link #pinCurrent} is the same but for a tick in which something switched. */
+    private final double[] pinFlowed;
     /** Pins whose kick comes from the board letting go of them, which the grid's reading of the pin then says nothing of. */
     private final boolean[] letGo;
     private final double[] pinMean;
@@ -195,6 +197,7 @@ public final class BoardDevice extends Device {
         pinPeak = new double[pins];
         pinCurrentBefore = new double[pins];
         kick = new double[pins];
+        pinFlowed = new double[pins];
         letGo = new boolean[pins];
         pinGuard = new double[pins];
         for (int i = 0; i < pins; i++) {
@@ -326,7 +329,7 @@ public final class BoardDevice extends Device {
         double latest = dt / (heardFor + dt);
         for (int i = 0; i < pins; i++) {
             if (n == null || ref < 0) {
-                pinReading[i] = pinMean[i] = pinCurrent[i] = pinPeak[i] = pinEnd[i] = pinEndCurrent[i] = 0;
+                pinReading[i] = pinMean[i] = pinCurrent[i] = pinFlowed[i] = pinPeak[i] = pinEnd[i] = pinEndCurrent[i] = 0;
                 continue;
             }
             if (!board.pinPlugged(i)) { // (else nothing of the grid's is there: see readPlugged)
@@ -344,9 +347,11 @@ public final class BoardDevice extends Device {
             // the branch's resistance held still all tick, so the mean voltage less the mean of
             // what its source applied (swing and all, not just its held level) gives the mean
             // current exactly (into the board at the pin)
+            double flowed = gridResistors[i] == null ? 0 : -gridSources[i].meanCurrent();
             double current = gridResistors[i] == null ? 0
                 : (mean - gridSources[i].takeMeanApplied()) / gridResistors[i].resistance();
             pinCurrent[i] += (current - pinCurrent[i]) * latest;
+            pinFlowed[i] += (flowed - pinFlowed[i]) * latest;
             pinEnd[i] = i == ref ? 0 : n.instantVoltage(this, i) - n.instantVoltage(this, ref);
             pinEndCurrent[i] = gridResistors[i] == null ? 0
                 : (pinEnd[i] - gridSources[i].lastApplied()) / gridResistors[i].resistance();
@@ -717,8 +722,12 @@ public final class BoardDevice extends Device {
                 vg = Math.max(-most - refVolts, Math.min(most - refVolts, vg));
             }
             double[] eq = boardSide[i];
+            // what a coil behind the pin may have in it: no more than what really flowed. In the tick a switch opens or a transistor
+            // turns on, the pin's mean volts over its ohms make tens of amps of nothing, and a station's rod keeper, its
+            // catch diodes and all, burnt on the kick of those when its breaker was switched off
+            double coilAmps = Math.abs(pinFlowed[i]) < Math.abs(pinCurrent[i]) ? pinFlowed[i] : pinCurrent[i];
             if (kick[i] == 0 && eq != null && net != null && net.hasCoils() && eq[1] > LETS_GO * rb
-                && Math.abs(pinCurrent[i]) > BURN_AMPS) {
+                && Math.abs(coilAmps) > BURN_AMPS) {
                 // the board let go of a pin with current in it: if that is a coil's, it goes on for
                 // now whatever the board does, so the board's next tick is spent under it and the
                 // board judged by what it has to take it (above). A coil's kick goes with how fast
@@ -727,15 +736,15 @@ public final class BoardDevice extends Device {
                 double henries = coilBehind(i, rb);
                 if (henries > 0) {
                     letGo[i] = true;
-                    pinCurrentBefore[i] = pinCurrent[i];
-                    kick[i] = pinCurrent[i] * henries / LETTING_GO_SECONDS;
+                    pinCurrentBefore[i] = coilAmps;
+                    kick[i] = coilAmps * henries / LETTING_GO_SECONDS;
                 }
             }
             if (kick[i] != 0 && Math.abs(pinCurrentBefore[i]) > BURN_AMPS) {
                 board.setPinDrive(i, kick[i], Math.abs(kick[i] / pinCurrentBefore[i]));
             } else {
                 board.setPinDrive(i, vg, rg);
-                pinCurrentBefore[i] = pinCurrent[i];
+                pinCurrentBefore[i] = coilAmps;
             }
             if (gridSwing[i] != null && Double.isFinite(span) && !net.hasCoils()) {
                 within(gridSwing[i], vg, -span - refVolts, span - refVolts); // as for the level

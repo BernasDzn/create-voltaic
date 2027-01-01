@@ -34,7 +34,15 @@ public enum Reading {
     WATER(0, 350, v -> v.hot),
     TUBES(0, 1500, v -> v.tube),
     PRESSURE(0, 100, v -> v.bars),
-    LEVEL(0, 1, v -> v.full);
+    LEVEL(0, 1, v -> v.full),
+    /** How far the rods themselves are out, all banks together, wherever their drives are. */
+    RODS(0, 1, v -> {
+        double sum = 0;
+        for (float r : v.rods) {
+            sum += r;
+        }
+        return sum / v.rods.length;
+    });
 
     final double from, to;
     private final ToDoubleFunction<View> of;
@@ -63,10 +71,11 @@ public enum Reading {
             case HEAT -> Units.si(value, "W");
             // counted as heat: the whole of the scale, in a reactor's own watts
             case NEUTRONS -> value < 0.05 ? "0" : Units.si(Math.pow(10, value) / Vessel.SCALE, "W");
-            case RATE -> String.format(Locale.ROOT, "%+.1f dec/min", value);
+            // (next to nothing either way is steady, not a sign that flickers)
+            case RATE -> Math.abs(value) < 0.05 ? "0.0 dec/min" : String.format(Locale.ROOT, "%+.1f dec/min", value);
             case WATER, TUBES -> Math.round(value) + " \u00b0C";
             case PRESSURE -> String.format(Locale.ROOT, "%.1f bar", value);
-            case LEVEL -> Math.round(100 * value) + " %";
+            case LEVEL, RODS -> Math.round(100 * value) + " %";
         };
     }
 }

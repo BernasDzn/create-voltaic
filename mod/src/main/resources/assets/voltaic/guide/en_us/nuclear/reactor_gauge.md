@@ -23,6 +23,7 @@ Inside is nothing but a **resistance of 10 kΩ with a contact that the hand move
 | Tubes | 0 °C | 1500 °C | over 32 V something is wrong |
 | Level | empty | full | under 76 V the fuel comes out |
 | Rate | −1 power of ten a minute | +3 | 30 V is steady |
+| Rods | all in | all out | it shows the rods, not their drives |
 | Chain reaction | 1 mW | 10 MW | every 12 V are ten times more |
 
 > [!TIP]

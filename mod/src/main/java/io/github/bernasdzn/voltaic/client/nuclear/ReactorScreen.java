@@ -154,7 +154,7 @@ public final class ReactorScreen extends PanelScreen {
             var s = spot("place" + p, cx, cy, CELL, CELL).quiet();
             if (open) {
                 s.press(() -> {
-                    PacketDistributor.sendToServer(new ReactorOrderPayload(pos, What.PLACE, at));
+                    PacketDistributor.sendToServer(new ReactorOrderPayload(pos, hasShiftDown() && !has ? What.FILL : What.PLACE, at));
                     click(0.8f, 0.3f);
                 });
             }
@@ -179,6 +179,9 @@ public final class ReactorScreen extends PanelScreen {
             lines.add(words("place.bank", bank + 1, Math.round(100 * rods[bank])).withStyle(ChatFormatting.GRAY));
         }
         lines.add(open ? words(View.has(place) ? "place.take" : "place.put").withStyle(ChatFormatting.GOLD) : be.why().copy().withStyle(ChatFormatting.DARK_GRAY));
+        if (open && !View.has(place)) {
+            lines.add(words("place.fill").withStyle(ChatFormatting.GOLD));
+        }
         return lines;
     }
 
@@ -217,6 +220,9 @@ public final class ReactorScreen extends PanelScreen {
         if (v.glow > 1e6 && v.flow < 1) {
             return words("state.no_flow");
         }
+        if (v.spills()) {
+            return words("state.spills");
+        }
         if (v.loaded == 0) {
             return words("state.no_fuel");
         }
@@ -226,7 +232,7 @@ public final class ReactorScreen extends PanelScreen {
         if (v.full < 0.8) {
             return words("state.low");
         }
-        if (v.flow >= 1 && !v.closed) {
+        if (v.flow >= 1 && !v.closed && !v.filling) {
             return words("state.open_loop");
         }
         return be.why() == null ? words("state.can_open") : words("state.fine", v.exchangers);

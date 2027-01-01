@@ -59,11 +59,12 @@ public final class Figures {
 
     /** A value as "-12.5" and "mV": its figures, and what is written after them. */
     public static String[] split(String value) {
-        int i = 0;
+        // (seven bars have no plus)
+        int from = value.startsWith("+") ? 1 : 0, i = from;
         while (i < value.length() && "-−.0123456789".indexOf(value.charAt(i)) >= 0) {
             i++;
         }
-        return new String[] {value.substring(0, i), value.substring(i).trim()};
+        return new String[] {value.substring(from, i), value.substring(i).trim()};
     }
 
     /** A value in a box, its figures against the right edge and its unit after them. */

@@ -135,6 +135,7 @@ public class PlaybackSource extends VoltageSource {
         playing = swing == null || swing.length == 0 ? null : swing;
         playStep = playing == null ? STEP : follows(playing, swing(playing));
         pendingStart = true;
+        swapped = true;
         playStart = Double.NaN;
     }
 
@@ -280,6 +281,19 @@ public class PlaybackSource extends VoltageSource {
     }
 
     private double appliedSum, appliedTime;
+    /** The charge it delivered into the branch over the same time, and its current at the end of the last finished step. */
+    private double charge, lastCurrent;
+    /** Whether the next step is the first after a swap of equivalents: the current before it belongs to the old ones. */
+    private boolean swapped;
+
+    /**
+     * The mean current it delivered into the branch since the last {@link #takeMeanApplied}, as it flowed. Worked out from the
+     * branch's mean volts it comes out wrong in a tick in which something switched: the mean counts the volts
+     * from before the switch, and over the ohms from after it those made 40 A of a relay coil's 20 mA.
+     */
+    public double meanCurrent() {
+        return appliedTime > 0 && Double.isFinite(charge) ? charge / appliedTime : current();
+    }
 
     /**
      * The mean of what the source applied (its voltage plus the swing it was playing) since
@@ -291,6 +305,7 @@ public class PlaybackSource extends VoltageSource {
         double v = appliedTime > 0 && Double.isFinite(appliedSum) ? appliedSum / appliedTime : voltage();
         appliedSum = 0;
         appliedTime = 0;
+        charge = 0;
         return v;
     }
 
@@ -303,6 +318,9 @@ public class PlaybackSource extends VoltageSource {
         finished = t;
         appliedSum += lastTotal * dt;
         appliedTime += dt;
+        charge += (swapped ? current() : 0.5 * (lastCurrent + current())) * dt;
+        lastCurrent = current();
+        swapped = false;
         if (!recording || series == null || !(ownResistance > 0) || Double.isInfinite(ownResistance)) {
             recN = 0;
             return;

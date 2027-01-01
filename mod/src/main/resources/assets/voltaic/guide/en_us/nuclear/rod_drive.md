@@ -17,7 +17,7 @@ The lid of the [Reactor Vessel](item:voltaic:reactor_vessel) has five places for
 Two circuits, and they are quite different:
 
 - **The magnet** holds the rods to the screw. Give it 120 V all the time. As soon as it gets less than 48 V it lets go, and they fall into the core in little more than a second.
-- **The motor** turns the screw. 120 V take the rods from one end to the other in 90 seconds, less volts take longer, and turned round it goes the other way. Without current it stays where it is.
+- **The motor** turns the screw. 120 V take the rods from one end to the other in 90 seconds, less volts take longer, and turned round it goes the other way. Without current it stays where it is. It never goes out empty: a switch under the magnet stops it there unless it holds the rods.
 
 ```rig
 block: bat lead_acid_battery[facing=south] 0 0 0 charge=90

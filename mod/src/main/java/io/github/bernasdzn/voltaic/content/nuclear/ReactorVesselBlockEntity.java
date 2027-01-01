@@ -70,7 +70,7 @@ public class ReactorVesselBlockEntity extends SmartBlockEntity implements IHaveG
     private final double[] drawn = new double[4], poured = new double[4];
     /** What a pipe was promised a moment ago, kg. */
     private int promised;
-    private double flow;
+    private double flow, taken;
     private boolean held, signal;
     /** Under the roof over it, kg. */
     private double gas;
@@ -88,10 +88,15 @@ public class ReactorVesselBlockEntity extends SmartBlockEntity implements IHaveG
         public final float[] rods = new float[Core.BANKS];
         /** Which banks have a drive on the lid. */
         public int drives;
-        public boolean held, open, closed;
+        public boolean held, open, closed, filling;
         public int loaded, exchangers;
         /** Of each place: 0 for none; else 1 + power (8 bits, 1/40), tube (8 bits, 8 &deg;C), what is left (7 bits), broken (4 bits). */
         public int[] places = new int[Core.PLACES];
+
+        /** Full, and more is pumped in. */
+        public boolean spills() {
+            return filling && full > 0.98f;
+        }
 
         public static boolean has(int p) {
             return p != 0;
@@ -260,6 +265,7 @@ public class ReactorVesselBlockEntity extends SmartBlockEntity implements IHaveG
             }
         }
         flow += 0.1 * (in - flow);
+        taken += 0.1 * (out - taken);
         if (flow < 0.01) {
             flow = 0;
         }
@@ -276,7 +282,14 @@ public class ReactorVesselBlockEntity extends SmartBlockEntity implements IHaveG
     private void vent(ServerLevel server, long t) {
         double steam = vessel.lostSteam() + vessel.lostWater(), hydrogen = vessel.lostHydrogen();
         Vec3 at = Vec3.atCenterOf(MultiblockController.offset(worldPosition, getBlockState().getValue(ReactorVesselBlock.FACING), 1, ReactorVesselBlock.LID + 1, 1));
-        if (steam > 0.5) {
+        if (steam > 0.5 && vessel.hot() < 95) {
+            // pumped in when there is no room left
+            server.sendParticles(ParticleTypes.SPLASH, at.x, at.y, at.z, (int) Math.min(30, 4 + steam), 0.2, 0.1, 0.2, 0.1);
+            server.sendParticles(ParticleTypes.FALLING_WATER, at.x, at.y + 0.2, at.z, 6, 0.3, 0.1, 0.3, 0);
+            if (t % 12 == 0) {
+                server.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_SPLASH, SoundSource.BLOCKS, 0.3f, 0.8f);
+            }
+        } else if (steam > 0.5) {
             int n = (int) Math.min(12, 1 + steam / 4);
             server.sendParticles(ParticleTypes.CLOUD, at.x, at.y - 0.1, at.z, n, 0.1, 0.1, 0.1, 0.12);
             if (t % 8 == 0) {
@@ -330,6 +343,7 @@ public class ReactorVesselBlockEntity extends SmartBlockEntity implements IHaveG
         v.held = held;
         v.open = vessel.valveOpen();
         v.closed = loop.closed();
+        v.filling = flow > 1 && taken < 0.05 * flow;
         v.exchangers = loop.exchangers();
         v.loaded = core.loaded();
         v.drives = 0;
@@ -391,6 +405,10 @@ public class ReactorVesselBlockEntity extends SmartBlockEntity implements IHaveG
             sendData();
             return;
         }
+        if (order.what() == ReactorOrderPayload.What.FILL) {
+            fill(player);
+            return;
+        }
         int place = order.value();
         if (place < 0 || place >= Core.PLACES || why() != null) {
             return;
@@ -402,20 +420,40 @@ public class ReactorVesselBlockEntity extends SmartBlockEntity implements IHaveG
             player.getInventory().placeItemBackInInventory(out);
             return;
         }
+        Fuel next = next(player);
+        if (next != null) {
+            put(place, next);
+        }
+    }
+
+    private void fill(ServerPlayer player) {
+        for (int p : INWARDS) {
+            if (why() != null || vessel.core().fuel(p) != null) {
+                continue;
+            }
+            Fuel next = next(player);
+            if (next == null) {
+                return;
+            }
+            put(p, next);
+        }
+    }
+
+    /** An assembly out of a player's hand or bag; in creative there is always one. */
+    @Nullable
+    private Fuel next(ServerPlayer player) {
         var bag = player.getInventory();
         for (int i = -1; i < bag.getContainerSize(); i++) {
             ItemStack stack = i < 0 ? player.getMainHandItem() : bag.getItem(i);
             if (stack.getItem() instanceof FuelAssemblyItem) {
-                put(place, Fuelled.of(stack, level));
+                Fuel f = Fuelled.of(stack, level);
                 if (!player.isCreative()) {
                     stack.shrink(1);
                 }
-                return;
+                return f;
             }
         }
-        if (player.isCreative()) {
-            put(place, Fuel.fresh());
-        }
+        return player.isCreative() ? Fuel.fresh() : null;
     }
 
     /** Funnels put fresh assemblies in and take used up ones out. */
@@ -508,7 +546,7 @@ public class ReactorVesselBlockEntity extends SmartBlockEntity implements IHaveG
                 tag.putFloat("Rod" + b, v.rods[b]);
             }
             tag.putInt("Drives", v.drives);
-            tag.putInt("Flags", (v.held ? 1 : 0) | (v.open ? 2 : 0) | (v.closed ? 4 : 0));
+            tag.putInt("Flags", (v.held ? 1 : 0) | (v.open ? 2 : 0) | (v.closed ? 4 : 0) | (v.filling ? 8 : 0));
             tag.putInt("Loaded", v.loaded);
             tag.putInt("Exchangers", v.exchangers);
             tag.putIntArray("Places", v.places);
@@ -587,6 +625,7 @@ public class ReactorVesselBlockEntity extends SmartBlockEntity implements IHaveG
             v.held = (flags & 1) != 0;
             v.open = (flags & 2) != 0;
             v.closed = (flags & 4) != 0;
+            v.filling = (flags & 8) != 0;
             v.loaded = tag.getInt("Loaded");
             v.exchangers = tag.getInt("Exchangers");
             int[] places = tag.getIntArray("Places");
@@ -625,7 +664,11 @@ public class ReactorVesselBlockEntity extends SmartBlockEntity implements IHaveG
         if (v.drives == 0) {
             Lines.add(tooltip, "reactor.no_drives", ChatFormatting.GOLD);
         }
-        if (v.flow > 1) {
+        if (v.spills()) {
+            Lines.add(tooltip, "reactor.spills", ChatFormatting.GOLD);
+        } else if (v.filling) {
+            Lines.add(tooltip, "reactor.filling", ChatFormatting.GRAY, Math.round(v.flow));
+        } else if (v.flow > 1) {
             Lines.add(tooltip, v.closed ? "reactor.flow" : "reactor.flow_lost", v.closed ? ChatFormatting.GRAY : ChatFormatting.GOLD, Math.round(v.flow), v.exchangers);
         } else {
             Lines.add(tooltip, "reactor.no_flow", v.glow > 1e6 ? ChatFormatting.RED : ChatFormatting.DARK_GRAY);

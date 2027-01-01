@@ -77,11 +77,19 @@ class RodDriveTest {
         motor.setConnected(true);
         run(5);
         assertFalse(drive.holds());
+        assertEquals(0.5, drive.carriage(), 0.02); // it doesn't go further out without it
         motor.setWaveform(Waveform.dc(-120));
         run(60);
         assertTrue(drive.holds());
         assertEquals(0, drive.carriage(), 1e-9);
         assertEquals(0, drive.motorAmps(), 1e-3); // stopped by its limit switch
+
+        // without the magnet it doesn't start out at all
+        magnet.setConnected(false);
+        motor.setWaveform(Waveform.dc(120));
+        run(5);
+        assertEquals(0, drive.carriage(), 0.002);
+        magnet.setConnected(true);
 
         // and all the way
         motor.setWaveform(Waveform.dc(120));

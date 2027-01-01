@@ -17,23 +17,36 @@ yaw: 24
 
 ## Place it
 
-`/place template voltaic:machines/nuclear`, with the control room to the north. An operator can do that. Or print its schematic. Then pour water into the two basins: into the pool between the pumps and into the tub at the far end of the engine hall. The reactor comes **without fuel**. In creative take 45 [Fuel Assemblies](item:voltaic:fuel_assembly) from the menu. Otherwise [make them](guide:nuclear/fuel): it also starts with 21.
+`/place template voltaic:machines/nuclear`, with the control room to the north. An operator can do that. Or print its schematic. The command brings the water along. A printed station needs it poured into the two basins: into the pool between the pumps and into the tub at the far end of the engine hall. The reactor comes **without fuel**. In creative you need not bring any. Otherwise [make](guide:nuclear/fuel) 45 [Fuel Assemblies](item:voltaic:fuel_assembly): it also starts with 21.
 
 ## Bring it to life
 
-Take the fuel through the engine hall to the reactor, open its window with a right-click and put it in. The rest happens in the control room, and signs on the east wall there tell the same story.
+Take the fuel through the engine hall to the reactor, open its window with a right-click and put it in; a shift-click on an empty place puts in all you have. The rest happens in the control room, and signs on the east wall there tell the same story.
 
-1. Close the breakers **REACTOR** and **FILL REACTOR**. Within a quarter of a minute the LEVEL meter goes to 120 V. Open FILL REACTOR again.
-2. Close **PUMP A**, **PUMP B** and **BOILER FEED**, one after another.
-3. Close the knife switch **SCRAM**. Its lamp comes on: the magnets hold the rods.
-4. Push the lever **RODS** forward. Pull it back to the middle when RATE goes over 30 V: now the reaction grows by itself.
-5. Let HEAT come up to 15 V, and keep it there with the lever until WATER shows 65 V. That takes some minutes.
-6. Lever to the middle, and throw **AUTO** on the rod keeper. It does the rest.
+1. Switch the breaker **METERS + RODS** on, for without it the meters read nothing. Then **FILL REACTOR** on. Within a quarter of a minute the LEVEL meter goes to 120 V. Switch FILL REACTOR off again, or the rest spills out over the roof.
+2. Switch **PUMP A**, **PUMP B** and **BOILER FEED** on, one after another.
+3. Switch the knife switch **SCRAM** on. Its lamp comes on: the magnets hold the rods.
+4. Push the lever **RODS** forward until RODS OUT shows 15 V, which takes some 12 seconds, and **put it back to the middle**. Nothing reacts yet: a cold core wakes at 25 V.
+5. Throw **AUTO** on the rod keeper. It starts the reaction and warms everything up, in about a quarter of an hour. HEAT shows nothing for most of that time. Watch RATE instead: over a quarter of the bus voltage, some 30 V, the reaction is growing.
 
 You have made it when the engines turn, both LINE meters show 2400 V, and HOUSE BUS climbs over 120 V: the batteries are charging.
 
-> [!TIP]
-> In a hurry to see it? AUTO also works from cold water, with nobody at the lever. It only takes its time.
+### Or by hand
+
+It is quicker with the lever, and it is how reactors break. Instead of throwing AUTO at once:
+
+1. Go on with **RODS** from 15 V. Push for a second or two at a time, and wait ten between. Stop when RATE stays at 40 V with the lever in the middle: now the reaction grows by itself.
+2. After some minutes HEAT comes up. Lower the rods a bit to hold it at 15 V until WATER shows 65 V.
+3. Lever to the middle, and **AUTO** on.
+
+> [!WARNING]
+> Never let go of the lever while it points forward. Ten seconds too many break the fuel, and a minute blows up the reactor. If RATE ever goes over 60 V: **SCRAM off**.
+
+> [!NOTE]
+> The batteries carry all pumps for about an hour. If HOUSE BUS falls under 100 V before the engines turn, switch LIGHTS and PUMP B off, or help them with another source: with flat batteries the pumps stop and the rods fall.
+
+> [!NOTE]
+> After a SCRAM the rods lie in the core and the drives stand above them, empty. RODS OUT shows 0, whatever you do with the lever, until they have fetched them: AUTO off, for it never goes back for them, SCRAM on, and the lever **all the way back for two minutes**. They stop by themselves at the bottom. Then start as before from step 4.
 
 ## The rod keeper
 
@@ -60,6 +73,6 @@ Two insulators on the east wall carry **2400 V AC**, up to 40 kVA each. Far away
 
 ## Try this
 
-- **Open SCRAM.** The rods drop, the lamp goes out, and HEAT falls to 6 %. The pumps go on, and the afterglow keeps the water warm.
-- Open **PUMP A** at full power, and see how the other loop carries on alone.
+- **SCRAM off.** The rods drop, the lamp goes out, and HEAT falls to 6 %. The pumps go on, and the afterglow keeps the water warm.
+- Switch **PUMP A** off at full power, and see how the other loop carries on alone.
 - Then the real thing, if you dare: open the wire at the batteries. You have about [half an hour](guide:nuclear/blackout#how-long-you-have).
