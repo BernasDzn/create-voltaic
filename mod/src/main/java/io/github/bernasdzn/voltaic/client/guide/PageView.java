@@ -46,8 +46,7 @@ final class PageView {
     private double lastTime = Double.NaN;
     @Nullable
     private Element pressed;
-    private boolean thumbHeld;
-    private double thumbGrip;
+    private final Bar bar = new Bar(this::jump);
     @Nullable
     private String seek;
 
@@ -95,9 +94,8 @@ final class PageView {
         }
         if (seek != null) {
             for (Element e : elements) {
-                if (e instanceof Prose.Head head && head.anchor.equals(seek)) {
-                    if (e instanceof Prose.Fold fold) {
-                        fold.open(true);
+                if (seek.equals(e.anchor())) {
+                    if (e.unfold()) {
                         layout(column);
                     }
                     int at = top(e);
@@ -128,7 +126,7 @@ final class PageView {
             at += e.h;
         }
         c.unclip();
-        bar(c);
+        bar.draw(c, x + w - Bar.WIDE, y, h, total, scroll);
     }
 
     /** Where an element starts, from the top of the page. */
@@ -144,24 +142,6 @@ final class PageView {
         return 0;
     }
 
-    private void bar(Canvas c) {
-        if (limit() == 0) {
-            return;
-        }
-        int bx = x + w - 8;
-        c.fill(bx + 2, y + 2, 4, h - 4, 0x40000000);
-        boolean over = thumbHeld || c.over(bx, y, 8, h);
-        c.sprite(over ? "thumb_hot" : "thumb", bx + 1, thumbTop(), 6, thumbHeight());
-    }
-
-    private int thumbHeight() {
-        return Math.max(16, (int) ((h - 4) * (double) h / total));
-    }
-
-    private int thumbTop() {
-        return y + 2 + (int) Math.round((h - 4 - thumbHeight()) * scroll / limit());
-    }
-
     /** The heading the reader has come to, or null above the first. */
     @Nullable
     String heading() {
@@ -169,8 +149,8 @@ final class PageView {
         int at = MARGIN;
         for (Element e : elements) {
             at += e.above;
-            if (e instanceof Prose.Head head && at <= target + 40) {
-                now = head.anchor;
+            if (e.anchor() != null && at <= target + 40) {
+                now = e.anchor();
             }
             at += e.h;
         }
@@ -197,10 +177,7 @@ final class PageView {
         if (mx < x || my < y || mx >= x + w || my >= y + h) {
             return false;
         }
-        if (limit() > 0 && mx >= x + w - 8) {
-            thumbHeld = true;
-            thumbGrip = my >= thumbTop() && my < thumbTop() + thumbHeight() ? my - thumbTop() : thumbHeight() / 2.0;
-            drag(mx, my, button);
+        if (bar.press(mx, my)) {
             return true;
         }
         for (Element e : elements) {
@@ -213,15 +190,15 @@ final class PageView {
     }
 
     void drag(double mx, double my, int button) {
-        if (thumbHeld) {
-            jump(Math.max(0, Math.min(limit(), (my - thumbGrip - y - 2) / (h - 4 - thumbHeight()) * limit())));
+        if (bar.held()) {
+            bar.drag(my);
         } else if (pressed != null) {
             pressed.drag(mx, my, button);
         }
     }
 
     void release() {
-        thumbHeld = false;
+        bar.release();
         if (pressed != null) {
             pressed.release();
             pressed = null;

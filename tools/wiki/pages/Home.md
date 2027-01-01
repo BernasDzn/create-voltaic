@@ -8,7 +8,7 @@
 
 1. **[Install](Install)** it: Minecraft 1.21.1, NeoForge and Create.
 2. **[Light your first lamp](guide:learn/first_lamp).** A water wheel, a little copper and iron, and two wires are enough.
-3. **[Start here](guide:learn/index)** goes on from there: eleven short lessons, up to a board that you designed.
+3. **[Where to start](guide:start/index)** goes on from there: what to make in which order, and where it leads. Eleven short [lessons](guide:learn/index) explain the electricity on the way.
 
 You don't need to know any electronics. Would you rather build than read? The [challenges](guide:challenges/index) give you eighteen things to get working, and the game ticks them off on your own circuits.
 

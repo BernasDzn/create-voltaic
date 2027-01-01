@@ -21,6 +21,7 @@ import com.mojang.blaze3d.platform.Window;
 import io.github.bernasdzn.voltaic.client.gui.Canvas;
 import io.github.bernasdzn.voltaic.guide.GuideBook;
 import io.github.bernasdzn.voltaic.guide.GuidePage;
+import io.github.bernasdzn.voltaic.guide.Stage;
 import java.net.URI;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -59,6 +60,9 @@ final class GuideScreen extends Screen {
     private Search search;
     @Nullable
     private PageView view;
+    /** Where the player was on the way through the mod when this page was laid out. */
+    @Nullable
+    private Stage stage;
     private final Deque<Visit> back = new ArrayDeque<>();
     private final Deque<Visit> forward = new ArrayDeque<>();
 
@@ -84,6 +88,10 @@ final class GuideScreen extends Screen {
     private int[] searchBox = {0, 0, 0, 0};
     private int[] pageBox = {0, 0, 0, 0};
     private boolean dragging;
+    private final Bar hitBar = new Bar(to -> hitScroll = to);
+    /** The bar of the contents or of the results that is being dragged. */
+    @Nullable
+    private Bar held;
 
     GuideScreen(@Nullable Screen parent, @Nullable String page, @Nullable BlockPos lookedAt) {
         super(Component.translatable("voltaic.guide.title"));
@@ -113,6 +121,7 @@ final class GuideScreen extends Screen {
             view.close();
         }
         view = new PageView(page, new PageMaker(this, book, page), lookedAt);
+        stage = Progress.current(book);
         view.jump(scroll);
         view.seek(anchor);
         contents.show(page);
@@ -276,6 +285,7 @@ final class GuideScreen extends Screen {
         if (!query.isBlank()) {
             results(c, px + 2, top + 2, pw - 4, tall - 4);
         } else if (view != null) {
+            hitBar.hide();
             view.draw(c, px + 2, top + 2, pw - 4, tall - 4);
         } else {
             c.centred(Component.translatable("voltaic.guide.missing"), px + pw / 2, top + tall / 2, Look.DIM);
@@ -396,6 +406,7 @@ final class GuideScreen extends Screen {
             at += RESULT;
         }
         c.unclip();
+        hitBar.draw(c, x + w - Bar.WIDE, y, h, total, hitScroll);
     }
 
     private void go(Search.Hit hit) {
@@ -431,6 +442,12 @@ final class GuideScreen extends Screen {
             }
             return true;
         }
+        for (Bar bar : List.of(contents.bar(), hitBar)) {
+            if (bar.press(mx, my)) {
+                held = bar;
+                return true;
+            }
+        }
         String link = contents.click(mx, my);
         if (link != null) {
             Live.press();
@@ -453,7 +470,9 @@ final class GuideScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
-        if (dragging) {
+        if (held != null) {
+            held.drag(y * ratio());
+        } else if (dragging) {
             view.drag(x * ratio(), y * ratio(), button);
         }
         return true;
@@ -461,6 +480,10 @@ final class GuideScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double x, double y, int button) {
+        if (held != null) {
+            held.release();
+            held = null;
+        }
         if (dragging) {
             dragging = false;
             view.release();
@@ -557,6 +580,10 @@ final class GuideScreen extends Screen {
 
     @Override
     public void tick() {
+        // the home page shows the stage one is at
+        if (view != null && query.isBlank() && !typing && view.page.id.equals("index") && stage != Progress.current(book)) {
+            show(view.page, null, view.lookedAt, view.scrolled());
+        }
         if (view != null && query.isBlank()) {
             view.tick();
         }

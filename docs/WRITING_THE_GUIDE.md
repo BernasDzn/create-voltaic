@@ -154,6 +154,25 @@ pages: power/dynamo, power/battery                    # links to pages
 id: light                                             # a challenge's steps, ticked as the player's own circuits meet them
 ```
 
+```path
+```
+
+shows the whole way through the mod at a glance. Its stages are the `stage` blocks of `start/index.md`:
+
+```stage
+id: light
+after: board                                          # only for a stage that branches off: the one it builds on
+name: First light
+icon: incandescent_lamp
+gives: What one gets for it, in a sentence.
+needs: What one should have by then.
+read: learn/first_lamp                                # pages to read first
+make: dynamo | What it is for.                        # ticked once the player has made, picked up or used one
+do: light                                             # a challenge, which says itself what it is
+```
+
+A stage is done when its challenges are, or with everything made if it has none. Every challenge belongs to one stage, or the check complains.
+
 A challenge is a line in `content/challenge/Challenge.java`, a check in `Trials.java` or `RadioTrials.java`, its words and its
 advancement (both from `tools/challenges/texts.py`), and the page `challenges/<id>.md`, whose title is its name. Show its answer
 under a folded heading.

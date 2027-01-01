@@ -1,5 +1,5 @@
 ---
-title: Start here
+title: Lessons
 summary: Eleven short lessons, from one lamp to a board you designed. Every circuit in them runs, so try things and break things.
 icon: incandescent_lamp
 order: 10
@@ -8,7 +8,7 @@ groups:
   more: More than one lamp
   boards: Your own boards
 ---
-You need Create and nothing else to begin: a shaft that turns, a little copper, some iron.
+What you need to know, one idea at a time. What to make, and in which order, is under [Where to start](guide:start/index).
 
 Each lesson has a circuit with a **goal**. Reach it, and a tick appears. A burnt part costs nothing here.
 

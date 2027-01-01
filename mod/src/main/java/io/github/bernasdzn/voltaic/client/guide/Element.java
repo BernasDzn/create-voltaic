@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.client.guide;
 
 import io.github.bernasdzn.voltaic.client.gui.Canvas;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * One piece of a page: a paragraph, a table, a live circuit. The page gives it a width and it
@@ -64,6 +65,17 @@ abstract class Element {
 
     /** The page is gone for good. */
     void close() {}
+
+    /** What a link to this place on the page ends in, or null. */
+    @Nullable
+    String anchor() {
+        return null;
+    }
+
+    /** Opens it if it is folded, for a link that leads here; true if it was. */
+    boolean unfold() {
+        return false;
+    }
 
     /** Set to have the page lay itself out again. */
     boolean stale;

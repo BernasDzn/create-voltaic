@@ -74,6 +74,7 @@ public final class GuideBook {
     private final Map<BoardDesign.Kind, GuidePage> byPart = new HashMap<>();
     private final Map<String, Term> terms = new TreeMap<>();
     private final Map<String, String> problems = new TreeMap<>();
+    private final List<Stage> stages = new ArrayList<>();
     private final Layouts layouts;
 
     /**
@@ -115,6 +116,7 @@ public final class GuideBook {
         if (glossary != null) {
             readTerms(glossary);
         }
+        readStages();
         for (GuidePage p : pages.values()) {
             ResourceLocation item = itemOf(p);
             if (item != null) {
@@ -135,6 +137,22 @@ public final class GuideBook {
                     .toList();
                 sections.put(i.section, new Section(i.section, i, in));
             });
+    }
+
+    private void readStages() {
+        GuidePage page = pages.get(Stage.PAGE);
+        if (page == null) {
+            return;
+        }
+        for (Markdown.Widget w : page.widgets()) {
+            if (w.type().equals("stage")) {
+                try {
+                    stages.add(Stage.of(w));
+                } catch (GuideException e) {
+                    problems.put(Stage.PAGE + ".md", e.getMessage());
+                }
+            }
+        }
     }
 
     /** The glossary: each third-level heading is a term, defined by the paragraphs under it. */
@@ -255,6 +273,11 @@ public final class GuideBook {
 
     public Collection<Term> terms() {
         return terms.values();
+    }
+
+    /** The way through the mod, in order: first the stages everybody takes, then those that branch off. */
+    public List<Stage> stages() {
+        return stages;
     }
 
     /** Pages that couldn't be read: path to what is wrong. */

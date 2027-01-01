@@ -48,7 +48,9 @@ class Page:
                 self.front[key] = v.strip()
         self.section = self.id.split('/')[0] if '/' in self.id else ''
         self.index = self.id.endswith('/index')
-        self.fact = FACTS[self.id]
+        # a page with no pictures of its own may be newer than they are
+        self.fact = FACTS.get(self.id) or {'title': self.front['title'], 'icon': self.front.get('icon', ''), 'picture': '', 'ends': [],
+                                           'recipes': [], 'uses': [], 'widgets': {}}
         self.title = self.front.get('title') or self.fact['title']
         self.group = self.front.get('group', '')
         self.order = float(self.front.get('order', 0))
@@ -209,6 +211,14 @@ def cards(ids, here):
     return '\n'.join(rows)
 
 
+STAGES = [dict(fields(m.split('\n'))) for m in re.findall(r'^```stage\n(.*?)\n```$', pages['start/index'].body, re.M | re.S)]
+
+
+def stage_name(s):
+    way = [x['id'] for x in STAGES if 'after' not in x]
+    return (f'{way.index(s["id"]) + 1}. ' if s['id'] in way else '') + s['name']
+
+
 def widget(kind, lines, no, here, state):
     f = fields(lines)
     get = lambda k: [v for a, v in f if a == k]
@@ -243,6 +253,26 @@ def widget(kind, lines, no, here, state):
         key = 'challenge.voltaic.' + get('id')[0]
         steps = [v for k, v in LANG.items() if k.startswith(key + '.step.')]
         return f'**{LANG[key + ".goal"]}**\n\n' + '\n'.join(f'- [ ] {s}' for s in steps) + '\n\n<!-- or the next list runs into this one -->'
+    if kind == 'path':
+        way, more = [s for s in STAGES if 'after' not in s], [s for s in STAGES if 'after' in s]
+        row = lambda some, by: by.join(f'[{s["name"]}](#{anchor(stage_name(s))})' for s in some)
+        return f'{row(way, " → ")}\n\nThen go where you like: {row(more, " · ")}'
+    if kind == 'stage':
+        s = next(s for s in STAGES if s['id'] == get('id')[0])
+        after = [a for a in STAGES if a['id'] == s.get('after')]
+        got = [f'### {stage_name(s)}', f'**{words(s["gives"], here)}**' + (f' After *{after[0]["name"]}*.' if after else ''),
+               f'You need: {words(s["needs"], here)}.']
+        read = [x for v in get('read') for x in re.split(r',\s*', v)]
+        if read:
+            got.append('Read: ' + ', '.join(words(f'[](guide:{x})', here) for x in read) + '.')
+        steps = []
+        for k, v in f:
+            what, _, text = (x.strip() for x in v.partition('|'))
+            if k == 'make':
+                steps.append(f'- [ ] Make {words(f"[](item:{what if ":" in what else "voltaic:" + what})", here)}. {words(text, here)}')
+            elif k == 'do':
+                steps.append(f'- [ ] Get working: {words(f"[](guide:challenges/{what})", here)}. {words(text, here) or pages["challenges/" + what].summary}')
+        return '\n\n'.join(got + ['\n'.join(steps)])
     sys.exit(f'{here.id}:{no}: a {kind}?')
 
 
@@ -260,7 +290,7 @@ def body(p):
                 j += 1
             kind, inside = fence.group(1), lines[i + 1:j]
             # an author's own block of code has no name the guide knows
-            if kind in ('demo', 'rig', 'curve', 'view', 'machine', 'recipe', 'cards', 'challenge'):
+            if kind in ('demo', 'rig', 'curve', 'view', 'machine', 'recipe', 'cards', 'challenge', 'path', 'stage'):
                 res.append(widget(kind, inside, p.first + i, p, state))
             else:
                 res += ['```'] + inside + ['```']

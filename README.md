@@ -163,7 +163,7 @@ You need a dynamo, an incandescent lamp, a 120 V bulb and a spool of light coppe
 3. Set the lamp down and put the bulb in with a right-click.
 4. Hold the spool. Right-click the dynamo's **+**, then the lamp's **+**. Do the same from **−** to **−**.
 
-It glows after a few seconds. Now press <kbd>H</kbd> and carry on from *Start here*.
+It glows after a few seconds. Now press <kbd>H</kbd> and the guide shows you what comes next.
 
 ## Build from source
 

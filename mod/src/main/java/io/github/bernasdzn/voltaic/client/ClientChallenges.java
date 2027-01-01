@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.client;
 
 import io.github.bernasdzn.voltaic.client.gui.Canvas;
+import io.github.bernasdzn.voltaic.client.guide.GuideClient;
 import io.github.bernasdzn.voltaic.content.challenge.Challenge;
 import io.github.bernasdzn.voltaic.network.ChallengeAskPayload;
 import io.github.bernasdzn.voltaic.network.ChallengeNewsPayload;
@@ -88,10 +89,11 @@ public final class ClientChallenges {
         return followed.equals(id);
     }
 
-    /** The first that is still to do, or null. */
+    /** The first that is still to do on the guide's way through the mod, or null. */
     @Nullable
     public static Challenge next() {
-        return Challenge.ALL.stream().filter(c -> !isDone(c.id())).findFirst().orElse(null);
+        return GuideClient.book().stages().stream().flatMap(s -> s.challenges().stream()).filter(c -> !isDone(c.id()))
+            .findFirst().orElse(null);
     }
 
     /** What the server last saw of a challenge, or null. */

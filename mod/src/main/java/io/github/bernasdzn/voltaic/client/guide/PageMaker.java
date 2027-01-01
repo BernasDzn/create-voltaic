@@ -17,7 +17,6 @@
  */
 package io.github.bernasdzn.voltaic.client.guide;
 
-import io.github.bernasdzn.voltaic.client.ClientChallenges;
 import io.github.bernasdzn.voltaic.content.challenge.Challenge;
 import io.github.bernasdzn.voltaic.guide.GuideBook;
 import io.github.bernasdzn.voltaic.guide.GuideException;
@@ -25,6 +24,7 @@ import io.github.bernasdzn.voltaic.guide.GuidePage;
 import io.github.bernasdzn.voltaic.guide.LiveSpec;
 import io.github.bernasdzn.voltaic.guide.Markdown;
 import io.github.bernasdzn.voltaic.guide.RigBench;
+import io.github.bernasdzn.voltaic.guide.Stage;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
@@ -63,6 +63,21 @@ final class PageMaker {
 
     void follow(String link) {
         screen.follow(link);
+    }
+
+    @Nullable
+    GuidePage page(String id) {
+        return book.page(id);
+    }
+
+    /** The way through the mod, and where on it the player is; null at its end. */
+    List<Stage> stages() {
+        return book.stages();
+    }
+
+    @Nullable
+    Stage current() {
+        return Progress.current(book);
     }
 
     /** Goes to an item's page, if it has one of its own or is told of on another. */
@@ -133,6 +148,17 @@ final class PageMaker {
     }
 
     private void home(List<Element> out) {
+        Stage now = current();
+        if (!stages().isEmpty()) {
+            head(out, now != null && Progress.fresh(book) ? "path.start" : "path.title");
+            out.add(new PathMap(this));
+            if (now != null) {
+                out.add(new StageBox(this, now));
+            }
+            out.add(new Prose.Text("[" + Component.translatable("voltaic.guide.path.all").getString() + "](guide:" + Stage.PAGE + ")",
+                Look.TEXT, this::follow));
+        }
+        out.addAll(Prose.of(page.body, this));
         GuidePage last = book.page(GuideClient.state().last());
         if (last != null && !last.id.equals("index")) {
             head(out, "continue");
@@ -144,13 +170,6 @@ final class PageMaker {
                 }
             }
             out.add(new Cards(this, resume));
-        }
-        out.addAll(Prose.of(page.body, this));
-        Challenge next = ClientChallenges.next();
-        GuidePage challenge = next == null ? null : book.page("challenges/" + next.id());
-        if (challenge != null) {
-            head(out, "challenge");
-            out.add(new Cards(this, List.of(challenge)));
         }
         List<GuidePage> pinned = GuideClient.state().pins().stream().map(book::page)
             .filter(java.util.Objects::nonNull).toList();
@@ -248,6 +267,12 @@ final class PageMaker {
                         throw new GuideException("line " + w.line() + ": there is no challenge '" + w.fields().get("id", "") + "'");
                     }
                     yield new ChallengeBox(this, challenge);
+                }
+                case "path" -> new PathMap(this);
+                case "stage" -> {
+                    String id = w.fields().get("id", "");
+                    Stage stage = stages().stream().filter(s -> s.id().equals(id)).findFirst().orElse(null);
+                    yield new StageBox(this, stage == null ? Stage.of(w) : stage);
                 }
                 case "cards" -> new Cards(this, w.fields().list("pages").stream().map(book::page)
                     .filter(java.util.Objects::nonNull).toList());

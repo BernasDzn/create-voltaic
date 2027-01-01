@@ -80,6 +80,7 @@ public final class GuideCheck {
         }
         c.coverage(hidden);
         c.challenges();
+        c.stages();
         return new Report(c.problems, c.unwritten, c.readings);
     }
 
@@ -97,6 +98,48 @@ public final class GuideCheck {
                 if (!words.has(key)) {
                     problems.add("the language file lacks " + key);
                 }
+            }
+        }
+    }
+
+    /** The way through the mod leads over real items, pages and challenges, and leaves out no challenge. */
+    private void stages() {
+        GuidePage p = book.page(Stage.PAGE);
+        if (p == null) {
+            problems.add("there is no page " + Stage.PAGE + ".md");
+            return;
+        }
+        List<String> before = new ArrayList<>();
+        List<String> met = new ArrayList<>();
+        for (Stage s : book.stages()) {
+            String at = "the stage '" + s.id() + "': ";
+            if (before.contains(s.id())) {
+                bad(p, at + "there are two");
+            }
+            if (!s.main() && !before.contains(s.after())) {
+                bad(p, at + "no stage '" + s.after() + "' stands before it");
+            }
+            before.add(s.id());
+            for (String page : s.read()) {
+                if (book.page(page) == null) {
+                    bad(p, at + "there is no page '" + page + "'");
+                }
+            }
+            Stream.concat(Stream.of(s.icon()), s.steps().stream().map(Stage.Step::item)).forEach(item -> {
+                if (item != null && !BuiltInRegistries.ITEM.containsKey(item)) {
+                    bad(p, at + "there is no item '" + item + "'");
+                }
+            });
+            s.steps().stream().map(Stage.Step::challenge).filter(java.util.Objects::nonNull).forEach(met::add);
+        }
+        for (Challenge ch : Challenge.ALL) {
+            if (met.stream().filter(ch.id()::equals).count() != 1) {
+                bad(p, "the challenge '" + ch.id() + "' should be a step of one stage");
+            }
+        }
+        for (String id : met) {
+            if (Challenge.get(id) == null) {
+                bad(p, "there is no challenge '" + id + "'");
             }
         }
     }

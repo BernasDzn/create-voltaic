@@ -1,6 +1,6 @@
 ## Do I need to know electronics?
 
-No. Two wires and a dynamo light a lamp, and [Start here](guide:learn/index) takes it from there, one idea at a time. If you do know some, circuits from a textbook work here.
+No. Two wires and a dynamo light a lamp, and the [lessons](guide:learn/index) take it from there, one idea at a time. [Where to start](guide:start/index) says what to make first. If you do know some, circuits from a textbook work here.
 
 ## Can I get through it in survival?
 

@@ -1,4 +1,5 @@
 [
+  ["start/index", "and the steps **tick themselves off** as you play. Click a step to read how it is done.", "and the steps lead to how it is done. In the game's guide ([](key:key.voltaic.guide)) they tick themselves off as you play."],
   ["learn/index", "Every circuit in them runs, so try things and break things.", "In the game every circuit in them runs, so try things and break things."],
   ["learn/index", "Each lesson has a circuit with a **goal**. Reach it, and a tick appears. A burnt part costs nothing here.", "Each lesson has a circuit with something to **try**. Open the same page in the game with [](key:key.voltaic.guide) and it runs: reach the goal, and a tick appears. A burnt part costs nothing there."],
   ["learn/index", "The [challenges](guide:challenges/index) ask for the same things in your own world, and check them there.", "The [challenges](guide:challenges/index) ask for the same things in your own world, and the game checks them there."],

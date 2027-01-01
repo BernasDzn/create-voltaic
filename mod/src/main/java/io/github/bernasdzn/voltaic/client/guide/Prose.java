@@ -101,6 +101,11 @@ final class Prose {
         }
 
         @Override
+        String anchor() {
+            return anchor;
+        }
+
+        @Override
         protected int layout(int width) {
             flow = new Flow(text, width);
             return flow.height() + (level <= 2 ? 4 : 0);
@@ -123,6 +128,12 @@ final class Prose {
 
         Fold(Component text, String anchor) {
             super(text, 2, anchor);
+        }
+
+        @Override
+        boolean unfold() {
+            open(true);
+            return true;
         }
 
         private void fold(Element e) {
