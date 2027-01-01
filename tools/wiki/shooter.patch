@@ -152,7 +152,7 @@ index a4f34c0e..bcb7117f 100644
          shown = !open ? whole : inside.length == 1 || Math.sin(Math.toRadians(from.yaw)) > 0 ? inside[0] : inside[1];
          shown.turnAs(from);
 diff --git a/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/RecipeView.java b/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/RecipeView.java
-index f36b9722..3de916db 100644
+index 058441b1..6a79b1e2 100644
 --- a/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/RecipeView.java
 +++ b/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/RecipeView.java
 @@ -33,14 +33,14 @@ final class RecipeView extends Element {
@@ -174,7 +174,7 @@ index f36b9722..3de916db 100644
      RecipeView(PageMaker maker, List<Recipes.Shown> recipes) {
 diff --git a/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/Shooter.java b/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/Shooter.java
 new file mode 100644
-index 00000000..53a828d0
+index 00000000..4ba09a71
 --- /dev/null
 +++ b/mod/src/main/java/io/github/bernasdzn/voltaic/client/guide/Shooter.java
 @@ -0,0 +1,229 @@
@@ -271,8 +271,8 @@ index 00000000..53a828d0
 +            uses.removeAll(subject);
 +            d.put("uses", uses.stream().map(i -> BuiltInRegistries.ITEM.getKey(i).toString()).sorted().toList());
 +            String base = p.id.replace('/', '-');
-+            if (!p.id.matches(only)) continue;
-+            if (h.scene != null || h.symbol != null) jobs.add(new Job(base, () -> h));
++            boolean take = p.id.matches(only);
++            if (take && (h.scene != null || h.symbol != null)) jobs.add(new Job(base, () -> h));
 +            Map<String, Object> widgets = new LinkedHashMap<>();
 +            d.put("widgets", widgets);
 +            boolean own = false;
@@ -284,10 +284,10 @@ index 00000000..53a828d0
 +                    for (String id : w.fields().list("item")) r.addAll(Recipes.making(BuiltInRegistries.ITEM.get(GuidePage.id(id)), 2));
 +                    widgets.put("" + w.line(), recipes(r));
 +                }
-+                if (List.of("cards", "challenge").contains(w.type())) continue;
++                if (List.of("cards", "challenge").contains(w.type()) || !take) continue;
 +                jobs.add(new Job(base + "-" + w.line(), () -> maker.widget(w)));
 +            }
-+            if (!own && !rs.isEmpty()) jobs.add(new Job(base + "-recipe", () -> new RecipeView(maker, rs)));
++            if (take && !own && !rs.isEmpty()) jobs.add(new Job(base + "-recipe", () -> new RecipeView(maker, rs)));
 +        }
 +        dump.put("pages", pages);
 +        Map<String, String> items = new LinkedHashMap<>();

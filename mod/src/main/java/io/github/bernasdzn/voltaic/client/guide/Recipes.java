@@ -20,6 +20,7 @@ package io.github.bernasdzn.voltaic.client.guide;
 import com.simibubi.create.content.processing.recipe.HeatCondition;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
+import com.simibubi.create.content.processing.sequenced.SequencedAssemblyRecipe;
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.content.electrolysis.ElectrolysisRecipe;
 import io.github.bernasdzn.voltaic.guide.Numbers;
@@ -103,7 +104,7 @@ final class Recipes {
                 continue;
             }
             Set<Item> used = new LinkedHashSet<>();
-            r.getIngredients().forEach(i -> Arrays.stream(i.getItems()).forEach(s -> used.add(s.getItem())));
+            ingredients(r).forEach(i -> Arrays.stream(i.getItems()).forEach(s -> used.add(s.getItem())));
             if (r instanceof ProcessingRecipe<?, ?> p) {
                 p.getFluidIngredients().forEach(f ->
                     Arrays.stream(f.getFluids()).forEach(s -> used.add(s.getFluid().getBucket())));
@@ -116,6 +117,21 @@ final class Recipes {
                 }
             }
         }
+    }
+
+    /** What a recipe takes. Create's assembly in steps lists nothing itself: its steps do, each after the piece in the making. */
+    private static List<Ingredient> ingredients(Recipe<?> r) {
+        if (!(r instanceof SequencedAssemblyRecipe s)) {
+            return r.getIngredients();
+        }
+        List<Ingredient> out = new ArrayList<>();
+        out.add(s.getIngredient());
+        s.getSequence().forEach(step -> step.getRecipe().getIngredients().stream().skip(1).forEach(i -> {
+            for (int n = 0; n < s.getLoops(); n++) {
+                out.add(i);
+            }
+        }));
+        return out;
     }
 
     private static boolean ours(Item i) {
@@ -144,7 +160,7 @@ final class Recipes {
         if (r instanceof ShapedRecipe s) {
             across = s.getWidth();
         }
-        for (Ingredient i : r.getIngredients()) {
+        for (Ingredient i : ingredients(r)) {
             in.add(i.isEmpty() ? Slot.EMPTY : Slot.of(i));
         }
         if (r instanceof ProcessingRecipe<?, ?> p) {
@@ -169,6 +185,13 @@ final class Recipes {
                 }
             }
         } else {
+            if (r instanceof SequencedAssemblyRecipe s) {
+                in = merged(in);
+                s.getSequence().forEach(step -> needs.add(step.getAsAssemblyRecipe().getDescriptionForAssembly().copy()));
+                if (s.getLoops() > 1) {
+                    needs.add(Component.translatable("voltaic.guide.rounds", s.getLoops()));
+                }
+            }
             out.add(new Slot(List.of(r.getResultItem(Minecraft.getInstance().level.registryAccess())), List.of(), ""));
         }
         ItemStack machine = switch (kind) {
@@ -177,7 +200,7 @@ final class Recipes {
             case "crushing" -> item("create:crushing_wheel");
             case "milling" -> item("create:millstone");
             case "cutting" -> item("create:mechanical_saw");
-            case "deploying" -> item("create:deployer");
+            case "deploying", "sequenced_assembly" -> item("create:deployer");
             case "filling" -> item("create:spout");
             case "emptying" -> item("create:item_drain");
             case "splashing", "haunting" -> item("create:encased_fan");

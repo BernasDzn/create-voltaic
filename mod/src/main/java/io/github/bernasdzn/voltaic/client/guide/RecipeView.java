@@ -53,6 +53,9 @@ final class RecipeView extends Element {
         int in = Math.min(r.across(), Math.max(1, r.in().size())) * SLOT;
         int out = Math.min(3, r.out().size()) * SLOT;
         int named = Canvas.fontWidth(r.how()) + 16;
+        for (Component need : r.needs()) {
+            named = Math.max(named, Canvas.fontWidth(need) + 14);
+        }
         return Math.max(in + 34 + out + 16, named);
     }
 

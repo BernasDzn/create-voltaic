@@ -148,6 +148,7 @@
   "voltaic.guide.melted": "A trace has melted. Click any part to repair the board.",
   "voltaic.guide.chance": "%s%% of the time",
   "voltaic.guide.charge": "%s of charge",
+  "voltaic.guide.rounds": "All of it %s times",
   "voltaic.guide.field": "In a field of %s, from an Electromagnet beside the basin",
   "voltaic.guide.recipe.shaped": "Crafting",
   "voltaic.guide.recipe.shapeless": "Crafting, any order",
