@@ -1,0 +1,64 @@
+# nuclear kept at work, for the benchmark: read by MachineScript, `loop` on
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+give 6 2 18 voltaic:fuel_assembly 1
+use 25 3 8
+use 23 3 8
+reads 8 2 18 0.98 1 1600
+use 25 3 8
+use 24 3 8
+wait 60
+use 26 3 8
+wait 60
+use 27 3 8
+wait 60
+use 15 2 8
+wait 20
+tune 18 1 8 0 20
+wait 340
+operate 18 1 8 8 3 19 8 2 19 8 3 17 200000.0 190 9000
+set 20 2 8 0 1
+loop
+wait 20

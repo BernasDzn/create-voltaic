@@ -1,0 +1,7 @@
+# network kept at work, for the benchmark: read by MachineScript, `loop` on
+screen 12 5 8 LOADS DESK2 2400
+screen 19 5 8 THE GRID DESK IS OPEN 6000
+screen 5 5 8 4 +HEATER +RUNS 4000
+loop
+use 22 4 7
+wait 200

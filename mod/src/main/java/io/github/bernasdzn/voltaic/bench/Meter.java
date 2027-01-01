@@ -221,11 +221,14 @@ final class Meter {
             nets.add(o);
         });
         out.add("dearest.networks", nets);
-        int burnt = 0;
+        JsonArray burnt = new JsonArray();
         for (Device d : grid.grid().devices()) {
-            burnt += d instanceof BoardDevice b && b.burnt() ? 1 : 0;
+            if (d instanceof BoardDevice b && b.burnt()) {
+                burnt.add(b.design().name() + ": " + b.burnCause());
+            }
         }
-        out.addProperty("boards.burnt", burnt);
+        out.addProperty("boards.burnt", burnt.size());
+        out.add("burnt", burnt);
 
         JsonObject net = new JsonObject();
         double packets = 0, bytes = 0, wire = 0;

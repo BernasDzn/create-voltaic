@@ -68,12 +68,14 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <pre>
  *   empty
  *   machine:NAME      a shipped machine
- *   all               all 19 of them
+ *   all               the 20 small ones of them
+ *   later             the computers, the factory, the control room, telephones, television, voices
  *   computer:NAME     a schematic of docs/layouts/computer, counting
  *   boards:REGEX      each .pcb of docs/layouts with supplies of its own
  *   rigs:REGEX        the guide's rigs, on pages whose name matches, built for real
  *   lamps:N           N little DC circuits of a supply, a switch and a lamp; aclamps:N on 50 Hz
  *   town:N            one DC network of N lamps; actown:N on 50 Hz. At work a switch is thrown every tick
+ *   trains:N          N railways of 80 blocks with a train under way on each; maglevs:N guideways
  *   strings:N         a lamp wired up and taken off again every tick, beside what else is there
  *   guide:REGEX       every live circuit of the guide, on the solver alone
  * </pre>
@@ -93,10 +95,15 @@ public final class WorldBench {
     private static final int REST = 20;
     /** Ticks a scene waits, once settled, for the server to have made up what building it took. */
     private static final int LONGEST_CATCHING_UP = 400;
+    /** Ticks it waits at most for its machines to be brought up, a cold reactor being the slowest. */
+    private static final int LONGEST_WARMING_UP = 16_000;
 
     private static final List<String> MACHINES = List.of("voltaic16", "crossing", "quiz", "vault", "stopwatch", "slots", "alarm",
         "weather", "beats", "supply", "packing", "link", "departures", "theatre", "hoist", "lighthouse", "organ", "intercom",
         "radiobell", "taperadio");
+    /** What came later, and the largest of them: by themselves, for together they fill the site. */
+    private static final List<String> LATER = List.of("voltaic65", "factory", "network", "outpost", "control_room", "exchange",
+        "studio", "television", "recorder", "voiceradio");
 
     private static List<String> scenes;
     private static Onlooker onlooker;
@@ -104,6 +111,8 @@ public final class WorldBench {
     private static Meter meter;
     private static JsonObject record;
     private static int next, clock;
+    /** When this scene's machines are all running. */
+    private static int settled;
     /** Whether anyone is measuring: how long the tick began, and what of it was the benchmark's own. */
     private static long tickStart, own;
     private static GuideBook book;
@@ -193,9 +202,12 @@ public final class WorldBench {
         }
         if (meter == null) {
             record.addProperty("settling_max_ms", Math.max(record.get("settling_max_ms").getAsDouble(), nanos / 1e6));
-            if (clock == SETTLE) {
+            if (clock == settled && !site.warm() && clock < LONGEST_WARMING_UP) {
+                settled++;
+            } else if (clock == settled) {
+                record.addProperty("warm_ticks", clock);
                 System.gc();
-            } else if (clock > SETTLE && (caughtUp(level.getServer()) || clock > SETTLE + LONGEST_CATCHING_UP)) {
+            } else if (clock > settled && (caughtUp(level.getServer()) || clock > settled + LONGEST_CATCHING_UP)) {
                 level.getServer().execute(() -> {
                     meter = new Meter(LevelGrid.get(level), onlooker);
                     LevelGrid.get(level).setWhenIdle(WorldBench::look);
@@ -224,6 +236,9 @@ public final class WorldBench {
             played.add(name, o);
         });
         out.add("played", played);
+        if (site.trips > 0) {
+            out.addProperty("trips", site.trips);
+        }
         saving(level, grid, out);
         System.gc();
         System.gc();
@@ -313,6 +328,7 @@ public final class WorldBench {
         Path layouts = Path.of(System.getProperty("voltaic.layouts", "docs/layouts/radio")).getParent();
         site = new Site(level, layouts);
         clock = 0;
+        settled = SETTLE;
         long t0 = System.nanoTime();
         for (String part : scene.split("\\+")) {
             Matcher m = PART.matcher(part.strip());
@@ -335,6 +351,12 @@ public final class WorldBench {
             case "empty" -> { }
             case "machine" -> site.machine(arg, on, work);
             case "all" -> MACHINES.forEach(name -> site.machine(name, on, work));
+            case "later" -> LATER.forEach(name -> site.machine(name, on, work));
+            case "trains", "maglevs" -> {
+                for (int i = 0; i < Integer.parseInt(arg); i++) {
+                    site.railway(what.equals("maglevs"));
+                }
+            }
             case "computer" -> site.computer(arg);
             case "boards" -> site.boards(arg);
             case "rigs" -> rigs(arg);

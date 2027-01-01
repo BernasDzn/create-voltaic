@@ -62,12 +62,12 @@ public record RailwayYard(ServerLevel level, BlockPos origin, int length, boolea
     /** From the track up to the contact wire's brackets. */
     static final int WIRE = 8;
 
-    BlockPos west() {
+    public BlockPos west() {
         return origin.offset(5, 0, 4);
     }
 
     /** The eastern station; a train of {@code room} blocks fits behind it. */
-    BlockPos east(int room) {
+    public BlockPos east(int room) {
         return origin.offset(length - room - 3, 0, 4);
     }
 

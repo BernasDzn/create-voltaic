@@ -1,0 +1,4 @@
+# control_room kept at work, for the benchmark: read by MachineScript, `loop` on
+wait 20
+loop
+wait 20

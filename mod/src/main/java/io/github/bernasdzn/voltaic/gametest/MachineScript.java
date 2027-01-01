@@ -180,6 +180,11 @@ public final class MachineScript {
         return line >= script.size();
     }
 
+    /** Whether it has come to what it goes on doing. */
+    public boolean warm() {
+        return loop >= 0 || done();
+    }
+
     /** What went wrong, or null. */
     public String failure() {
         return failure;

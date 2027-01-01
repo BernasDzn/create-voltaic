@@ -1,0 +1,4 @@
+# outpost kept at work, for the benchmark: read by MachineScript, `loop` on
+screen 5 3 5 STATION 2\s+ORDERS 200
+loop
+wait 20

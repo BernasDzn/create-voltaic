@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.bench;
 
 import com.simibubi.create.content.kinetics.base.IRotate;
+import com.simibubi.create.content.trains.entity.Train;
 import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.VoltaicBlocks;
 import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlockEntity;
@@ -25,6 +26,7 @@ import io.github.bernasdzn.voltaic.content.board.CircuitCardItem;
 import io.github.bernasdzn.voltaic.content.creative.CreativeSourceBlockEntity;
 import io.github.bernasdzn.voltaic.content.multiblock.MultiblockController;
 import io.github.bernasdzn.voltaic.gametest.MachineScript;
+import io.github.bernasdzn.voltaic.gametest.RailwayYard;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.guide.RigBench;
@@ -80,6 +82,8 @@ final class Site {
     final Map<String, List<MachineScript>> scripts = new TreeMap<>();
     /** Done at each tick of the scene, with the ticks it has run. */
     final List<java.util.function.LongConsumer> doings = new ArrayList<>();
+    /** What clearing blocks away would leave behind. */
+    private final List<Runnable> undone = new ArrayList<>();
     private int x = -HALF_WIDTH, z = -HALF_WIDTH, rowDepth;
 
     Site(ServerLevel level, Path layouts) {
@@ -322,6 +326,39 @@ final class Site {
         }
     }
 
+    /** A railway between two stations, and a train that goes from one to the other and back. */
+    void railway(boolean maglev) {
+        int length = 80;
+        BlockPos at = plot(length, 12, 9);
+        RailwayYard yard = new RailwayYard(level, at.offset(0, 0, 2), length, maglev);
+        yard.track();
+        if (maglev) {
+            yard.power(length / 2, 1000);
+        } else {
+            yard.wire(4, length - 6, 10);
+            yard.feed(length - 6, 240);
+        }
+        BlockPos west = yard.west(), east = yard.east(10);
+        yard.station(west, "West " + at.toShortString());
+        yard.station(east, "East " + at.toShortString());
+        yard.train(east, 1, maglev ? 0 : 2);
+        Train[] train = new Train[1];
+        boolean[] home = {true};
+        doings.add(now -> {
+            if (train[0] == null) {
+                train[0] = now < 10 ? null : yard.assemble(east);
+            } else if (now > 60 && now % 20 == 0 && train[0].speed == 0 && train[0].navigation.destination == null) {
+                home[0] = !home[0];
+                trips++;
+                yard.send(train[0], home[0] ? east : west);
+            }
+        });
+        undone.add(() -> yard.clear(train[0]));
+    }
+
+    /** Journeys the trains have set out on. */
+    int trips;
+
     /** {@code n} circuits of a supply, a switch and a lamp each, on DC or AC. */
     void lamps(int n, boolean ac) {
         for (int i = 0; i < n; i++) {
@@ -383,6 +420,11 @@ final class Site {
         return switches;
     }
 
+    /** Whether every machine has been brought up: a reactor is long in coming to its heat. */
+    boolean warm() {
+        return scripts.values().stream().allMatch(l -> l.stream().allMatch(MachineScript::warm));
+    }
+
     /** The middle of all that was built. */
     Vec3 middle() {
         return bounds().getCenter();
@@ -401,6 +443,7 @@ final class Site {
 
     /** Takes everything away again. */
     void clear() {
+        undone.forEach(Runnable::run);
         int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
         for (AABB b : built) {
             for (int y = (int) b.maxY; y >= (int) b.minY; y--) {

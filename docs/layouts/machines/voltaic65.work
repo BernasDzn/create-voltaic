@@ -1,0 +1,8 @@
+# voltaic65 kept at work, for the benchmark: read by MachineScript, `loop` on
+use 9 4 7
+screen 6 5 23 READY\. 200
+loop
+type 6 4 22 new\r10 for i=1 to 40\r20 print i*i;\r30 out i and 7\r40 next\rrun\r
+screen 6 5 23 1600\s+READY 400
+type 6 4 22 list\r
+wait 40

@@ -1,0 +1,5 @@
+# television kept at work, for the benchmark: read by MachineScript, `loop` on
+state 4 2 6 lit true 600
+loop
+stands 4 2 6 0 1 100
+wait 20

@@ -1,8 +1,7 @@
 # intercom kept at work, for the benchmark: read by MachineScript, `loop` on
+# (somebody talks: what the world sounds like comes from players' games, and the benchmark has none)
 use 1 3 4
 wait 20
 loop
-note 5 1 -2 1.0
-wait 10
-note 5 1 -2 1.5
-wait 10
+talk 5 1 -2 4
+wait 80

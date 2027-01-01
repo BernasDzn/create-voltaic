@@ -1,0 +1,7 @@
+# studio kept at work, for the benchmark: read by MachineScript, `loop` on
+use 1 2 0
+wait 20
+state 2 2 6 lit true 400
+loop
+stands 2 2 6 0.95 1 200
+wait 20

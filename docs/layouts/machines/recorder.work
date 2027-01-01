@@ -1,0 +1,14 @@
+# recorder kept at work, for the benchmark: read by MachineScript, `loop` on
+use 1 1 0
+put 2 2 1 voltaic:magnetic_tape 1
+wait 40
+loop
+press 2 2 1 RECORD
+talk 3 2 0 3
+wait 60
+press 2 2 1 REWIND
+wait 20
+press 2 2 1 PLAY
+wait 60
+press 2 2 1 REWIND
+wait 20

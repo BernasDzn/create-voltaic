@@ -1,0 +1,7 @@
+# factory kept at work, for the benchmark: read by MachineScript, `loop` on
+give 6 5 19 minecraft:charcoal 64
+give 6 5 19 minecraft:raw_iron 64
+screen 24 7 16 RAW IRON TO THE CRUSHER 2400
+screen 24 7 16 CRUSHED RAW IRON TO THE REFINERY 3000
+loop
+wait 20

@@ -1,0 +1,8 @@
+# radio65 kept at work, for the benchmark: read by MachineScript, `loop` on
+use 9 4 7
+screen 6 5 23 READY\. 200
+type 6 4 22 load radio\rrun\r1\r
+screen 6 5 23 CALLS ALL 200
+loop
+type 6 4 22 2status\r
+wait 60

@@ -1,0 +1,18 @@
+# exchange kept at work, for the benchmark: read by MachineScript, `loop` on
+use 10 1 0
+wait 20
+loop
+lay 24 1 3
+line 14 2 1 dialling 100
+dial 24 1 3 14
+rings 1 1 3 true 100
+lay 1 1 3
+line 14 2 1 talking 100
+talk 24 1 3 4
+wait 80
+talk 1 1 3 4
+wait 80
+hangup 1 1 3
+hangup 24 1 3
+line 14 2 1 idle 100
+line 11 2 1 idle 100
