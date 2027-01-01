@@ -104,7 +104,7 @@ With a radio, one Voltaic-65 talks to another a thousand blocks away. A small **
 
 <table>
 <tr>
-<td width="50%"><img src="docs/readme/nuclear-control.jpg" alt="A control room with five meters, a lever for the control rods and a brass control board on a wooden wall"></td>
+<td width="50%"><img src="docs/readme/nuclear-control.jpg" alt="A control room with six meters, a lever for the control rods and a brass control board on a wooden wall"></td>
 <td width="50%"><img src="docs/readme/nuclear-reactor.jpg" alt="A steel reactor vessel under five rod drives, with pipes to both sides"></td>
 </tr>
 </table>
