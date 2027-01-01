@@ -42,6 +42,7 @@ public final class VoltaicClient {
         io.github.bernasdzn.voltaic.client.control.BoardTouch.init();
         ConnectingHandler.init();
         MultimeterHandler.init();
+        GeigerHandler.init();
         modEventBus.addListener(VoltaicClient::onLayers);
         GuideClient.init(modEventBus);
     }
@@ -53,6 +54,8 @@ public final class VoltaicClient {
             io.github.bernasdzn.voltaic.Voltaic.asResource("connecting"), HintPanel::render);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR,
             io.github.bernasdzn.voltaic.Voltaic.asResource("multimeter"), MultimeterHandler::render);
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR,
+            io.github.bernasdzn.voltaic.Voltaic.asResource("geiger_counter"), GeigerHandler::render);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR,
             io.github.bernasdzn.voltaic.Voltaic.asResource("challenge"), ClientChallenges::render);
     }

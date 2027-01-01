@@ -44,7 +44,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -52,7 +51,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -68,12 +66,8 @@ public final class MultimeterHandler {
 
     /** Ticks between two questions to the server, and between one and the next when something else is pointed at. */
     private static final int EVERY = 4, AT_LEAST = 1;
-    /** Seconds the meter takes to come up and to go down. */
-    private static final float COMES = 0.22f, GOES = 0.16f;
-    private static final int W = 126, DIAL = 48;
+    private static final int W = HeldMeter.W, DIAL = HeldMeter.DIAL;
     private static final int BLACK = 0xFF26262C, RED = 0xFFC2362C;
-    /** How quickly the needle swings, in radians a second, and how little it overshoots. */
-    private static final double SWING = 13, DAMPED = 0.62;
 
     /** What the server last said, and what was asked about. */
     @Nullable private static MeterReadingPayload reading;
@@ -82,36 +76,24 @@ public final class MultimeterHandler {
     private static boolean askedExact;
     private static int sinceAsked;
 
-    private static final Ease.Clock CLOCK = new Ease.Clock();
-    private static float shown, tall;
-    private static double needle, speed, range = 1;
+    private static final HeldMeter METER = new HeldMeter(MultimeterItem.class);
+    /** What the scale goes up to, in volts. */
+    private static double range = 1;
 
     static void init() {
         NeoForge.EVENT_BUS.addListener(MultimeterHandler::onTick);
-        NeoForge.EVENT_BUS.addListener(MultimeterHandler::onHand);
+        METER.init();
     }
 
     public static void receive(MeterReadingPayload payload) {
         reading = payload;
     }
 
-    @Nullable
-    private static InteractionHand hand(@Nullable LocalPlayer player) {
-        if (player != null && !player.isSpectator()) {
-            for (InteractionHand h : InteractionHand.values()) {
-                if (player.getItemInHand(h).getItem() instanceof MultimeterItem) {
-                    return h;
-                }
-            }
-        }
-        return null;
-    }
-
     // ---- asking ------------------------------------------------------------------------------
 
     private static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        InteractionHand hand = hand(mc.player);
+        InteractionHand hand = METER.hand(mc.player);
         if (hand == null || mc.level == null) {
             sinceAsked = EVERY;
             return;
@@ -180,7 +162,7 @@ public final class MultimeterHandler {
 
     public static List<Strung> strung(float partialTick) {
         Minecraft mc = Minecraft.getInstance();
-        InteractionHand hand = hand(mc.player);
+        InteractionHand hand = METER.hand(mc.player);
         if (hand == null || mc.level == null) {
             return List.of();
         }
@@ -202,24 +184,13 @@ public final class MultimeterHandler {
         return out;
     }
 
-    /** The meter at the edge of the screen is the one in the hand: it isn't seen twice. */
-    private static void onHand(RenderHandEvent event) {
-        if (shown > 0.5f && event.getItemStack().getItem() instanceof MultimeterItem) {
-            event.setCanceled(true);
-        }
-    }
-
     // ---- its face ----------------------------------------------------------------------------------
 
     static void render(GuiGraphics g, DeltaTracker delta) {
-        float dt = CLOCK.step();
         Minecraft mc = Minecraft.getInstance();
-        InteractionHand hand = hand(mc.player);
-        shown = Ease.turn(shown, hand != null, hand != null ? COMES : GOES, dt);
-        if (shown == 0) {
+        InteractionHand hand = METER.hand(mc.player);
+        if (!METER.step(hand)) {
             reading = null;
-            needle = speed = 0;
-            tall = 0;
             return;
         }
         if (mc.options.hideGui || mc.level == null) {
@@ -228,28 +199,16 @@ public final class MultimeterHandler {
         Leads leads = hand == null ? Leads.OFF : MultimeterItem.leads(mc.level, mc.player.getItemInHand(hand));
         MeterReadingPayload now = reading;
         double volts = now == null ? Double.NaN : now.volts();
-        swing(volts, dt);
+        follow(volts);
 
-        // beside the hotbar, in whole window pixels
-        double gui = mc.getWindow().getGuiScale();
-        int wide = mc.getWindow().getWidth(), high = mc.getWindow().getHeight();
-        int scale = Math.max(1, (int) Math.min(gui, Math.min(((wide - 182 * gui) / 2 - 8) / W, high * 0.38 / 116)));
-        Canvas c = new Canvas("panel/", g, scale, wide / scale, high / scale, -1, -1, delta.getGameTimeDeltaPartialTick(false), 0);
+        Canvas c = METER.canvas(g, delta);
         List<MeterReadingPayload.Row> rows = now == null ? List.of() : now.rows();
         boolean blank = now == null || now.title().getString().isEmpty();
         List<FormattedCharSequence> title = c.wrap(blank ? Component.translatable("voltaic.multimeter.nothing") : now.title(), W - 16);
         int names = leads.any() ? 2 : Math.min(2, title.size());
         int all = 6 + DIAL + 4 + names * 10 + 21 + (leads.any() ? 0 : 17) + rows.size() * 10 + (rows.isEmpty() ? 5 : 7);
-        tall = tall == 0 ? all : Mth.lerp(Ease.part(18, dt), tall, all);
-        int h = Math.round(tall);
-        boolean left = mc.player != null && hand != null
-            && (hand == InteractionHand.MAIN_HAND) == (mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT);
-        int x = left ? 6 : c.width - W - 6, y = c.height - 5 - h + Math.round((1 - Ease.smooth(shown)) * (h + 12));
-
-        g.pose().pushPose();
-        g.pose().scale((float) (scale / gui), (float) (scale / gui), 1);
-        c.sprite("shadow", x - 4, y - 3, W + 8, h + 9);
-        c.sprite("meter", x, y, W, h);
+        HeldMeter.Place place = METER.open(c, hand, "meter", all);
+        int x = place.x(), y = place.y(), h = place.h();
         dial(c, x + 7, y + 6, W - 14, volts, now != null && now.hertz() > 0);
         int at = y + 6 + DIAL + 4;
         if (leads.any()) {
@@ -289,8 +248,7 @@ public final class MultimeterHandler {
             at += 9;
         }
         c.unclip();
-        g.flush();
-        g.pose().popPose();
+        METER.close(c);
     }
 
     /** A plug in the colour of its lead, and what the lead is on. */
@@ -339,8 +297,8 @@ public final class MultimeterHandler {
         return String.format(Locale.ROOT, "%." + digits + "f ", v) + prefix + unit;
     }
 
-    /** The needle follows what is read like one on a spring in oil; the range follows by itself. */
-    private static void swing(double volts, float dt) {
+    /** The needle follows what is read; the range follows by itself. */
+    private static void follow(double volts) {
         double v = Double.isNaN(volts) || Math.abs(volts) < 5e-5 ? 0 : Math.abs(volts);
         if (v > range || v < range * 0.18) {
             double before = range;
@@ -351,44 +309,22 @@ public final class MultimeterHandler {
                 range *= lead < 1.5 ? step[0] : 2;
             }
             range = v == 0 ? before : range;
-            needle *= before / range;
-            speed *= before / range;
+            METER.needle *= before / range;
+            METER.speed *= before / range;
         }
-        double to = Mth.clamp(v / range, 0, 1);
-        for (int i = 0; i < 4; i++) {
-            speed += (SWING * SWING * (to - needle) - 2 * DAMPED * SWING * speed) * dt / 4;
-            needle = Mth.clamp(needle + speed * dt / 4, -0.04, 1.06);
-        }
+        METER.swing(v / range);
     }
 
     private static void dial(Canvas c, int x, int y, int w, double volts, boolean ac) {
         c.sprite("paper", x, y, w, DIAL);
-        int px = x + w / 2, py = y + 78, ink = 0xFF33241C;
-        double wide = 0.72, r = 68;
-        int last = Integer.MIN_VALUE;
-        for (double a = -wide; a <= wide; a += 0.006) {
-            int ax = (int) Math.round(px + Math.sin(a) * r);
-            if (ax != last) {
-                c.fill(ax, (int) Math.round(py - Math.cos(a) * r), 1, 1, ink);
-                last = ax;
-            }
-        }
+        HeldMeter.arc(c, x, y, w);
         for (int i = 0; i <= 10; i++) {
-            double a = (i / 5.0 - 1) * wide;
-            for (double d = r - (i % 5 == 0 ? 6 : 3); d < r; d++) {
-                c.fill((int) Math.round(px + Math.sin(a) * d), (int) Math.round(py - Math.cos(a) * d), 1, 1, ink);
-            }
+            HeldMeter.tick(c, x, y, w, i / 10.0, i % 5 == 0 ? 6 : 3);
         }
         String full = CreativeParam.si(range, "V");
-        c.text("0", x + 7, y + 34, ink);
-        c.text(full, x + w - 6 - c.font.width(full), y + 34, ink);
-        c.text(ac ? "AC" : "DC", px - 5, y + 27, 0xFF8A7458);
-        double a = (Mth.clamp(needle, -0.04, 1.06) * 2 - 1) * wide;
-        double sx = Math.sin(a), sy = -Math.cos(a);
-        c.clip(x + 2, y + 2, w - 4, DIAL - 6);
-        c.line(px + sx * 30 + 1, py + sy * 30 + 1, px + sx * (r - 1) + 1, py + sy * (r - 1) + 1, 1, 0x50000000);
-        c.line(px + sx * 30, py + sy * 30, px + sx * (r - 1), py + sy * (r - 1), 1, 0xFFB5281F);
-        c.unclip();
-        c.sprite("meter_brow", x, y, w, DIAL);
+        c.text("0", x + 7, y + 34, HeldMeter.PRINT);
+        c.text(full, x + w - 6 - c.font.width(full), y + 34, HeldMeter.PRINT);
+        c.text(ac ? "AC" : "DC", x + w / 2 - 5, y + 27, 0xFF8A7458);
+        METER.needle(c, x, y, w, "meter_brow");
     }
 }

@@ -51,6 +51,7 @@ RAMPS = {
     'lit white': '69748a 8490a6 9fabc0 bac5d6 d3dcea e8eef8 f6f9ff ffffff ffffff',
     'nickel': '35302b 514a42 6d655b 8a8174 a69d8e c0b8a8 d6cfc0 e8e3d6 f9f6ee',
     'lit violet': '3c1c78 54299c 6f3cc0 8c55dc a874f2 c296ff d8b6ff ebd6ff fbf4ff',
+    'yellow': '3a2608 664310 946818 bd8c1e dcae2a edc63e f6da62 fceb94 fffbd2',  # enamel
 }
 RAMPS = {k: [tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) for h in v.split()] for k, v in RAMPS.items()}
 ANDESITE, IRON, STEEL, BRASS, COPPER, SPRUCE, DARKWOOD, PORCELAIN, BAKELITE = (
@@ -60,7 +61,7 @@ RED, BLUE, GREEN, CREAM, WIRE, RUBBER, ZINC, VIOLET, VOID, STONE, FIREBRICK, PAP
     'phosphor', 'amber', 'lead')
 LIT_RED, LIT_GREEN, LIT_AMBER, LIT_BLUE, LIT_WHITE, LIT_VIOLET = (
     'lit red', 'lit green', 'lit amber', 'lit blue', 'lit white', 'lit violet')
-NICKEL = 'nickel'
+NICKEL, YELLOW = 'nickel', 'yellow'
 NAMES = list(RAMPS)
 WOODS = {SPRUCE, DARKWOOD}
 

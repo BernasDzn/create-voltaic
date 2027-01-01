@@ -73,6 +73,8 @@ public final class Radiation {
     private static final double HASTE = 72;
     /** Where a player's dose is kept. */
     private static final String DOSE = "VoltaicDose", CARRIED = "VoltaicCarried";
+    /** From where on a place is worth a second look, and from where on it is no place to stay, Sv/h; the dose that makes ill, Sv. */
+    public static final double NOTICE = 1e-4, DANGER = 0.05, SICK = 0.5;
     /** Weaker sources aren't looked at, Sv/h. */
     private static final double FAINT = 2e-6;
 
@@ -236,7 +238,7 @@ public final class Radiation {
     }
 
     private static void suffer(ServerLevel level, LivingEntity e, double dose) {
-        if (dose < 0.5) {
+        if (dose < SICK) {
             return;
         }
         long t = level.getGameTime();

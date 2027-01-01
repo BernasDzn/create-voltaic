@@ -18,11 +18,9 @@
 package io.github.bernasdzn.voltaic.content.nuclear;
 
 import io.github.bernasdzn.voltaic.VoltaicSounds;
-import java.util.Locale;
+import io.github.bernasdzn.voltaic.network.GeigerPayload;
 import java.util.Map;
 import java.util.WeakHashMap;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -30,8 +28,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.network.PacketDistributor;
 
-/** Held in a hand it clicks for what flies through its tube, and shows how much that is and how much its holder has had. */
+/** Held in a hand it clicks for what flies through its tube, and shows on its face how much that is and how much its holder has had. */
 public class GeigerCounterItem extends Item {
     /** Clicks a second for a rate of 1 mSv/h; the tube is dead for a while after each. */
     private static final double CLICKS = 6, DEAD = 0.05;
@@ -56,19 +55,12 @@ public class GeigerCounterItem extends Item {
         double hertz = CLICKS * rate * 1000 + 0.3;
         hertz /= 1 + hertz * DEAD;
         // as chance has it, never evenly
-        if (level.random.nextDouble() < 1 - Math.exp(-hertz / 20)) {
+        boolean click = level.random.nextDouble() < 1 - Math.exp(-hertz / 20);
+        if (click) {
             level.playSound(null, p.getX(), p.getEyeY() - 0.4, p.getZ(), VoltaicSounds.GEIGER_CLICK.get(), SoundSource.PLAYERS, 0.35f, 0.95f + 0.1f * level.random.nextFloat());
         }
-        if (level.getGameTime() % 10 == 0) {
-            double dose = Radiation.dose(p);
-            ChatFormatting colour = rate < 1e-4 ? ChatFormatting.GREEN : rate < 0.05 ? ChatFormatting.YELLOW : ChatFormatting.RED;
-            Component text = Component.literal(Radiation.text(rate)).withStyle(colour);
-            if (dose > 1e-3) {
-                text = text.copy().append(Component.translatable("voltaic.geiger.dose",
-                    dose < 1 ? String.format(Locale.ROOT, "%.0f mSv", dose * 1000) : String.format(Locale.ROOT, "%.1f Sv", dose))
-                    .withStyle(dose < 0.5 ? ChatFormatting.GRAY : ChatFormatting.RED));
-            }
-            p.displayClientMessage(text, true);
+        if (click || level.getGameTime() % 10 == 0) {
+            PacketDistributor.sendToPlayer(p, new GeigerPayload(rate, Radiation.dose(p), click));
         }
     }
 }

@@ -2267,7 +2267,7 @@
   "voltaic.fuel.used": "%s %% of its fuel left",
   "voltaic.fuel.glow": "Gives off %s of heat",
   "voltaic.fuel.broken": "Its tubes are broken",
-  "voltaic.geiger.dose": "   you have had %s",
+  "voltaic.geiger.dose": "Dose",
   "death.attack.voltaic.radiation": "%1$s stayed too close to the reactor",
   "death.attack.voltaic.radiation.player": "%1$s stayed too close to the reactor while fighting %2$s",
   "voltaic.tuning.reactor_gauge": "What it shows",

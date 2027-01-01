@@ -449,6 +449,56 @@ def multimeter():
     m.save()
 
 
+# ----------------------------------------------------------------------------------- Geiger counter
+@skin
+def rate_scale(c):
+    """From harmless to deadly, and the needle where it mostly is."""
+    c.rect(0, 0, c.w, c.h, CREAM, 6)
+    draw(0, 0, ['.ggyyr.', 'g.....r', '.n.....', '..nn...', '...bb..'],
+         {'g': (GREEN, 4.6), 'y': (AMBER, 4), 'r': (RED, 4), 'n': (BAKELITE, 0.8), 'b': (BAKELITE, 1.6)})(c)
+
+
+TREFOIL = ['##...##', '###.###', '.##.##.', '...#...', '..###..', '.#####.']
+
+
+def round_bar(b, x0, x1, y, z, along, end):
+    """A round bar lying along x, four pixels thick, its middle at (y, z)."""
+    mid = part_of(along, x1 - x0, 4, 0, 1, 1)
+    b.box((x0, y - 1, z - 2), (x1, y + 1, z + 2), {'ns': mid, 'ends': along, 'ew': end})
+    b.box((x0, y - 2, z - 1), (x1, y + 2, z + 1), {'ns': along, 'ends': mid, 'ew': end})
+
+
+def geiger_counter():
+    """An enamelled case one carries by its probe: the tube shows through the probe's slot, and a curly lead runs down to the case."""
+    m = Machine('geiger_counter')
+    b = m.model('item/geiger_counter', parent=None)
+    enamel = block(YELLOW, base=4.8)
+    b.box((3, 1, 5), (15, 9, 12), {'*': enamel, 'east': enamel + vent(2, 2, 3, 3),
+                                   'south': enamel + draw(3, 1, TREFOIL, {'#': (BAKELITE, 1.4)})})
+    b.box((3, 0, 5), (15, 1, 12), {'*': block(RUBBER)})
+    b.ring((6, 2, 4), (15, 9, 5), (7, 3, 14, 8), {'*': block(IRON), 'north': block(IRON, base=4.6)}, inner=block(IRON, base=2.6))
+    b.box((7, 3, 4.5), (14, 8, 5), {'north': rate_scale()})
+    b.box((3.5, 2, 3.5), (5.5, 4, 5), {'*': block(BAKELITE), 'north': block(BAKELITE, base=5) + draw(0, 0, ['#'], {'#': (CREAM, 6)})})
+    b.box((4, 6, 4), (5, 7, 5), {'*': lens(LIT_RED, 5)}, light=10)
+    # the probe in its clips
+    y, z, metal = 12, 9, block(ZINC, base=4.6)
+    for x in (5, 12):
+        b.box((x, 9, 7), (x + 1, 11, 11), {'*': block(BRASS)})
+    for x in (8, 14):
+        round_bar(b, x, x + 1, y, z, metal, metal)
+    for lo, hi in (((y + 1, z - 1), (y + 2, z + 1)), ((y - 2, z - 1), (y - 1, z + 1)), ((y - 1, z + 1), (y + 1, z + 2))):
+        b.box((9, *lo), (14, *hi), metal)
+    b.box((9, y - 1, z - 1), (14, y + 1, z + 1), {'*': turned(COPPER, 'h', base=5)})
+    round_bar(b, 3, 8, y, z, turned(RUBBER, 'h', base=4.6, bands=()), block(RUBBER))
+    # its lead
+    b.box((1, y - 0.5, z - 0.5), (3, y + 0.5, z + 0.5), block(RUBBER))
+    b.box((1.5, 4, z - 0.5), (2.5, y - 0.5, z + 0.5), block(RUBBER))
+    for k in (4, 6, 8, 10):
+        b.box((1, k, z - 1), (3, k + 1, z + 1), block(RUBBER, base=5))
+    b.box((2, 2, z - 1), (3, 4, z + 1), block(BRASS))
+    m.save()
+
+
 if __name__ == '__main__':
     run(incandescent_lamp, bulbs, led_pilot_light, wire_connector, aerial_insulator, aerial_mast, earth_stake, horn_speaker, loop_aerial,
-        morse_register, tape_transmitter, tape_recorder, creative_sources, wire_spools, fuse, multimeter)
+        morse_register, tape_transmitter, tape_recorder, creative_sources, wire_spools, fuse, multimeter, geiger_counter)

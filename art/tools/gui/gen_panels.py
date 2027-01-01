@@ -19,7 +19,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '../kit'))
-from paint import (AMBER, BAKELITE, BRASS, CREAM, DARKWOOD, IRON, PAPER, RAMPS, RUBBER, SPRUCE, VIOLET, VOID)  # noqa: E402
+from paint import (AMBER, BAKELITE, BRASS, CREAM, DARKWOOD, IRON, PAPER, RAMPS, RUBBER, SPRUCE, VIOLET, VOID, YELLOW)  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '../../..'))
 GUI = os.path.join(ROOT, 'mod/src/main/resources/assets/voltaic/textures/gui')
@@ -493,7 +493,7 @@ def slots():
 
 
 def meters():
-    """The multimeter held up at the edge of the screen: a bakelite body in a brass band, and the brow over its dial."""
+    """What is held up at the edge of the screen. The multimeter: a bakelite body in a brass band, and the brow over its dial."""
     a = Art(32, 32)
     a.rect(0, 0, 32, 32, tone(RUBBER, 0.4))
     a.rect(1, 1, 30, 30, tone(BRASS, 3.8))
@@ -511,6 +511,30 @@ def meters():
     a.rect(1, 27, 30, 1, tone(RUBBER, 0.6)), a.rect(1, 28, 30, 1, tone(BRASS, 6.4))
     a.rect(1, 29, 30, 1, tone(BRASS, 4.2)), a.rect(1, 30, 30, 1, tone(BRASS, 2.4))
     a.save('meter_brow', 5)
+    # the Geiger counter's: enamelled sheet, its edges rolled over, and an iron bezel
+    a = Art(32, 32)
+    a.rect(0, 0, 32, 32, tone(RUBBER, 0.4))
+    a.rect(1, 1, 30, 30, tone(YELLOW, 4.7))
+    a.ring(1, tone(YELLOW, 6.8), tone(YELLOW, 1.8))
+    a.ring(2, tone(YELLOW, 5.6), tone(YELLOW, 3.2))
+    for x, y in ((4, 4), (26, 4), (4, 26), (26, 26)):
+        a.rect(x, y, 2, 2, tone(IRON, 3.4)), a.set(x, y, tone(IRON, 6.6))
+    a.cut(2)
+    a.save('geiger', 7)
+    a = Art(32, 32)
+    a.ring(0, tone(IRON, 1.2), tone(IRON, 0.8))
+    a.ring(1, tone(IRON, 5.6), tone(IRON, 3.2))
+    for k in range(3):
+        a.rect(2, 2 + k, 28, 1, (20, 12, 8, 90 - 30 * k))
+    a.save('geiger_brow', 5)
+    sign = ['..##...##..', '.###...###.', '#####.#####', '#####.#####', '###..#..###', '....###....',
+            '.....#.....', '...........', '....###....', '...#####...', '...#####...']
+    a = Art(11, 11)  # the sign on its case
+    for y, row in enumerate(sign):
+        for x, ch in enumerate(row):
+            if ch == '#':
+                a.set(x, y, tone(BAKELITE, 1.4))
+    a.save('trefoil')
 
 
 def bits():

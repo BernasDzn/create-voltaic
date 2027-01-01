@@ -20,7 +20,7 @@ then `defight.py` and `center_icons.py` from the folder above. All families take
 | `power.py` | battery, capacitors, resistors, heater, electrodes, thermopile, magnets |
 | `heavy.py` | transformer, arc furnace, rectifier, refinery |
 | `workshop.py` | the PCB workshop, and four machines only old worlds still hold |
-| `fittings.py` | lamps, connectors, aerials, speaker, telegraph, tape recorder, creative sources, spools, fuse, multimeter |
+| `fittings.py` | lamps, connectors, aerials, speaker, telegraph, tape recorder, creative sources, spools, fuse, multimeter, Geiger counter |
 | `control.py` | outstation, control cabinet, mimic board |
 
 A skin paints one face and skins chain with `+`: `casing(BRASS, DARKWOOD) + rivets() + label(4, 5, 8, 3)`.

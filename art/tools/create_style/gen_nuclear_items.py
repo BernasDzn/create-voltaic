@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Icons of the reactor's fuel on its way from the ore, the Geiger counter, and the specks of the ore.
+"""Icons of the reactor's fuel on its way from the ore, and the specks of the ore.
 
 Run from the repo root:  python3 art/tools/create_style/gen_nuclear_items.py
 """
@@ -9,7 +9,7 @@ import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from style import ASSETS, BRASS, ANDESITE, RED  # noqa: E402
+from style import ASSETS, BRASS  # noqa: E402
 from item_outline import rim  # noqa: E402
 from PIL import Image  # noqa: E402
 
@@ -27,8 +27,6 @@ PAL = {
     # zircaloy tubes and their grids
     'Z': '#eef1ee', 'j': '#c3cac6', 'i': '#98a19e', 'h': '#6d7674',
     '1': BRASS[0], '2': BRASS[1], '3': BRASS[2], '4': BRASS[3],
-    'A': ANDESITE[0], 'B': ANDESITE[1], 'C': ANDESITE[2], 'D': ANDESITE[3], 'E': ANDESITE[4],
-    'P': '#f2ead2', 'Q': '#ddd0ad', 'R': RED[0], 'N': '#2b2422', 'g': '#4d4d54', 'G': '#2c2c31',
 }
 
 
@@ -138,25 +136,6 @@ def assembly():
     return rows
 
 
-GEIGER = [
-"......1111......",
-".....1....2.....",
-"....11....22....",
-"..AAAAAAAAAAAB..",
-"..ABBBBBBBBBBC..",
-"..ABPPPPPPPQBC..",
-"..ABPNPPPRPQBC..",
-"..ABPPNPRPPQBC..",
-"..ABPPPNPPPQBC..",
-"..ABQQQQQQQQBC..",
-"..ABBBBBBBBBBC..",
-"..AB12BBBGgBBC..",
-"..AB34BBBGGBBC..",
-"..ABBBBBBBBBBC..",
-"..BCCCCCCCCCCD..",
-"................"]
-
-
 def ore():
     """Only the specks: the model lays them over the game's own stone and deepslate."""
     rnd = random.Random(92)
@@ -177,6 +156,6 @@ def ore():
 if __name__ == '__main__':
     out = os.path.join(ASSETS, 'textures/item')
     for name, rows in (('raw_uranium', RAW), ('yellowcake', CAKE), ('enriched_uranium', ingot('MmnoO')), ('depleted_uranium', ingot('TtuvV')),
-                       ('fuel_pellets', PELLETS), ('fuel_assembly', assembly()), ('geiger_counter', GEIGER)):
+                       ('fuel_pellets', PELLETS), ('fuel_assembly', assembly())):
         paint(rows).save(os.path.join(out, name + '.png'))
     ore().save(os.path.join(ASSETS, 'textures/block/uranium_specks.png'))

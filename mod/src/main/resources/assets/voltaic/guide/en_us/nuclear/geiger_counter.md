@@ -6,7 +6,9 @@ summary: Clicks where there is radiation, and says how much of it you have had.
 tags: geiger, radiation, dose, sievert, detector, ore, uranium, prospecting
 see: nuclear/radiation, nuclear/fuel
 ---
-Hold it in either hand. It clicks for each ray it catches, and over the hotbar it says how strong it is here, in sieverts an hour, and your own dose.
+Hold it in either hand. It clicks for each ray it catches, and its lamp blinks. Its face shows how strong it is here, in sieverts an hour, and under it the dose you have had.
+
+Each mark of its scale is ten times the one before, so the needle never runs off it. In the **green** you can stay, in the **yellow** look for where it comes from, in the **red** walk away.
 
 | It says | Where |
 |---|---|
