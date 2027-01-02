@@ -90,6 +90,9 @@ public final class CableRenderer {
         renderPreview(level, ms.last(), buffers, cam, pixels, partialTick);
         renderLeads(level, ms.last(), buffers, cam, pixels, partialTick);
         ms.popPose();
+        if (SeeThrough.waiting()) {
+            ConnectingHandler.outlinesForPack(ms, buffers, cam, partialTick);
+        }
     }
 
     /**
@@ -183,8 +186,9 @@ public final class CableRenderer {
         }
         int g = ghost.gauge().ordinal();
         RenderType type = RenderType.entityTranslucent(MARK_TEXTURE);
+        VertexConsumer vc = SeeThrough.waiting() ? SeeThrough.paint() : buffers.getBuffer(type);
         // a little thicker than a wire: it lies over the one that was just strung as it melts away
-        new HungWire(level, ghost.from(), ghost.to(), ghost.gauge() == Wire.Gauge.CONTACT).draw(buffers.getBuffer(type), pose, cam, pixels, THICKNESS[g] * 1.06f, ghost.colour(), true);
+        new HungWire(level, ghost.from(), ghost.to(), ghost.gauge() == Wire.Gauge.CONTACT).draw(vc, pose, cam, pixels, THICKNESS[g] * 1.06f, ghost.colour(), true);
         buffers.endBatch(type);
     }
 
@@ -210,7 +214,7 @@ public final class CableRenderer {
         }
         // shines by itself, the same from every side
         RenderType type = RenderType.beaconBeam(LIGHT_TEXTURE, true);
-        VertexConsumer vc = buffers.getBuffer(type);
+        VertexConsumer vc = SeeThrough.waiting() ? SeeThrough.paint() : buffers.getBuffer(type);
         for (CuttingHandler.Strip s : strips) {
             int g = Math.max(0, Math.min(TEXTURES.length - 1, s.gauge()));
             new HungWire(null, s.a(), s.b(), g == TAUT).draw(vc, pose, cam, pixels, THICKNESS[g] * s.thicker(), s.colour(), true, s.from(), s.to());

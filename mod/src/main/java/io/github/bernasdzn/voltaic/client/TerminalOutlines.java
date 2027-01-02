@@ -18,7 +18,9 @@
 package io.github.bernasdzn.voltaic.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.AllSpecialTextures;
+import io.github.bernasdzn.voltaic.client.render.SeeThrough;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -27,7 +29,10 @@ import net.createmod.catnip.outliner.Outline;
 import net.createmod.catnip.outliner.Outliner;
 import net.createmod.catnip.render.SuperRenderTypeBuffer;
 import net.createmod.catnip.theme.Color;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -110,8 +115,53 @@ final class TerminalOutlines extends Outline {
         }
     }
 
+    /** Drawn already, for a shader pack. */
+    private boolean drawn;
+
+    /**
+     * Draws the outlines for a shader pack, with the wires. Create's own turn comes after the pack has lit what is
+     * solid, and Photon for one never looks at anything solid that is drawn then.
+     */
+    void renderForPack(PoseStack ms, MultiBufferSource.BufferSource buffers, Vec3 camera, float partialTick) {
+        renderAll(ms, new ForPack(buffers), camera, partialTick);
+        drawn = true;
+    }
+
+    /** The lines are solid, the chequers are seen through. */
+    private record ForPack(MultiBufferSource.BufferSource solid) implements SuperRenderTypeBuffer {
+        private static final RenderType LINES = RenderType.entitySolid(ResourceLocation.withDefaultNamespace("textures/misc/white.png"));
+
+        @Override
+        public VertexConsumer getBuffer(RenderType type) {
+            return solid.getBuffer(LINES);
+        }
+
+        @Override
+        public VertexConsumer getEarlyBuffer(RenderType type) {
+            return solid.getBuffer(LINES);
+        }
+
+        @Override
+        public VertexConsumer getLateBuffer(RenderType type) {
+            return SeeThrough.checkered();
+        }
+
+        @Override
+        public void draw() {}
+
+        @Override
+        public void draw(RenderType type) {}
+    }
+
     @Override
     public void render(PoseStack ms, SuperRenderTypeBuffer buffer, Vec3 camera, float partialTick) {
+        if (!drawn) {
+            renderAll(ms, buffer, camera, partialTick);
+        }
+        drawn = false;
+    }
+
+    private void renderAll(PoseStack ms, SuperRenderTypeBuffer buffer, Vec3 camera, float partialTick) {
         float dt = clock.step();
         for (Iterator<Thin> i = thin.values().iterator(); i.hasNext(); ) {
             Thin t = i.next();

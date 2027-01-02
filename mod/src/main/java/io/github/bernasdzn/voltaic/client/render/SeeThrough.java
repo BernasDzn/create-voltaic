@@ -18,10 +18,18 @@
 package io.github.bernasdzn.voltaic.client.render;
 
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.simibubi.create.AllSpecialTextures;
 import io.github.bernasdzn.voltaic.client.render.board.BoardRenderTypes;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * What block entities draw of glass and light while a shader pack is on. Packs take all that is drawn with the block
@@ -42,7 +50,10 @@ public final class SeeThrough {
         }
         if (later == null) {
             var fixed = new Object2ObjectLinkedOpenHashMap<RenderType, ByteBufferBuilder>();
-            for (RenderType type : BoardRenderTypes.seeThrough()) {
+            // each must be named here: one that isn't is drawn as soon as the next comes, which is too early
+            List<RenderType> types = new ArrayList<>(BoardRenderTypes.seeThrough());
+            Collections.addAll(types, RenderType.translucent(), Marks.PAINT, Marks.CHECKERED);
+            for (RenderType type : types) {
                 fixed.put(type, new ByteBufferBuilder(type.bufferSize()));
             }
             later = MultiBufferSource.immediateWithBuffers(fixed, new ByteBufferBuilder(1 << 16));
@@ -53,6 +64,32 @@ public final class SeeThrough {
     /** Whether a shader pack is drawing the world, and isn't yet at what is seen through. */
     public static boolean waiting() {
         return waiting;
+    }
+
+    /** What marks things for the player: paint of any colour, seen through as far as its colour is. */
+    public static VertexConsumer paint() {
+        return buffers(null).getBuffer(Marks.PAINT);
+    }
+
+    /** The same, with the chequers of Create's outlines. */
+    public static VertexConsumer checkered() {
+        return buffers(null).getBuffer(Marks.CHECKERED);
+    }
+
+    private static final class Marks extends RenderType {
+        static final RenderType PAINT = mark("voltaic_mark", ResourceLocation.withDefaultNamespace("textures/misc/white.png")),
+            CHECKERED = mark("voltaic_mark_checkered", AllSpecialTextures.CUTOUT_CHECKERED.getLocation());
+
+        private static RenderType mark(String name, ResourceLocation texture) {
+            return create(name, DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 1 << 12, false, true,
+                CompositeState.builder().setLightmapState(LIGHTMAP).setShaderState(RENDERTYPE_TRANSLUCENT_SHADER)
+                    .setTextureState(new TextureStateShard(texture, false, false)).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE).createCompositeState(false));
+        }
+
+        private Marks() {
+            super("", DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 0, false, false, () -> {}, () -> {});
+        }
     }
 
     /** A shader pack begins to draw the world. */

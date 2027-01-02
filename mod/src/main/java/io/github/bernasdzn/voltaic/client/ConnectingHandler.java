@@ -18,6 +18,7 @@
 package io.github.bernasdzn.voltaic.client;
 
 import com.simibubi.create.content.equipment.blueprint.BlueprintOverlayRenderer;
+import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.client.HintPanel.Line;
 import io.github.bernasdzn.voltaic.content.telephone.TelephoneBlock;
@@ -39,6 +40,7 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -106,6 +108,11 @@ public final class ConnectingHandler {
 
     /** The use key is still down from a click that was dealt with. */
     private static boolean pressed;
+
+    /** The outlines of terminals, while a shader pack draws the world; else Create draws them with its own. */
+    public static void outlinesForPack(PoseStack ms, MultiBufferSource.BufferSource buffers, Vec3 camera, float partialTick) {
+        OUTLINES.renderForPack(ms, buffers, camera, partialTick);
+    }
 
     static void init() {
         NeoForge.EVENT_BUS.addListener(ConnectingHandler::onUse);
