@@ -158,13 +158,7 @@ public final class PartSymbols {
                 }
             }
             case RELAY, RELAY_DPDT -> s.relay(k == Kind.RELAY ? 1 : 2, a > 0.5, failed);
-            case REDSTONE_RELAY -> {
-                boolean closed = live != null && live.redstone();
-                s.leads(3);
-                int[] m = s.mid();
-                s.blade(closed);
-                s.box(m[0] - s.vy * 3, m[1] + s.vx * 3, 2, 1, REDSTONE);
-            }
+            case REDSTONE_RELAY -> s.reed(live != null && live.redstone());
             case VOLTMETER, AMMETER -> {
                 s.leads(5);
                 int[] m = s.mid();
@@ -665,6 +659,17 @@ public final class PartSymbols {
         return sb.toString();
     }
 
+    /** The case of a part that has one, drawn before the pads of its leads, which lie inside it. */
+    static void drawCase(GuiGraphics g, Part p, int x0, int y0, int cell) {
+        double out = 5;
+        switch (p.kind()) {
+            case RELAY, RELAY_DPDT -> new Sym(g, p, x0, y0, cell, (i, j) -> LEAD)
+                .housing(-cell - out, -cell - out, cell * (p.kind() == Kind.RELAY ? 1 : 2) + out, cell + out);
+            case REDSTONE_RELAY -> new Sym(g, p, x0, y0, cell, (i, j) -> LEAD).housing(-out, -7, cell + out, out);
+            default -> {}
+        }
+    }
+
     private static final int[] LED_COLOURS = {0xFFE03028, 0xFFF0C828, 0xFF40D850, 0xFF3C7CF0, 0xFFF4F6FA};
 
     /** The colour of an LED whose value is {@code value}, 1 to 5. */
@@ -903,21 +908,75 @@ public final class PartSymbols {
             }
         }
 
-        /** A coil box down the left, a blade from COM to NO or NC for each pole. */
+        /** A case from ({@code a0}, {@code b0}) to ({@code a1}, {@code b1}), along and across; the copper below shows through. */
+        void housing(double a0, double b0, double a1, double b1) {
+            double[] u = from(a0, b0), v = from(a1, b1);
+            int x = (int) Math.round(Math.min(u[0], v[0])), y = (int) Math.round(Math.min(u[1], v[1]));
+            int x2 = (int) Math.round(Math.max(u[0], v[0])) + 1, y2 = (int) Math.round(Math.max(u[1], v[1])) + 1;
+            g.fill(x + 1, y + 1, x2 - 1, y2 - 1, 0xB0202428);
+            g.renderOutline(x, y, x2 - x, y2 - y, EDGE);
+        }
+
+        /**
+         * A relay as it is in circuit diagrams: the coil between + and -, and for each pole a blade
+         * hinged at the end of COM's lead that lies on the contact of NC, or of NO while the coil pulls.
+         */
         void relay(int poles, boolean energised, boolean failed) {
             int[][] t = p.terminals();
-            int[] c = at(p.x(), p.y());
-            int[] c1 = at(t[0][0], t[0][1]), c2 = at(t[1][0], t[1][1]);
-            int kx = (c1[0] + c2[0]) / 2, ky = (c1[1] + c2[1]) / 2;
-            line(c1[0], c1[1], c2[0], c2[1], pointColor.applyAsInt(t[0][0], t[0][1]));
-            g.fill(kx - 3, ky - 3, kx + 4, ky + 4, failed ? BAD : COIL);
-            for (int pole = 0; pole < poles; pole++) {
-                int[] com = at(t[2 + 3 * pole][0], t[2 + 3 * pole][1]);
-                int[] to = at(t[(energised ? 3 : 4) + 3 * pole][0], t[(energised ? 3 : 4) + 3 * pole][1]);
-                line(com[0], com[1], (com[0] + to[0] * 3) / 4, (com[1] + to[1] * 3) / 4, EDGE);
+            double c1 = cell, side = energised ? 1 : -1;
+            // the coil: its two leads, and the turns on their former
+            stroke(pointColor.applyAsInt(t[0][0], t[0][1]), -c1, -c1, -c1, -6);
+            stroke(pointColor.applyAsInt(t[1][0], t[1][1]), -c1, 6, -c1, c1);
+            int turns = failed ? BAD : energised ? WARM : COIL;
+            for (int b = -5; b <= 5; b += 2) {
+                stroke(turns, -c1 - 3, b + 0.5, -c1 + 3, b - 0.5);
             }
-            // the mechanical link from coil to blades
-            Nib.line(g, kx + 4 * Integer.signum(c[0] - kx), ky + 4 * Integer.signum(c[1] - ky), c[0], c[1], 1, 0xFF8C8A7C);
+            stroke(EDGE, -c1 - 4, -6.5, -c1 + 4, -6.5);
+            stroke(EDGE, -c1 - 4, 6.5, -c1 + 4, 6.5);
+            word("+", -c1 + 6, -c1, 0xFFA8B0B8);
+            word("-", -c1 + 6, c1, 0xFFA8B0B8);
+            if (failed) {
+                double[] m = from(-c1, 0);
+                cross((int) Math.round(m[0]), (int) Math.round(m[1]), EDGE);
+            }
+            // what the armature moves, all the blades together
+            double last = c1 * poles - 6;
+            for (double a = -c1 + 5; a < last; a += 3) {
+                double[] u = from(a, 3 * side), v = from(Math.min(last, a + 1.5), 3 * side);
+                Nib.line(g, u[0], u[1], v[0], v[1], 1, 0xFF8C8A7C);
+            }
+            for (int pole = 0; pole < poles; pole++) {
+                int[] com = t[2 + 3 * pole], no = t[3 + 3 * pole], nc = t[4 + 3 * pole];
+                double at = c1 * (pole + 1), hinge = at - 8.5, stud = at - 3;
+                stroke(pointColor.applyAsInt(com[0], com[1]), at, 0, hinge, 0);
+                stroke(pointColor.applyAsInt(no[0], no[1]), at, c1, stud, 7);
+                stroke(pointColor.applyAsInt(nc[0], nc[1]), at, -c1, stud, -7);
+                for (int e = -1; e <= 1; e += 2) {
+                    double[] q = from(stud, 7 * e);
+                    Nib.disc(g, q[0], q[1], 5, EDGE);
+                }
+                double[] u = from(hinge, 0), v = from(stud, 6 * side);
+                Nib.line(g, u[0], u[1], v[0], v[1], 3, energised ? WARM : EDGE);
+                Nib.disc(g, u[0], u[1], 5, EDGE);
+                word("NC", at - 6.5, -c1, energised ? 0xFFA8B0B8 : 0xFFFFFFFF);
+                word("NO", at - 6.5, c1, energised ? 0xFFFFFFFF : 0xFFA8B0B8);
+            }
+        }
+
+        /** A reed relay: a contact in a case, and beside it the block of redstone that pulls it shut. */
+        void reed(boolean closed) {
+            int[][] t = p.terminals();
+            double c1 = cell, m = c1 / 2;
+            stroke(pointColor.applyAsInt(t[0][0], t[0][1]), 0, 0, m - 3, 0);
+            stroke(pointColor.applyAsInt(t[1][0], t[1][1]), m + 3, 0, c1, 0);
+            double[] u = from(m - 3, 0), v = from(m + 3, closed ? 0 : -2.5), w = from(m + 3, 0), r = from(m, -5);
+            if (closed) {
+                glow((int) Math.round(r[0]), (int) Math.round(r[1]), 3, 0xFFFF3020, 0.8);
+            }
+            box((int) Math.round(r[0]), (int) Math.round(r[1]), 5, 1, closed ? 0xFFFF4030 : REDSTONE);
+            Nib.line(g, u[0], u[1], v[0], v[1], 3, EDGE);
+            Nib.disc(g, u[0], u[1], 5, EDGE);
+            Nib.disc(g, w[0], w[1], 5, EDGE);
         }
 
         /** A switch blade at the middle, flat when closed. */

@@ -792,6 +792,11 @@ public class DraftingTableScreen extends PanelScreen {
             String lead = leadUnder(p, x, y);
             lines.add(Component.literal(PartSymbols.describe(p, index, null, labelKeyOf(p.kind())) + (lead == null ? "" : "  " + lead)));
             colours.add(Ink.CREAM);
+            Component relay = aboutRelay(p, lead, live, index);
+            if (relay != null) {
+                lines.add(relay);
+                colours.add(Ink.DIM);
+            }
             if (live != null && index >= 0 && p.kind() != Kind.LABEL && (live.partFailed(index) || !p.kind().isCell() && !p.kind().isCustom())) {
                 boolean failed = live.partFailed(index);
                 lines.add(failed ? Component.translatable("voltaic.drafting.failed")
@@ -819,6 +824,24 @@ public class DraftingTableScreen extends PanelScreen {
         if (!lines.isEmpty()) {
             beside(lines, colours, bx, by, size, size);
         }
+    }
+
+    /** What a relay's lead is for, or between its leads, how its contacts stand; null for any other part. */
+    @Nullable
+    private static Component aboutRelay(Part p, @Nullable String lead, @Nullable Board live, int index) {
+        if (p.kind() != Kind.RELAY && p.kind() != Kind.RELAY_DPDT) {
+            return null;
+        }
+        if (lead != null) {
+            return Component.translatable("voltaic.drafting.relay." + switch (lead) {
+                case "COM" -> "com";
+                case "NO" -> "no";
+                case "NC" -> "nc";
+                default -> "coil";
+            });
+        }
+        boolean shown = live != null && index >= 0 && !live.partFailed(index);
+        return !shown ? null : Component.translatable(live.lastIndicator(index, 0) > 0.5 ? "voltaic.drafting.relay.pulled" : "voltaic.drafting.relay.rest");
     }
 
     /** The latest note, along the bottom of the sheet. */

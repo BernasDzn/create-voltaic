@@ -146,6 +146,9 @@ public final class BoardPainter {
     /** Every part's symbol, on the pads its leads are soldered to. */
     public void parts() {
         for (Part p : design.parts()) {
+            PartSymbols.drawCase(g, p, x0, y0, cell);
+        }
+        for (Part p : design.parts()) {
             pads(p);
         }
         for (int i = 0; i < design.parts().size(); i++) {
@@ -162,6 +165,7 @@ public final class BoardPainter {
             trace(t[0][0], t[0][1], t[1][0], t[1][1], design.layers() > 1 ? layerColor(p.layer()) : pointColor(p.layer(), t[0][0], t[0][1]));
             return;
         }
+        PartSymbols.drawCase(g, p, x0, y0, cell);
         pads(p);
         symbol(p, index);
     }

@@ -316,7 +316,8 @@ final class Hero extends Prose.Linked {
         over = null;
         String[] names = page.part.leadNames();
         double mx = (lx + hx) / 2.0, my = (ly + hy) / 2.0;
-        double pad = Math.max(5, 3 * k);
+        boolean cased = page.part == Kind.RELAY || page.part == Kind.RELAY_DPDT; // its names go outside the case
+        double pad = Math.max(5, (cased ? 6 : 3) * k);
         // names that would run into each other go in two rows
         boolean crowded = t.length > 8 && Arrays.stream(names).anyMatch(n -> n != null && font().width(n) * 0.5 > cell * k - 2);
         for (int i = 0; i < t.length && i < names.length; i++) {
@@ -325,6 +326,9 @@ final class Hero extends Prose.Linked {
             }
             double px = ox + (t[i][0] + 0.5) * cell * k, py = oy + (t[i][1] + 0.5) * cell * k;
             double dx = t[i][0] - mx, dy = t[i][1] - my;
+            if (cased && dy == 0 && t[i][0] < hx) {
+                continue; // COM in the middle of the case, as the one beside it
+            }
             boolean side = Math.abs(dx) * (hy - ly + 0.5) > Math.abs(dy) * (hx - lx + 0.5);
             int nw = font().width(names[i]);
             float small = t.length > 8 && !side && nw > cell * k - 2 ? 0.5f : 1;
