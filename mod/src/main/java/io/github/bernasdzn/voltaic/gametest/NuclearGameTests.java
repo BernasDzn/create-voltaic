@@ -109,7 +109,7 @@ public class NuclearGameTests {
      * A loop of pipes with a pump, three exchangers under a boiler of 27 tanks with six engines. The rods are drawn until the boiler is at work, with a gauge
      * that tells the heat; then the current of the magnets is cut, and it dies down.
      */
-    @GameTest(template = "machine_hall", batch = "reactor", timeoutTicks = 3000)
+    @GameTest(template = "machine_hall", batch = "reactor", timeoutTicks = 5000)
     public static void aReactorDrivesABoiler(GameTestHelper h) {
         if (RadioGameTests.skip(h, "aReactorDrivesABoiler")) {
             return;
@@ -180,9 +180,10 @@ public class NuclearGameTests {
             if (cut[0] || be.isRemoved()) {
                 return;
             }
-            // somebody at the rods
+            // somebody at the rods: quicker than the drives until there is power, and then no quicker, or the tubes break now and then
             double doubling = v.core().doubling(), rate = doubling > 0 ? Math.log10(2) * 60 / doubling : -1;
-            double step = v.core().watts() > 4e8 ? -0.002 : rate > 2 ? -0.001 : rate < 1 ? 0.003 : 0;
+            double up = v.core().watts() < 1e5 ? 0.003 : 1 / (20 * RodDriveDevice.TRAVEL);
+            double step = v.core().watts() > 4e8 ? -up : rate > 2 ? -up / 3 : rate < 1 ? up : 0;
             for (RodDriveDevice d : drives) {
                 double to = Math.max(0, Math.min(1, d.rod() + step));
                 d.restore(to, to, true, 0.5);
