@@ -20,6 +20,7 @@ package io.github.bernasdzn.voltaic.content.radio;
 import java.util.EnumMap;
 import java.util.Map;
 
+import io.github.bernasdzn.voltaic.util.Placement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -118,37 +119,9 @@ public class AerialInsulatorBlock extends RadioJunctionBlock {
         return point(state.getValue(FACING), 8, EYE * 16, 8);
     }
 
-    /**
-     * A point of the upright model, in pixels, in the block mounted pointing {@code facing}, as the
-     * blockstate draws it: up as authored, down x=180, north x=90, then y=90 per quarter turn
-     * clockwise for east, south and west (as a lightning rod).
-     */
+    /** A point of the upright model, in pixels, in the block mounted pointing {@code facing}. */
     static Vec3 point(Direction facing, double x, double y, double z) {
-        double px = x / 16 - 0.5, py = y / 16 - 0.5, pz = z / 16 - 0.5;
-        Vec3 p = switch (facing) {
-            case UP -> new Vec3(px, py, pz);
-            case DOWN -> new Vec3(px, -py, -pz);
-            // x=90 tips the top to the north: (x, y, z) -> (x, z, -y), then turns about Y
-            default -> {
-                double nx = px, ny = pz, nz = -py;
-                for (int i = 0; i < turns(facing); i++) { // y=90: north -> east
-                    double t = nx;
-                    nx = -nz;
-                    nz = t;
-                }
-                yield new Vec3(nx, ny, nz);
-            }
-        };
-        return p.add(0.5, 0.5, 0.5);
-    }
-
-    private static int turns(Direction facing) {
-        return switch (facing) {
-            case EAST -> 1;
-            case SOUTH -> 2;
-            case WEST -> 3;
-            default -> 0;
-        };
+        return Placement.stood(new Vec3(x / 16, y / 16, z / 16), facing);
     }
 
     private static VoxelShape box(Direction facing, double x1, double y1, double z1, double x2, double y2, double z2) {

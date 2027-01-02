@@ -10,7 +10,7 @@ terminals:
   +: On the box at the back. DC only.
   -: The other post.
 ---
-Its pole face points the way you clicked: against a ceiling it hangs face down. Sneak to turn it round. It holds iron ingots and tools, iron armour and whoever is in it, minecarts, iron golems, anvils and iron blocks. Stone, wood, gold and copper don't feel it.
+Its pole face points the way you clicked: against a ceiling it hangs face down. Sneak to turn it round, and a **wrench** turns it about the side you click. It holds iron ingots and tools, iron armour and whoever is in it, minecarts, iron golems, anvils and iron blocks. Stone, wood, gold and copper don't feel it.
 
 ```rig
 block: src creative_dc_source[face=floor,facing=south] 0 0 1 voltage=120

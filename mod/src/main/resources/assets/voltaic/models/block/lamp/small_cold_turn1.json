@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/lamp/small_cold",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "y": -90
+    }
+  }
+}

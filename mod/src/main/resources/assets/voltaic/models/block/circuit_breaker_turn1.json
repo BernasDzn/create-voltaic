@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/circuit_breaker",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "z": 90
+    }
+  }
+}

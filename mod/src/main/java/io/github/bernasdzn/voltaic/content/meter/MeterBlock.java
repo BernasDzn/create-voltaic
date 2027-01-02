@@ -27,14 +27,11 @@ import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.MeterDevice;
-import io.github.bernasdzn.voltaic.util.Mount;
 import io.github.bernasdzn.voltaic.util.Tunable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.network.chat.Component;
-import java.util.EnumMap;
-import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -63,17 +60,7 @@ public class MeterBlock extends Block implements IBE<MeterBlockEntity>, Electric
     /** Wall (the default, so older saves keep their meters), floor or ceiling. */
     public static final EnumProperty<AttachFace> FACE = BlockStateProperties.ATTACH_FACE;
 
-    private static final Map<AttachFace, Map<Direction, VoxelShape>> SHAPES = new EnumMap<>(AttachFace.class);
-
-    static {
-        for (AttachFace f : AttachFace.values()) {
-            Map<Direction, VoxelShape> m = new EnumMap<>(Direction.class);
-            for (Direction d : Direction.Plane.HORIZONTAL) {
-                m.put(d, Mount.box(0.5, 0.5, 11.5, 15.5, 14, 16, f, d));
-            }
-            SHAPES.put(f, m);
-        }
-    }
+    private static final Placement.ShapeCache SHAPES = new Placement.ShapeCache(Placement.SURFACE, new double[] {0.5, 0.5, 11.5, 15.5, 14, 16});
 
     private final MeterDevice.Kind kind;
 
@@ -137,35 +124,28 @@ public class MeterBlock extends Block implements IBE<MeterBlockEntity>, Electric
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, FACE);
+        builder.add(FACING, FACE, Placement.TURN);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        // hang on the clicked wall, dial facing out; on a floor, dial up and the scale reading
-        // the right way for the player; on a ceiling, dial down, likewise
-        Direction face = context.getClickedFace();
-        Direction look = context.getHorizontalDirection();
-        return switch (face) {
-            case UP -> defaultBlockState().setValue(FACE, AttachFace.FLOOR).setValue(FACING, look.getOpposite());
-            case DOWN -> defaultBlockState().setValue(FACE, AttachFace.CEILING).setValue(FACING, look);
-            default -> defaultBlockState().setValue(FACE, AttachFace.WALL).setValue(FACING, face);
-        };
+        // hang on the clicked wall, dial facing out; on a floor or a ceiling the scale reads the right way for the player
+        return placement().place(defaultBlockState(), context);
     }
 
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
-        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+        return placement().rotate(state, rotation);
     }
 
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        return placement().mirror(state, mirror);
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPES.get(state.getValue(FACE)).get(state.getValue(FACING));
+        return SHAPES.get(state);
     }
 
     @Override
@@ -211,18 +191,16 @@ public class MeterBlock extends Block implements IBE<MeterBlockEntity>, Electric
         if (kind == MeterDevice.Kind.AMMETER) {
             return portAnchor(state, terminal / 2);
         }
-        return Mount.pixel(postX(terminal == 0), 8, 14.5, state.getValue(FACE), state.getValue(FACING));
+        return placement().pixel(state, postX(terminal == 0), 8, 14.5);
     }
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         // binding posts leave the case sideways (art/tools/kit)
-        Direction facing = state.getValue(FACING);
-        AttachFace face = state.getValue(FACE);
         if (kind != MeterDevice.Kind.AMMETER) {
-            return Mount.pixel(8, 8, 14.5, face, facing);
+            return placement().pixel(state, 8, 8, 14.5);
         }
-        return Mount.pixel(postX(port == 0), 8, 14.5, face, facing);
+        return placement().pixel(state, postX(port == 0), 8, 14.5);
     }
 
     private double postX(boolean plus) {

@@ -81,7 +81,7 @@ public class VoltageRegulatorBlock extends Block implements IBE<VoltageRegulator
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, FACE);
+        builder.add(FACING, FACE, Placement.TURN);
     }
 
     @Override

@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/creative_ac_source",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "z": 270
+    }
+  }
+}

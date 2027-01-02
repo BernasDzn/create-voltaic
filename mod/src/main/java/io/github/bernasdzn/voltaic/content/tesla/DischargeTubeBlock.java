@@ -17,6 +17,7 @@
  */
 package io.github.bernasdzn.voltaic.content.tesla;
 
+import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import net.minecraft.core.BlockPos;
@@ -49,7 +50,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * A glass tube of thin gas that wants no wires: near a running Tesla coil it glows by itself, in the hand too. A dye gives
  * its glass a coating that glows in that colour.
  */
-public class DischargeTubeBlock extends Block implements IBE<DischargeTubeBlockEntity> {
+public class DischargeTubeBlock extends Block implements IBE<DischargeTubeBlockEntity>, IWrenchable {
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.AXIS;
     public static final EnumProperty<DyeColor> COLOUR = EnumProperty.create("colour", DyeColor.class);
     /** How bright it is: twice this is its light level. */
@@ -74,6 +75,18 @@ public class DischargeTubeBlock extends Block implements IBE<DischargeTubeBlockE
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
         return RotatedPillarBlock.rotatePillar(state, rotation);
+    }
+
+    /** The wrench turns it about the clicked side; clicked on an end it tips over. */
+    @Override
+    public BlockState getRotatedBlockState(BlockState state, Direction clicked) {
+        Direction.Axis axis = state.getValue(AXIS);
+        for (Direction.Axis next : Direction.Axis.values()) {
+            if (next != axis && next != clicked.getAxis()) {
+                return state.setValue(AXIS, next);
+            }
+        }
+        return state;
     }
 
     @Override

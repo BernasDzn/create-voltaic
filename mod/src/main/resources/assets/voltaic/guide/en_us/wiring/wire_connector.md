@@ -9,7 +9,7 @@ terminals:
   +: One groove. Every wire on it is joined.
   -: The other groove, apart from the first, so one insulator carries a whole pair.
 ---
-Put it on any solid face; it stands out from it, and falls off if the block behind goes.
+Put it on any solid face; it stands out from it, and falls off if the block behind goes. A **wrench** turns its two grooves a quarter, so that they lie across the line.
 
 For a long line, plant poles up to 24 blocks apart and run + to + and − to − from one to the next. For a branch, just add another wire on the same groove.
 

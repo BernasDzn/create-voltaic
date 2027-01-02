@@ -57,7 +57,7 @@ public class ReactorGaugeBlock extends Block implements PlacedBlock, IBE<Reactor
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(Placement.HORIZONTAL_FACING, Placement.FACE);
+        builder.add(Placement.HORIZONTAL_FACING, Placement.FACE, Placement.TURN);
     }
 
     @Override
@@ -77,7 +77,7 @@ public class ReactorGaugeBlock extends Block implements PlacedBlock, IBE<Reactor
 
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
-        return state.rotate(mirror.getRotation(Placement.SURFACE.facing(state)));
+        return Placement.SURFACE.mirror(state, mirror);
     }
 
     @Override

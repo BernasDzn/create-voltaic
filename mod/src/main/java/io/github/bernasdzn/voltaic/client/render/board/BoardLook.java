@@ -202,7 +202,6 @@ public final class BoardLook {
 
     /** The turn from the model of a board lying on the floor to one standing as {@code state} does, about the block's middle. */
     public static Matrix4f turn(BlockState state) {
-        return new Matrix4f().translation(0.5f, 0.5f, 0.5f).rotateY(Placement.SURFACE_FLAT.yRotRadians(state))
-            .rotateX(Placement.SURFACE_FLAT.xRotRadians(state)).translate(-0.5f, -0.5f, -0.5f);
+        return new Matrix4f().translation(0.5f, 0.5f, 0.5f).rotate(Placement.SURFACE_FLAT.rotation(state)).translate(-0.5f, -0.5f, -0.5f);
     }
 }

@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/outstation/box_lit",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "z": 180
+    }
+  }
+}

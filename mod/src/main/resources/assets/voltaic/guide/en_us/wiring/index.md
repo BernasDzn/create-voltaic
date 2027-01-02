@@ -14,6 +14,7 @@ Each wire is **one conductor** between two terminals. A circuit is a loop, so ev
 - **Sources and loads** have **+** and **−**. Machines with two circuits have two pairs.
 - **Inline devices** (switches, fuses, breakers, the ammeter, the resistor bank) have **line** and **load**. They go *into one wire*, normally the + one.
 - A terminal takes any number of wires, and everything on one terminal is joined.
+- Create's **wrench** turns what you have put down, and its wires stay on their terminals. What hangs on a wall, a lamp and a wire connector turn on the spot, a quarter for each click, so their terminals can face the way the wires run. Sneak-click picks a block up.
 
 ```rig
 block: bat lead_acid_battery[facing=south] 0 0 0 charge=80

@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/lifting_magnet_burnt",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "y": -270
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/voltage_regulator",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "z": 180
+    }
+  }
+}

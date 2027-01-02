@@ -25,6 +25,8 @@ import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.LampDevice;
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -35,8 +37,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
-import java.util.EnumMap;
-import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -56,14 +56,13 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * A lamp socket on a rose, under a wire guard, that takes a {@link LampBulb light bulb}. It is a
  * plain two-terminal load: one wire goes to the red (+) post and one to the black (-) post. It
  * mounts on a ceiling (hanging), a floor (standing) or a wall (bracket); {@link #FACING} is the
- * way the bulb points, away from the mounting surface.
+ * way the bulb points, away from the mounting surface. The wrench turns its posts round the bulb.
  *
  * <p>Right-click with a bulb to screw it in (the old one comes out); an empty hand takes the bulb
  * out. The bulb's filament is simulated (see {@link LampDevice}): its light level follows the
@@ -73,24 +72,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <p>Lamps from before bulbs were separate items load with a 120 V 60 W bulb, which is what
  * they had built in.
  */
-public class LampBlock extends Block implements IBE<LampBlockEntity>, ElectricalBlock {
+public class LampBlock extends Block implements IBE<LampBlockEntity>, ElectricalBlock, PlacedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     public static final IntegerProperty LIGHT = IntegerProperty.create("light", 0, 15);
     public static final EnumProperty<LampBulb> BULB = EnumProperty.create("bulb", LampBulb.class);
     public static final EnumProperty<Filament> FILAMENT = EnumProperty.create("filament", Filament.class);
 
-    /** Terminal posts in the hanging model's pixels: + (red) at low x, - (black) at high x. */
-    private static final Vec3 POST_POS = new Vec3(3.5, 12, 8);
-    private static final Vec3 POST_NEG = new Vec3(12.5, 12, 8);
-    private static final Vec3 PORT_MID = new Vec3(8, 12, 8);
-
-    private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
-
-    static {
-        for (Direction d : Direction.values()) {
-            SHAPES.put(d, Shapes.or(shape(d, 2, 12, 2, 14, 16, 14), shape(d, 3, 3, 3, 13, 12, 13)));
-        }
-    }
+    private static final Placement.ShapeCache SHAPES = new Placement.ShapeCache(Placement.HANGING,
+        new double[] {2, 12, 2, 14, 16, 14}, new double[] {3, 3, 3, 13, 12, 13});
 
     public LampBlock(Properties properties) {
         super(properties);
@@ -102,13 +91,13 @@ public class LampBlock extends Block implements IBE<LampBlockEntity>, Electrical
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, LIGHT, BULB, FILAMENT);
+        builder.add(FACING, Placement.TURN, LIGHT, BULB, FILAMENT);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         // a new socket comes empty: screw in a bulb rated for the supply
-        BlockState state = defaultBlockState().setValue(FACING, context.getClickedFace()).setValue(BULB, LampBulb.NONE);
+        BlockState state = placement().place(defaultBlockState(), context).setValue(BULB, LampBulb.NONE);
         return canSurvive(state, context.getLevel(), context.getClickedPos()) ? state : null;
     }
 
@@ -200,17 +189,17 @@ public class LampBlock extends Block implements IBE<LampBlockEntity>, Electrical
 
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
-        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+        return placement().rotate(state, rotation);
     }
 
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        return placement().mirror(state, mirror);
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPES.get(state.getValue(FACING));
+        return SHAPES.get(state);
     }
 
     @Override
@@ -238,7 +227,7 @@ public class LampBlock extends Block implements IBE<LampBlockEntity>, Electrical
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        return orient(PORT_MID, state.getValue(FACING));
+        return placement().pixel(state, 8, 12, 8);
     }
 
     @Override
@@ -248,44 +237,12 @@ public class LampBlock extends Block implements IBE<LampBlockEntity>, Electrical
 
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
-        return orient(terminal % 2 == 1 ? POST_NEG : POST_POS, state.getValue(FACING));
+        return placement().pixel(state, terminal % 2 == 1 ? 12.5 : 3.5, 12, 8);
     }
 
-    /**
-     * Maps a point in the hanging (FACING = DOWN) model, in pixels, to block units for
-     * {@code facing}, matching the blockstate rotations: UP is x=180, SOUTH x=90, WEST
-     * x=90 y=90, NORTH x=90 y=180, EAST x=90 y=270.
-     */
-    public static Vec3 orient(Vec3 px, Direction facing) {
-        double x = px.x / 16 - 0.5, y = px.y / 16 - 0.5, z = px.z / 16 - 0.5;
-        if (facing == Direction.UP) {
-            y = -y;
-            z = -z;
-        } else if (facing.getAxis().isHorizontal()) {
-            double ny = z, nz = -y; // x=90
-            y = ny;
-            z = nz;
-            int turns = switch (facing) {
-                case WEST -> 1;
-                case NORTH -> 2;
-                case EAST -> 3;
-                default -> 0;
-            };
-            for (int i = 0; i < turns; i++) { // y=90 each: north -> east
-                double nx = -z;
-                z = x;
-                x = nx;
-            }
-        }
-        return new Vec3(x + 0.5, y + 0.5, z + 0.5);
-    }
-
-    private static VoxelShape shape(Direction facing, double x1, double y1, double z1, double x2, double y2,
-                                    double z2) {
-        Vec3 a = orient(new Vec3(x1, y1, z1), facing);
-        Vec3 b = orient(new Vec3(x2, y2, z2), facing);
-        return Shapes.box(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.min(a.z, b.z),
-            Math.max(a.x, b.x), Math.max(a.y, b.y), Math.max(a.z, b.z));
+    @Override
+    public Placement placement() {
+        return Placement.HANGING;
     }
 
     @Override

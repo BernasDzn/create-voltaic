@@ -80,7 +80,7 @@ public class CreativeSourceBlock extends Block implements IBE<CreativeSourceBloc
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(Placement.FACE, Placement.HORIZONTAL_FACING);
+        builder.add(Placement.FACE, Placement.HORIZONTAL_FACING, Placement.TURN);
     }
 
     @Override

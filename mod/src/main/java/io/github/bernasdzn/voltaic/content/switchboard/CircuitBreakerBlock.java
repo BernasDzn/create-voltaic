@@ -89,7 +89,7 @@ public class CircuitBreakerBlock extends Block implements IBE<CircuitBreakerBloc
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, FACE, OPEN, TRIPPED, POWERED);
+        builder.add(FACING, FACE, OPEN, TRIPPED, POWERED, Placement.TURN);
     }
 
     @Override

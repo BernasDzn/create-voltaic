@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/ammeter",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "z": 90
+    }
+  }
+}

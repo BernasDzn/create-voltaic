@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/circuit_board",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "y": -270
+    }
+  }
+}

@@ -1,18 +1,63 @@
 {
   "variants": {
-    "face=wall,facing=north": {
+    "face=wall,facing=north,turn=0": {
       "model": "voltaic:block/frequency_meter"
     },
-    "face=wall,facing=east": {
+    "face=wall,facing=north,turn=1": {
+      "model": "voltaic:block/frequency_meter_turn1"
+    },
+    "face=wall,facing=north,turn=2": {
+      "model": "voltaic:block/frequency_meter_turn2"
+    },
+    "face=wall,facing=north,turn=3": {
+      "model": "voltaic:block/frequency_meter_turn3"
+    },
+    "face=wall,facing=east,turn=0": {
       "model": "voltaic:block/frequency_meter",
       "y": 90
     },
-    "face=wall,facing=south": {
+    "face=wall,facing=east,turn=1": {
+      "model": "voltaic:block/frequency_meter_turn1",
+      "y": 90
+    },
+    "face=wall,facing=east,turn=2": {
+      "model": "voltaic:block/frequency_meter_turn2",
+      "y": 90
+    },
+    "face=wall,facing=east,turn=3": {
+      "model": "voltaic:block/frequency_meter_turn3",
+      "y": 90
+    },
+    "face=wall,facing=south,turn=0": {
       "model": "voltaic:block/frequency_meter",
       "y": 180
     },
-    "face=wall,facing=west": {
+    "face=wall,facing=south,turn=1": {
+      "model": "voltaic:block/frequency_meter_turn1",
+      "y": 180
+    },
+    "face=wall,facing=south,turn=2": {
+      "model": "voltaic:block/frequency_meter_turn2",
+      "y": 180
+    },
+    "face=wall,facing=south,turn=3": {
+      "model": "voltaic:block/frequency_meter_turn3",
+      "y": 180
+    },
+    "face=wall,facing=west,turn=0": {
       "model": "voltaic:block/frequency_meter",
+      "y": 270
+    },
+    "face=wall,facing=west,turn=1": {
+      "model": "voltaic:block/frequency_meter_turn1",
+      "y": 270
+    },
+    "face=wall,facing=west,turn=2": {
+      "model": "voltaic:block/frequency_meter_turn2",
+      "y": 270
+    },
+    "face=wall,facing=west,turn=3": {
+      "model": "voltaic:block/frequency_meter_turn3",
       "y": 270
     },
     "face=floor,facing=north": {

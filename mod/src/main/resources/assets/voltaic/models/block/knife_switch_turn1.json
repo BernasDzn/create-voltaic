@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/knife_switch",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "y": -90
+    }
+  }
+}

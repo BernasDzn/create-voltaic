@@ -85,7 +85,7 @@ public class EarthLeakageBreakerBlock extends Block implements IBE<EarthLeakageB
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, FACE, OPEN, TRIPPED);
+        builder.add(FACING, FACE, OPEN, TRIPPED, Placement.TURN);
     }
 
     @Override

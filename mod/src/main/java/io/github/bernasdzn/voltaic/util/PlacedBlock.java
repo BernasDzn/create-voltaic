@@ -34,7 +34,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public interface PlacedBlock extends IWrenchable {
     Placement placement();
 
-    /** A click that wouldn't change anything (a wall-mounted block) does nothing, without a sound. */
+    /** A click that wouldn't change anything (an upright block on a wall) does nothing, without a sound. */
     @Override
     default InteractionResult onWrenched(BlockState state, UseOnContext context) {
         if (getRotatedBlockState(state, context.getClickedFace()) == state) {

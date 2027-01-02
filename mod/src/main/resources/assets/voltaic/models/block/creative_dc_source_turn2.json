@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/creative_dc_source",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "z": 180
+    }
+  }
+}

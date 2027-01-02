@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/led_pilot_light_red",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "z": 90
+    }
+  }
+}

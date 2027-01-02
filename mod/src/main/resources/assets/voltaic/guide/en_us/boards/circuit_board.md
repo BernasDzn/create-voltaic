@@ -7,7 +7,7 @@ summary: A finished card. Lay it on a floor, wall or ceiling and it runs.
 tags: card, pcb, board, post, pins, supply, burnt
 see: boards/drafting_table, create/redstone, bench/rom_editor
 ---
-**Right-click** a surface with the card. It lies the way you drew it, with its top row on the far edge. The wrench turns one on a floor or ceiling; sneak-wrench picks it up as it was.
+**Right-click** a surface with the card. It lies the way you drew it, with its top row on the far edge. The wrench turns it a quarter, on a wall too; sneak-wrench picks it up as it was.
 
 Each pin stands up as a post, capped red for VCC, black for GND, blue for IN and yellow for OUT. Hold a spool to see their names.
 

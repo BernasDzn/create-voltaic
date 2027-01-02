@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/creative_three_phase_source",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "z": 270
+    }
+  }
+}

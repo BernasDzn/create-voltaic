@@ -1,7 +1,16 @@
 {
   "variants": {
-    "face=wall,facing=north,powered=false": {
+    "face=wall,facing=north,powered=false,turn=0": {
       "model": "voltaic:block/relay"
+    },
+    "face=wall,facing=north,powered=false,turn=1": {
+      "model": "voltaic:block/relay_turn1"
+    },
+    "face=wall,facing=north,powered=false,turn=2": {
+      "model": "voltaic:block/relay_turn2"
+    },
+    "face=wall,facing=north,powered=false,turn=3": {
+      "model": "voltaic:block/relay_turn3"
     },
     "face=floor,facing=north,powered=false": {
       "model": "voltaic:block/relay",
@@ -11,8 +20,17 @@
       "model": "voltaic:block/relay",
       "x": 90
     },
-    "face=wall,facing=north,powered=true": {
+    "face=wall,facing=north,powered=true,turn=0": {
       "model": "voltaic:block/relay_on"
+    },
+    "face=wall,facing=north,powered=true,turn=1": {
+      "model": "voltaic:block/relay_on_turn1"
+    },
+    "face=wall,facing=north,powered=true,turn=2": {
+      "model": "voltaic:block/relay_on_turn2"
+    },
+    "face=wall,facing=north,powered=true,turn=3": {
+      "model": "voltaic:block/relay_on_turn3"
     },
     "face=floor,facing=north,powered=true": {
       "model": "voltaic:block/relay_on",
@@ -22,8 +40,20 @@
       "model": "voltaic:block/relay_on",
       "x": 90
     },
-    "face=wall,facing=east,powered=false": {
+    "face=wall,facing=east,powered=false,turn=0": {
       "model": "voltaic:block/relay",
+      "y": 90
+    },
+    "face=wall,facing=east,powered=false,turn=1": {
+      "model": "voltaic:block/relay_turn1",
+      "y": 90
+    },
+    "face=wall,facing=east,powered=false,turn=2": {
+      "model": "voltaic:block/relay_turn2",
+      "y": 90
+    },
+    "face=wall,facing=east,powered=false,turn=3": {
+      "model": "voltaic:block/relay_turn3",
       "y": 90
     },
     "face=floor,facing=east,powered=false": {
@@ -36,8 +66,20 @@
       "y": 90,
       "x": 90
     },
-    "face=wall,facing=east,powered=true": {
+    "face=wall,facing=east,powered=true,turn=0": {
       "model": "voltaic:block/relay_on",
+      "y": 90
+    },
+    "face=wall,facing=east,powered=true,turn=1": {
+      "model": "voltaic:block/relay_on_turn1",
+      "y": 90
+    },
+    "face=wall,facing=east,powered=true,turn=2": {
+      "model": "voltaic:block/relay_on_turn2",
+      "y": 90
+    },
+    "face=wall,facing=east,powered=true,turn=3": {
+      "model": "voltaic:block/relay_on_turn3",
       "y": 90
     },
     "face=floor,facing=east,powered=true": {
@@ -50,8 +92,20 @@
       "y": 90,
       "x": 90
     },
-    "face=wall,facing=south,powered=false": {
+    "face=wall,facing=south,powered=false,turn=0": {
       "model": "voltaic:block/relay",
+      "y": 180
+    },
+    "face=wall,facing=south,powered=false,turn=1": {
+      "model": "voltaic:block/relay_turn1",
+      "y": 180
+    },
+    "face=wall,facing=south,powered=false,turn=2": {
+      "model": "voltaic:block/relay_turn2",
+      "y": 180
+    },
+    "face=wall,facing=south,powered=false,turn=3": {
+      "model": "voltaic:block/relay_turn3",
       "y": 180
     },
     "face=floor,facing=south,powered=false": {
@@ -64,8 +118,20 @@
       "y": 180,
       "x": 90
     },
-    "face=wall,facing=south,powered=true": {
+    "face=wall,facing=south,powered=true,turn=0": {
       "model": "voltaic:block/relay_on",
+      "y": 180
+    },
+    "face=wall,facing=south,powered=true,turn=1": {
+      "model": "voltaic:block/relay_on_turn1",
+      "y": 180
+    },
+    "face=wall,facing=south,powered=true,turn=2": {
+      "model": "voltaic:block/relay_on_turn2",
+      "y": 180
+    },
+    "face=wall,facing=south,powered=true,turn=3": {
+      "model": "voltaic:block/relay_on_turn3",
       "y": 180
     },
     "face=floor,facing=south,powered=true": {
@@ -78,8 +144,20 @@
       "y": 180,
       "x": 90
     },
-    "face=wall,facing=west,powered=false": {
+    "face=wall,facing=west,powered=false,turn=0": {
       "model": "voltaic:block/relay",
+      "y": 270
+    },
+    "face=wall,facing=west,powered=false,turn=1": {
+      "model": "voltaic:block/relay_turn1",
+      "y": 270
+    },
+    "face=wall,facing=west,powered=false,turn=2": {
+      "model": "voltaic:block/relay_turn2",
+      "y": 270
+    },
+    "face=wall,facing=west,powered=false,turn=3": {
+      "model": "voltaic:block/relay_turn3",
       "y": 270
     },
     "face=floor,facing=west,powered=false": {
@@ -92,8 +170,20 @@
       "y": 270,
       "x": 90
     },
-    "face=wall,facing=west,powered=true": {
+    "face=wall,facing=west,powered=true,turn=0": {
       "model": "voltaic:block/relay_on",
+      "y": 270
+    },
+    "face=wall,facing=west,powered=true,turn=1": {
+      "model": "voltaic:block/relay_on_turn1",
+      "y": 270
+    },
+    "face=wall,facing=west,powered=true,turn=2": {
+      "model": "voltaic:block/relay_on_turn2",
+      "y": 270
+    },
+    "face=wall,facing=west,powered=true,turn=3": {
+      "model": "voltaic:block/relay_on_turn3",
       "y": 270
     },
     "face=floor,facing=west,powered=true": {

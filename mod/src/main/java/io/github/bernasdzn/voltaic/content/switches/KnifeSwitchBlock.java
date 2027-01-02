@@ -76,7 +76,7 @@ public class KnifeSwitchBlock extends Block implements IBE<KnifeSwitchBlockEntit
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, FACE, OPEN);
+        builder.add(FACING, FACE, OPEN, Placement.TURN);
     }
 
     @Override

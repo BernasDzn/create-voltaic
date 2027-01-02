@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/incandescent_lamp",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "y": -270
+    }
+  }
+}

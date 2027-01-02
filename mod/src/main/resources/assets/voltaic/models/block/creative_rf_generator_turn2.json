@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/creative_rf_generator",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "z": 180
+    }
+  }
+}

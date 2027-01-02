@@ -17,17 +17,16 @@
  */
 package io.github.bernasdzn.voltaic.content.magnet;
 
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
 import com.simibubi.create.foundation.block.IBE;
 import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.VoltaicItems;
-import io.github.bernasdzn.voltaic.content.lamp.LampBlock;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.grid.ElectricalTool;
 import io.github.bernasdzn.voltaic.grid.GridBlockEntityHelper;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.LiftingMagnetDevice;
-import java.util.EnumMap;
-import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
@@ -51,7 +50,6 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
@@ -65,7 +63,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *
  * <p>Windings that burn out ({@link #BURNT}) are rewound by sneaking with copper wire.
  */
-public class LiftingMagnetBlock extends Block implements IBE<LiftingMagnetBlockEntity>, ElectricalBlock {
+public class LiftingMagnetBlock extends Block implements IBE<LiftingMagnetBlockEntity>, ElectricalBlock, PlacedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     public static final BooleanProperty BURNT = BooleanProperty.create("burnt");
     public static final BooleanProperty MAGNETIZED = BooleanProperty.create("magnetized");
@@ -83,22 +81,9 @@ public class LiftingMagnetBlock extends Block implements IBE<LiftingMagnetBlockE
         new Vec3(2, 4, 16), new Vec3(6, 4, 16), new Vec3(10, 4, 16), new Vec3(14, 4, 16)};
     private static final Vec3[] FLOOR_PORT_MID = {new Vec3(4, 4, 16), new Vec3(12, 4, 16)};
 
-    private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
-
-    static {
-        for (Direction d : Direction.values()) {
-            if (d == Direction.UP) {
-                SHAPES.put(d, Shapes.or(
-                    Block.box(1, 0, 1, 15, 2, 15), Block.box(1, 7, 1, 15, 16, 15),
-                    Block.box(3, 2, 3, 13, 8, 10), Block.box(1, 2, 10, 15, 6, 14)));
-                continue;
-            }
-            Vec3 a = LampBlock.orient(new Vec3(1, 0, 1), d);
-            Vec3 b = LampBlock.orient(new Vec3(15, 16, 15), d);
-            SHAPES.put(d, Shapes.box(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.min(a.z, b.z),
-                Math.max(a.x, b.x), Math.max(a.y, b.y), Math.max(a.z, b.z)));
-        }
-    }
+    private static final Placement.ShapeCache SHAPES = new Placement.ShapeCache(Placement.MAGNET, new double[] {1, 0, 1, 15, 16, 15});
+    private static final Placement.ShapeCache FLOOR_SHAPES = new Placement.ShapeCache(Placement.MAGNET, new double[] {1, 0, 1, 15, 2, 15}, new double[] {1, 7, 1, 15, 16, 15},
+        new double[] {3, 2, 3, 13, 8, 10}, new double[] {1, 2, 10, 15, 6, 14});
 
     public LiftingMagnetBlock(Properties properties) {
         super(properties);
@@ -108,14 +93,12 @@ public class LiftingMagnetBlock extends Block implements IBE<LiftingMagnetBlockE
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, BURNT, MAGNETIZED);
+        builder.add(FACING, Placement.TURN, BURNT, MAGNETIZED);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        Direction face = context.getClickedFace();
-        return defaultBlockState().setValue(FACING, context.getPlayer() != null && context.getPlayer().isShiftKeyDown()
-            ? face.getOpposite() : face);
+        return placement().place(defaultBlockState(), context);
     }
 
     @Override
@@ -144,17 +127,17 @@ public class LiftingMagnetBlock extends Block implements IBE<LiftingMagnetBlockE
 
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
-        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+        return placement().rotate(state, rotation);
     }
 
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        return placement().mirror(state, mirror);
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPES.get(state.getValue(FACING));
+        return (state.getValue(FACING) == Direction.UP ? FLOOR_SHAPES : SHAPES).get(state);
     }
 
     /**
@@ -198,7 +181,11 @@ public class LiftingMagnetBlock extends Block implements IBE<LiftingMagnetBlockE
     @Override
     public Direction terminalDirection(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, BlockState state, int terminal) {
         // away from the pole face; on the floor, out of the plinth's back
-        return state.getValue(FACING) == Direction.UP ? Direction.SOUTH : state.getValue(FACING).getOpposite();
+        if (state.getValue(FACING) != Direction.UP) {
+            return state.getValue(FACING).getOpposite();
+        }
+        Vec3 back = at(state, new Vec3(8, 8, 16)).subtract(at(state, new Vec3(8, 8, 8)));
+        return Direction.getNearest(back.x, back.y, back.z);
     }
 
     @Override
@@ -208,18 +195,21 @@ public class LiftingMagnetBlock extends Block implements IBE<LiftingMagnetBlockE
 
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
-        if (state.getValue(FACING) == Direction.UP) {
-            return FLOOR_PORT_MID[port & 1].scale(1 / 16.0);
-        }
-        return LampBlock.orient(PORT_MID[port & 1], state.getValue(FACING));
+        return at(state, (state.getValue(FACING) == Direction.UP ? FLOOR_PORT_MID : PORT_MID)[port & 1]);
     }
 
     @Override
     public Vec3 terminalAnchor(BlockState state, int terminal) {
-        if (state.getValue(FACING) == Direction.UP) {
-            return FLOOR_POSTS[terminal & 3].scale(1 / 16.0);
-        }
-        return LampBlock.orient(POSTS[terminal & 3], state.getValue(FACING));
+        return at(state, (state.getValue(FACING) == Direction.UP ? FLOOR_POSTS : POSTS)[terminal & 3]);
+    }
+
+    private static Vec3 at(BlockState state, Vec3 pixel) {
+        return Placement.MAGNET.pixel(state, pixel.x, pixel.y, pixel.z);
+    }
+
+    @Override
+    public Placement placement() {
+        return Placement.MAGNET;
     }
 
     @Override

@@ -1,1692 +1,2314 @@
 {
-  "multipart": [
-    {
-      "when": {
-        "facing": "down"
-      },
-      "apply": {
-        "model": "voltaic:block/incandescent_lamp"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "12v_10w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_cold"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "12v_10w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_cold"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "12v_10w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_dim"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "12v_10w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_dim"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "12v_10w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_lit"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "12v_10w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_lit"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "12v_10w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_burnt"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "12v_10w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_burnt"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_cold"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_cold"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_dim"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_dim"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_lit"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_lit"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_burnt"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_burnt"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_cold"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_cold"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_dim"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_dim"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_lit"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_lit"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_burnt"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_burnt"
-      }
-    },
-    {
-      "when": {
-        "facing": "up"
-      },
-      "apply": {
-        "model": "voltaic:block/incandescent_lamp",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "12v_10w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_cold",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "12v_10w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_cold",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "12v_10w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_dim",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "12v_10w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_dim",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "12v_10w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_lit",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "12v_10w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_lit",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "12v_10w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_burnt",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "12v_10w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_burnt",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_cold",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_cold",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_dim",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_dim",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_lit",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_lit",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_burnt",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_burnt",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_cold",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_cold",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_dim",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_dim",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_lit",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_lit",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_burnt",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_burnt",
-        "x": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south"
-      },
-      "apply": {
-        "model": "voltaic:block/incandescent_lamp",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "12v_10w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_cold",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "12v_10w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_cold",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "12v_10w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_dim",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "12v_10w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_dim",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "12v_10w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_lit",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "12v_10w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_lit",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "12v_10w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_burnt",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "12v_10w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_burnt",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_cold",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_cold",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_dim",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_dim",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_lit",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_lit",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_burnt",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_burnt",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_cold",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_cold",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_dim",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_dim",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_lit",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_lit",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_burnt",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_burnt",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west"
-      },
-      "apply": {
-        "model": "voltaic:block/incandescent_lamp",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "12v_10w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_cold",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "12v_10w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_cold",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "12v_10w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_dim",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "12v_10w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_dim",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "12v_10w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_lit",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "12v_10w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_lit",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "12v_10w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_burnt",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "12v_10w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_burnt",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_cold",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_cold",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_dim",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_dim",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_lit",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_lit",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_burnt",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_burnt",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_cold",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_cold",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_dim",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_dim",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_lit",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_lit",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_burnt",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_burnt",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "north"
-      },
-      "apply": {
-        "model": "voltaic:block/incandescent_lamp",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "12v_10w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_cold",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "12v_10w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_cold",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "12v_10w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_dim",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "12v_10w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_dim",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "12v_10w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_lit",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "12v_10w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_lit",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "12v_10w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_burnt",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "12v_10w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_burnt",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_cold",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_cold",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_dim",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_dim",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_lit",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_lit",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_burnt",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_burnt",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_cold",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_cold",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_dim",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_dim",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_lit",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_lit",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_burnt",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_burnt",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "east"
-      },
-      "apply": {
-        "model": "voltaic:block/incandescent_lamp",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "12v_10w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_cold",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "12v_10w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_cold",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "12v_10w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_dim",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "12v_10w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_dim",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "12v_10w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_lit",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "12v_10w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_lit",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "12v_10w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_filament_burnt",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "12v_10w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_small_glass_burnt",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_cold",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_cold",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_dim",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_dim",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_lit",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_lit",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_filament_burnt",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "120v_60w|240v_60w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_standard_glass_burnt",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_cold",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "cold"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_cold",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_dim",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "dim"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_dim",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_lit",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "lit"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_lit",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_filament_burnt",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "bulb": "120v_100w|240v_100w",
-        "filament": "burnt"
-      },
-      "apply": {
-        "model": "voltaic:block/bulb_large_glass_burnt",
-        "x": 90,
-        "y": 270
-      }
+  "variants": {
+    "facing=down,turn=0,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp"
+    },
+    "facing=up,turn=0,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp",
+      "x": 180
+    },
+    "facing=north,turn=0,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=0,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=0,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp",
+      "x": 90
+    },
+    "facing=west,turn=0,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp",
+      "y": 90
+    },
+    "facing=up,turn=1,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp",
+      "x": 180,
+      "y": 270
+    },
+    "facing=north,turn=1,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=1,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=1,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp_turn1",
+      "x": 90
+    },
+    "facing=west,turn=1,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=2,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp",
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=2,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=2,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp_turn2",
+      "x": 90
+    },
+    "facing=west,turn=2,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=3,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp",
+      "y": 270
+    },
+    "facing=up,turn=3,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp",
+      "x": 180,
+      "y": 90
+    },
+    "facing=north,turn=3,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=3,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=3,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp_turn3",
+      "x": 90
+    },
+    "facing=west,turn=3,bulb=none": {
+      "model": "voltaic:block/incandescent_lamp_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=0,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold"
+    },
+    "facing=up,turn=0,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold",
+      "x": 180
+    },
+    "facing=north,turn=0,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=0,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=0,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold",
+      "x": 90
+    },
+    "facing=west,turn=0,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold",
+      "y": 90
+    },
+    "facing=up,turn=1,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold",
+      "x": 180,
+      "y": 270
+    },
+    "facing=north,turn=1,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=1,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=1,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold_turn1",
+      "x": 90
+    },
+    "facing=west,turn=1,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=2,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold",
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=2,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=2,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold_turn2",
+      "x": 90
+    },
+    "facing=west,turn=2,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=3,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold",
+      "y": 270
+    },
+    "facing=up,turn=3,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold",
+      "x": 180,
+      "y": 90
+    },
+    "facing=north,turn=3,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=3,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=3,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold_turn3",
+      "x": 90
+    },
+    "facing=west,turn=3,bulb=12v_10w,filament=cold": {
+      "model": "voltaic:block/lamp/small_cold_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=0,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim"
+    },
+    "facing=up,turn=0,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim",
+      "x": 180
+    },
+    "facing=north,turn=0,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=0,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=0,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim",
+      "x": 90
+    },
+    "facing=west,turn=0,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim",
+      "y": 90
+    },
+    "facing=up,turn=1,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim",
+      "x": 180,
+      "y": 270
+    },
+    "facing=north,turn=1,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=1,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=1,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim_turn1",
+      "x": 90
+    },
+    "facing=west,turn=1,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=2,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim",
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=2,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=2,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim_turn2",
+      "x": 90
+    },
+    "facing=west,turn=2,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=3,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim",
+      "y": 270
+    },
+    "facing=up,turn=3,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim",
+      "x": 180,
+      "y": 90
+    },
+    "facing=north,turn=3,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=3,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=3,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim_turn3",
+      "x": 90
+    },
+    "facing=west,turn=3,bulb=12v_10w,filament=dim": {
+      "model": "voltaic:block/lamp/small_dim_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=0,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit"
+    },
+    "facing=up,turn=0,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit",
+      "x": 180
+    },
+    "facing=north,turn=0,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=0,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=0,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit",
+      "x": 90
+    },
+    "facing=west,turn=0,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit",
+      "y": 90
+    },
+    "facing=up,turn=1,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit",
+      "x": 180,
+      "y": 270
+    },
+    "facing=north,turn=1,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=1,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=1,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit_turn1",
+      "x": 90
+    },
+    "facing=west,turn=1,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=2,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit",
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=2,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=2,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit_turn2",
+      "x": 90
+    },
+    "facing=west,turn=2,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=3,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit",
+      "y": 270
+    },
+    "facing=up,turn=3,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit",
+      "x": 180,
+      "y": 90
+    },
+    "facing=north,turn=3,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=3,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=3,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit_turn3",
+      "x": 90
+    },
+    "facing=west,turn=3,bulb=12v_10w,filament=lit": {
+      "model": "voltaic:block/lamp/small_lit_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=0,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt"
+    },
+    "facing=up,turn=0,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt",
+      "x": 180
+    },
+    "facing=north,turn=0,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=0,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=0,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt",
+      "x": 90
+    },
+    "facing=west,turn=0,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt",
+      "y": 90
+    },
+    "facing=up,turn=1,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt",
+      "x": 180,
+      "y": 270
+    },
+    "facing=north,turn=1,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=1,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=1,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt_turn1",
+      "x": 90
+    },
+    "facing=west,turn=1,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=2,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt",
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=2,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=2,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt_turn2",
+      "x": 90
+    },
+    "facing=west,turn=2,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=3,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt",
+      "y": 270
+    },
+    "facing=up,turn=3,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt",
+      "x": 180,
+      "y": 90
+    },
+    "facing=north,turn=3,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=3,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=3,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt_turn3",
+      "x": 90
+    },
+    "facing=west,turn=3,bulb=12v_10w,filament=burnt": {
+      "model": "voltaic:block/lamp/small_burnt_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=0,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold"
+    },
+    "facing=down,turn=0,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold"
+    },
+    "facing=up,turn=0,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "x": 180
+    },
+    "facing=up,turn=0,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "x": 180
+    },
+    "facing=north,turn=0,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=0,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=0,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=0,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=0,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "x": 90
+    },
+    "facing=south,turn=0,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "x": 90
+    },
+    "facing=west,turn=0,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=0,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "y": 90
+    },
+    "facing=up,turn=1,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "x": 180,
+      "y": 270
+    },
+    "facing=up,turn=1,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "x": 180,
+      "y": 270
+    },
+    "facing=north,turn=1,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=1,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=1,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=1,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=1,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn1",
+      "x": 90
+    },
+    "facing=south,turn=1,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn1",
+      "x": 90
+    },
+    "facing=west,turn=1,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=1,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=2,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "y": 180
+    },
+    "facing=down,turn=2,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "x": 180,
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=2,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=2,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=2,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn2",
+      "x": 90
+    },
+    "facing=south,turn=2,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn2",
+      "x": 90
+    },
+    "facing=west,turn=2,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=2,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=3,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "y": 270
+    },
+    "facing=down,turn=3,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "y": 270
+    },
+    "facing=up,turn=3,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "x": 180,
+      "y": 90
+    },
+    "facing=up,turn=3,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold",
+      "x": 180,
+      "y": 90
+    },
+    "facing=north,turn=3,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=3,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=3,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=3,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=3,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn3",
+      "x": 90
+    },
+    "facing=south,turn=3,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn3",
+      "x": 90
+    },
+    "facing=west,turn=3,bulb=120v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=3,bulb=240v_60w,filament=cold": {
+      "model": "voltaic:block/lamp/standard_cold_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=0,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim"
+    },
+    "facing=down,turn=0,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim"
+    },
+    "facing=up,turn=0,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "x": 180
+    },
+    "facing=up,turn=0,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "x": 180
+    },
+    "facing=north,turn=0,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=0,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=0,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=0,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=0,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "x": 90
+    },
+    "facing=south,turn=0,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "x": 90
+    },
+    "facing=west,turn=0,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=0,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "y": 90
+    },
+    "facing=up,turn=1,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "x": 180,
+      "y": 270
+    },
+    "facing=up,turn=1,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "x": 180,
+      "y": 270
+    },
+    "facing=north,turn=1,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=1,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=1,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=1,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=1,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn1",
+      "x": 90
+    },
+    "facing=south,turn=1,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn1",
+      "x": 90
+    },
+    "facing=west,turn=1,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=1,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=2,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "y": 180
+    },
+    "facing=down,turn=2,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "x": 180,
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=2,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=2,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=2,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn2",
+      "x": 90
+    },
+    "facing=south,turn=2,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn2",
+      "x": 90
+    },
+    "facing=west,turn=2,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=2,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=3,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "y": 270
+    },
+    "facing=down,turn=3,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "y": 270
+    },
+    "facing=up,turn=3,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "x": 180,
+      "y": 90
+    },
+    "facing=up,turn=3,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim",
+      "x": 180,
+      "y": 90
+    },
+    "facing=north,turn=3,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=3,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=3,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=3,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=3,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn3",
+      "x": 90
+    },
+    "facing=south,turn=3,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn3",
+      "x": 90
+    },
+    "facing=west,turn=3,bulb=120v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=3,bulb=240v_60w,filament=dim": {
+      "model": "voltaic:block/lamp/standard_dim_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=0,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit"
+    },
+    "facing=down,turn=0,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit"
+    },
+    "facing=up,turn=0,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "x": 180
+    },
+    "facing=up,turn=0,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "x": 180
+    },
+    "facing=north,turn=0,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=0,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=0,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=0,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=0,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "x": 90
+    },
+    "facing=south,turn=0,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "x": 90
+    },
+    "facing=west,turn=0,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=0,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "y": 90
+    },
+    "facing=up,turn=1,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "x": 180,
+      "y": 270
+    },
+    "facing=up,turn=1,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "x": 180,
+      "y": 270
+    },
+    "facing=north,turn=1,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=1,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=1,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=1,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=1,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn1",
+      "x": 90
+    },
+    "facing=south,turn=1,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn1",
+      "x": 90
+    },
+    "facing=west,turn=1,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=1,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=2,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "y": 180
+    },
+    "facing=down,turn=2,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "x": 180,
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=2,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=2,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=2,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn2",
+      "x": 90
+    },
+    "facing=south,turn=2,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn2",
+      "x": 90
+    },
+    "facing=west,turn=2,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=2,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=3,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "y": 270
+    },
+    "facing=down,turn=3,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "y": 270
+    },
+    "facing=up,turn=3,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "x": 180,
+      "y": 90
+    },
+    "facing=up,turn=3,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit",
+      "x": 180,
+      "y": 90
+    },
+    "facing=north,turn=3,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=3,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=3,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=3,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=3,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn3",
+      "x": 90
+    },
+    "facing=south,turn=3,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn3",
+      "x": 90
+    },
+    "facing=west,turn=3,bulb=120v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=3,bulb=240v_60w,filament=lit": {
+      "model": "voltaic:block/lamp/standard_lit_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=0,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt"
+    },
+    "facing=down,turn=0,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt"
+    },
+    "facing=up,turn=0,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "x": 180
+    },
+    "facing=up,turn=0,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "x": 180
+    },
+    "facing=north,turn=0,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=0,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=0,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=0,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=0,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "x": 90
+    },
+    "facing=south,turn=0,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "x": 90
+    },
+    "facing=west,turn=0,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=0,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "y": 90
+    },
+    "facing=up,turn=1,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "x": 180,
+      "y": 270
+    },
+    "facing=up,turn=1,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "x": 180,
+      "y": 270
+    },
+    "facing=north,turn=1,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=1,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=1,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=1,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=1,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn1",
+      "x": 90
+    },
+    "facing=south,turn=1,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn1",
+      "x": 90
+    },
+    "facing=west,turn=1,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=1,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=2,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "y": 180
+    },
+    "facing=down,turn=2,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "x": 180,
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=2,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=2,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=2,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn2",
+      "x": 90
+    },
+    "facing=south,turn=2,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn2",
+      "x": 90
+    },
+    "facing=west,turn=2,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=2,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=3,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "y": 270
+    },
+    "facing=down,turn=3,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "y": 270
+    },
+    "facing=up,turn=3,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "x": 180,
+      "y": 90
+    },
+    "facing=up,turn=3,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt",
+      "x": 180,
+      "y": 90
+    },
+    "facing=north,turn=3,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=3,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=3,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=3,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=3,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn3",
+      "x": 90
+    },
+    "facing=south,turn=3,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn3",
+      "x": 90
+    },
+    "facing=west,turn=3,bulb=120v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=3,bulb=240v_60w,filament=burnt": {
+      "model": "voltaic:block/lamp/standard_burnt_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=0,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold"
+    },
+    "facing=down,turn=0,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold"
+    },
+    "facing=up,turn=0,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "x": 180
+    },
+    "facing=up,turn=0,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "x": 180
+    },
+    "facing=north,turn=0,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=0,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=0,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=0,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=0,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "x": 90
+    },
+    "facing=south,turn=0,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "x": 90
+    },
+    "facing=west,turn=0,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=0,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "y": 90
+    },
+    "facing=up,turn=1,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "x": 180,
+      "y": 270
+    },
+    "facing=up,turn=1,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "x": 180,
+      "y": 270
+    },
+    "facing=north,turn=1,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=1,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=1,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=1,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=1,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn1",
+      "x": 90
+    },
+    "facing=south,turn=1,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn1",
+      "x": 90
+    },
+    "facing=west,turn=1,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=1,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=2,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "y": 180
+    },
+    "facing=down,turn=2,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "x": 180,
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=2,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=2,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=2,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn2",
+      "x": 90
+    },
+    "facing=south,turn=2,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn2",
+      "x": 90
+    },
+    "facing=west,turn=2,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=2,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=3,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "y": 270
+    },
+    "facing=down,turn=3,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "y": 270
+    },
+    "facing=up,turn=3,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "x": 180,
+      "y": 90
+    },
+    "facing=up,turn=3,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold",
+      "x": 180,
+      "y": 90
+    },
+    "facing=north,turn=3,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=3,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=3,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=3,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=3,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn3",
+      "x": 90
+    },
+    "facing=south,turn=3,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn3",
+      "x": 90
+    },
+    "facing=west,turn=3,bulb=120v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=3,bulb=240v_100w,filament=cold": {
+      "model": "voltaic:block/lamp/large_cold_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=0,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim"
+    },
+    "facing=down,turn=0,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim"
+    },
+    "facing=up,turn=0,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "x": 180
+    },
+    "facing=up,turn=0,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "x": 180
+    },
+    "facing=north,turn=0,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=0,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=0,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=0,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=0,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "x": 90
+    },
+    "facing=south,turn=0,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "x": 90
+    },
+    "facing=west,turn=0,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=0,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "y": 90
+    },
+    "facing=up,turn=1,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "x": 180,
+      "y": 270
+    },
+    "facing=up,turn=1,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "x": 180,
+      "y": 270
+    },
+    "facing=north,turn=1,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=1,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=1,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=1,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=1,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn1",
+      "x": 90
+    },
+    "facing=south,turn=1,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn1",
+      "x": 90
+    },
+    "facing=west,turn=1,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=1,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=2,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "y": 180
+    },
+    "facing=down,turn=2,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "x": 180,
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=2,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=2,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=2,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn2",
+      "x": 90
+    },
+    "facing=south,turn=2,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn2",
+      "x": 90
+    },
+    "facing=west,turn=2,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=2,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=3,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "y": 270
+    },
+    "facing=down,turn=3,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "y": 270
+    },
+    "facing=up,turn=3,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "x": 180,
+      "y": 90
+    },
+    "facing=up,turn=3,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim",
+      "x": 180,
+      "y": 90
+    },
+    "facing=north,turn=3,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=3,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=3,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=3,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=3,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn3",
+      "x": 90
+    },
+    "facing=south,turn=3,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn3",
+      "x": 90
+    },
+    "facing=west,turn=3,bulb=120v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=3,bulb=240v_100w,filament=dim": {
+      "model": "voltaic:block/lamp/large_dim_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=0,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit"
+    },
+    "facing=down,turn=0,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit"
+    },
+    "facing=up,turn=0,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "x": 180
+    },
+    "facing=up,turn=0,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "x": 180
+    },
+    "facing=north,turn=0,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=0,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=0,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=0,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=0,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "x": 90
+    },
+    "facing=south,turn=0,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "x": 90
+    },
+    "facing=west,turn=0,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=0,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "y": 90
+    },
+    "facing=up,turn=1,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "x": 180,
+      "y": 270
+    },
+    "facing=up,turn=1,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "x": 180,
+      "y": 270
+    },
+    "facing=north,turn=1,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=1,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=1,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=1,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=1,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn1",
+      "x": 90
+    },
+    "facing=south,turn=1,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn1",
+      "x": 90
+    },
+    "facing=west,turn=1,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=1,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=2,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "y": 180
+    },
+    "facing=down,turn=2,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "x": 180,
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=2,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=2,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=2,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn2",
+      "x": 90
+    },
+    "facing=south,turn=2,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn2",
+      "x": 90
+    },
+    "facing=west,turn=2,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=2,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=3,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "y": 270
+    },
+    "facing=down,turn=3,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "y": 270
+    },
+    "facing=up,turn=3,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "x": 180,
+      "y": 90
+    },
+    "facing=up,turn=3,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit",
+      "x": 180,
+      "y": 90
+    },
+    "facing=north,turn=3,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=3,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=3,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=3,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=3,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn3",
+      "x": 90
+    },
+    "facing=south,turn=3,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn3",
+      "x": 90
+    },
+    "facing=west,turn=3,bulb=120v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=3,bulb=240v_100w,filament=lit": {
+      "model": "voltaic:block/lamp/large_lit_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=0,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt"
+    },
+    "facing=down,turn=0,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt"
+    },
+    "facing=up,turn=0,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "x": 180
+    },
+    "facing=up,turn=0,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "x": 180
+    },
+    "facing=north,turn=0,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=0,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=0,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=0,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=0,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "x": 90
+    },
+    "facing=south,turn=0,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "x": 90
+    },
+    "facing=west,turn=0,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=0,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "y": 90
+    },
+    "facing=down,turn=1,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "y": 90
+    },
+    "facing=up,turn=1,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "x": 180,
+      "y": 270
+    },
+    "facing=up,turn=1,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "x": 180,
+      "y": 270
+    },
+    "facing=north,turn=1,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=1,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=1,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=1,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=1,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn1",
+      "x": 90
+    },
+    "facing=south,turn=1,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn1",
+      "x": 90
+    },
+    "facing=west,turn=1,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=1,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=2,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "y": 180
+    },
+    "facing=down,turn=2,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "x": 180,
+      "y": 180
+    },
+    "facing=up,turn=2,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=2,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=2,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=2,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=2,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn2",
+      "x": 90
+    },
+    "facing=south,turn=2,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn2",
+      "x": 90
+    },
+    "facing=west,turn=2,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=2,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=3,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "y": 270
+    },
+    "facing=down,turn=3,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "y": 270
+    },
+    "facing=up,turn=3,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "x": 180,
+      "y": 90
+    },
+    "facing=up,turn=3,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt",
+      "x": 180,
+      "y": 90
+    },
+    "facing=north,turn=3,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north,turn=3,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=3,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turn=3,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=3,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn3",
+      "x": 90
+    },
+    "facing=south,turn=3,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn3",
+      "x": 90
+    },
+    "facing=west,turn=3,bulb=120v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,turn=3,bulb=240v_100w,filament=burnt": {
+      "model": "voltaic:block/lamp/large_burnt_turn3",
+      "x": 90,
+      "y": 90
     }
-  ]
+  }
 }

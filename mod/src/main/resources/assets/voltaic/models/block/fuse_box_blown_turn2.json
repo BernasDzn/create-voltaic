@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/fuse_box_blown",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "z": 180
+    }
+  }
+}

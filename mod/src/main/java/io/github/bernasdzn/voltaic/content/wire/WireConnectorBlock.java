@@ -21,9 +21,9 @@ import io.github.bernasdzn.voltaic.VoltaicBlockEntityTypes;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.solver.grid.Device;
 import io.github.bernasdzn.voltaic.solver.grid.device.JunctionDevice;
+import io.github.bernasdzn.voltaic.util.PlacedBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
 import com.simibubi.create.foundation.block.IBE;
-import java.util.EnumMap;
-import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -46,21 +46,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * A pair of porcelain insulators on one foot, one for + and one for -. Wires meet
  * here: use it to run lines along walls and poles. It points away from the surface
- * it is mounted on.
+ * it is mounted on, and the wrench turns it there, so that the two face the way the line runs.
  */
-public class WireConnectorBlock extends Block implements IBE<WireConnectorBlockEntity>, ElectricalBlock {
+public class WireConnectorBlock extends Block implements IBE<WireConnectorBlockEntity>, ElectricalBlock, PlacedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
 
-    private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
-
-    static {
-        SHAPES.put(Direction.UP, box(4, 0, 6, 12, 10, 10));
-        SHAPES.put(Direction.DOWN, box(4, 6, 6, 12, 16, 10));
-        SHAPES.put(Direction.NORTH, box(4, 6, 6, 12, 10, 16));
-        SHAPES.put(Direction.SOUTH, box(4, 6, 0, 12, 10, 10));
-        SHAPES.put(Direction.WEST, box(6, 6, 4, 16, 10, 12));
-        SHAPES.put(Direction.EAST, box(0, 6, 4, 10, 10, 12));
-    }
+    private static final Placement.ShapeCache SHAPES = new Placement.ShapeCache(Placement.STANDING, new double[] {4, 0, 6, 12, 10, 10});
 
     public WireConnectorBlock(Properties properties) {
         super(properties);
@@ -69,12 +60,12 @@ public class WireConnectorBlock extends Block implements IBE<WireConnectorBlockE
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, Placement.TURN);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getClickedFace());
+        return placement().place(defaultBlockState(), context);
     }
 
     @Override
@@ -95,17 +86,17 @@ public class WireConnectorBlock extends Block implements IBE<WireConnectorBlockE
 
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
-        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+        return placement().rotate(state, rotation);
     }
 
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        return placement().mirror(state, mirror);
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPES.get(state.getValue(FACING));
+        return SHAPES.get(state);
     }
 
     @Override
@@ -121,9 +112,12 @@ public class WireConnectorBlock extends Block implements IBE<WireConnectorBlockE
     @Override
     public Vec3 portAnchor(BlockState state, int port) {
         // between the caps of its two insulators, 10 px out from the mounting surface
-        Direction facing = state.getValue(FACING);
-        double out = 10.0 / 16 - 0.5;
-        return new Vec3(0.5 + facing.getStepX() * out, 0.5 + facing.getStepY() * out, 0.5 + facing.getStepZ() * out);
+        return placement().pixel(state, 8, 10, 8);
+    }
+
+    @Override
+    public Placement placement() {
+        return Placement.STANDING;
     }
 
     @Override

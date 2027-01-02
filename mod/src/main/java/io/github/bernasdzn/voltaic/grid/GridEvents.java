@@ -55,7 +55,8 @@ public final class GridEvents {
 
     /** Voltaic blocks the wrench works (turns, picks up) rather than using them. */
     private static boolean isWrenchable(net.minecraft.world.level.block.Block block) {
-        return block instanceof io.github.bernasdzn.voltaic.util.PlacedBlock
+        return block instanceof com.simibubi.create.content.equipment.wrench.IWrenchable
+                && net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(Voltaic.MOD_ID)
             || block instanceof io.github.bernasdzn.voltaic.content.multiblock.MultiblockController
             || block instanceof io.github.bernasdzn.voltaic.content.multiblock.MachineFrameBlock;
     }

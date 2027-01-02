@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/contactor",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "z": 270
+    }
+  }
+}

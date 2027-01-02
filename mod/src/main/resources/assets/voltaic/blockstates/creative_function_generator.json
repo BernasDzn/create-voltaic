@@ -1,78 +1,303 @@
 {
   "variants": {
-    "face=wall,facing=north,wave=0": {
+    "face=wall,facing=north,wave=0,turn=0": {
       "model": "voltaic:block/creative_function_generator"
     },
-    "face=wall,facing=north,wave=1": {
+    "face=wall,facing=north,wave=0,turn=1": {
+      "model": "voltaic:block/creative_function_generator_turn1"
+    },
+    "face=wall,facing=north,wave=0,turn=2": {
+      "model": "voltaic:block/creative_function_generator_turn2"
+    },
+    "face=wall,facing=north,wave=0,turn=3": {
+      "model": "voltaic:block/creative_function_generator_turn3"
+    },
+    "face=wall,facing=north,wave=1,turn=0": {
       "model": "voltaic:block/creative_function_generator_square"
     },
-    "face=wall,facing=north,wave=2": {
+    "face=wall,facing=north,wave=1,turn=1": {
+      "model": "voltaic:block/creative_function_generator_square_turn1"
+    },
+    "face=wall,facing=north,wave=1,turn=2": {
+      "model": "voltaic:block/creative_function_generator_square_turn2"
+    },
+    "face=wall,facing=north,wave=1,turn=3": {
+      "model": "voltaic:block/creative_function_generator_square_turn3"
+    },
+    "face=wall,facing=north,wave=2,turn=0": {
       "model": "voltaic:block/creative_function_generator_triangle"
     },
-    "face=wall,facing=north,wave=3": {
+    "face=wall,facing=north,wave=2,turn=1": {
+      "model": "voltaic:block/creative_function_generator_triangle_turn1"
+    },
+    "face=wall,facing=north,wave=2,turn=2": {
+      "model": "voltaic:block/creative_function_generator_triangle_turn2"
+    },
+    "face=wall,facing=north,wave=2,turn=3": {
+      "model": "voltaic:block/creative_function_generator_triangle_turn3"
+    },
+    "face=wall,facing=north,wave=3,turn=0": {
       "model": "voltaic:block/creative_function_generator_sawtooth"
     },
-    "face=wall,facing=north,wave=4": {
+    "face=wall,facing=north,wave=3,turn=1": {
+      "model": "voltaic:block/creative_function_generator_sawtooth_turn1"
+    },
+    "face=wall,facing=north,wave=3,turn=2": {
+      "model": "voltaic:block/creative_function_generator_sawtooth_turn2"
+    },
+    "face=wall,facing=north,wave=3,turn=3": {
+      "model": "voltaic:block/creative_function_generator_sawtooth_turn3"
+    },
+    "face=wall,facing=north,wave=4,turn=0": {
       "model": "voltaic:block/creative_function_generator_pulse"
     },
-    "face=wall,facing=east,wave=0": {
+    "face=wall,facing=north,wave=4,turn=1": {
+      "model": "voltaic:block/creative_function_generator_pulse_turn1"
+    },
+    "face=wall,facing=north,wave=4,turn=2": {
+      "model": "voltaic:block/creative_function_generator_pulse_turn2"
+    },
+    "face=wall,facing=north,wave=4,turn=3": {
+      "model": "voltaic:block/creative_function_generator_pulse_turn3"
+    },
+    "face=wall,facing=east,wave=0,turn=0": {
       "model": "voltaic:block/creative_function_generator",
       "y": 90
     },
-    "face=wall,facing=east,wave=1": {
+    "face=wall,facing=east,wave=0,turn=1": {
+      "model": "voltaic:block/creative_function_generator_turn1",
+      "y": 90
+    },
+    "face=wall,facing=east,wave=0,turn=2": {
+      "model": "voltaic:block/creative_function_generator_turn2",
+      "y": 90
+    },
+    "face=wall,facing=east,wave=0,turn=3": {
+      "model": "voltaic:block/creative_function_generator_turn3",
+      "y": 90
+    },
+    "face=wall,facing=east,wave=1,turn=0": {
       "model": "voltaic:block/creative_function_generator_square",
       "y": 90
     },
-    "face=wall,facing=east,wave=2": {
+    "face=wall,facing=east,wave=1,turn=1": {
+      "model": "voltaic:block/creative_function_generator_square_turn1",
+      "y": 90
+    },
+    "face=wall,facing=east,wave=1,turn=2": {
+      "model": "voltaic:block/creative_function_generator_square_turn2",
+      "y": 90
+    },
+    "face=wall,facing=east,wave=1,turn=3": {
+      "model": "voltaic:block/creative_function_generator_square_turn3",
+      "y": 90
+    },
+    "face=wall,facing=east,wave=2,turn=0": {
       "model": "voltaic:block/creative_function_generator_triangle",
       "y": 90
     },
-    "face=wall,facing=east,wave=3": {
+    "face=wall,facing=east,wave=2,turn=1": {
+      "model": "voltaic:block/creative_function_generator_triangle_turn1",
+      "y": 90
+    },
+    "face=wall,facing=east,wave=2,turn=2": {
+      "model": "voltaic:block/creative_function_generator_triangle_turn2",
+      "y": 90
+    },
+    "face=wall,facing=east,wave=2,turn=3": {
+      "model": "voltaic:block/creative_function_generator_triangle_turn3",
+      "y": 90
+    },
+    "face=wall,facing=east,wave=3,turn=0": {
       "model": "voltaic:block/creative_function_generator_sawtooth",
       "y": 90
     },
-    "face=wall,facing=east,wave=4": {
+    "face=wall,facing=east,wave=3,turn=1": {
+      "model": "voltaic:block/creative_function_generator_sawtooth_turn1",
+      "y": 90
+    },
+    "face=wall,facing=east,wave=3,turn=2": {
+      "model": "voltaic:block/creative_function_generator_sawtooth_turn2",
+      "y": 90
+    },
+    "face=wall,facing=east,wave=3,turn=3": {
+      "model": "voltaic:block/creative_function_generator_sawtooth_turn3",
+      "y": 90
+    },
+    "face=wall,facing=east,wave=4,turn=0": {
       "model": "voltaic:block/creative_function_generator_pulse",
       "y": 90
     },
-    "face=wall,facing=south,wave=0": {
+    "face=wall,facing=east,wave=4,turn=1": {
+      "model": "voltaic:block/creative_function_generator_pulse_turn1",
+      "y": 90
+    },
+    "face=wall,facing=east,wave=4,turn=2": {
+      "model": "voltaic:block/creative_function_generator_pulse_turn2",
+      "y": 90
+    },
+    "face=wall,facing=east,wave=4,turn=3": {
+      "model": "voltaic:block/creative_function_generator_pulse_turn3",
+      "y": 90
+    },
+    "face=wall,facing=south,wave=0,turn=0": {
       "model": "voltaic:block/creative_function_generator",
       "y": 180
     },
-    "face=wall,facing=south,wave=1": {
+    "face=wall,facing=south,wave=0,turn=1": {
+      "model": "voltaic:block/creative_function_generator_turn1",
+      "y": 180
+    },
+    "face=wall,facing=south,wave=0,turn=2": {
+      "model": "voltaic:block/creative_function_generator_turn2",
+      "y": 180
+    },
+    "face=wall,facing=south,wave=0,turn=3": {
+      "model": "voltaic:block/creative_function_generator_turn3",
+      "y": 180
+    },
+    "face=wall,facing=south,wave=1,turn=0": {
       "model": "voltaic:block/creative_function_generator_square",
       "y": 180
     },
-    "face=wall,facing=south,wave=2": {
+    "face=wall,facing=south,wave=1,turn=1": {
+      "model": "voltaic:block/creative_function_generator_square_turn1",
+      "y": 180
+    },
+    "face=wall,facing=south,wave=1,turn=2": {
+      "model": "voltaic:block/creative_function_generator_square_turn2",
+      "y": 180
+    },
+    "face=wall,facing=south,wave=1,turn=3": {
+      "model": "voltaic:block/creative_function_generator_square_turn3",
+      "y": 180
+    },
+    "face=wall,facing=south,wave=2,turn=0": {
       "model": "voltaic:block/creative_function_generator_triangle",
       "y": 180
     },
-    "face=wall,facing=south,wave=3": {
+    "face=wall,facing=south,wave=2,turn=1": {
+      "model": "voltaic:block/creative_function_generator_triangle_turn1",
+      "y": 180
+    },
+    "face=wall,facing=south,wave=2,turn=2": {
+      "model": "voltaic:block/creative_function_generator_triangle_turn2",
+      "y": 180
+    },
+    "face=wall,facing=south,wave=2,turn=3": {
+      "model": "voltaic:block/creative_function_generator_triangle_turn3",
+      "y": 180
+    },
+    "face=wall,facing=south,wave=3,turn=0": {
       "model": "voltaic:block/creative_function_generator_sawtooth",
       "y": 180
     },
-    "face=wall,facing=south,wave=4": {
+    "face=wall,facing=south,wave=3,turn=1": {
+      "model": "voltaic:block/creative_function_generator_sawtooth_turn1",
+      "y": 180
+    },
+    "face=wall,facing=south,wave=3,turn=2": {
+      "model": "voltaic:block/creative_function_generator_sawtooth_turn2",
+      "y": 180
+    },
+    "face=wall,facing=south,wave=3,turn=3": {
+      "model": "voltaic:block/creative_function_generator_sawtooth_turn3",
+      "y": 180
+    },
+    "face=wall,facing=south,wave=4,turn=0": {
       "model": "voltaic:block/creative_function_generator_pulse",
       "y": 180
     },
-    "face=wall,facing=west,wave=0": {
+    "face=wall,facing=south,wave=4,turn=1": {
+      "model": "voltaic:block/creative_function_generator_pulse_turn1",
+      "y": 180
+    },
+    "face=wall,facing=south,wave=4,turn=2": {
+      "model": "voltaic:block/creative_function_generator_pulse_turn2",
+      "y": 180
+    },
+    "face=wall,facing=south,wave=4,turn=3": {
+      "model": "voltaic:block/creative_function_generator_pulse_turn3",
+      "y": 180
+    },
+    "face=wall,facing=west,wave=0,turn=0": {
       "model": "voltaic:block/creative_function_generator",
       "y": 270
     },
-    "face=wall,facing=west,wave=1": {
+    "face=wall,facing=west,wave=0,turn=1": {
+      "model": "voltaic:block/creative_function_generator_turn1",
+      "y": 270
+    },
+    "face=wall,facing=west,wave=0,turn=2": {
+      "model": "voltaic:block/creative_function_generator_turn2",
+      "y": 270
+    },
+    "face=wall,facing=west,wave=0,turn=3": {
+      "model": "voltaic:block/creative_function_generator_turn3",
+      "y": 270
+    },
+    "face=wall,facing=west,wave=1,turn=0": {
       "model": "voltaic:block/creative_function_generator_square",
       "y": 270
     },
-    "face=wall,facing=west,wave=2": {
+    "face=wall,facing=west,wave=1,turn=1": {
+      "model": "voltaic:block/creative_function_generator_square_turn1",
+      "y": 270
+    },
+    "face=wall,facing=west,wave=1,turn=2": {
+      "model": "voltaic:block/creative_function_generator_square_turn2",
+      "y": 270
+    },
+    "face=wall,facing=west,wave=1,turn=3": {
+      "model": "voltaic:block/creative_function_generator_square_turn3",
+      "y": 270
+    },
+    "face=wall,facing=west,wave=2,turn=0": {
       "model": "voltaic:block/creative_function_generator_triangle",
       "y": 270
     },
-    "face=wall,facing=west,wave=3": {
+    "face=wall,facing=west,wave=2,turn=1": {
+      "model": "voltaic:block/creative_function_generator_triangle_turn1",
+      "y": 270
+    },
+    "face=wall,facing=west,wave=2,turn=2": {
+      "model": "voltaic:block/creative_function_generator_triangle_turn2",
+      "y": 270
+    },
+    "face=wall,facing=west,wave=2,turn=3": {
+      "model": "voltaic:block/creative_function_generator_triangle_turn3",
+      "y": 270
+    },
+    "face=wall,facing=west,wave=3,turn=0": {
       "model": "voltaic:block/creative_function_generator_sawtooth",
       "y": 270
     },
-    "face=wall,facing=west,wave=4": {
+    "face=wall,facing=west,wave=3,turn=1": {
+      "model": "voltaic:block/creative_function_generator_sawtooth_turn1",
+      "y": 270
+    },
+    "face=wall,facing=west,wave=3,turn=2": {
+      "model": "voltaic:block/creative_function_generator_sawtooth_turn2",
+      "y": 270
+    },
+    "face=wall,facing=west,wave=3,turn=3": {
+      "model": "voltaic:block/creative_function_generator_sawtooth_turn3",
+      "y": 270
+    },
+    "face=wall,facing=west,wave=4,turn=0": {
       "model": "voltaic:block/creative_function_generator_pulse",
+      "y": 270
+    },
+    "face=wall,facing=west,wave=4,turn=1": {
+      "model": "voltaic:block/creative_function_generator_pulse_turn1",
+      "y": 270
+    },
+    "face=wall,facing=west,wave=4,turn=2": {
+      "model": "voltaic:block/creative_function_generator_pulse_turn2",
+      "y": 270
+    },
+    "face=wall,facing=west,wave=4,turn=3": {
+      "model": "voltaic:block/creative_function_generator_pulse_turn3",
       "y": 270
     },
     "face=floor,facing=north,wave=0": {

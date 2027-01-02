@@ -3,8 +3,20 @@
     "face=floor,facing=north": {
       "model": "voltaic:block/knife_switch"
     },
-    "face=wall,facing=north": {
+    "face=wall,facing=north,turn=0": {
       "model": "voltaic:block/knife_switch",
+      "x": 90
+    },
+    "face=wall,facing=north,turn=1": {
+      "model": "voltaic:block/knife_switch_turn1",
+      "x": 90
+    },
+    "face=wall,facing=north,turn=2": {
+      "model": "voltaic:block/knife_switch_turn2",
+      "x": 90
+    },
+    "face=wall,facing=north,turn=3": {
+      "model": "voltaic:block/knife_switch_turn3",
       "x": 90
     },
     "face=ceiling,facing=north": {
@@ -15,8 +27,23 @@
       "model": "voltaic:block/knife_switch",
       "y": 90
     },
-    "face=wall,facing=east": {
+    "face=wall,facing=east,turn=0": {
       "model": "voltaic:block/knife_switch",
+      "y": 90,
+      "x": 90
+    },
+    "face=wall,facing=east,turn=1": {
+      "model": "voltaic:block/knife_switch_turn1",
+      "y": 90,
+      "x": 90
+    },
+    "face=wall,facing=east,turn=2": {
+      "model": "voltaic:block/knife_switch_turn2",
+      "y": 90,
+      "x": 90
+    },
+    "face=wall,facing=east,turn=3": {
+      "model": "voltaic:block/knife_switch_turn3",
       "y": 90,
       "x": 90
     },
@@ -29,8 +56,23 @@
       "model": "voltaic:block/knife_switch",
       "y": 180
     },
-    "face=wall,facing=south": {
+    "face=wall,facing=south,turn=0": {
       "model": "voltaic:block/knife_switch",
+      "y": 180,
+      "x": 90
+    },
+    "face=wall,facing=south,turn=1": {
+      "model": "voltaic:block/knife_switch_turn1",
+      "y": 180,
+      "x": 90
+    },
+    "face=wall,facing=south,turn=2": {
+      "model": "voltaic:block/knife_switch_turn2",
+      "y": 180,
+      "x": 90
+    },
+    "face=wall,facing=south,turn=3": {
+      "model": "voltaic:block/knife_switch_turn3",
       "y": 180,
       "x": 90
     },
@@ -43,8 +85,23 @@
       "model": "voltaic:block/knife_switch",
       "y": 270
     },
-    "face=wall,facing=west": {
+    "face=wall,facing=west,turn=0": {
       "model": "voltaic:block/knife_switch",
+      "y": 270,
+      "x": 90
+    },
+    "face=wall,facing=west,turn=1": {
+      "model": "voltaic:block/knife_switch_turn1",
+      "y": 270,
+      "x": 90
+    },
+    "face=wall,facing=west,turn=2": {
+      "model": "voltaic:block/knife_switch_turn2",
+      "y": 270,
+      "x": 90
+    },
+    "face=wall,facing=west,turn=3": {
+      "model": "voltaic:block/knife_switch_turn3",
       "y": 270,
       "x": 90
     },

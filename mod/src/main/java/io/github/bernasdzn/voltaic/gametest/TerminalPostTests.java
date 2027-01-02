@@ -25,6 +25,7 @@ import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.VoltaicBlocks;
 import io.github.bernasdzn.voltaic.VoltaicItems;
 import io.github.bernasdzn.voltaic.content.wire.WireSpoolItem;
+import io.github.bernasdzn.voltaic.util.Placement;
 import io.github.bernasdzn.voltaic.grid.ElectricalBlock;
 import io.github.bernasdzn.voltaic.grid.LevelGrid;
 import io.github.bernasdzn.voltaic.grid.TerminalAim;
@@ -144,6 +145,9 @@ public final class TerminalPostTests {
             }
             TreeSet<String> states = new TreeSet<>();
             for (BlockState state : b.getStateDefinition().getPossibleStates()) {
+                if (state.getOptionalValue(Placement.TURN).orElse(0) + state.getOptionalValue(Placement.HALF_TURN).orElse(0) > 0) {
+                    continue; // (the schematics have everything as it is first put down)
+                }
                 StringBuilder way = new StringBuilder(), at = new StringBuilder();
                 for (var p : List.of("face", "facing", "axis")) {
                     for (var q : state.getProperties()) {
@@ -186,11 +190,17 @@ public final class TerminalPostTests {
             JsonObject variant = (v.getValue().isJsonArray() ? v.getValue().getAsJsonArray().get(0) : v.getValue()).getAsJsonObject();
             int x = variant.has("x") ? variant.get("x").getAsInt() : 0, y = variant.has("y") ? variant.get("y").getAsInt() : 0;
             Quaternionf turn = new Quaternionf().rotateYXZ((float) Math.toRadians(-y), (float) Math.toRadians(-x), 0);
-            for (Cap c : model(variant.get("model").getAsString())) {
-                Vector3f p = turn.transform(c.middle().subtract(0.5, 0.5, 0.5).toVector3f());
-                Vector3f n = turn.transform(new Vector3f(c.out().getStepX(), c.out().getStepY(), c.out().getStepZ()));
-                out.add(new Cap(new Vec3(p.x + 0.5, p.y + 0.5, p.z + 0.5), Direction.getNearest(n.x, n.y, n.z), c.name()));
-            }
+            out.addAll(turned(model(variant.get("model").getAsString()), turn));
+        }
+        return out;
+    }
+
+    private static List<Cap> turned(List<Cap> caps, Quaternionf turn) {
+        List<Cap> out = new ArrayList<>();
+        for (Cap c : caps) {
+            Vector3f p = turn.transform(c.middle().subtract(0.5, 0.5, 0.5).toVector3f());
+            Vector3f n = turn.transform(new Vector3f(c.out().getStepX(), c.out().getStepY(), c.out().getStepZ()));
+            out.add(new Cap(new Vec3(p.x + 0.5, p.y + 0.5, p.z + 0.5), Direction.getNearest(n.x, n.y, n.z), c.name()));
         }
         return out;
     }
@@ -253,8 +263,19 @@ public final class TerminalPostTests {
                         out.add(new Cap(a.add(half).add(half.x * d.getStepX(), half.y * d.getStepY(), half.z * d.getStepZ()).scale(1 / 16.0), d, called));
                     }
                 }
+            } else if (m.has("children")) { // (a lamp's socket, filament and glass)
+                for (Map.Entry<String, JsonElement> child : m.getAsJsonObject("children").entrySet()) {
+                    out.addAll(model(child.getValue().getAsJsonObject().get("parent").getAsString()));
+                }
             } else if (m.has("parent")) {
                 out = model(m.get("parent").getAsString());
+            }
+            if (m.has("transform")) { // (turned on its wall: art/tools/kit/turns.py)
+                JsonObject by = m.getAsJsonObject("transform").getAsJsonObject("rotation");
+                String axis = by.keySet().iterator().next();
+                float angle = (float) Math.toRadians(by.get(axis).getAsFloat());
+                Quaternionf turn = new Quaternionf();
+                out = turned(out, axis.equals("z") ? turn.rotationZ(angle) : turn.rotationY(angle));
             }
         }
         MODELS.put(name, out);

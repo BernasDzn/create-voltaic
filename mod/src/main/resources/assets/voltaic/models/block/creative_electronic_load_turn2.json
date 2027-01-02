@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/creative_electronic_load",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "z": 180
+    }
+  }
+}

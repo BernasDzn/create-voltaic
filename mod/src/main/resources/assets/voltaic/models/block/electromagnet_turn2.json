@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/electromagnet",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "y": -180
+    }
+  }
+}

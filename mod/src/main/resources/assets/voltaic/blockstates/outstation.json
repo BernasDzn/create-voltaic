@@ -4,7 +4,8 @@
       "when": {
         "face": "wall",
         "facing": "north",
-        "lit": "false"
+        "lit": "false",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/box"
@@ -14,7 +15,41 @@
       "when": {
         "face": "wall",
         "facing": "north",
-        "lit": "true"
+        "lit": "false",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_turn1"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "lit": "false",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_turn2"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "lit": "false",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_turn3"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "lit": "true",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/box_lit"
@@ -24,7 +59,41 @@
       "when": {
         "face": "wall",
         "facing": "north",
-        "arm": "back"
+        "lit": "true",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit_turn1"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "lit": "true",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit_turn2"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "lit": "true",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit_turn3"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "back",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/arm_back"
@@ -34,7 +103,41 @@
       "when": {
         "face": "wall",
         "facing": "north",
-        "arm": "left"
+        "arm": "back",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back_turn1"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "back",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back_turn2"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "back",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back_turn3"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "left",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/arm_left"
@@ -44,7 +147,41 @@
       "when": {
         "face": "wall",
         "facing": "north",
-        "arm": "right"
+        "arm": "left",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left_turn1"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "left",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left_turn2"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "left",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left_turn3"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "right",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/arm_right"
@@ -54,7 +191,41 @@
       "when": {
         "face": "wall",
         "facing": "north",
-        "arm": "up"
+        "arm": "right",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right_turn1"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "right",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right_turn2"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "right",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right_turn3"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "up",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/arm_up"
@@ -64,7 +235,41 @@
       "when": {
         "face": "wall",
         "facing": "north",
-        "arm": "down"
+        "arm": "up",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up_turn1"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "up",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up_turn2"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "up",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up_turn3"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "down",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/arm_down"
@@ -72,6 +277,39 @@
     },
     {
       "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "down",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down_turn1"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "down",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down_turn2"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "arm": "down",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down_turn3"
+      }
+    },
+    {
+      "when": {
         "face": "floor",
         "facing": "north",
         "lit": "false"
@@ -228,7 +466,8 @@
       "when": {
         "face": "wall",
         "facing": "east",
-        "lit": "false"
+        "lit": "false",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/box",
@@ -239,7 +478,44 @@
       "when": {
         "face": "wall",
         "facing": "east",
-        "lit": "true"
+        "lit": "false",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_turn1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "lit": "false",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_turn2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "lit": "false",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_turn3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "lit": "true",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/box_lit",
@@ -250,7 +526,44 @@
       "when": {
         "face": "wall",
         "facing": "east",
-        "arm": "back"
+        "lit": "true",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit_turn1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "lit": "true",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit_turn2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "lit": "true",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit_turn3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "back",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/arm_back",
@@ -261,7 +574,44 @@
       "when": {
         "face": "wall",
         "facing": "east",
-        "arm": "left"
+        "arm": "back",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back_turn1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "back",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back_turn2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "back",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back_turn3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "left",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/arm_left",
@@ -272,7 +622,44 @@
       "when": {
         "face": "wall",
         "facing": "east",
-        "arm": "right"
+        "arm": "left",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left_turn1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "left",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left_turn2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "left",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left_turn3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "right",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/arm_right",
@@ -283,7 +670,44 @@
       "when": {
         "face": "wall",
         "facing": "east",
-        "arm": "up"
+        "arm": "right",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right_turn1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "right",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right_turn2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "right",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right_turn3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "up",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/arm_up",
@@ -294,10 +718,83 @@
       "when": {
         "face": "wall",
         "facing": "east",
-        "arm": "down"
+        "arm": "up",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up_turn1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "up",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up_turn2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "up",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up_turn3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "down",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/arm_down",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "down",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down_turn1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "down",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down_turn2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "arm": "down",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down_turn3",
         "y": 90
       }
     },
@@ -473,7 +970,8 @@
       "when": {
         "face": "wall",
         "facing": "south",
-        "lit": "false"
+        "lit": "false",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/box",
@@ -484,7 +982,44 @@
       "when": {
         "face": "wall",
         "facing": "south",
-        "lit": "true"
+        "lit": "false",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_turn1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "lit": "false",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_turn2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "lit": "false",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_turn3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "lit": "true",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/box_lit",
@@ -495,7 +1030,44 @@
       "when": {
         "face": "wall",
         "facing": "south",
-        "arm": "back"
+        "lit": "true",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit_turn1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "lit": "true",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit_turn2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "lit": "true",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit_turn3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "back",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/arm_back",
@@ -506,7 +1078,44 @@
       "when": {
         "face": "wall",
         "facing": "south",
-        "arm": "left"
+        "arm": "back",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back_turn1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "back",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back_turn2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "back",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back_turn3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "left",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/arm_left",
@@ -517,7 +1126,44 @@
       "when": {
         "face": "wall",
         "facing": "south",
-        "arm": "right"
+        "arm": "left",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left_turn1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "left",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left_turn2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "left",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left_turn3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "right",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/arm_right",
@@ -528,7 +1174,44 @@
       "when": {
         "face": "wall",
         "facing": "south",
-        "arm": "up"
+        "arm": "right",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right_turn1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "right",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right_turn2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "right",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right_turn3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "up",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/arm_up",
@@ -539,10 +1222,83 @@
       "when": {
         "face": "wall",
         "facing": "south",
-        "arm": "down"
+        "arm": "up",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up_turn1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "up",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up_turn2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "up",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up_turn3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "down",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/arm_down",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "down",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down_turn1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "down",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down_turn2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "arm": "down",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down_turn3",
         "y": 180
       }
     },
@@ -718,7 +1474,8 @@
       "when": {
         "face": "wall",
         "facing": "west",
-        "lit": "false"
+        "lit": "false",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/box",
@@ -729,7 +1486,44 @@
       "when": {
         "face": "wall",
         "facing": "west",
-        "lit": "true"
+        "lit": "false",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_turn1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "lit": "false",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_turn2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "lit": "false",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_turn3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "lit": "true",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/box_lit",
@@ -740,7 +1534,44 @@
       "when": {
         "face": "wall",
         "facing": "west",
-        "arm": "back"
+        "lit": "true",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit_turn1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "lit": "true",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit_turn2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "lit": "true",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/box_lit_turn3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "back",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/arm_back",
@@ -751,7 +1582,44 @@
       "when": {
         "face": "wall",
         "facing": "west",
-        "arm": "left"
+        "arm": "back",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back_turn1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "back",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back_turn2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "back",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_back_turn3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "left",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/arm_left",
@@ -762,7 +1630,44 @@
       "when": {
         "face": "wall",
         "facing": "west",
-        "arm": "right"
+        "arm": "left",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left_turn1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "left",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left_turn2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "left",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_left_turn3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "right",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/arm_right",
@@ -773,7 +1678,44 @@
       "when": {
         "face": "wall",
         "facing": "west",
-        "arm": "up"
+        "arm": "right",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right_turn1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "right",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right_turn2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "right",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_right_turn3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "up",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/arm_up",
@@ -784,10 +1726,83 @@
       "when": {
         "face": "wall",
         "facing": "west",
-        "arm": "down"
+        "arm": "up",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up_turn1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "up",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up_turn2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "up",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_up_turn3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "down",
+        "turn": "0"
       },
       "apply": {
         "model": "voltaic:block/outstation/arm_down",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "down",
+        "turn": "1"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down_turn1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "down",
+        "turn": "2"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down_turn2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "arm": "down",
+        "turn": "3"
+      },
+      "apply": {
+        "model": "voltaic:block/outstation/arm_down_turn3",
         "y": 270
       }
     },

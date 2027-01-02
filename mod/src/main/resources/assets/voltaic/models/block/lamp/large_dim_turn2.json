@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/lamp/large_dim",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "y": -180
+    }
+  }
+}

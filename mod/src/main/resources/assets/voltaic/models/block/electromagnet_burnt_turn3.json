@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/electromagnet_burnt",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "y": -270
+    }
+  }
+}

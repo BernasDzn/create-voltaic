@@ -77,7 +77,7 @@ public class SolenoidSwitchBlock extends Block implements IBE<SolenoidSwitchBloc
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, FACE, POWERED);
+        builder.add(FACING, FACE, POWERED, Placement.TURN);
     }
 
     @Override

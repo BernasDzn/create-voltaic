@@ -42,8 +42,7 @@ public class CircuitBreakerRenderer extends SafeBlockEntityRenderer<CircuitBreak
                               int light, int overlay) {
         BlockState state = be.getBlockState();
         CachedBuffers.partial(VoltaicPartialModels.CIRCUIT_BREAKER_LEVER, state)
-            .rotateCentered(Placement.SURFACE.yRotRadians(state), Direction.UP)
-            .rotateCentered(Placement.SURFACE.xRotRadians(state), Direction.EAST)
+            .rotateCentered(Placement.SURFACE.rotation(state))
             .translate(PIVOT_X, PIVOT_Y, PIVOT_Z)
             .rotate((float) Math.toRadians(be.leverAngle(partialTicks)), Direction.EAST)
             .translate(-PIVOT_X, -PIVOT_Y, -PIVOT_Z)

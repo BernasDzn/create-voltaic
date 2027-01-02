@@ -20,7 +20,7 @@ package io.github.bernasdzn.voltaic.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
-import io.github.bernasdzn.voltaic.content.lamp.LampBlock;
+import io.github.bernasdzn.voltaic.util.Placement;
 import io.github.bernasdzn.voltaic.content.magnet.AbstractMagnetBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -59,7 +59,7 @@ public class MagnetRenderer extends SafeBlockEntityRenderer<AbstractMagnetBlockE
                 continue;
             }
             int row = CELL[slot] / 3, col = CELL[slot] % 3;
-            Vec3 at = LampBlock.orient(new Vec3(8 + (col - 1) * PITCH, OUTSIDE, 8 + (row - 1) * PITCH), facing);
+            Vec3 at = Placement.hung(new Vec3(8 + (col - 1) * PITCH, OUTSIDE, 8 + (row - 1) * PITCH).scale(1 / 16.0), facing);
             ms.pushPose();
             ms.translate(at.x, at.y, at.z);
             // an item's face looks along +Z: turn that to the way the pole face points

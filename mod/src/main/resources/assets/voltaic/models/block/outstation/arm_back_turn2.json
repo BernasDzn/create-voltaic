@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/outstation/arm_back",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "z": 180
+    }
+  }
+}

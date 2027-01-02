@@ -42,8 +42,7 @@ public class SynchroscopeRenderer extends SafeBlockEntityRenderer<SynchroscopeBl
                               int light, int overlay) {
         BlockState state = be.getBlockState();
         CachedBuffers.partial(VoltaicPartialModels.SYNCHROSCOPE_NEEDLE, state)
-            .rotateCentered(Placement.SURFACE.yRotRadians(state), Direction.UP)
-            .rotateCentered(Placement.SURFACE.xRotRadians(state), Direction.EAST)
+            .rotateCentered(Placement.SURFACE.rotation(state))
             .translate(PIVOT_X, PIVOT_Y, PIVOT_Z)
             .rotate((float) Math.toRadians(be.needle(partialTicks)), Direction.SOUTH)
             .translate(-PIVOT_X, -PIVOT_Y, -PIVOT_Z)

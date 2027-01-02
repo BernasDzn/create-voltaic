@@ -11,7 +11,7 @@ terminals:
   +: Red post. A filament works either way round, and on AC.
   -: Blue post.
 ---
-The socket comes empty. **Right-click it with a bulb** to screw it in, with an empty hand to take it out.
+The socket comes empty. **Right-click it with a bulb** to screw it in, with an empty hand to take it out. It goes on a floor, a wall or a ceiling, and a **wrench** turns its posts round the bulb.
 
 | Bulb | Light | For |
 |---|---|---|

@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/reactor_gauge",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "z": 270
+    }
+  }
+}

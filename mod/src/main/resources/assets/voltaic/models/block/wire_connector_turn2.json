@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/wire_connector",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "y": -180
+    }
+  }
+}

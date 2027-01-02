@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/solenoid_switch_on",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "z": 270
+    }
+  }
+}

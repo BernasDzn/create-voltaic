@@ -1,104 +1,428 @@
 {
   "variants": {
-    "burnt=false,facing=down,magnetized=false": {
+    "facing=down,turn=0,burnt=false,magnetized=false": {
       "model": "voltaic:block/lifting_magnet"
     },
-    "burnt=true,facing=down,magnetized=false": {
-      "model": "voltaic:block/lifting_magnet_burnt"
-    },
-    "burnt=false,facing=down,magnetized=true": {
-      "model": "voltaic:block/lifting_magnet_on"
-    },
-    "burnt=true,facing=down,magnetized=true": {
-      "model": "voltaic:block/lifting_magnet_on_burnt"
-    },
-    "burnt=false,facing=up,magnetized=false": {
+    "facing=up,turn=0,burnt=false,magnetized=false": {
       "model": "voltaic:block/lifting_magnet_floor"
     },
-    "burnt=true,facing=up,magnetized=false": {
-      "model": "voltaic:block/lifting_magnet_floor_burnt"
+    "facing=north,turn=0,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet",
+      "x": 90,
+      "y": 180
     },
-    "burnt=false,facing=up,magnetized=true": {
+    "facing=east,turn=0,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=0,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet",
+      "x": 90
+    },
+    "facing=west,turn=0,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=1,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet",
+      "y": 90
+    },
+    "facing=up,turn=1,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_floor",
+      "y": 90
+    },
+    "facing=north,turn=1,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=1,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=1,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_turn1",
+      "x": 90
+    },
+    "facing=west,turn=1,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=2,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet",
+      "y": 180
+    },
+    "facing=up,turn=2,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_floor",
+      "y": 180
+    },
+    "facing=north,turn=2,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=2,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=2,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_turn2",
+      "x": 90
+    },
+    "facing=west,turn=2,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=3,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet",
+      "y": 270
+    },
+    "facing=up,turn=3,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_floor",
+      "y": 270
+    },
+    "facing=north,turn=3,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=3,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=3,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_turn3",
+      "x": 90
+    },
+    "facing=west,turn=3,burnt=false,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=0,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on"
+    },
+    "facing=up,turn=0,burnt=false,magnetized=true": {
       "model": "voltaic:block/lifting_magnet_floor_on"
     },
-    "burnt=true,facing=up,magnetized=true": {
+    "facing=north,turn=0,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=0,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=0,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on",
+      "x": 90
+    },
+    "facing=west,turn=0,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=1,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on",
+      "y": 90
+    },
+    "facing=up,turn=1,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_floor_on",
+      "y": 90
+    },
+    "facing=north,turn=1,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=1,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=1,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_turn1",
+      "x": 90
+    },
+    "facing=west,turn=1,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=2,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on",
+      "y": 180
+    },
+    "facing=up,turn=2,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_floor_on",
+      "y": 180
+    },
+    "facing=north,turn=2,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=2,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=2,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_turn2",
+      "x": 90
+    },
+    "facing=west,turn=2,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=3,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on",
+      "y": 270
+    },
+    "facing=up,turn=3,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_floor_on",
+      "y": 270
+    },
+    "facing=north,turn=3,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=3,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=3,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_turn3",
+      "x": 90
+    },
+    "facing=west,turn=3,burnt=false,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=0,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_burnt"
+    },
+    "facing=up,turn=0,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_floor_burnt"
+    },
+    "facing=north,turn=0,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_burnt",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=0,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_burnt",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=0,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_burnt",
+      "x": 90
+    },
+    "facing=west,turn=0,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_burnt",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=1,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_burnt",
+      "y": 90
+    },
+    "facing=up,turn=1,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_floor_burnt",
+      "y": 90
+    },
+    "facing=north,turn=1,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_burnt_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=1,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_burnt_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=1,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_burnt_turn1",
+      "x": 90
+    },
+    "facing=west,turn=1,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_burnt_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=2,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_burnt",
+      "y": 180
+    },
+    "facing=up,turn=2,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_floor_burnt",
+      "y": 180
+    },
+    "facing=north,turn=2,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_burnt_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=2,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_burnt_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=2,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_burnt_turn2",
+      "x": 90
+    },
+    "facing=west,turn=2,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_burnt_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=3,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_burnt",
+      "y": 270
+    },
+    "facing=up,turn=3,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_floor_burnt",
+      "y": 270
+    },
+    "facing=north,turn=3,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_burnt_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=3,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_burnt_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=3,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_burnt_turn3",
+      "x": 90
+    },
+    "facing=west,turn=3,burnt=true,magnetized=false": {
+      "model": "voltaic:block/lifting_magnet_burnt_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=0,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_burnt"
+    },
+    "facing=up,turn=0,burnt=true,magnetized=true": {
       "model": "voltaic:block/lifting_magnet_floor_on_burnt"
     },
-    "burnt=false,facing=south,magnetized=false": {
-      "model": "voltaic:block/lifting_magnet",
-      "x": 90
-    },
-    "burnt=true,facing=south,magnetized=false": {
-      "model": "voltaic:block/lifting_magnet_burnt",
-      "x": 90
-    },
-    "burnt=false,facing=south,magnetized=true": {
-      "model": "voltaic:block/lifting_magnet_on",
-      "x": 90
-    },
-    "burnt=true,facing=south,magnetized=true": {
-      "model": "voltaic:block/lifting_magnet_on_burnt",
-      "x": 90
-    },
-    "burnt=false,facing=west,magnetized=false": {
-      "model": "voltaic:block/lifting_magnet",
-      "x": 90,
-      "y": 90
-    },
-    "burnt=true,facing=west,magnetized=false": {
-      "model": "voltaic:block/lifting_magnet_burnt",
-      "x": 90,
-      "y": 90
-    },
-    "burnt=false,facing=west,magnetized=true": {
-      "model": "voltaic:block/lifting_magnet_on",
-      "x": 90,
-      "y": 90
-    },
-    "burnt=true,facing=west,magnetized=true": {
-      "model": "voltaic:block/lifting_magnet_on_burnt",
-      "x": 90,
-      "y": 90
-    },
-    "burnt=false,facing=north,magnetized=false": {
-      "model": "voltaic:block/lifting_magnet",
-      "x": 90,
-      "y": 180
-    },
-    "burnt=true,facing=north,magnetized=false": {
-      "model": "voltaic:block/lifting_magnet_burnt",
-      "x": 90,
-      "y": 180
-    },
-    "burnt=false,facing=north,magnetized=true": {
-      "model": "voltaic:block/lifting_magnet_on",
-      "x": 90,
-      "y": 180
-    },
-    "burnt=true,facing=north,magnetized=true": {
+    "facing=north,turn=0,burnt=true,magnetized=true": {
       "model": "voltaic:block/lifting_magnet_on_burnt",
       "x": 90,
       "y": 180
     },
-    "burnt=false,facing=east,magnetized=false": {
-      "model": "voltaic:block/lifting_magnet",
-      "x": 90,
-      "y": 270
-    },
-    "burnt=true,facing=east,magnetized=false": {
-      "model": "voltaic:block/lifting_magnet_burnt",
-      "x": 90,
-      "y": 270
-    },
-    "burnt=false,facing=east,magnetized=true": {
-      "model": "voltaic:block/lifting_magnet_on",
-      "x": 90,
-      "y": 270
-    },
-    "burnt=true,facing=east,magnetized=true": {
+    "facing=east,turn=0,burnt=true,magnetized=true": {
       "model": "voltaic:block/lifting_magnet_on_burnt",
       "x": 90,
       "y": 270
+    },
+    "facing=south,turn=0,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_burnt",
+      "x": 90
+    },
+    "facing=west,turn=0,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_burnt",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=1,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_burnt",
+      "y": 90
+    },
+    "facing=up,turn=1,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_floor_on_burnt",
+      "y": 90
+    },
+    "facing=north,turn=1,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_burnt_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=1,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_burnt_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=1,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_burnt_turn1",
+      "x": 90
+    },
+    "facing=west,turn=1,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_burnt_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=2,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_burnt",
+      "y": 180
+    },
+    "facing=up,turn=2,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_floor_on_burnt",
+      "y": 180
+    },
+    "facing=north,turn=2,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_burnt_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=2,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_burnt_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=2,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_burnt_turn2",
+      "x": 90
+    },
+    "facing=west,turn=2,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_burnt_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,turn=3,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_burnt",
+      "y": 270
+    },
+    "facing=up,turn=3,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_floor_on_burnt",
+      "y": 270
+    },
+    "facing=north,turn=3,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_burnt_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,turn=3,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_burnt_turn3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=south,turn=3,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_burnt_turn3",
+      "x": 90
+    },
+    "facing=west,turn=3,burnt=true,magnetized=true": {
+      "model": "voltaic:block/lifting_magnet_on_burnt_turn3",
+      "x": 90,
+      "y": 90
     }
   }
 }

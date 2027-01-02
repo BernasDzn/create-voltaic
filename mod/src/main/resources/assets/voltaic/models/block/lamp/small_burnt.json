@@ -1,0 +1,18 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "create:block/andesite_casing"
+  },
+  "children": {
+    "socket": {
+      "parent": "voltaic:block/incandescent_lamp"
+    },
+    "filament": {
+      "parent": "voltaic:block/bulb_small_filament_burnt"
+    },
+    "glass": {
+      "parent": "voltaic:block/bulb_small_glass_burnt"
+    }
+  }
+}

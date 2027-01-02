@@ -102,7 +102,7 @@ public class CircuitBoardBlock extends Block implements IBE<CircuitBoardBlockEnt
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, FACE, COVER);
+        builder.add(FACING, FACE, COVER, Placement.TURN);
     }
 
     @Override

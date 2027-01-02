@@ -36,6 +36,7 @@ caption: The tubes are joined to nothing. Detune the coil and they go out, the f
 
 - It reaches **light level 14** within a few blocks of a coil and still glows some fifteen blocks away. A taller coil reaches further.
 - **A dye** on the tube gives its glass a coating that glows in that colour. Without one it is violet blue. A broken tube keeps its colour.
+- It lies along the side you put it on. A **wrench** turns it.
 - **In your hand** it glows as well: walk round a coil with one and you see where its field is.
 - It works with the coil's point up or down.
 

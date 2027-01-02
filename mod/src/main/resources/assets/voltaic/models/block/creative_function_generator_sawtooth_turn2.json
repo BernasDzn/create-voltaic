@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/creative_function_generator_sawtooth",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "z": 180
+    }
+  }
+}

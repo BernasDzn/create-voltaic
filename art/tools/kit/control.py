@@ -182,6 +182,8 @@ def states():
     seen, parts = {}, []
     for key, model in json.load(open(os.path.join(ASSETS, 'blockstates/circuit_breaker.json')))['variants'].items():
         k = dict(p.split('=') for p in key.split(','))
+        if k.get('turn', '0') != '0':
+            continue  # (turns.py adds those)
         seen[k['face'], k['facing']] = (model.get('x', 0), model.get('y', 0))
     for (face, facing), (x, y) in seen.items():
         at = {'face': face, 'facing': facing}

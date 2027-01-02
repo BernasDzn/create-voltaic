@@ -1,10 +1,28 @@
 {
   "variants": {
-    "face=wall,facing=north,spent=true": {
+    "face=wall,facing=north,spent=true,turn=0": {
       "model": "voltaic:block/surge_arrester_spent"
     },
-    "face=wall,facing=north,spent=false": {
+    "face=wall,facing=north,spent=true,turn=1": {
+      "model": "voltaic:block/surge_arrester_spent_turn1"
+    },
+    "face=wall,facing=north,spent=true,turn=2": {
+      "model": "voltaic:block/surge_arrester_spent_turn2"
+    },
+    "face=wall,facing=north,spent=true,turn=3": {
+      "model": "voltaic:block/surge_arrester_spent_turn3"
+    },
+    "face=wall,facing=north,spent=false,turn=0": {
       "model": "voltaic:block/surge_arrester"
+    },
+    "face=wall,facing=north,spent=false,turn=1": {
+      "model": "voltaic:block/surge_arrester_turn1"
+    },
+    "face=wall,facing=north,spent=false,turn=2": {
+      "model": "voltaic:block/surge_arrester_turn2"
+    },
+    "face=wall,facing=north,spent=false,turn=3": {
+      "model": "voltaic:block/surge_arrester_turn3"
     },
     "face=floor,facing=north,spent=true": {
       "model": "voltaic:block/surge_arrester_spent",
@@ -22,12 +40,36 @@
       "model": "voltaic:block/surge_arrester",
       "x": 90
     },
-    "face=wall,facing=east,spent=true": {
+    "face=wall,facing=east,spent=true,turn=0": {
       "model": "voltaic:block/surge_arrester_spent",
       "y": 90
     },
-    "face=wall,facing=east,spent=false": {
+    "face=wall,facing=east,spent=true,turn=1": {
+      "model": "voltaic:block/surge_arrester_spent_turn1",
+      "y": 90
+    },
+    "face=wall,facing=east,spent=true,turn=2": {
+      "model": "voltaic:block/surge_arrester_spent_turn2",
+      "y": 90
+    },
+    "face=wall,facing=east,spent=true,turn=3": {
+      "model": "voltaic:block/surge_arrester_spent_turn3",
+      "y": 90
+    },
+    "face=wall,facing=east,spent=false,turn=0": {
       "model": "voltaic:block/surge_arrester",
+      "y": 90
+    },
+    "face=wall,facing=east,spent=false,turn=1": {
+      "model": "voltaic:block/surge_arrester_turn1",
+      "y": 90
+    },
+    "face=wall,facing=east,spent=false,turn=2": {
+      "model": "voltaic:block/surge_arrester_turn2",
+      "y": 90
+    },
+    "face=wall,facing=east,spent=false,turn=3": {
+      "model": "voltaic:block/surge_arrester_turn3",
       "y": 90
     },
     "face=floor,facing=east,spent=true": {
@@ -50,12 +92,36 @@
       "y": 90,
       "x": 90
     },
-    "face=wall,facing=south,spent=true": {
+    "face=wall,facing=south,spent=true,turn=0": {
       "model": "voltaic:block/surge_arrester_spent",
       "y": 180
     },
-    "face=wall,facing=south,spent=false": {
+    "face=wall,facing=south,spent=true,turn=1": {
+      "model": "voltaic:block/surge_arrester_spent_turn1",
+      "y": 180
+    },
+    "face=wall,facing=south,spent=true,turn=2": {
+      "model": "voltaic:block/surge_arrester_spent_turn2",
+      "y": 180
+    },
+    "face=wall,facing=south,spent=true,turn=3": {
+      "model": "voltaic:block/surge_arrester_spent_turn3",
+      "y": 180
+    },
+    "face=wall,facing=south,spent=false,turn=0": {
       "model": "voltaic:block/surge_arrester",
+      "y": 180
+    },
+    "face=wall,facing=south,spent=false,turn=1": {
+      "model": "voltaic:block/surge_arrester_turn1",
+      "y": 180
+    },
+    "face=wall,facing=south,spent=false,turn=2": {
+      "model": "voltaic:block/surge_arrester_turn2",
+      "y": 180
+    },
+    "face=wall,facing=south,spent=false,turn=3": {
+      "model": "voltaic:block/surge_arrester_turn3",
       "y": 180
     },
     "face=floor,facing=south,spent=true": {
@@ -78,12 +144,36 @@
       "y": 180,
       "x": 90
     },
-    "face=wall,facing=west,spent=true": {
+    "face=wall,facing=west,spent=true,turn=0": {
       "model": "voltaic:block/surge_arrester_spent",
       "y": 270
     },
-    "face=wall,facing=west,spent=false": {
+    "face=wall,facing=west,spent=true,turn=1": {
+      "model": "voltaic:block/surge_arrester_spent_turn1",
+      "y": 270
+    },
+    "face=wall,facing=west,spent=true,turn=2": {
+      "model": "voltaic:block/surge_arrester_spent_turn2",
+      "y": 270
+    },
+    "face=wall,facing=west,spent=true,turn=3": {
+      "model": "voltaic:block/surge_arrester_spent_turn3",
+      "y": 270
+    },
+    "face=wall,facing=west,spent=false,turn=0": {
       "model": "voltaic:block/surge_arrester",
+      "y": 270
+    },
+    "face=wall,facing=west,spent=false,turn=1": {
+      "model": "voltaic:block/surge_arrester_turn1",
+      "y": 270
+    },
+    "face=wall,facing=west,spent=false,turn=2": {
+      "model": "voltaic:block/surge_arrester_turn2",
+      "y": 270
+    },
+    "face=wall,facing=west,spent=false,turn=3": {
+      "model": "voltaic:block/surge_arrester_turn3",
       "y": 270
     },
     "face=floor,facing=west,spent=true": {

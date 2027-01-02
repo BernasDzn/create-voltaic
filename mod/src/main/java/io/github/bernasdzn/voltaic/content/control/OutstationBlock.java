@@ -86,7 +86,7 @@ public class OutstationBlock extends Block implements IBE<OutstationBlockEntity>
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, FACE, ARM, LIT);
+        builder.add(FACING, FACE, ARM, LIT, Placement.TURN);
     }
 
     @Override

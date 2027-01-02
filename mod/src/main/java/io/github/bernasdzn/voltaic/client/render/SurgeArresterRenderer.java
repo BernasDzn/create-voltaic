@@ -46,8 +46,7 @@ public class SurgeArresterRenderer extends SafeBlockEntityRenderer<SurgeArrester
         Font font = Minecraft.getInstance().font;
         ms.pushPose();
         ms.translate(0.5, 0.5, 0.5);
-        ms.mulPose(Axis.YP.rotation(Placement.SURFACE.yRotRadians(state)));
-        ms.mulPose(Axis.XP.rotation(Placement.SURFACE.xRotRadians(state)));
+        ms.mulPose(Placement.SURFACE.rotation(state));
         ms.translate(-0.5, -0.5, -0.5);
         int count = be.surges() % 1000;
         for (int k = 0; k < 3; k++) {

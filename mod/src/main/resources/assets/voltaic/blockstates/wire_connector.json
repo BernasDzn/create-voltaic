@@ -1,28 +1,112 @@
 {
   "variants": {
-    "facing=up": {
-      "model": "voltaic:block/wire_connector"
-    },
-    "facing=down": {
+    "facing=down,turn=0": {
       "model": "voltaic:block/wire_connector",
       "x": 180
     },
-    "facing=north": {
+    "facing=up,turn=0": {
+      "model": "voltaic:block/wire_connector"
+    },
+    "facing=north,turn=0": {
       "model": "voltaic:block/wire_connector",
       "x": 90
     },
-    "facing=east": {
+    "facing=east,turn=0": {
       "model": "voltaic:block/wire_connector",
       "x": 90,
       "y": 90
     },
-    "facing=south": {
+    "facing=south,turn=0": {
       "model": "voltaic:block/wire_connector",
       "x": 90,
       "y": 180
     },
-    "facing=west": {
+    "facing=west,turn=0": {
       "model": "voltaic:block/wire_connector",
+      "x": 90,
+      "y": 270
+    },
+    "facing=down,turn=1": {
+      "model": "voltaic:block/wire_connector",
+      "x": 180,
+      "y": 270
+    },
+    "facing=up,turn=1": {
+      "model": "voltaic:block/wire_connector",
+      "y": 90
+    },
+    "facing=north,turn=1": {
+      "model": "voltaic:block/wire_connector_turn1",
+      "x": 90
+    },
+    "facing=east,turn=1": {
+      "model": "voltaic:block/wire_connector_turn1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south,turn=1": {
+      "model": "voltaic:block/wire_connector_turn1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,turn=1": {
+      "model": "voltaic:block/wire_connector_turn1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=down,turn=2": {
+      "model": "voltaic:block/wire_connector",
+      "x": 180,
+      "y": 180
+    },
+    "facing=up,turn=2": {
+      "model": "voltaic:block/wire_connector",
+      "y": 180
+    },
+    "facing=north,turn=2": {
+      "model": "voltaic:block/wire_connector_turn2",
+      "x": 90
+    },
+    "facing=east,turn=2": {
+      "model": "voltaic:block/wire_connector_turn2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south,turn=2": {
+      "model": "voltaic:block/wire_connector_turn2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,turn=2": {
+      "model": "voltaic:block/wire_connector_turn2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=down,turn=3": {
+      "model": "voltaic:block/wire_connector",
+      "x": 180,
+      "y": 90
+    },
+    "facing=up,turn=3": {
+      "model": "voltaic:block/wire_connector",
+      "y": 270
+    },
+    "facing=north,turn=3": {
+      "model": "voltaic:block/wire_connector_turn3",
+      "x": 90
+    },
+    "facing=east,turn=3": {
+      "model": "voltaic:block/wire_connector_turn3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south,turn=3": {
+      "model": "voltaic:block/wire_connector_turn3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,turn=3": {
+      "model": "voltaic:block/wire_connector_turn3",
       "x": 90,
       "y": 270
     }

@@ -43,8 +43,7 @@ public class KnifeSwitchRenderer extends SafeBlockEntityRenderer<KnifeSwitchBloc
         BlockState state = be.getBlockState();
         float angle = (float) Math.toRadians(be.bladeAngle(partialTicks));
         CachedBuffers.partial(VoltaicPartialModels.KNIFE_SWITCH_BLADE, state)
-            .rotateCentered(Placement.SURFACE_FLAT.yRotRadians(state), Direction.UP)
-            .rotateCentered(Placement.SURFACE_FLAT.xRotRadians(state), Direction.EAST)
+            .rotateCentered(Placement.SURFACE_FLAT.rotation(state))
             .translate(0, PIVOT_Y, PIVOT_Z)
             .rotate(angle, Direction.EAST)
             .translate(0, -PIVOT_Y, -PIVOT_Z)

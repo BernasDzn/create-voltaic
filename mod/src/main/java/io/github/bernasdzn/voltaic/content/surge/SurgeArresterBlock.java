@@ -83,7 +83,7 @@ public class SurgeArresterBlock extends Block implements IBE<SurgeArresterBlockE
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, FACE, SPENT);
+        builder.add(FACING, FACE, SPENT, Placement.TURN);
     }
 
     @Override

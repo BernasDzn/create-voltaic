@@ -17,6 +17,14 @@
  */
 package io.github.bernasdzn.voltaic.gametest;
 
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.Mirror;
+import java.util.TreeSet;
+import java.util.Set;
+import java.util.Map;
+import java.util.HashSet;
+import io.github.bernasdzn.voltaic.content.board.CircuitBoardBlock;
+import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -332,6 +340,178 @@ public final class MountGameTests {
         h.succeed();
     }
 
+    /** What the wrench can't turn, and why. Anything new has to turn or be given a reason here. */
+    private static final Map<String, String> STAYS = Map.ofEntries(
+        Map.entry("aerial_mast", "the same from every side"), Map.entry("aerial_insulator", "the same from every side"),
+        Map.entry("earth_stake", "the same from every side"), Map.entry("secondary_winding", "the same from every side"),
+        Map.entry("backplane", "the same from every side"), Map.entry("bus_duct", "joins whatever is beside it"),
+        Map.entry("catenary_bracket", "its arm holds on to what is behind it"), Map.entry("repair_order", "a sheet on a wall"),
+        Map.entry("corium", "a lump"), Map.entry("uranium_ore", "a full block"), Map.entry("deepslate_uranium_ore", "a full block"),
+        Map.entry("depleted_uranium_block", "a full block"), Map.entry("developer", "a liquid"), Map.entry("etchant", "a liquid"),
+        Map.entry("spent_etchant", "a liquid"), Map.entry("stripper", "a liquid"), Map.entry("plating_bath", "a liquid"),
+        Map.entry("green_mask_ink", "a liquid"), Map.entry("white_legend_ink", "a liquid"),
+        Map.entry("maglev_track", "laid like Create's track"), Map.entry("maglev_bogey", "part of a train"));
+
+    /** Every block of the mod turns under the wrench, or is known not to. */
+    @GameTest(template = "bench", timeoutTicks = 40)
+    public static void everyBlockTurnsOrHasAReason(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "everyBlockTurnsOrHasAReason")) {
+            return;
+        }
+        TreeSet<String> stuck = new TreeSet<>();
+        for (Block block : BuiltInRegistries.BLOCK) {
+            ResourceLocation key = BuiltInRegistries.BLOCK.getKey(block);
+            if (!key.getNamespace().equals(Voltaic.MOD_ID) || block instanceof MultiblockController) {
+                continue;
+            }
+            BlockState s = block.defaultBlockState();
+            boolean turns = false;
+            for (Direction clicked : Direction.values()) {
+                turns |= block instanceof IWrenchable w && w.getRotatedBlockState(s, clicked) != s;
+            }
+            if (!turns) {
+                stuck.add(key.getPath());
+            }
+        }
+        h.assertTrue(stuck.equals(new TreeSet<>(STAYS.keySet())), "don't turn: " + stuck);
+        h.succeed();
+    }
+
+    /**
+     * Turned or mirrored with a schematic, the terminals of a block land where they would if it were
+     * one solid thing: lamps, connectors and magnets any way up, and whatever hangs on a wall.
+     */
+    @GameTest(template = "bench", timeoutTicks = 100)
+    public static void schematicsTurnBlocksWithTheirTerminals(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "schematicsTurnBlocksWithTheirTerminals")) {
+            return;
+        }
+        TreeSet<String> wrong = new TreeSet<>();
+        int looked = 0;
+        for (Block block : BuiltInRegistries.BLOCK) {
+            if (!(block instanceof PlacedBlock pb) || !(block instanceof ElectricalBlock eb) || block instanceof CircuitBoardBlock
+                || !BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(Voltaic.MOD_ID)) {
+                continue;
+            }
+            Placement p = pb.placement();
+            Set<List<Object>> seen = new HashSet<>();
+            for (BlockState s : block.getStateDefinition().getPossibleStates()) {
+                boolean spins = p.turnsAnywhere() || p.isSurface() && p.face(s) == AttachFace.WALL;
+                if (!spins || !seen.add(List.of(p.facing(s), p.turn(s)))) {
+                    continue;
+                }
+                looked++;
+                for (int t = 0; t < eb.terminalCount(s); t++) {
+                    Vec3 a = eb.terminalAnchor(s, t), b = eb.terminalAnchor(s.rotate(Rotation.CLOCKWISE_90), t);
+                        if (b.distanceTo(new Vec3(1 - a.z, a.y, a.x)) > 1e-9) {
+                        wrong.add(block + " " + s + " rotated: terminal " + t + " at " + b);
+                    }
+                    // (a lamp and a connector are their own mirror image; the others have a left and a right side)
+                    Vec3 m = eb.terminalAnchor(s.mirror(Mirror.LEFT_RIGHT), t);
+                    if ((p == Placement.HANGING || p == Placement.STANDING) && m.distanceTo(new Vec3(a.x, a.y, 1 - a.z)) > 1e-9) {
+                        wrong.add(block + " " + s + " mirrored: terminal " + t + " at " + m);
+                    }
+                }
+                BlockState back = s.mirror(Mirror.FRONT_BACK).mirror(Mirror.FRONT_BACK), round = s;
+                for (int i = 0; i < 4; i++) {
+                    round = round.rotate(Rotation.CLOCKWISE_90);
+                }
+                if (back != s || round != s) {
+                    wrong.add(block + " " + s + " doesn't come back");
+                }
+            }
+        }
+        h.assertTrue(looked > 300, "looked at " + looked);
+        h.assertTrue(wrong.isEmpty(), wrong.size() + " wrong: " + String.join("; ", wrong.stream().limit(5).toList()));
+        h.succeed();
+    }
+
+    /**
+     * A wired connector on the floor and on a wall, a lamp with its bulb in, and a breaker on a wall, turned with the
+     * wrench: the posts go a quarter round, the wires stay on them, the bulb stays in, and four clicks are a full circle.
+     */
+    @GameTest(template = "bench", timeoutTicks = 60)
+    public static void wrenchTurnsFittingsOnTheSpot(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "wrenchTurnsFittingsOnTheSpot")) {
+            return;
+        }
+        clear(h);
+        BlockPos srcRel = new BlockPos(7, 2, 7), src = h.absolutePos(srcRel);
+        h.setBlock(srcRel, VoltaicBlocks.CREATIVE_DC_SOURCE.getDefaultState());
+        LevelGrid grid = LevelGrid.get(h.getLevel());
+        grid.ensureDevice(src, h.getLevel().getBlockState(src));
+        h.setBlock(SUPPORT, Blocks.STONE.defaultBlockState());
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack wrench = AllItems.WRENCH.asStack();
+        p.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+        for (Block block : List.of(VoltaicBlocks.WIRE_CONNECTOR.get(), VoltaicBlocks.INCANDESCENT_LAMP.get(), VoltaicBlocks.ELECTROMAGNET.get(),
+            VoltaicBlocks.CIRCUIT_BREAKER.get(), VoltaicBlocks.KNIFE_SWITCH.get(), VoltaicBlocks.VOLTMETER.get())) {
+            PlacedBlock pb = (PlacedBlock) block;
+            ElectricalBlock eb = (ElectricalBlock) block;
+            for (Direction out : List.of(Direction.UP, Direction.DOWN, Direction.NORTH, Direction.EAST)) {
+                BlockState state = block.defaultBlockState();
+                if (pb.placement().turnsAnywhere()) {
+                    state = state.setValue(Placement.FACING, out);
+                } else if (out.getAxis().isVertical()) {
+                    continue;
+                } else {
+                    state = state.setValue(Placement.FACE, AttachFace.WALL).setValue(Placement.HORIZONTAL_FACING, out);
+                }
+                BlockPos rel = SUPPORT.relative(out), at = h.absolutePos(rel);
+                h.setBlock(rel, state);
+                grid.ensureDevice(at, state);
+                grid.connect(at, 0, src, 0, Wire.Gauge.LIGHT, 5);
+                String what = BuiltInRegistries.BLOCK.getKey(block).getPath() + " pointing " + out;
+                Set<Vec3> places = new HashSet<>();
+                for (int i = 0; i < 4; i++) {
+                    Vec3 before = WireGeometry.anchor(h.getLevel(), at, 0);
+                    places.add(before);
+                    wrench.useOn(new UseOnContext(p, InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(at), out, at, false)));
+                    BlockState turned = h.getLevel().getBlockState(at);
+                    h.assertTrue(turned.is(block), what + " is still there: " + turned);
+                    h.assertTrue(grid.findCable(at, 0, src, 0) != null, what + " keeps its wire");
+                    Vec3 after = WireGeometry.anchor(h.getLevel(), at, 0);
+                    h.assertTrue(after.distanceTo(Vec3.atLowerCornerOf(at).add(eb.terminalAnchor(turned, 0))) < 1e-9, what + ": the wire follows its post");
+                    // clockwise, as one looks at it from where one clicks
+                    Vec3 c = Vec3.atCenterOf(at), r = before.subtract(c), n = Vec3.atLowerCornerOf(out.getNormal());
+                    Vec3 want = c.add(n.scale(r.dot(n))).add(r.cross(n));
+                    h.assertTrue(after.distanceTo(want) < 1e-9, what + " turns clockwise: " + r + " to " + after.subtract(c));
+                }
+                h.assertTrue(h.getLevel().getBlockState(at) == state, what + " is back after four: " + h.getLevel().getBlockState(at));
+                h.assertTrue(places.size() == 4, what + ": four different places for a post, " + places);
+                h.setBlock(rel, Blocks.AIR.defaultBlockState());
+            }
+        }
+        h.succeed();
+    }
+
+    /** Put down by a player, whichever way they look, a connector and a lamp have + on the player's left and - on the right, on a floor, a ceiling and a wall. */
+    @GameTest(template = "bench", timeoutTicks = 40)
+    public static void fittingsAreLaidAcrossTheView(GameTestHelper h) {
+        if (RadioGameTests.skip(h, "fittingsAreLaidAcrossTheView")) {
+            return;
+        }
+        for (Block block : List.of(VoltaicBlocks.WIRE_CONNECTOR.get(), VoltaicBlocks.INCANDESCENT_LAMP.get())) {
+            for (Direction clicked : Direction.values()) {
+                for (Direction look : Direction.Plane.HORIZONTAL) {
+                    if (clicked.getAxis().isHorizontal() && look != clicked.getOpposite()) {
+                        continue;
+                    }
+                    clear(h);
+                    h.setBlock(SUPPORT, Blocks.STONE.defaultBlockState());
+                    BlockState s = place(h, block, clicked, look);
+                    h.assertTrue(s.is(block), "placed: " + s);
+                    ElectricalBlock eb = (ElectricalBlock) block;
+                    Vec3 across = eb.terminalAnchor(s, 1).subtract(eb.terminalAnchor(s, 0)).normalize();
+                    h.assertTrue(across.distanceTo(Vec3.atLowerCornerOf(look.getClockWise().getNormal())) < 1e-9,
+                        block + " on " + clicked + " looking " + look + ": from + to - is " + across);
+                }
+            }
+        }
+        h.succeed();
+    }
+
     /** Horns, scopes and insulators saved before they could mount anywhere load standing as they stood. */
     @GameTest(template = "bench", timeoutTicks = 40)
     public static void oldSavesLoadAsTheyStood(GameTestHelper h) {
@@ -347,6 +527,17 @@ public final class MountGameTests {
         }
         BlockState ins = NbtUtils.readBlockState(blocks, old("aerial_insulator", null));
         h.assertTrue(ins.getValue(AerialInsulatorBlock.FACING) == Direction.UP, "an old insulator stands up: " + ins);
+        // from before fittings had turns: as they stood, posts where they were
+        record Old(String name, String facing, Vec3 post) {}
+        for (Old o : List.of(new Old("wire_connector", "up", new Vec3(5.5, 10, 8)), new Old("wire_connector", "east", new Vec3(10, 8, 5.5)),
+            new Old("incandescent_lamp", "down", new Vec3(3.5, 12, 8)), new Old("incandescent_lamp", "north", new Vec3(12.5, 8, 12)),
+            new Old("electromagnet", "up", new Vec3(5.5, 4, 16)), new Old("electromagnet", "west", new Vec3(14, 12, 5.5)),
+            new Old("relay", "north", null), new Old("led_pilot_light", "north", new Vec3(2, 8, 14.5)))) {
+            BlockState s = NbtUtils.readBlockState(blocks, old(o.name(), o.facing()));
+            h.assertTrue(s.getOptionalValue(Placement.TURN).orElse(0) + s.getOptionalValue(Placement.HALF_TURN).orElse(0) == 0, o + " loads unturned: " + s);
+            h.assertTrue(o.post() == null || ((ElectricalBlock) s.getBlock()).terminalAnchor(s, 0).scale(16).distanceTo(o.post()) < 1e-6,
+                o + " has its post at " + ((ElectricalBlock) s.getBlock()).terminalAnchor(s, 0).scale(16));
+        }
         h.succeed();
     }
 
@@ -363,12 +554,16 @@ public final class MountGameTests {
 
     /** Places {@code block}'s item against the {@code clicked} face of the support, as a player would. */
     private static BlockState place(GameTestHelper h, Block block, Direction clicked) {
+        return place(h, block, clicked, Direction.NORTH);
+    }
+
+    private static BlockState place(GameTestHelper h, Block block, Direction clicked, Direction look) {
         Player p = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos support = h.absolutePos(SUPPORT);
         BlockPos target = support.relative(clicked);
-        // stand two blocks off, south of the target, eyes level with it, looking north at it
-        p.setPos(target.getX() + 0.5, target.getY() - p.getEyeHeight() + 0.5, target.getZ() + 2.5);
-        p.setYRot(180);
+        // stand two blocks off, eyes level with the target, looking at it
+        p.setPos(target.getX() + 0.5 - 2 * look.getStepX(), target.getY() - p.getEyeHeight() + 0.5, target.getZ() + 0.5 - 2 * look.getStepZ());
+        p.setYRot(look.toYRot());
         p.setXRot(0);
         ItemStack stack = new ItemStack(block.asItem());
         p.setItemInHand(InteractionHand.MAIN_HAND, stack);

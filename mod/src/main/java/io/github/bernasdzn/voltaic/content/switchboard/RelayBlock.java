@@ -125,7 +125,7 @@ public class RelayBlock extends Block implements IBE<RelayBlockEntity>, Electric
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, FACE, POWERED, NORMALLY_CLOSED, CUT_OUT);
+        builder.add(FACING, FACE, POWERED, NORMALLY_CLOSED, CUT_OUT, Placement.TURN);
     }
 
     @Override

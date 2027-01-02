@@ -15,22 +15,79 @@
       "model": "voltaic:block/circuit_board",
       "y": 270
     },
-    "cover=none,face=wall,facing=north": {
+    "cover=none,face=wall,facing=north,turn=0": {
       "model": "voltaic:block/circuit_board",
       "x": 90
     },
-    "cover=none,face=wall,facing=east": {
+    "cover=none,face=wall,facing=north,turn=1": {
+      "model": "voltaic:block/circuit_board_turn1",
+      "x": 90
+    },
+    "cover=none,face=wall,facing=north,turn=2": {
+      "model": "voltaic:block/circuit_board_turn2",
+      "x": 90
+    },
+    "cover=none,face=wall,facing=north,turn=3": {
+      "model": "voltaic:block/circuit_board_turn3",
+      "x": 90
+    },
+    "cover=none,face=wall,facing=east,turn=0": {
       "model": "voltaic:block/circuit_board",
       "y": 90,
       "x": 90
     },
-    "cover=none,face=wall,facing=south": {
+    "cover=none,face=wall,facing=east,turn=1": {
+      "model": "voltaic:block/circuit_board_turn1",
+      "y": 90,
+      "x": 90
+    },
+    "cover=none,face=wall,facing=east,turn=2": {
+      "model": "voltaic:block/circuit_board_turn2",
+      "y": 90,
+      "x": 90
+    },
+    "cover=none,face=wall,facing=east,turn=3": {
+      "model": "voltaic:block/circuit_board_turn3",
+      "y": 90,
+      "x": 90
+    },
+    "cover=none,face=wall,facing=south,turn=0": {
       "model": "voltaic:block/circuit_board",
       "y": 180,
       "x": 90
     },
-    "cover=none,face=wall,facing=west": {
+    "cover=none,face=wall,facing=south,turn=1": {
+      "model": "voltaic:block/circuit_board_turn1",
+      "y": 180,
+      "x": 90
+    },
+    "cover=none,face=wall,facing=south,turn=2": {
+      "model": "voltaic:block/circuit_board_turn2",
+      "y": 180,
+      "x": 90
+    },
+    "cover=none,face=wall,facing=south,turn=3": {
+      "model": "voltaic:block/circuit_board_turn3",
+      "y": 180,
+      "x": 90
+    },
+    "cover=none,face=wall,facing=west,turn=0": {
       "model": "voltaic:block/circuit_board",
+      "y": 270,
+      "x": 90
+    },
+    "cover=none,face=wall,facing=west,turn=1": {
+      "model": "voltaic:block/circuit_board_turn1",
+      "y": 270,
+      "x": 90
+    },
+    "cover=none,face=wall,facing=west,turn=2": {
+      "model": "voltaic:block/circuit_board_turn2",
+      "y": 270,
+      "x": 90
+    },
+    "cover=none,face=wall,facing=west,turn=3": {
+      "model": "voltaic:block/circuit_board_turn3",
       "y": 270,
       "x": 90
     },
@@ -68,22 +125,79 @@
       "model": "voltaic:block/circuit_board_andesite",
       "y": 270
     },
-    "cover=andesite,face=wall,facing=north": {
+    "cover=andesite,face=wall,facing=north,turn=0": {
       "model": "voltaic:block/circuit_board_andesite",
       "x": 90
     },
-    "cover=andesite,face=wall,facing=east": {
+    "cover=andesite,face=wall,facing=north,turn=1": {
+      "model": "voltaic:block/circuit_board_andesite_turn1",
+      "x": 90
+    },
+    "cover=andesite,face=wall,facing=north,turn=2": {
+      "model": "voltaic:block/circuit_board_andesite_turn2",
+      "x": 90
+    },
+    "cover=andesite,face=wall,facing=north,turn=3": {
+      "model": "voltaic:block/circuit_board_andesite_turn3",
+      "x": 90
+    },
+    "cover=andesite,face=wall,facing=east,turn=0": {
       "model": "voltaic:block/circuit_board_andesite",
       "y": 90,
       "x": 90
     },
-    "cover=andesite,face=wall,facing=south": {
+    "cover=andesite,face=wall,facing=east,turn=1": {
+      "model": "voltaic:block/circuit_board_andesite_turn1",
+      "y": 90,
+      "x": 90
+    },
+    "cover=andesite,face=wall,facing=east,turn=2": {
+      "model": "voltaic:block/circuit_board_andesite_turn2",
+      "y": 90,
+      "x": 90
+    },
+    "cover=andesite,face=wall,facing=east,turn=3": {
+      "model": "voltaic:block/circuit_board_andesite_turn3",
+      "y": 90,
+      "x": 90
+    },
+    "cover=andesite,face=wall,facing=south,turn=0": {
       "model": "voltaic:block/circuit_board_andesite",
       "y": 180,
       "x": 90
     },
-    "cover=andesite,face=wall,facing=west": {
+    "cover=andesite,face=wall,facing=south,turn=1": {
+      "model": "voltaic:block/circuit_board_andesite_turn1",
+      "y": 180,
+      "x": 90
+    },
+    "cover=andesite,face=wall,facing=south,turn=2": {
+      "model": "voltaic:block/circuit_board_andesite_turn2",
+      "y": 180,
+      "x": 90
+    },
+    "cover=andesite,face=wall,facing=south,turn=3": {
+      "model": "voltaic:block/circuit_board_andesite_turn3",
+      "y": 180,
+      "x": 90
+    },
+    "cover=andesite,face=wall,facing=west,turn=0": {
       "model": "voltaic:block/circuit_board_andesite",
+      "y": 270,
+      "x": 90
+    },
+    "cover=andesite,face=wall,facing=west,turn=1": {
+      "model": "voltaic:block/circuit_board_andesite_turn1",
+      "y": 270,
+      "x": 90
+    },
+    "cover=andesite,face=wall,facing=west,turn=2": {
+      "model": "voltaic:block/circuit_board_andesite_turn2",
+      "y": 270,
+      "x": 90
+    },
+    "cover=andesite,face=wall,facing=west,turn=3": {
+      "model": "voltaic:block/circuit_board_andesite_turn3",
       "y": 270,
       "x": 90
     },
@@ -121,22 +235,79 @@
       "model": "voltaic:block/circuit_board_brass",
       "y": 270
     },
-    "cover=brass,face=wall,facing=north": {
+    "cover=brass,face=wall,facing=north,turn=0": {
       "model": "voltaic:block/circuit_board_brass",
       "x": 90
     },
-    "cover=brass,face=wall,facing=east": {
+    "cover=brass,face=wall,facing=north,turn=1": {
+      "model": "voltaic:block/circuit_board_brass_turn1",
+      "x": 90
+    },
+    "cover=brass,face=wall,facing=north,turn=2": {
+      "model": "voltaic:block/circuit_board_brass_turn2",
+      "x": 90
+    },
+    "cover=brass,face=wall,facing=north,turn=3": {
+      "model": "voltaic:block/circuit_board_brass_turn3",
+      "x": 90
+    },
+    "cover=brass,face=wall,facing=east,turn=0": {
       "model": "voltaic:block/circuit_board_brass",
       "y": 90,
       "x": 90
     },
-    "cover=brass,face=wall,facing=south": {
+    "cover=brass,face=wall,facing=east,turn=1": {
+      "model": "voltaic:block/circuit_board_brass_turn1",
+      "y": 90,
+      "x": 90
+    },
+    "cover=brass,face=wall,facing=east,turn=2": {
+      "model": "voltaic:block/circuit_board_brass_turn2",
+      "y": 90,
+      "x": 90
+    },
+    "cover=brass,face=wall,facing=east,turn=3": {
+      "model": "voltaic:block/circuit_board_brass_turn3",
+      "y": 90,
+      "x": 90
+    },
+    "cover=brass,face=wall,facing=south,turn=0": {
       "model": "voltaic:block/circuit_board_brass",
       "y": 180,
       "x": 90
     },
-    "cover=brass,face=wall,facing=west": {
+    "cover=brass,face=wall,facing=south,turn=1": {
+      "model": "voltaic:block/circuit_board_brass_turn1",
+      "y": 180,
+      "x": 90
+    },
+    "cover=brass,face=wall,facing=south,turn=2": {
+      "model": "voltaic:block/circuit_board_brass_turn2",
+      "y": 180,
+      "x": 90
+    },
+    "cover=brass,face=wall,facing=south,turn=3": {
+      "model": "voltaic:block/circuit_board_brass_turn3",
+      "y": 180,
+      "x": 90
+    },
+    "cover=brass,face=wall,facing=west,turn=0": {
       "model": "voltaic:block/circuit_board_brass",
+      "y": 270,
+      "x": 90
+    },
+    "cover=brass,face=wall,facing=west,turn=1": {
+      "model": "voltaic:block/circuit_board_brass_turn1",
+      "y": 270,
+      "x": 90
+    },
+    "cover=brass,face=wall,facing=west,turn=2": {
+      "model": "voltaic:block/circuit_board_brass_turn2",
+      "y": 270,
+      "x": 90
+    },
+    "cover=brass,face=wall,facing=west,turn=3": {
+      "model": "voltaic:block/circuit_board_brass_turn3",
       "y": 270,
       "x": 90
     },
@@ -174,22 +345,79 @@
       "model": "voltaic:block/circuit_board_copper",
       "y": 270
     },
-    "cover=copper,face=wall,facing=north": {
+    "cover=copper,face=wall,facing=north,turn=0": {
       "model": "voltaic:block/circuit_board_copper",
       "x": 90
     },
-    "cover=copper,face=wall,facing=east": {
+    "cover=copper,face=wall,facing=north,turn=1": {
+      "model": "voltaic:block/circuit_board_copper_turn1",
+      "x": 90
+    },
+    "cover=copper,face=wall,facing=north,turn=2": {
+      "model": "voltaic:block/circuit_board_copper_turn2",
+      "x": 90
+    },
+    "cover=copper,face=wall,facing=north,turn=3": {
+      "model": "voltaic:block/circuit_board_copper_turn3",
+      "x": 90
+    },
+    "cover=copper,face=wall,facing=east,turn=0": {
       "model": "voltaic:block/circuit_board_copper",
       "y": 90,
       "x": 90
     },
-    "cover=copper,face=wall,facing=south": {
+    "cover=copper,face=wall,facing=east,turn=1": {
+      "model": "voltaic:block/circuit_board_copper_turn1",
+      "y": 90,
+      "x": 90
+    },
+    "cover=copper,face=wall,facing=east,turn=2": {
+      "model": "voltaic:block/circuit_board_copper_turn2",
+      "y": 90,
+      "x": 90
+    },
+    "cover=copper,face=wall,facing=east,turn=3": {
+      "model": "voltaic:block/circuit_board_copper_turn3",
+      "y": 90,
+      "x": 90
+    },
+    "cover=copper,face=wall,facing=south,turn=0": {
       "model": "voltaic:block/circuit_board_copper",
       "y": 180,
       "x": 90
     },
-    "cover=copper,face=wall,facing=west": {
+    "cover=copper,face=wall,facing=south,turn=1": {
+      "model": "voltaic:block/circuit_board_copper_turn1",
+      "y": 180,
+      "x": 90
+    },
+    "cover=copper,face=wall,facing=south,turn=2": {
+      "model": "voltaic:block/circuit_board_copper_turn2",
+      "y": 180,
+      "x": 90
+    },
+    "cover=copper,face=wall,facing=south,turn=3": {
+      "model": "voltaic:block/circuit_board_copper_turn3",
+      "y": 180,
+      "x": 90
+    },
+    "cover=copper,face=wall,facing=west,turn=0": {
       "model": "voltaic:block/circuit_board_copper",
+      "y": 270,
+      "x": 90
+    },
+    "cover=copper,face=wall,facing=west,turn=1": {
+      "model": "voltaic:block/circuit_board_copper_turn1",
+      "y": 270,
+      "x": 90
+    },
+    "cover=copper,face=wall,facing=west,turn=2": {
+      "model": "voltaic:block/circuit_board_copper_turn2",
+      "y": 270,
+      "x": 90
+    },
+    "cover=copper,face=wall,facing=west,turn=3": {
+      "model": "voltaic:block/circuit_board_copper_turn3",
       "y": 270,
       "x": 90
     },
@@ -227,22 +455,79 @@
       "model": "voltaic:block/circuit_board_railway",
       "y": 270
     },
-    "cover=railway,face=wall,facing=north": {
+    "cover=railway,face=wall,facing=north,turn=0": {
       "model": "voltaic:block/circuit_board_railway",
       "x": 90
     },
-    "cover=railway,face=wall,facing=east": {
+    "cover=railway,face=wall,facing=north,turn=1": {
+      "model": "voltaic:block/circuit_board_railway_turn1",
+      "x": 90
+    },
+    "cover=railway,face=wall,facing=north,turn=2": {
+      "model": "voltaic:block/circuit_board_railway_turn2",
+      "x": 90
+    },
+    "cover=railway,face=wall,facing=north,turn=3": {
+      "model": "voltaic:block/circuit_board_railway_turn3",
+      "x": 90
+    },
+    "cover=railway,face=wall,facing=east,turn=0": {
       "model": "voltaic:block/circuit_board_railway",
       "y": 90,
       "x": 90
     },
-    "cover=railway,face=wall,facing=south": {
+    "cover=railway,face=wall,facing=east,turn=1": {
+      "model": "voltaic:block/circuit_board_railway_turn1",
+      "y": 90,
+      "x": 90
+    },
+    "cover=railway,face=wall,facing=east,turn=2": {
+      "model": "voltaic:block/circuit_board_railway_turn2",
+      "y": 90,
+      "x": 90
+    },
+    "cover=railway,face=wall,facing=east,turn=3": {
+      "model": "voltaic:block/circuit_board_railway_turn3",
+      "y": 90,
+      "x": 90
+    },
+    "cover=railway,face=wall,facing=south,turn=0": {
       "model": "voltaic:block/circuit_board_railway",
       "y": 180,
       "x": 90
     },
-    "cover=railway,face=wall,facing=west": {
+    "cover=railway,face=wall,facing=south,turn=1": {
+      "model": "voltaic:block/circuit_board_railway_turn1",
+      "y": 180,
+      "x": 90
+    },
+    "cover=railway,face=wall,facing=south,turn=2": {
+      "model": "voltaic:block/circuit_board_railway_turn2",
+      "y": 180,
+      "x": 90
+    },
+    "cover=railway,face=wall,facing=south,turn=3": {
+      "model": "voltaic:block/circuit_board_railway_turn3",
+      "y": 180,
+      "x": 90
+    },
+    "cover=railway,face=wall,facing=west,turn=0": {
       "model": "voltaic:block/circuit_board_railway",
+      "y": 270,
+      "x": 90
+    },
+    "cover=railway,face=wall,facing=west,turn=1": {
+      "model": "voltaic:block/circuit_board_railway_turn1",
+      "y": 270,
+      "x": 90
+    },
+    "cover=railway,face=wall,facing=west,turn=2": {
+      "model": "voltaic:block/circuit_board_railway_turn2",
+      "y": 270,
+      "x": 90
+    },
+    "cover=railway,face=wall,facing=west,turn=3": {
+      "model": "voltaic:block/circuit_board_railway_turn3",
       "y": 270,
       "x": 90
     },

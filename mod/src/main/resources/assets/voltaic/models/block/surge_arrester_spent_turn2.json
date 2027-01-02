@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/surge_arrester_spent",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "z": 180
+    }
+  }
+}

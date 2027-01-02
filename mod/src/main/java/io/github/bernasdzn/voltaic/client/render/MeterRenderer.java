@@ -20,10 +20,8 @@ package io.github.bernasdzn.voltaic.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 import io.github.bernasdzn.voltaic.client.VoltaicPartialModels;
-import io.github.bernasdzn.voltaic.content.meter.MeterBlock;
 import io.github.bernasdzn.voltaic.content.meter.MeterBlockEntity;
-import io.github.bernasdzn.voltaic.util.Facing;
-import io.github.bernasdzn.voltaic.util.Mount;
+import io.github.bernasdzn.voltaic.util.Placement;
 import net.createmod.catnip.render.CachedBuffers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -44,11 +42,9 @@ public class MeterRenderer extends SafeBlockEntityRenderer<MeterBlockEntity> {
     protected void renderSafe(MeterBlockEntity be, float partialTicks, PoseStack ms, MultiBufferSource buffer,
                               int light, int overlay) {
         BlockState state = be.getBlockState();
-        Direction facing = state.getValue(MeterBlock.FACING);
         float degrees = -60 + 120 * be.needle(partialTicks);
         CachedBuffers.partial(VoltaicPartialModels.GAUGE_NEEDLE, state)
-            .rotateCentered(Facing.yRotRadians(facing), Direction.UP)
-            .rotateCentered(Mount.xRotRadians(state.getValue(MeterBlock.FACE)), Direction.EAST)
+            .rotateCentered(Placement.SURFACE.rotation(state))
             .translate(PIVOT_X, PIVOT_Y, PIVOT_Z)
             .rotate((float) Math.toRadians(degrees), Direction.SOUTH)
             .translate(-PIVOT_X, -PIVOT_Y, -PIVOT_Z)

@@ -21,8 +21,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 import io.github.bernasdzn.voltaic.client.VoltaicPartialModels;
 import io.github.bernasdzn.voltaic.content.nuclear.ReactorGaugeBlockEntity;
-import io.github.bernasdzn.voltaic.util.Facing;
-import io.github.bernasdzn.voltaic.util.Mount;
 import io.github.bernasdzn.voltaic.util.Placement;
 import net.createmod.catnip.render.CachedBuffers;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -43,8 +41,7 @@ public class ReactorGaugeRenderer extends SafeBlockEntityRenderer<ReactorGaugeBl
         BlockState state = be.getBlockState();
         float degrees = -120 + 240 * be.shown(partialTicks);
         CachedBuffers.partial(VoltaicPartialModels.REACTOR_GAUGE_NEEDLE, state)
-            .rotateCentered(Facing.yRotRadians(Placement.SURFACE.facing(state)), Direction.UP)
-            .rotateCentered(Mount.xRotRadians(Placement.SURFACE.face(state)), Direction.EAST)
+            .rotateCentered(Placement.SURFACE.rotation(state))
             .translate(X, Y, Z).rotate((float) Math.toRadians(degrees), Direction.SOUTH).translate(-X, -Y, -Z)
             .light(light).renderInto(ms, buffer.getBuffer(RenderType.cutout()));
     }

@@ -1,16 +1,52 @@
 {
   "variants": {
-    "face=wall,facing=north,open=true,tripped=true": {
+    "face=wall,facing=north,open=true,tripped=true,turn=0": {
       "model": "voltaic:block/earth_leakage_breaker_tripped"
     },
-    "face=wall,facing=north,open=true,tripped=false": {
+    "face=wall,facing=north,open=true,tripped=true,turn=1": {
+      "model": "voltaic:block/earth_leakage_breaker_tripped_turn1"
+    },
+    "face=wall,facing=north,open=true,tripped=true,turn=2": {
+      "model": "voltaic:block/earth_leakage_breaker_tripped_turn2"
+    },
+    "face=wall,facing=north,open=true,tripped=true,turn=3": {
+      "model": "voltaic:block/earth_leakage_breaker_tripped_turn3"
+    },
+    "face=wall,facing=north,open=true,tripped=false,turn=0": {
       "model": "voltaic:block/earth_leakage_breaker_open"
     },
-    "face=wall,facing=north,open=false,tripped=true": {
+    "face=wall,facing=north,open=true,tripped=false,turn=1": {
+      "model": "voltaic:block/earth_leakage_breaker_open_turn1"
+    },
+    "face=wall,facing=north,open=true,tripped=false,turn=2": {
+      "model": "voltaic:block/earth_leakage_breaker_open_turn2"
+    },
+    "face=wall,facing=north,open=true,tripped=false,turn=3": {
+      "model": "voltaic:block/earth_leakage_breaker_open_turn3"
+    },
+    "face=wall,facing=north,open=false,tripped=true,turn=0": {
       "model": "voltaic:block/earth_leakage_breaker"
     },
-    "face=wall,facing=north,open=false,tripped=false": {
+    "face=wall,facing=north,open=false,tripped=true,turn=1": {
+      "model": "voltaic:block/earth_leakage_breaker_turn1"
+    },
+    "face=wall,facing=north,open=false,tripped=true,turn=2": {
+      "model": "voltaic:block/earth_leakage_breaker_turn2"
+    },
+    "face=wall,facing=north,open=false,tripped=true,turn=3": {
+      "model": "voltaic:block/earth_leakage_breaker_turn3"
+    },
+    "face=wall,facing=north,open=false,tripped=false,turn=0": {
       "model": "voltaic:block/earth_leakage_breaker"
+    },
+    "face=wall,facing=north,open=false,tripped=false,turn=1": {
+      "model": "voltaic:block/earth_leakage_breaker_turn1"
+    },
+    "face=wall,facing=north,open=false,tripped=false,turn=2": {
+      "model": "voltaic:block/earth_leakage_breaker_turn2"
+    },
+    "face=wall,facing=north,open=false,tripped=false,turn=3": {
+      "model": "voltaic:block/earth_leakage_breaker_turn3"
     },
     "face=floor,facing=north,open=true,tripped=true": {
       "model": "voltaic:block/earth_leakage_breaker_tripped",
@@ -44,20 +80,68 @@
       "model": "voltaic:block/earth_leakage_breaker",
       "x": 90
     },
-    "face=wall,facing=east,open=true,tripped=true": {
+    "face=wall,facing=east,open=true,tripped=true,turn=0": {
       "model": "voltaic:block/earth_leakage_breaker_tripped",
       "y": 90
     },
-    "face=wall,facing=east,open=true,tripped=false": {
+    "face=wall,facing=east,open=true,tripped=true,turn=1": {
+      "model": "voltaic:block/earth_leakage_breaker_tripped_turn1",
+      "y": 90
+    },
+    "face=wall,facing=east,open=true,tripped=true,turn=2": {
+      "model": "voltaic:block/earth_leakage_breaker_tripped_turn2",
+      "y": 90
+    },
+    "face=wall,facing=east,open=true,tripped=true,turn=3": {
+      "model": "voltaic:block/earth_leakage_breaker_tripped_turn3",
+      "y": 90
+    },
+    "face=wall,facing=east,open=true,tripped=false,turn=0": {
       "model": "voltaic:block/earth_leakage_breaker_open",
       "y": 90
     },
-    "face=wall,facing=east,open=false,tripped=true": {
+    "face=wall,facing=east,open=true,tripped=false,turn=1": {
+      "model": "voltaic:block/earth_leakage_breaker_open_turn1",
+      "y": 90
+    },
+    "face=wall,facing=east,open=true,tripped=false,turn=2": {
+      "model": "voltaic:block/earth_leakage_breaker_open_turn2",
+      "y": 90
+    },
+    "face=wall,facing=east,open=true,tripped=false,turn=3": {
+      "model": "voltaic:block/earth_leakage_breaker_open_turn3",
+      "y": 90
+    },
+    "face=wall,facing=east,open=false,tripped=true,turn=0": {
       "model": "voltaic:block/earth_leakage_breaker",
       "y": 90
     },
-    "face=wall,facing=east,open=false,tripped=false": {
+    "face=wall,facing=east,open=false,tripped=true,turn=1": {
+      "model": "voltaic:block/earth_leakage_breaker_turn1",
+      "y": 90
+    },
+    "face=wall,facing=east,open=false,tripped=true,turn=2": {
+      "model": "voltaic:block/earth_leakage_breaker_turn2",
+      "y": 90
+    },
+    "face=wall,facing=east,open=false,tripped=true,turn=3": {
+      "model": "voltaic:block/earth_leakage_breaker_turn3",
+      "y": 90
+    },
+    "face=wall,facing=east,open=false,tripped=false,turn=0": {
       "model": "voltaic:block/earth_leakage_breaker",
+      "y": 90
+    },
+    "face=wall,facing=east,open=false,tripped=false,turn=1": {
+      "model": "voltaic:block/earth_leakage_breaker_turn1",
+      "y": 90
+    },
+    "face=wall,facing=east,open=false,tripped=false,turn=2": {
+      "model": "voltaic:block/earth_leakage_breaker_turn2",
+      "y": 90
+    },
+    "face=wall,facing=east,open=false,tripped=false,turn=3": {
+      "model": "voltaic:block/earth_leakage_breaker_turn3",
       "y": 90
     },
     "face=floor,facing=east,open=true,tripped=true": {
@@ -100,20 +184,68 @@
       "y": 90,
       "x": 90
     },
-    "face=wall,facing=south,open=true,tripped=true": {
+    "face=wall,facing=south,open=true,tripped=true,turn=0": {
       "model": "voltaic:block/earth_leakage_breaker_tripped",
       "y": 180
     },
-    "face=wall,facing=south,open=true,tripped=false": {
+    "face=wall,facing=south,open=true,tripped=true,turn=1": {
+      "model": "voltaic:block/earth_leakage_breaker_tripped_turn1",
+      "y": 180
+    },
+    "face=wall,facing=south,open=true,tripped=true,turn=2": {
+      "model": "voltaic:block/earth_leakage_breaker_tripped_turn2",
+      "y": 180
+    },
+    "face=wall,facing=south,open=true,tripped=true,turn=3": {
+      "model": "voltaic:block/earth_leakage_breaker_tripped_turn3",
+      "y": 180
+    },
+    "face=wall,facing=south,open=true,tripped=false,turn=0": {
       "model": "voltaic:block/earth_leakage_breaker_open",
       "y": 180
     },
-    "face=wall,facing=south,open=false,tripped=true": {
+    "face=wall,facing=south,open=true,tripped=false,turn=1": {
+      "model": "voltaic:block/earth_leakage_breaker_open_turn1",
+      "y": 180
+    },
+    "face=wall,facing=south,open=true,tripped=false,turn=2": {
+      "model": "voltaic:block/earth_leakage_breaker_open_turn2",
+      "y": 180
+    },
+    "face=wall,facing=south,open=true,tripped=false,turn=3": {
+      "model": "voltaic:block/earth_leakage_breaker_open_turn3",
+      "y": 180
+    },
+    "face=wall,facing=south,open=false,tripped=true,turn=0": {
       "model": "voltaic:block/earth_leakage_breaker",
       "y": 180
     },
-    "face=wall,facing=south,open=false,tripped=false": {
+    "face=wall,facing=south,open=false,tripped=true,turn=1": {
+      "model": "voltaic:block/earth_leakage_breaker_turn1",
+      "y": 180
+    },
+    "face=wall,facing=south,open=false,tripped=true,turn=2": {
+      "model": "voltaic:block/earth_leakage_breaker_turn2",
+      "y": 180
+    },
+    "face=wall,facing=south,open=false,tripped=true,turn=3": {
+      "model": "voltaic:block/earth_leakage_breaker_turn3",
+      "y": 180
+    },
+    "face=wall,facing=south,open=false,tripped=false,turn=0": {
       "model": "voltaic:block/earth_leakage_breaker",
+      "y": 180
+    },
+    "face=wall,facing=south,open=false,tripped=false,turn=1": {
+      "model": "voltaic:block/earth_leakage_breaker_turn1",
+      "y": 180
+    },
+    "face=wall,facing=south,open=false,tripped=false,turn=2": {
+      "model": "voltaic:block/earth_leakage_breaker_turn2",
+      "y": 180
+    },
+    "face=wall,facing=south,open=false,tripped=false,turn=3": {
+      "model": "voltaic:block/earth_leakage_breaker_turn3",
       "y": 180
     },
     "face=floor,facing=south,open=true,tripped=true": {
@@ -156,20 +288,68 @@
       "y": 180,
       "x": 90
     },
-    "face=wall,facing=west,open=true,tripped=true": {
+    "face=wall,facing=west,open=true,tripped=true,turn=0": {
       "model": "voltaic:block/earth_leakage_breaker_tripped",
       "y": 270
     },
-    "face=wall,facing=west,open=true,tripped=false": {
+    "face=wall,facing=west,open=true,tripped=true,turn=1": {
+      "model": "voltaic:block/earth_leakage_breaker_tripped_turn1",
+      "y": 270
+    },
+    "face=wall,facing=west,open=true,tripped=true,turn=2": {
+      "model": "voltaic:block/earth_leakage_breaker_tripped_turn2",
+      "y": 270
+    },
+    "face=wall,facing=west,open=true,tripped=true,turn=3": {
+      "model": "voltaic:block/earth_leakage_breaker_tripped_turn3",
+      "y": 270
+    },
+    "face=wall,facing=west,open=true,tripped=false,turn=0": {
       "model": "voltaic:block/earth_leakage_breaker_open",
       "y": 270
     },
-    "face=wall,facing=west,open=false,tripped=true": {
+    "face=wall,facing=west,open=true,tripped=false,turn=1": {
+      "model": "voltaic:block/earth_leakage_breaker_open_turn1",
+      "y": 270
+    },
+    "face=wall,facing=west,open=true,tripped=false,turn=2": {
+      "model": "voltaic:block/earth_leakage_breaker_open_turn2",
+      "y": 270
+    },
+    "face=wall,facing=west,open=true,tripped=false,turn=3": {
+      "model": "voltaic:block/earth_leakage_breaker_open_turn3",
+      "y": 270
+    },
+    "face=wall,facing=west,open=false,tripped=true,turn=0": {
       "model": "voltaic:block/earth_leakage_breaker",
       "y": 270
     },
-    "face=wall,facing=west,open=false,tripped=false": {
+    "face=wall,facing=west,open=false,tripped=true,turn=1": {
+      "model": "voltaic:block/earth_leakage_breaker_turn1",
+      "y": 270
+    },
+    "face=wall,facing=west,open=false,tripped=true,turn=2": {
+      "model": "voltaic:block/earth_leakage_breaker_turn2",
+      "y": 270
+    },
+    "face=wall,facing=west,open=false,tripped=true,turn=3": {
+      "model": "voltaic:block/earth_leakage_breaker_turn3",
+      "y": 270
+    },
+    "face=wall,facing=west,open=false,tripped=false,turn=0": {
       "model": "voltaic:block/earth_leakage_breaker",
+      "y": 270
+    },
+    "face=wall,facing=west,open=false,tripped=false,turn=1": {
+      "model": "voltaic:block/earth_leakage_breaker_turn1",
+      "y": 270
+    },
+    "face=wall,facing=west,open=false,tripped=false,turn=2": {
+      "model": "voltaic:block/earth_leakage_breaker_turn2",
+      "y": 270
+    },
+    "face=wall,facing=west,open=false,tripped=false,turn=3": {
+      "model": "voltaic:block/earth_leakage_breaker_turn3",
       "y": 270
     },
     "face=floor,facing=west,open=true,tripped=true": {

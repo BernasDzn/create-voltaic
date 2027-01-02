@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/lamp/small_burnt",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "y": -90
+    }
+  }
+}

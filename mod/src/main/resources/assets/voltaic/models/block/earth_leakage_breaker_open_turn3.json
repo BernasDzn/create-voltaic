@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/earth_leakage_breaker_open",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "z": 270
+    }
+  }
+}

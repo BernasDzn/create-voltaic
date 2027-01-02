@@ -19,6 +19,7 @@ package io.github.bernasdzn.voltaic.content.tesla;
 
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -61,6 +62,12 @@ public class ToroidBlock extends Block implements IWrenchable {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return state.getValue(POINT) ? POINTED : SMOOTH;
+    }
+
+    /** The wrench turns it over, as a hand does: the point goes up or down. */
+    @Override
+    public BlockState getRotatedBlockState(BlockState state, Direction clicked) {
+        return state.cycle(POINT);
     }
 
     @Override

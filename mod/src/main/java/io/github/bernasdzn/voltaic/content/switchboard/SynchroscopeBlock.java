@@ -66,7 +66,7 @@ public class SynchroscopeBlock extends Block implements IBE<SynchroscopeBlockEnt
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, FACE);
+        builder.add(FACING, FACE, Placement.TURN);
     }
 
     @Override

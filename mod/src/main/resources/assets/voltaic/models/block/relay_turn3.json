@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/relay",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "z": 270
+    }
+  }
+}

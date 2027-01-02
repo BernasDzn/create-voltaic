@@ -80,7 +80,8 @@ public class LedPilotLightBlock extends Block implements IBE<LedPilotLightBlockE
     public static final EnumProperty<LedColour> COLOR = EnumProperty.create("color", LedColour.class);
     public static final IntegerProperty RATING = IntegerProperty.create("rating", 0, RATINGS.length - 1);
     public static final BooleanProperty LIT = BooleanProperty.create("lit");
-    public static final IntegerProperty LIGHT = IntegerProperty.create("light", 0, 15);
+    /** No higher than it ever gets: every value is another few thousand states. */
+    public static final IntegerProperty LIGHT = IntegerProperty.create("light", 0, LedPilotLightBlockEntity.FULL_LIGHT + 1);
     public static final BooleanProperty BURNT = BooleanProperty.create("burnt");
 
     private static final Placement.ShapeCache SHAPES =
@@ -99,7 +100,7 @@ public class LedPilotLightBlock extends Block implements IBE<LedPilotLightBlockE
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, FACE, COLOR, RATING, LIT, LIGHT, BURNT);
+        builder.add(FACING, FACE, Placement.HALF_TURN, COLOR, RATING, LIT, LIGHT, BURNT);
     }
 
     @Override

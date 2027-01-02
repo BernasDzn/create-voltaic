@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/frequency_meter",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "z": 90
+    }
+  }
+}

@@ -80,7 +80,7 @@ public class FuseBoxBlock extends Block implements IBE<FuseBoxBlockEntity>, Elec
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, FACE, BLOWN);
+        builder.add(FACING, FACE, BLOWN, Placement.TURN);
     }
 
     @Override

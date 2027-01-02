@@ -1,0 +1,9 @@
+{
+  "parent": "voltaic:block/lifting_magnet_on",
+  "transform": {
+    "origin": "center",
+    "rotation": {
+      "y": -180
+    }
+  }
+}
