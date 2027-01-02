@@ -84,6 +84,6 @@ public class WattHourMeterRenderer extends SafeBlockEntityRenderer<WattHourMeter
         CachedBuffers.partial(VoltaicPartialModels.WATT_HOUR_METER_GLASS, state)
             .rotateCentered(yRot, Direction.UP)
             .light(light)
-            .renderInto(ms, buffer.getBuffer(RenderType.translucent()));
+            .renderInto(ms, SeeThrough.buffers(buffer).getBuffer(RenderType.translucent()));
     }
 }

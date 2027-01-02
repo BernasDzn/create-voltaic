@@ -75,6 +75,11 @@ public final class BoardRenderTypes extends RenderType {
     /** In the order they are drawn. */
     private static final List<RenderType> ALL = List.of(FACE, SOLID, LIGHT, CLEAR);
 
+    /** Those that aren't solid. */
+    public static List<RenderType> seeThrough() {
+        return List.of(LIGHT, CLEAR);
+    }
+
     static RenderType of(Finish finish) {
         return switch (finish) {
             case SOLID -> SOLID;

@@ -7,6 +7,7 @@ The release job takes its notes from the section of the version it publishes (se
 
 - Relays on the drafting table are drawn as relays: a case round the whole part, its coil, and its contacts marked NO and NC. Point at a lead to read what it is for.
 - Fixed: with a shader pack on, the shadows and unlit digits in the mod's menus could turn white.
+- Fixed: with Photon, Bliss and some other shader packs, the glass over the gauges, tubes and relays on circuit boards was drawn solid and hid what is behind it, and the glow of lamps and LEDs became solid blots. Seen working with Photon, Bliss, BSL, Complementary Reimagined, Sildur's Vibrant, MakeUp Ultra Fast and Solas.
 
 ## 1.0.0
 

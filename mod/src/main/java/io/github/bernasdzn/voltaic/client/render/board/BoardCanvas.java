@@ -22,6 +22,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.bernasdzn.voltaic.client.board.look.BoardScene;
 import io.github.bernasdzn.voltaic.client.board.look.BoardScene.Finish;
 import io.github.bernasdzn.voltaic.client.board.look.BoardSurface;
+import io.github.bernasdzn.voltaic.client.render.SeeThrough;
 import io.github.bernasdzn.voltaic.client.render.ShadowPass;
 import io.github.bernasdzn.voltaic.content.board.BoardLayout;
 import java.util.ArrayList;
@@ -113,7 +114,7 @@ public final class BoardCanvas implements BoardScene.Stage {
         for (Finish finish : ORDER) {
             List<Thing> all = things.get(finish);
             if (all != null && (finish == Finish.SOLID || !ShadowPass.now())) {
-                VertexConsumer vc = buffers.getBuffer(BoardRenderTypes.of(finish));
+                VertexConsumer vc = (finish == Finish.SOLID ? buffers : SeeThrough.buffers(buffers)).getBuffer(BoardRenderTypes.of(finish));
                 for (Thing thing : all) {
                     draw(vc, thing, finish);
                 }
@@ -130,7 +131,9 @@ public final class BoardCanvas implements BoardScene.Stage {
         boolean shining = finish == Finish.SHINING || finish == Finish.LIGHT;
         pose.mul(thing.at, at);
         thing.at.normal(normals);
-        int alpha = Math.round(255 * Math.max(0, Math.min(1, thing.alpha))), lit = shining ? LightTexture.FULL_BRIGHT : light;
+        // packs cover with light what it falls on, where it should be added to it: less of it, or words under it are lost
+        float strength = finish == Finish.LIGHT && SeeThrough.waiting() ? 0.4f * thing.alpha : thing.alpha;
+        int alpha = Math.round(255 * Math.max(0, Math.min(1, strength))), lit = shining ? LightTexture.FULL_BRIGHT : light;
         float[] q = thing.mesh.quads();
         for (int o = 0; o < q.length; o += BoardModels.QUAD) {
             normals.transform(q[o + 20], q[o + 21], q[o + 22], normal).normalize();

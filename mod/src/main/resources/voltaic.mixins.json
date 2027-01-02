@@ -18,6 +18,7 @@
   "client": [
     "client.ClientLevelMixin",
     "client.CreativeModeInventoryScreenMixin",
+    "client.IrisSeeThroughMixin",
     "client.IrisShadowsMixin",
     "client.SoundEngineMixin"
   ],
