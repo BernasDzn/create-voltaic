@@ -58,16 +58,18 @@ public class OscilloscopeRenderer extends SafeBlockEntityRenderer<OscilloscopeBl
         VertexConsumer vc = buffer.getBuffer(RenderType.debugQuads());
 
         // graticule: dim lines every division, brighter centre cross
+        boolean pack = SeeThrough.waiting();
+        int grid = pack ? solid(ScopeColors.GRID) : ScopeColors.GRID, major = pack ? solid(ScopeColors.GRID_MAJOR) : ScopeColors.GRID_MAJOR;
         int divsX = ScopeSettings.DIVS_X, divsY = ScopeSettings.DIVS_Y;
         for (int i = 1; i < divsX; i++) {
             float x = u(i / (float) divsX);
             quad(vc, m, x - LINE / 2, Y_BOTTOM, x + LINE / 2, Y_TOP, Z + 0.0005f,
-                i == divsX / 2 ? ScopeColors.GRID_MAJOR : ScopeColors.GRID);
+                i == divsX / 2 ? major : grid);
         }
         for (int j = 1; j < divsY; j++) {
             float y = v(j / (float) divsY);
             quad(vc, m, X_RIGHT, y - LINE / 2, X_LEFT, y + LINE / 2, Z + 0.0005f,
-                j == divsY / 2 ? ScopeColors.GRID_MAJOR : ScopeColors.GRID);
+                j == divsY / 2 ? major : grid);
         }
 
         float half = divsY / 2f;
@@ -100,6 +102,12 @@ public class OscilloscopeRenderer extends SafeBlockEntityRenderer<OscilloscopeBl
             }
         }
         ms.popPose();
+    }
+
+    /** As it looks on the dark glass, for shader packs: some draw these lines at full strength whatever they are to be. */
+    private static int solid(int argb) {
+        int a = argb >>> 24;
+        return 0xFF000000 | (argb >> 16 & 255) * a / 255 << 16 | (argb >> 8 & 255) * a / 255 << 8 | (argb & 255) * a / 255;
     }
 
     private static float u(float frac) {

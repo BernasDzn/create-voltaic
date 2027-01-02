@@ -18,12 +18,11 @@
 package io.github.bernasdzn.voltaic.client.tesla;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.bernasdzn.voltaic.client.render.Glow;
 import java.util.List;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 /** One crooked spark: its corners, how thick and how bright it is. */
 record Arc(Vec3[] points, float width, float light) {
@@ -55,32 +54,43 @@ record Arc(Vec3[] points, float width, float light) {
         }
     }
 
-    /** Draws it, turned to the eye: a wide violet glow and a thin white thread in it. */
-    void draw(PoseStack.Pose pose, VertexConsumer out, Vec3 eye) {
+    /** Draws one half of it, turned to the eye: the wide violet glow, or the thin white thread that belongs on top. */
+    void draw(PoseStack.Pose pose, Glow out, Vec3 eye, boolean thread) {
         Matrix4f m = pose.pose();
         int n = points.length - 1;
+        Vec3[] sides = new Vec3[n + 1]; // halfway round each corner, so that the pieces join
+        for (int i = 0; i <= n; i++) {
+            Vec3 in = across(eye, points[Math.max(0, i - 1)], points[Math.max(1, i)]);
+            Vec3 on = across(eye, points[Math.min(n - 1, i)], points[Math.min(n, i + 1)]);
+            sides[i] = (in.dot(on) > -0.5 ? in.add(on) : on).normalize();
+        }
         for (int i = 0; i < n; i++) {
             // thinner and dimmer toward its end
             float rest = 1 - 0.55f * i / n, next = 1 - 0.55f * (i + 1) / n;
-            band(m, out, eye, points[i], points[i + 1], width * 7 * rest, width * 7 * next, 0.42f, 0.28f, 1, light * 0.34f * rest);
-            band(m, out, eye, points[i], points[i + 1], width * rest, width * next, 0.93f, 0.88f, 1, light);
+            if (thread) {
+                band(m, out, points[i], points[i + 1], sides[i], sides[i + 1], width * rest, width * next, 0.93f, 0.88f, 1, light);
+            } else {
+                band(m, out, points[i], points[i + 1], sides[i], sides[i + 1], width * 7 * rest, width * 7 * next, 0.42f, 0.28f, 1, light * 0.34f * rest);
+            }
         }
     }
 
+    private static Vec3 across(Vec3 eye, Vec3 a, Vec3 b) {
+        return b.subtract(a).cross(eye.subtract(a)).normalize();
+    }
+
     /** A strip that fades out to both its edges. */
-    private static void band(Matrix4f m, VertexConsumer out, Vec3 eye, Vec3 a, Vec3 b, float wa, float wb, float r, float g, float bl, float alpha) {
-        Vec3 side = b.subtract(a).cross(eye.subtract(a)).normalize();
-        Vector3f p = a.toVector3f(), q = b.toVector3f(), s = side.toVector3f();
+    private static void band(Matrix4f m, Glow out, Vec3 a, Vec3 b, Vec3 sa, Vec3 sb, float wa, float wb, float r, float g, float bl, float alpha) {
         for (int k = -1; k <= 1; k += 2) {
-            out.addVertex(m, p.x, p.y, p.z).setColor(r, g, bl, alpha);
-            out.addVertex(m, q.x, q.y, q.z).setColor(r, g, bl, alpha);
-            out.addVertex(m, q.x + k * wb * s.x, q.y + k * wb * s.y, q.z + k * wb * s.z).setColor(r, g, bl, 0);
-            out.addVertex(m, p.x + k * wa * s.x, p.y + k * wa * s.y, p.z + k * wa * s.z).setColor(r, g, bl, 0);
+            out.corner(m, a.x, a.y, a.z, r, g, bl, alpha, 1);
+            out.corner(m, b.x, b.y, b.z, r, g, bl, alpha, 1);
+            out.corner(m, b.x + k * wb * sb.x, b.y + k * wb * sb.y, b.z + k * wb * sb.z, r, g, bl, alpha, 0);
+            out.corner(m, a.x + k * wa * sa.x, a.y + k * wa * sa.y, a.z + k * wa * sa.z, r, g, bl, alpha, 0);
         }
     }
 
     /** A round glow that faces the eye. */
-    static void halo(PoseStack.Pose pose, VertexConsumer out, Vec3 eye, Vec3 at, double radius, float r, float g, float b, float alpha) {
+    static void halo(PoseStack.Pose pose, Glow out, Vec3 eye, Vec3 at, double radius, float r, float g, float b, float alpha) {
         Vec3 to = eye.subtract(at).normalize();
         Vec3 u = to.cross(Math.abs(to.y) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize().scale(radius);
         Vec3 v = to.cross(u);
@@ -88,10 +98,10 @@ record Arc(Vec3[] points, float width, float light) {
         int n = 8;
         for (int i = 0; i < n; i++) {
             Vec3 p = spoke(at, u, v, i, n), q = spoke(at, u, v, i + 0.5, n), s = spoke(at, u, v, i + 1, n);
-            out.addVertex(m, (float) at.x, (float) at.y, (float) at.z).setColor(r, g, b, alpha);
-            out.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(r, g, b, 0);
-            out.addVertex(m, (float) q.x, (float) q.y, (float) q.z).setColor(r, g, b, 0);
-            out.addVertex(m, (float) s.x, (float) s.y, (float) s.z).setColor(r, g, b, 0);
+            out.corner(m, at.x, at.y, at.z, r, g, b, alpha, 1);
+            out.corner(m, p.x, p.y, p.z, r, g, b, alpha, 0);
+            out.corner(m, q.x, q.y, q.z, r, g, b, alpha, 0);
+            out.corner(m, s.x, s.y, s.z, r, g, b, alpha, 0);
         }
     }
 

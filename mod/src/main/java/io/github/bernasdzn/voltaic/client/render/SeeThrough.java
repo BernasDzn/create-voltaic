@@ -22,6 +22,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.simibubi.create.AllSpecialTextures;
+import io.github.bernasdzn.voltaic.Voltaic;
 import io.github.bernasdzn.voltaic.client.render.board.BoardRenderTypes;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import java.util.ArrayList;
@@ -52,7 +53,7 @@ public final class SeeThrough {
             var fixed = new Object2ObjectLinkedOpenHashMap<RenderType, ByteBufferBuilder>();
             // each must be named here: one that isn't is drawn as soon as the next comes, which is too early
             List<RenderType> types = new ArrayList<>(BoardRenderTypes.seeThrough());
-            Collections.addAll(types, RenderType.translucent(), Marks.PAINT, Marks.CHECKERED);
+            Collections.addAll(types, RenderType.translucent(), Marks.PAINT, Marks.CHECKERED, Marks.GLOW, Marks.SHINE);
             for (RenderType type : types) {
                 fixed.put(type, new ByteBufferBuilder(type.bufferSize()));
             }
@@ -76,15 +77,27 @@ public final class SeeThrough {
         return buffers(null).getBuffer(Marks.CHECKERED);
     }
 
-    private static final class Marks extends RenderType {
-        static final RenderType PAINT = mark("voltaic_mark", ResourceLocation.withDefaultNamespace("textures/misc/white.png")),
-            CHECKERED = mark("voltaic_mark_checkered", AllSpecialTextures.CUTOUT_CHECKERED.getLocation());
+    /** Light that fades to its edges, seen from both sides. */
+    public static Glow glow() {
+        return new Glow(buffers(null).getBuffer(Marks.GLOW), true);
+    }
 
-        private static RenderType mark(String name, ResourceLocation texture) {
+    /** What shines in the middle of it, drawn on top. Packs are told how far off it is, or some take it for a part of the sky. */
+    public static Glow shine() {
+        return new Glow(buffers(null).getBuffer(Marks.SHINE), true);
+    }
+
+    private static final class Marks extends RenderType {
+        static final RenderType PAINT = mark("voltaic_mark", ResourceLocation.withDefaultNamespace("textures/misc/white.png"), false, false),
+            CHECKERED = mark("voltaic_mark_checkered", AllSpecialTextures.CUTOUT_CHECKERED.getLocation(), false, false),
+            GLOW = mark("voltaic_mark_glow", Voltaic.asResource("textures/effect/glow.png"), true, false),
+            SHINE = mark("voltaic_mark_shine", Voltaic.asResource("textures/effect/glow.png"), true, true);
+
+        private static RenderType mark(String name, ResourceLocation texture, boolean light, boolean depth) {
             return create(name, DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 1 << 12, false, true,
                 CompositeState.builder().setLightmapState(LIGHTMAP).setShaderState(RENDERTYPE_TRANSLUCENT_SHADER)
-                    .setTextureState(new TextureStateShard(texture, false, false)).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                    .setWriteMaskState(COLOR_WRITE).createCompositeState(false));
+                    .setTextureState(new TextureStateShard(texture, light, false)).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setWriteMaskState(depth ? COLOR_DEPTH_WRITE : COLOR_WRITE).setCullState(light ? NO_CULL : CULL).createCompositeState(false));
         }
 
         private Marks() {

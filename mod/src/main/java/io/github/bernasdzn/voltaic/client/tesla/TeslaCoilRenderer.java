@@ -25,6 +25,8 @@ import com.simibubi.create.AllPartialModels;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 import io.github.bernasdzn.voltaic.client.VoltaicPartialModels;
+import io.github.bernasdzn.voltaic.client.render.Glow;
+import io.github.bernasdzn.voltaic.client.render.SeeThrough;
 import io.github.bernasdzn.voltaic.client.render.ShadowPass;
 import io.github.bernasdzn.voltaic.content.tesla.TeslaCoilBlockEntity;
 import io.github.bernasdzn.voltaic.content.tesla.Tower;
@@ -101,22 +103,34 @@ public class TeslaCoilRenderer extends SafeBlockEntityRenderer<TeslaCoilBlockEnt
         } else {
             eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(corner);
         }
-        VertexConsumer sparks = buffer.getBuffer(TYPES.sparks);
-        for (Arc a : show.arcs) {
-            a.draw(pose, sparks, eye);
-        }
+        boolean pack = SeeThrough.waiting() && !be.isVirtual();
+        // packs turn whatever is drawn as lightning white and make it shine: right for the threads, wrong for the violet round them
+        Glow thread = new Glow(buffer.getBuffer(TYPES.sparks), false);
+        Glow glow = pack ? SeeThrough.glow() : thread;
         if (show.gap > 0) {
             for (int k = -1; k <= 1; k += 2) {
                 Vec3 at = Facing.pixel(WHEEL_X + k * WHEEL_R, WHEEL_Y, WHEEL_Z - 0.6, facing);
-                Arc.halo(pose, sparks, eye, at, 0.09, 1, 1, 1, show.gap);
-                Arc.halo(pose, sparks, eye, at, 0.45, 0.45f, 0.5f, 1, 0.55f * show.gap);
+                Arc.halo(pose, glow, eye, at, 0.45, 0.45f, 0.5f, 1, 0.55f * show.gap);
+                Arc.halo(pose, thread, eye, at, 0.09, 1, 1, 1, show.gap);
             }
         }
         if (!show.arcs.isEmpty()) {
             Tower tower = be.tower();
             Vec3 tip = tower.tip(be.getBlockPos()).subtract(corner);
-            Arc.halo(pose, sparks, eye, tip, 0.14, 1, 0.95f, 1, 0.9f);
-            Arc.halo(pose, sparks, eye, tip, 0.5 + 0.25 * be.sparkLength(), 0.45f, 0.3f, 1, 0.35f);
+            Arc.halo(pose, glow, eye, tip, 0.5 + 0.25 * be.sparkLength(), 0.45f, 0.3f, 1, 0.35f);
+            Arc.halo(pose, thread, eye, tip, 0.14, 1, 0.95f, 1, 0.9f);
+        }
+        for (Arc a : show.arcs) {
+            a.draw(pose, glow, eye, false);
+        }
+        for (Arc a : show.arcs) {
+            a.draw(pose, thread, eye, true);
+        }
+        if (pack) { // not every pack makes lightning bright
+            Glow shine = SeeThrough.shine();
+            for (Arc a : show.arcs) {
+                a.draw(pose, shine, eye, true);
+            }
         }
     }
 
